@@ -70,7 +70,7 @@ test('a student\'s login opens their portal and nothing else; Mock interview gui
   const bikram = await made({ username: 'bikram', name: 'Bikram', email: '', departments: ['mock'] });
   const branch = await made({ username: 'chitwan1', name: 'Chitwan Person', email: '', departments: ['chitwan'] });
 
-  for (const page of ['/today', '/students', '/fact-file', '/users']) assert.strictEqual((await student('GET', page)).location, '/my-portal', `${page} goes to the portal`);
+  for (const page of ['/today', '/students', '/universities', '/fact-file', '/users']) assert.strictEqual((await student('GET', page)).location, '/my-portal', `${page} goes to the portal`);
   const portalPage = await student('GET', '/my-portal');
   assert.strictEqual(portalPage.status, 200);
   assert.ok(!/guide-view\.js|Your interview guide/.test(portalPage.text), 'the portal has no guide section');

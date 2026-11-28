@@ -1,6 +1,6 @@
 // A student's own login on Universities (the owner, 17 Nov 2026): a welcome line, "Your shortlist" (the courses the student chose,
 // each with Take off) at the top of both university pages, and "I am interested" beside each course on a university's page (see
-// fact-university.js). What the student chooses goes to the University options on their card, and the Application Team gets a
+// university-page.js). What the student chooses goes to the University options on their card, and the Application Team gets a
 // task to advise (portal-api.js, /api/shortlist). For every other account this file does nothing.
 (function () {
   const state = { student: false, linked: false, name: '', items: [], listeners: [] };
@@ -40,7 +40,7 @@
     state.items.forEach((o) => {
       const li = el('li');
       const a = el('a', 'sl-uni', o.university);
-      a.href = '/fact-file?u=' + encodeURIComponent(o.universityId);
+      a.href = '/universities?u=' + encodeURIComponent(o.universityId);
       const t = el('div', 'sl-text');
       t.append(el('b', '', o.course), a, ...(o.intake ? [el('span', 'p-muted p-small', o.intake)] : []));
       const off = el('button', 'btn btn-sm', 'Take off');
@@ -56,7 +56,7 @@
   }
   function changed() { panel(); state.listeners.forEach((f) => f()); }
 
-  // The button beside a course (fact-university.js asks for it for a student's login).
+  // The button beside a course (university-page.js asks for it for a student's login).
   function button(uni, course, intake) {
     const b = el('button', 'sl-pick no-print');
     b.type = 'button';

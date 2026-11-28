@@ -382,9 +382,10 @@ function createFacts(dir, { now = () => new Date() } = {}) {
   // The list is kept in memory and only re-read if the file changed on disk, so opening a page doesn't
   // parse (and check) the whole Universities every time.
   let cache = null; // { mtimeMs, size, data }
+  let listMemo = null; // { universities, day, list }
   function read() {
     let stat;
-    try { stat = fs.statSync(file); } catch (e) { return null; } // first time: start the list
+    try { stat = fs.statSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; return null; } // first time: start the list (any other error is not a missing file, so the list is never started over a real one)
     if (cache && cache.mtimeMs === stat.mtimeMs && cache.size === stat.size) return cache.data;
     try {
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -405,8 +406,12 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     const stat = fs.statSync(file);
     cache = { mtimeMs: stat.mtimeMs, size: stat.size, data };
   }
+  // The checks below run once per version of the file: the same list from the cache is returned as it is, so callers (and the caches
+  // built on it, such as the course links) get the same array each time instead of a fresh copy.
+  const settled = new WeakSet();
   function load() {
     let data = read();
+    if (data && settled.has(data)) return data;
     if (!data) {
       data = {
         universities: STARTER_UNIVERSITIES.map((name) => ({
@@ -459,6 +464,7 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       });
       if (changed) write(data);
     }
+    settled.add(data);
     return data;
   }
 
@@ -497,7 +503,14 @@ function createFacts(dir, { now = () => new Date() } = {}) {
   }
 
   return {
-    list: (q = '') => listIn(load().universities, q),
+    // The whole list (no search) is worked out once per version of the file and per day (each card's days left change at midnight).
+    list: (q = '') => {
+      const universities = load().universities;
+      if (String(q).trim()) return listIn(universities, q);
+      const day = now().toISOString().slice(0, 10);
+      if (!listMemo || listMemo.universities !== universities || listMemo.day !== day) listMemo = { universities, day, list: listIn(universities, '') };
+      return listMemo.list;
+    },
     // Pages saved before the overview and fees table existed come back with those empty.
     // Every university with all its details (for Admin's backup copy).
     all: () => load().universities,

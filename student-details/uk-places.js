@@ -1,6 +1,6 @@
 // UK places for the Universities search (the owner, 28 Nov 2026: search by location, region, country and how far a student can
 // travel, with a map). No outside service: a town or a postcode is placed from the tables below (a postcode by its area, such as
-// CV for Coventry, so a distance is good to a few miles). Used by fact-file.js in the browser; the tables can be required in tests.
+// CV for Coventry, so a distance is good to a few miles). Used by universities-page.js in the browser; the tables can be required in tests.
 (function (root) {
   // Town: latitude, longitude, country, region (England only). Aliases point at a town.
   const TOWNS = {

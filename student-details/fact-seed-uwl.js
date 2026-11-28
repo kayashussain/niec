@@ -1,6 +1,6 @@
 // The University of West London's Fact File page, from its fact file document. Used as the starting
 // content for UWL: when the list is first created, and (once) for an existing UWL page that is still empty.
-// A line starting with "- " is a bullet and "## " is a sub-heading (see richText in fact-university.js).
+// A line starting with "- " is a bullet and "## " is a sub-heading (see richText in university-page.js).
 
 const UWL_DETAILS = {
   city: 'London (Ealing, Brentford and Reading)',

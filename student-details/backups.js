@@ -57,7 +57,7 @@ function createBackups(dir, collect, { now = () => new Date() } = {}) {
     const data = collect();
     const body = { app: 'Student Recruit 360', createdAt: date.toISOString(), kind, ...data };
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
-    writeFileAtomic(fileOf(id), zlib.gzipSync(JSON.stringify(body), { level: 9 }));
+    writeFileAtomic(fileOf(id), zlib.gzipSync(JSON.stringify(body), { level: 6 }) /* nearly as small, several times faster: it runs between requests */);
     prune(date);
     return id;
   }

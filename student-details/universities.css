@@ -1,5 +1,5 @@
 /* 🔴 CSS CHANGED (2026-11-21): the colours of this file, option H "Strong contrast" chosen by the owner from the colour preview | from: near-black text (#1d1d1f, #111), grey words (#6e6e73 and other light greys), white and near-white boxes and panels (#fff, #fbfbfd, #f8f9fb), a light grey page (#f5f5f7, #eef0f3), pale hairlines (#e3e3e8, #d4d6db, #c9ccd2) | to: black text (#000), dark grey words (#333), no pure white (boxes #f7f7f7, panels #f3f3f3), a light grey page (#e6e6e6), firmer lines (#b8b8b8, #9a9a9a, #6f6f6f), links a deeper blue (#0050aa); the blue buttons stay #0071e3 */
-/* The Universities pages (fact-file.html: the list and one university's page, fact-university.html): their own look, loaded after
+/* The Universities pages (universities.html: the list and one university's page, university.html): their own look, loaded after
    theme.css. The Ledger look of the student card (the owner, 21 Nov 2026): firm 1px grey borders, 10px corners, grey title bars,
    solid labels, one font. Only the look: every section, link, picture, video and button stays as it is. */
 
@@ -50,7 +50,8 @@ html body .fd-uni { border: 1px solid var(--uv-line); border-radius: 10px; backg
 .fd-cover + .fd-uni-top .fd-logo { box-shadow: 0 0 0 1px var(--uv-line); }
 
 /* ---- one university ---- */
-html body .page:has(.up-doc) a.btn.btn-sm[href="/fact-file"] { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; }
+/* 🔴 CSS CHANGED 2026-11-29: the back link's new address (/universities, was /fact-file) */
+html body .page:has(.up-doc) a.btn.btn-sm[href="/universities"] { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; }
 html body .up-doc { background: var(--uv-panel); }
 .up-logo { width: 100px; height: 100px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, .22); }
 html body .up-titles h1 { font-size: 36px; }

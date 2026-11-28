@@ -168,13 +168,13 @@
     factfile: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'),
   };
   const LINKS = {
-    admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/fact-file', 'Universities']],
-    manager: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['events', '/events', 'Events and marketing'], ['factfile', '/fact-file', 'Universities']],
-    staff: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['factfile', '/fact-file', 'Universities']],
-    followup: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/fact-file', 'Universities']],
+    admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/universities', 'Universities']],
+    manager: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
+    staff: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']],
+    followup: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/universities', 'Universities']],
     // A student's own login: their own portal only (the owner, 20 Nov 2026).
     student: [['portal', '/my-portal', 'My portal']],
-    branch: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulkadd', '/bulk-add', 'Add many students'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/fact-file', 'Universities']],
+    branch: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulkadd', '/bulk-add', 'Add many students'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/universities', 'Universities']],
   };
   // The menu of an account: Admin and Manager have their own; a team gets the pages its work needs (a branch adds students, the Follow-up Team follows up).
   const kindOf = (me) => {
@@ -256,10 +256,10 @@
     // The Apple look for the Application Team (the owner, 24 Nov 2026) and, the same look, the Mock Team (the owner, 24 Nov 2026).
     const branchOwn = ownTeamBranch(me);
     if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else window.NiecApple.on(branchOwn && location.pathname === '/today' ? 'today' : 'all'); }
-    const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/fact-file', 'Universities']]
+    const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
-      : mockOwn ? [['today', '/today', 'Today'], ['bookings', '/bookings', 'Bookings'], ['sheet', '/students', 'All Students'], ['factfile', '/fact-file', 'Universities'], ['guidelines', '/interview-guidelines', 'Interview guidelines']]
+      : mockOwn ? [['today', '/today', 'Today'], ['bookings', '/bookings', 'Bookings'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities'], ['guidelines', '/interview-guidelines', 'Interview guidelines']]
         : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard'));
     const shared0 = sharedLinks(me);
     const extra = mockOwn || branchOwn ? { before: [], after: [] } :appOwn ? { before: shared0.before.filter(([id]) => id !== 'partners'), after: shared0.after } : shared0;
@@ -319,8 +319,12 @@
       if (document.documentElement.getAttribute('data-nav') === 'closed') { setNav(false); setTimeout(() => setOpen(true), 260); return; }
       setOpen(menu.hidden);
     });
-    document.addEventListener('click', (e) => { if (!account.contains(e.target)) setOpen(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+    // Added once: they act on the account menu as drawn now (it is drawn again when the account's details change).
+    header.accountMenu = { account, menu, btn, setOpen };
+    if (firstTime) {
+      document.addEventListener('click', (e) => { const m = header.accountMenu; if (m && !m.account.contains(e.target)) m.setOpen(false); });
+      document.addEventListener('keydown', (e) => { const m = header.accountMenu; if (m && e.key === 'Escape' && !m.menu.hidden) { m.setOpen(false); m.btn.focus(); } });
+    }
     const themeBtn = account.querySelector('.niec-theme');
     const drawTheme = () => { themeBtn.textContent = window.Sr360Theme.get() === 'dark' ? 'Light mode' : 'Dark mode'; };
     drawTheme();

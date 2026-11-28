@@ -1273,11 +1273,17 @@
         if (made) goTo(made, refresh);
       } }, 'Assign a task'), bellWrap);
     }
+    let refreshSeq = 0; // only the newest refresh draws: an older answer arriving late never brings a ticked task back
     const refresh = async (reload) => {
+      const seq = ++refreshSeq;
       if (reload) {
-        try { tasks = await api('/api/tasks'); } catch (e) { /* keep */ }
+        let gotTasks = null; let gotToday = null;
+        try { gotTasks = await api('/api/tasks'); } catch (e) { /* keep */ }
         // Missing details follows too: a detail fixed on the profile leaves the list (the Application Team only).
-        if (todayData && todayData.missing) { try { todayData = await api('/api/today'); } catch (e) { /* keep */ } }
+        if (todayData && todayData.missing) { try { gotToday = await api('/api/today'); } catch (e) { /* keep */ } }
+        if (seq !== refreshSeq) return;
+        if (gotTasks) tasks = gotTasks;
+        if (gotToday) todayData = gotToday;
       }
       todayIso = tasks.today || d.today || todayIso;
       tasksNow = tasks.tasks || [];

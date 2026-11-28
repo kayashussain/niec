@@ -7878,7 +7878,7 @@ html[data-theme="dark"] .dd-person:hover {
 html[data-theme="dark"] .dd-person b {
   color: var(--brand-navy, #e8eaed);
 }
-/* ---- student-details/fact-file.css ---- */
+/* ---- student-details/universities-base.css ---- */
 :root[data-theme="dark"] {
   --blue: #669df6;
   --blue-text: #669df6;
@@ -8232,7 +8232,7 @@ html[data-theme="dark"] .uc-days.is-urgent {
   background: #431919;
   color: #f28b82;
 }
-html[data-theme="dark"] body .page:has(.up-doc) a.btn.btn-sm[href="/fact-file"] {
+html[data-theme="dark"] body .page:has(.up-doc) a.btn.btn-sm[href="/universities"] {
   border-color: #6b6e72;
   background: #2f3033;
 }

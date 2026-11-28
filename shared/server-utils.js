@@ -158,8 +158,15 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
     };
     try {
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const before = cache ? fs.statSync(file, { throwIfNoEntry: false }) : null;
       fs.appendFileSync(file, JSON.stringify(entry) + '\n', { mode: 0o600 });
-      if (fs.statSync(file).size > maxBytes) {
+      const after = fs.statSync(file);
+      // The record kept in memory gets the new entry too, so the Activity page does not read and parse the whole file again.
+      if (cache && before && cache.mtimeMs === before.mtimeMs && cache.size === before.size) {
+        cache.events.push({ ...entry, category: activityCategory(entry.action) });
+        cache.mtimeMs = after.mtimeMs; cache.size = after.size;
+      } else cache = null;
+      if (after.size > maxBytes) {
         let target = path.join(dir, `activity-${localDate()}.jsonl`);
         for (let n = 2; fs.existsSync(target); n += 1) target = path.join(dir, `activity-${localDate()}-${n}.jsonl`);
         fs.renameSync(file, target);
@@ -187,9 +194,15 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
     return parsed;
   }
 
-  // Deletes the whole record; the next entry (who cleared it) starts it again.
+  // Clears the record; the next entry (who cleared it) starts it again. The old record is set aside next to it, never deleted.
   function clear() {
-    try { fs.writeFileSync(file, ''); } catch (e) { console.error('[activity]', e.message); }
+    try {
+      if (fs.existsSync(file)) {
+        let target = path.join(dir, `activity-cleared-${localDate()}.jsonl`);
+        for (let n = 2; fs.existsSync(target); n += 1) target = path.join(dir, `activity-cleared-${localDate()}-${n}.jsonl`);
+        fs.renameSync(file, target);
+      }
+    } catch (e) { console.error('[activity]', e.message); }
     cache = null;
   }
 
@@ -349,7 +362,7 @@ function readRawBody(req, maxBytes) {
     req.on('data', (chunk) => {
       if (failed) return;
       size += chunk.length;
-      if (size > maxBytes) { failed = true; const err = new Error('Payload too large'); err.statusCode = 413; reject(err); return; }
+      if (size > maxBytes) { failed = true; const err = new Error('Payload too large'); err.statusCode = 413; reject(err); req.resume(); return; } // the rest is drained, not kept
       chunks.push(chunk);
     });
     req.on('end', () => { if (!failed) resolve(Buffer.concat(chunks)); });
@@ -417,7 +430,7 @@ function snapshotDaily(file, dataDir, prefix, date = new Date()) {
     const target = path.join(dir, `${prefix}-${localDate(date)}.json`);
     if (fs.existsSync(target)) return;
     fs.mkdirSync(dir, { recursive: true });
-    fs.copyFileSync(file, target);
+    writeFileAtomic(target, fs.readFileSync(file)); // whole or not at all: a half-made copy never blocks the day's copy
     fs.readdirSync(dir)
       .filter((f) => f.startsWith(prefix + '-') && f.endsWith('.json'))
       .sort()

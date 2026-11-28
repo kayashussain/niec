@@ -68,7 +68,7 @@ function createApplyThrough(dir, { wanted = () => false } = {}) {
   let cache = null;
   function read() {
     let stat;
-    try { stat = fs.statSync(file); } catch (e) { stat = null; }
+    try { stat = fs.statSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; stat = null; } // only a missing file starts the list
     if (!stat) {
       let entries = [];
       if (wanted()) { try { entries = JSON.parse(fs.readFileSync(SEED, 'utf8')).map(clean).filter(Boolean); } catch (e) { entries = []; } }
@@ -89,7 +89,13 @@ function createApplyThrough(dir, { wanted = () => false } = {}) {
       }
       cache = { mtimeMs: stat.mtimeMs, size: stat.size, entries };
       return entries;
-    } catch (e) { return cache ? cache.entries : []; }
+    } catch (e) {
+      if (e && e.code) { if (cache) return cache.entries; throw e; } // a lock or a busy disk is not a damaged file: never written over
+      // A damaged file is set aside (never written over by the next save), then the list starts again empty.
+      try { fs.renameSync(file, path.join(dir, `apply-through.damaged-${Date.now()}.json`)); } catch (x) { /* could not move: left where it is */ }
+      cache = null;
+      return [];
+    }
   }
   function save(entries) {
     writeFileAtomic(file, JSON.stringify({ entries }, null, 1));

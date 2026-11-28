@@ -318,7 +318,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
   });
 
   await t.test('Universities finds a course; a page is read only, nobody changes the dates', async () => {
-    const page = await open(admin, '/fact-file');
+    const page = await open(admin, '/universities');
     await page.waitForSelector('.uni-card:not(.skeleton)');
     assert.strictEqual(await page.locator('#addForm').count(), 0, 'no university is added by hand');
     await page.fill('#search', 'cyber security');
@@ -824,7 +824,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
   });
 
   await t.test('every page opens for Admin without script errors', async () => {
-    for (const url of ['/dashboard', '/users', '/activity', '/fact-file']) {
+    for (const url of ['/dashboard', '/users', '/activity', '/universities']) {
       const page = await open(admin, url);
       await page.waitForLoadState('networkidle');
       assert.deepStrictEqual(page.errors, [], url);
@@ -835,7 +835,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
   await t.test('no accessibility violations on the main pages, in light and dark', { skip: !axeSource && 'axe-core is not installed' }, async () => {
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ baseURL: base, storageState: await admin.storageState(), colorScheme: scheme, viewport: { width: 1440, height: 900 } });
-      for (const url of ['/students', '/dashboard', '/users', '/activity', '/fact-file', incentiveBase + '/']) {
+      for (const url of ['/students', '/dashboard', '/users', '/activity', '/universities', incentiveBase + '/']) {
         if (url === incentiveBase + '/') await ctx.request.post('/incentive/api/unlock', { data: { password: 'Test Gate Pass 1' } }); // every other page locks it again
         const page = await ctx.newPage();
         await page.goto(url);

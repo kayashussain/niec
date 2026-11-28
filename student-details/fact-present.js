@@ -14,7 +14,7 @@
 // The words are tidied the same way everywhere: "University Internal Test", "MOI", "Waiver", and a line written in capitals only is
 // written in normal case (abbreviations such as IELTS or CAS stay).
 //
-// Used by the page (fact-university.js, in the browser) and by the tests (in Node).
+// Used by the page (university-page.js, in the browser) and by the tests (in Node).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.FactPresent = factory();

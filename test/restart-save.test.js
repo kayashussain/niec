@@ -24,7 +24,8 @@ test('a page a few saves behind still saves after the server restarts', { timeou
     for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/healthz')).ok) return; } catch (e) { /* not up yet */ } await wait(250); }
     throw new Error('the server did not start');
   };
-  const stop = () => new Promise((resolve) => { server.once('exit', resolve); server.kill('SIGTERM'); });
+  // On Windows a stop cannot be caught, so the server's own write a second after the last save is waited for.
+  const stop = async () => { if (process.platform === 'win32') await wait(2500); await new Promise((resolve) => { server.once('exit', resolve); server.kill('SIGTERM'); }); };
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   await start();
 

@@ -256,7 +256,7 @@ test('own team Application: one rule for the menu, the pages and Universities (S
   assert.strictEqual(T.ownTeamApplication({ role: 'admin' }), false);
   const finder = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'fact-finder.js'), 'utf8');
   assert.match(finder, /if \(state\.shareOnly\) return shareButton\(o\);/, 'the Application Team gets Share');
-  const uni = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'fact-university.js'), 'utf8');
+  const uni = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'university-page.js'), 'utf8');
   const apply = uni.slice(uni.indexOf('function applyWindow'), uni.indexOf('function renderProfile')).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
   assert.ok(!/ShortlistFor|shortlisted|contacts/.test(apply), 'Apply now shows no student, no shortlist and no contact people');
 });

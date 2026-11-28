@@ -4,8 +4,8 @@
 // Users, Activity, Universities) is removed so nobody mistakes the backup for the live data or clicks away by accident.
 // The bar says which backup it is, switches between the real All Students, Universities and Partner Universities pages
 // on that backup, offers "Restore this backup" (with a preview of what a restore would change), and "Close", which is
-// the only way out. The pages themselves read the backup's data and are read only (app.js, fact-file.js,
-// fact-university.js, direct-page.js).
+// the only way out. The pages themselves read the backup's data and are read only (app.js, universities-page.js,
+// university-page.js, direct-page.js).
 //
 // On the Activity page the same helpers describe what a restore would change (window.NiecBackup).
 (function () {
@@ -69,7 +69,7 @@
   const title = el('strong', 'title', 'Viewing backup');
   const when = el('span', '', id.replace(/^[a-z-]+?-(\d{4})/, '$1'));
   row.append(title, when);
-  [['/students', 'Students'], ['/fact-file', 'Universities'], ['/partner-universities', 'Partner Universities']].forEach(([path, label]) => {
+  [['/students', 'Students'], ['/universities', 'Universities'], ['/partner-universities', 'Partner Universities']].forEach(([path, label]) => {
     const a = el('a', 'tab', label);
     a.href = `${path}?backup=${encodeURIComponent(id)}`;
     if (location.pathname === path) a.setAttribute('aria-current', 'page');
@@ -91,7 +91,7 @@
   });
 
   // Nothing on a backup page may lead out of it by accident: links inside it keep the backup, any other link does nothing.
-  const INSIDE = ['/students', '/fact-file', '/partner-universities'];
+  const INSIDE = ['/students', '/universities', '/partner-universities'];
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
     if (!a || a.hasAttribute('download') || a.getAttribute('href').startsWith('#') || a.closest('.backup-bar')) return;

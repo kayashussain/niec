@@ -2271,6 +2271,8 @@
     setTimeout(restoreStatus, 2000);
   }
 
+  // The Mock Team's numbers are asked for at most every 30 seconds (the summary is drawn again on every edit).
+  let mockNumbers = { at: 0, data: null };
   function renderStatusSummary() {
     const statusOptions = SELECT_COLS['APPLICATION STATUS'];
     if (!statusOptions || !filterable('APPLICATION STATUS')) {
@@ -2332,8 +2334,10 @@
       const boxes = [card('…', 'In the mock interviews'), card('…', 'Passed the Pre-CAS interview'), card('…', 'Failed the Pre-CAS interview'), card('…', 'Pass ratio', '', 'Passed out of those who passed or failed')];
       boxes[0].classList.add('stat-total');
       g.append(...boxes);
-      fetch('/api/mock-numbers', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      const fresh = mockNumbers.data && Date.now() - mockNumbers.at < 30000;
+      (fresh ? Promise.resolve(mockNumbers.data) : fetch('/api/mock-numbers', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))).then((d) => {
         if (!d) return;
+        if (!fresh) mockNumbers = { at: Date.now(), data: d };
         const set = (box, v) => { box.querySelector('.stat-value').textContent = v; };
         set(boxes[0], d.inMock); set(boxes[1], d.passed); set(boxes[2], d.failed); set(boxes[3], d.ratio === null ? '-' : d.ratio + '%');
       }).catch(() => {});

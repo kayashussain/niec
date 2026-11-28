@@ -108,7 +108,7 @@
       c.append(cv);
       const top = el('div', 'fd-uni-top');
       const name = el('a', 'fd-uni-name', r.name);
-      name.href = '/fact-file?u=' + encodeURIComponent(r.id);
+      name.href = '/universities?u=' + encodeURIComponent(r.id);
       if (onAdd) { name.target = '_blank'; name.rel = 'noopener'; }
       const place = el('div', 'fd-place');
       place.append(el('span', 'fd-pin', (r.campuses && r.campuses.length ? r.campuses : [r.city]).filter(Boolean).slice(0, 3).join(', ') || 'UK'));
@@ -164,7 +164,7 @@
         });
         box.append(list);
         if (r.total > 3) {
-          const more = h('a', { class: 'fd-see-all', href: `/fact-file?u=${encodeURIComponent(r.id)}&level=${encodeURIComponent(values().level)}${values().subject ? `&q=${encodeURIComponent(values().subject)}` : ''}#courses` }, `See all ${r.total} courses`);
+          const more = h('a', { class: 'fd-see-all', href: `/universities?u=${encodeURIComponent(r.id)}&level=${encodeURIComponent(values().level)}${values().subject ? `&q=${encodeURIComponent(values().subject)}` : ''}#courses` }, `See all ${r.total} courses`);
           if (onAdd) { more.target = '_blank'; more.rel = 'noopener'; }
           box.append(more);
         }

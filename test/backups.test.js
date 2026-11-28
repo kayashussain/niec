@@ -95,7 +95,7 @@ test('Admin can back up and restore; nobody else can; a restore saves the data a
       const text = await res.text();
       let json = null;
       try { json = JSON.parse(text); } catch (e) { /* not JSON */ }
-      return { status: res.status, json };
+      return { status: res.status, json, location: res.headers.get('location') };
     };
   };
   const admin = person();
@@ -125,14 +125,21 @@ test('Admin can back up and restore; nobody else can; a restore saves the data a
   assert.strictEqual((await admin('GET', `/api/restore/snapshot/../../x/data`)).status !== 200, true);
   assert.strictEqual((await admin('GET', `/api/restore/snapshot/daily-1999-01-01/data`)).status, 404, 'no such backup');
   assert.notStrictEqual((await admin('GET', `${snap}/accounts`)).status, 200, 'accounts cannot be looked at');
-  for (const page of ['/students', '/fact-file', '/partner-universities']) assert.strictEqual((await admin('GET', `${page}?backup=${manual}`)).status, 200, `${page} opens on a backup`);
+  for (const page of ['/students', '/universities', '/partner-universities']) assert.strictEqual((await admin('GET', `${page}?backup=${manual}`)).status, 200, `${page} opens on a backup`);
+  // The old address of Universities moves to the new one and keeps what it asked for (the owner, 29 Nov 2026).
+  const old = await admin('GET', `/fact-file?backup=${manual}`);
+  assert.strictEqual(old.status, 301);
+  assert.strictEqual(old.location, `/universities?backup=${manual}`);
   // What a restore would change, before it is done.
   const same = (await admin('GET', `/api/restore/compare?id=${manual}`)).json;
   assert.deepStrictEqual([same.facts.comeBack, same.facts.lost, same.facts.changed], [0, 0, 0], 'right after a backup nothing would change');
   assert.strictEqual((await admin('GET', '/api/restore/compare?id=../../x')).status, 400);
   // Nobody adds a page by hand any more (the owner, 17 Nov 2026); Admin can still put an intake's date right (no button), and a restore puts it back.
   assert.strictEqual((await admin('POST', '/api/facts', { name: 'Temporary Mistake University' })).status, 405, 'no page is added by hand');
-  const target = factList.find((u) => u.intakes.length);
+  // A page with an intake of its own (not only a partner's reading), whatever today's date puts first in the list.
+  let target = null;
+  for (const u of factList.filter((x) => x.intakes.length)) { const d = (await admin('GET', `/api/facts/${u.id}`)).json; if (d && d.intakes && d.intakes.length) { target = { id: u.id, intakes: [d.intakes[0].name] }; break; } }
+  assert.ok(target, 'a university with an intake of its own');
   const dated = await admin('POST', `/api/facts/${target.id}/deadlines`, { intakes: [{ name: target.intakes[0], deadline: '1 January 2030' }] });
   assert.strictEqual(dated.status, 200);
   const factsBefore = (await admin('GET', '/api/facts')).json.length;

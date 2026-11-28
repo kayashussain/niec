@@ -884,35 +884,9 @@
     if (has(view.notes)) section(doc, 'Payments and other information', (s) => richText(s, view.notes));
     if (view.updatedAt) doc.append(el('div', 'foot', `Updated ${when(view.updatedAt)}`));
 
-    // A bar to jump between the sections of a long page.
-    const heads = [...doc.querySelectorAll('section > h2, section > .dl-head > h2')];
+    // One jump bar only: jumpBar() below draws it (the old index bar here was a second one, council review 29 Nov 2026).
     const view$ = $('view');
     view$.replaceChildren();
-    if (heads.length >= 4) {
-      const toc = el('nav', 'toc no-print');
-      toc.setAttribute('aria-label', 'On this page');
-      heads.forEach((h, i) => {
-        const sec = h.closest('section');
-        sec.id = `sec-${i}`;
-        const a = el('a', '', h.textContent.replace(/\s*\(\d+\)$/, ''));
-        a.href = `#sec-${i}`;
-        a.addEventListener('click', (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-        toc.append(a);
-      });
-      view$.append(toc);
-      // The section being read is lit in the index, so the team always sees where they are on a long page.
-      if ('IntersectionObserver' in window) {
-        const links = [...toc.querySelectorAll('a')];
-        const seen = new Map();
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
-          const first = heads.map((h) => h.closest('section').id).find((id) => seen.get(id));
-          if (!first) return;
-          links.forEach((a) => { const on = a.getAttribute('href') === '#' + first; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-        }, { rootMargin: '-70px 0px -55% 0px' });
-        heads.forEach((h) => io.observe(h.closest('section')));
-      }
-    }
     view$.append(doc);
     document.title = `${view.name} · Universities · Student Recruit 360`;
 
@@ -929,7 +903,7 @@
   }
 
   async function start() {
-    if (!id) { location.replace('/fact-file' + (BACKUP ? '?backup=' + encodeURIComponent(BACKUP) : '')); return; }
+    if (!id) { location.replace('/universities' + (BACKUP ? '?backup=' + encodeURIComponent(BACKUP) : '')); return; }
     try {
       const [meRes, uniRes] = await Promise.all([fetch('/api/me', { cache: 'no-store' }), fetch((BACKUP ? '/api/restore/snapshot/' + encodeURIComponent(BACKUP) + '/facts/' : '/api/facts/') + encodeURIComponent(id), { cache: 'no-store' })]);
       if (!uniRes.ok) { say('That university is not in Universities.', true); return; }
@@ -973,6 +947,6 @@
     };
     new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(build, 250); }).observe(main, { childList: true, subtree: true });
   })();
-  if (BACKUP) { const back = document.querySelector('a[href="/fact-file"]'); if (back) back.href = '/fact-file?backup=' + encodeURIComponent(BACKUP); }
+  if (BACKUP) { const back = document.querySelector('a[href="/universities"]'); if (back) back.href = '/universities?backup=' + encodeURIComponent(BACKUP); }
   start();
 })();

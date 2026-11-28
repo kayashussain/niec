@@ -214,7 +214,7 @@ function thursdayDue(runs, date = new Date()) {
   return p.weekday === 'Thu' && Number(p.hour) >= 2 && localDate(new Date(lastGood)) !== localDate(date);
 }
 
-function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = (...a) => fetch(...a), enabled = true, now = () => new Date() }) {
+function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date() }) {
   const file = path.join(dir, 'partner-refresh.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { runs: [] }; } };
   const write = (d) => writeFileAtomic(file, JSON.stringify(d, null, 1));

@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { writeFileAtomic } = require('../shared/server-utils');
 
 const BEAT_MS = 15 * 1000;
 const STALE_MS = 60 * 1000;
@@ -20,7 +21,7 @@ function acquire(dir, { pid = process.pid, now = () => Date.now(), isAlive = ali
   for (let tries = 0; tries < 3; tries += 1) {
     try {
       fs.writeFileSync(file, mine(), { flag: 'wx', mode: 0o600 }); // only one process can create it
-      return { file, beat: () => { try { fs.writeFileSync(file, mine(), { mode: 0o600 }); } catch (e) { /* next beat */ } }, release: () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.pid === pid) fs.unlinkSync(file); } catch (e) { /* gone */ } } };
+      return { file, beat: () => { try { writeFileAtomic(file, mine()); } catch (e) { /* next beat */ } } /* whole file at once: another copy never reads it half-written and takes it as left over */, release: () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.pid === pid) fs.unlinkSync(file); } catch (e) { /* gone */ } } };
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }

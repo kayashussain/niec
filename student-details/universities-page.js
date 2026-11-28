@@ -11,7 +11,7 @@
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const API = BACKUP ? '/api/restore/snapshot/' + encodeURIComponent(BACKUP) + '/facts' : '/api/facts';
   const media = (u) => (/^https:\/\//.test(String(u || '')) ? `/api/media?u=${encodeURIComponent(u)}` : u); // the server's kept copy (media-cache.js)
-  const uniHref = (u) => '/fact-file?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '');
+  const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '');
   const kindOf = (u) => (u.kind === 'pathway' ? 'Pathway colleges' : 'Universities');
   const LEVELS = ['Foundation', 'Year One', 'Top-up', 'Undergraduate', 'Pre-Masters', 'Postgraduate', 'Research or PhD'];
   const SUBJECTS = ['Nursing', 'Health', 'Business', 'Accounting and finance', 'Computing', 'Data science and AI', 'Engineering', 'Law', 'Psychology', 'Art, design and media', 'Education', 'Pharmacy', 'Science'];
@@ -650,9 +650,11 @@
   skeletons();
   drawQuick();
   load();
+  // Who is signed in, asked once for both uses below.
+  const meP = BACKUP ? Promise.resolve(null) : fetch('/api/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!BACKUP && window.TeamRules) {
-    fetch('/api/me', { cache: 'no-store' }).then((r) => r.json()).then(async (me) => {
-      if (!window.TeamRules.ownTeamBranch(me)) return;
+    meP.then(async (me) => {
+      if (!me || !window.TeamRules.ownTeamBranch(me)) return;
       const r = await fetch('/api/branch-universities', { cache: 'no-store' });
       if (!r.ok) return;
       mine = (await r.json()).universities;
@@ -663,7 +665,8 @@
   // search and its filters do that job); it opens only from a student's card ("Find course", ?for=ID, filled in from the card) and on a
   // student's own login, which have no other way to it.
   if (!BACKUP) {
-    fetch('/api/me', { cache: 'no-store' }).then((r) => r.json()).then(async (me) => {
+    meP.then(async (me) => {
+      if (!me) return;
       const student = me.role === 'student';
       if (window.ShortlistFor && window.ShortlistFor.useMe) window.ShortlistFor.useMe(me);
       if (!student && window.ShortlistFor && !(window.TeamRules && window.TeamRules.isReadOnly(me))) {

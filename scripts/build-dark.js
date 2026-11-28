@@ -18,7 +18,7 @@ const root = path.join(__dirname, '..');
 const FILES = [
   'shared/theme.css', 'shared/header.css', 'shared/ui.css', 'shared/apple.css',
   'student-details/style.css', 'student-details/portal.css', 'student-details/student-card.css', 'student-details/student-look.css',
-  'student-details/admin.css', 'student-details/book.css', 'student-details/dashboard.css', 'student-details/fact-file.css',
+  'student-details/admin.css', 'student-details/book.css', 'student-details/dashboard.css', 'student-details/universities-base.css',
   'student-details/mock-team.css', 'student-details/phone.css', 'student-details/universities.css',
 ];
 const HTML_WITH_STYLE = ['student-details/direct.html', 'student-details/events.html', 'student-details/followup.html'];

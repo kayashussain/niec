@@ -1239,7 +1239,7 @@
     const acts = el('div', 'p-card-acts');
     // Straight to Universities with this student already chosen, so the team shortlists without searching for the student again.
     // target _top: from the half card (an iframe on All Students) Universities opens as the whole page, not inside the card.
-    if (can()) acts.append(h('a', { class: 'btn btn-sm', href: '/fact-file?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
+    if (can()) acts.append(h('a', { class: 'btn btn-sm', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
     // Share options: only for those who may change the student, and only the options still open (never a refused, withdrawn or not
     // submitted university under "the options we have shortlisted for you").
     const openOpts = data.card.options.filter((o) => !o.refused && !o.withdrawn && !o.skipped);

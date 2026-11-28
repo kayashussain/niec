@@ -46,7 +46,7 @@ test('a student login opens their own portal only', { timeout: 120000 }, async (
   assert.strictEqual((await stu('POST', '/api/login/new-password', { password: 'Student-Strong-2026' })).status, 200);
 
   // Everything but the portal is refused, Universities too.
-  for (const page of ['/', '/fact-file', '/fact-file?u=x', '/today', '/students', '/student?id=' + sita, '/dashboard', '/my-dashboard', '/users', '/activity', '/bulk', '/b2b-partners', '/agents', '/partner-universities', '/events', '/incentive/', '/index.html', '/users.html', '/today.html']) {
+  for (const page of ['/', '/universities', '/universities?u=x', '/fact-file', '/fact-file?u=x', '/today', '/students', '/student?id=' + sita, '/dashboard', '/my-dashboard', '/users', '/activity', '/bulk', '/b2b-partners', '/agents', '/partner-universities', '/events', '/incentive/', '/index.html', '/users.html', '/today.html']) {
     const r = await stu('GET', page);
     assert.strictEqual(r.status, 302, `${page} is not for a student`);
     assert.strictEqual(r.location, '/my-portal', `${page} goes to the portal`);

@@ -47,6 +47,17 @@ const { createNavitasToolkit } = require('./navitas-toolkit');
 const { createPartnerRefresh } = require('./partner-refresh');
 const { studentFrom, checkLevel, rulesFromPage, ourLevel: eligLevel } = require('./eligibility');
 const FP = require('./fact-present'); // a university page's courses and requirements, as the page shows them
+// One page's courses and requirements, worked out once per version of the page and per day (Universities keeps the same page
+// object until the file changes), so the eligibility check does not rebuild every page on every request.
+const pageMemo = new WeakMap();
+const pageDataOf = (u) => {
+  const day = new Date().toISOString().slice(0, 10);
+  const hit = pageMemo.get(u);
+  if (hit && hit.day === day) return hit.data;
+  const data = FP.pageData(u);
+  pageMemo.set(u, { day, data });
+  return data;
+};
 const { tidyPartners, tidyOfficialRep, tidyNov20, tidyNames } = require('./partner-tidy');
 const { tidyData } = require('./data-tidy');
 const { partnerAccess, shapeDirect, seesLogins } = require('./partner-access');
@@ -114,12 +125,12 @@ const STATIC_FILES = {
   '/nepal-map.js': 'text/javascript; charset=utf-8',
   '/dashboard.css': 'text/css; charset=utf-8',
   '/admin.css': 'text/css; charset=utf-8',
-  '/fact-file.html': 'text/html; charset=utf-8',
-  '/fact-university.html': 'text/html; charset=utf-8',
-  '/fact-file.js': 'text/javascript; charset=utf-8',
+  '/universities.html': 'text/html; charset=utf-8',
+  '/university.html': 'text/html; charset=utf-8',
+  '/universities-page.js': 'text/javascript; charset=utf-8',
   '/uk-places.js': 'text/javascript; charset=utf-8', // the towns, postcode areas and map outline of the Universities search (28 Nov 2026)
-  '/fact-university.js': 'text/javascript; charset=utf-8',
-  '/fact-file.css': 'text/css; charset=utf-8',
+  '/university-page.js': 'text/javascript; charset=utf-8',
+  '/universities-base.css': 'text/css; charset=utf-8',
   '/direct.html': 'text/html; charset=utf-8',
   '/backup-bar.js': 'text/javascript; charset=utf-8',
   '/direct-page.js': 'text/javascript; charset=utf-8',
@@ -304,7 +315,7 @@ const advisorWrite = createAdvisorWrite({
 // The Incentive page lives here, at /incentive: Admin only, and behind its own password (INCENTIVE_PASSWORD) on top of the
 // login. The Claude connector above does not go through any of this: it reads the same data folder with its own secret address.
 const incentiveLock = createIncentiveLock();
-const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/admin',
+const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/universities', '/admin',
   '/student', '/bulk', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/my-portal', '/bookings', '/interview-guidelines']);
 const incentive = createIncentive({ dataDir: INCENTIVE_DIR, studentDataFile: DATA_FILE, getWorkbook: () => current, activity });
 
@@ -543,6 +554,15 @@ function writeWorkbook(workbook, by = null) {
   authorOf.set(workbook.revision, by);
   if (authorOf.size > 60) authorOf.delete(authorOf.keys().next().value);
   broadcast();
+  scheduleHistorySave();
+}
+// The recent revisions are written a second after the last save too, not only at a clean stop, so a crash or a hard stop (as on
+// Windows, where a stop cannot be caught) still lets pages a few saves behind be merged after the restart.
+let historyTimer = null;
+function scheduleHistorySave() {
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(saveRecentRevisions, 1000);
+  historyTimer.unref();
 }
 
 // What each account sees: Admin the whole workbook, the Manager every sheet (view only), staff the current intake and
@@ -1289,7 +1309,8 @@ function startFresh(by) {
   writeWorkbook(ensureRowIds({ revision: current.revision + 1, sheets: p.sheets, activeSheetId: current.activeSheetId }), by);
   cards.restoreAll({});
   mockBookings.restoreAll({ people: (mockBookings.all() || {}).people || {}, bookings: [] });
-  try { fs.writeFileSync(path.join(DATA_DIR, 'message-log.jsonl'), '', { mode: 0o600 }); } catch (e) { /* no log yet */ }
+  // The sent-messages log is set aside, not emptied, so Start fresh never destroys it.
+  try { const log = path.join(DATA_DIR, 'message-log.jsonl'); if (fs.existsSync(log)) fs.renameSync(log, path.join(DATA_DIR, `message-log.before-fresh-${Date.now()}.jsonl`)); } catch (e) { console.error('[start fresh] message log:', e.message); }
   return { ...p, safety };
 }
 
@@ -1556,8 +1577,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         const first = a.direct ? '/partner-universities' : a.b2b ? '/b2b-partners' : a.agents ? '/agents' : null;
         return send(res, 302, '', { Location: first || home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
       }
-      if (urlPath === '/fact-file') { // the list, or one university's page (?u=...); every account may read
-        req.url = new URL(req.url, 'http://x').searchParams.get('u') ? '/fact-university.html' : '/fact-file.html';
+      // Universities lives at /universities (the owner, 29 Nov 2026: an address that says what the page is). The old /fact-file, in
+      // bookmarks and in links already sent, moves there for good with whatever it asked for (?u=..., ?for=..., ?backup=...).
+      if (urlPath === '/fact-file') return send(res, 301, '', { Location: '/universities' + new URL(req.url, 'http://x').search });
+      if (urlPath === '/universities') { // the list, or one university's page (?u=...); every account may read
+        req.url = new URL(req.url, 'http://x').searchParams.get('u') ? '/university.html' : '/universities.html';
         return serveStatic(req, res);
       }
       if (urlPath === '/admin') return send(res, 302, '', { Location: isAdmin(req.user) ? '/users' : home }); // the old address
@@ -1658,7 +1682,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     // Who can go where (eligibility.js): one student's level, grade, gap and English against every university in Universities that
     // has its rules in numbers, with the courses of that level (narrowed by the subject), the fee and the open
     // intake's deadline. For everyone who reads Universities, a student's own login too.
-    if (urlPath === '/api/eligibility' && req.method === 'POST') {
+    if (urlPath === '/api/eligibility' && req.method === 'POST') { // pageDataOf: each page worked out once per version and day
       let body;
       try { body = await readJSONBody(req, 8 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
       const s = studentFrom(body || {});
@@ -1668,10 +1692,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       // The finder works on what the university page shows (the owner, 20 Nov 2026): the partner's courses of the intake worked on
       // and requirements, or the page's own; each course with its intake and campus, and the university's nearest open deadline.
       const glance = new Map(facts.list().map((x) => [x.id, x]));
-      const links = courseLinks.all(facts.all());
+      const universities = facts.all();
+      const links = courseLinks.all(universities);
       const topUp = s.level === 'Top-up (final year)';
-      for (const u of facts.all()) {
-        const data = FP.pageData(u);
+      for (const u of universities) {
+        const data = pageDataOf(u);
         const partner = u.profile && !u.profile.own;
         const rules = partner
           ? rulesFromPage({ programs: data.levels.map((l) => ({ name: l.level, academic: [l.academic, l.extra].filter(Boolean).join('\n'), english: l.english })) })

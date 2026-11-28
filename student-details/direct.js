@@ -177,7 +177,7 @@ function createDirect(dir, {
 
   function load() {
     let stat;
-    try { stat = fs.statSync(file); } catch (e) { return start(); } // first time: the starting list
+    try { stat = fs.statSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; return start(); } // first time: the starting list (a disk error never replaces a real list)
     if (cache && cache.mtimeMs === stat.mtimeMs && cache.size === stat.size) return cache.data;
     try {
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));

@@ -1,5 +1,5 @@
 /* 🔴 CSS CHANGED (2026-11-21): the colours of this file, option H "Strong contrast" chosen by the owner from the colour preview | from: near-black text (#1d1d1f, #111), grey words (#6e6e73 and other light greys), white and near-white boxes and panels (#fff, #fbfbfd, #f8f9fb), a light grey page (#f5f5f7, #eef0f3), pale hairlines (#e3e3e8, #d4d6db, #c9ccd2) | to: black text (#000), dark grey words (#333), no pure white (boxes #f7f7f7, panels #f3f3f3), a light grey page (#e6e6e6), firmer lines (#b8b8b8, #9a9a9a, #6f6f6f), links a deeper blue (#0050aa); the blue buttons stay #0071e3 */
-/* The university pages (fact-file.html: the list, fact-university.html: one university's page). The page
+/* The university pages (universities.html: the list, university.html: one university's page). The page
    of a university is laid out like a document so it prints (or saves as a PDF) cleanly. */
 :root {
   --blue: #00adef; --blue-text: #164a98; --blue-tint: #e8f7fe; --orange: #b86a00; --orange-tint: #fff0e5;

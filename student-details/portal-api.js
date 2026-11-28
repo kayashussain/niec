@@ -3712,6 +3712,8 @@ function createPortalApi({
     // The Mock Team's four numbers (the owner, 26 Nov 2026): in the mock interviews, passed and failed the Pre-CAS interview, and the pass ratio. Counted over the whole
     // current intake, so a student who passed and went on to Payment Stage is still counted.
     if (urlPath === '/api/mock-numbers' && req.method === 'GET') {
+      // Only for the people who see them: Admin, the Manager and the Mock Team (council review, 29 Nov 2026).
+      if (!(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'These numbers are for the Mock Team.' }); return true; }
       const sheet = currentIntake();
       const live = (sheet ? sheet.rows : []).filter((r) => text(r['FIRST NAME']) || text(r['LAST NAME']));
       const inMock = live.filter((r) => text(r[STATUS]) === 'Mock Stage').length;
@@ -3905,6 +3907,7 @@ function createPortalApi({
     if (urlPath === '/api/students/bulk' && (Teams.ownTeamMock(req.user) || Teams.ownTeamFollowup(req.user) || Teams.ownTeamApplication(req.user))) { sendJSON(res, 403, { error: 'Adding many students at once is not open to your team.' }); return true; }
     if (urlPath === '/api/students/bulk' && req.method === 'POST') return handleBulkStudents(req, res);
     if (urlPath === '/api/students/check' && req.method === 'POST') {
+      if (Teams.isReadOnly(req.user)) { sendJSON(res, 403, { error: 'A view-only account does not add students.' }); return true; }
       // The answer says whether somebody is a student already, so one account may ask only so often (it cannot be used to list students).
       // The rows are read first: counting them before they were read made every check fail (review, 27 Nov 2026).
       const body = await bodyOf(req, res, 256 * 1024);
