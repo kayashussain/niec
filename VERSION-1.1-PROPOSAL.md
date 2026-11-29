@@ -1,128 +1,100 @@
-# Student Recruit 360, version 1.1: the big upgrade (PROPOSAL, nothing built yet)
+# Student Recruit 360, version 1.1: FINAL list for approval (nothing built yet)
 
-29 Nov 2026. The owner asked for a deep upgrade, in the spirit of a major Facebook or Instagram release: a portal that feels
-alive, fast and personal. This is the **list to verify and approve**. Nothing below has been built. Tick the ones you want
-(`[x]`), cross out the ones you do not (`[-]`), and write a note beside any you want changed. I then build only the ticked ones,
-in the order of the waves at the end, each with tests, and nothing changes shape in your data without your approval first
-(your standing rule).
+29 Nov 2026. The owner asked for a deep upgrade of the real system (the Facebook / Instagram idea was only an example, so no
+social features). This list is built from the code as it is today and from the owner's own roadmap and 1.0 notes. Things the
+portal already does (login lockout after wrong tries, Export Excel, phone push, daily backups) and things the owner removed on
+purpose (the authenticator / two-step login, Mock guides) are NOT in it.
 
-**Size key:** S = under a day, M = 1 to 3 days, L = a week or more. **Risk:** low = looks/behaves only; med = touches how
-people work; HIGH = changes how data is stored (needs your explicit go-ahead at that step).
+**How to approve:** write `[x]` to build, `[-]` to skip, or a note to change. Or reply "approve all", or "approve all but 7, 12".
+**Size:** S under a day, M 1 to 3 days, L a week or more. **Risk:** low = no data change; med = changes how people work;
+**HIGH = changes how data is stored (I stop and ask you again before that step; your standing rule).**
 
----
-
-## A. Speed and reliability (finish what 1.0 started)
-
-- [ ] **A1. Never "asleep" on the live server.** The first visit after quiet took 8 to 20 s. Add a built-in keep-warm ping and
-  an uptime monitor guide so the first screen is always instant. (S, low)
-- [ ] **A2. Smaller university pictures.** Shrink the 2.8 MB partner images once when cached; the Universities page loads in a
-  fraction of the time. (S, low)
-- [ ] **A3. Remaining `:has()` rules removed** (Dashboard, Today tasks, university facts): about 45 ms off every window opening. (S, low)
-- [ ] **A4. Virtual scrolling on All Students.** Only the rows on screen are drawn, so 10,000 students scroll like 100. (M, med)
-- [ ] **A5. Offline-tolerant sheet.** If the connection drops, typing is kept and sent when it returns, with a clear "Offline, N
-  changes waiting" pill instead of an error. (M, med)
-- [ ] **A6. Installable app (PWA).** "Add to home screen" on phone and desktop, full-screen, app icon, fast start from cache. (M, low)
-- [ ] **A7. Failure alerts by email to Admin** (backup failed, off-site copy failed, disk nearly full, server restarted). (S, low)
-
-## B. Feed and social feel (the "Facebook / Instagram" layer)
-
-- [ ] **B1. Activity feed on Today.** A scrolling, friendly stream: "Sita moved Ram to Offer", "3 new students from Pokhara",
-  with who, when and one tap to the student. Respects every team's visibility rules. (M, med)
-- [ ] **B2. Reactions and comments on tasks and student notes.** Quick reactions and short threaded replies instead of long notes. (M, low)
-- [ ] **B3. @mentions.** Type @ in a note or task to ping a colleague or a whole team; they get a notification and the card
-  opens on that note. (M, med)
-- [ ] **B4. Stories-style daily briefing.** A swipeable strip at the top of Today: yesterday's wins, today's deadlines,
-  visas due, birthdays. Auto-generated, tap through like stories. (M, low)
-- [ ] **B5. Celebrations.** Confetti and a shout-out when a visa is granted or an offer arrives; shown to the team that did the work. (S, low)
-- [ ] **B6. Staff profiles.** Photo, role, branch and strengths per person; click a name anywhere to see theirs. (S, low)
-- [ ] **B7. Team announcements.** Admin posts a pinned notice to all or to one team, with "seen by" ticks. (S, low)
-- [ ] **B8. Leaderboards (opt-in, kind).** Weekly top counsellors by offers, visas and speed of reply, per branch. Incentive
-  figures stay Admin only. (S, med)
-
-## C. Notifications and communication
-
-- [ ] **C1. Notification centre.** One bell with everything addressed to me (tasks, mentions, stage changes, replies), read /
-  unread, grouped by day. (M, med)
-- [ ] **C2. Phone push for the new items** (the push keys already exist), with quiet hours per person. (S, low)
-- [ ] **C3. Two-way WhatsApp inbox on the student card.** Replies appear in the card's timeline, not only outgoing messages
-  (needs a WhatsApp Business API account; I list what you must supply). (L, med)
-- [ ] **C4. Message scheduling.** Write now, send at 9 a.m. Nepal time; cancel any time before. (S, low)
-- [ ] **C5. Smart templates.** Suggested template by stage (offer received, CAS issued, visa reminder), editable before sending. (S, low)
-- [ ] **C6. Daily email digest** per person: what is due, what changed, what is overdue. Off by default, one click to turn on. (S, low)
-
-## D. Search, speed of work and navigation
-
-- [ ] **D1. Global search (press / or Ctrl K).** One box finds students, universities, courses, partners, tasks and pages, with
-  keyboard navigation and recent items. (M, low)
-- [ ] **D2. Saved views and filters on All Students.** "My students in Offer stage, intake Jan 2027", saved by name and shareable
-  with a team. (M, low)
-- [ ] **D3. Bulk actions.** Select many rows: change stage, assign counsellor, send a message, add a task, export. With undo. (M, med)
-- [ ] **D4. Undo for the last change** (Ctrl Z in the sheet and a toast "Undo" after stage or counsellor changes), using the
-  existing change history. (M, med)
-- [ ] **D5. Keyboard shortcuts and a cheat-sheet** (N new student, / search, G then T for Today, J / K between students). (S, low)
-- [ ] **D6. Duplicate guard.** Warn when a new student matches an existing email, phone or passport, with a one-click merge. (M, med)
-- [ ] **D7. Import from Excel / CSV with preview** (map columns, see errors before anything is saved) and **export** of any view. (M, med)
-
-## E. Student experience (the student's own portal)
-
-- [ ] **E1. Progress journey.** A visual timeline: enquiry, documents, application, offer, CAS, visa, travel, with the next step in plain words. (M, low)
-- [ ] **E2. Document upload and checklist.** Students upload passport, transcripts, IELTS; counsellors tick approved, request
-  re-upload with a reason. (L, HIGH, new stored files)
-- [ ] **E3. Book a counsellor / mock interview** from the student's phone, with reminders. (M, med)
-- [ ] **E4. Student notifications** (WhatsApp / email / push) when their status changes. (M, med)
-- [ ] **E5. Nepali language option** for the student portal and messages. (M, low)
-
-## F. Insight and decisions
-
-- [ ] **F1. Conversion funnel.** Enquiry to enrolled, per branch, source and intake, with drop-off points highlighted. (M, low)
-- [ ] **F2. Counsellor workload view.** Who has too many open students or overdue tasks, with one-click reassign. (S, med)
-- [ ] **F3. Stuck-student radar.** Students with no movement for N days per stage, listed on Today and the Dashboard. (S, low)
-- [ ] **F4. Forecast.** Expected enrolments and revenue by intake from the current pipeline and past conversion rates. (M, low)
-- [ ] **F5. Source ROI.** Which marketing events, partners and agents actually produce enrolled students. (M, low)
-- [ ] **F6. Scheduled reports.** Weekly PDF to Admin and Managers (pipeline, offers, visas, tasks) by email. (M, low)
-
-## G. Design and feel
-
-- [ ] **G1. Motion polish pass.** Shared transitions between list and card, skeleton loaders in place of spinners, pull to
-  refresh on phone (per DESIGN.md: calm at rest, alive in use). (M, low)
-- [ ] **G2. Dark mode by schedule or device setting**, and a per-person accent colour. (S, low)
-- [ ] **G3. Phone-first card.** Bottom action bar (Call, WhatsApp, Note, Task), swipe between students. (M, low)
-- [ ] **G4. Empty states and onboarding tour** for a new account (3 short steps per role). (S, low)
-- [ ] **G5. Accessibility pass** (contrast, focus rings, screen-reader labels, larger text option). (M, low)
-
-## H. Security and control
-
-- [ ] **H1. Two-step login (authenticator app or email code)** for Admin and Manager, optional for others. (M, med)
-- [ ] **H2. Sessions page.** See and sign out your other devices; Admin can sign out anyone. (S, low)
-- [ ] **H3. Full audit trail on the student card.** Every field change, who and when, with Admin export. (M, med)
-- [ ] **H4. Per-field permissions** (e.g. passport number visible to Application Team only). (M, HIGH, rules change)
-- [ ] **H5. Login protection.** Slow down repeated wrong passwords, alert Admin on unusual sign-ins. (S, low)
-
-## I. Foundation (invisible, makes everything else safe)
-
-- [ ] **I1. Database (SQLite, later PostgreSQL)** per the roadmap: per-record saves, history, years of data. Never big-bang:
-  run side by side, compare student by student, switch only when you have seen it match. (L, **HIGH**, needs your go-ahead at each step)
-- [ ] **I2. Split `app.js` (3,400 lines) and `portal-api.js`** into smaller modules with the 380+ tests as the safety net. No change on screen. (L, low)
-- [ ] **I3. Standby server** that can take over (only after I1). (L, med)
-- [ ] **I4. One-command restore drill** that proves a backup really restores, run weekly and reported in Activity. (S, low)
+Check done on 29 Nov 2026: the automated tests pass (468 of 472). The 3 failures are in browser-screen tests
+(`test/ui.test.js`) that I ran in this build machine's browser; I have not yet shown they are real faults on your live site. Item 1 finds out.
 
 ---
 
-## Suggested order (if you approve everything)
+## 1. Safety and reliability (the first priority)
 
-| Wave | Contents | Why first |
+- [ ] **1. Fix the 3 failing browser tests, or prove they only fail on a build machine.** Universities course search, "every page
+  opens without script errors", and the screens test. (S, low)
+- [ ] **2. Server never "asleep".** First visit after quiet took 8 to 20 s (1.0 notes). Built-in keep-warm check and a short guide to
+  set an uptime monitor on `/healthz`. (S, low)
+- [ ] **3. Email alerts to Admin** when a backup fails, the off-site copy fails, the disk is nearly full or the server restarted
+  (roadmap step 4). (S, low)
+- [ ] **4. Restore drill.** One command, run weekly, proves a backup really restores and writes the result in Activity. (S, low)
+- [ ] **5. Off-site backup switched on** (needs you: bucket and passphrase; I give the 15-minute steps and a check page). (S, low)
+- [ ] **6. Sign-in safety.** Admin sees "last sign-ins" and can sign any device out; alert on a sign-in from a new device. (S, low)
+
+## 2. Speed (finish 1.0)
+
+- [ ] **7. Smaller university pictures** (up to 2.8 MB each today): shrink once when cached. (S, low)
+- [ ] **8. Last `:has()` style rules removed** (Dashboard, Today tasks, university facts): about 45 ms off each window. (S, low)
+- [ ] **9. All Students draws only the rows on screen** so a very long sheet stays smooth. (M, med)
+- [ ] **10. If the connection drops, typing is kept** and sent when it returns, with a visible "N changes waiting" note. (M, med)
+
+## 3. Daily work for counsellors
+
+- [ ] **11. Search everything from one box** (press `/`): students, universities, courses, partners, tasks. (M, low)
+- [ ] **12. Saved filters on All Students** ("my Offer-stage students, Jan intake"), named, per person. (M, low)
+- [ ] **13. Duplicate warning in Add student** (same email, phone or passport as an existing student). (M, med)
+- [ ] **14. Undo the last change** with a toast (stage, counsellor, cell edit), using the existing change history. (M, med)
+- [ ] **15. Bulk actions** on selected rows: stage, counsellor, add a task, send a Follow-up. With undo. (M, med)
+- [ ] **16. Import students from Excel / CSV with a preview** (column matching, errors shown before anything is saved). (M, med)
+- [ ] **17. Keyboard shortcuts** (N new student, / search, J / K between students) with a cheat-sheet. (S, low)
+- [ ] **18. Scheduled Follow-up messages** (write now, send at 9 a.m. Nepal time, cancel before). (S, low)
+
+## 4. Tasks, Today and notifications
+
+- [ ] **19. One bell for everything addressed to me** (tasks given, task replies, stage changes on my students). (M, med)
+- [ ] **20. Overdue and stuck students on Today:** students with no movement for N days in a stage, per team. (S, low)
+- [ ] **21. Daily email digest** per person (due today, overdue, new). Off by default, one click to turn on. (S, low)
+
+## 5. Dashboard and reports (Admin and Manager)
+
+- [ ] **22. Conversion funnel** from enquiry to enrolled, by branch, source and intake, with the drop-off points marked. (M, low)
+- [ ] **23. Counsellor workload:** open students and overdue tasks per person, with a one-click reassign. (S, med)
+- [ ] **24. Source results:** which events, partners and agents produce enrolled students. (M, low)
+- [ ] **25. Weekly report by email** (pipeline, offers, visas, tasks) to Admin and Managers. (M, low)
+
+## 6. Student's own portal
+
+- [ ] **26. Progress journey:** a simple timeline from enquiry to travel with the next step in plain words. (M, low)
+- [ ] **27. Document upload and checklist** (passport, transcripts, IELTS); counsellor approves or asks for a new copy.
+  (L, **HIGH**: new stored files)
+- [ ] **28. Status messages to the student** by email or WhatsApp when their stage changes (counsellor can switch off per student). (M, med)
+
+## 7. Phone and screen
+
+- [ ] **29. Phone-first student card:** bottom bar with Call, WhatsApp, Note, Task; swipe between students. (M, low)
+- [ ] **30. Accessibility pass:** contrast, focus rings, screen-reader labels, larger-text option, checked by the existing axe test. (M, low)
+- [ ] **31. Installable app:** icon and full screen on phone and desktop (builds on the phone service worker already there). (S, low)
+
+## 8. Foundation (invisible, makes the rest safe)
+
+- [ ] **32. Full change history on the student card** (every field, who, when), Admin can export it. (M, med)
+- [ ] **33. Split `portal-api.js` (4,100 lines) and `app.js` (3,400 lines)** into smaller files. No change on screen; 468 tests are the safety net (roadmap step 3). (L, low)
+- [ ] **34. Database (SQLite first), in your roadmap's four careful steps:** per-record saves, history, years of data. Run beside the
+  files, compare student by student, switch only after you have seen the real data match. Needs the live host's Node version
+  checked first (SQLite needs Node 22.5 or newer; this build machine has 22). (L, **HIGH**, you approve each step)
+- [ ] **35. Standby server**, only after 34. (L, med)
+
+---
+
+## Order I would build in (each wave is its own release, tested, uploaded only after your OK)
+
+| Release | Items | Why |
 |---|---|---|
-| 1. Make it instant and safe | A1, A2, A3, A7, I4, H5 | Removes the biggest complaints; tiny risk |
-| 2. Daily work, faster | D1, D2, D4, D5, D6, G4 | Every counsellor feels it the same day |
-| 3. Alive and social | B1, B3, B4, B5, B7, C1, C2, G1 | The "Instagram" feel |
-| 4. Bulk and insight | D3, D7, F1, F2, F3, F6 | Managers and Admin |
-| 5. Student side | E1, E3, E4, E5, G3 | Needs wave 3 notifications |
-| 6. Big builds | A4, A5, A6, C3, E2, H1, H3, H4 | Larger; each separately approved |
-| 7. Foundation | I1, I2, I3 | Only with your step-by-step go-ahead |
+| **1.1** | 1, 2, 3, 4, 5, 6, 7, 8 | Safety and speed first; no data change |
+| **1.2** | 11, 12, 13, 14, 17, 20 | The counsellor's day gets faster |
+| **1.3** | 15, 16, 18, 19, 21, 29, 31 | Bulk work, notifications, phone |
+| **1.4** | 22, 23, 24, 25, 32 | Management reports and history |
+| **1.5** | 9, 10, 26, 28, 30 | Bigger front-end work and the student side |
+| **2.0** | 27, 33, 34, 35 | Storage and structure; each step needs your go-ahead |
 
-## Things I need from you
+## What I need from you
 
-1. Tick or cross each item above (a reply like "approve all of waves 1 to 3, skip E2, H4" is enough).
-2. For C3 (WhatsApp inbox): do you have, or will you open, a WhatsApp Business API account?
-3. For A1/A7/F6/C6: the live host's Node version and whether it allows a scheduled job or an outside uptime monitor.
-4. Release number: ship as **1.1 in one go**, or **1.1, 1.2, 1.3 wave by wave** (safer, recommended)?
+1. Your answer on the list (all, or which to skip).
+2. Item 5: the off-site bucket and passphrase, when you are ready.
+3. Item 34: which Node version the live host (Nest Nepal, cPanel) runs.
+4. Confirm: one release per row above (recommended), not everything at once.
