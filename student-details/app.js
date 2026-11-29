@@ -173,7 +173,15 @@
   // Every detail of a student is changed on the student card by the Application Team (the owner, 22 Nov 2026: Application details).
   const sheetOpen = () => !sheetLocked();
   const cardOnly = () => Boolean(isTeam() && (appOwn() || mockOwn())); // these teams fill a student in on the card
-  const canEditCol = (col, row = null) => sheetOpen(col) && Teams.canEdit(me, col, row); // row: a student the person's team added can have its basics filled in
+  // The students the sheet lists: all for Admin, the Manager and the Application and Mock teams (the owner, 29 Nov 2026; another
+  // stage's students are view only for those teams, see Teams.sheetViewFor), only the team's own stage for everyone else.
+  const listed = (r) => !isTeam() || Teams.browsesAll(me) || Teams.seesRow(me, r);
+  // A student this team only looks at on the sheet (another team's stage): no cell, stage, colour or delete there.
+  const lookOnly = (r) => Boolean(r && isTeam() && Teams.browsesAll(me) && !Teams.worksOn(me, r));
+  // Its card opens only for the team that has it, except that the Application Team completes Mock Stage students' details on the card
+  // (portal-api appReach, the owner, 21 Nov 2026).
+  const cardClosed = (r) => lookOnly(r) && !(appOwn() && String(r['APPLICATION STATUS'] || '').trim() === 'Mock Stage');
+  const canEditCol = (col, row = null) => sheetOpen(col) && !lookOnly(row) && Teams.canEdit(me, col, row); // row: a student the person's team added can have its basics filled in
   let saving = false;
   let saveQueued = false;
   let loginEnded = false; // a save was refused because the login ran out (see NiecSession.holdWhile)
@@ -1290,7 +1298,7 @@
     closeFilterMenu();
 
     // Only the values of the students this account sees (a team never sees the names of students outside its own list).
-    const uniqueValues = Array.from(new Set(rows.filter((r) => !isTeam() || Teams.seesRow(me, r)).map((r) => (r[col] || '').trim())))
+    const uniqueValues = Array.from(new Set(rows.filter((r) => listed(r)).map((r) => (r[col] || '').trim())))
       .sort(FILTER_COLLATOR.compare);
     const currentAllowed = columnFilters[col] || new Set(uniqueValues);
 
@@ -1396,8 +1404,9 @@
   function getFilteredSortedIndices() {
     const q = searchEl.value.trim().toLowerCase();
     let indices = rows.map((_, i) => i);
-    // A team sees only its stage's students (a student it just moved on drops out of its list).
-    if (isTeam()) indices = indices.filter((i) => Teams.seesRow(me, rows[i]));
+    // A team sees only its stage's students (a student it just moved on drops out of its list); the Application and Mock teams see
+    // every student (listed).
+    if (isTeam()) indices = indices.filter((i) => listed(rows[i]));
     if (cameFrom) indices = indices.filter((i) => sourceMatches(rows[i]));
     if (q) {
       // A date is found as it is stored and as it is shown in its cell ("9/23/2026" is shown as 09/23/2026).
@@ -1532,7 +1541,7 @@
     if (cameFrom) parts.push(`Source “${sourceText(cameFrom)}” (in every intake; another intake's students show on its tab)`);
     if (cols.length) parts.push(`Filtered by ${cols.map(columnLabel).join(', ')}`);
     if (searching) parts.push(`searching for “${searchEl.value.trim()}”`);
-    const total = rows.filter((r) => !isTeam() || Teams.seesRow(me, r)).length;
+    const total = rows.filter((r) => listed(r)).length;
     $('#filterBarText').textContent = `${parts.join(' and ')}. Showing ${viewIndices.length} of ${total} students.`;
   }
 
@@ -1691,7 +1700,7 @@
         // the other dropdowns outside its columns.
         const isStatus = col === 'APPLICATION STATUS';
         const choices = isStatus ? Teams.statusChoices(me, val, SELECT_COLS[col], rows[rowIdx]) : SELECT_COLS[col];
-        if (isStatus ? (choices.length < 2 && isTeam()) : !canEditCol(col, rows[rowIdx])) {
+        if (isStatus ? ((choices.length < 2 && isTeam()) || lookOnly(rows[rowIdx])) : !canEditCol(col, rows[rowIdx])) {
           select.disabled = true;
           select.title = 'Your team can\'t change this';
         }
@@ -2710,10 +2719,15 @@
   // The student card of the picked row, or of the row the cursor is on.
   function openCardOfRow(rowIdx) {
     const row = rows[rowIdx];
+    if (cardClosed(row)) {
+      const stage = String(row['APPLICATION STATUS'] || '').trim() || 'no stage';
+      NiecUI.toast(`This student is at ${stage}, with another team. You can see them here, but their card opens only for that team.`, { type: 'info' });
+      return;
+    }
     // The students as the sheet shows them now (search, filters, sort), so the card can go to the previous and next one.
     // With the names, so the card's bar says who comes next.
     if (row && row._id && window.CardDrawer) {
-      const shown = viewIndices.map((i) => rows[i]).filter((r) => r && r._id);
+      const shown = viewIndices.map((i) => rows[i]).filter((r) => r && r._id && !cardClosed(r));
       window.CardDrawer.open(row._id, { list: shown.map((r) => r._id), names: Object.fromEntries(shown.map((r) => [r._id, [r['FIRST NAME'], r['LAST NAME']].map((x) => String(x || '').trim()).filter(Boolean).join(' ')])) });
     }
   }
@@ -2818,7 +2832,7 @@
 
   function colorSelectedRows(color) {
     const targets = Array.from(selectedRows).map((i) => rows[i])
-      .filter((r) => r && Teams.canColor(me, r) && (r._color || '') !== color);
+      .filter((r) => r && Teams.canColor(me, r) && !lookOnly(r) && (r._color || '') !== color);
     if (!targets.length) return;
     pushUndo();
     targets.forEach((r) => { if (color) r._color = color; else delete r._color; });
@@ -3158,8 +3172,9 @@
     if (!td || !body.contains(td) || td.classList.contains('col-idx') || td.parentElement.classList.contains('pad-row')) return;
     const c = columns[Number(td.dataset.colIndex)];
     if (c === undefined || c === 'APPLICATION STATUS' || e.target.closest('select, a')) return;
-    openCardOfRow(Number(td.parentElement.dataset.rowIdx));
-    if (window.NiecUI && NiecUI.toast) NiecUI.toast('You can edit this on the student card.');
+    const rowIdx = Number(td.parentElement.dataset.rowIdx);
+    openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed)
+    if (!cardClosed(rows[rowIdx]) && window.NiecUI && NiecUI.toast) NiecUI.toast('You can edit this on the student card.');
   });
 
   body.addEventListener('dblclick', (e) => {

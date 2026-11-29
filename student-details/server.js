@@ -35,7 +35,7 @@ const {
 const { createAccounts } = require('../shared/accounts');
 const { makePatch, applyPatch } = require('../shared/patch');
 const {
-  isAdmin, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
+  isAdmin, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
 const { createFacts, viewFacts, clean: cleanFact, partnerLogos } = require('./facts');
@@ -578,7 +578,7 @@ const served = new Map(); // view -> { json, gz }
 function servedWorkbook(user) {
   const key = viewKey(user);
   if (!served.has(key)) {
-    const json = JSON.stringify(viewFor(user, current));
+    const json = JSON.stringify(sheetViewFor(user, current));
     served.set(key, { json, gz: zlib.gzipSync(json, { level: 6 }) });
   }
   return served.get(key);
@@ -593,7 +593,7 @@ function servedPatch(user, since) {
   if (patches.has(key)) return patches.get(key);
   const base = since === current.revision ? current : history.get(since);
   if (!base) return null;
-  const patch = makePatch(viewFor(user, base), viewFor(user, current));
+  const patch = makePatch(sheetViewFor(user, base), sheetViewFor(user, current));
   if (!patch) return null;
   const json = JSON.stringify({ revision: current.revision, patch });
   const entry = { json, gz: json.length > 1024 ? zlib.gzipSync(json) : null };
@@ -644,7 +644,8 @@ function cellValueError(cells, sheet, user) {
 function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
   const base = current && (parsed.baseRevision === current.revision ? current : history.get(parsed.baseRevision));
   if (!base) return { status: 409, body: { error: 'conflict', revision: current ? current.revision : 0 } };
-  const baseView = viewFor(req.user, base);
+  // The sheet as this account got it (every student for the Application and Mock teams); the card's own saves are built on viewFor.
+  const baseView = fromSheet ? sheetViewFor(req.user, base) : viewFor(req.user, base);
   let mineView;
   try {
     mineView = parsed.patch ? applyPatch(baseView, parsed.patch) : { sheets: parsed.sheets };
@@ -687,7 +688,8 @@ function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
   const inIntake = (sheetId) => Boolean(intake) && sheetId === intake.id;
   const inViewNow = (sheetId, row) => inView(req.user, current, sheetId, row);
   // Why a student is not in the view now: the intake closed for this team, or the student moved to a stage the team does not have.
-  const outWhy = (sheetId, row) => (!inIntake(sheetId) && (!intake || seesRow(req.user, row)) ? 'a newer intake was started meanwhile' : 'the student moved to another stage meanwhile');
+  const outWhy = (sheetId, row) => (browsesAll(req.user) && !worksOn(req.user, row) ? `the student is at ${String(row[STATUS] || '').trim() || 'no stage'}, which your team can only look at`
+    : !inIntake(sheetId) && (!intake || seesRow(req.user, row)) ? 'a newer intake was started meanwhile' : 'the student moved to another stage meanwhile');
   // Every cell sent is checked, also the ones the Application Team's sheet save then leaves out, so a damaged value is still refused.
   const cellError = cellValueError(worked.changes.map((c) => ({ col: c.col, value: c.value }))
     .concat(adds.flatMap((a) => Object.keys(a.row).map((col) => ({ col, value: a.row[col] })))), intake, req.user);
@@ -927,7 +929,7 @@ function visibleTo(user) {
   const hit = visibleCells.get(key);
   if (hit && current && hit.revision === current.revision) return hit.set;
   const set = new Set();
-  if (current) viewFor(user, current).sheets.forEach((sh) => sh.rows.forEach((r) => set.add(`${sh.id}\u0000${r._id}`)));
+  if (current) sheetViewFor(user, current).sheets.forEach((sh) => sh.rows.forEach((r) => set.add(`${sh.id}\u0000${r._id}`)));
   visibleCells.set(key, { revision: current ? current.revision : null, set });
   return set;
 }

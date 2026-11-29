@@ -139,7 +139,9 @@ test('team saves from an old page are checked against the students as they are n
   const both2 = (await staff('GET', '/api/data')).json;
   assert.deepStrictEqual(both2.sheets.map((sh) => sh.name), [wb.sheets[0].name, 'Next intake'], 'the earlier intake and the new one');
   const still = JSON.parse(JSON.stringify(view));
-  still.sheets[0].rows[0]._color = 'green'; // a row colour: the one thing the Application Team's sheet save still changes
+  // A row colour: the one thing the Application Team's sheet save still changes. Its sheet lists every student (29 Nov 2026), so the
+  // Application Stage student is found by its id.
+  still.sheets[0].rows.find((x) => x._id === 'r2')._color = 'green';
   const kept = await staff('POST', '/api/data', { sheets: still.sheets, activeSheetId: still.activeSheetId, baseRevision: view.revision });
   assert.strictEqual(kept.status, 200, JSON.stringify(kept.json));
   assert.ok(!kept.json.notSaved, JSON.stringify(kept.json));
@@ -147,13 +149,16 @@ test('team saves from an old page are checked against the students as they are n
   wb = (await admin('GET', '/api/data')).json;
   Object.assign(wb.sheets[0].rows.find((x) => x._id === 'r2'), { [S]: 'Mock Stage', 'UNIVERSITY NAME': '', 'COURSE NAME': 'BSc From Asha' });
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
-  assert.deepStrictEqual((await staff('GET', '/api/data')).json.sheets.map((sh) => sh.name), ['Next intake'], 'no Application Stage student left: the earlier intake drops away');
+  // The Application Team's sheet lists every student of every open intake (the owner, 29 Nov 2026), so the earlier intake stays on it,
+  // view only, until Admin hides it; the card and Today still drop it (viewFor).
+  assert.deepStrictEqual((await staff('GET', '/api/data')).json.sheets.map((sh) => sh.name), [wb.sheets[0].name, 'Next intake'], 'the earlier intake stays listed');
   const late = JSON.parse(JSON.stringify(view));
-  late.sheets[0].rows[0]['UNIVERSITY NAME'] = 'Too late';
-  late.sheets[0].rows[0]._color = 'red';
+  const lateRow = late.sheets[0].rows.find((x) => x._id === 'r2');
+  lateRow['UNIVERSITY NAME'] = 'Too late';
+  lateRow._color = 'red';
   const tooLate = await staff('POST', '/api/data', { sheets: late.sheets, activeSheetId: late.activeSheetId, baseRevision: view.revision });
   assert.strictEqual(tooLate.status, 200, JSON.stringify(tooLate.json));
-  assert.ok(tooLate.json.notSaved.length >= 1 && tooLate.json.notSaved.every((x) => /moved to another stage/.test(x.why)), JSON.stringify(tooLate.json));
+  assert.ok(tooLate.json.notSaved.length >= 1 && tooLate.json.notSaved.every((x) => /moved to another stage|can only look at/.test(x.why)), JSON.stringify(tooLate.json));
   now = (await admin('GET', '/api/data')).json.sheets[0].rows.find((x) => x._id === 'r2');
   assert.strictEqual(now['UNIVERSITY NAME'], '');
   assert.strictEqual(now._color, 'green');
@@ -165,7 +170,8 @@ test('team saves from an old page are checked against the students as they are n
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   await admin('POST', '/api/presence', { id: 'admintab', sheetId: next.id, rowId: 'n1', col: 'FIRST NAME' });
   let seen = (await staff('POST', '/api/presence', { id: 'stafftab', sheetId: next.id, rowId: 'n2', col: 'FIRST NAME' })).json.peers;
-  assert.deepStrictEqual(seen.filter((p) => p.id === 'admintab'), [], 'the Visa Stage student is not in the staff view');
+  // The Application Team's sheet lists every student (the owner, 29 Nov 2026), the Visa Stage one too, so it sees who is on it.
+  assert.strictEqual(seen.filter((p) => p.id === 'admintab').length, 1, 'the Visa Stage student is on the Application Team\'s list');
   await admin('POST', '/api/presence', { id: 'admintab', sheetId: next.id, rowId: 'n2', col: 'FIRST NAME' });
   seen = (await staff('POST', '/api/presence', { id: 'stafftab', sheetId: next.id, rowId: 'n2', col: 'FIRST NAME' })).json.peers;
   assert.strictEqual(seen.filter((p) => p.id === 'admintab').length, 1, 'a student both see');

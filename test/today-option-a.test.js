@@ -125,7 +125,10 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   assert.strictEqual((await app('POST', `/api/cards/${mockId}/sheet`, { fields: { 'MEDICAL BOOKING DATE': '2026-12-12' } })).status, 200);
   assert.ok(!((await app('GET', '/api/today')).json.missing.find((m) => m.id === mockId)), 'the line leaves once fixed');
   const sheetRows = (await app('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows);
-  assert.ok(!sheetRows.some((r) => r._id === mockId), 'All Students does not show the team the Mock Stage student');
+  // All Students lists every student for the team (the owner, 29 Nov 2026), another stage's only up to NOC Number.
+  const mockRow = sheetRows.find((r) => r._id === mockId);
+  assert.ok(mockRow, 'All Students shows the team the Mock Stage student too');
+  assert.ok(!('MEDICAL REPORT' in mockRow) && !('PRE CAS INTERVIEW' in mockRow), 'only up to NOC Number');
   assert.ok(sheetRows.some((r) => r._id === id), 'the Application Stage student is on All Students');
   // A student at another stage stays closed to the team.
   const casId = (await admin('POST', '/api/students/new', { stage: 'CAS Stage', fields: { 'FIRST NAME': 'Hari', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000083', 'STUDENT SOURCE': 'Visitor' } })).json.id;

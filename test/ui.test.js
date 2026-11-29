@@ -301,18 +301,25 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.close();
   });
 
-  await t.test('a team member sees only their stage and is asked before moving a student on', async () => {
+  // The Application Team's All Students lists every student (the owner, 29 Nov 2026); only its own stage's can be moved on.
+  await t.test('the Application Team sees every student, moves on only its own, and is asked first', async () => {
     const page = await open(team, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
     const shown = await page.textContent('#rowCount');
-    assert.match(shown, /^(3|4) of (3|4) rows/, 'only the Application Stage students');
-    const select = page.locator('#body tr:not(.pad-row)').first().locator('select.status-select').first();
+    const all = Number((/^(\d+) of \1 rows/.exec(shown) || [])[1]);
+    assert.ok(all > 4, 'every student is listed, not only the 3 or 4 at Application Stage: ' + shown);
+    const mine = () => page.locator('#body tr:not(.pad-row) select.status-select:not([disabled])');
+    const open1 = await mine().count();
+    assert.ok(open1 >= 1, 'its Application Stage students can be moved on');
+    assert.ok(await page.locator('#body tr:not(.pad-row) select.status-select[disabled]').count() >= 1, 'another stage\'s students are view only');
+    const select = mine().first();
     await select.focus();
     await select.selectOption('Mock Stage');
     await page.waitForSelector('dialog.ui-dialog[open]');
     assert.match(await page.textContent('.ui-dialog h2'), /Move this student on/);
     await page.click('.ui-dialog .ui-ok');
-    await page.waitForFunction(() => /rows/.test(document.querySelector('#rowCount').textContent) && !/^4 of/.test(document.querySelector('#rowCount').textContent), null, { timeout: 10000 });
+    await page.waitForFunction((n) => document.querySelectorAll('#body tr:not(.pad-row) select.status-select:not([disabled])').length === n - 1, open1, { timeout: 10000 });
+    assert.match(await page.textContent('#rowCount'), new RegExp(`^${all} of ${all} rows`), 'the moved student stays on the list, now view only');
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });

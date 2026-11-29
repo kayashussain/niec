@@ -170,7 +170,10 @@
   // A short key for "the same view": accounts with the same key are sent the same data.
   function viewKey(x) {
     const w = who(x);
-    return w.role === 'admin' ? 'admin' : `${w.role}:${[...w.departments].sort().join('+')}`;
+    if (w.role === 'admin') return 'admin';
+    // The All Students sheet of the Application and Mock teams (sheetViewFor) depends on the person's own team, not only their teams.
+    const last = browseLastColumn(x);
+    return `${w.role}:${[...w.departments].sort().join('+')}${last ? `|all:${last}` : ''}`;
   }
 
   // A student whose Student Source is one of this person's branches.
@@ -360,6 +363,51 @@
     };
   }
 
+  // All Students for the Application Team and the Mock Team (the owner, 29 Nov 2026: "give the team access of all students, the view
+  // the same, the Application Team till NOC Number and the Mock Team till the Pre-CAS Interview result"). Their sheet lists every
+  // student on every open intake, not only the ones at their stage. A student at another stage is there to look at only, and holds
+  // nothing past the team's last column (no fees, payment, CAS or visa). Their own stage's students are sent as before.
+  // Everything else (the student card, Today, tasks, messages) still goes by viewFor and its own rules, so a team still works only on
+  // its own stage. On the sheet such a student is view only: the page locks it (app.js lookOnly), and a save to it is refused by the
+  // server (teamSave keeps only changes to students in viewFor).
+  const BROWSE_LAST_COLUMN = { application: 'NOC NUMBER', mock: 'PRE CAS INTERVIEW' };
+  function browseLastColumn(x) {
+    if (!x || typeof x !== 'object') return '';
+    if (ownTeamMock(x)) return BROWSE_LAST_COLUMN.mock;
+    if (ownTeamApplication(x)) return BROWSE_LAST_COLUMN.application;
+    return '';
+  }
+  const browsesAll = (x) => Boolean(browseLastColumn(x));
+  // Whether this student is one the team works on (its stage, or a branch's own), as opposed to one it only looks at on All Students.
+  function worksOn(x, row) {
+    const team = teamOf(x);
+    if (!team || team.manager) return true;
+    return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row);
+  }
+  // What the All Students sheet gets (GET /api/data, the live updates and the sheet's saves). The same as viewFor for everyone but
+  // the two teams above.
+  function sheetViewFor(x, workbook) {
+    const last = browseLastColumn(x);
+    if (!last) return viewFor(x, workbook);
+    return {
+      ...workbook,
+      sheets: workbook.sheets.filter((s) => !s.hidden).map((s) => {
+        const end = (s.columns || []).indexOf(last);
+        const shown = new Set(end === -1 ? (s.columns || []) : s.columns.slice(0, end + 1));
+        shown.add(STATUS);
+        return {
+          ...s,
+          rows: s.rows.map((r) => {
+            if (worksOn(x, r)) return r;
+            const out = {};
+            Object.keys(r).forEach((k) => { if (k.startsWith('_') || shown.has(k)) out[k] = r[k]; });
+            return out;
+          }),
+        };
+      }),
+    };
+  }
+
   // Whether this student, on this sheet, is in the part of the workbook the account gets (viewFor), without building the view.
   function inView(x, workbook, sheetId, row) {
     const team = teamOf(x);
@@ -489,6 +537,6 @@
   return {
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
-    statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges,
+    statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,
   };
 });
