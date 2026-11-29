@@ -758,8 +758,21 @@
         ? { anchor: { rowIdx: idxOf.get(anchor.id), col: anchor.col }, focus: { rowIdx: idxOf.get(focus.id), col: focus.col } }
         : null))
       .filter(Boolean);
-    markDirty();
+    if (!groupQuietly) { markDirty(); return; }
+    // Grouped after someone else's change came in, or on opening the page (version 1.0). Every open sheet groups the same way, and
+    // each used to save the new order at once: ten desks, ten saves racing for one new student. Now each waits a moment at random
+    // and saves only if no other desk has saved the grouped order meanwhile.
+    clearTimeout(regroupTimer);
+    regroupTimer = setTimeout(() => {
+      regroupTimer = null;
+      if (dirty || saving || conflicted || isViewOnly()) return; // a save on its way carries the order anyway
+      try { const { patch } = Patch.diff(synced, { sheets, activeSheetId }); if (patch && Patch.isEmpty(patch, { sheets })) return; } catch (e) { /* save, as before */ }
+      markDirty();
+    }, 1500 + Math.random() * 4000);
   }
+  let groupQuietly = false; // set while a workbook from the server is drawn (see autoGroupRows)
+  let regroupTimer = null;
+  function renderBodyQuietly() { groupQuietly = true; try { renderBody(); } finally { groupQuietly = false; } }
 
   // Admin and the Manager: the office's own look of this page.
   function isOffice() { return Boolean(me && (me.role === 'admin' || me.role === 'manager')); }
@@ -813,7 +826,7 @@
     syncActiveSheet();
     renderSheetTabs();
     renderHeader();
-    renderBody();
+    renderBodyQuietly();
     undoStack = [];
     redoStack = [];
     updateUndoRedoButtons();
@@ -1127,9 +1140,10 @@
   // without measuring every cell, which keeps typing and moving around a long sheet smooth.
   const COL_IDX_WIDTH = 56; // room for a 4-digit row number
   let measureCtx = null;
+  let measureFont = '';
   function textWidth(text, font) {
     if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
-    measureCtx.font = font;
+    if (font !== measureFont) { measureCtx.font = font; measureFont = font; } // the font is read and set again only when it changes
     return Math.ceil(measureCtx.measureText(text).width);
   }
 
@@ -1148,7 +1162,11 @@
   };
   let colWidths = {};
   let colWidthsFor = null;
-  const cellFont = () => `400 15px ${getComputedStyle(document.body).fontFamily}`;
+  // The page's font, read once per measuring (version 1.0). Asking the browser for it once per column, with the heading row being
+  // rebuilt in between, made it work out the styles of the whole page about fifty times over: seconds on an office PC.
+  let fontFamily = '';
+  const bodyFont = () => fontFamily || (fontFamily = getComputedStyle(document.body).fontFamily);
+  const cellFont = () => `400 15px ${bodyFont()}`;
 
   function measuredText(col) {
     const [min, max] = TEXT_LIMITS[col] || (LONG_TEXT_COLS.has(col) ? [150, 300] : [110, 260]);
@@ -1170,7 +1188,7 @@
   function columnWidth(col) {
     if (colWidthsFor !== activeSheetId) { colWidths = {}; colWidthsFor = activeSheetId; }
     if (colWidths[col]) return colWidths[col];
-    const family = getComputedStyle(document.body).fontFamily;
+    const family = bodyFont();
     const header = textWidth(columnLabel(col), `650 13px ${family}`) + HEAD_PAD;
     let cell;
     /* 🔴 CSS CHANGED (2026-11-16): the width of the Language Test column on All Students | from: 420px, a wide empty gap on most rows | to: 340px, still room for the choice, the date and an Expiring or Expired warning */
@@ -2591,7 +2609,7 @@
     updateUndoRedoButtons();
     renderSheetTabs();
     renderHeader();
-    renderBody();
+    renderBodyQuietly();
     if (sameSheet) {
       tableWrap.scrollTop = keep.scrollTop;
       tableWrap.scrollLeft = keep.scrollLeft;
@@ -2608,7 +2626,22 @@
       || (window.EditGuard && window.EditGuard.isOpen()) || NiecUI.isOpen());
   }
 
-  async function checkForRemoteChanges() {
+  // One check at a time (version 1.0): the live updates, the 5-second check and a save could each start one at once, and before
+  // the sheet had even loaded each of them downloaded the whole workbook (four times on opening the page). A check asked for while
+  // one is on its way waits for it and then runs once more, so nothing is missed.
+  let checking = null;
+  let checkAgain = false;
+  function checkForRemoteChanges() {
+    if (!sheets.length) return Promise.resolve(); // the sheet is still loading: it arrives with the latest version anyway
+    if (checking) { checkAgain = true; return checking; }
+    checking = checkOnce().finally(() => {
+      checking = null;
+      if (checkAgain) { checkAgain = false; checkForRemoteChanges(); }
+    });
+    return checking;
+  }
+
+  async function checkOnce() {
     const busy = () => dirty || saving || conflicted || busyEditing();
     if (BACKUP || busy() || document.hidden) return;
     try {
@@ -2657,9 +2690,15 @@
     searchEl.value = '';
     // A team's new student always goes into the newest intake (an earlier intake tab is only for the students still at its stage there).
     if (isTeam()) { const newest = newestSheet(shownSheets()); if (newest && newest.id !== activeSheetId) switchSheet(newest.id); }
-    reloadWanted = true;
+    // Version 1.0: just what changed is fetched (the new student, a few hundred bytes), not the whole workbook again. Only if the
+    // new row is still not on the sheet after a few tries is the whole workbook fetched, as before.
     // The refresh is skipped while a save or edit is busy: try again a few times until the new row is on the sheet.
-    for (let i = 0; i < 20 && !rows.some((r) => r._id === made.id); i++) { await checkForRemoteChanges(); if (!rows.some((r) => r._id === made.id)) await new Promise((r) => setTimeout(r, 300)); }
+    const onSheet = () => rows.some((r) => r._id === made.id);
+    for (let i = 0; i < 20 && !onSheet(); i++) {
+      if (i === 3) reloadWanted = true;
+      await checkForRemoteChanges();
+      if (!onSheet()) await new Promise((r) => setTimeout(r, i < 3 ? 120 : 300));
+    }
     // The student is saved: say so once and show the new row on the sheet. No second card opens by itself (the owner, 18 Nov 2026);
     // the card is one click away on the row if it is wanted.
     flashStatus(made.merged ? 'Student updated and saved' : 'Student saved');
@@ -2856,6 +2895,12 @@
 
   if (statsToggle) statsToggle.addEventListener('click', () => { statsOpen = !statsOpen; renderStatusSummary(); });
   $('#addRow').addEventListener('click', addRow);
+  // The Add student window's choices are fetched ahead (version 1.0): when the pointer or the keyboard reaches the button, and once
+  // the sheet has settled, so the window opens at once when it is pressed.
+  { const warmForm = () => { if (!isViewOnly() && window.NewStudent && window.NewStudent.warm) window.NewStudent.warm(); };
+    $('#addRow').addEventListener('pointerenter', warmForm);
+    $('#addRow').addEventListener('focus', warmForm);
+    setTimeout(() => { if (me && sheets.length) warmForm(); }, 4000); }
   $('#delRow').addEventListener('click', () => { if (Teams.canDelete(me)) deleteRow(); });
   $('#exportExcel').addEventListener('click', exportExcel);
   $('#colorRow').addEventListener('click', openColorMenu);

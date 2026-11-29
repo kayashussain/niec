@@ -182,7 +182,15 @@
   const all = (animate) => document.querySelectorAll(BOXES).forEach((b) => sync(b, animate));
   let queued = false;
   const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; all(true); }); };
-  new MutationObserver((list) => { if (list.some((m) => !(m.target.classList && m.target.classList.contains('seg-thumb')))) later(); })
+  // Only changes that can move a pill (version 1.0): in a control, or around one (a panel shown, a control added). Every other change
+  // on the page, such as each cell picked on All Students, used to make it measure all the controls again.
+  const touches = (m) => {
+    const t = m.target;
+    if (!t || t.nodeType !== 1 || t.classList.contains('seg-thumb')) return false;
+    if (t.closest(BOXES) || t.querySelector(BOXES)) return true;
+    return m.type === 'childList' && [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches(BOXES) || n.querySelector(BOXES)));
+  };
+  new MutationObserver((list) => { if (list.some(touches)) later(); })
     .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
   window.addEventListener('resize', () => all(false));
   document.addEventListener('DOMContentLoaded', () => all(false));

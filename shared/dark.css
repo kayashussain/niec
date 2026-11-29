@@ -127,10 +127,10 @@ html[data-theme="dark"] .niec-demo {
 html[data-theme="dark"] .td-check[aria-pressed="true"] svg {
   stroke: #ffffff;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet td, html[data-theme="dark"] body:has(#sheet) #sheet thead th {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet td, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet thead th {
   border-right-color: #3c4a5d;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet td {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet td {
   border-bottom-color: #3c4a5d;
 }
 html[data-theme="dark"] body .niec-header {
@@ -145,96 +145,96 @@ html[data-theme="dark"] body .niec-nav a:hover {
 html[data-theme="dark"] body .niec-nav a[aria-current="page"] {
   background: rgba(255, 255, 255, 0.09);
 }
-html[data-theme="dark"] body:has(#sheet) .topbar .toolbar-group .btn {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn {
   background: #4a4c50;
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar .toolbar-group .btn:hover:not(:disabled) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:hover:not(:disabled) {
   background: #393939;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar .toolbar-group .btn:disabled {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:disabled {
   color: #80868b;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar #addRow {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar #addRow {
   background: #007bf7;
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar #addRow:hover:not(:disabled) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar #addRow:hover:not(:disabled) {
   background: #0281ff;
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet thead th, html[data-theme="dark"] body:has(#sheet) #sheet thead th.col-idx {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet thead th, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet thead th.col-idx {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet thead th .filter-btn {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet thead th .filter-btn {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet tbody tr:not(.pad-row) td {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet tbody tr:not(.pad-row) td {
   border-right-color: #5f6368;
   border-bottom-color: #5f6368;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet thead th {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet thead th {
   border-right-color: #5f6368;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet td.col-idx {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet td.col-idx {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet td.date {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet td.date {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet .status-select.badge-gray {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) .sheet-tabs-list {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-tabs-list {
   background: #202124;
 }
-html[data-theme="dark"] body:has(#sheet) .sheet-tab {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-tab {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) .sheet-tab.active, html[data-theme="dark"] body:has(#sheet) .sheet-tab[aria-selected="true"] {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-tab.active, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-tab[aria-selected="true"] {
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(#sheet) .sheet-add-btn {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-add-btn {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-hero .p-avatar {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-hero .p-avatar {
   background: linear-gradient(180deg, #4d4d4d, #646464);
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-hero .p-fact dt {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dt {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-hero .p-fact dd a {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a {
   text-decoration-color: rgba(138, 180, 248, 0.45);
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-tabs {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-tabs {
   background: #202124;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-tabs button {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-tabs button {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-tabs button[aria-selected="true"] {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-tabs button[aria-selected="true"] {
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn {
   background: #4a4c50;
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn:hover:not(:disabled) {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn:hover:not(:disabled) {
   background: #393939;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary {
   background: #007bf7;
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) {
   background: #0281ff;
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.p-embed-bar) .p-hero .p-fact dd a {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a {
   color: #8ab4f8;
 }
 html[data-theme="dark"] body .ov {
@@ -324,13 +324,13 @@ html[data-theme="dark"] .dd-switch button {
 html[data-theme="dark"] .dd-switch button.on {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) .stat-card .stat-value, html[data-theme="dark"] body:has(#sheet) .stat-card.stat-total .stat-value {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .stat-card .stat-value, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) .stat-card .stat-label, html[data-theme="dark"] body:has(#sheet) .stat-card.stat-total .stat-label {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .stat-card .stat-label, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-label {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) .stat-card.stat-rate .stat-value {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .stat-card.stat-rate .stat-value {
   color: #e8eaed;
 }
 html[data-theme="dark"] dialog.p-dialog, html[data-theme="dark"] dialog.ui-dialog {
@@ -447,7 +447,7 @@ html[data-theme="dark"] .filter-menu .filter-menu-actions button {
 html[data-theme="dark"] .filter-menu-item input[type="checkbox"], html[data-theme="dark"] input[type="checkbox"] {
   accent-color: #8ab4f8;
 }
-html[data-theme="dark"] body:has(#sheet) .stat-card.stat-total .stat-value {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value {
   color: #e8eaed;
 }
 html[data-theme="dark"] #payAdd, html[data-theme="dark"] .pay-add {
@@ -3428,7 +3428,7 @@ html[data-theme="dark"] body .btn.btn-primary:disabled, html[data-theme="dark"] 
   background: #4a4c50 !important;
   color: #e8eaed !important;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar :is(#undoBtn, #redoBtn):disabled {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar :is(#undoBtn, #redoBtn):disabled {
   color: #e8eaed;
 }
 html[data-theme="dark"]:root {
@@ -3498,13 +3498,13 @@ html[data-theme="dark"] .uc-days.is-urgent {
   background: #202124;
   color: #f28b82;
 }
-html[data-theme="dark"] body:has(#sheet) #delRow:not(:hover):not(:focus-visible) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #delRow:not(:hover):not(:focus-visible) {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:has(#sheet) #status, html[data-theme="dark"] body:has(#sheet) .save-status {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #status, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .save-status {
   color: #e8eaed !important;
 }
-html[data-theme="dark"] body:has(#sheet) .save-status::before, html[data-theme="dark"] body:has(#sheet) #status::before {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .save-status::before, html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #status::before {
   background: #646464 !important;
 }
 html[data-theme="dark"] .fw-choice {
@@ -3642,11 +3642,11 @@ html[data-theme="dark"] .fd-out .sl-pick.is-on {
   background: #1a4528;
   color: #81c995;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar .toolbar-group .btn:not(.btn-primary):not(.btn-danger) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:not(.btn-primary):not(.btn-danger) {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar :is(#search, .came-from) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar :is(#search, .came-from) {
   border-color: #80868b;
   background-color: #2f3033;
 }
@@ -3658,7 +3658,7 @@ html[data-theme="dark"] body:has(.td-tasks) .td-search-field .td-search-input {
   border-color: #80868b;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(#sheet) .topbar .btn.btn-danger:not(:hover) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar .btn.btn-danger:not(:hover) {
   border-color: #6b6e72;
   background: #2f3033;
   color: #e8eaed;
@@ -3719,7 +3719,7 @@ html[data-theme="dark"]:root {
   --s4: #669df6;
   --s5: #24c1e0;
 }
-html[data-theme="dark"]:root body:has(#sheet) .table-wrap {
+html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .table-wrap {
   border-color: #6b6e72;
 }
 html[data-theme="dark"]:root body .up-doc {
@@ -5023,7 +5023,7 @@ html[data-theme="dark"]:root body .stat-card, html[data-theme="dark"]:root body 
   background: #292a2d !important;
   color: #e8eaed;
 }
-html[data-theme="dark"]:root body:has(#sheet) .stat-group-cards .stat-card, html[data-theme="dark"]:root body:has(#sheet) .stat-group-cards .stat-card.stat-total {
+html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .stat-group-cards .stat-card, html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total {
   background: #292a2d !important;
 }
 html[data-theme="dark"].app-mock:root body #page .mt-av {
@@ -5958,22 +5958,22 @@ html[data-theme="dark"]:root body .dw-chev {
 html[data-theme="dark"]:root body .dw-none {
   color: #9aa0a6;
 }
-html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar select.came-from {
+html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from {
   background-color: #292a2d !important;
 }
-html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar input#search {
+html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search {
   background: #292a2d !important;
 }
-html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards {
+html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards {
   background: #292a2d;
 }
-html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card.stat-total {
+html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total {
   background: #007bf7 !important;
 }
-html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card.stat-total :is(.stat-value, .stat-label) {
+html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total :is(.stat-value, .stat-label) {
   color: #ffffff !important;
 }
-html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .table-wrap tbody tr:not([class*="rc-"], .defer-warning-row, .selected):hover td {
+html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .table-wrap tbody tr:not([class*="rc-"], .defer-warning-row, .selected):hover td {
   background-color: #192a42;
 }
 html[data-theme="dark"]:root body .bp-page .bp-card .bp-avatar {
@@ -6696,7 +6696,7 @@ html[data-theme="dark"] .sc-next-act input[type="date"] {
 html[data-theme="dark"] #view .sc-checks {
   background: rgba(241, 148, 55, 0.07);
 }
-html[data-theme="dark"] body:has(.p-embed-bar) #view .p-card.p-tasks .btn.btn-primary.tk-send:disabled {
+html[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card.p-tasks .btn.btn-primary.tk-send:disabled {
   background: #4a4c50;
 }
 html[data-theme="dark"] #view .td-tag {

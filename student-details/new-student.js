@@ -6,9 +6,22 @@
   const { el, h, api, field, dialog } = root.Portal;
   const F = root.CardFields;
 
+  // The form's choices (sources, partners, intakes ...), fetched before the button is pressed (version 1.0), so the window opens
+  // at once instead of waiting for the server. Each opening fetches them again in the background for the next time; choices more
+  // than ten minutes old are waited for, as before.
+  let cached = null;
+  let cachedAt = 0;
+  let pending = null;
+  const FRESH_MS = 10 * 60 * 1000;
+  function warm() {
+    if (!pending) pending = api('/api/card-lists').then((l) => { cached = l; cachedAt = Date.now(); return l; }).finally(() => { pending = null; });
+    return pending;
+  }
+
   async function open({ me, activeSheetId = '', sheetName = '', defaultStage = 'Inquiry' } = {}) {
     let lists = { sourceOptions: {}, sourceLabels: F.SOURCE_DETAIL_LABEL, sourceCanAdd: F.SOURCE_CAN_ADD, partners: [], stages: [], departments: [] };
-    try { lists = { ...lists, ...(await api('/api/card-lists')) }; } catch (e) { /* the form still works with the starting choices */ }
+    if (cached && Date.now() - cachedAt < FRESH_MS) { lists = { ...lists, ...cached }; warm().catch(() => {}); }
+    else { try { lists = { ...lists, ...(await warm()) }; } catch (e) { /* the form still works with the starting choices */ } }
     const admin = me && me.role === 'admin';
     // An Admin adds to the sheet on screen; any other account's students always go into the current intake.
     const where = admin ? sheetName : (lists.currentIntakeName || '');
@@ -97,5 +110,5 @@
       setTimeout(() => inputs['FIRST NAME'].focus(), 30);
     });
   }
-  root.NewStudent = { open };
+  root.NewStudent = { open, warm: () => warm().catch(() => {}) };
 })(this);

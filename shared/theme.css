@@ -337,7 +337,7 @@ a { transition: color .15s ease; }
 
 /* ---------- 9. Small screens: nothing scrolls sideways, wide tables scroll inside their card ---------- */
 @media (max-width: 900px) {
-  html:not(:has(#sheet)), body:not(:has(#sheet)) { overflow-x: hidden; }
+  html:not(.sr360-sheet, #sheet), body:not(.sr360-sheet, #sheet) { overflow-x: hidden; }
   .niec-nav { min-width: 0; max-width: calc(100vw - 110px); }
   .page .card, .p-card, .table-card { overflow-x: auto; }
 }
@@ -478,15 +478,15 @@ label span, .p-card label span { font-size: 14px; }
   .ov-board-name b { white-space: normal; }
 }
 /* 🔴 CSS CHANGED (2026-11-13): the Student Details sheet on short screens (a zoomed-in browser) | from: on a short screen the number tiles and toolbar used all the height, so the sheet itself shrank to nothing and no student could be seen or opened (this is the "everything cancels" the owner saw at 150% and more) | to: the sheet always keeps room for at least about 8 rows, the page scrolls when the screen is very short, and on a short screen the number tiles become small one-line chips */
-body:has(#sheet) .table-wrap { flex: 1 0 380px; }
-html:has(#sheet) { overflow-y: auto; }
+body:is(.sr360-sheet, #sheet) .table-wrap { flex: 1 0 380px; }
+html:is(.sr360-sheet, #sheet) { overflow-y: auto; }
 @media (max-height: 820px) {
-  body:has(#sheet) .stat-group-title { display: none; }
-  body:has(#sheet) .stat-group-cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 2px 2px 6px; }
-  body:has(#sheet) .stat-card, body:has(#sheet) .stat-card.stat-total { flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 4px 10px; min-width: 0; }
-  body:has(#sheet) .stat-card .stat-value { font-size: 20px; }
-  body:has(#sheet) .stat-card .stat-label { min-height: 0; width: auto; }
-  body:has(#sheet) .status-summary { padding-bottom: 4px; }
+  body:is(.sr360-sheet, #sheet) .stat-group-title { display: none; }
+  body:is(.sr360-sheet, #sheet) .stat-group-cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 2px 2px 6px; }
+  body:is(.sr360-sheet, #sheet) .stat-card, body:is(.sr360-sheet, #sheet) .stat-card.stat-total { flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 4px 10px; min-width: 0; }
+  body:is(.sr360-sheet, #sheet) .stat-card .stat-value { font-size: 20px; }
+  body:is(.sr360-sheet, #sheet) .stat-card .stat-label { min-height: 0; width: auto; }
+  body:is(.sr360-sheet, #sheet) .status-summary { padding-bottom: 4px; }
 }
 /* 🔴 CSS CHANGED (2026-11-13): the menu on narrow screens and zoomed-in browsers | from: a wrapped cloud of links across the top | to: one tidy bar (Student Recruit 360 tile, a Menu button, your account) and the Menu button opens a clear list of every page under it */
 .niec-burger { display: none; }
@@ -566,60 +566,60 @@ input[type="date"]:not(.date-input) { min-height: 44px; border-radius: var(--r-s
 
 /* 🔴 CSS CHANGED (2026-11-13): the Student Details page, a calmer and more premium look (this page only; the side menu and every other page are unchanged) | from: the page title hidden; search, Undo, Redo and six actions scattered over two rows as plain grey words with a bright blue button; 13 separate number boxes in two uneven rows; a plain grey table heading; small grey intake tabs | to: a large serif title "Student Details" with the save note beside it and the search on the right; one tidy action row of outlined buttons with a deep ink "+ Add student", Undo and Redo at the right; the numbers in one soft panel divided by fine lines, with serif figures (Total and Conversion rate marked by a thin bronze line); a table heading with darker text and a firm line under it; the open intake tab in dark ink with a bronze line under it */
 /* title row: title and save note on the left, search on the right; then one row of actions */
-body:has(#sheet) .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; padding: 22px 32px 14px; }
-body:has(#sheet) .topbar::before { content: ""; order: 5; flex-basis: 100%; height: 0; }
-body:has(#sheet) .sheet-title { order: 1; margin: 0 6px 0 0; line-height: 1.15; }
-body:has(#sheet) .topbar .save-status { order: 2; display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--green-fg) 9%, transparent); color: var(--green-fg); font-size: 13px; font-weight: 600; }
-body:has(#sheet) .topbar .save-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-body:has(#sheet) .topbar .team-note, body:has(#sheet) .topbar #viewOnly { order: 3; }
-body:has(#sheet) .topbar #search { order: 4; margin-left: auto; width: 360px; max-width: 100%; height: 46px; border: 1px solid var(--lux-line); background: var(--panel); box-shadow: none; font-size: 15px; }
-body:has(#sheet) .topbar #search:focus { border-color: var(--lux-ink-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lux-ink) 12%, transparent); }
-body:has(#sheet) .topbar .toolbar-group { order: 6; gap: 8px; flex-wrap: wrap; }
-body:has(#sheet) .topbar .toolbar-group:has(#undoBtn) { order: 7; margin-left: auto; padding-left: 0; border-left: 0; gap: 4px; }
-body:has(#sheet) .topbar .toolbar-group + .toolbar-group { border-left: 0; padding-left: 0; }
-body:has(#sheet) .topbar .toolbar-group:has(#addRow) { margin-left: 0; }
-body:has(#sheet) .topbar .toolbar-group .btn:hover:not(:disabled) { border-color: var(--lux-ink-2); }
-body:has(#sheet) .topbar #undoBtn, body:has(#sheet) .topbar #redoBtn { border-color: transparent; background: transparent; }
-body:has(#sheet) .topbar #addRow { order: -1; border-color: var(--lux-ink); }
-body:has(#sheet) .topbar #addRow:hover:not(:disabled) { border-color: var(--lux-ink-2); }
-body:has(#sheet) .topbar #delRow:hover:not(:disabled) { border-color: var(--red-fg); }
+body:is(.sr360-sheet, #sheet) .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; padding: 22px 32px 14px; }
+body:is(.sr360-sheet, #sheet) .topbar::before { content: ""; order: 5; flex-basis: 100%; height: 0; }
+body:is(.sr360-sheet, #sheet) .sheet-title { order: 1; margin: 0 6px 0 0; line-height: 1.15; }
+body:is(.sr360-sheet, #sheet) .topbar .save-status { order: 2; display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--green-fg) 9%, transparent); color: var(--green-fg); font-size: 13px; font-weight: 600; }
+body:is(.sr360-sheet, #sheet) .topbar .save-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+body:is(.sr360-sheet, #sheet) .topbar .team-note, body:is(.sr360-sheet, #sheet) .topbar #viewOnly { order: 3; }
+body:is(.sr360-sheet, #sheet) .topbar #search { order: 4; margin-left: auto; width: 360px; max-width: 100%; height: 46px; border: 1px solid var(--lux-line); background: var(--panel); box-shadow: none; font-size: 15px; }
+body:is(.sr360-sheet, #sheet) .topbar #search:focus { border-color: var(--lux-ink-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lux-ink) 12%, transparent); }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group { order: 6; gap: 8px; flex-wrap: wrap; }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group:has(#undoBtn) { order: 7; margin-left: auto; padding-left: 0; border-left: 0; gap: 4px; }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group + .toolbar-group { border-left: 0; padding-left: 0; }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group:has(#addRow) { margin-left: 0; }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:hover:not(:disabled) { border-color: var(--lux-ink-2); }
+body:is(.sr360-sheet, #sheet) .topbar #undoBtn, body:is(.sr360-sheet, #sheet) .topbar #redoBtn { border-color: transparent; background: transparent; }
+body:is(.sr360-sheet, #sheet) .topbar #addRow { order: -1; border-color: var(--lux-ink); }
+body:is(.sr360-sheet, #sheet) .topbar #addRow:hover:not(:disabled) { border-color: var(--lux-ink-2); }
+body:is(.sr360-sheet, #sheet) .topbar #delRow:hover:not(:disabled) { border-color: var(--red-fg); }
 /* the numbers: one panel, fine dividers, serif figures */
-body:has(#sheet) .status-summary { padding: 4px 32px 18px; background: transparent; }
-body:has(#sheet) .stat-card, body:has(#sheet) .stat-card.stat-total { text-align: left; position: relative; }
-body:has(#sheet) .stat-card .stat-value, body:has(#sheet) .stat-card.stat-total .stat-value { line-height: 1.1; }
-body:has(#sheet) .stat-card .stat-label, body:has(#sheet) .stat-card.stat-total .stat-label { min-height: 0; width: auto; }
-body:has(#sheet) .stat-card.stat-total .stat-label { color: var(--lux-ink); font-weight: 650; }
+body:is(.sr360-sheet, #sheet) .status-summary { padding: 4px 32px 18px; background: transparent; }
+body:is(.sr360-sheet, #sheet) .stat-card, body:is(.sr360-sheet, #sheet) .stat-card.stat-total { text-align: left; position: relative; }
+body:is(.sr360-sheet, #sheet) .stat-card .stat-value, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value { line-height: 1.1; }
+body:is(.sr360-sheet, #sheet) .stat-card .stat-label, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-label { min-height: 0; width: auto; }
+body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-label { color: var(--lux-ink); font-weight: 650; }
 @media (max-height: 820px) {
-  body:has(#sheet) .stat-card, body:has(#sheet) .stat-card.stat-total { flex-direction: row; align-items: baseline; gap: 8px; padding: 6px 14px; }
-  body:has(#sheet) .stat-card .stat-label, body:has(#sheet) .stat-card.stat-total .stat-label { white-space: nowrap; }
-  body:has(#sheet) .stat-card .stat-value, body:has(#sheet) .stat-card.stat-total .stat-value { font-size: 20px; }
-  body:has(#sheet) .topbar { padding-top: 14px; padding-bottom: 10px; }
-  body:has(#sheet) .sheet-title { font-size: 26px; }
+  body:is(.sr360-sheet, #sheet) .stat-card, body:is(.sr360-sheet, #sheet) .stat-card.stat-total { flex-direction: row; align-items: baseline; gap: 8px; padding: 6px 14px; }
+  body:is(.sr360-sheet, #sheet) .stat-card .stat-label, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-label { white-space: nowrap; }
+  body:is(.sr360-sheet, #sheet) .stat-card .stat-value, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value { font-size: 20px; }
+  body:is(.sr360-sheet, #sheet) .topbar { padding-top: 14px; padding-bottom: 10px; }
+  body:is(.sr360-sheet, #sheet) .sheet-title { font-size: 26px; }
 }
 /* the table heading and rows */
-body:has(#sheet) .table-wrap { margin: 0 32px; border-bottom: 0; }
-body:has(#sheet) #sheet td { border-bottom-color: color-mix(in srgb, var(--lux-line) 75%, transparent); }
+body:is(.sr360-sheet, #sheet) .table-wrap { margin: 0 32px; border-bottom: 0; }
+body:is(.sr360-sheet, #sheet) #sheet td { border-bottom-color: color-mix(in srgb, var(--lux-line) 75%, transparent); }
 /* intake tabs and the footer */
-body:has(#sheet) .topbar, body:has(#sheet) .status-summary, body:has(#sheet) .sheet-tabs, body:has(#sheet) .footbar { flex-shrink: 0; }
-body:has(#sheet) .sheet-tabs { margin: 0 32px; border: 1px solid var(--lux-line); border-radius: 0 0 14px 14px; }
-body:has(#sheet) .sheet-tab.active { background: transparent; box-shadow: inset 0 -2px 0 var(--lux-bronze); border-radius: 6px 6px 0 0; color: var(--lux-ink); font-weight: 700; }
-body:has(#sheet) .footbar { padding: 10px 32px 14px; background: transparent; border-top: 0; }
+body:is(.sr360-sheet, #sheet) .topbar, body:is(.sr360-sheet, #sheet) .status-summary, body:is(.sr360-sheet, #sheet) .sheet-tabs, body:is(.sr360-sheet, #sheet) .footbar { flex-shrink: 0; }
+body:is(.sr360-sheet, #sheet) .sheet-tabs { margin: 0 32px; border: 1px solid var(--lux-line); border-radius: 0 0 14px 14px; }
+body:is(.sr360-sheet, #sheet) .sheet-tab.active { background: transparent; box-shadow: inset 0 -2px 0 var(--lux-bronze); border-radius: 6px 6px 0 0; color: var(--lux-ink); font-weight: 700; }
+body:is(.sr360-sheet, #sheet) .footbar { padding: 10px 32px 14px; background: transparent; border-top: 0; }
 @media (max-width: 900px) {
-  body:has(#sheet) .topbar { padding: 14px 14px 10px; }
-  body:has(#sheet) .topbar #search { order: 5; width: 100%; margin-left: 0; }
-  body:has(#sheet) .status-summary { padding: 4px 14px 14px; }
-  body:has(#sheet) .table-wrap, body:has(#sheet) .sheet-tabs { margin-left: 14px; margin-right: 14px; }
-  body:has(#sheet) .footbar { padding-left: 14px; padding-right: 14px; }
-  body:has(#sheet) .sheet-title { font-size: 26px; }
+  body:is(.sr360-sheet, #sheet) .topbar { padding: 14px 14px 10px; }
+  body:is(.sr360-sheet, #sheet) .topbar #search { order: 5; width: 100%; margin-left: 0; }
+  body:is(.sr360-sheet, #sheet) .status-summary { padding: 4px 14px 14px; }
+  body:is(.sr360-sheet, #sheet) .table-wrap, body:is(.sr360-sheet, #sheet) .sheet-tabs { margin-left: 14px; margin-right: 14px; }
+  body:is(.sr360-sheet, #sheet) .footbar { padding-left: 14px; padding-right: 14px; }
+  body:is(.sr360-sheet, #sheet) .sheet-title { font-size: 26px; }
 }
 
 /* 🔴 CSS CHANGED (2026-11-13): the Student Details buttons and the student card | from: buttons in the order + Add student, Add many, Export Excel, Colour rows, Bulk follow-up, Delete rows; the top of the student card kept jumping between three layouts as the zoom changed (buttons at the right, then underneath; details in two columns, then one, then two again) and broke emails in the middle | to: + Add student, Follow-up, Colour rows, Delete rows, Export Excel, with Add many students as a grey box at the top of the Add student window; the card has one steady layout at every zoom: the name, the buttons under it, then the details in two columns (one on a phone), and an email only breaks when it cannot fit (the card's width is changed in student-details/portal.css) */
 /* 🔴 CSS CHANGED (2026-11-13): the top of the wider student card | from: buttons always under the name and the details in two columns (made for a 600px card) | to: in the 920px card (and the card opened as its own page) the buttons sit in the top right corner, the name keeps clear of them, and the journey line and the details (three columns) use the full width under the name; a window narrower than the card falls back to buttons under the name and two columns */
 /* 🔴 CSS CHANGED (2026-11-15): the top of the student card, a long name (a bug fix) | from: the buttons were pinned to the top right corner and the name kept a fixed 330px clear of them, so a long name (SANJIP KUMAR MAHTO Mahato) ran under "Send a message"; the source was a big grey pill reading "Social Media: Marketing: Facebook ads Bangalore University, 6 Nov 2026" | to: the name and the buttons share one row that wraps: the name takes the room it needs (up to two lines, 30px) and the buttons move under it when they do not fit, never on top; the stage and intake on one line, then the source as one quiet grey line in 13.5px ("Social Media · Facebook · Advert: Facebook ads Bangalore University"), cut with … if longer than the card (the whole text shows on hover) */
-body:has(.p-embed-bar) .p-card.p-hero, body.p-embed .p-hero { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+body:is(.sr360-card, .p-embed-bar) .p-card.p-hero, body.p-embed .p-hero { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
 body.p-embed .p-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 761px) {
-  body:has(.p-embed-bar) .p-hero .p-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body:is(.sr360-card, .p-embed-bar) .p-hero .p-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 body.p-embed .p-fact dd, body.p-embed .p-fact dd a { overflow-wrap: break-word; word-break: normal; }
@@ -627,43 +627,43 @@ body.p-embed .p-fact dd, body.p-embed .p-fact dd a { overflow-wrap: break-word; 
 /* 🔴 CSS CHANGED (2026-11-20): Add student no longer offers "Add many students" at its top | from: a soft grey band "Adding many students at once?" with a button | to: no band */
 
 /* 🔴 CSS CHANGED (2026-11-13): the student card, a calm and clean premium look (the card that opens from All Students, and the same page opened on its own) | from: first a light panel with a blue stripe, a bright blue button and grey pill tabs; then a heavy deep navy band with ivory text, champagne links and a bronze button | to: a light, calm top panel (soft off-white with a fine bronze line along its top), the name in a large navy serif, the initials in a soft navy circle with a thin bronze ring, the stage as a soft navy tag and the source as a fine outlined tag, a slim progress line of the student's journey (navy for steps done, bronze for where the student is now, grey for what is still to come, with "Step 3 of 8, Mock Stage" under it, or a calm amber note for Withdrawn, Hold, Defer and Visa Rejected), the details as a quiet two-column list, a navy "Send a message" and an outlined "Edit details"; tabs with a bronze line under the open one; panels with fine borders and roomy spacing, navy "Add note" and similar buttons, bronze timeline dots and quiet underlined "Remove" links */
-body:has(.p-embed-bar) .p-embed-bar { justify-content: flex-end; margin-bottom: 14px; padding-bottom: 0; border-bottom: 0; }
-body:has(.p-embed-bar) .p-embed-bar .btn { border: 1px solid var(--lux-line); background: var(--panel); color: var(--lux-ink-2); box-shadow: none; }
-body:has(.p-embed-bar) .p-embed-bar .btn:hover:not(:disabled) { border-color: var(--lux-ink-2); color: var(--lux-ink); }
+body:is(.sr360-card, .p-embed-bar) .p-embed-bar { justify-content: flex-end; margin-bottom: 14px; padding-bottom: 0; border-bottom: 0; }
+body:is(.sr360-card, .p-embed-bar) .p-embed-bar .btn { border: 1px solid var(--lux-line); background: var(--panel); color: var(--lux-ink-2); box-shadow: none; }
+body:is(.sr360-card, .p-embed-bar) .p-embed-bar .btn:hover:not(:disabled) { border-color: var(--lux-ink-2); color: var(--lux-ink); }
 /* the top panel */
-body:has(.p-embed-bar) .p-card.p-hero { position: relative; overflow: hidden; gap: 14px 20px; border-left: 1px solid var(--lux-line); color: var(--text); }
-body:has(.p-embed-bar) .p-card.p-hero::before { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent 0%, var(--lux-bronze) 30%, var(--lux-bronze) 70%, transparent 100%); opacity: .85; }
+body:is(.sr360-card, .p-embed-bar) .p-card.p-hero { position: relative; overflow: hidden; gap: 14px 20px; border-left: 1px solid var(--lux-line); color: var(--text); }
+body:is(.sr360-card, .p-embed-bar) .p-card.p-hero::before { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent 0%, var(--lux-bronze) 30%, var(--lux-bronze) 70%, transparent 100%); opacity: .85; }
 /* the details */
-body:has(.p-embed-bar) .p-hero .p-facts { margin-top: 18px; padding-top: 16px; gap: 14px 24px; border-top: 1px solid var(--lux-line); }
-body:has(.p-embed-bar) .p-hero .p-fact dd { color: var(--ink); }
-body:has(.p-embed-bar) .p-hero .p-fact dd a { text-underline-offset: 4px; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-facts { margin-top: 18px; padding-top: 16px; gap: 14px 24px; border-top: 1px solid var(--lux-line); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd { color: var(--ink); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a { text-underline-offset: 4px; }
 /* 🔴 CSS CHANGED (2026-11-14): student card, the email | from: the email took two of the three columns, leaving a gap before Date of birth | to: one column like the others (a long email wraps), so the details read in the order asked: Email, Date of birth, Passport number, Address, WhatsApp ... */
-@media (max-width: 460px) { body:has(.p-embed-bar) .p-hero .p-fact:has(a[href^="mailto:"]) { grid-column: auto; } }
+@media (max-width: 460px) { body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact:has(a[href^="mailto:"]) { grid-column: auto; } }
 /* the tabs */
-body:has(.p-embed-bar) .p-tabs { border-bottom: 1px solid var(--lux-line); }
+body:is(.sr360-card, .p-embed-bar) .p-tabs { border-bottom: 1px solid var(--lux-line); }
 /* the panels under the tabs */
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .p-card-head { padding-bottom: 14px; border-bottom: 1px solid var(--lux-line); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .p-facts { border-top: 0; }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn { box-shadow: none; }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn:hover:not(:disabled) { border-color: var(--lux-ink-2); color: var(--lux-ink); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary { border-color: var(--lux-ink); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) { border-color: var(--lux-ink-2); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-danger { color: var(--red-fg); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .p-card-head { padding-bottom: 14px; border-bottom: 1px solid var(--lux-line); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .p-facts { border-top: 0; }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn { box-shadow: none; }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn:hover:not(:disabled) { border-color: var(--lux-ink-2); color: var(--lux-ink); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary { border-color: var(--lux-ink); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) { border-color: var(--lux-ink-2); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-danger { color: var(--red-fg); }
 @media (max-width: 520px) {
-  body:has(.p-embed-bar) .p-card.p-hero { padding: 22px 18px 20px; }
-  body:has(.p-embed-bar) .p-hero h1 { font-size: 27px; }
+  body:is(.sr360-card, .p-embed-bar) .p-card.p-hero { padding: 22px 18px 20px; }
+  body:is(.sr360-card, .p-embed-bar) .p-hero h1 { font-size: 27px; }
 }
 
 /* 🔴 CSS CHANGED (2026-11-13): the brand colour in the side menu, and fixed sizes for the number boxes and the student card | from: the open menu item in light blue, the account circle blue-to-purple; the 13 number boxes above the sheet stretched to fill the width and squeezed (labels on two lines) when the window was narrower or zoomed in; the student card filled the whole window below 640px | to: the open menu item in soft navy with a bronze line on its left, the account circle navy with champagne letters; every number box is one fixed small size (160 by 70) and the boxes simply wrap onto the next row, at any zoom; the student card is always 600px wide (only a phone, narrower than that, shows it full width) */
 .niec-nav a[aria-current="page"] { color: var(--brand-navy); background: var(--gold-soft); box-shadow: inset 3px 0 0 var(--brand-bronze); }
 .niec-menu a[aria-current="page"] { color: var(--brand-navy); }
 :root { --h-gold: var(--brand-navy); }
-body:has(#sheet) .stat-group-cards { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
-body:has(#sheet) .stat-card, body:has(#sheet) .stat-card.stat-total { flex: 0 0 160px; width: 160px; min-width: 160px; height: 70px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 14px; }
-body:has(#sheet) .stat-card .stat-label, body:has(#sheet) .stat-card.stat-total .stat-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.25; }
+body:is(.sr360-sheet, #sheet) .stat-group-cards { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+body:is(.sr360-sheet, #sheet) .stat-card, body:is(.sr360-sheet, #sheet) .stat-card.stat-total { flex: 0 0 160px; width: 160px; min-width: 160px; height: 70px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 14px; }
+body:is(.sr360-sheet, #sheet) .stat-card .stat-label, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.25; }
 @media (max-height: 820px) {
-  body:has(#sheet) .stat-card, body:has(#sheet) .stat-card.stat-total { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; }
-  body:has(#sheet) .stat-card .stat-value, body:has(#sheet) .stat-card.stat-total .stat-value { font-size: 24px; }
+  body:is(.sr360-sheet, #sheet) .stat-card, body:is(.sr360-sheet, #sheet) .stat-card.stat-total { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; }
+  body:is(.sr360-sheet, #sheet) .stat-card .stat-value, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value { font-size: 24px; }
 }
 /* 🔴 CSS CHANGED (2026-11-21): the student card opens across the whole working area (the owner: "open the student card in full, not in half") | from: a 920px panel on the right half of the screen | to: every pixel to the right of the menu (it follows the menu when it is folded), the menu still in view; the same in student-details/portal.css */
 .p-drawer { width: calc(100% - var(--side-w, 0px)); max-width: 100%; }
@@ -673,46 +673,46 @@ body:has(#sheet) .stat-card .stat-label, body:has(#sheet) .stat-card.stat-total 
 .p-drawer-nav .p-drawer-where small { font-size: 13px; }
 
 /* 🔴 CSS CHANGED (2026-11-13): inside the student card's three tabs (Notes, University options, Send a message) | from: the tabs' contents kept the plain portal look: one narrow column, small grey note lines with blue dots, a crowded two-column form, small course boxes and a long single list of message choices with blue edges | to: Notes: "Where the student came from" in a slim column on the left and the notes in a wide column on the right, a roomy writing box, each note as a calm entry (the name in navy, the kind as a fine bronze tag, the date in grey, Remove at the far right); University options: the form in three tidy columns with taller, rounded boxes and a navy focus ring, each course as a refined row (course name in navy, the university under it, fee and scholarship in a soft strip, an outlined Add); Send a message: the messages as a two-column grid of tiles with a navy name, a grey note (bronze when the message suits the student's stage) and an arrow that moves on hover; a window narrower than the card stacks everything in one column */
-body:has(.p-embed-bar) .p-card:not(.p-hero) > h2 + p, body:has(.p-embed-bar) .p-card:not(.p-hero) > .p-card-head + p { margin-top: 6px; color: var(--text-dim); font-size: 15px; line-height: 1.55; }
+body:is(.sr360-card, .p-embed-bar) .p-card:not(.p-hero) > h2 + p, body:is(.sr360-card, .p-embed-bar) .p-card:not(.p-hero) > .p-card-head + p { margin-top: 6px; color: var(--text-dim); font-size: 15px; line-height: 1.55; }
 /* fields */
-body:has(.p-embed-bar) .p-field .p-label { color: var(--lux-ink); font-size: 14px; font-weight: 600; }
-body:has(.p-embed-bar) .p-field input, body:has(.p-embed-bar) .p-field select, body:has(.p-embed-bar) .p-input { min-height: 46px; border: 1px solid var(--lux-line); border-radius: 12px; background: var(--edit-bg); font-size: 15px; }
-body:has(.p-embed-bar) .p-field input:focus, body:has(.p-embed-bar) .p-field select:focus, body:has(.p-embed-bar) .p-input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
-body:has(.p-embed-bar) .p-form { gap: 16px 18px; margin-top: 16px; }
-body:has(.p-embed-bar) .p-card:not(.p-hero) .p-bar { margin-top: 14px; }
+body:is(.sr360-card, .p-embed-bar) .p-field .p-label { color: var(--lux-ink); font-size: 14px; font-weight: 600; }
+body:is(.sr360-card, .p-embed-bar) .p-field input, body:is(.sr360-card, .p-embed-bar) .p-field select, body:is(.sr360-card, .p-embed-bar) .p-input { min-height: 46px; border: 1px solid var(--lux-line); border-radius: 12px; background: var(--edit-bg); font-size: 15px; }
+body:is(.sr360-card, .p-embed-bar) .p-field input:focus, body:is(.sr360-card, .p-embed-bar) .p-field select:focus, body:is(.sr360-card, .p-embed-bar) .p-input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
+body:is(.sr360-card, .p-embed-bar) .p-form { gap: 16px 18px; margin-top: 16px; }
+body:is(.sr360-card, .p-embed-bar) .p-card:not(.p-hero) .p-bar { margin-top: 14px; }
 /* Notes */
 /* University options */
-body:has(.p-embed-bar) .p-option-results { display: grid; gap: 12px; margin-top: 16px; }
-body:has(.p-embed-bar) .p-option { gap: 6px 16px; padding: 16px 18px; border: 1px solid var(--lux-line); border-radius: 14px; background: var(--panel); box-shadow: none; }
-body:has(.p-embed-bar) .p-option:hover { border-color: color-mix(in srgb, var(--lux-ink) 35%, var(--lux-line)); }
-body:has(.p-embed-bar) .p-option h4 { color: var(--lux-ink); font-size: 16px; font-weight: 650; }
-body:has(.p-embed-bar) .p-option .p-uni { font-size: 14px; }
-body:has(.p-embed-bar) .p-option .p-money { margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--gold-soft) 60%, var(--panel)); font-size: 14px; }
-body:has(.p-embed-bar) .p-option .p-money b { color: var(--lux-ink); }
-body:has(.p-embed-bar) .p-option .p-why { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; }
-body:has(.p-embed-bar) .p-option .p-link, body:has(.p-embed-bar) .p-card:not(.p-hero) a.p-link { color: var(--lux-ink); font-size: 14px; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--lux-bronze) 55%, transparent); text-underline-offset: 4px; }
+body:is(.sr360-card, .p-embed-bar) .p-option-results { display: grid; gap: 12px; margin-top: 16px; }
+body:is(.sr360-card, .p-embed-bar) .p-option { gap: 6px 16px; padding: 16px 18px; border: 1px solid var(--lux-line); border-radius: 14px; background: var(--panel); box-shadow: none; }
+body:is(.sr360-card, .p-embed-bar) .p-option:hover { border-color: color-mix(in srgb, var(--lux-ink) 35%, var(--lux-line)); }
+body:is(.sr360-card, .p-embed-bar) .p-option h4 { color: var(--lux-ink); font-size: 16px; font-weight: 650; }
+body:is(.sr360-card, .p-embed-bar) .p-option .p-uni { font-size: 14px; }
+body:is(.sr360-card, .p-embed-bar) .p-option .p-money { margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--gold-soft) 60%, var(--panel)); font-size: 14px; }
+body:is(.sr360-card, .p-embed-bar) .p-option .p-money b { color: var(--lux-ink); }
+body:is(.sr360-card, .p-embed-bar) .p-option .p-why { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; }
+body:is(.sr360-card, .p-embed-bar) .p-option .p-link, body:is(.sr360-card, .p-embed-bar) .p-card:not(.p-hero) a.p-link { color: var(--lux-ink); font-size: 14px; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--lux-bronze) 55%, transparent); text-underline-offset: 4px; }
 /* Send a message */
 /* the wide card: two columns where there is room */
 @media (min-width: 761px) {
-  body:has(.p-embed-bar) .p-card:not(.p-hero) .p-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body:is(.sr360-card, .p-embed-bar) .p-card:not(.p-hero) .p-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* 🔴 CSS CHANGED (2026-11-13): "Application link" on the student card | from: nothing | to: a full-width line under the student's details with "Open portal" as a small navy-outlined button with an arrow (opens in a new tab) and the application email as a link beside it, taken from the student's university on Partner Universities */
-body:has(.p-embed-bar) .p-hero .p-fact.p-fact-apply:has(dd) { grid-column: 1 / -1; padding-top: 12px; border-top: 1px dashed var(--lux-line); }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; margin-top: 6px; }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd a.p-apply-portal { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--lux-ink); border-radius: 10px; color: var(--lux-ink); font-weight: 650; text-decoration: none; }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd a.p-apply-portal::after { content: "\2197"; color: var(--lux-bronze); }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd a.p-apply-portal:hover { background: var(--gold-soft); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact.p-fact-apply:has(dd) { grid-column: 1 / -1; padding-top: 12px; border-top: 1px dashed var(--lux-line); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; margin-top: 6px; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd a.p-apply-portal { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--lux-ink); border-radius: 10px; color: var(--lux-ink); font-weight: 650; text-decoration: none; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd a.p-apply-portal::after { content: "\2197"; color: var(--lux-bronze); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd a.p-apply-portal:hover { background: var(--gold-soft); }
 /* 🔴 CSS CHANGED (2026-11-13): the portal login on the student card | from: nothing | to: under "Open portal", a line for the username and one for the password (shown as dots until Show), each in a soft box with Copy beside it */
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 1px solid var(--lux-line); border-radius: 10px; background: color-mix(in srgb, var(--gold-soft) 40%, var(--panel)); }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login small { color: var(--text-dim); font-size: 13.5px; }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login code { font-family: var(--font); font-size: 15px; font-weight: 600; color: var(--lux-ink); letter-spacing: .02em; }
-body:has(.p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login .btn { min-height: 32px; padding: 0 12px; font-size: 14px; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 1px solid var(--lux-line); border-radius: 10px; background: color-mix(in srgb, var(--gold-soft) 40%, var(--panel)); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login small { color: var(--text-dim); font-size: 13.5px; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login code { font-family: var(--font); font-size: 15px; font-weight: 600; color: var(--lux-ink); letter-spacing: .02em; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact-apply dd .p-apply-login .btn { min-height: 32px; padding: 0 12px; font-size: 14px; }
 
 /* 🔴 CSS CHANGED (2026-11-13): the "Came from" filter on All Students | from: nothing | to: a rounded box beside the search ("Came from: every source", or one event or campaign with its number of students) in the same height and border as the search */
-body:has(#sheet) .topbar .came-from { order: 4; height: 46px; max-width: 320px; padding: 0 40px 0 16px; border: 1px solid var(--lux-line); border-radius: 999px; background-color: var(--panel); font-size: 15px; color: var(--lux-ink); }
-body:has(#sheet) .topbar .came-from:focus { border-color: var(--lux-ink-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lux-ink) 12%, transparent); outline: none; }
-@media (max-width: 900px) { body:has(#sheet) .topbar .came-from { order: 5; width: 100%; max-width: none; } }
+body:is(.sr360-sheet, #sheet) .topbar .came-from { order: 4; height: 46px; max-width: 320px; padding: 0 40px 0 16px; border: 1px solid var(--lux-line); border-radius: 999px; background-color: var(--panel); font-size: 15px; color: var(--lux-ink); }
+body:is(.sr360-sheet, #sheet) .topbar .came-from:focus { border-color: var(--lux-ink-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lux-ink) 12%, transparent); outline: none; }
+@media (max-width: 900px) { body:is(.sr360-sheet, #sheet) .topbar .came-from { order: 5; width: 100%; max-width: none; } }
 
 /* 🔴 CSS CHANGED (2026-11-13): one brand look on every page (Today, Dashboard, Follow-up, Add many students, Universities, B2B Partners, Agents, Users, Activity, Message templates, Incentive, and the pages already redone) | from: heavy black sans page titles, plain number tiles with black figures, grey rounded pill tabs, cards and tables that each looked a little different, plain grey initials circles | to: every page title in the same large navy serif as All Students and the student card, with a short dim intro under it; number tiles with navy serif figures and a thin bronze line under the first; tabs as clean underline tabs with a bronze line under the open one; cards with the same fine border, roomy padding, soft shadow and navy headings; table headings on a soft navy tint; initials circles in soft navy with a bronze ring; on Today the counts on the cards in navy; the Dashboard number cards with serif figures */
 .p-head h1, .page-head h1 { font-family: var(--brand-serif); font-size: 36px; font-weight: 600; letter-spacing: 0; line-height: 1.15; color: var(--brand-navy); }
@@ -933,9 +933,9 @@ body:has(#sheet) .topbar .came-from:focus { border-color: var(--lux-ink-2); box-
 .p-tasks .td-task { margin-top: 10px; }
 
 /* 🔴 CSS CHANGED (2026-11-14): light lines between the cells on All Students | from: only a faint line under each row, no line between the columns | to: a light grey line around every cell (between the columns and under each row, #dde2e9) and under the headings, so each cell reads as its own box; light, never dark */
-body:has(#sheet) #sheet td, body:has(#sheet) #sheet thead th { border-right: 1px solid #dde2e9; }
-body:has(#sheet) #sheet td { border-bottom: 1px solid #dde2e9; }
-body:has(#sheet) #sheet tbody tr.pad-row td { border: 0; }
+body:is(.sr360-sheet, #sheet) #sheet td, body:is(.sr360-sheet, #sheet) #sheet thead th { border-right: 1px solid #dde2e9; }
+body:is(.sr360-sheet, #sheet) #sheet td { border-bottom: 1px solid #dde2e9; }
+body:is(.sr360-sheet, #sheet) #sheet tbody tr.pad-row td { border: 0; }
 
 /* 🔴 CSS CHANGED (2026-11-14): the earlier "NIEC UK brand look" layer removed (blue #0077c8 accents, a big "UK" beside the logo), now fully replaced by the Apple look below | from: two layers fighting over the same elements | to: one; nothing on screen changes */
 /* 🔴 CSS CHANGED (2026-11-14): EVERY page in the design language of Apple's website and apps (first made on All Students and the student card; the owner then asked for it everywhere) | from: navy and bronze, a Palatino serif for titles and big numbers, bluish greys, outlined buttons, bordered pills, a bronze line on cards, "UK" beside the logo | to: the system font first (SF Pro on a Mac, iPhone and iPad, where it is built in; Inter, kept with the code, elsewhere); Apple's light grey canvas (#f5f5f7), off-white rounded panels (#fbfbfd) with soft shadows instead of borders; near-black text (#1d1d1f), grey secondary text (#515154); main buttons as blue pills (#0071e3, hover #0077ed), the others as soft grey pills (#e8e8ed); links and focus in Apple's blue; titles a touch tighter; segmented controls for tabs; small spaced capitals for table headings; the charts in Apple's system colours; a frosted menu with only the NIEC logo at the top (no "UK"). Apple's own images, logo and font files are not copied: SF Pro is used only where the device already has it */
@@ -960,74 +960,74 @@ body .niec-nav a[aria-current="page"] .niec-ico { color: var(--ink); }
 body .niec-avatar { background: var(--ink); }
 
 /* ---- All Students ---- */
-body:has(#sheet) .sheet-title { font-family: var(--font); font-size: 34px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
-body:has(#sheet) .save-status { padding: 0; border: 0; background: transparent; color: var(--text-dim); font-size: 13.5px; font-weight: 500; }
-body:has(#sheet) .topbar #search, body:has(#sheet) .topbar .came-from { height: 40px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: none; font-size: 14.5px; color: var(--ink); }
-body:has(#sheet) .topbar #search:focus, body:has(#sheet) .topbar .came-from:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(0, 113, 227, .18); outline: none; }
-body:has(#sheet) .topbar .toolbar-group .btn { min-height: 36px; padding: 0 16px; border: 0; border-radius: 980px; background: #dcdcdc; color: #000; font-size: 14.5px; font-weight: 500; box-shadow: none; }
-body:has(#sheet) .topbar .toolbar-group .btn:hover:not(:disabled) { background: #cfcfcf; color: var(--ink); }
-body:has(#sheet) .topbar .toolbar-group .btn:disabled { background: transparent; color: #aeaeb2; }
-body:has(#sheet) .topbar #addRow { padding: 0 20px; border: 0; background: #0071e3; color: #fff; box-shadow: none; }
-body:has(#sheet) .topbar #addRow:hover:not(:disabled) { background: #0077ed; color: #fff; box-shadow: none; }
-body:has(#sheet) .topbar #delRow { color: var(--red-fg); }
-body:has(#sheet) .topbar #delRow:hover:not(:disabled) { background: var(--red-bg); color: var(--red-fg); }
-body:has(#sheet) .table-wrap { border: 1px solid var(--border); border-radius: 18px; background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .04); }
-body:has(#sheet) #sheet thead th, body:has(#sheet) #sheet thead th.col-idx { background: var(--header-bg); color: #333; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--border-strong); }
-body:has(#sheet) #sheet thead th .th-label { font-size: 12.5px !important; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-body:has(#sheet) #sheet thead th .filter-btn { color: #333; }
-body:has(#sheet) #sheet tbody tr:not(.pad-row) td { color: var(--ink); border-right: 1px solid #b8b8b8; border-bottom: 1px solid #b8b8b8; }
-body:has(#sheet) #sheet thead th { border-right: 1px solid #b8b8b8; }
-body:has(#sheet) #sheet td.col-idx { color: #333; font-size: 13px; font-variant-numeric: tabular-nums; background-color: var(--header-bg); }
-body:has(#sheet) #sheet td.date { font-variant-numeric: tabular-nums; color: #000; }
-body:has(#sheet) #sheet tbody tr:not(.pad-row):hover td { background-color: var(--row-hover); }
-body:has(#sheet) #sheet .status-select { height: 28px; padding: 0 24px 0 10px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 28px; box-shadow: none; }
+body:is(.sr360-sheet, #sheet) .sheet-title { font-family: var(--font); font-size: 34px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+body:is(.sr360-sheet, #sheet) .save-status { padding: 0; border: 0; background: transparent; color: var(--text-dim); font-size: 13.5px; font-weight: 500; }
+body:is(.sr360-sheet, #sheet) .topbar #search, body:is(.sr360-sheet, #sheet) .topbar .came-from { height: 40px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: none; font-size: 14.5px; color: var(--ink); }
+body:is(.sr360-sheet, #sheet) .topbar #search:focus, body:is(.sr360-sheet, #sheet) .topbar .came-from:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(0, 113, 227, .18); outline: none; }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn { min-height: 36px; padding: 0 16px; border: 0; border-radius: 980px; background: #dcdcdc; color: #000; font-size: 14.5px; font-weight: 500; box-shadow: none; }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:hover:not(:disabled) { background: #cfcfcf; color: var(--ink); }
+body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:disabled { background: transparent; color: #aeaeb2; }
+body:is(.sr360-sheet, #sheet) .topbar #addRow { padding: 0 20px; border: 0; background: #0071e3; color: #fff; box-shadow: none; }
+body:is(.sr360-sheet, #sheet) .topbar #addRow:hover:not(:disabled) { background: #0077ed; color: #fff; box-shadow: none; }
+body:is(.sr360-sheet, #sheet) .topbar #delRow { color: var(--red-fg); }
+body:is(.sr360-sheet, #sheet) .topbar #delRow:hover:not(:disabled) { background: var(--red-bg); color: var(--red-fg); }
+body:is(.sr360-sheet, #sheet) .table-wrap { border: 1px solid var(--border); border-radius: 18px; background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .04); }
+body:is(.sr360-sheet, #sheet) #sheet thead th, body:is(.sr360-sheet, #sheet) #sheet thead th.col-idx { background: var(--header-bg); color: #333; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--border-strong); }
+body:is(.sr360-sheet, #sheet) #sheet thead th .th-label { font-size: 12.5px !important; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+body:is(.sr360-sheet, #sheet) #sheet thead th .filter-btn { color: #333; }
+body:is(.sr360-sheet, #sheet) #sheet tbody tr:not(.pad-row) td { color: var(--ink); border-right: 1px solid #b8b8b8; border-bottom: 1px solid #b8b8b8; }
+body:is(.sr360-sheet, #sheet) #sheet thead th { border-right: 1px solid #b8b8b8; }
+body:is(.sr360-sheet, #sheet) #sheet td.col-idx { color: #333; font-size: 13px; font-variant-numeric: tabular-nums; background-color: var(--header-bg); }
+body:is(.sr360-sheet, #sheet) #sheet td.date { font-variant-numeric: tabular-nums; color: #000; }
+body:is(.sr360-sheet, #sheet) #sheet tbody tr:not(.pad-row):hover td { background-color: var(--row-hover); }
+body:is(.sr360-sheet, #sheet) #sheet .status-select { height: 28px; padding: 0 24px 0 10px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 28px; box-shadow: none; }
 /* 🔴 CSS CHANGED (2026-11-15): dropdown cells on All Students, Receiving Partner, University Partner, NOC and the other plain ones (a bug fix) | from: a click drew a second blue ring around the small dropdown inside the cell's own blue frame (a box in a box), the dropdown was only as wide as its words, had no arrow and its words were smaller than the rest of the row | to: one frame only (the cell's); the dropdown fills the cell, its words are the size of the other cells, and a small grey chevron at the right shows it is a choice; an empty one reads "Select" in grey */
-body:has(#sheet) #sheet .status-select.badge-gray { width: 100%; padding-right: 26px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%23a1a1a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center; color: #000; font-size: 14.5px; font-weight: 400; text-overflow: ellipsis; }
-body:has(#sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) { color: #333; }
+body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray { width: 100%; padding-right: 26px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%23a1a1a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center; color: #000; font-size: 14.5px; font-weight: 400; text-overflow: ellipsis; }
+body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) { color: #333; }
 /* 🔴 CSS CHANGED (2026-11-16): a long name in a grey dropdown on All Students (University Partner, Receiving Partner, a long course) | from: the words ran on under the small arrow and were cut off in the middle of a letter ("The Official Representati") | to: the words stop before the arrow and end with "..." ("The Official Repre..."); the whole name shows on hover and in the list */
-body:has(#sheet) #sheet select.status-select.badge-gray { appearance: none; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-body:has(#sheet) #sheet .status-select:focus, body:has(#sheet) #sheet .status-select:focus-visible { outline: none; box-shadow: none !important; }
-body:has(#sheet) #sheet td:has(> .status-select.badge-gray) { padding-left: 4px; padding-right: 4px; }
-body:has(#sheet) .sheet-tabs { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); }
-body:has(#sheet) .sheet-tabs-list { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: #e6e6e6; }
-body:has(#sheet) .sheet-tab { padding: 6px 12px; border: 0; border-radius: 9px; background: transparent; color: #333; font-weight: 550; box-shadow: none; }
-body:has(#sheet) .sheet-tab.active, body:has(#sheet) .sheet-tab[aria-selected="true"] { background: #f7f7f7; color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 8px -4px rgba(0, 0, 0, .12); }
-body:has(#sheet) .sheet-tab::after { content: none !important; }
-body:has(#sheet) .sheet-add-btn { border: 1px solid var(--border); border-radius: 9px; background: transparent; color: #000; }
-body:has(#sheet) .footbar { color: var(--text-dim); font-size: 13.5px; }
-body:has(#sheet) .help-btn { border: 1px solid var(--border); border-radius: 999px; background: transparent; }
+body:is(.sr360-sheet, #sheet) #sheet select.status-select.badge-gray { appearance: none; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body:is(.sr360-sheet, #sheet) #sheet .status-select:focus, body:is(.sr360-sheet, #sheet) #sheet .status-select:focus-visible { outline: none; box-shadow: none !important; }
+body:is(.sr360-sheet, #sheet) #sheet td:has(> .status-select.badge-gray) { padding-left: 4px; padding-right: 4px; }
+body:is(.sr360-sheet, #sheet) .sheet-tabs { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); }
+body:is(.sr360-sheet, #sheet) .sheet-tabs-list { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: #e6e6e6; }
+body:is(.sr360-sheet, #sheet) .sheet-tab { padding: 6px 12px; border: 0; border-radius: 9px; background: transparent; color: #333; font-weight: 550; box-shadow: none; }
+body:is(.sr360-sheet, #sheet) .sheet-tab.active, body:is(.sr360-sheet, #sheet) .sheet-tab[aria-selected="true"] { background: #f7f7f7; color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 8px -4px rgba(0, 0, 0, .12); }
+body:is(.sr360-sheet, #sheet) .sheet-tab::after { content: none !important; }
+body:is(.sr360-sheet, #sheet) .sheet-add-btn { border: 1px solid var(--border); border-radius: 9px; background: transparent; color: #000; }
+body:is(.sr360-sheet, #sheet) .footbar { color: var(--text-dim); font-size: 13.5px; }
+body:is(.sr360-sheet, #sheet) .help-btn { border: 1px solid var(--border); border-radius: 999px; background: transparent; }
 
 /* ---- the student card ---- */
-body:has(.p-embed-bar) .p-card.p-hero { padding: 32px 32px 28px; border: 0; border-radius: 22px; background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .05); }
-body:has(.p-embed-bar) .p-card.p-hero::before { content: none; }
-body:has(.p-embed-bar) .p-hero .p-avatar { width: 64px; height: 64px; background: linear-gradient(180deg, #a1a1a6, #6e6e73); color: #fff; font-family: var(--font); font-size: 21px; font-weight: 600; letter-spacing: .02em; box-shadow: none; }
-body:has(.p-embed-bar) .p-hero h1 { font-family: var(--font); font-size: 34px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
-body:has(.p-embed-bar) .p-hero .p-facts { border-top-color: var(--border); }
-body:has(.p-embed-bar) .p-hero .p-fact dt { color: #333; font-weight: 600; text-transform: uppercase; }
-body:has(.p-embed-bar) .p-hero .p-fact dd { margin-top: 4px; font-size: 15px; font-weight: 500; }
-body:has(.p-embed-bar) .p-hero .p-fact dd a { text-decoration-color: rgba(0, 102, 204, .45); }
-body:has(.p-embed-bar) .p-tabs { display: inline-flex; width: auto; gap: 2px; margin: 22px 0 18px; padding: 3px; border: 0; border-radius: 12px; background: #e6e6e6; }
-body:has(.p-embed-bar) .p-tabs button { padding: 7px 16px; border-radius: 9px; font-size: 14.5px; font-weight: 550; color: #333; box-shadow: none; }
-body:has(.p-embed-bar) .p-tabs button[aria-selected="true"] { background: #f7f7f7; color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 8px -4px rgba(0, 0, 0, .12); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) { padding: 26px 28px; border: 0; border-radius: 20px; background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .04); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) h2 { font-family: var(--font); font-size: 18px; font-weight: 650; letter-spacing: -.015em; color: var(--ink); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .p-card-head { border-bottom-color: var(--border); }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn { border: 0; border-radius: 980px; background: #dcdcdc; color: #000; }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn:hover:not(:disabled) { background: #cfcfcf; }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary { border: 0; background: #0071e3; color: #fff; }
-body:has(.p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) { background: #0077ed; color: #fff; }
-body:has(.p-embed-bar) .p-field input, body:has(.p-embed-bar) .p-field select, body:has(.p-embed-bar) .p-field textarea { border-color: var(--border-strong); border-radius: 10px; background: var(--edit-bg); }
-body:has(.p-embed-bar) .p-field input:focus, body:has(.p-embed-bar) .p-field select:focus, body:has(.p-embed-bar) .p-field textarea:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(0, 113, 227, .18); }
-body:has(.p-embed-bar) .td-task { border-color: var(--border); background: var(--edit-bg); }
+body:is(.sr360-card, .p-embed-bar) .p-card.p-hero { padding: 32px 32px 28px; border: 0; border-radius: 22px; background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .05); }
+body:is(.sr360-card, .p-embed-bar) .p-card.p-hero::before { content: none; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-avatar { width: 64px; height: 64px; background: linear-gradient(180deg, #a1a1a6, #6e6e73); color: #fff; font-family: var(--font); font-size: 21px; font-weight: 600; letter-spacing: .02em; box-shadow: none; }
+body:is(.sr360-card, .p-embed-bar) .p-hero h1 { font-family: var(--font); font-size: 34px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-facts { border-top-color: var(--border); }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dt { color: #333; font-weight: 600; text-transform: uppercase; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd { margin-top: 4px; font-size: 15px; font-weight: 500; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a { text-decoration-color: rgba(0, 102, 204, .45); }
+body:is(.sr360-card, .p-embed-bar) .p-tabs { display: inline-flex; width: auto; gap: 2px; margin: 22px 0 18px; padding: 3px; border: 0; border-radius: 12px; background: #e6e6e6; }
+body:is(.sr360-card, .p-embed-bar) .p-tabs button { padding: 7px 16px; border-radius: 9px; font-size: 14.5px; font-weight: 550; color: #333; box-shadow: none; }
+body:is(.sr360-card, .p-embed-bar) .p-tabs button[aria-selected="true"] { background: #f7f7f7; color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 8px -4px rgba(0, 0, 0, .12); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) { padding: 26px 28px; border: 0; border-radius: 20px; background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .04); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) h2 { font-family: var(--font); font-size: 18px; font-weight: 650; letter-spacing: -.015em; color: var(--ink); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .p-card-head { border-bottom-color: var(--border); }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn { border: 0; border-radius: 980px; background: #dcdcdc; color: #000; }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn:hover:not(:disabled) { background: #cfcfcf; }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary { border: 0; background: #0071e3; color: #fff; }
+body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) { background: #0077ed; color: #fff; }
+body:is(.sr360-card, .p-embed-bar) .p-field input, body:is(.sr360-card, .p-embed-bar) .p-field select, body:is(.sr360-card, .p-embed-bar) .p-field textarea { border-color: var(--border-strong); border-radius: 10px; background: var(--edit-bg); }
+body:is(.sr360-card, .p-embed-bar) .p-field input:focus, body:is(.sr360-card, .p-embed-bar) .p-field select:focus, body:is(.sr360-card, .p-embed-bar) .p-field textarea:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(0, 113, 227, .18); }
+body:is(.sr360-card, .p-embed-bar) .td-task { border-color: var(--border); background: var(--edit-bg); }
 
-body .niec-header a, body:has(.p-embed-bar) .p-back, body:has(.p-embed-bar) .p-hero .p-fact dd a { color: inherit; }
-body:has(.p-embed-bar) .p-hero .p-fact dd a { color: #0050aa; text-decoration: none; }
-body:has(.p-embed-bar) .p-hero .p-fact dd a:hover { text-decoration: underline; }
+body .niec-header a, body:is(.sr360-card, .p-embed-bar) .p-back, body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a { color: inherit; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a { color: #0050aa; text-decoration: none; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a:hover { text-decoration: underline; }
 
 /* ---- every page: titles, panels, buttons, fields, pills, tabs and tables in the same Apple-like look ---- */
 body .ov { --ov-track: #e6e6e6; }
 h1, .p-head h1, .page-head h1, .td-hello h1 { font-family: var(--font); font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
-h2, h3, .p-card > h2, .p-card-head h2, .md-card-head h2, .td-tasks-head h2, .td-attn-head h2, body:has(.p-embed-bar) #view .p-card:not(.p-hero) h2 { font-family: var(--font); font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
+h2, h3, .p-card > h2, .p-card-head h2, .md-card-head h2, .td-tasks-head h2, .td-attn-head h2, body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) h2 { font-family: var(--font); font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
 .p-card-head h2, .p-card > h2 { font-size: 19px; }
 .p-kpi b, .md-kpi b, .md-week-item b, .ov-kpi b, .ov-kpi-value, .stat-value { font-family: var(--font); font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
 .td-kicker { color: #333; letter-spacing: .08em; }
@@ -1076,21 +1076,21 @@ html body .ev-tag.mk { border-color: #9a9a9a; color: #333; }
 .has-thumb > :not(.seg-thumb) { position: relative; z-index: 1; }
 .seg-thumb { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 9px; background: #f7f7f7; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 3px 10px -4px rgba(0, 0, 0, .14); pointer-events: none; transition: transform .38s var(--spring), width .38s var(--spring), height .38s var(--spring), opacity .2s; }
 .has-thumb > [aria-selected="true"], .has-thumb > .active, .has-thumb > .on { background: transparent !important; box-shadow: none !important; }
-.p-tabs button, body:has(#sheet) .sheet-tab, .dd-switch button { transition: color .25s var(--ease-out); }
+.p-tabs button, body:is(.sr360-sheet, #sheet) .sheet-tab, .dd-switch button { transition: color .25s var(--ease-out); }
 .dd-switch { position: relative; display: inline-flex; gap: 2px; padding: 3px; border: 0; border-radius: 12px; background: #dcdcdc; }
 .dd-switch button { border: 0; border-radius: 9px; background: transparent; color: #333; font-weight: 500; }
 .dd-switch button.on { color: #000; font-weight: 600; }
 /* "Show numbers" on All Students */
-body:has(#sheet) .status-summary:not([hidden]) { animation: sr360-slide-down .45s var(--ease-out) both; }
-body:has(#sheet) .stat-card, body:has(#sheet) .stat-card.stat-total { border: 0; border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .04); transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out); }
-body:has(#sheet) .stat-card::after, body:has(#sheet) .stat-card.stat-total::after { content: none; }
-body:has(#sheet) .stat-card:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0, 0, 0, .07); }
-body:has(#sheet) .stat-card .stat-value, body:has(#sheet) .stat-card.stat-total .stat-value { font-family: var(--font); font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #000; }
-body:has(#sheet) .stat-card .stat-label, body:has(#sheet) .stat-card.stat-total .stat-label { color: #333; font-size: 13.5px !important; font-weight: 500; }
-body:has(#sheet) .stat-card.stat-total { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .04); }
-body:has(#sheet) .stat-card.stat-rate { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .04); }
+body:is(.sr360-sheet, #sheet) .status-summary:not([hidden]) { animation: sr360-slide-down .45s var(--ease-out) both; }
+body:is(.sr360-sheet, #sheet) .stat-card, body:is(.sr360-sheet, #sheet) .stat-card.stat-total { border: 0; border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .04); transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out); }
+body:is(.sr360-sheet, #sheet) .stat-card::after, body:is(.sr360-sheet, #sheet) .stat-card.stat-total::after { content: none; }
+body:is(.sr360-sheet, #sheet) .stat-card:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0, 0, 0, .07); }
+body:is(.sr360-sheet, #sheet) .stat-card .stat-value, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value { font-family: var(--font); font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #000; }
+body:is(.sr360-sheet, #sheet) .stat-card .stat-label, body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-label { color: #333; font-size: 13.5px !important; font-weight: 500; }
+body:is(.sr360-sheet, #sheet) .stat-card.stat-total { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .04); }
+body:is(.sr360-sheet, #sheet) .stat-card.stat-rate { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 10px rgba(0, 0, 0, .04); }
 /* 🔴 CSS CHANGED (2026-11-20): All Students, Show numbers | from: the Conversion Rate figure in green | to: in near-black like every other figure (calm, as Apple) */
-body:has(#sheet) .stat-card.stat-rate .stat-value { color: #000; }
+body:is(.sr360-sheet, #sheet) .stat-card.stat-rate .stat-value { color: #000; }
 /* pop-ups: Mac-style sheets */
 dialog.p-dialog, dialog.ui-dialog { border: 0; border-radius: 22px; background: var(--panel, #f3f3f3); color: #000; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(0, 0, 0, .08); }
 dialog.p-dialog[open], dialog.ui-dialog[open] { animation: sr360-sheet-in .36s cubic-bezier(.32, .72, 0, 1) both; }
@@ -1131,8 +1131,8 @@ details.td-attn-row[open] .td-attn-list { animation: sr360-slide-down .35s var(-
 @keyframes sr360-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sr360-fade-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .seg-thumb, .btn, .td-task, .pu-card, .bp-card, body:has(#sheet) .stat-card { transition: none !important; }
-  dialog.p-dialog[open], dialog.ui-dialog[open], body:has(#sheet) .status-summary:not([hidden]), details.td-attn-row[open] .td-attn-list, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+  .seg-thumb, .btn, .td-task, .pu-card, .bp-card, body:is(.sr360-sheet, #sheet) .stat-card { transition: none !important; }
+  dialog.p-dialog[open], dialog.ui-dialog[open], body:is(.sr360-sheet, #sheet) .status-summary:not([hidden]), details.td-attn-row[open] .td-attn-list, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 
 /* 🔴 CSS CHANGED (2026-11-14): the last old pieces found by the page-by-page design review, now in the Apple look | from: Users, Activity and Incentive tabs as navy text with an orange underline; navy access chips, counts and "Logged in" pills; navy-barred tiles on Activity; orange step circles, an orange bar on the intake box and navy markers on Universities university page; bronze note-type pills, a navy bar on the chosen university option and black underlined links on the student card; coloured bars on the left of task rows, the task panel, the task strip and the first figure card; champagne initials in the account circle; navy filter-menu buttons and checkboxes; a square ⋮ on the intake tabs; a square navy "Add payment" and navy bars on the Incentive totals; square confirm buttons; a navy-tinted Ctrl+K search; small 11 to 12.5px labels; page titles of four different sizes; coloured stubs on the Dashboard cards | to: every tab row a segmented control with the sliding pill; chips and counts as soft grey or soft blue pills; no coloured bars anywhere (the status pills say late or due); Apple blue for links, step numbers and switched-on chips; white initials; a blue pill "Add payment"; pill buttons in every confirm box; a neutral blurred Ctrl+K; labels at least 13px; page titles 36px everywhere (the Today greeting 40px) */
@@ -1161,7 +1161,7 @@ thead th, .p-table th { font-size: 13px !important; }
 .p-chosen-item a:hover, .p-option a:hover { text-decoration: underline; }
 button.p-link { color: #0050aa; text-decoration: none; }
 button.p-link:hover { text-decoration: underline; color: #0050aa; }
-body:has(.p-embed-bar) .p-hero .p-fact dt { font-size: 13px; letter-spacing: .04em; }
+body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dt { font-size: 13px; letter-spacing: .04em; }
 /* tasks and Today: no coloured bars, the status pills say it */
 .td-task.is-today { border-left: 1px solid var(--border); }
 .md-taskline { border-left: 0; }
@@ -1184,14 +1184,14 @@ body:has(.p-embed-bar) .p-hero .p-fact dt { font-size: 13px; letter-spacing: .04
 .td-done-toggle { color: #0050aa; text-decoration: none; }
 .td-done-toggle:hover { text-decoration: underline; }
 /* one size for page titles */
-h1, .p-head h1, .page-head h1, body:has(#sheet) .sheet-title, body:has(.p-embed-bar) .p-hero h1 { font-size: 36px; }
+h1, .p-head h1, .page-head h1, body:is(.sr360-sheet, #sheet) .sheet-title, body:is(.sr360-card, .p-embed-bar) .p-hero h1 { font-size: 36px; }
 .td-hello h1 { font-size: 40px; }
 /* All Students: filter menu, intake tab menu */
 .filter-menu .filter-menu-actions button { color: #0050aa; }
 .filter-menu-item input[type="checkbox"], input[type="checkbox"] { accent-color: #0071e3; }
 .filter-menu-title { font-size: 13px; }
 .sheet-tab-menu-btn { border-radius: 980px; }
-body:has(#sheet) .stat-card.stat-total .stat-value { color: #000; }
+body:is(.sr360-sheet, #sheet) .stat-card.stat-total .stat-value { color: #000; }
 /* Incentive */
 #payAdd, .pay-add { border: 0 !important; border-radius: 980px !important; background: #0071e3 !important; color: #fff !important; }
 #payAdd:hover, .pay-add:hover { background: #0077ed !important; }
@@ -1223,8 +1223,8 @@ dialog.ui-dialog .ui-ok.danger { background: #d70015; }
 html { scrollbar-gutter: stable; }
 ::view-transition-old(root) { animation: sr360-fade-out .1s ease-out both; }
 ::view-transition-new(root) { animation: sr360-page-in .38s cubic-bezier(.32, .72, 0, 1) .08s both; }
-body:has(#sheet) .sheet-tabs-list { min-height: 39px; }
-body:has(#sheet) .footbar { min-height: 46px; }
+body:is(.sr360-sheet, #sheet) .sheet-tabs-list { min-height: 39px; }
+body:is(.sr360-sheet, #sheet) .footbar { min-height: 46px; }
 dialog.ui-dialog.is-closing { animation: sr360-sheet-out .16s ease-in both; }
 dialog.ui-dialog.is-closing::backdrop { animation: sr360-fade-out .16s ease-in both; }
 body:has(.niec-demo) .ui-toasts { top: 60px; }
@@ -1422,7 +1422,7 @@ select option { color: #000; }
   .ev-band b { font-size: 24px !important; white-space: nowrap; }
   .bp-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .bp-facts dd { margin-bottom: 10px; overflow-wrap: break-word; }
-  body:has(.p-embed-bar) .p-card.p-hero, .p-hero { grid-template-columns: minmax(0, 1fr) !important; }
+  body:is(.sr360-card, .p-embed-bar) .p-card.p-hero, .p-hero { grid-template-columns: minmax(0, 1fr) !important; }
   .p-hero .p-avatar { width: 52px !important; height: 52px !important; }
   .p-tabs { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .p-tabs > button { flex: none; white-space: nowrap; }
@@ -1887,10 +1887,10 @@ html body .td-search-field .td-search-input:focus { border-color: #0071e3; box-s
 @media (prefers-reduced-motion: reduce) { .bp-card.is-saved { animation: none; box-shadow: 0 0 0 2px #0071e3; } }
 
 /* 🔴 CSS CHANGED (2026-11-15): All Students, the bar under the sheet (a bug fix) | from: on an intake with many columns kept on the student card (Sep Intake) the row count grew into a two-line sentence ("Remarks and Student Source and Application Submitted and ...") and pushed the Shortcuts button to the bottom left corner, while on Jan Intake it sat at the right | to: on every intake one calm line: the row count at the left, the colour key next to it, the Shortcuts button always at the right */
-body:has(#sheet) .footbar { align-items: center; }
-body:has(#sheet) .footbar #rowCount { order: 1; }
-body:has(#sheet) .footbar .legend { order: 2; }
-body:has(#sheet) .footbar #helpBtn { order: 3; margin-left: auto; }
+body:is(.sr360-sheet, #sheet) .footbar { align-items: center; }
+body:is(.sr360-sheet, #sheet) .footbar #rowCount { order: 1; }
+body:is(.sr360-sheet, #sheet) .footbar .legend { order: 2; }
+body:is(.sr360-sheet, #sheet) .footbar #helpBtn { order: 3; margin-left: auto; }
 
 /* 🔴 CSS CHANGED (2026-11-15): B2B Partners and Agents, fewer words and hidden names kept out of the list | from: under the cards a line "Not B2B partners: OIEG show again, ARUC show again ..." listed every name marked Not a partner; each name not set up had a grey box "Named on the sheet. Set it up to add ..."; long sentences under the title and every step | to: names marked Not a partner are gone from the list; a small grey "5 hidden" link beside the count opens a short list with "Show again" for each; a name not set up shows only its name, its visas and the two buttons; one short line under the title and short or no help under each step; "3 not set up yet" with "Set up all 3" */
 .bp-tools #count { margin-left: auto; }
@@ -2138,8 +2138,8 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 
 /* 🔴 CSS CHANGED (2026-11-15): the student card's tabs on a phone (a bug fix) | from: Notes, University options and Send a message ran off the right edge ("Send a messa...") and had to be scrolled | to: on a phone the three share the full width, each a little smaller (13px, less padding), so all three always show */
 @media (max-width: 600px) {
-  .p-tabs.has-thumb, body:has(.p-embed-bar) .p-tabs.has-thumb { display: flex; width: 100%; }
-  .p-tabs.has-thumb > button, body:has(.p-embed-bar) .p-tabs.has-thumb > button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
+  .p-tabs.has-thumb, body:is(.sr360-card, .p-embed-bar) .p-tabs.has-thumb { display: flex; width: 100%; }
+  .p-tabs.has-thumb > button, body:is(.sr360-card, .p-embed-bar) .p-tabs.has-thumb > button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
 }
 
 /* 🔴 CSS CHANGED (2026-11-15): University options, an applied university (new) | from: no sign on an option that an application was sent | to: after the university's name a small soft green pill "Applied 15 Nov 2026" */
@@ -2346,7 +2346,7 @@ html body .page { padding-top: 32px; }
 html body .p-page { padding-top: 32px; }
 html body .td-page { padding-left: 0; padding-right: 0; }
 /* All Students keeps its title in the tool bar (a working page): the same weight, a little smaller so the bar stays one line. */
-html body:has(#sheet) h1.sheet-title { font-size: 34px; font-weight: 700; letter-spacing: -.025em; }
+html body:is(.sr360-sheet, #sheet) h1.sheet-title { font-size: 34px; font-weight: 700; letter-spacing: -.025em; }
 /* One page title. */
 html body .page-head h1, html body .p-head h1, html body .td-hello h1, html body h1.sheet-title {
   font-size: 38px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; color: var(--ink);
@@ -2390,12 +2390,12 @@ html body .tr-source select, html body .tr-source select:has(> option:checked[va
 html body select:has(> option:checked[value=""]) { color: #333; }
 html body .p-date.is-empty .p-date-text { color: #333; } /* "Choose a date": readable (was #86868b) */
 /* Today: the bell sits beside the greeting, never over it (on a phone the greeting used to run under the bell). */
-html body .td-hello:has(.td-bell-wrap) > :not(.td-bell-wrap) { padding-right: 56px; }
+html body .td-hello.td-has-bell > :not(.td-bell-wrap) { padding-right: 56px; }
 
 /* 🔴 CSS CHANGED (2026-11-17): small text readable everywhere (the accessibility check, and the owner's "easy on older eyes") | from: small grey words in #86868b, #8e8e93 and #6e6e73 and small orange words in #c45c00 (contrast 3.0 to 4.4 against the panels, under the 4.5 the standard asks for); the "Every source"/"Everyone" choice of a box and "Choose a date" in the same pale grey; the switched-off lines of the Dashboard chart at 40% | to: the greys darkened to #66666b and #5f5f64 and the orange to #a84d00 wherever they colour text (98 places; backgrounds and borders unchanged), so every small word reaches at least 4.5 to 1; the University options' titles are headings of the right level, looking the same */
 html body .p-option h3, html body .p-chosen-item h3 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 html body .page .count { color: #333; }
-html body:has(.p-embed-bar) .p-option h3 { color: var(--ink); font-size: 16px; font-weight: 650; }
+html body:is(.sr360-card, .p-embed-bar) .p-option h3 { color: var(--ink); font-size: 16px; font-weight: 650; }
 html body h1.p-error-title { margin: 0 0 8px; font-size: 24px; font-weight: 650; }
 
 /* ===================================================================================================================================
@@ -3059,7 +3059,7 @@ button.md-todo-more:hover, button.md-todo-more:focus-visible { color: #0050aa; t
 /* 🔴 CSS CHANGED (2026-11-17): the student card's Applications tab (Shortlist and Universities Applied To) redesigned in the style of Apple's own apps | from: separate boxes with a solid blue number, the course as the title and the university in grey under it, a plain "Priority university" dropdown under a long grey sentence, a line under the Shortlist title, counts in brackets | to: one rounded grouped list per card with hairlines between rows; the university as the title and the course under it in grey (long names wrap cleanly); a soft round badge (the shortlist's 1, 2, 3 in soft blue; an application's university initials in grey, blue for the priority one); status tags as small even capsules; the priority row tinted soft blue with a solid blue Priority tag; the Priority University choice as one quiet grey row (words on the left, a rounded field on the right that ends long names in "...", stacked on a narrow card); counts in grey after the title; no line under the titles */
 html body .p-apps { display: grid; gap: 16px; }
 html body .p-apps .p-card { margin: 0; padding: 22px 24px; }
-body:has(.p-embed-bar) #view .p-apps .p-card:not(.p-hero) .p-card-head, html body .p-apps .p-card-head { margin: 0 0 14px; padding: 0; border-bottom: 0; gap: 12px; }
+body:is(.sr360-card, .p-embed-bar) #view .p-apps .p-card:not(.p-hero) .p-card-head, html body .p-apps .p-card-head { margin: 0 0 14px; padding: 0; border-bottom: 0; gap: 12px; }
 html body #view .p-apps .p-card > h2, html body #view .p-apps .p-card-head h2, html body .p-apps .p-card > h2, html body .p-apps .p-card-head h2 { margin: 0; color: #000; font-size: 20px; font-weight: 650; letter-spacing: -.015em; }
 html body .p-apps .p-card > h2 + .p-apps-summary { margin: 4px 0 16px; color: #333; font-size: 14px; }
 html body .p-apps .p-card > .p-muted { margin: 0; color: #333; font-size: 15px; line-height: 1.5; }
@@ -3162,7 +3162,7 @@ html body .p-dialog .p-form.p-assign .p-goes { margin-top: 6px; color: #333; fon
 
 /* 🔴 CSS CHANGED (2026-11-18): the All Students toolbar on a phone (a bug fix) | from: when the buttons wrapped, "Show numbers, Undo, Redo" sat pushed to the right of its own row, out of line with the buttons above | to: on phones under 700px wide that row starts at the left edge, in line with the buttons above */
 @media (max-width: 700px) {
-  body:has(#sheet) .topbar .toolbar-group:has(#undoBtn) { margin-left: 0; }
+  body:is(.sr360-sheet, #sheet) .topbar .toolbar-group:has(#undoBtn) { margin-left: 0; }
 }
 
 /* 🔴 CSS CHANGED (2026-11-20): Universities list cards show the university's logo, who it is applied through and its next deadline | from: a small grey circle with the initials, the name, city and intake chips | to: the logo in a white rounded square (52px) where the partner gives one (else the initials as before), a line "Apply through Adventus" in a soft grey pill (Admin and the Application Team only), and the January 2027 deadline in amber when the page has one */
@@ -3719,11 +3719,11 @@ html body .td-pulse .td-stat:hover { transform: translateY(-3px) scale(1.03); }
 /* 🔴 CSS CHANGED (2026-11-21): the student card's styles moved to their own file, student-details/student-card.css (only the card loads it); what stays here is for every page | from: card styles mixed into this shared file in several layers | to: one card stylesheet; here only the shared pieces below (nothing on screen changes by the move) */
 /* every page: one disabled look for the main button; Undo and Redo readable */
 html body .btn.btn-primary:disabled, html body .btn.btn-primary[disabled] { background: #dcdcdc !important; color: #333 !important; opacity: 1 !important; box-shadow: none !important; border-color: transparent !important; }
-body:has(#sheet) .topbar :is(#undoBtn, #redoBtn):disabled { color: #333; opacity: .5; }
+body:is(.sr360-sheet, #sheet) .topbar :is(#undoBtn, #redoBtn):disabled { color: #333; opacity: .5; }
 
 
 /* 🔴 CSS CHANGED (2026-11-20): two layout fixes from the page-by-page review | from: on Apply through, a long partner name ("Real Dreams Educational Consultancy") broke onto two lines inside its choice box; on Users, "Student (own portal)" sat alone in one narrow column with a dashed line, its words in six lines | to: the choice box keeps one line (at least 280px wide, a long name ends in "..."); "Student (own portal)" takes the whole row with a plain border like the others */
-body:has(.niec-header[data-page="apply-through"]) #rows td select { min-width: 280px; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
+body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) #rows td select { min-width: 280px; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
 .access .check-student { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
 
 /* 🔴 CSS CHANGED (2026-11-20): windows on every page | from: a tall window could run off the bottom of a laptop screen; window buttons 36px at 15px | to: every window at most as tall as the screen, its inside scrolling; window buttons 44px at 17px */
@@ -3768,9 +3768,9 @@ html body .bp-page :is(.bp-num.is-visa, .bp-figure.is-visa, .is-visa b) { color:
 .uc-days.is-soon { background: #e6e6e6; color: #8a5300; }
 .uc-days.is-urgent { background: #e6e6e6; color: #b42318; }
 /* All Students: actions at rest */
-body:has(#sheet) #delRow:not(:hover):not(:focus-visible) { color: #000; }
-body:has(#sheet) #status, body:has(#sheet) .save-status { background: transparent !important; color: #333 !important; }
-body:has(#sheet) .save-status::before, body:has(#sheet) #status::before { background: #6e6e73 !important; }
+body:is(.sr360-sheet, #sheet) #delRow:not(:hover):not(:focus-visible) { color: #000; }
+body:is(.sr360-sheet, #sheet) #status, body:is(.sr360-sheet, #sheet) .save-status { background: transparent !important; color: #333 !important; }
+body:is(.sr360-sheet, #sheet) .save-status::before, body:is(.sr360-sheet, #sheet) #status::before { background: #6e6e73 !important; }
 /* Follow-up choices */
 .fw-choice { background: #f3f3f3; }
 .fw-choice-ico { filter: grayscale(1); box-shadow: none; }
@@ -3876,18 +3876,18 @@ ul.fd-courses { border: 1px solid var(--lg-soft); border-radius: 8px; background
 .fd-out .sl-pick:hover { background: #e6f0fd; }
 .fd-out .sl-pick.is-on { border-color: #b7dfc3; background: #e7f6ec; color: #11602e; }
 a.fd-see-all { border-radius: 8px; box-shadow: none; }
-html body:has(#sheet) .topbar :is(.btn, .toolbar-group .btn) { border-radius: 8px; }
-html body:has(#sheet) .topbar .toolbar-group .btn:not(.btn-primary):not(.btn-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; }
-html body:has(#sheet) .topbar :is(#search, .came-from) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
+html body:is(.sr360-sheet, #sheet) .topbar :is(.btn, .toolbar-group .btn) { border-radius: 8px; }
+html body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:not(.btn-primary):not(.btn-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; }
+html body:is(.sr360-sheet, #sheet) .topbar :is(#search, .came-from) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
 html body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), select, textarea) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
 html body:has(.td-tasks) .td-search-field .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
 html body .fd-cover .fd-status, html body .fd-place span, html body .fd-chips span { border-radius: 4px; }
 html body .fd-courses, html body .fd-course-box .fd-courses { border-radius: 8px; }
 html body .fd-cover .fd-logo { border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
-html body:has(#sheet) #rows input.date-input, html body:has(#sheet) #body input.date-input { border-radius: 6px; }
-html body:has(#sheet) .table-wrap { box-shadow: none; }
+html body:is(.sr360-sheet, #sheet) #rows input.date-input, html body:is(.sr360-sheet, #sheet) #body input.date-input { border-radius: 6px; }
+html body:is(.sr360-sheet, #sheet) .table-wrap { box-shadow: none; }
 body:has(.td-tasks) :is(.td-pulse, .td-tasks, .td-attn) { border: 1px solid var(--lg-line) !important; }
-html body:has(#sheet) .topbar .btn.btn-danger:not(:hover) { border: 1px solid #9a9a9a; background: #f7f7f7; color: #000; }
+html body:is(.sr360-sheet, #sheet) .topbar .btn.btn-danger:not(:hover) { border: 1px solid #9a9a9a; background: #f7f7f7; color: #000; }
 dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio)::before { background: none !important; box-shadow: none !important; }
 /* 🔴 CSS CHANGED (2026-11-21): the Mark as done window's answers | from: the answers not chosen faded to 55% (they looked switched off), an empty grey bar above an application task's university | to: every answer at full strength (the chosen one black), no empty bar */
 dialog.p-dialog .td-answer { opacity: 1; border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; color: #000; }
@@ -3898,9 +3898,9 @@ body:has(.td-tasks) .td-bell[aria-expanded="true"] { border-color: #111; backgro
 body:has(.td-tasks) .td-tasks { padding: 16px 18px 18px; }
 dialog.ui-dialog .ui-ok, dialog.ui-dialog button { border-radius: 8px; }
 dialog.ui-dialog button:not(.ui-ok):not(.ui-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; color: #000; }
-body:has(.ov-card) :is(.ov-card, .ov-kpi), body:has(#sheet) .stat-card { border: 1px solid var(--lg-line) !important; border-radius: 10px; box-shadow: none; }
-body:has(#sheet) .stat-card { background: var(--lg-panel); }
-html body:has(#sheet) #headerRow th { letter-spacing: .02em; }
+body:has(.ov-card) :is(.ov-card, .ov-kpi), body:is(.sr360-sheet, #sheet) .stat-card { border: 1px solid var(--lg-line) !important; border-radius: 10px; box-shadow: none; }
+body:is(.sr360-sheet, #sheet) .stat-card { background: var(--lg-panel); }
+html body:is(.sr360-sheet, #sheet) #headerRow th { letter-spacing: .02em; }
 .ui-toasts, body:has(.niec-demo) .ui-toasts { top: auto; bottom: 24px; }
 
 /* 🔴 CSS CHANGED (2026-11-21): stronger text everywhere, option H "Strong contrast" chosen by the owner ("my eyes hurt; make the text large, and use it throughout the whole system") | from: most reading text in a regular or medium weight (400 to 500), which looks thin and pale on a modest laptop screen with Night light on | to: reading text in a semi-bold weight (600) on every page, in pure black (#000), labels and grey words in dark grey (#333); titles keep their own heavier weight; the blue buttons and their white words are unchanged */
@@ -3938,7 +3938,7 @@ html body .fd-uni .fd-course-box { margin-bottom: 14px; }
 html body:has(.ov-card) .ov-kpi::before { content: "" !important; }
 html body .ov-row.ov-row-2, html body .bp-grid, html body .bp-page .bp-grid { align-items: stretch; }
 html body .td-page.is-board .tb-board, html body .tb-board { grid-auto-columns: minmax(235px, 1fr); gap: 12px; }
-html:root body:has(#sheet) .table-wrap { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
+html:root body:is(.sr360-sheet, #sheet) .table-wrap { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
 html:root body .up-doc { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
 html:root body :is(.up-film, .up-watch) { border-radius: 10px; box-shadow: none; }
 html:root body .up-logo { border: 1px solid #b8b8b8; border-radius: 10px; box-shadow: none; }
@@ -3947,10 +3947,10 @@ html:root body #toolbar .btn:hover { background: #e2e2e2; }
 html:root body .to-top, html:root body .sr360-top, html:root body [class*="back-top"] { box-shadow: none; border: 1px solid #9a9a9a; background: #f7f7f7; }
 
 /* 🔴 CSS CHANGED (2026-11-21): All Students and Today fit a 1280px laptop (the review of 21 Nov 2026) | from: on All Students the Source box alone on its own line under the title (the top area took 176px of an 800px screen, 7 students showed); on Today the four team columns 980px wide in a 924px space, so the Follow-up Team column was cut and the board scrolled sideways | to: the Source box on the title's line, before the search box (the search a little narrower on a small laptop, at most 360px as before), so the top area is two lines; Today's team columns share the width (each at least 200px), and wrap to a new line instead of scrolling sideways when they cannot fit */
-html body:has(#sheet) .topbar .came-from { order: 3; }
-html body:has(#sheet) .topbar #search { width: clamp(240px, 26vw, 360px); }
+html body:is(.sr360-sheet, #sheet) .topbar .came-from { order: 3; }
+html body:is(.sr360-sheet, #sheet) .topbar #search { width: clamp(240px, 26vw, 360px); }
 /* 🔴 CSS CHANGED (2026-11-27): the search on All Students on a phone | from: a short box with "Search students, universiti" cut off | to: the full width of the screen | why: the words in the box were cut */
-@media (max-width: 640px) { html:root body:has(#sheet) .topbar input#search#search { width: 100%; max-width: 100%; } html:root body:has(#sheet):has(#sheet) .topbar select.came-from { width: 100%; max-width: 100%; margin-left: 0; } }
+@media (max-width: 640px) { html:root body:is(.sr360-sheet, #sheet) .topbar input#search#search { width: 100%; max-width: 100%; } html:root body:is(.sr360-sheet, #sheet):is(.sr360-sheet, #sheet) .topbar select.came-from { width: 100%; max-width: 100%; margin-left: 0; } }
 html body .td-page.is-board .tb-board, html body .tb-board { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); overflow-x: visible; }
 /* 🔴 CSS CHANGED (2026-11-21): Today's board tiles | from: the stage beside the name, so in a narrower column a name broke inside a word ("Shrest / ha") | to: the name on its own line (broken only between words), the stage on the line under it */
 html body .tb-tile-top { flex-wrap: wrap; row-gap: 2px; }

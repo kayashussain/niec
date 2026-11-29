@@ -454,8 +454,14 @@
   fitPage();
 
   $('find').addEventListener('input', () => { close(); draw(); });
+  // The window's choices and the account are fetched as the pointer reaches the button (version 1.0), so it opens at once.
+  let meAsked = null;
+  const askMe = () => (meAsked = meAsked || fetch('/api/me', { cache: 'no-store' }).then((r) => r.json()).catch(() => { meAsked = null; return null; }));
+  const warmAdd = () => { askMe(); if (window.NewStudent.warm) window.NewStudent.warm(); };
+  $('add').addEventListener('pointerenter', warmAdd);
+  $('add').addEventListener('focus', warmAdd);
   $('add').addEventListener('click', async () => {
-    const me = await fetch('/api/me', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+    const me = await askMe();
     const made = await window.NewStudent.open({ me, defaultStage: 'Inquiry' });
     if (made) await load();
   });

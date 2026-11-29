@@ -196,17 +196,17 @@ html body.p-embed .p-page:has(#view) { padding: 0; }
 
 /* ---- the tabs and their panels ---- */
 .sc-tabrow { display: flex; align-items: center; gap: 10px; }
-body:has(.p-embed-bar) .p-tabs.sc-tabs { margin: 0; }
-body:has(.p-embed-bar) #view .p-tabs.sc-tabs button { min-height: 36px; padding: 0 18px; color: var(--sc-ink); font-size: 15px; font-weight: 400; }
-body:has(.p-embed-bar) #view .p-tabs.sc-tabs button[aria-selected="true"] { font-weight: 600; }
+body:is(.sr360-card, .p-embed-bar) .p-tabs.sc-tabs { margin: 0; }
+body:is(.sr360-card, .p-embed-bar) #view .p-tabs.sc-tabs button { min-height: 36px; padding: 0 18px; color: var(--sc-ink); font-size: 15px; font-weight: 400; }
+body:is(.sr360-card, .p-embed-bar) #view .p-tabs.sc-tabs button[aria-selected="true"] { font-weight: 600; }
 #view .p-count, #view .sc-tabs .p-count { background: transparent; color: var(--sc-grey); font-weight: 400; }
 .sc-keys-btn { height: 36px; margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--sc-blue-ink); font: 400 14px var(--font); cursor: pointer; }
 .sc-keys-btn:hover { text-decoration: underline; }
 .sc-tab-body { min-width: 0; }
 .sc-tl-page, html body #view .p-apps { display: grid; gap: 16px; }
-html body #view .sc-tl-page > .p-card, html body #view .p-apps .p-card, body:has(.p-embed-bar) #view .sc-tl-page > .p-card:not(.p-hero), body:has(.p-embed-bar) #view .p-apps .p-card:not(.p-hero) { margin: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--sc-line); border-radius: 0; background: transparent; box-shadow: none; }
+html body #view .sc-tl-page > .p-card, html body #view .p-apps .p-card, body:is(.sr360-card, .p-embed-bar) #view .sc-tl-page > .p-card:not(.p-hero), body:is(.sr360-card, .p-embed-bar) #view .p-apps .p-card:not(.p-hero) { margin: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--sc-line); border-radius: 0; background: transparent; box-shadow: none; }
 #view .sc-tl-page .p-card > h2, #view .sc-tl-page .p-card-head h2, .sc-tl-top h2, html body #view .p-apps .p-card h2 { margin: 0; color: var(--sc-ink); font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
-body:has(.p-embed-bar) #view .sc-tl-page .p-tasks .p-card-head { margin-bottom: 2px; padding-bottom: 0; border-bottom: 0; }
+body:is(.sr360-card, .p-embed-bar) #view .sc-tl-page .p-tasks .p-card-head { margin-bottom: 2px; padding-bottom: 0; border-bottom: 0; }
 .sc-tl-count { margin-left: 8px; color: var(--sc-grey); font-size: 15px; font-weight: 400; }
 #view .p-tasks .td-task { margin-top: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--sc-line); border-radius: 0; background: transparent; box-shadow: none; }
 #view .p-tasks .td-task:hover { transform: none; }
@@ -214,7 +214,7 @@ body:has(.p-embed-bar) #view .sc-tl-page .p-tasks .p-card-head { margin-bottom: 
 #view .p-tasks .td-more-btn { position: relative; }
 #view .p-tasks .td-more-btn::after { content: ""; position: absolute; inset: -7px; }
 #view .p-tasks .tk-compose textarea.tk-input { min-height: 40px; }
-body:has(.p-embed-bar) #view .p-card.p-tasks .btn.btn-primary.tk-send:disabled { opacity: 1; background: #dcdcdc; color: var(--sc-grey); box-shadow: none; }
+body:is(.sr360-card, .p-embed-bar) #view .p-card.p-tasks .btn.btn-primary.tk-send:disabled { opacity: 1; background: #dcdcdc; color: var(--sc-grey); box-shadow: none; }
 #view .td-tag { background: #e6e6e6; color: var(--sc-ink); }
 .sc-tl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .sc-tl-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #e6e6e6; }
@@ -398,7 +398,7 @@ dialog.p-dialog:has(.p-assign)[open] { max-height: calc(92vh - 24px); }
 .sc-next-words b { font-size: 19px; font-weight: 650; letter-spacing: -.025em; }
 .sc-next-why { font-size: 15px; }
 #view .sc-checks h2 { font-size: 19px; font-weight: 650; }
-body:has(.p-embed-bar) #view .p-tabs.sc-tabs button { min-height: 40px; font-size: 16px; font-weight: 500; }
+body:is(.sr360-card, .p-embed-bar) #view .p-tabs.sc-tabs button { min-height: 40px; font-size: 16px; font-weight: 500; }
 #view .sc-tl-page .p-card > h2, #view .sc-tl-page .p-card-head h2, .sc-tl-top h2, html body #view .p-apps .p-card h2 { font-size: 24px; font-weight: 650; letter-spacing: -.03em; }
 #view .p-tasks .td-task-text { font-size: 17px; font-weight: 500; }
 #view .sc-tl-day { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }

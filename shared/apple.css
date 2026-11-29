@@ -479,7 +479,7 @@ html.app-mock:root body #page .mt-unis { padding: 14px 8px 0 !important; }
 html:root body .stat-card, html:root body .stat-card.stat-total { background: #fff !important; border: 0 !important; border-radius: 16px !important; box-shadow: var(--apple-card) !important; color: #1d1d1f; }
 html:root body .stat-card .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 html:root body .stat-card .stat-label { color: var(--apple-grey); font-size: 13px; font-weight: 500; }
-html:root body:has(#sheet) .stat-group-cards .stat-card, html:root body:has(#sheet) .stat-group-cards .stat-card.stat-total { border: 0 !important; border-color: transparent !important; background: #fff !important; box-shadow: var(--apple-card) !important; }
+html:root body:is(.sr360-sheet, #sheet) .stat-group-cards .stat-card, html:root body:is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total { border: 0 !important; border-color: transparent !important; background: #fff !important; box-shadow: var(--apple-card) !important; }
 
 /* 🔴 CSS CHANGED (2026-11-24): Mock Team only (html.app-mock): student monograms in Bookings and the two side lists, and a calmer "mock ended" window | from: names only, and the Yes / No choice a dark blue-on-grey block with tight spacing | to: a grey circle with the student's initials beside each name; the window's choice is an Apple segmented control (white pill on light grey), roomier rows, a clear focus ring */
 html.app-mock:root body #page .mt-av { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--apple-btn); color: #1d1d1f; font-size: 13px; font-weight: 600; letter-spacing: .01em; line-height: 1; }
@@ -1253,7 +1253,7 @@ html:root:not(.app-only) body :is(.bp-funnel, .bp-band .bp-funnel) { border: 0 !
 html:root:not(.app-only) body :is(.card, .p-card, .ov-card, .bp-card) :is(.card, .tile, .p-table-wrap) { box-shadow: none !important; }
 html:root:not(.app-only) body :is(.fw-choice, .bp-card):hover { box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 14px 34px rgba(0, 0, 0, .09) !important; }
 html:root:not(.app-only) body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) { box-shadow: 0 0 0 2px #0071e3 inset !important; }
-html:root:not(.app-only) body:has(#sheet) .table-wrap { border: 0; border-radius: 16px; box-shadow: var(--apple-card); }
+html:root:not(.app-only) body:is(.sr360-sheet, #sheet) .table-wrap { border: 0; border-radius: 16px; box-shadow: var(--apple-card); }
 html:root:not(.app-only) body #toolbar .btn:not(.btn-primary):not(.btn-danger) { border: 0; border-radius: 980px; background: var(--apple-btn); }
 /* the smaller parts that still wore the old grey outline or panel: drop lists, dividing lines, the bell panel and the white sliding highlight of tabs */
 html:root:not(.app-only) body :is(select#intake, .tr-source select), html:root:not(.app-only) body .topbar select.came-from { border: 1px solid #d2d2d7 !important; border-radius: 10px !important; background-color: #fff !important; }
@@ -1328,26 +1328,26 @@ html:root body .dw-none { margin: 0; padding: 44px 16px 52px; color: #636366; fo
 
 /* 🔴 CSS CHANGED (2026-11-26): All Students for Admin and the Manager (the owner: no row count, no "All changes saved", more height for the list, a better place for Source, Total students in the numbers, better looking) | from: Source beside the title, numbers in two rows of large boxes, a row count under the tabs | to: Source beside the search at the top right, the numbers in one slim strip with Total students first in blue, tighter space above the sheet and under the tabs, a blue wash on the row under the pointer */
 /* 🔴 CSS CHANGED (2026-11-28): All Students for a branch (the owner: the same as Admin, no different kind of cards) | from: its own list of students and its own number cards | to: these rules, the same sheet and number boxes as Admin and the Manager, with the branch's own students only */
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar { gap: 12px 10px; padding-top: 18px; padding-bottom: 12px; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar .sheet-title { order: 1; margin-right: 8px; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar :is(#status, .team-note, #viewOnly) { order: 2; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar select.came-from { order: 3; margin-left: auto; height: 42px; max-width: 280px; padding: 0 40px 0 18px; border: 0 !important; border-radius: 980px !important; background-color: #fff !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05); font-size: 14px; font-weight: 500; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar select.came-from:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .4); }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar input#search { order: 4; margin-left: 0; height: 42px; width: clamp(260px, 26vw, 380px); padding: 0 18px; border-radius: 980px !important; background: #fff !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05) !important; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar input#search:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .4) !important; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .topbar:has(select.came-from[hidden]) input#search { margin-left: auto; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar { gap: 12px 10px; padding-top: 18px; padding-bottom: 12px; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar .sheet-title { order: 1; margin-right: 8px; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar :is(#status, .team-note, #viewOnly) { order: 2; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from { order: 3; margin-left: auto; height: 42px; max-width: 280px; padding: 0 40px 0 18px; border: 0 !important; border-radius: 980px !important; background-color: #fff !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05); font-size: 14px; font-weight: 500; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .4); }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search { order: 4; margin-left: 0; height: 42px; width: clamp(260px, 26vw, 380px); padding: 0 18px; border-radius: 980px !important; background: #fff !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05) !important; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .4) !important; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar:has(select.came-from[hidden]) input#search { margin-left: auto; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]) .status-summary { margin-bottom: 12px; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]) .status-summary .stat-group { margin: 0; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]) .status-summary .stat-group-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; overflow-x: auto; padding: 6px; border-radius: 18px; background: #fff; box-shadow: var(--apple-card); }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card { display: flex; flex: 1 1 0; flex-direction: column; justify-content: flex-start; gap: 1px; min-width: 78px; min-height: 64px; margin: 0; padding: 10px 10px 8px !important; border-radius: 13px !important; background: transparent !important; box-shadow: none !important; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card .stat-value { font-size: 22px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card .stat-label { overflow: visible; font-size: 11.5px; line-height: 14px; font-weight: 500; white-space: normal; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card.stat-total { flex: 0 0 auto; min-width: 128px; margin-right: 6px; padding: 10px 18px 8px !important; background: #0071e3 !important; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .stat-group-cards .stat-card.stat-total :is(.stat-value, .stat-label) { color: #fff !important; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .table-wrap thead th { font-size: 12px; font-weight: 600; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .table-wrap tbody tr:not([class*="rc-"], .defer-warning-row, .selected):hover td { background-color: #eef4fd; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):has(#sheet) .sheet-tabs { padding-bottom: 14px; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; overflow-x: auto; padding: 6px; border-radius: 18px; background: #fff; box-shadow: var(--apple-card); }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card { display: flex; flex: 1 1 0; flex-direction: column; justify-content: flex-start; gap: 1px; min-width: 78px; min-height: 64px; margin: 0; padding: 10px 10px 8px !important; border-radius: 13px !important; background: transparent !important; box-shadow: none !important; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card .stat-value { font-size: 22px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card .stat-label { overflow: visible; font-size: 11.5px; line-height: 14px; font-weight: 500; white-space: normal; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total { flex: 0 0 auto; min-width: 128px; margin-right: 6px; padding: 10px 18px 8px !important; background: #0071e3 !important; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total :is(.stat-value, .stat-label) { color: #fff !important; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .table-wrap thead th { font-size: 12px; font-weight: 600; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .table-wrap tbody tr:not([class*="rc-"], .defer-warning-row, .selected):hover td { background-color: #eef4fd; }
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .sheet-tabs { padding-bottom: 14px; }
 
 /* 🔴 CSS CHANGED (2026-11-26): Partners (Universities, B2B partners, Agents) | from: summary tiles above the list, an "N in the list" pill in mid-row, a narrow page, two-letter marks, three cramped columns under each card where emails broke in the middle of a word | to: no tiles and no count, "Add" beside the title, a wider page, each university with its logo, and one line per fact (label at the left, value at the right) | why: the owner asked for a much better Partners page with only the partner cards and a way to add partners */
 html:root body .p-page.bp-page { max-width: 1200px; }
@@ -1747,16 +1747,16 @@ html:root body dialog.p-dialog .td-tag-pick .td-tag:not([aria-checked="true"])::
 }
 /* 🔴 CSS CHANGED (2026-11-27): Apply through on a phone and an upright tablet | from: the table four columns wide, so "Offered by" was cut and the partner dropdown, the thing the page is for, sat off the side of the screen | to: each place a block: its name, who offers it, the dropdown the full width, then who changed it last | why: the partner could not be seen or changed */
 @media (max-width: 900px) {
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table-wrap > table.p-table, html:root body:has(.niec-header[data-page="apply-through"]) .p-table tbody { display: block; width: 100%; min-width: 0; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr:last-child { border-bottom: 0; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr > td { display: block; width: 100%; max-width: none; min-width: 0; padding: 3px 4px !important; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr > td:first-child { font-weight: 600; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr > td:empty { display: none; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr > td:nth-child(2)::before { content: "Offered by: "; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-head .p-actions, html:root body:has(.niec-header[data-page="apply-through"]) .p-head .p-actions input#q { width: 100%; max-width: none; }
-  html:root body:has(.niec-header[data-page="apply-through"]) .p-table #rows tr > td select { width: 100%; min-width: 0; min-height: 40px; margin: 4px 0; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table-wrap > table.p-table, html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table tbody { display: block; width: 100%; min-width: 0; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr:last-child { border-bottom: 0; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr > td { display: block; width: 100%; max-width: none; min-width: 0; padding: 3px 4px !important; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr > td:first-child { font-weight: 600; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr > td:empty { display: none; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr > td:nth-child(2)::before { content: "Offered by: "; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-head .p-actions, html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-head .p-actions input#q { width: 100%; max-width: none; }
+  html:root body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) .p-table #rows tr > td select { width: 100%; min-width: 0; min-height: 40px; margin: 4px 0; }
 }
 /* 🔴 CSS CHANGED (2026-11-27): Mock Team Bookings, Setup and Upload a guideline, on a phone | from: two narrow columns, so "Name students see" and the email were cut off | to: one box under another, each the full width | why: what was typed could not be read */
 @media (max-width: 640px) {

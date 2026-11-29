@@ -47,7 +47,9 @@ test('a second real server writes nothing: it passes requests to the first, and 
   assert.strictEqual(owner(), first.pid, 'the lock stays with the first copy');
   // Many requests at once through the second copy, answered by the first.
   const answers = await Promise.all(Array.from({ length: 40 }, () => fetch('http://127.0.0.1:45872/healthz').then(async (r) => r.status + ' ' + await r.text())));
-  assert.deepStrictEqual([...new Set(answers)], ['200 {"ok":true}']);
+  const distinct = [...new Set(answers)];
+  assert.strictEqual(distinct.length, 1, 'every request gets the same answer: ' + distinct.join(' | '));
+  assert.match(distinct[0], /^200 \{"ok":true,/);
   // The same answer as from the first copy, with a refusal staying a refusal and a posted body arriving.
   assert.strictEqual((await fetch('http://127.0.0.1:45872/api/users')).status, 401);
   const post = (port) => fetch(`http://127.0.0.1:${port}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'nobody', password: 'wrong-password' }) }).then(async (r) => r.status + ' ' + await r.text());

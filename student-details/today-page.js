@@ -1236,6 +1236,9 @@
     pop.hidden = true;
     bellWrap.append(bell, pop);
     bellHost.append(bellWrap);
+    // Marks the greeting that holds the bell, for its room on the right (theme.css). Version 1.0: in place of a :has() rule that made
+    // every page of the system slower each time anything was added to it.
+    { const hello = bellWrap.closest('.td-hello'); if (hello) hello.classList.add('td-has-bell'); }
     let popOpen = false;
     const outside = (e) => { if (!bellWrap.contains(e.target)) setPop(false); };
     const onKey = (e) => { if (e.key === 'Escape') { setPop(false); bell.focus(); } };

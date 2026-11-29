@@ -2,6 +2,32 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+// Version 1.0: settled before the rest of the system is loaded. A second copy the host starts beside a running one only passes
+// requests on (one-writer.js), so it no longer reads every part of the system first (it answers in a fraction of the time).
+const PORT = process.env.PORT || 4173;
+// When this copy started and how long it took to be ready (shown by /healthz, version 1.0).
+const STARTED_AT = new Date(Date.now() - Math.round(process.uptime() * 1000)).toISOString();
+let READY_MS = null;
+const ROOT = __dirname;
+// DATA_DIR lets a host's persistent disk (mounted anywhere) hold data.json instead of
+// the app folder itself. Unset locally, so local behavior is unchanged.
+const DATA_DIR = process.env.STUDENT_DETAILS_DATA_DIR || ROOT;
+// Never an empty portal because the data folder setting was lost or mistyped (version-guard.js).
+const versionGuard = require('./version-guard');
+const DATA_MARKER = path.join(ROOT, '.data-folder');
+const wrongFolder = versionGuard.wrongDataFolder({ dataDir: DATA_DIR, markerFile: DATA_MARKER });
+if (wrongFolder) { console.error('[startup] not started:', wrongFolder); process.exit(1); }
+// One copy of the server per data folder (instance-lock.js): a second copy would overwrite the first one's saves, so it refuses to start.
+const instanceLock = require('./instance-lock').acquire(DATA_DIR);
+if (instanceLock.error) {
+  // A second copy the host started beside a running one holds and writes nothing: it passes each request to that one (one-writer.js).
+  if (!instanceLock.running) { console.error('[startup]', instanceLock.error); process.exit(1); }
+  console.log('[startup] Another copy is running on this data folder, so this one only passes requests to it.');
+  require('./one-writer').passOn(DATA_DIR).listen(PORT, process.env.HOST || undefined);
+  return;
+}
+setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
+process.on('exit', instanceLock.release);
 const {
   sendJSON, send, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
   writeFileAtomic, snapshotDaily, localDate,
@@ -65,27 +91,6 @@ const { createUserMail } = require('./user-mail');
 const { createRates } = require('../shared/exchange-rates');
 const { buildInsights } = require('./insights-engine');
 
-const PORT = process.env.PORT || 4173;
-const ROOT = __dirname;
-// DATA_DIR lets a host's persistent disk (mounted anywhere) hold data.json instead of
-// the app folder itself. Unset locally, so local behavior is unchanged.
-const DATA_DIR = process.env.STUDENT_DETAILS_DATA_DIR || ROOT;
-// Never an empty portal because the data folder setting was lost or mistyped (version-guard.js).
-const versionGuard = require('./version-guard');
-const DATA_MARKER = path.join(ROOT, '.data-folder');
-const wrongFolder = versionGuard.wrongDataFolder({ dataDir: DATA_DIR, markerFile: DATA_MARKER });
-if (wrongFolder) { console.error('[startup] not started:', wrongFolder); process.exit(1); }
-// One copy of the server per data folder (instance-lock.js): a second copy would overwrite the first one's saves, so it refuses to start.
-const instanceLock = require('./instance-lock').acquire(DATA_DIR);
-if (instanceLock.error) {
-  // A second copy the host started beside a running one holds and writes nothing: it passes each request to that one (one-writer.js).
-  if (!instanceLock.running) { console.error('[startup]', instanceLock.error); process.exit(1); }
-  console.log('[startup] Another copy is running on this data folder, so this one only passes requests to it.');
-  require('./one-writer').passOn(DATA_DIR).listen(PORT, process.env.HOST || undefined);
-  return;
-}
-setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
-process.on('exit', instanceLock.release);
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const BACKUP_FILE = path.join(DATA_DIR, 'data.backup.json');
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
@@ -1456,8 +1461,10 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       req.url = '/login.html';
       return serveShared(req, res);
     }
-    // For an uptime monitor: answers without a login and says nothing about the data.
-    if (urlPath === '/healthz' && req.method === 'GET') return sendJSON(res, 200, { ok: true });
+    // For an uptime monitor: answers without a login and says nothing about the data. `since` is when this copy of the server
+    // started and `startMs` how long it took to get ready (version 1.0), so a slow first page can be told apart: a server the host
+    // had stopped and started again shows a new `since`.
+    if (urlPath === '/healthz' && req.method === 'GET') return sendJSON(res, 200, { ok: true, since: STARTED_AT, startMs: READY_MS });
     // The product name and the company name, for the login page and the menu: nothing private.
     if (urlPath === '/api/brand' && req.method === 'GET') {
       const sig = messages.signature();
@@ -1789,7 +1796,8 @@ server.requestTimeout = 5 * 60 * 1000;
 // network. Unset on the live server, which answers on every address as before.
 require('./one-writer').openDoor(DATA_DIR, server);
 server.listen(PORT, process.env.HOST || undefined, () => {
-  console.log(`Student Recruit 360 running at http://localhost:${PORT}`);
+  READY_MS = Math.round(process.uptime() * 1000);
+  console.log(`Student Recruit 360 running at http://localhost:${PORT} (ready in ${READY_MS} ms)`);
 });
 
 // The weekly check of the course pages (course-watch.js): a slice of the courses every six hours, so each is visited about once a week.
