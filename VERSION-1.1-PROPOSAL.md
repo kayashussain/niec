@@ -1,100 +1,189 @@
-# Student Recruit 360, version 1.1: FINAL list for approval (nothing built yet)
+# Student Recruit 360, version 1.1: FINAL upgrade list (for approval, nothing built yet)
 
-29 Nov 2026. The owner: systemise the work so staff type and chase less and more students are finished each intake. No new
-screens for their own sake.
+29 Nov 2026. Built from a full review of the code by six engineers, each on one part of the portal (stages and sheet; tasks and
+Today; student card, Follow-up and student view; Universities and partners; Dashboard and Incentive; platform, safety and speed).
+Every key finding below was checked again in the code before it was written here. The owner's decisions are kept in `CLAUDE.md`
+and every item follows them:
 
-## How this list was made
+- Payment, CAS and Visa stages are worked by **Admin**.
+- **A stage is not an event.** Moving to Payment Stage is not paying; CAS Stage is not requesting the CAS; a Visa stage is not
+  receiving the visa. Only the saved date of the event counts.
+- **No new automatic behaviour.** Nothing below creates tasks, moves stages or fills dates by itself.
+- **No documents list. No student access.**
+- **Goal: productivity, efficiency, proper data.**
 
-I went through every file of the project (284 files, about 39,000 lines of code, 78 test files): a map of what each file does, the
-stage and team rules (`shared/teams.js`, `student-details/workbook.js`), the task, card and Today code, security, login, backups,
-the Incentive module, the Claude connector, and I ran the 472 automated tests. 469 pass. The 3 that fail (`test/ui.test.js`)
-fail only because the machine I used cannot reach outside websites (`ERR_TUNNEL_CONNECTION_FAILED`); they are not faults in the portal.
-I did not read every line by eye; where I say something does not exist, I searched the whole code for it.
-
-**The owner's decision of 29 Nov 2026: the rule of 16 Nov 2026 ("nothing is filled in by itself; every write is confirmed first") is
-REMOVED.** The upgrade may fill dates and move stages by itself. To keep this safe, every automatic write is shown on the student's
-timeline with "by Student Recruit 360", and can be undone with one press.
-
-## What the portal already does well (so it is NOT repeated here)
-
-Stage rules per team with "cannot move on until filled" checks; tasks with a Mark-as-done flow that writes the dates and moves the
-stage; student cards with timeline, notes, shortlist and course options; fee calculation (`calc.js`); Excel/CSV import and
-"Add many students"; undo (100 steps) on the sheet; duplicate WhatsApp numbers highlighted on the sheet; email checklist of
-documents by study level; mock booking page for students; students' own portal; Follow-up with email and WhatsApp to many;
-Dashboard, per-team dashboards and Incentive; events and marketing; Universities with weekly refresh; Claude connector;
-login lockout, scrypt passwords, strict cookies and a strict content policy; daily and off-site backups; one-server lock.
-Removed by you on purpose, not proposed: the authenticator (two-step login) and the Mock interview guides.
-
-## What I found that is still manual or missing (these are the upgrades)
-
-1. No automatic handoff: when a student passes to the next team, someone types a new task.
-2. Nothing watches how long a student sits in a stage (only a Team page on the Dashboard).
-3. No automatic reminders before dates that matter (language test, offer deadline, deposit, CAS, VFS, visa).
-4. Add student does not check email or passport against existing students (only phones are highlighted, afterwards).
-5. No one box to search students, universities, courses and partners together.
-6. The documents list is an email checklist; I found no per-student "received / missing" tracking.
-7. No automatic messages at stage changes; every message is sent by hand from Follow-up.
-8. No daily summary for Admin and Managers; no failure emails when a backup fails (roadmap step 4).
-9. The spreadsheet library is loaded from an outside website (cdnjs), so Export Excel stops if that site is down.
-10. The whole workbook is rewritten on each save and the two biggest files are 4,100 and 3,400 lines: fine today, a limit as volume grows.
+Each item says: **Why** (what the code does today, with the file), **Touches** (existing code), **Effect on teams**, **Productivity**.
+Tick `[x]` to approve, `[-]` to skip.
 
 ---
 
-## THE LIST
+## What the review found, in one page
 
-### A. Handoffs and tasks run themselves (finding 1; owner's 16 Nov rule removed)
-- [ ] **A1. Stage change creates the next team's task automatically** (Inquiry to Application, Application to Mock, Mock to Payment, Payment to CAS, and so on), with university, course and intake filled in. Admin edits the wording once per stage. (M, med)
-- [ ] **A2. Mark as done writes straight away** (no confirmation window): dates filled, stage moved, note added, all on the timeline with an **Undo**. (M, med)
-- [ ] **A3. A task closes itself** when its work is done in the sheet (Mock Schedule filled closes "Book mock"; CAS Received Date closes "Get CAS"). (S, low)
-- [ ] **A4. A date typed in the sheet moves the stage** (CAS Received Date filled moves to CAS Issued; Visa Received Date moves to Visa Issued), never backwards. (S, med)
-- [ ] **A5. Visa Rejected** creates the standard next-step tasks (review reason, reapply or refund, other university). (S, low)
+**Already right, keep as it is**
+- No stage move writes a date anywhere (sheet, card, tasks). Stage moves only write a timeline note.
+- Payment answers write Payment Date and the amount and **never move the stage**. CAS and Visa answers write the event's own
+  date first and only then move the stage forward (event, then stage). That is your rule.
+- Saves are whole-or-nothing, one server per data folder, a damaged file is recovered, and a restore saves a copy first.
+- Passwords (scrypt), cookies, the script policy and per-team page checks are strong.
 
-### B. Nothing is forgotten (findings 2, 3)
-- [ ] **B1. Days in a stage.** Admin sets the days allowed per stage; students past it appear on the owning team's Today and on the Dashboard, and the counsellor gets one task. (S, low)
-- [ ] **B2. Reminders before dates that matter** (language test, mock, offer deadline, deposit, CAS, VFS, visa, travel): a task 3 days and 1 day before, for the right team and counsellor. (M, low)
-- [ ] **B3. Deferred and Hold students come back by themselves** when the next intake opens, as an Inquiry with a task. (S, low)
+**Where the portal goes against your rule "a stage is not an event"**
+- The **Dashboard counts a student as paid once they are at CAS Stage**, even with no Payment Date (`dashboard-stats.js:115`, and
+  `portal-api.js:2870`). The same happens for "CAS received" (CAS Issued) and "Visa lodged" (Visa Lodge).
+- The same figure is counted differently on different pages. Paid, Visas and Applied each have up to four rules (Dashboard,
+  Trends, branch dashboard, team dashboards, Events, Incentive), so the pages disagree.
+- Follow-up's "moved on" list says "CAS requested" for a student who is only at CAS Stage (`portal-api.js:2907-2909`).
+- Admin types Payment, CAS and Visa dates on the card and moves the stage separately. **Nothing checks that the two agree** (for
+  example Visa Issued with no Visa Received Date).
+- "Start fresh" keeps stages but deletes every date (`fresh-start.js`).
 
-### C. Less typing and fewer mistakes (findings 4, 5, 6)
-- [ ] **C1. Duplicate check in Add student and in import:** same email, phone or passport as an existing student shows "already added by [branch] on [date]" with a link, so no student is worked twice. (M, med)
-- [ ] **C2. Search everything from one box** (press `/` anywhere): students, universities, courses, partners, tasks. (M, low)
-- [ ] **C3. Document tracking per student:** the list you already email (by study level) becomes a received / missing list on the card, with "missing 3" shown on the sheet and Today. Student uploads are a separate, later step. (M, low; uploads **HIGH**)
-- [ ] **C4. Bulk stage, counsellor and task changes** on selected rows, with undo. (M, med)
-
-### D. Messages that send themselves (finding 7)
-- [ ] **D1. Automatic messages at the right moment** (offer received, deposit due, CAS issued, visa reminder) using your existing templates; each is logged on the card; switch off per student or per message. (M, med)
-- [ ] **D2. Scheduled Follow-up messages** (write now, send at 9 a.m. Nepal time, cancel before). (S, low)
-
-### E. Management view (finding 8)
-- [ ] **E1. One morning summary email** to Admin and Managers: moved, stuck, due, overdue, new, per team. (S, low)
-- [ ] **E2. Conversion by branch, source and intake** (Inquiry to Application to Visa Issued). (M, low)
-- [ ] **E3. Workload per person** (open students, overdue tasks) with one-click reassign. (S, med)
-- [ ] **E4. Failure emails to Admin** (backup failed, off-site failed, disk nearly full, server restarted) and a weekly restore check. (S, low)
-
-### F. Speed and strength for more volume (findings 9, 10)
-- [ ] **F1. Keep the server awake** (first visit after quiet took 8 to 20 s) and turn on the off-site backup (needs your bucket and passphrase). (S, low)
-- [ ] **F2. Spreadsheet library kept on our own server**, so Export Excel never depends on an outside website. (S, low)
-- [ ] **F3. The sheet draws only the rows on screen**, and typing is kept if the connection drops. (M, med)
-- [ ] **F4. Smaller university pictures** (up to 2.8 MB each today). (S, low)
-- [ ] **F5. Split `portal-api.js` and `app.js`** into smaller files, no change on screen, with the tests as the safety net. (L, low)
-- [ ] **F6. Database (SQLite) in the roadmap's careful steps:** only when volume needs it; I ask for your approval at each step. (L, **HIGH**)
+**Bugs found**
+- **1 January 2027 (in 33 days):** Universities, Assign task and the finder switch to the May 2027 intake on 1 Jan, while
+  February and March 2027 courses are still being applied for (`intake-window.js:40-46`, checked by running it).
+- Every server restart turns all **Documents** tasks into **Application** tasks (`server.js:1246-1254`), though Documents can be
+  chosen again since 25 Nov.
+- A task **cannot be closed** for a Withdrawn, Visa Rejected or Visa Issued student in some cases (`portal-api.js:831, 2064`).
+- The application and offer windows **pre-fill "Applied" and today's date** (`portal-ui.js:457, 495, 513, 530`): one click saves a
+  wrong application date.
+- A shortlisted course can carry a **wrong or empty fee** into the student's email (`portal-api.js:325-335` reads an old table).
+- The mailbox key can be **overwritten** after one failed read, which would make every saved mailbox password unreadable
+  (`user-mail.js:22-28`).
+- The Thursday refresh can **replace a page's courses with a partial answer**, and retries a failed partner sign-in every 3 hours.
+- The course-link search uses **DuckDuckGo** (`course-finder.js:9`), although the README says only universities' own websites.
+- Text in a date cell (for example "pending" in Payment Date) **counts as the event** on the Dashboard.
+- Mock reminders, the Thursday refresh and Navitas run only on timers. When the host stops the server while idle, they run late or never.
 
 ---
 
-## Release order (each is tested and uploaded only after your OK)
+## A. Fix now (bugs; no change to how teams work)
 
-| Release | Items | What the team feels |
+- [ ] **A1. Keep the current intake until it really ends (urgent, before 1 Jan 2027).**
+  - **Why:** from 1 Jan the portal shows only May 2027 courses; January/February/March 2027 courses vanish from Universities and Assign task.
+  - **Touches:** `intake-window.js`, `fact-present.js` pageData, `server.js` /choices, `partner-refresh.js`.
+  - **Teams:** Application keeps assigning Feb/Mar courses; Follow-up and branches keep shortlisting. **Productivity: up** (otherwise a stop in January).
+  - **Your rule needed:** show January 2027 until the end of March, and May 2027 beside it from 1 January? (Recommended.)
+- [ ] **A2. Documents tasks stay Documents.**
+  - **Touches:** `server.js:1246-1254` (run once, then never again).
+  - **Teams:** Application and branches get the right finish window. **Productivity: up.** Removes an automatic change, adds none.
+- [ ] **A3. Tasks can be closed for students who have ended** (Withdrawn, Visa Rejected, Visa Issued): "Nothing to record" with a note.
+  - **Touches:** `portal-api.js:831, 2064`, the offer windows in `portal-ui.js`.
+  - **Teams:** Application and branches stop carrying stuck tasks. **Productivity: up.**
+- [ ] **A4. No pre-filled "Applied" or today's date** in the application and offer windows: the person chooses.
+  - **Touches:** `portal-ui.js:446-458, 495, 507-516, 530`.
+  - **Teams:** Application and the Manager: one more click per answer. **Productivity: slightly down per click, data: up.**
+- [ ] **A5. Show the warnings before a quick window closes** ("no application recorded" and the like are thrown away today).
+  - **Touches:** `portal-ui.js:771`. **Teams:** Application and Mock see the problem at once. **Neutral time, better data.**
+- [ ] **A6. Correct fee on shortlisted courses** (taken from what the university page shows).
+  - **Touches:** `portal-api.js:325-338`. Courses already shortlisted keep their saved fee.
+  - **Teams:** Follow-up emails show correct fees. **Data: up.**
+- [ ] **A7. Mailbox key never overwritten** (use the safe key-making that partner passwords already use).
+  - **Touches:** `user-mail.js:22-28`. **Teams:** none see a change. Prevents losing every saved mailbox password.
+- [ ] **A8. Safer Thursday refresh and Navitas reading:** keep the old value when the new one is blank; do not replace a page whose
+  course count falls by half (list it in Activity instead); after a failed sign-in wait until next Thursday.
+  - **Touches:** `partner-refresh.js:207-275`, `navitas-toolkit.js:153, 390`.
+  - **Teams:** Universities stops losing courses; Admin sees a short list when a partner changes. **Data: up.**
+- [ ] **A9. No search engine for course links** (switch off `course-finder.js`), as the README promises.
+  - **Teams:** fewer links found by themselves until the sitemap job covers them (A10). **Your yes needed.**
+- [ ] **A10. Course-link job runs soon after a start** (today it may never run on a host that restarts often), and covers the partner courses the pages show.
+  - **Touches:** `server.js:1821`, `course-sitemap.js:104`, `course-index.js:138`.
+
+## B. Proper data: every figure from the event's date (your rule "a stage is not an event")
+
+- [ ] **B1. Payments, CAS received, Visa lodged and Visas counted only from their saved dates** on every page. Students who are at a
+  stage but have no date are shown as their own number: "12 at CAS Stage or later, no Payment Date".
+  - **Touches:** `dashboard-stats.js:102-125, 294-299`, `portal-api.js:1545, 1757, 1845, 1875, 2866-2871`, `branch-insights.js:46, 106-118`.
+    A later saved date still proves the earlier steps (a visa lodge date proves the CAS came).
+  - **Consequence:** the headline Payments, CAS and Visa figures **will drop** to what is proven; the gap becomes a to-do list for Admin.
+  - **Teams:** Admin fills in missing dates once; Admin and Manager then trust the numbers. **Productivity: one-off work, then up.**
+- [ ] **B2. One rule per figure on every page** (Paid, Visas, Applied), so Dashboard, Trends, branch and team dashboards agree.
+  - **Touches:** the same files as B1, plus `portal-api.js:1872-1875, 3970` (Events "Applied" renamed "Converted" or counted from the submission date).
+- [ ] **B3. Date cells hold only dates:** a pasted "pending" in Payment Date is refused with a clear message; pasted dates always
+  read day first (Nepal and UK order), whatever the browser.
+  - **Touches:** `app.js:501, 2244`, dashboard `has()` becomes a date check, partner and university counters (`portal-api.js:3174, 3754-3756`).
+  - **Teams:** Admin and branches get a message instead of hidden bad data. **Data: up.**
+- [ ] **B4. Labels that say what is counted:** Follow-up shows "At CAS Stage" (not "CAS requested") when the date is blank; the Mock
+  dashboard's "Moved on to payment" becomes "Payments made".
+  - **Touches:** `portal-api.js:1654, 2907-2909`. Words only.
+- [ ] **B5. "Details to check" for Admin (report only, fills nothing):** CAS Issued or later with no CAS Received Date, Visa Lodge with
+  no lodge date, Visa Issued with no Visa Received Date, CAS Stage with no CAS Requested Date.
+  - **Touches:** `portal-api.js` checksOf (1284). **Teams:** Admin gets one clean-up list. **Data: up.**
+- [ ] **B6. Admin's "Payment, CAS and visa" lists on Today**, read only, by date: paid but CAS not requested, CAS requested not
+  received, lodged with no decision (these rules already exist on the Dashboard).
+  - **Touches:** `portal-api.js` WORKSPACES (1438). **Teams:** Admin works from Today instead of hunting on the Dashboard. **Productivity: up for Admin.**
+- [ ] **B7. A warning (not a block) when Admin moves a student to CAS Issued or Visa Issued with no date.**
+  - **Touches:** `app.js:1728`, `teams.js` checkMove. **Teams:** Admin, one more click on those moves only. **Data: up.**
+- [ ] **B8. Stricter fee reading:** "12 500" read as 12500; "12k" and "12.500" warned instead of guessed (today "12 500" is read as 12).
+  - **Touches:** `calc.js:8`. **Consequence:** fees and commissions change only where they were misread; re-check open intakes on Incentive.
+- [ ] **B9. One branch rule** for the Dashboard and Incentive (`dashboard-stats.js:73`, `counselor-incentive/calc.js:137`), so a
+  student is a branch student on both. Do it before an intake's payout is fixed.
+- [ ] **B10. Incentive: flag Visa Issued students with no Visa Received Date** (no change to who is paid). See question 3.
+- [ ] **B11. "Start fresh" keeps the event dates**, or warns first that they will go (`fresh-start.js`). **Your yes needed.**
+- [ ] **B12. Deferred student moved to the next intake keeps every cell** (`app.js:677` copies only the next sheet's columns).
+
+## C. Removals you asked for
+
+- [ ] **C1. Remove the documents list:** the "Documents to send" word and chip in Follow-up and in card messages
+  (`card-fields.js:90-105`, `messages.js`, `portal-api.js:319`, `bulk-page.js:20, 52`, `portal.test.js`).
+  - **Kept:** the "Documents" task kind, and old sent messages (history). **Teams:** Admin and branches have one chip fewer. Follow-up
+    itself stays (see question 1).
+- [ ] **C2. Remove student access, in a safe order:**
+  1. Student accounts can no longer log in, and live sessions end. Records stay, so nothing is lost.
+  2. Remove "Student (own portal)" from the Users page; existing student accounts show as "switched off", with Remove for Admin.
+  3. Delete the student portal pages, the student shortlist (`shortlist.js`, `/api/shortlist`), the student menu and the routes.
+  4. Keep the server treating "student" as no access, so a former student login can never become a Manager's view.
+     **This order matters:** deleting the code first would give old student logins the Manager's read access to every student.
+  - **Kept:** shortlisted courses and notes students made (history). **Teams:** Admin has a simpler Users page. **Productivity: up.**
+  - **Your decision:** the Mock Team's no-login booking page (`/book/...`) is not a login to the system. Keep it? (Recommended: keep.)
+
+## D. Platform: fast and safe for more students (invisible to teams)
+
+- [ ] **D1. No more 8 to 20 second wait after quiet.** A one-minute uptime monitor on `/healthz` (you set it up, 10 minutes; I give
+  the steps), and a warm-up after each start so the first person is not slow.
+- [ ] **D2. Jobs that are due also run from requests** (mock reminders, Thursday refresh, Navitas), like the daily backup already
+  does, so they run on time even if the host stopped the server. These jobs exist already; nothing new is automated.
+- [ ] **D3. `/healthz` shows which code is running and the free disk**, with a warning in Activity when the disk is nearly full
+  (catches old code still serving after an upload).
+- [ ] **D4. Add the typed course links and the mailbox settings to the daily and off-site backups** (`server.js:246-257`). A backup
+  holds more parts: **your yes needed** (storage rule).
+- [ ] **D5. Faster start:** saved versions kept as text instead of being unpacked at every start (`server.js:424-441, 481-483`).
+- [ ] **D6. Dark-mode and Apple style files cached properly** (`header.js:33, 52`): one less trip to the server per page.
+- [ ] **D7. Lighter university pictures:** at most 4 picture downloads at once on the server; smaller copies for the list cards
+  (needs an image tool on cPanel, checked first).
+- [ ] **D8. Turn on the off-site backup** (needs your bucket and passphrase; until then there is no copy outside the server).
+- [ ] **D9. Claude's write door:** keep it switched off unless needed, and never give one Claude project both the read and write
+  addresses. Its "the owner says yes" step is a rule for Claude, not checked by the server.
+
+## E. Less friction (small, optional)
+
+- [ ] **E1. One question per stage move:** no second "Make this change?" after the stage-move question has already asked (`app.js:1731`).
+- [ ] **E2. Add many students saves once** for the whole list instead of once per student (200 students = 200 full saves today).
+- [ ] **E3. Bulk email answers in batches** with progress, so a slow mailbox does not look failed and get sent twice (duplicate emails to students).
+- [ ] **E4. Shortlist sent all or nothing** (today a failure on the 2nd course leaves the 1st sent and blocks a retry).
+- [ ] **E5. WhatsApp "opened" is not counted as a contact made** (`portal-api.js:2710`), so Follow-up figures are honest.
+
+---
+
+## Not proposed, and why
+- **Automatic handoffs, tasks or date fills:** your decision 3.
+- **Removing the 16 Nov check window:** in practice it shows only on Admin's Payment and CAS/Visa answers. That is where a wrong
+  date costs most, so I recommend keeping it (see question 2).
+- **Splitting the two big files or moving to a database now:** no gain for users, risk of new faults; later, with your approval.
+- **Two-step login and Mock guides:** removed by you on purpose.
+- **Social features, AI extras, calendars, e-signature:** they add work rather than remove it.
+
+## Release order (each tested, uploaded only after your OK, following GO-LIVE-DATA-SAFETY.md)
+
+| Release | Items | Why this order |
 |---|---|---|
-| **1.1** | A1, A2, A3, A4, A5, B1, E4, F1, F2 | Handoffs and dates stop being typed; stuck students show up; safer server |
-| **1.2** | B2, B3, C1, C2, E1 | Nothing forgotten; no double work; one search box |
-| **1.3** | C3, C4, D1, D2, E2, E3 | Documents tracked, messages automatic, management numbers |
-| **1.4** | F3, F4 | Fast and smooth with many more students |
-| **2.0** | F5, F6 | Foundation, each step needs your go-ahead |
+| **1.1 (before 1 Jan 2027)** | A1 to A10, C1, C2, D1, D2, D3 | Bugs, the January intake, your removals; no change to how teams work |
+| **1.2** | B1 to B12 | Proper data. Numbers change, so you see the before and after first |
+| **1.3** | D4 to D9, E1 to E5 | Speed, safety and small time-savers |
 
-Because the 16 Nov rule is gone, release 1.1 changes how staff work (A1 to A4). I suggest a one-week trial with a single team first,
-then all teams.
-
-## What I need from you
-
-1. Approve all, or tell me which letters and numbers to skip (for example "all but D1, F6").
-2. One line: which step costs your staff the most time each day? I will build that one first inside release 1.1.
-3. Off-site backup (F1): the bucket and passphrase, when ready.
+## Questions for you
+1. **Follow-up:** remove only the documents list (C1), or the whole Follow-up section?
+2. **16 Nov rule:** keep the "Check before saving" window on Admin's Payment and CAS/Visa answers? (Recommended: keep.)
+3. **Incentive:** today only students whose stage is exactly "Visa Issued" are paid incentive, whatever the date. Keep this, or
+   require the Visa Received Date? (Changing it changes payouts.)
+4. **January intake (A1):** show January 2027 until the end of March, with May 2027 beside it from 1 January?
+5. **Mock booking page:** keep it (it is not a login)?
+6. **Fees:** is the early-bird and additional discount each taken from the fee after scholarship (£15,000, £2,000 scholarship, 10%
+   and 5% gives £11,050), as the code does now?
