@@ -140,9 +140,11 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.strictEqual(await win.locator('.p-req:visible').count(), 0, 'no asterisks');
   assert.strictEqual(await win.getByText('Nothing is saved until you check it on the next step.').count(), 0);
   for (const r of ['Applied', 'Not submitted']) assert.ok(await win.getByRole('radio', { name: r, exact: true }).count(), r);
-  assert.strictEqual(await win.getByRole('radio', { name: 'Applied', exact: true }).getAttribute('aria-checked'), 'true', 'Applied is chosen first');
+  // Version 1.1 (the 16 Nov 2026 rule): nothing is chosen in advance and no day is filled in; the person chooses both.
+  assert.notStrictEqual(await win.getByRole('radio', { name: 'Applied', exact: true }).getAttribute('aria-checked'), 'true', 'no answer chosen first');
+  assert.strictEqual(await win.locator('input[type="date"]').first().inputValue(), '', 'no day filled in');
   const whyBox = win.locator('.p-label', { hasText: /^Why/ });
-  assert.ok(!(await whyBox.isVisible()), 'Why is hidden while Applied is chosen');
+  assert.ok(!(await whyBox.isVisible()), 'Why is hidden until Not submitted is chosen');
   await win.getByRole('radio', { name: 'Not submitted', exact: true }).click();
   await whyBox.waitFor({ state: 'visible' }); // Why shows for Not submitted
   // Every common reason has its own answer (the owner, 24 Nov 2026: "not submitted is not always not eligible").
@@ -162,9 +164,12 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await win.locator('.p-label', { hasText: 'Notes (say why)' }).waitFor();
   await save.click();
   await win.locator('.p-msg.error', { hasText: 'Write the reason in Notes' }).waitFor();
-  // Not eligible and a short note: saved (the Why is the reason, no 8-letter note needed), and the window closes.
+  // Not eligible and a short note: saved (the Why is the reason, no 8-letter note needed), and the window closes, once the day is chosen.
   await win.getByRole('radio', { name: 'Not eligible', exact: true }).click();
   await win.locator('textarea').fill('IELTS');
+  await save.click();
+  await win.locator('.p-msg.error', { hasText: 'Choose the day it happened.' }).waitFor();
+  await win.locator('input[type="date"]').first().fill(new Date(Date.now() + 345 * 60000).toISOString().slice(0, 10));
   await save.click();
   await win.waitFor({ state: 'detached' });
   let card = null;

@@ -99,7 +99,9 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
     if (running) return running;
     running = (async () => {
       const state = read();
-      const all = facts.all().filter((u) => hostsOf(u).length && (u.courses || (u.intakes || []).some((i) => i.courses)));
+      // Version 1.1: a partner's page counts by the courses it shows (profile.courses), not only by the page's own course list.
+      const partnerCourses = (u) => (u.profile && !u.profile.own ? (u.profile.courses || []).map((c) => ({ course: String(c.name || '').trim() })).filter((c) => c.course) : []);
+      const all = facts.all().filter((u) => hostsOf(u).length && (u.courses || (u.intakes || []).some((i) => i.courses) || partnerCourses(u).length));
       if (!all.length) return { linked: 0, checked: 0 };
       let at = Number(state.cursor) || 0;
       let linked = 0; let checked = 0; let done = 0;
@@ -107,7 +109,7 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
         const u = all[at % all.length];
         at += 1; done += 1;
         const hosts = hostsOf(u);
-        const courses = [...new Set([...parseCourses(u.courses), ...(u.intakes || []).flatMap((i) => parseCourses(i.courses))].map((c) => c.course))];
+        const courses = [...new Set([...parseCourses(u.courses), ...(u.intakes || []).flatMap((i) => parseCourses(i.courses)), ...partnerCourses(u)].map((c) => c.course))];
         let site = { pages: [], error: '' };
         for (const h of hosts) { site = await pagesOf(h); if (site.pages.length) break; }
         const pages = site.pages.filter((p) => COURSE_PATH.test(p) && !NOT_COURSE.test(p)).map((url) => ({ url, key: urlKey(url) })).filter((p) => p.key);

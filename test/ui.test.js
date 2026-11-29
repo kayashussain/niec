@@ -42,7 +42,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
   sheet.rows = Array.from({ length: 12 }, (_, i) => {
     const row = { _id: 'row-ui' + i };
     sheet.columns.forEach((c) => { row[c] = ''; });
-    Object.assign(row, { 'FIRST NAME': 'Student' + i, 'LAST NAME': 'Test', 'APPLICATION STATUS': i === 11 ? 'Visa Issued' : i < 4 ? 'Application Stage' : 'Mock Stage', 'STUDENT SOURCE': 'Visitor', 'GROSS FEE': '16000' });
+    Object.assign(row, { 'FIRST NAME': 'Student' + i, 'LAST NAME': 'Test', 'APPLICATION STATUS': i === 11 ? 'Visa Issued' : i < 4 ? 'Application Stage' : 'Mock Stage', 'STUDENT SOURCE': 'Visitor', 'GROSS FEE': '16000', ...(i === 11 ? { 'VISA RECEIVED DATE': '2026-09-20' } : {}) }); // version 1.1: Incentive counts the visa date
     // The university, course, application day and offer are needed to leave Application Stage (the owner, 18 Nov 2026).
     if (i < 4) Object.assign(row, { 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'BSc Test', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-10-01' });
     return row;

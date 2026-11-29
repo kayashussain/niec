@@ -387,7 +387,8 @@ function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
       out.added += 1;
     }
     const next = { ...page, name: fresh.name };
-    FIELDS.forEach((k) => { if (!((k === 'website' || k === 'city') && !fresh[k])) next[k] = fresh[k]; });
+    // Version 1.1: a field the sheet leaves blank keeps what the page has (a moved or emptied column in the sheet blanked every page).
+    FIELDS.forEach((k) => { const v = fresh[k]; const blank = v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); if (!blank) next[k] = v; });
     // The sheet's intake (its dates and courses), then the page's other intakes.
     const mine = page.intakes || [];
     next.intakes = [

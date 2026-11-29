@@ -110,8 +110,11 @@ function fromRoute2Uni(u) {
   (u.englishProficiency || []).forEach((e) => { const x = L(e.courseLevelName); x.english = tidy([x.english, `Waiver: ${tidy((e.criteria || []).join('\n'))}`].filter(Boolean).join('\n')); });
   (u.feeStructures || []).forEach((f) => { const x = L(f.courseLevelName); x.tuition = tidy((f.tuitionRange || []).map((t) => `${tidy(t.description).replace(/:$/, '')} ${money(t.amount)}`).join('\n')); });
   (u.scholarships || []).forEach((s) => { const x = L(s.courseLevelName); x.scholarship = tidy((s.amounts || []).join(' ')); });
-  const jan = (u.intakePeriods || []).find((i) => isJan(i.intakeName));
-  const deadlines = jan && jan.deadlineInfo ? tidy(jan.deadlineInfo).split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean) : [];
+  // Version 1.1: the window can hold two seasons (January and May from 1 January), so the dates of every intake in it are kept, each
+  // line headed by its intake when there is more than one.
+  const periods = (u.intakePeriods || []).filter((i) => isJan(i.intakeName) && i.deadlineInfo);
+  const deadlines = periods.flatMap((p) => tidy(p.deadlineInfo).split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean)
+    .map((l) => (periods.length > 1 ? `${tidy(p.intakeName)}: ${l}` : l)));
   const courses = (u.courses || []).filter((c) => isJan(c.intakeName)).map((c) => ({ name: tidy(c.name), level: r2uLevel(c.courseLevelName), start: tidy(c.intakeName), campus: tidy(c.cityName || c.campusLocation || '') }));
   return finish(per, courses, deadlines);
 }
@@ -208,6 +211,10 @@ function thursdayDue(runs, date = new Date()) {
   const lastGood = ((runs || []).find((r) => r.ok) || {}).at;
   const lastTry = ((runs || [])[0] || {}).at;
   if (lastTry && date.getTime() - Date.parse(lastTry) < 3 * 3600000) return false;
+  const p0 = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(date).map((x) => [x.type, x.value]));
+  // Version 1.1: after a partner refused the sign-in, the next try is the next Thursday from 2 a.m., not every 3 hours (repeated wrong
+  // sign-ins can lock the account). A network failure is still tried again after 3 hours.
+  if (lastTry && (runs || [])[0].loginFailed) return p0.weekday === 'Thu' && Number(p0.hour) >= 2 && localDate(new Date(lastTry)) !== localDate(date);
   if (!lastGood) return true;
   if (date.getTime() - Date.parse(lastGood) > 8 * 86400000) return true;
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(date).map((x) => [x.type, x.value]));
@@ -226,7 +233,7 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
     running = (async () => {
       const started = now().toISOString();
       const pages = facts.refreshable();
-      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [] };
+      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false };
       // One session per partner, opened the first time it is needed; a partner without a login or that refuses it is not asked again.
       const sessions = {};
       const OPEN = {
@@ -243,7 +250,7 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
         if (!(src.partner in sessions)) {
           const l = login(src.partner);
           if (!l) { sessions[src.partner] = null; notes.add(`${src.partner}: no login saved on its B2B card`); }
-          else { try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) { sessions[src.partner] = null; out.failed.push(e.message); } }
+          else { try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) { sessions[src.partner] = null; out.failed.push(e.message); if (!/fetch failed|timeout|abort|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(e.message))) out.loginFailed = true; } }
         }
         if (!sessions[src.partner]) return null;
         return READ[src.partner](sessions[src.partner], src);
@@ -255,8 +262,15 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
           // The partner the page is read from first; when it has nothing (or cannot be read), the page keeps what it has.
           let fresh = null;
           try { fresh = await readFrom(p.source); } catch (e) { out.failed.push(`${p.name} (${p.source.partner}): ${e.message}`); }
-          const usedPrimary = Boolean(fresh && fresh.courses.length);
-          let page = usedPrimary ? fresh : { levels: p.levels || [], courses: p.courseList || [], deadlines: p.deadlines || [] };
+          let usedPrimary = Boolean(fresh && fresh.courses.length);
+          const oldPage = { levels: p.levels || [], courses: p.courseList || [], deadlines: p.deadlines || [] };
+          // Version 1.1: a fresh answer with less than half the courses the page has (of four or more) looks partial: the page keeps
+          // what it has and the drop is written in Activity for Admin. A fresh answer that leaves a detail blank keeps the page's old one.
+          if (usedPrimary && oldPage.courses.length >= 4 && fresh.courses.length < oldPage.courses.length / 2) {
+            out.shrunk.push(`${p.name}: ${oldPage.courses.length} courses before, ${fresh.courses.length} now`);
+            usedPrimary = false;
+          }
+          let page = usedPrimary ? fillIn(fresh, oldPage) : oldPage;
           const before = filled(page);
           // Then every other partner that offers the same university fills what is still empty (and gives the courses when the page
           // has none at all).
@@ -280,7 +294,8 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
       const advPages = pages.filter((p) => p.source.partner === 'Adventus');
       const ok = out.read > 0 || out.filled > 0 || (!out.failed.length && !r2uPages.length && !advPages.length);
       const d = read();
-      write({ runs: [{ at: now().toISOString(), started, by, ok, read: out.read, kept: out.kept, failed: out.failed.slice(0, 20) }, ...(d.runs || [])].slice(0, 20) });
+      write({ runs: [{ at: now().toISOString(), started, by, ok, read: out.read, kept: out.kept, failed: out.failed.slice(0, 20), ...(out.loginFailed ? { loginFailed: true } : {}), ...(out.shrunk.length ? { shrunk: out.shrunk.slice(0, 20) } : {}) }, ...(d.runs || [])].slice(0, 20) });
+      if (out.shrunk.length) record([`Kept as they were, because the partner now lists far fewer courses (please check): ${out.shrunk.slice(0, 10).join('; ')}`]);
       record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped]);
       console.log(`[partner refresh] ${out.read} updated, ${out.kept} kept, ${out.failed.length} failed`);
       return out;

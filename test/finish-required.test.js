@@ -74,13 +74,13 @@ test('a done task says what was done and what comes next; the setup and the word
   assert.strictEqual((await fu('GET', '/api/my-mail')).json.phone, '+977 9800000099');
   assert.strictEqual((await fu('POST', '/api/my-mail/phone', { phone: '' })).json.phone, '');
 
-  // 4. Follow-up refuses a misspelt {word}; the Follow-up Team has no Follow-up page (the owner, 21 Nov 2026): its messages to many
-  // students are refused, and the old pages lead to its own email setup on its list.
-  const bad = await admin('POST', '/api/bulk/preview', { ids: [id], subject: 'Hello', body: 'Dear {frist_name},' });
+  // 4. A message from the card refuses a misspelt {word}. Version 1.1 (the owner, 29 Nov 2026): the Follow-up section (messages to
+  // many students) was removed, so it is refused for everyone; the old pages lead to the person's own email setup.
+  const bad = await admin('POST', `/api/cards/${id}/messages/preview`, { template: 'custom', subject: 'Hello', body: 'Dear {frist_name},' });
   assert.strictEqual(bad.status, 400);
   assert.match(bad.json.error, /not one of the words/);
-  assert.strictEqual((await fu('POST', '/api/bulk/preview', { ids: [id], subject: 'Hello', body: 'Dear {first_name},' })).status, 403);
-  assert.ok((await admin('POST', '/api/bulk/preview', { ids: [id], subject: 'Hello', body: 'Dear {first_name},' })).json.items[0].text.startsWith('Dear Rina,'));
+  for (const who of [fu, admin]) assert.ok([403, 410].includes((await who('POST', '/api/bulk/preview', { ids: [id], subject: 'Hello', body: 'Dear {first_name},' })).status));
+  assert.match((await admin('POST', `/api/cards/${id}/messages/preview`, { template: 'custom', subject: 'Hello', body: 'Dear {first_name},' })).json.text, /^Dear Rina,/);
   assert.strictEqual((await fu('GET', '/my-email')).location, '/students#setup');
   assert.strictEqual((await fu('GET', '/compose?id=' + id)).location, '/student?id=' + id);
 });

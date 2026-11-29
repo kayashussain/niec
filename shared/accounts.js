@@ -146,7 +146,7 @@ function normalizeUser(raw) {
 // What a person can do, in words: "Admin", "Manager", or their teams joined with a plus.
 function accessLabel(u) {
   if (u.role === 'admin') return 'Admin';
-  if (u.role === 'student') return 'Student (own portal)';
+  if (u.role === 'student') return 'Student login (switched off)';
   const teams = (u.departments || []).map((d) => DEPARTMENTS[d]);
   if (u.role === 'manager') return ['Manager', ...teams].join(' + ');
   return teams.join(' + ') || 'No team';
@@ -186,12 +186,8 @@ function parseAccess(body) {
   let departments = Array.isArray(body.departments) ? body.departments.map(String) : [];
   if (DEPARTMENTS[role]) { departments = [role]; role = 'staff'; } // the older single-team form
   if (role === 'admin') return { error: "Admin access can't be given to anyone. The Admin account belongs to the owner only." };
-  // A student's own login: their own portal only, nothing else (the owner, 20 Nov 2026). It belongs to one student on the sheet.
-  if (role === 'student') {
-    const studentRow = String(body.studentRow || '');
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(studentRow)) return { error: 'Choose which student this login is for.' };
-    return { role: 'student', departments: [], studentRow };
-  }
+  // Version 1.1 (the owner, 29 Nov 2026): no student access for now, so no student login can be made or given.
+  if (role === 'student') return { error: 'Student logins are switched off: students do not have access to the system.' };
   const manager = body.manager === true || role === 'manager';
   departments = [...new Set(departments)];
   if (departments.some((d) => !DEPARTMENTS[d])) return { error: 'That team does not exist.' };
@@ -281,7 +277,7 @@ function createAccounts({
     const s = sessionsMap()[key];
     if (!s || s.expires <= now()) return null;
     const user = findUser(s.userId);
-    if (!user || user.disabled) return null;
+    if (!user || user.disabled || user.role === 'student') return null; // version 1.1: student logins are switched off
     return { key, session: s, user };
   }
   // The person behind a login that was checked earlier (a live update stream): their current account, or null once the
@@ -290,7 +286,7 @@ function createAccounts({
     const s = key && sessionsStore.read().sessions[key];
     if (!s || s.stage !== 'full' || s.expires <= now()) return null;
     const user = findUser(s.userId);
-    return user && !user.disabled ? publicUser(user) : null;
+    return user && !user.disabled && user.role !== 'student' ? publicUser(user) : null;
   }
   function startSession(req, res, user, stage) {
     const token = crypto.randomBytes(32).toString('hex');
@@ -544,10 +540,13 @@ function createAccounts({
       fail(userFailures, userAtIp);
       fail(accountFailures, username);
       const passOk = await verifyPasswordAsync(body.password || '', user ? user.passwordHash : DUMMY_HASH);
-      if (!user || !passOk || user.disabled) {
-        record(req, user && !user.disabled ? publicUser(user) : null, 'Failed login', {
+      // Version 1.1 (the owner, 29 Nov 2026: no student access for now): a student's own login is refused like a disabled one; the
+      // account itself is kept, so nothing is lost, and Admin can remove it on Users.
+      const off = Boolean(user && (user.disabled || user.role === 'student'));
+      if (!user || !passOk || off) {
+        record(req, user && !off ? publicUser(user) : null, 'Failed login', {
           // The typed name is only written down when it is a real account: a password typed into the name box must never reach the record.
-          note: user && user.disabled ? `disabled account "${user.username}" tried to log in` : user ? 'wrong password' : 'wrong username or password',
+          note: user && user.role === 'student' ? `student login "${user.username}" tried to log in (student access is switched off)` : user && user.disabled ? `disabled account "${user.username}" tried to log in` : user ? 'wrong password' : 'wrong username or password',
         });
         bad(res, 401, 'Wrong username or password.');
         return true;

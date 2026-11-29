@@ -316,7 +316,6 @@ function createPortalApi({
     return {
       values: Messages.valuesFor({ row: found.row, sheetName: found.sheet.name, card, sender: req.user.name, company: messages.signature().company, short: messages.signature().short }),
       options: picked.map(withFacts),
-      ...Messages.documentLists(card),
     };
   }
   // ---- what a shortlisted course carries by itself (the owner, 17 Nov 2026: "I don't want to fill any details") ----
@@ -328,10 +327,22 @@ function createPortalApi({
     const group = FactPresent.levelGroup(o.level || '');
     const programs = uni.programs || [];
     const row = programs.find((p) => FactPresent.levelGroup(p.name) === group) || (programs.length === 1 ? programs[0] : null);
-    const first = (k) => String((row && row[k]) || '').split('\n').map((l) => l.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
+    const firstOf = (v) => String(v || '').split('\n').map((l) => l.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
+    const first = (k) => firstOf(row && row[k]);
     const links = courseLinks.all(facts.all());
     const link = links[linkKey(uni.id, o.course)] || links[linkKey(uni.id, String(o.course || '').replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
-    return { fee: first('tuition'), scholarship: first('scholarship'), deposit: first('deposit'), link };
+    // Version 1.1: the fee and scholarship are what the university's page shows now (the course's own fee, else its level's), as the
+    // team saw them when they shortlisted; the old table of the page is used only when the page shows none. Before, only the old table
+    // was read, so most partner pages gave no fee, and some gave another level's.
+    let shown = {};
+    try {
+      const d = FactPresent.pageData(uni);
+      const squashName = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const course = (d.courses || []).find((c) => squashName(c.name) === squashName(o.course));
+      const lvl = (d.levels || []).find((l) => FactPresent.levelGroup(l.level || '') === FactPresent.levelGroup((course && course.level) || o.level || ''));
+      shown = { fee: firstOf(course && course.fee) || firstOf(lvl && lvl.tuition), scholarship: firstOf(lvl && lvl.scholarship) };
+    } catch (e) { shown = {}; }
+    return { fee: shown.fee || first('tuition'), scholarship: shown.scholarship || first('scholarship'), deposit: first('deposit'), link };
   }
   // An option as it is shown and emailed: what was saved on it, else what Universities says now.
   function withFacts(o) {
@@ -2061,7 +2072,10 @@ function createPortalApi({
             const ownC = courseOf(cards.get(found.row._id), task);
             const pendingAssigned = ownC ? assignedOf(cards.get(found.row._id)).filter((a) => a.id === ownC.id) : assignedOf(cards.get(found.row._id));
             // No word in the request skips this (an old "generic" or "waiting" flag once did): every course given to the team is answered.
-            if (Fields.taskTag(task, text(found.row[STATUS])) === 'application' && pendingAssigned.length && !(plan0 && plan0.options.length)) {
+            // Version 1.1: a student who has ended (Withdrawn, Visa Rejected or Visa Issued) has no application to record, so the task can be
+            // closed with a few words; before, it could not be closed at all.
+            const ended = ['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(text(found.row[STATUS]));
+            if (!ended && Fields.taskTag(task, text(found.row[STATUS])) === 'application' && pendingAssigned.length && !(plan0 && plan0.options.length)) {
               sendJSON(res, 400, { error: 'Courses were given to the team and have no answer yet: choose Applied, an offer, Refused, Withdrawn or Not submitted (and say why) for each.' }); return true;
             }
             // An answer to the task's question says what happened by itself; without one, a few words are needed.
@@ -2733,7 +2747,6 @@ function createPortalApi({
       if (card.profile && card.profile.savedAt) why.push('has a saved profile');
       const typed = ['REMARKS', 'COURSE NAME', 'LANGUAGE TEST DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VISA RECEIVED DATE'].filter((c) => text(row[c]));
       if (typed.length) why.push('has details typed in');
-      if (card.checks && Object.values(card.checks).some(Boolean)) why.push('has documents ticked');
       if (why.length) worked.push({ ...who, why: `Worked on (${why.join(', ')}): stays` });
       else remove.push(who);
     }
@@ -3450,54 +3463,11 @@ function createPortalApi({
 
   // ---- sending one message to many students (email or WhatsApp) ----
   const bulkSends = new Map();
-  async function handleBulk(req, res, urlPath) {
-    if (req.method === 'GET' && urlPath === '/api/bulk/students') {
-      const params = new URL(req.url, 'http://x').searchParams;
-      const sheet = text(params.get('sheet'));
-      const stage = text(params.get('stage'));
-      const list = [];
-      const plan = planning.all();
-      const all = cards.all();
-      for (const { sheet: sh, row } of visibleStudents(req.user)) {
-        if (!canChange(req.user, rowIndex().get(row._id))) continue;
-        const b = brief(sh, row);
-        if (sheet && sh.id !== sheet) continue;
-        if (stage && b.stage !== stage) continue;
-        // The source too, so the follow-up can be only the Visitor students, or only the leads of one campaign (the owner, 14 Nov 2026).
-        const [source, sourceDetail] = sourceOf(row, all[row._id], plan);
-        list.push({ id: b.id, name: b.name, stage: b.stage, intake: b.intake, sheetId: sh.id, email: b.email, phone: b.phone, whatsapp: Boolean(Fields.whatsappNumber(b.phone)), source, sourceDetail });
-        if (list.length >= 1000) break;
-      }
-      list.sort((a, b) => a.name.localeCompare(b.name));
-      sendJSON(res, 200, { students: list, ...(() => { const l = cardLists(req.user); return { intakes: l.intakes, stages: l.stages }; })(), mail: mailInfo(req.user) });
-      return true;
-    }
-    if (req.method !== 'POST' || !/^\/api\/bulk\/(preview|send-email)$/.test(urlPath)) { send(res, 404, 'Not found'); return true; }
-    if (urlPath === '/api/bulk/send-email' && Teams.isReadOnly(req.user)) { sendJSON(res, 403, { error: 'Your account can only view students.' }); return true; }
-    const body = await bodyOf(req, res, 512 * 1024);
-    if (!body) return true;
-    const ids = [...new Set(Array.isArray(body.ids) ? body.ids.map(String) : [])].filter((i) => ROW_ID.test(i));
-    // 150 at a time: more is refused with a clear message, never half sent and described as "every chosen student".
-    if (ids.length > 150) { sendJSON(res, 400, { error: `${ids.length} students are chosen: at most 150 can be emailed at a time. Untick some and send the rest afterwards.` }); return true; }
-    if (!ids.length) { sendJSON(res, 400, { error: 'Choose at least one student.' }); return true; }
-    const subject = typeof body.subject === 'string' ? body.subject : '';
-    const emailBody = typeof body.body === 'string' ? body.body : '';
-    const whatsappBody = typeof body.whatsapp === 'string' ? body.whatsapp : '';
-    // A {word} that is not one of ours (a typing slip such as {frist_name}) would reach every student as typed: refuse it first.
-    { const bad = Messages.badPlaceholder(subject, emailBody, whatsappBody); if (bad) { sendJSON(res, 400, { error: bad }); return true; } }
-    const preview = urlPath.endsWith('preview');
-    const out = await followUp(req, { ids, subject, emailBody, whatsappBody, preview });
-    if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-    const { items, sendOut, signed } = out;
-    // The sender's signature picture once (not in every item), so Check and send shows the email as the student sees it.
-    if (preview) { sendJSON(res, 200, { items, mail: mailInfo(req.user), signature: signatureSrc(true, signed.picture) }); return true; }
-    note(req, [`Bulk email "${subject}": ${sendOut.filter((r) => r.status === 'sent').length} sent, ${sendOut.filter((r) => r.status !== 'sent').length} not sent`], 'Sent message');
-    sendJSON(res, 200, { results: sendOut });
-    return true;
-  }
+  // Version 1.1: the Follow-up page's routes (handleBulk) were removed with the Follow-up section; followUp below stays for the
+  // Claude connector's send_followup_email (off unless NIEC_ADVISOR_SEND_AS is set).
 
   // One message to many students by email: how each one looks (preview), or each one sent from the sender's own mailbox with their
-  // signature and logged on the student's card. Used by the Follow-up page and by the Claude connector (advisor-mcp.js, only when
+  // signature and logged on the student's card. Used by the Claude connector (advisor-mcp.js, only when
   // NIEC_ADVISOR_SEND_AS names the sender). `req` needs `user` and `headers` (for the activity record).
   async function followUp(req, { ids, subject = '', emailBody = '', whatsappBody = '', preview = false }) {
     { const bad = Messages.badPlaceholder(subject, emailBody, whatsappBody); if (bad) return { error: bad }; }
@@ -3936,7 +3906,8 @@ function createPortalApi({
     // Follow-up messages to many students at once are for Admin, not the Follow-up Team (the owner, 21 Nov 2026).
     // The Mock Team too: it has no Follow-up page (the owner, 22 Nov 2026), so its address is closed as well (review, 27 Nov 2026).
     if (['/api/bulk/students', '/api/bulk/preview', '/api/bulk/send-email'].includes(urlPath) && (Teams.ownTeamFollowup(req.user) || Teams.ownTeamApplication(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'Follow-up messages to many students are sent by Admin.' }); return true; }
-    if (urlPath === '/api/bulk/students' || urlPath === '/api/bulk/preview' || urlPath === '/api/bulk/send-email') return handleBulk(req, res, urlPath);
+    // Version 1.1 (the owner, 29 Nov 2026): the Follow-up section (one message to many students) was removed.
+    if (urlPath === '/api/bulk/students' || urlPath === '/api/bulk/preview' || urlPath === '/api/bulk/send-email') { sendJSON(res, 410, { error: 'Follow-up (messages to many students) was removed. Email or WhatsApp a student from their card.' }); return true; }
     if (urlPath === '/api/courses' && req.method === 'GET') {
       const q = query();
       const index = courseIndex();
@@ -4050,47 +4021,8 @@ function createPortalApi({
       sendJSON(res, 200, { started: Boolean(w && !w.isRunning()) });
       return true;
     }
-    // A student's own shortlist (the owner, 17 Nov 2026): a student with their own login reads Universities and presses "I am
-    // interested" on a course; it goes into University options on their card (marked as chosen by the student) and the Application
-    // Team gets one task to look at the shortlist and advise. Only for a student's login, only their own card.
-    if (urlPath === '/api/shortlist' || /^\/api\/shortlist\/[a-z0-9-]{1,40}\/delete$/.test(urlPath)) {
-      if (!Teams.isStudent(req.user)) { sendJSON(res, 403, { error: 'This is for a student\'s own login.' }); return true; }
-      const found = rowIndex().get(text(req.user.studentRow));
-      if (!found) { sendJSON(res, req.method === 'GET' ? 200 : 400, req.method === 'GET' ? { linked: false, items: [] } : { error: 'Your login is not linked to your file yet. Please ask the office.' }); return true; }
-      const rowId = found.row._id;
-      const mine = () => (cards.get(rowId).options || []).filter((o) => o.byStudent).map((o) => ({ id: o.id, university: o.university, universityId: o.universityId, course: o.course, intake: o.intake, at: o.addedAt }));
-      const by = `${req.user.name} (the student)`;
-      if (req.method === 'GET') { sendJSON(res, 200, { linked: true, name: text(found.row['FIRST NAME']), items: mine() }); return true; }
-      if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
-      const body = await bodyOf(req, res, 8 * 1024);
-      if (!body) return true;
-      if (urlPath.endsWith('/delete')) {
-        const optId = urlPath.split('/')[3];
-        const o = (cards.get(rowId).options || []).find((x) => x.id === optId);
-        if (!o || !o.byStudent) { sendJSON(res, 404, { error: 'That course is not on your shortlist.' }); return true; }
-        if (o.applied || o.offer) { sendJSON(res, 400, { error: 'We have already applied for this course. Please talk to the office.' }); return true; }
-        cards.removeOption(rowId, optId, by);
-        cards.addNote(rowId, { kind: 'note', text: `The student took ${o.course || 'a course'} at ${o.university} off their shortlist on Universities.` }, by);
-        activity.record(req, req.user, 'Edited student card', { app: 'Universities', changes: [`${nameOf(found.row)} took ${o.course} at ${o.university} off their shortlist`] });
-        sendJSON(res, 200, { ok: true, items: mine() });
-        return true;
-      }
-      const uni = facts.all().find((u) => u.id === text(body.universityId));
-      const course = text(body.course).slice(0, 240);
-      if (!uni || !course) { sendJSON(res, 400, { error: 'Choose a course from Universities.' }); return true; }
-      if (mine().length >= 10) { sendJSON(res, 400, { error: 'Your shortlist is full (10 courses). Take one off first.' }); return true; }
-      const made = cards.addOption(rowId, { universityId: uni.id, university: uni.name, course, intake: text(body.intake).slice(0, 80), byStudent: true, note: 'Chosen by the student on Universities' }, by);
-      if (made.error) { sendJSON(res, made.duplicate ? 409 : 400, { error: made.duplicate ? 'That course is already on your list.' : made.error }); return true; }
-      cards.addNote(rowId, { kind: 'note', text: `The student chose ${course} at ${uni.name}${text(body.intake) ? ` (${text(body.intake)})` : ''} on Universities.` }, by);
-      // One open task for the Application Team about the shortlist; a later choice is added to it as an update.
-      const WORDS = 'chose courses on Universities: look at the shortlist';
-      const open = (cards.get(rowId).tasks || []).find((x) => !x.done && x.team === 'application' && x.text.includes(WORDS));
-      if (open) cards.commentTask(rowId, open.id, `Also chose ${course} at ${uni.name}.`, by);
-      else cards.addTask(rowId, { team: 'application', text: `${nameOf(found.row) || 'The student'} ${WORDS} (University options) and advise`, tag: 'application', priority: 'high' }, by);
-      activity.record(req, req.user, 'Edited student card', { app: 'Universities', changes: [`${nameOf(found.row)} chose ${course} at ${uni.name} on Universities`] });
-      sendJSON(res, 200, { ok: true, items: mine() });
-      return true;
-    }
+    // Version 1.1: the student's own shortlist (/api/shortlist) was removed with student access (the owner, 29 Nov 2026). Courses
+    // students chose before stay on their cards as University options.
     // The page of a course on the university's website (course-finder.js), remembered once found.
     // The courses of one university as Universities lists them (the general list and each intake), each with the page of the course
     // when it is known, so a course in Universities opens its own page.

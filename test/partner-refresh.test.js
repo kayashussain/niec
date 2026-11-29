@@ -50,6 +50,7 @@ test('a refresh puts the fresh courses on the page, and an empty answer keeps th
     return new Response(JSON.stringify({ data: empty ? { ...UNI, courses: [] } : UNI }), { status: 200 });
   };
   const before = facts.get(pages[1].id).profile.courses.length;
+  pages[0].courseList = (pages[0].courseList || []).slice(0, 1); // a page with one course: a fresh answer of one course is not a drop
   const lines = [];
   const pr = createPartnerRefresh({ dir, facts, b2b, fetchImpl, record: (l) => lines.push(...l) });
   const out = await pr.run('test');
@@ -109,4 +110,27 @@ test('the Thursday refresh asks the other partners of a university for what is m
   const ug = facts.get(page.id).profile.levels.find((L) => L.level === 'Undergraduate');
   assert.match(ug.scholarship, /Made-up £1,000/);
   assert.strictEqual(facts.get(page.id).profile.courses.length, page.courses, 'the courses stay those of the first partner');
+});
+
+test('version 1.1: a partner answer with far fewer courses keeps the page, and Activity says so', async () => {
+  const dir = tmp();
+  const facts = createFacts(dir);
+  const page = facts.refreshable().find((p) => p.source.partner === 'Real Dreams' && (p.courseList || []).length >= 4);
+  facts.refreshable = () => [page];
+  const before = facts.get(page.id).profile.courses.map((c) => c.name);
+  const b2b = { all: () => [{ name: 'Real Dreams', applyUser: 'made-up@example.org', applyPassword: 'made-up' }] };
+  const fetchImpl = async (url) => (/auth\/login/.test(url) ? new Response(JSON.stringify({ token: 't', type: 'Bearer' }), { status: 200 }) : new Response(JSON.stringify({ data: UNI }), { status: 200 }));
+  const lines = [];
+  const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl, record: (l) => lines.push(...l) }).run('test');
+  assert.strictEqual(out.read, 0);
+  assert.deepStrictEqual(facts.get(page.id).profile.courses.map((c) => c.name), before, 'the courses stay');
+  assert.ok(lines.some((l) => /far fewer courses/.test(l)), 'written in Activity');
+});
+
+test('version 1.1: after a refused sign-in the next try is next Thursday, not in 3 hours', () => {
+  const failed = [{ at: '2026-11-26T00:00:00Z', ok: false, loginFailed: true }]; // Thursday 26 Nov, 5:45 a.m. in Nepal
+  assert.strictEqual(thursdayDue(failed, new Date('2026-11-26T06:00:00Z')), false, 'not again the same Thursday');
+  assert.strictEqual(thursdayDue(failed, new Date('2026-11-29T06:00:00Z')), false, 'not on Sunday');
+  assert.strictEqual(thursdayDue(failed, new Date('2026-12-03T00:00:00Z')), true, 'next Thursday from 2 a.m.');
+  assert.strictEqual(thursdayDue([{ at: '2026-11-26T00:00:00Z', ok: false }], new Date('2026-11-26T04:00:00Z')), true, 'a network failure is tried again after 3 hours');
 });

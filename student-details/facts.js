@@ -304,7 +304,8 @@ function searchFacts(courses) {
 // The intakes a card offers: only those of the season worked on (intake-window.js), from a partner's courses or the page's own.
 const q1Intakes = (u) => {
   const w = IntakeWindow.of();
-  const names = u.profile && !u.profile.own ? u.profile.courses.flatMap((c) => String(c.start || '').split(/,\s*/)) : u.intakes.map((i) => i.name);
+  // Version 1.1: a partner page's courses as the page shows them (a season closed by its CAS deadline is left out).
+  const names = u.profile && !u.profile.own ? FactPresent.pageData(u).courses.flatMap((c) => String(c.start || '').split(/,\s*/)) : u.intakes.map((i) => i.name);
   return [...new Set(names.map((n) => String(n).trim()).filter((n) => w.test(n) && w.indexOf(n) >= 0).map((n) => `${w.names[w.indexOf(n)]} ${w.year}`))].sort((a, b) => w.indexOf(a) - w.indexOf(b));
 };
 // A University whose own page has no logo shows the one the partners' pages in the code give for the same name (the owner, 27 Nov
@@ -315,7 +316,7 @@ const logoFor = (u) => (u.profile && u.profile.logo) || PARTNER_LOGOS.get(logoKe
 const partnerLogos = () => [...PARTNER_LOGOS.values()];
 const summary = (u) => ({ id: u.id, name: u.name, city: u.city, intakes: q1Intakes(u), updatedAt: u.updatedAt, kind: (u.profile && u.profile.type === 'college') || PATHWAY.test(u.name) ? 'pathway' : 'university', ...glance(u),
   // A page with the partner's January 2027 details counts only those courses, and shows the university's logo on its card.
-  ...(u.profile ? { ...(u.profile.own ? {} : { courseCount: u.profile.courses.length, closed: (u.profile.deadlines || []).length > 0 && !FactPresent.nextApplyBy(u.profile.deadlines) }), cover: u.profile.banner || u.profile.photos[0] || '', profileCity: u.profile.city || '' } : {}), ...(logoFor(u) ? { logo: logoFor(u) } : {}) });
+  ...(u.profile ? { ...(u.profile.own ? {} : { courseCount: u.profile.courses.length, closed: ((u.profile.deadlines || []).length > 0 && !FactPresent.nextApplyBy(u.profile.deadlines)) || Boolean(FactPresent.casClosedOf(u)) }), cover: u.profile.banner || u.profile.photos[0] || '', profileCity: u.profile.city || '' } : {}), ...(logoFor(u) ? { logo: logoFor(u) } : {}) });
 
 // Course lines of a page: the course list and each intake's, without the "## " sub-headings.
 const courseLines = (u) => (u.profile && !u.profile.own ? u.profile.courses.map((c) => c.name) : [u.courses, ...u.intakes.map((i) => i.courses)])

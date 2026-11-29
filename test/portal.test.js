@@ -100,8 +100,8 @@ test('a WhatsApp number gets the Nepal country code unless it has one', () => {
 const SAMPLE = {
  "options": {
   "subject": "Your UK university options from {company_short}",
-  "body": "Dear {first_name},\n\nThank you for your interest in studying in the UK. Based on your academic background and what you are looking for, these are the options we recommend for you:\n\n{options_table}\n\nFees and scholarships are as published by each university for this intake and can change, so we confirm them again at the time of your offer.\n\n## Documents needed to apply\n\n{documents_list}\n\nPlease tell us which options you like, and send us the documents above. We can submit your application as soon as we have them.",
-  "whatsapp": "Namaste {first_name}, here are your UK university options from {company_short}:\n\n{options_table}\n\nDocuments needed to apply:\n{documents_list}\n\nPlease tell us which option you like. - {sender_name}, {company_short}"
+  "body": "Dear {first_name},\n\nThank you for your interest in studying in the UK. Based on your academic background and what you are looking for, these are the options we recommend for you:\n\n{options_table}\n\nFees and scholarships are as published by each university for this intake and can change, so we confirm them again at the time of your offer.\n\n## Documents needed to apply\n\nPlease tell us which options you like, and send us the documents above. We can submit your application as soon as we have them.",
+  "whatsapp": "Namaste {first_name}, here are your UK university options from {company_short}:\n\n{options_table}\n\nPlease tell us which option you like. - {sender_name}, {company_short}"
  },
  "application_submitted": {
   "subject": "Your application to {university} has been submitted",
@@ -132,7 +132,7 @@ test('a template is filled in from the student, and an empty detail is named ins
   assert.deepStrictEqual(empty.missing, ['University name', 'Course name']);
 });
 
-test('several university options go into one email as one table, with the documents to send', () => {
+test('several university options go into one email as one table (version 1.1: no documents list)', () => {
   const card = { profile: { studyLevel: 'Postgraduate' } };
   const options = [
     { university: 'University of West London', course: 'MSc Cyber Security', intake: 'January 2027', fee: '£17,250', scholarship: '£3,500', link: 'https://www.uwl.ac.uk/x' },
@@ -140,16 +140,15 @@ test('several university options go into one email as one table, with the docume
     { university: 'A <b>bold</b> name', course: 'MBA', fee: '£1', scholarship: '£2', link: '' },
   ];
   const t = SAMPLE.options;
-  const lists = Messages.documentLists(card);
+  const lists = {};
   const mail = Messages.renderEmail({ subject: t.subject, body: t.body, values: Messages.valuesFor({ row: { 'FIRST NAME': 'Sita' }, card }), signature: {}, options, ...lists });
   assert.strictEqual((mail.html.match(/<tr><td valign="top"/g) || []).length, 3, 'one row for each option');
   assert.match(mail.html, /<a href="https:\/\/www\.uwl\.ac\.uk\/x"/);
   assert.match(mail.html, /To be confirmed/);
   assert.ok(!mail.html.includes('<b>bold</b>'), 'what was typed is shown as text, never run as HTML');
   assert.match(mail.text, /1\. University of West London: MSc Cyber Security \(January 2027\)\n {3}Tuition fee: £17,250\n {3}Scholarship: £3,500\n {3}Course page: https:\/\/www\.uwl\.ac\.uk\/x/);
-  assert.ok(lists.documents.some((d) => d.startsWith('Bachelor transcript')), 'a postgraduate is asked for the Bachelor documents');
-  assert.ok(lists.documents.every((d) => !/CAS|visa application|TB test|bank statement/i.test(d)), 'only the documents to apply, not the CAS or visa ones');
-  assert.ok(!Messages.documentLists({ profile: {} }).documents.some((d) => d.startsWith('Bachelor transcript')), 'with no level known, only what every student needs');
+  assert.strictEqual(Messages.documentLists, undefined, 'the documents list is gone (the owner, 29 Nov 2026)');
+  assert.match(Messages.badPlaceholder('', 'Send:\n{documents_list}', ''), /documents_list/, 'the old word is refused, never sent as typed');
   const wa = Messages.renderWhatsApp({ body: t.whatsapp, values: Messages.valuesFor({ row: { 'FIRST NAME': 'Sita' }, sender: 'Asha' }), options, ...lists });
   assert.match(wa.text, /^Namaste Sita, here are your UK university options from NIEC:\n\n1\. University of West London: MSc Cyber Security/);
 });
@@ -515,18 +514,12 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.ok(!/<img src="data:image\/png;base64,/.test(own.html), 'a team member with no signature picture of their own gets none, never the office one');
   const office = (await admin('POST', `/api/cards/${sitaId}/messages/preview`, { template: 'custom', subject: 'Hello', body: 'Dear {first_name},\n\nMy own words.' })).json;
   assert.match(office.html, /<img src="data:image\/png;base64,/, 'the office signature picture ends Admin\'s emails');
-  // Messages to many students are not the Application Team's work (the owner, 22 Nov 2026: no Follow-up for that team): refused.
-  assert.strictEqual((await app('GET', '/api/bulk/students?stage=Application%20Stage')).status, 403);
-  const both = await login('ravi', { departments: ['application', 'mock'] }); // two teams and no own team: still sends to many
-  const bulk = (await both('GET', '/api/bulk/students?stage=Application%20Stage')).json;
-  assert.ok(bulk.students.some((x) => x.id === sitaId) && !bulk.students.some((x) => x.id === hari.json.id), 'the list holds only the students of that stage that the account may change');
-  const prev = (await both('POST', '/api/bulk/preview', { ids: [sitaId, hari.json.id], subject: 'Hi', body: 'Dear {first_name},\n\nA message.', whatsapp: 'Hello {first_name}' })).json;
-  assert.strictEqual(prev.items[0].name, 'Sita Sharma');
-  assert.strictEqual(prev.items[1].error, 'Not in your list.', 'a student the account cannot see is refused');
-  const bulkSent = (await both('POST', '/api/bulk/send-email', { ids: [sitaId], subject: 'Hi', body: 'Dear {first_name},\n\nA message.' })).json;
-  assert.strictEqual(bulkSent.results[0].status, 'not-configured', 'nothing leaves a computer with no mailbox');
-  assert.match((await follow('POST', '/api/bulk/send-email', { ids: [sitaId], subject: 'x', body: 'y' })).json.error, /sent by Admin/, 'the Follow-up Team sends no messages to many students (the owner, 21 Nov 2026)');
-  assert.strictEqual((await manager('POST', '/api/bulk/preview', { ids: [sitaId], subject: 'x', body: 'y' })).json.items[0].error, 'Not in your list.', 'the Manager only views');
+  // Version 1.1 (the owner, 29 Nov 2026): the Follow-up section (messages to many students) was removed: refused for everyone.
+  const both = await login('ravi', { departments: ['application', 'mock'] });
+  for (const [who, method, url] of [[app, 'GET', '/api/bulk/students?stage=Application%20Stage'], [both, 'GET', '/api/bulk/students'], [both, 'POST', '/api/bulk/preview'], [both, 'POST', '/api/bulk/send-email'], [follow, 'POST', '/api/bulk/send-email'], [manager, 'POST', '/api/bulk/preview'], [admin, 'POST', '/api/bulk/send-email']]) {
+    const r = await who(method, url, method === 'POST' ? { ids: [sitaId], subject: 'Hi', body: 'Dear {first_name},\n\nA message.' } : undefined);
+    assert.ok([403, 410].includes(r.status), `${method} ${url} is refused (got ${r.status})`);
+  }
 
   // Agents are their own list, apart from the B2B partners.
   assert.strictEqual((await app('GET', '/api/agents')).json.access, 'team', 'the Application Team looks at Agents without the commission');

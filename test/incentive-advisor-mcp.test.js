@@ -13,7 +13,7 @@ const { createFacts } = require('../student-details/facts');
 const TOKEN = 'i'.repeat(40);
 const row = (id, first, last, university, partner, fee, status = 'Visa Issued', source = '') => ({
   _id: id, 'STUDENT SOURCE': source, 'FIRST NAME': first, 'LAST NAME': last, 'COURSE NAME': 'MSc', 'UNIVERSITY NAME': university, 'UNIVERSITY PARTNER': partner,
-  'GROSS FEE': String(fee), 'APPLICATION STATUS': status, 'STUDENT ID': 'S' + id, 'VISA RECEIVED DATE': '2026-09-23',
+  'GROSS FEE': String(fee), 'APPLICATION STATUS': status, 'STUDENT ID': 'S' + id, 'VISA RECEIVED DATE': status === 'Visa Issued' ? '2026-09-23' : '', // version 1.1: the visa date is what counts
 });
 const WORKBOOK = {
   revision: 3,

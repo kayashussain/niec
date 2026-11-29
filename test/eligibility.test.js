@@ -78,12 +78,8 @@ test('on the server: the finder answers the team (not a student), and courses ar
   assert.strictEqual(all.status, 200);
   assert.ok(all.json.results.length > 10, 'the pages typed by hand are checked');
   assert.strictEqual((await admin('POST', '/api/eligibility', { grade: '3' })).status, 400, 'the level is needed');
-  // A student's own login has no finder any more: it opens its own portal only (the owner, 20 Nov 2026).
+  // (Student logins were switched off in version 1.1: see student-access-off.test.js.)
   const sid = (await admin('POST', '/api/students/new', { stage: 'Inquiry', fields: { 'FIRST NAME': 'Mina', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000131' } })).json.id;
-  const made = (await admin('POST', '/api/users', { username: 'mina', name: 'Mina Demo', email: '', role: 'student', studentRow: sid })).json;
-  const stu = person();
-  await stu('POST', '/api/login', { username: 'mina', password: made.temporaryPassword }); await stu('POST', '/api/login/new-password', { password: 'Student-Strong-2026' });
-  assert.strictEqual((await stu('POST', '/api/eligibility', { level: 'Postgraduate', grade: '40%' })).status, 403, 'a student has no finder');
   // No "Submit application" any more (the owner, 17 Nov 2026): the team shortlists courses on the card and sends them, numbered, to
   // the Application Team in one go.
   assert.notStrictEqual((await admin('POST', '/api/apply', { universityId: page.id, course: 'MSc Data Science', studentId: sid })).status, 200);
@@ -97,7 +93,6 @@ test('on the server: the finder answers the team (not a student), and courses ar
   const partners = await admin('GET', `/api/application-partners?u=${encodeURIComponent(page.name)}`);
   assert.strictEqual(partners.status, 200);
   assert.ok(Array.isArray(partners.json.b2b) && partners.json.universities[page.name], 'the partners to choose from');
-  assert.strictEqual((await stu('GET', `/api/application-partners?u=${encodeURIComponent(page.name)}`)).status, 403, 'not for a student login');
   const sent = await admin('POST', `/api/cards/${sid}/options/send`, { ids: [o2.id, o1.id], partners: { [o2.id]: 'Real Dreams', [o1.id]: 'Direct' }, note: 'Documents complete.' });
   assert.strictEqual(sent.status, 200);
   const card = (await admin('GET', `/api/cards/${sid}`)).json.card;

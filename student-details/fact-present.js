@@ -409,10 +409,38 @@
   function intakeLabel(starts) {
     return Window().label(starts);
   }
+  // Version 1.1 (the owner, 29 Nov 2026): "once the CAS deadline is reached the intake has been closed". The CAS dates of a partner's
+  // page ("Latest CAS issuance - priority visa service - Thursday 7 January 2027"; not the Pre-CAS interview) belong to the first season
+  // of the window, unless the line is headed by an intake of another season. When the last of them has passed, that season is closed
+  // for this university: { season, when }, else null. A page with no CAS date written closes by the calendar (intake-window.js).
+  function casClosedOf(u, now = new Date()) {
+    const P = u && u.profile;
+    if (!P || P.own) return null;
+    const w = focus();
+    const part = (w.parts || [w])[0];
+    let last = null;
+    (P.deadlines || []).forEach((line) => {
+      const l = String(line || '');
+      if (!/\bcas\b/i.test(l) || /pre[- ]?cas/i.test(l)) return;
+      const head = /^([A-Za-z]+\.?\s+\d{4})\s*:/.exec(l.trim());
+      if (head && !part.startsWith(head[1])) return;
+      const d = parseDate(head ? l.trim().slice(head[0].length) : l);
+      if (d && (!last || d.date > last.date)) last = d;
+    });
+    if (!last || daysLeft(last.date, now) >= 0) return null;
+    return { season: part.label, when: last.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) };
+  }
   function pageData(u) {
     const P = u.profile;
     const w = focus();
-    if (P && !P.own) return { intake: P.intake || w.label, levels: P.levels || [], courses: P.courses || [] };
+    if (P && !P.own) {
+      // The season whose CAS deadline has passed is closed: from 1 January (two seasons in view) its courses go and the next season's
+      // stay; with one season in view the courses stay, and the page and its card say the intake is closed.
+      const shut = casClosedOf(u);
+      const parts = w.parts || [w];
+      const courses = shut && parts.length > 1 ? (P.courses || []).filter((c) => parts.slice(1).some((p) => p.test(c.start))) : (P.courses || []);
+      return { intake: P.intake || w.label, levels: P.levels || [], courses, ...(shut ? { casClosed: shut } : {}) };
+    }
     const view = present(u);
     const levels = view.programs.map((p) => ({ level: p.name, academic: p.academic, english: p.english, tuition: p.tuition, scholarship: p.scholarship, extra: [p.duration && `Duration: ${p.duration}`, p.deposit && `Deposit: ${p.deposit}`].filter(Boolean).join('\n') }));
     // A course with no intake written beside it belongs to the page's intakes: kept when the page has an intake of the season worked
@@ -443,5 +471,5 @@
     return [...new Set(String(city).split(/,|\/| and /).map((x) => x.trim()).filter((x) => x && x.length < 40))];
   }
 
-  return { present, pageData, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { present, pageData, casClosedOf, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

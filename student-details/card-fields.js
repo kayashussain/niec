@@ -87,22 +87,8 @@
     { key: 'Interested', short: 'INT' }, { key: 'Decision Making', short: 'DM' }, { key: 'Cold', short: 'COLD' },
   ];
 
-  // The documents a student is asked for to apply (the checklist that goes in the email). CAS and visa documents are asked
-  // for later, in person.
-  const DOCUMENTS = [
-    { key: 'passport', text: 'Passport (the page with the photo)' },
-    { key: 'see', text: 'SEE (Grade 10) mark sheet and certificate' },
-    { key: 'plus2', text: '+2 (Grade 12) transcript, certificate and character certificate' },
-    { key: 'bachelor', text: 'Bachelor transcript, degree certificate and character certificate', levels: ['Pre-Masters', 'Postgraduate', 'MBA', 'MRes or PhD', 'Masters by Research or PhD'] },
-    { key: 'english', text: 'English test result (IELTS, PTE or other), or the MOI letter' },
-    { key: 'cv', text: 'CV (up to date)' },
-    { key: 'sop', text: 'Statement of purpose (SOP)' },
-    { key: 'lor', text: 'Two recommendation letters (teacher or employer)', levels: ['Top-up (final year)', 'Pre-Masters', 'Postgraduate', 'MBA', 'MRes or PhD', 'Masters by Research or PhD'] },
-    { key: 'work', text: 'Work experience letters (for any study gap)' },
-    { key: 'refusal', text: 'Any earlier visa refusal letter (any country)' },
-  ];
-  // The documents for a study level. With no level known, only the ones every student needs.
-  const documentsFor = (level) => DOCUMENTS.filter((d) => !d.levels || (level && d.levels.includes(level)));
+  // Version 1.1 (the owner, 29 Nov 2026): NIEC keeps no documents list, so the checklist of documents (and its {documents_list}
+  // word in messages) was removed.
 
   // The details kept on the card, with the name shown and how each is typed. `list` names one of the lists above.
   const PROFILE_FIELDS = [
@@ -252,6 +238,6 @@
   return {
     TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
-    OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, DOCUMENTS, documentsFor, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber,
+    OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber,
   };
 });

@@ -423,7 +423,9 @@
     const openOwn = deadline && deadline.applyBy && !deadline.applyBy.closed && typeof deadline.applyBy.days === 'number' && deadline.applyBy.days >= 0 ? deadline : (P0.own ? view.deadlines.find((d) => Q1.test(d.name) && d.applyBy && !d.applyBy.closed && d.applyBy.days >= 0) : null);
     const shortDate = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
     const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy) : (P0.deadlines || []).length > 0;
-    const deadlineText = openOwn ? shortDate(openOwn.applyBy.when) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
+    // Version 1.1: an intake whose last CAS deadline has passed is closed for this university (the owner, 29 Nov 2026).
+    const deadlineText = data.casClosed && !nextPartner ? `${data.casClosed.season} closed (CAS deadline ${data.casClosed.when})`
+      : openOwn ? shortDate(openOwn.applyBy.when) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
     const daysText = openOwn ? openOwn.applyBy.days : nextPartner ? nextPartner.days : null;
 
     // the top: picture, logo, name, place, Apply now

@@ -37,12 +37,24 @@
   }
 
   // The intake Universities works on at `date` (now when left out).
+  //
+  // Version 1.1 (the owner, 29 Nov 2026): a season stays in view until its last start month ends, with the next season beside it.
+  // From 1 January to 31 March the window is "January and May" of that year (February and March starts are still applied for);
+  // from 1 May to 30 June it is "May and September". The September season (July to December starts) moves on to January on
+  // 1 September as before. Before 1 January 2027 nothing changes: on 29 Nov 2026 the window is January 2027, as it always was.
   function of(date) {
     const { year, month } = officeMonth(date);
     const next = SEASONS.find((s) => s.main > month);
     const s = next || SEASONS[0];
     const y = next ? year : year + 1;
-    return make(s, y);
+    // The season whose main month has come and whose start months are still running (only the short January and May seasons).
+    const running = SEASONS.find((x) => x.months.length === 3 && x.main <= month && x.months[x.months.length - 1] >= month);
+    if (running && next && running !== next) {
+      const both = make({ season: running.season, months: [...running.months, ...next.months] }, year);
+      return { ...both, label: `${running.season} and ${next.season} ${year}`, seasons: [running.season, next.season], parts: [make(running, year), make(next, year)] };
+    }
+    const one = make(s, y);
+    return { ...one, seasons: [s.season], parts: [one] };
   }
 
   function make(s, year) {

@@ -803,7 +803,6 @@
           if (branchOwn()) $('#addRow').title = "Add a new student: a short form asks for the student's details";
           // 🔴 CSS CHANGED (2026-11-22): the bar under the sheet (rows count, Shortcuts, colour key), for the Application Team only | from: shown | to: hidden (the owner, 22 Nov 2026)
           const foot = document.querySelector('.footbar'); if (foot) foot.style.display = (appOwn() || mockOwn() || isOffice() || branchOwn()) ? 'none' : ''; } // no rows count, Shortcuts or colour key under the sheet for the Application and Mock Teams (the owner, 25 Nov 2026) and for Admin and the Manager (the owner, 26 Nov 2026); Add student, Colour rows, Delete rows, Undo and Redo stay Teams, so the students get the whole height (the owner, 22 and 25 Nov 2026)
-        syncFollowupButton();
         if (cameFromEl) { if (sheetLocked() || branchOwn()) { cameFrom = ''; cameFromEl.value = ''; } cameFromEl.hidden = sheetLocked() || branchOwn() || !sourceListReady; }
         document.body.toggleAttribute('data-viewonly', Teams.isReadOnly(me));
         document.body.toggleAttribute('data-candelete', Teams.canDelete(me));
@@ -2732,16 +2731,7 @@
     }
   }
 
-  // The menu already has Follow-up for Admin, the Follow-up Team and the branches: the button is shown only to those without it
-  // (never two controls for the same thing). The menu draws itself after the page, so this runs again whenever the menu changes.
-  // Never for the Application Team (the owner, 22 Nov 2026): following students up is not its work. Nor for a branch (26 Nov 2026).
-  function syncFollowupButton() {
-    const bs = document.getElementById('bulkSend');
-    if (bs) bs.hidden = !me || Teams.isReadOnly(me) || Teams.ownTeamApplication(me) || mockOwn() || branchOwn() || Boolean(document.querySelector('.niec-nav a[href="/bulk"]'));
-  }
-  { const menu = document.querySelector('.niec-header') || document.body; new MutationObserver(syncFollowupButton).observe(menu, { childList: true, subtree: menu !== document.body }); }
-  const bulkBtn = document.getElementById('bulkSend');
-  if (bulkBtn) bulkBtn.addEventListener('click', () => { location.href = '/bulk'; });
+  // Version 1.1: the Follow-up section (messages to many) was removed, so the sheet has no Follow-up button any more.
 
   function describeRow(row) {
     return [row['FIRST NAME'], row['LAST NAME']].filter(Boolean).join(' ') || 'this row';

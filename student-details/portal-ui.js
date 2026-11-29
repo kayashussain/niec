@@ -454,10 +454,10 @@
             ['agent', 'Already applied through another agent'], ['notgoing', 'The student is not going yet'], ['noreply', 'The student is not responding'], ['other', 'Other']],
             (v) => { const l = words && words.wrap.querySelector('.p-label'); if (l) l.textContent = v === 'other' ? 'Notes (say why)' : 'Notes (optional)'; });
           show(why.node.parentNode, false);
-          const dayF = field('Day it happened', { kind: 'date', value: today, required: true });
+          const dayF = field('Day it happened', { kind: 'date', required: true });
           dayF.input.max = today;
           form.append(dayF.wrap);
-          q.set('submitted');
+          // Version 1.1: no answer and no day chosen in advance (the 16 Nov 2026 rule): the person chooses both.
           notesOptional = true;
           // The Why chosen goes to the server as its own answer: it is the reason kept on the university, and the note says it with
           // anything typed in Notes (the owner, 24 Nov 2026).
@@ -492,7 +492,7 @@
           };
           const target = offerTarget();
           const q = question('What happened', [['conditional', 'Conditional offer'], ['unconditional', 'Unconditional offer'], ['refused', 'Application rejected'], ['closed', 'Application closed']]);
-          const dayF = field('Day it happened', { kind: 'date', value: today, required: true });
+          const dayF = field('Day it happened', { kind: 'date', required: true });
           dayF.input.max = today;
           form.append(dayF.wrap);
           notesOptional = true;
@@ -510,10 +510,10 @@
           if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', '', x))); who.append(cs); }
           form.append(who);
           const q = question('Result', [['submitted', 'Application submitted'], ['noteligible', 'Not eligible'], ['agent', 'Already applied through another agent'], ['nocourse', 'Course not available'], ['closed', 'Application closed']]);
-          const dayF = field('Date', { kind: 'date', value: today, required: true });
+          const dayF = field('Date', { kind: 'date', required: true });
           dayF.input.max = today;
           form.append(dayF.wrap);
-          q.set('submitted');
+          // Version 1.1: no answer and no day chosen in advance (the 16 Nov 2026 rule): the person chooses both.
           noNotes = true;
           read = () => (q.value() === 'submitted' ? { app: 'record', date: dayF.input.value, unis: [{ university: c.university, course: c.course, what: 'submitted', date: dayF.input.value }] }
             : q.value() ? { app: 'record', date: dayF.input.value, unis: [{ university: c.university, course: c.course, what: 'notsubmitted', why: q.value(), date: dayF.input.value }] } : {});
@@ -527,7 +527,7 @@
           if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', '', x))); who.append(cs); }
           form.append(who);
           const q = question('Has the student received the offer letter?', [['conditional', 'Conditional offer'], ['unconditional', 'Unconditional offer'], ['refused', 'Application rejected'], ['closed', 'Application closed']]);
-          const dayF = field('Date', { kind: 'date', value: today, required: true });
+          const dayF = field('Date', { kind: 'date', required: true });
           dayF.input.max = today;
           form.append(dayF.wrap);
           noNotes = true;
@@ -751,6 +751,16 @@
         form.append(words.wrap);
         if ((simple && (!oneStep || asks)) || notesOptional) { const l = words.wrap.querySelector('.p-label'); l.replaceChildren(!F5 && (tag === 'noc' || tag === 'medical') ? 'Comments (optional)' : 'Notes (optional)'); words.input.placeholder = 'Anything the next person should know.'; }
         if (noNotes) words.wrap.hidden = true;
+        // Version 1.1: a student who has ended (Withdrawn, Visa Rejected, Visa Issued) has no application or offer to record; the task is
+        // closed with a few words instead (the server accepts it). Before, such a task could not be closed at all.
+        const endedNow = ['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(String(sheet['APPLICATION STATUS'] || '').trim());
+        if (endedNow && (tag === 'application' || tag === 'offer' || t.app || (state && (state.courseTask || state.offerTask)))) {
+          const baseCheck = check;
+          check = () => (Object.keys(read()).length ? baseCheck() : '');
+          words.wrap.hidden = false;
+          const l = words.wrap.querySelector('.p-label'); if (l) l.textContent = `This student is ${String(sheet['APPLICATION STATUS']).trim()}: say in a few words why the task is closed`;
+          notesOptional = false;
+        }
         if (tag === 'mock-feedback') words.wrap.hidden = true; // the note opens only when the student did not join: it holds the reason
         // (No "when should someone get back" question: the owner removed it from every kind of task, 18 Nov 2026.)
         ask.append(msg);
@@ -766,13 +776,19 @@
           const answers = { ...read(), note: [fallbackNote(), words.input.value.trim()].filter(Boolean).join(' ') };
           // The Application Team's window: the server checks the answers first (nothing is written), and the window closes only when
           // they add up; otherwise the reason shows here.
-          if (F5) {
+          // Version 1.1: the quick windows (F5 and the simple ones) still save in one step, but when the server's check finds something to
+          // say ("Offer received already says ...: it stays as it is", "no application recorded"), the check screen shows it first.
+          // Before, those lines were thrown away and the window closed as if all was well.
+          if (F5 || simple) {
             next.disabled = true;
-            try { await api(url, { done: true, finish: answers, preview: true }); answer = { ...answers, confirmed: true }; close(true); } catch (e) { fail(e); next.disabled = false; }
+            try {
+              const r = await api(url, { done: true, finish: answers, preview: true });
+              const p = (r && r.preview) || {};
+              if ((p.warnings || []).length || (p.kept || []).length) { msg.textContent = ''; msg.className = 'p-msg'; review(p, answers); next.disabled = false; return; }
+              answer = { ...answers, confirmed: true }; close(true);
+            } catch (e) { fail(e); next.disabled = false; }
             return;
           }
-          // The simple windows save at once: the few answers are already clear (no second check screen).
-          if (simple) { answer = { ...answers, confirmed: true }; close(true); return; }
           if (!asks && !F5) { answer = answers; close(true); return; }
           next.disabled = true;
           try { const r = await api(url, { done: true, finish: answers, preview: true }); msg.textContent = ''; msg.className = 'p-msg'; review(r.preview, answers); } catch (e) { fail(e); }

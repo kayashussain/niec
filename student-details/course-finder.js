@@ -46,10 +46,14 @@ function pickResult(results, { university, course, hosts }) {
   return best ? { link: best.link, title: best.title } : null;
 }
 
-function createCourseFinder({ fetchFn = (typeof fetch === 'function' ? fetch : null), pauseMs = 1200, now = () => Date.now() } = {}) {
+// Version 1.1 (the owner's rule in README.md: only the universities' own websites, never a search engine): the server starts the
+// finder switched off (enabled: false), so nothing is asked of a search engine; course pages come from the universities' own
+// sitemaps (course-sitemap.js) and from links people type. COURSE_SEARCH=on in the host settings switches it back on.
+function createCourseFinder({ fetchFn = (typeof fetch === 'function' ? fetch : null), pauseMs = 1200, now = () => Date.now(), enabled = true } = {}) {
   const tried = new Map(); // "university|course" -> { at, result }
   let queue = Promise.resolve();
   async function lookup({ university, course, hosts }) {
+    if (!enabled) return { link: '', error: 'No course page written down yet. Course pages come from the university\'s own website; you can type the link.' };
     if (!fetchFn) return { link: '', error: 'This server cannot reach the internet.' };
     if (!hosts || !hosts.length) return { link: '', error: 'The website of this university is not known yet.' };
     const key = `${String(university).toLowerCase()}|${String(course).toLowerCase()}`;

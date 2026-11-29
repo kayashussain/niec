@@ -38,12 +38,11 @@ const FIELDS = [
   ['gross_fee', 'Gross fee'], ['scholarship', 'Scholarship'], ['fee_after_scholarship', 'Fee after scholarship'], ['remaining_fee', 'Remaining tuition fee'],
   ['student_id', 'Student ID'], ['today', "Today's date"],
   ['options_table', 'The university options prepared on the card (university, course, fee, scholarship and link), on a line of its own'],
-  ['documents_list', 'The checklist of documents needed to apply, on a line of its own'],
 ];
 // The short name of each word, for the note that tells the sender which details are still empty.
 // A message that uses a {word} nobody fills in, or a brace that is not closed, would go to the student as it is: refuse it.
 function badPlaceholder(...texts) {
-  const known = new Set([...FIELDS.map(([k]) => k), 'options_table', 'documents_list', 'university_phrase', 'application_date_phrase', 'offer_date_phrase', 'mock_date_phrase']);
+  const known = new Set([...FIELDS.map(([k]) => k), 'options_table', 'university_phrase', 'application_date_phrase', 'offer_date_phrase', 'mock_date_phrase']);
   for (const t of texts) {
     const s = String(t || '');
     const opens = (s.match(/\{/g) || []).length; const closes = (s.match(/\}/g) || []).length;
@@ -54,7 +53,7 @@ function badPlaceholder(...texts) {
     }
     // A list (the options table, the documents) is placed on a line of its own: anywhere else it would go out as the word in braces.
     for (const line of s.split('\n')) {
-      const block = ['options_table', 'documents_list'].find((k) => line.includes('{' + k + '}'));
+      const block = ['options_table'].find((k) => line.includes('{' + k + '}'));
       if (block && line.trim() !== '{' + block + '}') return `{${block}} must be on a line of its own, with nothing else on that line.`;
     }
   }
@@ -62,8 +61,7 @@ function badPlaceholder(...texts) {
 }
 const FIELD_LABEL = Object.fromEntries(FIELDS.map(([k, label]) => [k, label.replace(/\s*\(.*\)$/, '')]));
 FIELD_LABEL.options_table = 'university options added on the card';
-FIELD_LABEL.documents_list = 'document checklist';
-const BLOCK_FIELDS = new Set(['options_table', 'documents_list']);
+const BLOCK_FIELDS = new Set(['options_table']); // version 1.1: no documents list
 
 
 const text = (v) => String(v ?? '').trim();
@@ -121,7 +119,7 @@ function fill(line, values, missing) {
 const optionFee = (o) => text(o.fee) || 'To be confirmed';
 const optionScholarship = (o) => text(o.scholarship) || 'To be confirmed';
 
-// The blocks ({options_table}, {documents_list}, {missing_documents}) as plain text lines.
+// The block {options_table} as plain text lines (version 1.1: the documents list is gone).
 function blockText(key, ctx) {
   if (key === 'options_table') {
     if (!ctx.options.length) return ['(no university option has been added on the card yet)'];
@@ -134,7 +132,7 @@ function blockText(key, ctx) {
       ...(o.note ? [`   Note: ${o.note}`] : []),
     ]);
   }
-  return ctx.documents.map((d) => `- ${d}`);
+  return [];
 }
 
 function blockHtml(key, ctx) {
@@ -159,7 +157,7 @@ function blockHtml(key, ctx) {
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:4px 0 18px;border:1px solid #e3e8ee;border-radius:8px">`
       + `<tr style="background:#eef7fc">${th('University')}${th('Course')}${th('Tuition fee')}${withDeposit ? th('Minimum cash deposit') : ''}${th('Scholarship')}${th('Link')}</tr>${rows}</table>`;
   }
-  return `<ul style="margin:0 0 14px;padding-left:22px">${ctx.documents.map((d) => `<li style="margin:4px 0">${esc(d)}</li>`).join('')}</ul>`;
+  return '';
 }
 
 // The buttons of a "[[Label | address]]" line, or null when the line is not one. Only safe addresses are taken.
@@ -246,7 +244,7 @@ function renderEmail({ subject, body, values, signature, options = [], documents
       html.push(calloutHtml(c));
       return;
     }
-    const block = /^\{(options_table|documents_list)\}$/.exec(line);
+    const block = /^\{(options_table)\}$/.exec(line);
     if (block) {
       closeList();
       if (block[1] === 'options_table' && !ctx.options.length) missing.add('options_table');
@@ -303,7 +301,7 @@ function renderWhatsApp({ body, values, options = [], documents = [] }) {
   const out = [];
   str(body, LIMITS.whatsapp).split('\n').forEach((raw) => {
     const line = raw.trim();
-    const block = /^\{(options_table|documents_list)\}$/.exec(line);
+    const block = /^\{(options_table)\}$/.exec(line);
     if (block) { if (block[1] === 'options_table' && !ctx.options.length) missing.add('options_table'); out.push(...blockText(block[1], ctx)); return; }
     out.push(fill(line.replace(/^##\s+/, ''), values, missing));
   });
@@ -361,12 +359,6 @@ function createMessages(dir, { now = () => new Date() } = {}) {
   };
 }
 
-// The checklist of documents to apply, for a student of a study level.
-function documentLists(card) {
-  const level = card && card.profile ? card.profile.studyLevel : '';
-  return { documents: Fields.documentsFor(level).map((d) => d.text) };
-}
-
 module.exports = {
-  createMessages, renderEmail, renderWhatsApp, valuesFor, documentLists, cleanSignature, badPlaceholder, longDate, FIELDS, COMPANY,
+  createMessages, renderEmail, renderWhatsApp, valuesFor, cleanSignature, badPlaceholder, longDate, FIELDS, COMPANY,
 };

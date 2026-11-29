@@ -62,7 +62,6 @@ const { createSourceOptions } = require('./source-options');
 const CardFields = require('./card-fields');
 const { createB2b } = require('./b2b');
 const { createApplyThrough } = require('./apply-through');
-const { createMockApi } = require('./mock-api');
 const { createMockBookings } = require('./mock-bookings');
 const { createMockGuidelines } = require('./mock-guidelines');
 const { createMockTeamApi, bookingsAccess, guidelinesAccess } = require('./mock-team-api');
@@ -100,9 +99,12 @@ fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 }); // the students' data 
 const INCENTIVE_DIR = process.env.COUNSELOR_DATA_DIR || path.join(DATA_DIR, '..', 'counselor-incentive');
 // Before anything may change the data: new code copies it first, and does not start without that copy (version-guard.js).
 let versionCopy = null;
+// Version 1.1: the code's fingerprint is kept for /healthz, so it shows which code is really running after an upload.
+let CODE_ID = '';
+try { CODE_ID = versionGuard.codeFingerprint(path.join(ROOT, '..')); } catch (e) { CODE_ID = ''; }
 if (process.env.SR360_SKIP_VERSION_BACKUP !== '1') {
   try {
-    versionCopy = versionGuard.copyBeforeNewVersion({ dataDir: DATA_DIR, incentiveDir: INCENTIVE_DIR, fingerprint: versionGuard.codeFingerprint(path.join(ROOT, '..')) });
+    versionCopy = versionGuard.copyBeforeNewVersion({ dataDir: DATA_DIR, incentiveDir: INCENTIVE_DIR, fingerprint: CODE_ID || versionGuard.codeFingerprint(path.join(ROOT, '..')) });
   } catch (e) {
     console.error('[startup] not started: the data could not be copied before this new version starts. Free disk space or fix the data folder, then start again.', e.message);
     process.exit(1);
@@ -144,7 +146,6 @@ const STATIC_FILES = {
   // The portal pages around the sheet: the student card, Follow-up, B2B partners, the decision pages.
   '/sender-setup.js': 'text/javascript; charset=utf-8',
   '/phone-link.js': 'text/javascript; charset=utf-8',
-  '/shortlist.js': 'text/javascript; charset=utf-8',
   '/finder.js': 'text/javascript; charset=utf-8',
   '/wa.html': 'text/html; charset=utf-8',
   '/pair.html': 'text/html; charset=utf-8',
@@ -179,8 +180,6 @@ const STATIC_FILES = {
   '/partners-switch.js': 'text/javascript; charset=utf-8',
   '/apply-through.html': 'text/html; charset=utf-8',
   '/apply-through-page.js': 'text/javascript; charset=utf-8',
-  '/my-portal.html': 'text/html; charset=utf-8',
-  '/my-portal-page.js': 'text/javascript; charset=utf-8',
   '/dashboard-insights.js': 'text/javascript; charset=utf-8',
   '/fact-finder.js': 'text/javascript; charset=utf-8',
   '/fact-present.js': 'text/javascript; charset=utf-8',
@@ -260,6 +259,32 @@ const backups = createBackups(DATA_DIR, () => ({
 const offsite = createOffsite(DATA_DIR, settingsFrom(), { record: (text) => activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Backup problem', { app: 'Off-site backup', changes: [text] }) });
 const dailyBackup = () => { if (current) backups.tick(); offsite.tick().catch(() => {}); };
 setInterval(dailyBackup, 5 * 60 * 1000).unref();
+// Version 1.1: the free disk of the data folder in MB (null when the system cannot say), and one Activity warning a day when it is
+// below 500 MB: a full disk stops saves and the server refuses to start.
+function freeDiskMb() {
+  try { const st = fs.statfsSync(DATA_DIR); return Math.round((Number(st.bavail) * Number(st.bsize)) / (1024 * 1024)); } catch (e) { return null; }
+}
+let diskWarnedOn = '';
+setInterval(() => {
+  const free = freeDiskMb();
+  const day = new Date().toISOString().slice(0, 10);
+  if (free === null || free >= 500 || diskWarnedOn === day) return;
+  diskWarnedOn = day;
+  try { activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Disk nearly full', { app: 'Server', changes: [`Only ${free} MB free in the data folder. Free some space on the server soon: when the disk is full, nothing can be saved.`] }); } catch (e) { /* the record itself may not fit */ }
+  console.error(`[disk] only ${free} MB free in the data folder`);
+}, 30 * 60 * 1000).unref();
+// Version 1.1: jobs that are due also run from requests, at most once a minute, like the daily backup: when the host stops the
+// server while it is idle, the timers do not fire, and the mock reminders, the Thursday refresh and the Navitas reading ran late
+// or never. Each job still decides by itself whether it is due; nothing new is done.
+let lastDueCheck = 0;
+function dueJobs() {
+  const t = Date.now();
+  if (t - lastDueCheck < 60 * 1000) return;
+  lastDueCheck = t;
+  try { if (portalBookings) portalBookings.tick().catch(() => {}); } catch (e) { /* not ready yet */ }
+  try { if (typeof partnerRefresh !== 'undefined' && partnerRefresh.enabled()) partnerRefresh.tick(); } catch (e) { /* not ready yet */ }
+  try { if (typeof navitas !== 'undefined' && navitas.enabled()) navitas.tick(); } catch (e) { /* not ready yet */ }
+}
 if (offsite.enabled()) setTimeout(() => offsite.sync().catch(() => {}), 60 * 1000).unref();
 
 // The Incentive page's saved figures (commissions, advances, exchange rate), read-only, so the same Claude connector can also answer
@@ -321,7 +346,7 @@ const advisorWrite = createAdvisorWrite({
 // login. The Claude connector above does not go through any of this: it reads the same data folder with its own secret address.
 const incentiveLock = createIncentiveLock();
 const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/universities', '/admin',
-  '/student', '/bulk', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/my-portal', '/bookings', '/interview-guidelines']);
+  '/student', '/bulk', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/bookings', '/interview-guidelines']);
 const incentive = createIncentive({ dataDir: INCENTIVE_DIR, studentDataFile: DATA_FILE, getWorkbook: () => current, activity });
 
 async function handleIncentive(req, res, urlPath) {
@@ -1155,7 +1180,7 @@ function servedInsights(user, intake) {
   return json;
 }
 
-const courseFinder = createCourseFinder();
+const courseFinder = createCourseFinder({ enabled: process.env.COURSE_SEARCH === 'on' }); // version 1.1: no search engine unless switched on
 let portalRef = null;
 // Bookings (mock-team-api.js), made after the portal; the Mock Team's Missing details on Today asks it (see todayFor).
 let portalBookings = null;
@@ -1178,9 +1203,7 @@ const portal = createPortalApi({
   mockTeam: () => portalBookings,
   offsiteOn: () => offsite.enabled(),
 });
-// The student's own portal (the owner, 20 Nov 2026; mock-api.js). The Mock interview guides were taken out (the owner, 28 Nov 2026):
-// an older backup that still holds them restores everything else.
-const mockApi = createMockApi({ portal, cards, facts, isoDate: require('./dashboard-stats').isoDate });
+// The student's own portal was removed in version 1.1 (the owner, 29 Nov 2026: no student access for now).
 // Bookings and Interview guidelines (mock-team-api.js). The emails go from the consultancy's own mailbox (Users, email settings).
 const mockTeam = createMockTeamApi({
   bookings: mockBookings, guidelines: mockGuidelines, portal, cards, facts, accounts, activity, mailer: require('../shared/mailer'),
@@ -1243,16 +1266,10 @@ try {
 } catch (e) {
   console.error('[startup] partner tidy-up failed:', e.message);
 }
-// Task kinds (the owner, 21 Nov 2026): Documents is part of the application, so a task saved as Documents becomes Application. It runs at
-// every start and changes only what is still Documents (nothing after the first time); each change is written in Activity. Open tasks
-// that show as Payment or Visa and CAS are only counted and reported, never changed by themselves.
+// Task kinds. Version 1.1: the start-up change of Documents tasks into Application tasks (21 Nov 2026) is gone. Documents can be
+// chosen again since 25 Nov 2026, and the change turned every new Documents task into Application at each restart. Open tasks that
+// show as Payment or Visa and CAS are only counted and reported, never changed by themselves.
 try {
-  const sysRecord = (action, changes) => activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, action, { app: 'Task kinds', changes });
-  const moved = cards.retagTasks('documents', 'application');
-  if (moved.changed) {
-    sysRecord('Changed task kinds', [`${moved.changed} task${moved.changed === 1 ? '' : 's'} of the kind Documents now of the kind Application`]);
-    console.log('[startup] task kinds:', moved.changed, 'Documents tasks are now Application');
-  }
   const stageOf = new Map();
   (current ? current.sheets : []).forEach((sh) => sh.rows.forEach((r) => { if (r && r._id) stageOf.set(r._id, String(r['APPLICATION STATUS'] || '')); }));
   const left = { payment: 0, visa: 0 };
@@ -1435,23 +1452,12 @@ async function handleRestore(req, res, urlPath) {
   return sendJSON(res, 200, { ok: true, restored: done, safety });
 }
 
-// What a student's own login may open (the owner, 20 Nov 2026): their own portal page, the files pages are made of (code, styles,
-// pictures: nothing private) and their own portal's data (mock-api.js answers it, for their own file only). No Universities, no
-// course search, nothing else: every other page goes to their portal and every other request is refused. Returns true when it
-// answered.
+// Version 1.1 (the owner, 29 Nov 2026: no student access for now): a student's login cannot log in or keep a session
+// (shared/accounts.js). This second lock refuses everything to such an account all the same, so an old student login can never
+// reach a page or any data. Returns true when it answered.
 async function studentGate(req, res, urlPath) {
-  const get = req.method === 'GET';
-  if (get && urlPath === '/my-portal') { req.url = '/my-portal.html'; serveStatic(req, res); return true; }
-  if (get && (urlPath === '/' || PAGE_PATHS.has(urlPath) || urlPath === '/incentive' || urlPath.startsWith('/incentive/') || urlPath === '/fact-file')) {
-    send(res, 302, '', { Location: '/my-portal' });
-    return true;
-  }
-  if (get && ((STATIC_FILES[urlPath] && !/html/.test(STATIC_FILES[urlPath])) || (SHARED_FILES[urlPath] && !/html/.test(SHARED_FILES[urlPath])))) return false;
-  if (get && urlPath === '/api/demo') return false;
-  if (get && urlPath === '/api/media') return false; // the university pictures (media-cache.js)
-  if (urlPath === '/api/my-portal' || urlPath.startsWith('/api/my-portal/')) return false; // mock-api.js answers, for their own file
-  if (urlPath.startsWith('/api/')) { sendJSON(res, 403, { error: 'Your login is for your own portal only.' }); return true; }
-  send(res, 302, '', { Location: '/my-portal' });
+  if (urlPath.startsWith('/api/')) { sendJSON(res, 403, { error: 'Student logins are switched off.' }); return true; }
+  send(res, 302, '', { Location: '/login' });
   return true;
 }
 
@@ -1459,6 +1465,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
   try {
     const urlPath = req.url.split('?')[0];
     dailyBackup(); // the day's 6 p.m. copy, if it is due and missing (the host may have put the server to sleep)
+    dueJobs(); // version 1.1: the mock reminders, the Thursday refresh and Navitas, if due (the host may have stopped the timers)
     if (urlPath === '/login' && req.method === 'GET') {
       req.url = '/login.html';
       return serveShared(req, res);
@@ -1466,7 +1473,8 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     // For an uptime monitor: answers without a login and says nothing about the data. `since` is when this copy of the server
     // started and `startMs` how long it took to get ready (version 1.0), so a slow first page can be told apart: a server the host
     // had stopped and started again shows a new `since`.
-    if (urlPath === '/healthz' && req.method === 'GET') return sendJSON(res, 200, { ok: true, since: STARTED_AT, startMs: READY_MS });
+    // Version 1.1: also which code is running (the first 8 characters of its fingerprint) and the free disk of the data folder.
+    if (urlPath === '/healthz' && req.method === 'GET') { const free = freeDiskMb(); return sendJSON(res, 200, { ok: true, since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }) }); }
     // The product name and the company name, for the login page and the menu: nothing private.
     if (urlPath === '/api/brand' && req.method === 'GET') {
       const sig = messages.signature();
@@ -1578,7 +1586,6 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       // and no Partners pages, by their own file's address either.
       if (ownTeamBranch(req.user) && ['/bulk', '/bulk-add', '/partners', '/partner-universities', '/b2b-partners', '/agents',
         '/bulk.html', '/bulk-add.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
-      if (urlPath === '/my-portal') return send(res, 302, '', { Location: '/today' }); // a student's own page; the team has the student card
       // Partners: one place for Partner Universities, B2B Partners and Agents (the owner, 17 Nov 2026). It opens the first of the three
       // this account may see; a switch at the top of each moves between them (partners-switch.js).
       if (urlPath === '/partners') {
@@ -1744,7 +1751,6 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
     if (urlPath === '/api/facts' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
     // The student cards and the pages around them (portal-api.js).
-    if (await mockApi.handle(req, res, urlPath)) return;
     if (await mockTeam.handle(req, res, urlPath)) return;
     if (await portal.handle(req, res, urlPath)) return;
     if (urlPath === '/api/direct' || /^\/api\/direct\/[a-f0-9]{12}(\/delete|\/files(\/[a-f0-9]{12}(\/delete)?)?)?$/.test(urlPath)) return await handleDirect(req, res, urlPath);
@@ -1800,6 +1806,9 @@ require('./one-writer').openDoor(DATA_DIR, server);
 server.listen(PORT, process.env.HOST || undefined, () => {
   READY_MS = Math.round(process.uptime() * 1000);
   console.log(`Student Recruit 360 running at http://localhost:${PORT} (ready in ${READY_MS} ms)`);
+  // Version 1.1: a warm-up just after the start, so the first person to open Universities does not wait for the 5 MB of university
+  // pages to be read and tidied (measured 266 ms against 6 ms warm on a fast computer; much more on a slow host).
+  setTimeout(() => { try { facts.list(''); } catch (e) { /* the page reads them when asked */ } }, 1000).unref();
 });
 
 // The weekly check of the course pages (course-watch.js): a slice of the courses every six hours, so each is visited about once a week.
@@ -1820,7 +1829,12 @@ if (navitas.enabled()) {
   setInterval(() => navitas.tick(), 30 * 60 * 1000).unref();
 }
 // The course links: whenever 4 days have passed since the last batch.
-if (process.env.COURSE_WATCH !== 'off') setInterval(() => { if (courseSitemaps.due()) courseSitemaps.run().catch(() => {}); }, 6 * 60 * 60 * 1000).unref();
+// Version 1.1: also 15 minutes after a start, so a host that restarts the server more often than every 6 hours still runs it.
+if (process.env.COURSE_WATCH !== 'off') {
+  const sitemapTick = () => { if (courseSitemaps.due()) courseSitemaps.run().catch(() => {}); };
+  setTimeout(sitemapTick, 15 * 60 * 1000).unref();
+  setInterval(sitemapTick, 6 * 60 * 60 * 1000).unref();
+}
 if (process.env.COURSE_WATCH !== 'off') {
   const tick = () => courseWatch.run().then((r) => { if (r && r.checked) console.log(`Course pages checked: ${r.checked}`); }).catch((e) => console.log(`Course page check stopped: ${e.message}`));
   setTimeout(tick, 10 * 60 * 1000).unref();

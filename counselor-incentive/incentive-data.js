@@ -1,11 +1,15 @@
 // The Incentive page's student list, built from a Student Details workbook: every sheet is an intake, and only the
-// students whose Application Status is exactly "Visa Issued" are listed. Used by the Incentive page and by the Claude
+// students with a Visa Received Date are listed (version 1.1, the owner, 29 Nov 2026: "a stage is not an event", so the saved visa
+// date counts, not the stage; a student at Visa Rejected or Withdrawn is never listed). Before 1.1 it was the stage "Visa Issued". Used by the Incentive page and by the Claude
 // connector (student-details/advisor-mcp.js), so both always show the same students.
 
 const { round2, groupByUniversity, displayDate } = require('./calc');
 // Student Details' own fee math, so the tuition fee shown always matches what's shown over there.
 const { netTuitionFee } = require('../student-details/calc');
 const { plainPartner } = require('../student-details/card-fields');
+const { isoDate } = require('../student-details/dashboard-stats');
+// Version 1.1: counted for incentive when the visa was received (a real date in Visa Received Date).
+const visaReceived = (r) => Boolean(isoDate(r['VISA RECEIVED DATE'])) && !['Visa Rejected', 'Withdrawn'].includes(String(r['APPLICATION STATUS'] || '').trim());
 
 // Student Details -> the fields Incentive cares about. Everything else (visa lodge dates, language test, other tuition
 // figures, etc.) stays over there. `agent` is the University Partner column: the agent's name; `source` is the Student Source column.
@@ -24,8 +28,7 @@ function normalizeStudent(row, intake) {
   };
 }
 
-// { ok, intakes, byIntake }: byIntake[sheetName] only ever contains students whose APPLICATION STATUS is exactly
-// "Visa Issued" right now. Every sheet becomes an intake, even one with no visa-issued students.
+// { ok, intakes, byIntake }: byIntake[sheetName] only ever contains students with a Visa Received Date right now. Every sheet becomes an intake, even one with no visa-issued students.
 // One name per intake: two sheets that share a name would otherwise be shown as the same intake (the second one's students
 // replacing the first one's). The second is called "Name (2)", the third "Name (3)", and so on, the same everywhere.
 function uniqueNames(sheets) {
@@ -46,10 +49,10 @@ function syncFromWorkbook(workbook) {
   sheets.forEach((sheet, i) => {
     const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
     byIntake[names[i]] = groupByUniversity(rows
-      .filter((r) => r['APPLICATION STATUS'] === 'Visa Issued' && r._id)
+      .filter((r) => visaReceived(r) && r._id)
       .map((r) => normalizeStudent(r, names[i])));
   });
   return { ok: true, intakes: names, byIntake };
 }
 
-module.exports = { normalizeStudent, syncFromWorkbook, uniqueNames };
+module.exports = { normalizeStudent, syncFromWorkbook, uniqueNames, visaReceived };

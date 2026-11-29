@@ -201,7 +201,7 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
         exchangeRateNote: LIVE_RATE_NOTE,
         intakes: data.intakes.map((i) => ({ name: i.name, visaIssuedStudents: i.students.length, exchangeRateGbpToNpr: i.rate ? i.rate.rate : null, rateSource: i.rateSource || null })),
         notes: [
-          'Only students whose Application Status is exactly "Visa Issued" appear here, as on the Incentive page.',
+          'Only students with a Visa Received Date appear here, as on the Incentive page.',
           'University Partner is the agent: it comes from the University Partner column of All Students.',
           'Tuition fee and university commission are in GBP; every incentive, TDS, advance and salary figure is in NPR.',
           'Enrollment Incentive, Enrollment Incentive from University and New Partnership Incentive can each be entered in rupees, pounds or as a percent of that student\'s university commission: the "...Entered" field shows how it was entered (for example "£500.00", "15%" or "Rs 40,000.00") and the "...Npr" field what it comes to in rupees at the exchange rate. Pounds and percent need the exchange rate (needsExchangeRate says one is missing).',

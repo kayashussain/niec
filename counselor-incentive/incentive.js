@@ -4,7 +4,7 @@
 //
 // Source of truth for *who* to show is the sibling "student-details" app's data.json
 // (read directly off disk, same machine, no network hop needed). A student surfaces
-// here automatically the moment their APPLICATION STATUS is set to "Visa Issued" over
+// here automatically the moment their Visa Received Date is saved (version 1.1; before: the stage "Visa Issued") over
 // there, grouped under the same sheet/tab name (the "intake"). Incentive-specific
 // numbers (Enrollment, Enrollment from University, New Partnership,
 // Flywire, Loan) live only in this app's own commissions.json, keyed by the student's

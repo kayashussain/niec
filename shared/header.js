@@ -168,13 +168,13 @@
     factfile: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'),
   };
   const LINKS = {
-    admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/universities', 'Universities']],
+    admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
     manager: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
     staff: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']],
-    followup: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/universities', 'Universities']],
-    // A student's own login: their own portal only (the owner, 20 Nov 2026).
-    student: [['portal', '/my-portal', 'My portal']],
-    branch: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulkadd', '/bulk-add', 'Add many students'], ['bulk', '/bulk', 'Follow-up'], ['factfile', '/universities', 'Universities']],
+    followup: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']],
+    // A student's own login: nothing (version 1.1, the owner, 29 Nov 2026: no student access; such a login is refused anyway).
+    student: [],
+    branch: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulkadd', '/bulk-add', 'Add many students'], ['factfile', '/universities', 'Universities']],
   };
   // The menu of an account: Admin and Manager have their own; a team gets the pages its work needs (a branch adds students, the Follow-up Team follows up).
   const kindOf = (me) => {
@@ -188,7 +188,7 @@
   // Admin's own pages (people, the record of what happened), under their own heading in the menu. The account menu holds
 // Incentive (Admin only, behind its own password, moved there from the side menu, the owner, 17 Nov 2026), Connect my phone
 // (WhatsApp chats open on the person's phone, the owner, 17 Nov 2026) and Log out; a person's own email, signature and WhatsApp
-// number are set up on Follow-up, where messages to students are sent from (the owner, 17 Nov 2026).
+// number are set up under "Your email and signature" (version 1.1: the Follow-up section was removed, the owner, 29 Nov 2026).
   const MENU_LINKS = {
     admin: [['users', '/users', 'Users'], ['activity', '/activity', 'Activity']],
   };
@@ -293,7 +293,7 @@
     const here = nav.querySelector('[aria-current="page"]');
     if (here) nav.scrollLeft = Math.max(0, here.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - (nav.clientWidth - here.offsetWidth) / 2);
     // The logo goes home: the dashboard for the Manager, All Students for everyone else.
-    header.querySelector('#niecHome').setAttribute('href', me.role === 'student' ? '/my-portal' : fuOwn ? '/students' : '/today');
+    header.querySelector('#niecHome').setAttribute('href', fuOwn ? '/students' : '/today');
     studentLogin = me.role === 'student';
     const initials = String(me.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const account = header.querySelector('.niec-account');
@@ -306,6 +306,7 @@
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
         ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}
+        ${me.role === 'student' || (me.role === 'manager' && !(me.departments || []).length) ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Your email and signature</a>'}
         ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Connect my phone</button>'}
         <button type="button" role="menuitem" class="niec-theme">Dark mode</button>
         <button type="button" role="menuitem" class="niec-logout">Log out</button>

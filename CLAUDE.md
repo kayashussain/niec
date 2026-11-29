@@ -12,15 +12,25 @@ Read this before proposing or building any change. README.md explains the system
 3. **No automatic handoffs for now.** The system already has some automatic behaviour; adding more would complicate the work.
    Do not propose auto-created tasks, auto stage moves or auto-filled dates unless the owner asks.
 4. **No documents list.** NIEC does not keep a documents list; any documents list found (for example in Follow-up or in the
-   document-checklist email) is to be removed. (Confirm with the owner whether this means only the list, or the whole Follow-up section.)
-5. **No student access for now.** The student's own view (student login, student portal) is to be removed completely.
+   document-checklist email) is to be removed. Done in version 1.1, with the whole Follow-up section (answer 7).
+5. **No student access for now.** The student's own view (student login, student portal) is to be removed completely. Done in
+   version 1.1 (see VERSION-1.1.md); the Mock Team's no-login booking page stays (answer 11).
 6. **The goal of every upgrade:** higher productivity and efficiency of the teams, and proper (correct, complete) data. Before
    proposing an upgrade, review what in the code triggers what and why, and state for each upgrade: why it is needed, what existing
    code it touches, the consequences for the portal, for each team's workflow, and whether productivity goes up or down. No blind upgrades.
+
+## The owner's answers (29 Nov 2026, approving release 1.1)
+
+7. **Remove the Follow-up section** (the "send to many" Follow-up page and its documents list). Read as the page, not the
+   Follow-up Team: the team keeps its own All Students list and the card's Call / WhatsApp / Email.
+8. **Keep the 16 Nov 2026 rule** (task answers are shown and confirmed before they are written).
+9. **Incentive requires the Visa Received Date:** a student counts for incentive only with a Visa Received Date.
+10. January intake: keep the current season shown until its last start month ends, with the next season beside it.
+11. The Mock Team's no-login booking page stays (it is not a login to the system).
+12. Fee discount order: no change for now.
 
 ## Standing rules from earlier work
 - Nothing changes the shape of stored data without the owner's approval at that step (see SYSTEM-ROADMAP.md).
 - Before every upload follow GO-LIVE-DATA-SAFETY.md: no live data may be lost.
 - The authenticator (two-step login) and the Mock interview guides were removed on purpose; do not bring them back.
-- The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written"): on 29 Nov the
-  owner first said "remove nov 16 rule", then decided against new automatic behaviour (decision 3). Status: to be confirmed by the owner.
+- The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written") is KEPT (answer 8).

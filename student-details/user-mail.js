@@ -20,12 +20,20 @@ const str = (v, max) => String(v ?? '').trim().slice(0, max);
 function createUserMail(dir) {
   const file = path.join(dir, 'user-mail.json');
   const keyFile = path.join(dir, 'mail-key');
+  // Version 1.1: a key is made only when there is no key file at all, and never over an existing one ('wx'). Before, one failed read
+  // (or a key file of the wrong size) wrote a new key over the old, and every saved mailbox password could no longer be opened.
   function key() {
-    try { const k = fs.readFileSync(keyFile); if (k.length === 32) return k; } catch (e) { /* made below */ }
-    const k = crypto.randomBytes(32);
+    let k = null;
+    try { k = fs.readFileSync(keyFile); } catch (e) { if (e.code !== 'ENOENT') throw new Error(`The mail key could not be read (${e.code || e.message}); nothing was changed.`); }
+    if (k) {
+      if (k.length === 32) return k;
+      throw new Error('The mail key file is not the right size; it was left as it is.');
+    }
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(keyFile, k, { mode: 0o600 });
-    return k;
+    try { fs.writeFileSync(keyFile, crypto.randomBytes(32), { mode: 0o600, flag: 'wx' }); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    const made = fs.readFileSync(keyFile);
+    if (made.length !== 32) throw new Error('The mail key file is not the right size; it was left as it is.');
+    return made;
   }
   const seal = (plain) => {
     const iv = crypto.randomBytes(12);
