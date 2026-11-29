@@ -79,6 +79,33 @@ Check done on 29 Nov 2026: the automated tests pass (468 of 472). The 3 failures
   checked first (SQLite needs Node 22.5 or newer; this build machine has 22). (L, **HIGH**, you approve each step)
 - [ ] **35. Standby server**, only after 34. (L, med)
 
+## 9. Bigger bets (optional: more work, more cost or more privacy care; approve only the ones you want)
+
+- [ ] **36. Public enquiry form and landing pages.** A form on the website (and a QR code for events) that creates the student in the
+  right branch with the Source filled in, so no one retypes leads. (M, med)
+- [ ] **37. Lead capture from Facebook / Instagram / TikTok ads and Google Sheets** straight into Add student, with the ad
+  campaign saved as the Source. Needs your ad-account access. (M, med)
+- [ ] **38. Automatic rules ("if this, then that").** e.g. offer received -> task for the Application Team + message to the student;
+  no reply in 5 days -> task for the counsellor. Admin builds rules on one page. (L, med)
+- [ ] **39. Visa, CAS and deadline tracker.** Dates per student (offer expiry, CAS, visa appointment, travel), with reminders
+  to the counsellor and the student before each one. (M, low)
+- [ ] **40. AI summary of a student's file** on the card: where they are, what is missing, the next step (builds on the Claude
+  connector you already have). Student details are sent to Claude only for that button; off by default. (M, med)
+- [ ] **41. AI draft of a Follow-up message** in the student's stage and language, always edited and sent by a person. (S, med)
+- [ ] **42. Read a passport or transcript photo** and fill the card's fields for the counsellor to confirm (needs item 27). (L, HIGH)
+- [ ] **43. Better course matching.** Rank universities for a student by fit, fees, entry rules and intake, with the reason shown. (L, low)
+- [ ] **44. Calendar for counsellors.** Appointments, mock interviews and deadlines in one calendar, with Google Calendar sync. (M, med)
+- [ ] **45. Agreements and e-signature** (service agreement, offer acceptance) with a signed copy kept on the card. (L, HIGH)
+- [ ] **46. Student payments and receipts** (service fees, deposits) with a ledger per student and Incentive linked. (L, HIGH)
+- [ ] **47. Many consultancies in one portal** (the README already calls it "a portal any consultancy can use"): separate data,
+  logins and branding per company. (L, HIGH)
+- [ ] **48. Nepali language and Nepali (Bikram Sambat) dates** across the staff pages and messages. (M, low)
+- [ ] **49. Staff mobile app shell** (installable, push, offline list of today's tasks) beyond item 31. (L, med)
+- [ ] **50. Customer-feedback and review requests** after a visa: a short form to the student and a report for Admin. (S, low)
+
+I can go further still, but I would rather you choose than have me stuff the portal: more features means more to learn for the
+team and more to keep safe. 36, 38, 39 and 40 are the four I would pick first from this section.
+
 ---
 
 ## Order I would build in (each wave is its own release, tested, uploaded only after your OK)
