@@ -112,3 +112,4 @@ folder as it is now. Putting a whole file back loses everything entered in it si
 | Date | Commit uploaded | Counts before | Counts after | Anything missing (what, whose, when entered) |
 |---|---|---|---|---|
 | 28 Nov 2026, about 9:04 PM | `4956962` (replaced `ab11341`) | Noted on the server (`counts-before.txt`); not written here, this project is public | The same as before | Nothing, by the counts and the automatic check at the start |
+| 29 Nov 2026, about 4:55 PM | `068d844` version 1.0 (replaced `3d099b8`) | Noted on the server; not written here | The same as before, plus the automatic "Copy made before the new version" Activity entry | Nothing. The old process kept serving after the restart until it was stopped, with the owner's yes; one 502 during the switch |
