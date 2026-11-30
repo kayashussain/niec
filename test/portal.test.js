@@ -94,6 +94,19 @@ test('a WhatsApp number gets the Nepal country code unless it has one', () => {
   assert.strictEqual(Fields.whatsappNumber('call later'), '');
 });
 
+test('a contact number is saved without dashes or spaces; a number of another country keeps its + code (30 Nov 2026)', () => {
+  assert.strictEqual(Fields.cleanPhone('982-111-6435'), '9821116435');
+  assert.strictEqual(Fields.cleanPhone('982 \u2013 111 6435'), '9821116435', 'an en dash');
+  assert.strictEqual(Fields.cleanPhone('982\u20141116435'), '9821116435', 'an em dash');
+  assert.strictEqual(Fields.cleanPhone('+977 981-2345678'), '9812345678', "Nepal's own code is not kept");
+  assert.strictEqual(Fields.cleanPhone('+44 7911 123456'), '+447911123456');
+  assert.strictEqual(Fields.cleanPhone('0061 (412) 345-678'), '+61412345678');
+  assert.strictEqual(Fields.cleanPhone('+971 50-123-4567'), '+971501234567');
+  assert.strictEqual(Fields.cleanPhone(''), '');
+  assert.ok(Fields.phoneLooksRight('982\u2014111\u20146435'), 'a number typed with em dashes is accepted, then cleaned');
+  assert.ok(!Fields.phoneLooksRight('abc123456'), 'words are still refused');
+});
+
 // ---- messages ----
 
 // Two messages as a sender might write them on Follow-up (there are no saved templates any more).
@@ -538,6 +551,8 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.notStrictEqual(edited['GROSS FEE'], '1', 'only the details of the card can be changed from it');
   assert.strictEqual((await manager('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'FIRST NAME': 'X' } })).status, 403, 'the Manager only views');
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'CONTACT NUMBER': 'abc' } })).status, 400, 'a phone number that is not a number is refused');
+  assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'CONTACT NUMBER': '+977 982\u2014111-6435' } })).status, 200);
+  assert.strictEqual((await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === sitaId)['CONTACT NUMBER'], '9821116435', 'saved as its 10 digits, no dashes');
   const again = (await admin('POST', '/api/students/bulk', { rows: [{ first: 'Dup', last: 'Check', email: 'dupcheck@example.com', phone: '9811111111' }, { first: 'Dup', last: 'Again', email: 'DUPCHECK@example.com', phone: '' }], source: 'Walk-in', sourceDetail: '' })).json;
   assert.strictEqual(again.results.filter((r) => r.ok).length, 1, 'the same email twice adds only one student');
   assert.strictEqual((await admin('POST', '/api/students/new', { fields: { 'FIRST NAME': 'Dup', 'LAST NAME': 'Third', EMAIL: 'dupcheck@example.com' } })).status, 409, 'adding a student whose email is already on the sheet is refused');
@@ -688,3 +703,19 @@ test('each kind of account gets its own workspace, and every branch in the list 
   assert.strictEqual(Fields.storedSource('Branch', 'Palpa'), 'Palpa Branch');
 });
 
+
+test('contact numbers saved before 30 Nov 2026 are cleaned once when the data is loaded; anything that is not one number is left', () => {
+  const { migrateWorkbook } = require('../student-details/workbook');
+  const rows = [
+    { _id: 'a', 'CONTACT NUMBER': '982-111-6435' }, { _id: 'b', 'CONTACT NUMBER': '+977 981-2345678' }, { _id: 'c', 'CONTACT NUMBER': '+44 7911 123456' },
+    { _id: 'd', 'CONTACT NUMBER': 'call later' }, { _id: 'e', 'CONTACT NUMBER': '9800000001/9811111111' }, { _id: 'f', 'CONTACT NUMBER': 9812345678 },
+    { _id: 'g', 'CONTACT NUMBER': '' }, { _id: 'h' }, { _id: 'i', 'CONTACT NUMBER': '9812345678', 'UK CONTACT NUMBER': '+44 7911-123456' },
+  ];
+  const wb = migrateWorkbook({ revision: 3, activeSheetId: 's', sheets: [{ id: 's', name: 'S', columns: ['CONTACT NUMBER'], rows }] });
+  assert.deepStrictEqual(wb.sheets[0].rows.map((r) => r['CONTACT NUMBER']),
+    ['9821116435', '9812345678', '+447911123456', 'call later', '9800000001/9811111111', '9812345678', '', undefined, '9812345678']);
+  assert.strictEqual(wb.sheets[0].rows[8]['UK CONTACT NUMBER'], '+44 7911-123456', 'only the contact number column');
+  assert.strictEqual(wb.revision, 3);
+  const again = JSON.stringify(wb);
+  assert.strictEqual(JSON.stringify(migrateWorkbook(JSON.parse(again))), again, 'a second load changes nothing');
+});

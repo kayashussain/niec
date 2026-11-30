@@ -50,6 +50,24 @@ const RENAMED_VALUES = {
   'STUDENT SOURCE': { agents: 'Agent' },
 };
 
+// Contact numbers saved before 30 Nov 2026 kept their dashes and spaces ("982-111-6435"): the owner asked (30 Nov 2026) that the saved
+// ones be cleaned too, as a new save is (card-fields.js cleanPhone: digits only; a Nepal number as its 10 digits, another country's
+// with its + code). Only a value that reads as one phone number is changed; anything else ("call later", two numbers) is left as it is.
+// Runs at every load, so it is done once and then changes nothing. The copy in version-backups keeps the numbers as they were.
+function cleanContactNumbers(workbook) {
+  const Fields = require('./card-fields');
+  (workbook.sheets || []).forEach((sheet) => {
+    (sheet.rows || []).forEach((row) => {
+      const v = row['CONTACT NUMBER'];
+      if ((typeof v !== 'string' && typeof v !== 'number') || String(v).trim() === '') return;
+      if (!Fields.phoneLooksRight(String(v))) return;
+      const clean = Fields.cleanPhone(v);
+      if (clean !== v) row['CONTACT NUMBER'] = clean;
+    });
+  });
+  return workbook;
+}
+
 function renameValues(workbook) {
   (workbook.sheets || []).forEach((sheet) => {
     (sheet.rows || []).forEach((row) => {
@@ -183,7 +201,7 @@ function migrateWorkbook(parsed) {
     if (r._id && usedRowIds.has(r._id)) r._id = makeRowId();
     if (r._id) usedRowIds.add(r._id);
   }));
-  return addHiddenFlags(ensureRowIds(addMissingColumns(renameValues(renameColumns(workbook)))));
+  return addHiddenFlags(ensureRowIds(addMissingColumns(cleanContactNumbers(renameValues(renameColumns(workbook))))));
 }
 
 function isValidWorkbook(parsed) {

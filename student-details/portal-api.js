@@ -526,10 +526,11 @@ function createPortalApi({
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t : null;
   };
-  const phoneOk = (t) => t === '' || (/^\+?[\d\s()-]{6,25}$/.test(t) && t.replace(/\D/g, '').length >= 6);
+  // The number as typed; it is saved cleaned (Fields.cleanPhone: digits only, a + only for another country's code).
+  const phoneOk = (t) => Fields.phoneLooksRight(t);
   const CARD_EDITABLE = {
     'FIRST NAME': (v) => text(v).slice(0, 80), 'LAST NAME': (v) => text(v).slice(0, 80), EMAIL: (v) => text(v).toLowerCase().slice(0, 120),
-    'CONTACT NUMBER': (v) => { const t = text(v).slice(0, 40); return phoneOk(t) ? t : null; }, 'UNIVERSITY NAME': (v) => text(v).slice(0, 160), 'COURSE NAME': (v) => text(v).slice(0, 240),
+    'CONTACT NUMBER': (v) => { const t = text(v).slice(0, 40); return phoneOk(t) ? Fields.cleanPhone(t) : null; }, 'UNIVERSITY NAME': (v) => text(v).slice(0, 160), 'COURSE NAME': (v) => text(v).slice(0, 240),
     'APPLICATION SUBMISSION DATE': (v) => realDay(v),
     'OFFER RECEIVED DATE': (v) => realDay(v),
     // The Application details card (the owner, 22 Nov 2026): every detail of the application is changed on the card, not the sheet.
@@ -2345,6 +2346,7 @@ function createPortalApi({
     if (!fields['FIRST NAME'] && !fields['LAST NAME']) { return { status: 400, json: { error: "Please enter the student's name." } }; }
     if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) { return { status: 400, json: { error: 'That email address does not look right.' } }; }
     if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) { return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } }; }
+    if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
     {
       let dup = existingStudent(fields.EMAIL, fields['CONTACT NUMBER']);
       // Added with a name only (no email, no usable phone): the same full name already on the sheet is checked by a person, never merged.
@@ -2523,7 +2525,7 @@ function createPortalApi({
     const p = (card && card.profile) || {};
     const fill = {}; const profile = {}; const differs = []; const says = [];
     if (x.email) { const now = text(row.EMAIL).toLowerCase(); if (!now && mailer.isAddress(x.email)) { fill.EMAIL = x.email; says.push('email'); } else if (now && now !== x.email) differs.push(`email ${x.email}`); }
-    if (x.phone) { const now = text(row['CONTACT NUMBER']); if (!now && phoneOk(x.phone)) { fill['CONTACT NUMBER'] = x.phone; says.push('phone'); } else if (now && phoneKey(now) !== phoneKey(x.phone)) differs.push(`phone ${x.phone}`); }
+    if (x.phone) { const now = text(row['CONTACT NUMBER']); if (!now && phoneOk(x.phone)) { fill['CONTACT NUMBER'] = Fields.cleanPhone(x.phone); says.push('phone'); } else if (now && phoneKey(now) !== phoneKey(x.phone)) differs.push(`phone ${x.phone}`); }
     if (x.inquiryDate && x.inquiryDate <= cards.today() && (!p.inquiryDate || x.inquiryDate < p.inquiryDate)) { profile.inquiryDate = x.inquiryDate; profile.inquiryTime = x.inquiryTime || ''; says.push(x.inquiryTime ? 'inquiry day and time' : 'inquiry day'); }
     else if (x.inquiryTime && x.inquiryDate && x.inquiryDate === p.inquiryDate && !p.inquiryTime) { profile.inquiryTime = x.inquiryTime; says.push('inquiry time'); }
     if (x.level && !p.studyLevel) { profile.studyLevel = x.level; says.push('study level'); }

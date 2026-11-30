@@ -2124,8 +2124,11 @@
     editing = null;
     td.removeAttribute('contenteditable');
     td.classList.remove('editing');
-    const newVal = normaliseTyped(col, td.textContent.trim());
-    if (col === 'CONTACT NUMBER' && newVal && !(/^\+?[\d\s()-]{6,25}$/.test(newVal) && newVal.replace(/\D/g, '').length >= 6)) {
+    const typed = normaliseTyped(col, td.textContent.trim());
+    const badPhone = col === 'CONTACT NUMBER' && !window.CardFields.phoneLooksRight(typed);
+    // Saved without spaces, dashes or brackets; a Nepal number as its 10 digits, another country's with its + code (card-fields.js cleanPhone).
+    const newVal = col === 'CONTACT NUMBER' && !badPhone ? window.CardFields.cleanPhone(typed) : typed;
+    if (badPhone) {
       NiecUI.toast('That phone number does not look right. Use digits, for example 9800000001.', { type: 'error' });
       restoreCell(td, rowIdx, col, original);
       if (move) moveActiveCell(move[0], move[1]); else if (refocus) focusActiveCell({ scroll: false });
@@ -2283,7 +2286,7 @@
         const rowIdx = indices[r.top + dr];
         if (!canEditCol(col, rows[rowIdx])) continue; // not this team's column
         if (col === 'APPLICATION STATUS' && isTeam()) { const check = Teams.checkMove(me, rows[rowIdx], val); if (!check.ok || check.confirm) continue; } // only moves the drop-down allows without asking
-        if (col === 'CONTACT NUMBER' && val && !(/^\+?[\d\s()-]{6,25}$/.test(val) && val.replace(/\D/g, '').length >= 6)) continue; // a phone number, as when typed
+        if (col === 'CONTACT NUMBER') { if (!window.CardFields.phoneLooksRight(val)) continue; val = window.CardFields.cleanPhone(val); } // a phone number, as when typed
         if ((rows[rowIdx][col] || '') !== val) changes.push({ rowIdx, col, val });
       }
     }

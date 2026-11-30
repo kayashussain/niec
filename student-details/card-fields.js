@@ -154,6 +154,24 @@
   const columnLabel = (col) => COLUMN_LABELS[col] || String(col).split(' ')
     .map((w, i) => (KEEP_CAPS.has(w) ? w : (i === 0 ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase()))).join(' ');
 
+  // The contact number as it is saved (the owner, 30 Nov 2026): digits only, no spaces, dashes (of any kind), dots or brackets.
+  // A Nepal number is kept as its own 10 digits ("+977 981-2345678" and "977 9812345678" become "9812345678"); a number of another
+  // country keeps its code with a + in front ("+44 7911 123456" and "0044 7911 123456" become "+447911123456").
+  function cleanPhone(raw) {
+    const t = String(raw ?? '').trim();
+    if (!t) return '';
+    let d = t.replace(/\D/g, '');
+    let abroad = t.startsWith('+');
+    if (!abroad && d.startsWith('00')) { d = d.slice(2); abroad = true; }
+    if (d.length === 13 && d.startsWith('977')) return d.slice(3);
+    return abroad && d ? '+' + d : d;
+  }
+  // Whether what was typed is a phone number at all (digits, with spaces, dashes, dots or brackets between them).
+  const phoneLooksRight = (raw) => {
+    const t = String(raw ?? '').trim();
+    return t === '' || (/^\+?[\d\s().\u2010-\u2015\u2212-]{6,40}$/.test(t) && t.replace(/\D/g, '').length >= 6 && t.replace(/\D/g, '').length <= 15);
+  };
+
   // A Nepal mobile number as WhatsApp wants it (country code, digits only): "9801234567" and "+977 980-1234567"
   // both become "9779801234567". A number that already carries another country code is kept. '' when it is not a number.
   function whatsappNumber(raw) {
@@ -238,6 +256,6 @@
   return {
     TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
-    OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber,
+    OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,
   };
 });
