@@ -29,8 +29,8 @@ card, task, message and account is kept. **Before uploading, follow GO-LIVE-DATA
 
 1. **Before uploading:** look on Incentive for students at Visa Issued and fill in their Visa Received Date on All Students, so no payout
    disappears from the page after the upload.
-2. **Uptime monitor (stops the 8 to 20 second first page):** in any free uptime service (UptimeRobot, Better Stack), add a check of
-   `https://<your-site>/healthz` every 5 minutes. After an upload, `/healthz` must show the new `code` and a new `since`.
+2. **Keep-alive:** already in place since 29 Nov 2026 (a cPanel Cron Job opens `/niec/healthz` every 5 minutes, see VERSION-1.0.md). After an
+   upload, `/niec/healthz` must show the new `code` and a new `since` (then the old process is not still serving).
 3. Old student logins: on Users they show as switched off; remove them when convenient (nothing else uses them).
 
 ## Checked
