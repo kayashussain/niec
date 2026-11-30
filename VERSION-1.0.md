@@ -42,9 +42,11 @@ Nothing looks different and no data changes shape. Measured on 3,000 made-up stu
 
 ## Still to do (not in 1.0)
 
-- **The live server seems to stop when idle.** A first request after 15 seconds or more of quiet took 8 to 20 seconds on
-  29 Nov 2026; the next ones 0.07 s. With 1.0 live, `/healthz` shows whether `since` changes between visits (a restart). If it does,
-  the host's idle setting for the Node.js app (Nest Nepal, cPanel) is the fix, or a monitor that calls `/healthz` every minute.
+- ~~The live server seems to stop when idle.~~ Done 29 Nov 2026. Confirmed: the host stopped the app after a few quiet hours
+  (it ran from 4:55 PM, had no visit from 6:25 PM, and a new copy was started at 10:13 PM), while short quiet spells cost nothing
+  (0.05 to 0.5 s after a minute of quiet). With the owner's yes, a scheduled job in cPanel (Cron Jobs) opens `/niec/healthz` every
+  5 minutes, so the app is never idle long enough to be stopped, and writes the time and answer of its last visit to
+  `logs/keepalive-last.txt` in the account's home folder. To undo it, delete that job in cPanel.
 - University pictures are up to 2.8 MB each (the partner's originals; their host cannot shrink them). Shrinking them once when they
   are cached would make the first visit to Universities much lighter.
 - About 45 ms of the remaining cost of opening a window comes from a few more `:has()` rules (`body:has(.ov-card)` on the Dashboard,
