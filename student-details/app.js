@@ -9,6 +9,23 @@
     'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE',
     'MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4',
   ]);
+  // Version 1.2: the days missing for a move to `stage`: the step the stage is past (CAS Stage: the payment; CAS Issued: the CAS; Visa
+  // Lodge: the lodging; Visa Issued: the visa), with the same proofs as the Dashboard (a deposit is a payment; a later day proves the
+  // earlier steps).
+  function missingDaysFor(row, stage) {
+    const has = (c) => Boolean(toISODate(String(row[c] || '')));
+    const visa = has('VISA RECEIVED DATE');
+    const lodged = has('VISA LODGE DATE') || has('VFS ATTENDED DATE') || visa;
+    const cas = has('CAS RECEIVED DATE') || lodged;
+    const paid = has('PAYMENT DATE') || has('CAS REQUESTED DATE') || cas || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)'].some((c) => parseNum(row[c]) > 0);
+    const need = { 'CAS Stage': [[paid, 'Payment Date']], 'CAS Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date']],
+      'Visa Lodge': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']],
+      'Visa Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [visa, 'Visa Received Date']] }[stage] || [];
+    return need.filter(([ok]) => !ok).map(([, name]) => name);
+  }
+  // Version 1.2: the days of the events the figures count (a stage is not an event: the saved day is). Only a real date goes in.
+  const EVENT_DATE_COLS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
+    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']);
   // Free-text notes: a wider (but still fixed) column than other text.
   const LONG_TEXT_COLS = new Set(['REMARKS', 'FEEDBACK 1', 'FEEDBACK 2', 'FEEDBACK 3', 'FEEDBACK 4']);
   const BADGE_COLS = new Set([
@@ -675,6 +692,8 @@
     // The row's own marks go with it (its colour, which team added it), so nothing about the student is lost in the move.
     Object.keys(row).forEach((k) => { if (k.startsWith('_') && !(k in movedRow)) movedRow[k] = row[k]; });
     target.columns.forEach((c) => { movedRow[c] = row[c] !== undefined ? row[c] : ''; });
+    // Version 1.2: a cell of a column the next sheet does not have goes along too (kept, not lost; it shows again if the column is added).
+    Object.keys(row).forEach((k) => { if (!k.startsWith('_') && !(k in movedRow)) movedRow[k] = row[k]; });
     // In the new intake the student is followed up again, back at Inquiry (the owner, 21 Nov 2026); the student's timeline says where
     // they came from (stage-log.js on the server).
     if (target.columns.includes('APPLICATION STATUS')) movedRow['APPLICATION STATUS'] = 'Inquiry';
@@ -1729,7 +1748,17 @@
             if (!check.ok) { select.value = shown; await NiecUI.alert(check.message, { title: "This student can't move yet" }); return; }
             if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
           }
-          confirmChange(() => {
+          // Version 1.2 (a stage is not an event): Admin is warned, not stopped, when the stage is moved past a step whose day is missing.
+          // That one question replaces the usual "Make this change?" (never two questions for one move).
+          let asked = false;
+          if (isStatus && !isTeam()) {
+            const missing = missingDaysFor(student, newVal);
+            if (missing.length) {
+              if (!(await NiecUI.confirm(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not filled in. The Dashboard and Incentive count the day, not the stage, so until ${missing.length === 1 ? 'it is' : 'they are'} filled in this step is not counted.`, { title: `Move to ${newVal} without the date?`, confirmText: 'Yes, move' }))) { select.value = shown; return; }
+              asked = true;
+            }
+          }
+          (asked ? (apply) => apply() : confirmChange)(() => {
             const target = liveRow(student);
             if (!target) { renderBody(); return; }
             pushUndo();
@@ -2234,6 +2263,7 @@
     const width = fill ? r.right - r.left + 1 : Math.max(...data.map((line) => line.length));
 
     const changes = [];
+    let notDates = 0;
     for (let dr = 0; dr < height && r.top + dr < indices.length; dr += 1) {
       for (let dc = 0; dc < width && r.left + dc < columns.length; dc += 1) {
         const raw = fill ? data[0][0] : data[dr][dc];
@@ -2241,6 +2271,9 @@
         if (raw === undefined || CALC_COLS[col]) continue;
         let val = normaliseTyped(col, raw.trim());
         if (DATE_COLS.has(col) && val) val = toISODate(val, { dayFirst: DAY_FIRST }) || val;
+        // Version 1.2: the days of the events (application, offer, payment, CAS, visa) hold only a real day: a pasted word ("pending")
+        // is left out and the person is told, because the Dashboard and Incentive count the day.
+        if (EVENT_DATE_COLS.has(col) && val && !toISODate(val)) { notDates += 1; continue; }
         if (col === LANGUAGE_TEST_COL && val) val = toISODate(val, { dayFirst: DAY_FIRST }) || languageTestChoice(val);
         if (SELECT_COLS[col] && val) {
           const match = SELECT_COLS[col].find((opt) => opt.toLowerCase() === val.toLowerCase());
@@ -2254,6 +2287,7 @@
         if ((rows[rowIdx][col] || '') !== val) changes.push({ rowIdx, col, val });
       }
     }
+    if (notDates) NiecUI.toast(`${notDates} pasted ${notDates === 1 ? 'value was' : 'values were'} left out: a payment, CAS, visa, application or offer day must be a real date.`, { type: 'error' });
     if (!changes.length) return;
 
     // Pasted names that look mistyped (wrong capitals or a small slip): offer the likely fix for all of them at once.

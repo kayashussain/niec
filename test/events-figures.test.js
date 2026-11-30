@@ -51,7 +51,9 @@ test('an event: the same inquiries everywhere, and a list upload is not a contac
   const acts = await api('GET', '/api/activities');
   const a = acts.activities[0];
   const people = await api('GET', `/api/activities/${id}/students`);
-  assert.deepStrictEqual([a.leads, a.applied, a.visas, a.costPerLead], [30, 2, 0, 1000]);
+  // Version 1.2: "applied" is an application submitted (its day, or Mock Stage onward), as on the Dashboard; the two at Application
+  // Stage have not submitted one yet.
+  assert.deepStrictEqual([a.leads, a.applied, a.visas, a.costPerLead], [30, 0, 0, 1000]);
   assert.strictEqual(people.students.length, a.leads, 'the follow-up lists as many students as the event counts');
   assert.strictEqual(people.students.filter((s) => s.follow === 'new').length, 28, 'the note an uploaded list writes is not a contact');
   assert.strictEqual(a.follow.new, 28);

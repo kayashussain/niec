@@ -1,6 +1,6 @@
 # Student Recruit 360, version 1.1: FINAL upgrade list
 
-**Status, 29 Nov 2026: release 1.1 approved by the owner and built** (see VERSION-1.1.md). Releases 1.2 and 1.3 below wait for approval.
+**Status: release 1.1 built 29 Nov 2026 (VERSION-1.1.md); release 1.2 built 30 Nov 2026 (VERSION-1.2.md) except B8, B9 and B11, which change payouts or kept data and wait for the owner's yes; B6 (Admin's Payment, CAS and visa lists on Today) moves to 1.3. Release 1.3 waits for approval.**
 
 29 Nov 2026. Built from a full review of the code by six engineers, each on one part of the portal (stages and sheet; tasks and
 Today; student card, Follow-up and student view; Universities and partners; Dashboard and Incentive; platform, safety and speed).

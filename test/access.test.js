@@ -292,7 +292,7 @@ test('the dashboard counts students, milestones, months and groups', () => {
   assert.strictEqual(buildDashboard(wb, { today, sheetId: 'zzz' }).selected, 'a'); // no such intake: the newest one
 });
 
-test('the dashboard never shows a visa without the steps before it, and says how many were filled in this way', () => {
+test('the dashboard never shows a visa without the steps before it, and says how many were filled in this way (version 1.2: payment, CAS and visa only from their days)', () => {
   const row = (extra) => ({ _id: Math.random().toString(36), 'FIRST NAME': 'A', 'LAST NAME': 'B', ...extra });
   const wb = { sheets: [
     { id: 'sep', name: 'Sep Intake 2026', hidden: true, rows: [
@@ -304,10 +304,13 @@ test('the dashboard never shows a visa without the steps before it, and says how
   ] };
   const d = buildDashboard(wb, { includeHidden: true, sheetId: 'sep', today: new Date('2026-10-28T00:00:00') });
   const by = Object.fromEntries(d.milestones.map((m) => [m.key, m.count]));
-  assert.deepStrictEqual([by.students, by.applied, by.offer, by.mock, by.paid, by.cas, by.lodged, by.visa], [8, 7, 7, 7, 6, 6, 6, 5]); // the Payment Stage student is waiting to pay, so not counted as paid
+  // Version 1.2 (a stage is not an event): only the status was entered, so the payments, CAS and visas are not counted; the refusal
+  // answers a lodged visa (and so the steps before it); applied, offer and mock still count from Mock Stage onward.
+  assert.deepStrictEqual([by.students, by.applied, by.offer, by.mock, by.paid, by.cas, by.lodged, by.visa], [8, 7, 7, 7, 1, 1, 1, 0]);
+  assert.deepStrictEqual(d.quality.atStageNoDate, { paid: 5, cas: 5, lodged: 5, visa: 5 }, 'the five Visa Issued students have their days to fill in');
   d.milestones.forEach((m, i) => { if (i) assert.ok(m.count <= d.milestones[i - 1].count, `${m.label} is no more than the step before`); });
   assert.strictEqual(d.quality.filledFromStage, 7);
-  assert.strictEqual(d.kpis.visaSuccessRate, 83.3); // 5 issued, 1 rejected
+  assert.strictEqual(d.kpis.visaSuccessRate, 0); // version 1.2: no visa day saved, 1 rejected
   assert.deepStrictEqual(d.intakes.map((i) => i.name), ['Sep Intake 2026', 'Jan Intake 2027']);
   assert.strictEqual(buildDashboard(wb, { includeHidden: true }).selected, 'jan'); // starts on the newest intake
   assert.strictEqual(d.forecast, undefined);
@@ -713,7 +716,7 @@ test('the dashboard follows Nepal time: 01:15 on 1 December in Kathmandu is alre
   assert.strictEqual(JSON.stringify(d).includes('2026-12'), true, 'the month of 1 December is shown');
 });
 
-test('a student at Payment Stage is waiting to pay: counted as paid only with a payment date or a deposit, or from CAS Stage on', () => {
+test('a student at Payment Stage is waiting to pay: counted as paid only with a payment date or a deposit (version 1.2: CAS Stage alone is not a payment)', () => {
   const row = (extra) => ({ _id: Math.random().toString(36), 'FIRST NAME': 'A', 'LAST NAME': 'B', ...extra });
   const wb = { sheets: [{ id: 'a', name: 'Jan', rows: [
     row({ [S]: 'Payment Stage' }),
@@ -722,7 +725,7 @@ test('a student at Payment Stage is waiting to pay: counted as paid only with a 
     row({ [S]: 'CAS Stage' }),
   ] }] };
   const by = Object.fromEntries(buildDashboard(wb, { today: new Date('2026-10-28T00:00:00') }).milestones.map((m) => [m.key, m.count]));
-  assert.strictEqual(by.paid, 3);
+  assert.strictEqual(by.paid, 2);
 });
 
 test('Changes today counts every change to the data: the sheet, cards, tasks and partners, never logins (the owner, 15 Nov 2026)', () => {

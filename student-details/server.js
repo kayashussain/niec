@@ -657,9 +657,13 @@ function cellValueError(cells, sheet, user) {
       if (CardFields.isBranchValue(known) && user && kindOf(user) !== 'branch') return 'Only a branch can add a student under its own branch.';
     }
     if (String(value ?? '').length > MAX_CELL_CHARS) return `A cell can hold up to ${MAX_CELL_CHARS} characters.`;
+    // Version 1.2 (a stage is not an event: the saved day is): the day of an event holds only a real date (or nothing).
+    if (EVENT_DATE_COLUMNS.has(col) && String(value ?? '').trim() && !require('./dashboard-stats').isoDate(value)) return `${CardFields.columnLabel(col)} must be a real date (or empty).`;
   }
   return null;
 }
+const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
+  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']);
 
 // A team's save: its copy only holds its own students, so instead of merging whole workbooks, each
 // cell it changed is checked against its rules and written onto the current workbook. Anything

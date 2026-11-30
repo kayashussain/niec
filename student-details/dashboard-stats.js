@@ -5,12 +5,13 @@
 // Only rows with a first or last name count as students (blank added rows are ignored), the same rule
 // as the cards on the All Students page.
 //
-// How a student's progress is read. A student is "at" the step their status says, but the dates and
-// amounts filled in count too, and a later step proves the earlier ones: someone at Visa Issued must have
-// applied, had an offer, done a mock interview and paid, even if nobody typed those dates in. Counting
-// only typed dates made old sheets (built before every column was tracked) read as "18 visas, 0
-// applications". So every step is counted from either its own entry or any later step, and the
-// `quality` block says how many students were filled in this way, so nothing looks hidden.
+// How a student's progress is read. The dates and amounts filled in count, and a later step proves the earlier ones: someone
+// with a visa date must have applied, had an offer, done a mock interview and paid, even if nobody typed those dates in.
+// Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): payment, CAS received, visa lodged and visa issued are counted
+// only from their saved dates (or a deposit amount, or a later saved date), never from the stage alone: a student at CAS Stage
+// with no Payment Date is not counted as paid. The first three steps (applied, offer, mock) still count from Mock Stage onward,
+// because a team cannot move a student there without them (shared/teams.js); old sheets would otherwise read "0 applications".
+// `quality.atStageNoDate` counts the students whose stage is past a step whose date is missing: Admin's list to fill in.
 
 const { parseNum, netTuitionFee } = require('./calc');
 const { newestSheet } = require('../shared/teams');
@@ -26,9 +27,9 @@ const DAY = 86400000;
 
 // The steps of the journey, in order. `need` is the earliest pipeline stage that proves the step.
 const STEPS = [
-  { key: 'applied', label: 'Application submitted', stage: 2 },
-  { key: 'offer', label: 'Offer received', stage: 2 },
-  { key: 'mock', label: 'Mock interview held', stage: 3 },
+  { key: 'applied', label: 'Application submitted', stage: 2, fromStage: true },
+  { key: 'offer', label: 'Offer received', stage: 2, fromStage: true },
+  { key: 'mock', label: 'Mock interview held', stage: 3, fromStage: true },
   // Payment Stage means waiting for the payment, so payment is only proven by CAS Stage onward (or a payment date or a deposit).
   { key: 'paid', label: 'Payment made', stage: 4 },
   { key: 'cas', label: 'CAS received', stage: 5 },
@@ -37,6 +38,7 @@ const STEPS = [
 ];
 const text = (v) => String(v ?? '').trim();
 const has = (row, col) => text(row[col]) !== '';
+const dated = (row, col) => isoDate(row[col]) !== ''; // version 1.2: an event counts only with a real day
 
 // "2026-03-05" or "3/5/2026" (month first, as the sheet shows it) -> "2026-03-05", else ''.
 function isoDate(v) {
@@ -106,22 +108,32 @@ function progressOf(row, status) {
     applied: has(row, 'APPLICATION SUBMISSION DATE'),
     offer: has(row, 'OFFER RECEIVED DATE'),
     mock: mockEntered,
-    paid: has(row, 'PAYMENT DATE') || deposits(row) > 0,
-    cas: has(row, 'CAS RECEIVED DATE'),
-    lodged: has(row, 'VISA LODGE DATE') || has(row, 'VFS ATTENDED DATE') || status === 'Visa Rejected',
-    visa: status === 'Visa Issued' || has(row, 'VISA RECEIVED DATE'),
+    // Version 1.2: a real day, not any text ("pending" in Payment Date is no payment).
+    paid: dated(row, 'PAYMENT DATE') || deposits(row) > 0,
+    cas: dated(row, 'CAS RECEIVED DATE'),
+    lodged: dated(row, 'VISA LODGE DATE') || dated(row, 'VFS ATTENDED DATE') || status === 'Visa Rejected', // a refusal answers a lodged visa
+    visa: dated(row, 'VISA RECEIVED DATE'),
   };
   const reached = {};
-  STEPS.forEach((s) => { reached[s.key] = direct[s.key] || (rank >= s.stage); });
+  STEPS.forEach((s) => { reached[s.key] = direct[s.key] || Boolean(s.fromStage && rank >= s.stage); });
   // A later step proves every earlier one.
   for (let i = STEPS.length - 2; i >= 0; i -= 1) {
     if (STEPS[i + 1] && reached[STEPS[i + 1].key]) reached[STEPS[i].key] = true;
   }
   // The CAS requested date also shows the payment was made.
-  if (has(row, 'CAS REQUESTED DATE')) { reached.paid = true; reached.mock = true; reached.offer = true; reached.applied = true; }
+  if (dated(row, 'CAS REQUESTED DATE')) { reached.paid = true; reached.mock = true; reached.offer = true; reached.applied = true; }
   const filledIn = STEPS.some((s) => reached[s.key] && !direct[s.key]);
   const furthest = STEPS.reduce((n, s, i) => (reached[s.key] ? i + 1 : n), 0); // 0 = none yet
   return { reached, direct, filledIn, furthest };
+}
+
+// Version 1.2: which steps a student's stage is past while the step's own date is missing (so the step is not counted).
+const STAGE_OF = { paid: 'CAS Stage', cas: 'CAS Issued', lodged: 'Visa Lodge', visa: 'Visa Issued' };
+function stageGaps(status, p) {
+  const rank = PIPELINE.indexOf(status);
+  const out = {};
+  Object.entries(STAGE_OF).forEach(([key, stage]) => { out[key] = rank >= PIPELINE.indexOf(stage) && !p.reached[key]; });
+  return out;
 }
 
 function newGroup() {
@@ -200,7 +212,7 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
       const left = LEFT.includes(status);
       everyone.push({
         row, status, p, left, sheet,
-        active: !left && !p.reached.visa,
+        active: !left && !p.reached.visa && status !== 'Visa Issued', // version 1.2: a visa with its date missing is not chased as open work
         deposited: deposits(row),
       });
     });
@@ -223,6 +235,8 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   const pay = { full: 0, partly: 0, unknown: 0 }; // students who have paid: the whole fee, part of it, or no fee entered to compare with
   const quality = {
     filledFromStage: 0, paymentsWithoutDate: 0, visasWithoutDate: 0, applicationsWithoutDate: 0,
+    // Version 1.2: at a stage past the step, with the step's date missing (counted as not done).
+    atStageNoDate: { paid: 0, cas: 0, lodged: 0, visa: 0 },
   };
   const chase = [];
   const chaseCounts = new Map();
@@ -237,6 +251,8 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
     if (p.reached.paid && !isoDate(row['PAYMENT DATE'])) quality.paymentsWithoutDate += 1; // blank or not a real day
     if (p.reached.visa && !isoDate(row['VISA RECEIVED DATE'])) quality.visasWithoutDate += 1; // blank or not a real day
     if (p.reached.applied && !isoDate(row['APPLICATION SUBMISSION DATE'])) quality.applicationsWithoutDate += 1; // blank or not a real day
+    const nos = stageGaps(status, p);
+    Object.keys(nos).forEach((key) => { if (nos[key]) quality.atStageNoDate[key] += 1; });
 
     for (let n = 1; n <= 4; n += 1) if (has(row, `MOCK SCHEDULE ${n}`)) k.mockInterviews += 1;
     if (status === 'Visa Rejected') k.rejected += 1;
@@ -292,9 +308,9 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
     kpis: {
       ...k,
       applicationsSubmitted: reachedCount.applied, offersReceived: reachedCount.offer, mocksHeld: reachedCount.mock,
-      // Counted exactly as the sheet's Conversion Rate card counts them (Application Status is Visa Issued), so both agree.
-      paymentsMade: reachedCount.paid, casReceived: reachedCount.cas, visaLodged: reachedCount.lodged, visaIssued: stageCounts.get('Visa Issued'),
-      conversionRate: pct(stageCounts.get('Visa Issued')),
+      // Version 1.2: visas counted from the Visa Received Date, like every other figure of the page (the success rate agreed already).
+      paymentsMade: reachedCount.paid, casReceived: reachedCount.cas, visaLodged: reachedCount.lodged, visaIssued: reachedCount.visa,
+      conversionRate: pct(reachedCount.visa),
       paymentRate: pct(reachedCount.paid),
       visaSuccessRate: decided ? round1((reachedCount.visa / decided) * 100) : null,
       inquiries: stageCounts.get('Inquiry'),
@@ -324,4 +340,4 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   };
 }
 
-module.exports = { buildDashboard, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, median };
+module.exports = { buildDashboard, stageGaps, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, median };

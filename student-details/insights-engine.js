@@ -11,7 +11,7 @@
 //     step, so an old sheet without dates still reads right.
 //   - Every finding carries the numbers it rests on, why it matters, the decision it asks for and how to measure it.
 
-const { isoDate, progressOf, LEFT, median } = require('./dashboard-stats');
+const { isoDate, progressOf, stageGaps, LEFT, median } = require('./dashboard-stats');
 const { newestSheet } = require('../shared/teams');
 const { localDate } = require('../shared/server-utils');
 const { eventFor } = require('./source-options');
@@ -56,7 +56,7 @@ function readStudents(workbook, cards) {
       out.push({
         id: row._id, sheetId: sheet.id, intake: sheet.name, sheetIndex,
         name: `${text(row['FIRST NAME'])} ${text(row['LAST NAME'])}`.trim(),
-        status, p, left, refused: status === 'Visa Rejected', visa: Boolean(p.reached.visa), active: !left && !p.reached.visa,
+        status, p, left, refused: status === 'Visa Rejected', visa: Boolean(p.reached.visa), active: !left && !p.reached.visa && status !== 'Visa Issued',
         inquiry: status === 'Inquiry',
         source: text(row['STUDENT SOURCE']), detail: text(prof.sourceDetail),
         level: text(prof.studyLevel), subject: text(prof.subject), where: text(prof.location), budget: text(prof.budget),
@@ -538,6 +538,21 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
     add('P3', 'Data', `${staleInquiries} students of ${scopeName} are still at Inquiry although the intake has started`, [`${pct(staleInquiries, n)}% of the students on this sheet.`],
       'Each is either a student for the next intake or a lost one with a reason. Left as they are they hide both.',
       'Go through them once: move the ones still interested to the next intake (set Defer), and close the others with the reason on their card.', 'Students left at Inquiry on a finished intake, aiming at none.', 'High');
+  }
+  // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): students whose stage is past a payment, CAS, lodge or visa step
+  // whose date is missing are not counted for that step; the list says how many, so Admin fills the dates in.
+  {
+    const gaps = { paid: 0, cas: 0, lodged: 0, visa: 0 };
+    students.forEach((s) => { const g = stageGaps(s.status, s.p); Object.keys(gaps).forEach((k) => { if (g[k]) gaps[k] += 1; }); });
+    const lines = [[gaps.paid, 'at CAS Stage or later with no Payment Date'], [gaps.cas, 'at CAS Issued or later with no CAS Received Date'],
+      [gaps.lodged, 'at Visa Lodge or later with no Visa Lodge Date'], [gaps.visa, 'at Visa Issued with no Visa Received Date']].filter(([n]) => n > 0);
+    const total = lines.reduce((n, [x]) => n + x, 0);
+    if (total) {
+      add('P1', 'Data', `${total} payment, CAS or visa date${total === 1 ? ' is' : 's are'} missing, so ${total === 1 ? 'it is' : 'they are'} not counted`, lines.map(([n, words]) => `${n} ${n === 1 ? 'student' : 'students'} ${words}.`),
+        'A stage is not an event: the figures count a payment, a CAS or a visa only when its day is saved. Until then the Dashboard and Incentive leave the student out.',
+        'Open each student on All Students and fill in the day it really happened (Payment Date, CAS Received Date, Visa Lodge Date, Visa Received Date).',
+        'Students at a stage with its date missing, aiming at none.', 'High');
+    }
   }
   // How complete the records are.
   const quality = completeness(students);

@@ -107,11 +107,13 @@ function mergeApplications(list) {
 }
 
 // The steps one student has reached, each carried back from the later ones.
+// Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): the visa, the lodging and the CAS count from their saved days (and a
+// refusal, which answers a lodged visa), never from the stage alone, as on the Dashboard (dashboard-stats.js).
 function reachedOf(e) {
   const r = {};
-  r.visa = Boolean(e.visa) || e.issuedStage;
-  r.lodged = Boolean(e.lodged) || e.stageLodged || r.visa || e.rejected;
-  r.cas = Boolean(e.cas) || e.casStage || r.lodged;
+  r.visa = Boolean(e.visa);
+  r.lodged = Boolean(e.lodged) || r.visa || e.rejected;
+  r.cas = Boolean(e.cas) || r.lodged;
   r.paid = Boolean(e.paid) || r.cas;
   r.passed = e.passed || r.paid;
   r.fin = e.passed || e.failed || r.passed;

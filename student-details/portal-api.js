@@ -11,7 +11,10 @@
 const fs = require('fs');
 const path = require('path');
 const { sendJSON, send, readJSONBody, readRawBody: readRaw, localDate } = require('../shared/server-utils');
-const { isoDate } = require('./dashboard-stats');
+const { isoDate, progressOf: reachedOf, stageGaps } = require('./dashboard-stats');
+// Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): every figure counts a payment, CAS or visa the way the Dashboard does
+// (dashboard-stats.js progressOf): from its saved date, never from the stage alone. One rule on every page.
+const reached = (row, stage) => reachedOf(row, String(stage == null ? row['APPLICATION STATUS'] || '' : stage).trim()).reached;
 const { branchInsights, universityStudents } = require('./branch-insights');
 const { syncChanges, squash } = require('./sheet-sync');
 const Teams = require('../shared/teams');
@@ -1314,6 +1317,14 @@ function createPortalApi({
       if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].toLowerCase()} (${niceDay(earlier[0])}).`);
     }
     if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.');
+    // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): a stage past a step whose day is missing. Only reported; nothing is
+    // filled in. Until the day is saved, the Dashboard and Incentive do not count the step.
+    {
+      const st = text(row[STATUS]);
+      const gaps = stageGaps(st, reachedOf(row, st));
+      const WORDS = { paid: 'no Payment Date', cas: 'no CAS Received Date', lodged: 'no Visa Lodge Date', visa: 'no Visa Received Date' };
+      Object.keys(WORDS).filter((k) => gaps[k]).forEach((k) => add(`stage-no-date:${k}:${st}`, `At ${st}, but ${WORDS[k]} is recorded: fill in the day it really happened.`));
+    }
     // What Student Recruit 360 used to fill in by itself or from unchecked answers, before 16 Nov 2026.
     const notes = card.notes || [];
     if (text(row['MEDICAL REPORT']) === 'Received' && notes.some((n) => n.by === 'Student Recruit 360 (automatic)' && /^Medical report received: the test was on/.test(n.text))) add('auto-medical', 'Medical Report was marked Received by itself on the test day. Confirm the report really came.');
@@ -1553,11 +1564,11 @@ function createPortalApi({
         continue;
       }
       if (['Withdrawn', 'Hold', 'Visa Rejected'].includes(stage)) continue;
-      const visa = stage === 'Visa Issued' || text(row['VISA RECEIVED DATE']);
+      const visa = reached(row, stage).visa;
       if (visa) { totals.visas += 1; continue; }
       totals.active += 1;
       if (branchLook) missingOf(row, sheet, card, stage, wrong);
-      if (text(row['APPLICATION SUBMISSION DATE'])) totals.applied += 1;
+      if (isoDate(row['APPLICATION SUBMISSION DATE'])) totals.applied += 1; // version 1.2: a real day, not any text
       const created = dateOf(row['APPLICATION SUBMISSION DATE']);
       if (stage === 'Inquiry') totals.inquiries += 1;
       if (stage === 'Mock Stage') totals.atMock += 1;
@@ -1662,7 +1673,7 @@ function createPortalApi({
     mock: {
       title: 'Mock Team', lead: 'Mock interviews and students getting ready for the Pre-CAS interview.',
       kpis: ['atMock', 'toSchedule', 'feedbackMissing', 'mocksWeek'],
-      week: [['MOCK', 'Mock interviews held'], ['PAYMENT DATE', 'Moved on to payment']],
+      week: [['MOCK', 'Mock interviews held'], ['PAYMENT DATE', 'Payments made']], // version 1.2: it counts the Payment Date, the event
       stages: ['Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'],
     },
     followup: {
@@ -1765,7 +1776,7 @@ function createPortalApi({
       if (stageCount.has(stage)) stageCount.set(stage, stageCount.get(stage) + 1);
       if (isoDate(row['APPLICATION SUBMISSION DATE'])) v.submitted += 1;
       if (isoDate(row['OFFER RECEIVED DATE'])) v.offers += 1;
-      if (stage === 'Visa Issued' || isoDate(row['VISA RECEIVED DATE'])) v.visas += 1;
+      if (reached(row, stage).visa) v.visas += 1;
       ['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'VISA RECEIVED DATE', 'CAS RECEIVED DATE'].forEach((c) => bump(c, isoDate(row[c])));
       [1, 2, 3, 4].forEach((n) => {
         const d = isoDate(row[`MOCK SCHEDULE ${n}`]);
@@ -1853,7 +1864,7 @@ function createPortalApi({
     let state;
     // At Inquiry the contacts decide: an old application or visa day left on the sheet (a student brought back) does not.
     const again = stage === 'Inquiry';
-    if (stage === 'Visa Issued' || (!again && text(row['VISA RECEIVED DATE']))) state = 'visa';
+    if (!again && reached(row, stage).visa) state = 'visa';
     else if (INACTIVE_STAGES.includes(stage)) state = 'inactive';
     else if (!again && (stage || text(row['APPLICATION SUBMISSION DATE']))) state = 'applied';
     else if (!last) state = 'new';
@@ -1882,8 +1893,8 @@ function createPortalApi({
       e.leads += 1;
       e.perIntake[sheet.id] = (e.perIntake[sheet.id] || 0) + 1;
       const stage = text(row[STATUS]);
-      if (!['', 'Inquiry', 'Defer', 'Hold', 'Withdrawn'].includes(stage) || text(row['APPLICATION SUBMISSION DATE'])) e.applied += 1;
-      if (stage === 'Visa Issued' || text(row['VISA RECEIVED DATE'])) e.visas += 1;
+      if (reached(row, stage).applied) e.applied += 1; // version 1.2: applied as the Dashboard counts it (the day, or Mock Stage onward)
+      if (reached(row, stage).visa) e.visas += 1;
       const f = followOf(row, card, todayNo).state;
       if (f in e.follow) e.follow[f] += 1;
       if (e.students.length < 60) e.students.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name });
@@ -2878,10 +2889,11 @@ function createPortalApi({
         if (!isStudent(row)) return;
         v.students += 1;
         const st = text(row[STATUS]);
-        if (isoDate(row['APPLICATION SUBMISSION DATE']) || ['Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'].includes(st)) v.applied += 1;
-        if (isoDate(row['OFFER RECEIVED DATE'])) v.offers += 1;
-        if (isoDate(row['PAYMENT DATE']) || ['CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'].includes(st)) v.paid += 1;
-        if (st === 'Visa Issued' || isoDate(row['VISA RECEIVED DATE'])) v.visas += 1;
+        const r = reached(row, st);
+        if (r.applied) v.applied += 1;
+        if (r.offer) v.offers += 1;
+        if (r.paid) v.paid += 1;
+        if (r.visa) v.visas += 1;
       });
       return v;
     }).filter((v) => v.students).sort((a, b) => orderOf(a.name) - orderOf(b.name));
@@ -2915,11 +2927,12 @@ function createPortalApi({
     const on = (v) => { const d = isoDate(v); return d ? niceDay(d) : ''; };
     const dated = (v, extra) => [on(v), extra].filter(Boolean).join(' · ');
     let latest;
-    if (stage === 'Visa Issued') latest = { text: 'Visa issued', sub: dated(row['VISA RECEIVED DATE']), tone: 'good' };
+    if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: dated(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Rejected') latest = { text: 'Visa refused', sub: '', tone: 'bad' };
-    else if (stage === 'Visa Lodge') latest = { text: 'Visa lodged', sub: dated(row['VISA LODGE DATE']), tone: '' };
-    else if (stage === 'CAS Issued') latest = { text: 'CAS received', sub: dated(row['CAS RECEIVED DATE']), tone: 'good' };
-    else if (stage === 'CAS Stage') latest = { text: 'CAS requested', sub: dated(row['CAS REQUESTED DATE']), tone: '' };
+    // Version 1.2: a stage with its date missing is said as a stage ("At CAS Stage"), never as the event ("CAS requested").
+    else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: dated(row['VISA LODGE DATE']), tone: '' };
+    else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: dated(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
+    else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: dated(row['CAS REQUESTED DATE']), tone: '' };
     else if (stage === 'Payment Stage') latest = { text: isoDate(row['PAYMENT DATE']) ? 'Payment made' : 'Waiting for payment', sub: dated(row['PAYMENT DATE']), tone: '' };
     else if (stage === 'Mock Stage') {
       const done = [1, 2, 3, 4].filter((n) => text(row[`FEEDBACK ${n}`])).length;
@@ -3184,7 +3197,7 @@ function createPortalApi({
       const e = out[key] || (out[key] = { students: 0, visas: 0, intakes: {} });
       const it = e.intakes[sheetName] || (e.intakes[sheetName] = { students: 0, visas: 0 });
       e.students += 1; it.students += 1;
-      if (text(row[STATUS]) === 'Visa Issued' || text(row['VISA RECEIVED DATE'])) { e.visas += 1; it.visas += 1; }
+      if (reached(row).visa) { e.visas += 1; it.visas += 1; }
     };
     wb.sheets.forEach((sheet) => sheet.rows.forEach((row) => {
       if (!isStudent(row)) return;
@@ -3721,9 +3734,9 @@ function createPortalApi({
         const e = out[hit.id];
         e.students += 1;
         if (cur && sh.id === cur.id) e.thisIntake += 1;
-        if (text(row['APPLICATION SUBMISSION DATE'])) e.applied += 1;
-        if (text(row['OFFER RECEIVED DATE'])) e.offers += 1;
-        if (text(row[STATUS]) === 'Visa Issued' || text(row['VISA RECEIVED DATE'])) e.visas += 1;
+        if (isoDate(row['APPLICATION SUBMISSION DATE'])) e.applied += 1; // version 1.2: a real day, not any text
+        if (isoDate(row['OFFER RECEIVED DATE'])) e.offers += 1;
+        if (reached(row).visa) e.visas += 1;
       }));
       sendJSON(res, 200, { stats: out, currentIntake: cur ? cur.name : '' });
       return true;
@@ -3939,8 +3952,8 @@ function createPortalApi({
       (sheet ? sheet.rows : []).forEach((row) => {
         if (!isStudent(row)) return;
         const stage = text(row[STATUS]);
-        const applied = !['', 'Inquiry', 'Defer', 'Hold', 'Withdrawn'].includes(stage) || Boolean(text(row['APPLICATION SUBMISSION DATE']));
-        const visa = stage === 'Visa Issued' || Boolean(text(row['VISA RECEIVED DATE']));
+        const applied = reached(row, stage).applied; // version 1.2: as the Dashboard counts it (the day, or Mock Stage onward)
+        const visa = reached(row, stage).visa;
         const me = person(row, stage, visa);
         const add = (g) => { g.students += 1; if (applied) g.applicants += 1; if (visa) g.visas += 1; if (g.people.length < 80) g.people.push(me); };
         if (applied) applicants += 1;
