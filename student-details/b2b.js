@@ -39,7 +39,7 @@ const summary = (p) => ({
   agreementStart: p.agreementStart, agreementEnd: p.agreementEnd, agreementCount: p.agreements.length, updatedAt: p.updatedAt,
   contact: p.contacts[0] || { name: '', email: '', phone: '' }, contactCount: p.contacts.length, commissionCount: (p.commissions || []).length,
   // The login is carried for Admin, to copy from the list; partner-access.js removes it for everyone else.
-  applyPortal: p.applyPortal || '', applyEmail: p.applyEmail || '', applyUser: p.applyUser || '', applyPassword: p.applyPassword || '',
+  applyPortal: p.applyPortal || '', applyEmail: p.applyEmail || '', applyCc: p.applyCc || '', applyUser: p.applyUser || '', applyPassword: p.applyPassword || '',
   commissions: (p.commissions || []).map((c) => { const f = (p.agreements || []).find((a) => a.id === c.fileId); return { intake: c.intake, link: c.link || '', fileId: c.fileId || '', fileName: f ? f.name : '' }; }),
 });
 

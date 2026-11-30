@@ -355,8 +355,13 @@
         const go = el('a', 'btn btn-primary', 'Open the portal'); go.href = A.portal; go.target = '_blank'; go.rel = 'noopener';
         step(A.partner, go);
       } else if (A.email) {
-        const row = el('div', 'up-cred'); row.append(el('span', '', A.email), copyBtn(A.email));
-        step(`Send the application to ${A.partner}`, row);
+        // Version 1.2: To and CC (each one or more addresses), and a button that opens the email with both filled in.
+        const split = (v) => String(v || '').split(/[\s,;]+/).filter(Boolean);
+        const row = el('div', 'up-cred'); row.append(el('span', 'up-cred-k', 'To'), el('span', '', A.email), copyBtn(A.email));
+        const extra = [];
+        if (A.cc) { const r = el('div', 'up-cred'); r.append(el('span', 'up-cred-k', 'CC'), el('span', '', A.cc), copyBtn(A.cc)); extra.push(r); }
+        const write = el('a', 'btn btn-primary', 'Write the email'); write.href = `mailto:${split(A.email).join(',')}${A.cc ? `?cc=${encodeURIComponent(split(A.cc).join(','))}` : ''}`;
+        step(`Send the application to ${A.partner}`, write, row, ...extra);
       } else {
         step(A.partner, el('span', 'up-step-sub', 'No portal saved yet: Admin adds it on Partners.'));
       }

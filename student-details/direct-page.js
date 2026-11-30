@@ -11,7 +11,11 @@
   // ?backup=ID: this is an earlier daily backup, read only (see backup-bar.js): looked at, never changed.
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const API = BACKUP ? '/api/restore/snapshot/' + encodeURIComponent(BACKUP) + '/partners' : '/api/direct';
-  const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+  // Version 1.2 (the owner, 30 Nov 2026): one or more email addresses (commas, semicolons or spaces between them) count as an email route.
+  const ONE_EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+  const EMAIL = { test: (v) => { const parts = String(v || '').split(/[\s,;]+/).filter(Boolean); return parts.length > 0 && parts.every((x) => ONE_EMAIL.test(x)); } };
+  // A mailto: address for To and CC ("a@x.com,b@y.com?cc=c@z.com").
+  const mailtoOf = (to, cc) => `mailto:${String(to || '').split(/[\s,;]+/).filter(Boolean).join(',')}${cc ? `?cc=${encodeURIComponent(String(cc).split(/[\s,;]+/).filter(Boolean).join(','))}` : ''}`;
   // What this account sees (student-details/partner-access.js): 'full' Admin, 'commission' the Manager (everything, to look at),
   // 'team' a team or a branch (no commission, no portal login). Only Admin gets the editor; everyone else gets a read-only page.
   let level = BACKUP ? 'full' : 'team';
@@ -194,9 +198,10 @@
       }
     } else if (u.applyEmail) {
       const top = el('div', 'bp-submit-top');
-      const w = el('a', 'bp-portal', 'Write email ↗'); w.href = 'mailto:' + u.applyEmail;
+      const w = el('a', 'bp-portal', 'Write email ↗'); w.href = mailtoOf(u.applyEmail, u.applyCc);
       top.append(w);
-      box.append(top, line('Email', el('code', 'bp-value', u.applyEmail), copy(u.applyEmail, 'Email')));
+      box.append(top, line('To', el('code', 'bp-value', u.applyEmail), copy(u.applyEmail, 'To')));
+      if (u.applyCc) box.append(line('CC', el('code', 'bp-value', u.applyCc), copy(u.applyCc, 'CC')));
     } else box.append(el('div', 'bp-none', viewer() ? 'How to apply is not entered yet' : 'How to apply is not entered yet'));
     return box;
   }
@@ -253,7 +258,7 @@
       box('Campuses', (u.campuses || []).length ? lines(u.campuses.map((c) => [c.name, c.city].filter(Boolean).join(', '))) : none());
       const sub = el('div', 'pu-submit');
       if (u.applyPortal) { const a = el('a', 'pu-portal', 'Open portal ↗'); a.href = u.applyPortal; a.target = '_blank'; a.rel = 'noopener noreferrer'; sub.append(a); }
-      else if (u.applyEmail) { const a = el('a', 'pu-portal', u.applyEmail); a.href = 'mailto:' + u.applyEmail; sub.append(a); }
+      else if (u.applyEmail) { const a = el('a', 'pu-portal', u.applyEmail); a.href = mailtoOf(u.applyEmail, u.applyCc); sub.append(a); if (u.applyCc) sub.append(el('span', 'pu-cc', `CC: ${u.applyCc}`)); }
       else sub.append(none());
       box('Application submission', sub);
       box('Contacts', (u.contacts || []).length ? lines(u.contacts.map((c) => { const d = el('div', 'pu-lines'); if (c.name) d.append(el('b', '', c.name)); if (c.phone) d.append(el('span', '', c.phone)); if (c.email) { const a = el('a', 'pu-link', c.email); a.href = 'mailto:' + c.email; d.append(a); } return d; })) : none());
@@ -323,13 +328,18 @@
     const g2 = el('div', 'pu-fields');
     const applyField = field('Portal link or email', f.apply, { wide: true });
     applyField.append(kind);
-    g2.append(applyField);
+    // A link asks for its username and password; an email asks for To (this box) and CC, each one or more addresses.
+    f.applyCc = text(uni.applyCc, 1200, 'One or more emails, separated by commas');
+    const ccField = field('CC', f.applyCc, { wide: true });
+    g2.append(applyField, ccField);
     const showKind = () => {
       const v = f.apply.value.trim();
       const isEmail = EMAIL.test(v);
       kind.hidden = !v;
-      kind.textContent = isEmail ? 'Email: applications are sent to this address' : 'Portal link: add the login details below';
+      kind.textContent = isEmail ? 'Email: applications are sent to these addresses (To), with CC below' : 'Portal link: add the login details below';
       login.hidden = !v || isEmail;
+      ccField.hidden = !isEmail;
+      applyField.firstChild.textContent = isEmail ? 'To (one or more emails, separated by commas)' : 'Portal link or email';
     };
     f.apply.addEventListener('input', showKind); showKind();
     s2.append(g2, login);
@@ -410,6 +420,7 @@
         uni = await api('/api/direct/' + uni.id, body);
         // A link or email that is not a real address is not kept: say so instead of losing it quietly.
         if (body.apply.trim() && !uni.applyPortal && !uni.applyEmail) window.NiecUI.toast('Saved, but the link was not kept: use a web address or an email address.', { type: 'error' });
+        else if (uni.applyEmail && String(body.applyCc || '').trim() && !uni.applyCc) window.NiecUI.toast('Saved, but CC was not kept: write email addresses separated by commas.', { type: 'error' });
         else window.NiecUI.toast('Saved', { type: 'success' });
         // Straight back to the list, where the saved card glows once (as on B2B Partners).
         justSaved = uni.id;

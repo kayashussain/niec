@@ -1641,7 +1641,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         const key = (x) => String(x || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '');
         const card = (e.direct ? direct.all() : b2b.all()).find((c) => key(c.name) === key(e.partner) || (key(e.partner).includes('oxfordinternational') && key(c.name) === 'oieg'));
         const where = card ? {
-          portal: card.applyPortal || '', email: card.applyEmail || '',
+          portal: card.applyPortal || '', email: card.applyEmail || '', cc: card.applyCc || '',
           contacts: (card.contacts || []).filter((c) => c && (c.name || c.email || c.phone)).slice(0, 6).map((c) => ({ name: c.name || '', email: c.email || '', phone: c.phone || '' })),
           ...(seesLogins(req.user) && (card.applyUser || card.applyPassword) ? { login: { user: card.applyUser || '', password: card.applyPassword || '' } } : {}),
         } : {};

@@ -45,6 +45,8 @@ function cleanPortal(v) {
 }
 // The one "Application" box: an email goes to applyEmail, anything else is tried as a portal link. Without the box
 // (a stored record, a backup) the two stored fields are read as they are. The login is kept only with a portal.
+// Version 1.2 (the owner, 30 Nov 2026): an email route has To (one or more addresses, in the Application box) and CC (one or more,
+// applyCc); a portal route has its username and password. CC is kept only with an email route, the login only with a portal.
 function applyRoute(input) {
   let applyPortal; let applyEmail;
   if (typeof input.apply === 'string') {
@@ -58,14 +60,19 @@ function applyRoute(input) {
   return {
     applyPortal,
     applyEmail,
+    applyCc: applyEmail ? cleanApplyEmail(input.applyCc) : '',
     applyUser: applyPortal ? str(input.applyUser, 200).trim() : '',
     // A password kept sealed (secret-box.js) that could not be opened is kept exactly as it is, never cut short.
     applyPassword: applyPortal ? (isSealed(input.applyPassword) ? input.applyPassword : str(input.applyPassword, 200).replace(/\n/g, '').trim()) : '',
   };
 }
+// One or more email addresses, written with commas, semicolons, spaces or new lines between them: kept as "a@x.com, b@y.com" (each
+// address once, at most 10). Anything that is not an email address makes the whole box not an email (it may be a portal link).
+const ONE_EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
 function cleanApplyEmail(v) {
-  const s = str(v, 254).trim();
-  return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(s) ? s : '';
+  const parts = str(v, 1200).split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  if (!parts.length || parts.length > 10 || !parts.every((x) => x.length <= 254 && ONE_EMAIL.test(x))) return '';
+  return [...new Set(parts.map((x) => x.toLowerCase()))].map((low) => parts.find((x) => x.toLowerCase() === low)).join(', ');
 }
 
 // What is kept for a university, whatever was sent: only the known fields, as text, within limits.
@@ -138,7 +145,7 @@ const summary = (u) => ({
   agreementEnd: u.agreementEnd, agreementCount: u.agreements.length, updatedAt: u.updatedAt,
   // The first contact person is shown in the list; the rest are on the university's page.
   contact: u.contacts[0] || { name: '', email: '', phone: '' }, contactCount: u.contacts.length,
-  applyPortal: u.applyPortal || '', applyEmail: u.applyEmail || '', applyLogin: Boolean(u.applyUser || u.applyPassword),
+  applyPortal: u.applyPortal || '', applyEmail: u.applyEmail || '', applyCc: u.applyCc || '', applyLogin: Boolean(u.applyUser || u.applyPassword),
   // The portal login is in the list for Admin, to copy without opening the university; partner-access.js removes it for everyone else.
   applyUser: u.applyUser || '', applyPassword: u.applyPassword || '', agreementStart: u.agreementStart || '',
 });

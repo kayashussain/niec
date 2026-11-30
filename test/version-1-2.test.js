@@ -43,3 +43,14 @@ test('1.2: stageGaps says which step a stage is past while its day is missing', 
   assert.deepStrictEqual(D.stageGaps('Visa Lodge', p('Visa Lodge', { 'PAYMENT DATE': '2026-10-01', 'CAS RECEIVED DATE': '2026-10-20' })), { paid: false, cas: false, lodged: true, visa: false });
   assert.deepStrictEqual(D.stageGaps('Payment Stage', p('Payment Stage')), { paid: false, cas: false, lodged: false, visa: false }, 'Payment Stage waits for the payment');
 });
+
+test('1.2: Partners: an email route has To and CC (each one or more addresses); a link has its username and password', () => {
+  const { applyRoute } = require('../student-details/direct');
+  const email = applyRoute({ apply: 'apply@uni.ac.uk; intl@uni.ac.uk', applyCc: 'me@niec.com, boss@niec.com', applyUser: 'u', applyPassword: 'p' });
+  assert.deepStrictEqual(email, { applyPortal: '', applyEmail: 'apply@uni.ac.uk, intl@uni.ac.uk', applyCc: 'me@niec.com, boss@niec.com', applyUser: '', applyPassword: '' });
+  const link = applyRoute({ apply: 'portal.partner.com', applyCc: 'me@niec.com', applyUser: 'u', applyPassword: 'p' });
+  assert.deepStrictEqual([link.applyPortal, link.applyEmail, link.applyCc, link.applyUser, link.applyPassword], ['https://portal.partner.com/', '', '', 'u', 'p']);
+  assert.strictEqual(applyRoute({ apply: 'apply@uni.ac.uk', applyCc: 'not an email' }).applyCc, '', 'a CC that is not email addresses is not kept');
+  assert.strictEqual(applyRoute({ apply: 'apply@uni.ac.uk, oops' }).applyEmail, '', 'one wrong address: not an email route');
+  assert.strictEqual(applyRoute({ applyEmail: 'old@uni.ac.uk' }).applyEmail, 'old@uni.ac.uk', 'a stored single address reads as before');
+});

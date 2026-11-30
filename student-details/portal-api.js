@@ -3371,7 +3371,7 @@ function createPortalApi({
     if (level === 'setup') {
       const old = b2b.get(id);
       if (!old) { sendJSON(res, 404, { error: 'No such partner.' }); return true; }
-      input = { ...old, apply: typeof body.apply === 'string' ? body.apply : (old.applyPortal || old.applyEmail || ''), applyUser: body.applyUser !== undefined ? body.applyUser : old.applyUser, applyPassword: body.applyPassword !== undefined ? body.applyPassword : old.applyPassword };
+      input = { ...old, apply: typeof body.apply === 'string' ? body.apply : (old.applyPortal || old.applyEmail || ''), applyUser: body.applyUser !== undefined ? body.applyUser : old.applyUser, applyPassword: body.applyPassword !== undefined ? body.applyPassword : old.applyPassword, applyCc: body.applyCc !== undefined ? body.applyCc : old.applyCc };
     }
     const saved = b2b.update(id, input, req.user.label);
     if (saved.error) { sendJSON(res, 400, { error: saved.error }); return true; }

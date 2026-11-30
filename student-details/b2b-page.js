@@ -14,7 +14,13 @@
   const KIND = document.body.dataset.kind === 'agents' ? 'agents' : 'b2b';
   const WORD = KIND === 'agents' ? { one: 'agent', a: 'an agent', title: 'Agents' } : { one: 'partner', a: 'a partner', title: 'B2B Partners' };
   const API = '/api/' + KIND;
-  const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+  // Version 1.2 (the owner, 30 Nov 2026): one or more email addresses (commas, semicolons or spaces between them) count as an email route.
+  const ONE_EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+  const EMAIL = { test: (v) => { const parts = String(v || '').split(/[\s,;]+/).filter(Boolean); return parts.length > 0 && parts.every((x) => ONE_EMAIL.test(x)); } };
+  // A mailto: address for To and CC ("a@x.com,b@y.com?cc=c@z.com").
+  // The words of a field's label (its required mark, if any, stays).
+  const setLabel = (f, words) => { const l = f.wrap.querySelector('.p-label, label > span, span'); if (l && l.firstChild && l.firstChild.nodeType === 3) l.firstChild.textContent = words; };
+  const mailtoOf = (to, cc) => `mailto:${String(to || '').split(/[\s,;]+/).filter(Boolean).join(',')}${cc ? `?cc=${encodeURIComponent(String(cc).split(/[\s,;]+/).filter(Boolean).join(','))}` : ''}`;
   let data = null;
   // 'setup': the Application Team sets B2B partners up (details, how to submit, contacts) but not the commission, files or notes.
   const settingUp = () => data && data.access === 'setup';
@@ -215,9 +221,10 @@
       }
     } else if (p.applyEmail) {
       const top = el('div', 'bp-submit-top');
-      const w = el('a', 'bp-portal', 'Write email \u2197'); w.href = 'mailto:' + p.applyEmail;
+      const w = el('a', 'bp-portal', 'Write email \u2197'); w.href = mailtoOf(p.applyEmail, p.applyCc);
       top.append(w);
-      box.append(top, line('Email', el('code', 'bp-value', p.applyEmail), copy(p.applyEmail, 'Email')));
+      box.append(top, line('To', el('code', 'bp-value', p.applyEmail), copy(p.applyEmail, 'To')));
+      if (p.applyCc) box.append(line('CC', el('code', 'bp-value', p.applyCc), copy(p.applyCc, 'CC')));
     } else box.append(el('div', 'bp-none', 'How to apply is not entered yet'));
     return box;
   }
@@ -318,21 +325,24 @@
           const peek = iconBtn('eye', 'Show the password', () => { const hid = pass.input.type === 'password'; pass.input.type = hid ? 'text' : 'password'; peek.classList.toggle('is-on', hid); });
           const passRow = el('div', 'bp-pass'); pass.input.replaceWith(passRow); passRow.append(pass.input, peek);
           const login = grid('bp-two', user.wrap, pass.wrap);
-          const showLogin = () => { const v = apply.input.value.trim(); login.hidden = !v || EMAIL.test(v); };
+          // A link asks for its username and password; an email asks for To (this box) and CC, each one or more addresses.
+          const cc = field('CC', { value: p.applyCc, max: 1200, wide: true, placeholder: 'One or more emails, separated by commas' });
+          const showLogin = () => { const v = apply.input.value.trim(); const isEmail = EMAIL.test(v); login.hidden = !v || isEmail; cc.wrap.hidden = !isEmail; setLabel(apply, isEmail ? 'To (one or more emails, separated by commas)' : 'Portal link or email'); };
           apply.input.addEventListener('input', showLogin); showLogin();
           const bar = el('div', 'bp-form-bar');
           const save = btn('btn btn-primary', 'Save', async () => {
             save.disabled = true;
             try {
-              const saved = await api(`${API}/${id}`, { apply: apply.input.value, applyUser: user.input.value, applyPassword: pass.input.value });
+              const saved = await api(`${API}/${id}`, { apply: apply.input.value, applyUser: user.input.value, applyPassword: pass.input.value, applyCc: cc.input.value });
               if (apply.input.value.trim() && !saved.applyPortal && !saved.applyEmail) { say('That is not a web address or an email address.', true); save.disabled = false; return; }
+              if (saved.applyEmail && cc.input.value.trim() && !saved.applyCc) { say('Saved, but CC was not kept: write email addresses separated by commas.', true); }
               say(`${p.name} is saved.`);
               justSaved = id; closeEditor(); await load();
             } catch (e) { say(e.message, true); save.disabled = false; }
           });
           bar.append(save, btn('btn', 'Cancel', () => view(id)));
           const f = el('div', 'bp-submit-form');
-          f.append(grid('bp-one', apply.wrap), login, bar);
+          f.append(grid('bp-one', apply.wrap), grid('bp-one', cc.wrap), login, bar);
           sec.s.replaceChildren(sec.hd, f);
           editBtn.hidden = true;
           setTimeout(() => apply.input.focus(), 0);
@@ -395,7 +405,7 @@
     s1.append(grid('bp-four', name.wrap, status.wrap, city.wrap, start.wrap));
     const steps = [s1];
 
-    let apply = null; let applyUser = null; let applyPassword = null;
+    let apply = null; let applyUser = null; let applyPassword = null; let applyCc = null;
     if (KIND === 'b2b') {
       const s2 = step(++n, 'Application submission', 'The portal link or email. Only Admin and the Application Team see the login.');
       apply = field('Portal link or email', { value: p.applyPortal || p.applyEmail, max: 600, wide: true, placeholder: 'e.g. https://portal.partner.com  or  applications@partner.com' });
@@ -407,9 +417,11 @@
       const peek = btn('btn btn-sm', 'Show', () => { const hid = applyPassword.input.type === 'password'; applyPassword.input.type = hid ? 'text' : 'password'; peek.textContent = hid ? 'Hide' : 'Show'; });
       const passRow = el('div', 'bp-pass'); applyPassword.input.replaceWith(passRow); passRow.append(applyPassword.input, peek);
       const login = el('div'); login.append(el('h4', 'bp-sub-head', 'Login details'), grid('bp-two', applyUser.wrap, applyPassword.wrap));
-      const showKind = () => { const v = apply.input.value.trim(); const isEmail = EMAIL.test(v); kind.hidden = !v; kind.textContent = isEmail ? 'Email: applications are sent to this address' : 'Portal link: add the login details below'; login.hidden = !v || isEmail; };
+      // A link asks for its username and password; an email asks for To (this box) and CC, each one or more addresses.
+      applyCc = field('CC', { value: p.applyCc, max: 1200, wide: true, placeholder: 'One or more emails, separated by commas' });
+      const showKind = () => { const v = apply.input.value.trim(); const isEmail = EMAIL.test(v); kind.hidden = !v; kind.textContent = isEmail ? 'Email: applications are sent to these addresses (To), with CC below' : 'Portal link: add the login details below'; login.hidden = !v || isEmail; applyCc.wrap.hidden = !isEmail; setLabel(apply, isEmail ? 'To (one or more emails, separated by commas)' : 'Portal link or email'); };
       apply.input.addEventListener('input', showKind); showKind();
-      s2.append(grid('bp-one', apply.wrap), login);
+      s2.append(grid('bp-one', apply.wrap), grid('bp-one', applyCc.wrap), login);
       steps.push(s2);
     }
 
@@ -444,10 +456,11 @@
         // The end date is no longer asked; one kept in an older record stays as it was.
         const body = { name: name.input.value, status: status.input.value, city: city.input.value, agreementStart: start.input.value || (isoDay(p.agreementStart) ? '' : p.agreementStart || ''), agreementEnd: p.agreementEnd || '', contacts: contacts.values() };
         if (full) Object.assign(body, { commissions: commissions.values(), notes: notes.input.value });
-        if (apply) Object.assign(body, { apply: apply.input.value, applyUser: applyUser.input.value, applyPassword: applyPassword.input.value });
+        if (apply) Object.assign(body, { apply: apply.input.value, applyUser: applyUser.input.value, applyPassword: applyPassword.input.value, applyCc: applyCc.input.value });
         const saved = await api(`${API}/${id}`, body);
         // Saved: straight back to the list, where the card glows once (the owner, 15 Nov 2026: no "Back to the list" to press).
         if (apply && apply.input.value.trim() && !saved.applyPortal && !saved.applyEmail) say('Saved, but the link was not kept: use a web address or an email address.', true);
+        else if (apply && saved.applyEmail && applyCc.input.value.trim() && !saved.applyCc) say('Saved, but CC was not kept: write email addresses separated by commas.', true);
         else say(`${saved.name || name.input.value || 'The ' + WORD.one} is saved.`);
         justSaved = id;
         closeEditor(); await load();
