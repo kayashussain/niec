@@ -68,13 +68,13 @@ test('the Application Team: who it can reach, what it can change, and every refu
   const card = (c, id) => c('GET', `/api/cards/${id}`);
   const save = (c, id, fields, extra = {}) => c('POST', `/api/cards/${id}/sheet`, { fields, ...extra });
 
-  // Reach: Application Stage and Mock Stage yes; Payment and Inquiry students (with no task for the team) are not found.
+  // Reach: every student of an open intake (the owner, 1 Dec 2026: the team fills in its details at any stage), its own columns only.
   assert.strictEqual((await card(app, inApp)).status, 200);
   assert.strictEqual((await card(app, inMock)).status, 200, 'a Mock Stage student can be completed by the team');
-  assert.strictEqual((await card(app, inPay)).status, 404);
-  assert.strictEqual((await card(app, inInq)).status, 404);
-  assert.strictEqual((await save(app, inPay, { 'COURSE NAME': 'Hacked' })).status, 404);
-  assert.strictEqual((await save(app, inInq, { 'COURSE NAME': 'Hacked' })).status, 404);
+  assert.strictEqual((await card(app, inPay)).status, 200);
+  assert.strictEqual((await card(app, inInq)).status, 200);
+  assert.strictEqual((await save(app, inPay, { 'COURSE NAME': 'BSc Pay' })).status, 200);
+  assert.strictEqual((await save(app, inPay, { 'FEEDBACK 1': 'Good' })).status, 403, 'not the Mock Team\'s columns');
 
   // What it may change on the card: application columns yes (also on a Mock Stage student), mock columns no, nonsense never.
   assert.strictEqual((await save(app, inApp, { 'COURSE NAME': 'BSc Y', 'NOC': 'Pending' })).status, 200);

@@ -130,9 +130,9 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   assert.ok(mockRow, 'All Students shows the team the Mock Stage student too');
   assert.ok(!('MEDICAL REPORT' in mockRow) && !('PRE CAS INTERVIEW' in mockRow), 'only up to NOC Number');
   assert.ok(sheetRows.some((r) => r._id === id), 'the Application Stage student is on All Students');
-  // A student at another stage stays closed to the team.
+  // A student at another stage: the card opens (the owner, 1 Dec 2026), but Missing details still lists only the team's stages.
   const casId = (await admin('POST', '/api/students/new', { stage: 'CAS Stage', fields: { 'FIRST NAME': 'Hari', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000083', 'STUDENT SOURCE': 'Visitor' } })).json.id;
-  assert.strictEqual((await app('GET', `/api/cards/${casId}`)).status, 404, 'a CAS Stage student is not the team\'s');
+  assert.strictEqual((await app('GET', `/api/cards/${casId}`)).status, 200, 'a CAS Stage student\'s card opens for the team');
   assert.ok(!((await app('GET', '/api/today')).json.missing.find((m) => m.id === casId)));
 
   // A change saved on the student card is written in the student's notes, old to new, and an Undo says so (the owner, 22 Nov 2026).

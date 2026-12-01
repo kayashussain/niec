@@ -40,15 +40,15 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   const viewer = person(); await viewer('POST', '/api/login', { username: 'viewer', password: viewMade.temporaryPassword }); await viewer('POST', '/api/login/new-password', { password: 'Team-Strong-2026' });
   const app = await login('asha', ['application']);
   const id = (await admin('POST', '/api/students/new', { stage: 'Inquiry', fields: { 'FIRST NAME': 'Sita', 'LAST NAME': 'Rai', 'CONTACT NUMBER': '9800000001' } })).json.id;
-  assert.strictEqual((await mock('GET', `/api/cards/${id}`)).status, 404, 'the mock team does not see an Inquiry student');
-  assert.strictEqual((await mock('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'x' })).status, 404, 'a team cannot give tasks');
+  assert.strictEqual((await mock('GET', `/api/cards/${id}`)).status, 200, 'the mock team fills in its details at any stage (1 Dec 2026)');
+  assert.ok((await mock('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'x' })).status >= 400, 'a team cannot give tasks');
   assert.strictEqual((await admin('POST', `/api/cards/${id}/tasks`, { team: 'nobody', text: 'x' })).status, 400);
   const given = await admin('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'Book the mock interview', due: '2026-11-20' });
   assert.strictEqual(given.status, 200);
   const taskId = given.json.card.tasks[0].id;
   assert.strictEqual(given.json.card.tasks[0].due, undefined, 'a task has no date to do it by (the owner, 14 Nov 2026)');
   assert.strictEqual((await mock('GET', `/api/cards/${id}`)).status, 200, 'the mock team sees the student while the task is open');
-  assert.strictEqual((await app('GET', `/api/cards/${id}`)).status, 404, 'another team does not');
+  assert.strictEqual((await app('GET', `/api/cards/${id}`)).status, 200, 'the Application Team opens the card too, for its own details (1 Dec 2026)');
   const mine = (await mock('GET', '/api/tasks')).json.tasks;
   assert.deepStrictEqual(mine.map((x) => x.text), ['Book the mock interview']);
   assert.strictEqual((await app('GET', '/api/tasks')).json.tasks.length, 0);
@@ -56,7 +56,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   // The team and whoever gave the task talk it through in its comments, with or without ticking it; another team cannot.
   assert.strictEqual((await mock('POST', `/api/cards/${id}/tasks/${taskId}`, { comment: 'Please send the student email.' })).status, 200);
   assert.strictEqual((await mock('POST', `/api/cards/${id}/tasks/${taskId}`, { comment: '   ' })).status, 400, 'an empty comment is refused');
-  assert.strictEqual((await app('POST', `/api/cards/${id}/tasks/${taskId}`, { comment: 'x' })).status, 404, 'another team cannot see the student');
+  assert.ok((await app('POST', `/api/cards/${id}/tasks/${taskId}`, { comment: 'x' })).status >= 400, 'another team cannot talk in this task');
   const answered = await admin('POST', `/api/cards/${id}/tasks/${taskId}`, { comment: 'Sent it to your inbox.' });
   assert.deepStrictEqual(answered.json.card.tasks[0].comments.map((c) => [c.by, c.text]), [['bikram', 'Please send the student email.'], ['Owner', 'Sent it to your inbox.']]);
   assert.strictEqual(answered.json.card.tasks[0].done, false, 'a comment does not tick the task');
@@ -112,7 +112,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await app('POST', '/api/tasks/seen', { ids: [headTask.id] })).json.marked, 1);
   assert.strictEqual((await app('GET', '/api/tasks/unread')).json.count, 0, 'all read at once');
   assert.strictEqual((await admin('GET', '/api/tasks/unread')).json.count, 0, 'their own comment is not new to Admin');
-  assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${headTask.id}`, { comment: 'x' })).status, 404, 'another team cannot see the student');
+  assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${headTask.id}`, { comment: 'x' })).status, 403, 'another team cannot talk in this task');
   assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks/${headTask.id}`, { done: true, finish: { note: 'Done and checked.', next: 'none' } })).status, 403, 'only Admin ticks a task given to Admin');
   assert.strictEqual((await admin('POST', `/api/cards/${sita}/tasks/${headTask.id}`, { done: true, finish: { note: 'Done and checked.', next: 'none' } })).status, 200);
   assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks/${headTask.id}/delete`, {})).status, 200, 'whoever gave a task removes it');

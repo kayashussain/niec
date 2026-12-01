@@ -189,6 +189,19 @@ function createPortalApi({
   const APP_REACH = ['Application Stage', 'Mock Stage'];
   const appReach = (user, found) => Boolean(found) && teamsOf(user).includes('application') && !Teams.isReadOnly(user) && !Teams.isManager(user)
     && APP_REACH.includes(text(found.row[STATUS])) && (() => { const intake = currentIntake(); return Boolean(intake) && found.sheet.id === intake.id; })();
+  // The Application Team and the Mock Team fill in their own details of a student at any stage (the owner, 1 Dec 2026: "give the access
+  // to update the student details which the stage they are in"): every student of an open intake, as their All Students lists them
+  // (Teams.sheetViewFor). They change only their own columns (Teams.canEdit); stage moves keep their rules (Teams.checkMove), so Payment
+  // Stage onwards is still moved by Admin, and Today, tasks and Missing details are unchanged (they go by viewFor and appReach).
+  const teamReach = (user, found) => Boolean(found) && Teams.browsesAll(user) && !Teams.isReadOnly(user) && !Teams.isManager(user) && !found.sheet.hidden;
+  // Such a student's card holds nothing past the team's last column (no fees, payment, CAS or visa), as on their All Students.
+  const reachOnly = (user, found) => teamReach(user, found) && !appReach(user, found) && !Teams.worksOn(user, found.row);
+  const cardColumns = (user, found) => {
+    const cols = found.sheet.columns || [];
+    if (!reachOnly(user, found)) return cols;
+    const end = cols.indexOf(Teams.browseLastColumn(user));
+    return end === -1 ? cols : [...new Set([...cols.slice(0, end + 1), STATUS])].filter((c) => cols.includes(c));
+  };
   // The Follow-up Team keeps seeing, view only, the students of the current intake it sent on or withdrew (the owner, 21 Nov 2026:
   // "they can open the student card and see the student details"); card.follow.via marks them (server.js, stageTimeline).
   const followReach = (user, found) => Boolean(found) && teamsOf(user).includes('followup') && !Teams.isReadOnly(user)
@@ -196,13 +209,13 @@ function createPortalApi({
   // Seen only because the student is Stopped (never sent on or withdrawn by this team, no task for it, not otherwise theirs): view only.
   const stoppedViewOnly = (user, found) => {
     if (!found || Teams.isAdmin(user) || Teams.isManager(user) || !['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || !followReach(user, found)) return false;
-    if ((cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via) || appReach(user, found) || hasTaskFor(user, found.row._id)) return false;
+    if ((cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via) || appReach(user, found) || teamReach(user, found) || hasTaskFor(user, found.row._id)) return false;
     return !Teams.inView(user, getWorkbook(), found.sheet.id, found.row);
   };
   function canSee(user, found) {
     if (!found) return false;
     if (Teams.isAdmin(user) || Teams.isManager(user)) return true;
-    if (appReach(user, found)) return true;
+    if (appReach(user, found) || teamReach(user, found)) return true;
     if (followReach(user, found)) return true;
     // A team given a task about a student sees that student while the task is open and for 7 days after it is done (to undo a
     // mistaken tick), wherever the student is.
@@ -214,7 +227,7 @@ function createPortalApi({
     if (!found) return false;
     if (Teams.isAdmin(user)) return true;
     if (Teams.isReadOnly(user)) return false;
-    if (appReach(user, found)) return true;
+    if (appReach(user, found) || teamReach(user, found)) return true;
     return Teams.inView(user, getWorkbook(), found.sheet.id, found.row) && Teams.canColor(user, found.row);
   }
   const nameOf = (row) => [text(row['FIRST NAME']), text(row['LAST NAME'])].filter(Boolean).join(' ');
@@ -1352,7 +1365,7 @@ function createPortalApi({
     // see appReach): written here, with the same column checks as above. Through teamSave it would find no row and change nothing.
     const onItsSheet = view.sheets.some((sh) => sh.id === found.sheet.id && sh.rows.some((r) => r._id === found.row._id));
     if (!onItsSheet) {
-      if (!appReach(req.user, found)) return { error: 'This student cannot be changed from your account.', status: 403 };
+      if (!appReach(req.user, found) && !teamReach(req.user, found)) return { error: 'This student cannot be changed from your account.', status: 403 };
       // The same checks as every save of the sheet (the column exists, a Source from the list, a branch only by a branch, the size).
       const bad = cellValueError(Object.entries(changes).map(([col, value]) => ({ col, value })), found.sheet, req.user);
       if (bad) return { error: bad, status: 400 };
@@ -1946,10 +1959,10 @@ function createPortalApi({
     if (req.method === 'GET') {
       if (!part) {
         sendJSON(res, 200, {
-          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: text(found.row.REMARKS), columns: found.sheet.columns, row: Object.fromEntries(found.sheet.columns.map((c) => [c, found.row[c] ?? ''])) },
+          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: text(found.row.REMARKS), columns: cardColumns(req.user, found), row: Object.fromEntries(cardColumns(req.user, found).map((c) => [c, found.row[c] ?? ''])) },
           // Each option with its fee, scholarship, deposit and course page from Universities when the option has none of its own.
           card: { ...card, options: (card.options || []).map(withFacts) },
-          checks: checksOf(found.row, card),
+          checks: reachOnly(req.user, found) ? [] : checksOf(found.row, card), // its checks speak of payment, CAS and visa too
           // The mock bookings of this student (day, time, who takes it, the answer), for the Mock interviews box: read only.
           mockInfo: (() => { try { const mt = mockTeam(); return mt && mt.forRow ? mt.forRow(found.row._id) : []; } catch (e) { return []; } })(),
           can: { edit: editable, removeAnyNote: Teams.isAdmin(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_EDITABLE).filter((c) => Teams.canEdit(req.user, c, found.row)) : [], assign: !stoppedViewOnly(req.user, found) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },

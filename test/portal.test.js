@@ -428,7 +428,7 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   // Who sees which card: the same students as on the sheet.
   assert.strictEqual((await app('GET', `/api/cards/${sitaId}`)).status, 200, 'the Application Team sees a student at Application Stage');
   assert.strictEqual((await follow('GET', `/api/cards/${sitaId}`)).status, 404, 'the Follow-up Team does not');
-  assert.strictEqual((await app('GET', `/api/cards/${hari.json.id}`)).status, 404);
+  assert.strictEqual((await app('GET', `/api/cards/${hari.json.id}`)).status, 200, 'the Application Team fills in its details at any stage (1 Dec 2026)');
   assert.strictEqual((await follow('GET', `/api/cards/${hari.json.id}`)).status, 200);
   assert.strictEqual((await manager('GET', `/api/cards/${sitaId}`)).json.can.edit, false, 'the Manager sees every card, view only');
   assert.strictEqual((await manager('POST', `/api/cards/${sitaId}/notes`, { text: 'x' })).status, 403);

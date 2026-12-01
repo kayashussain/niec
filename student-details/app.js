@@ -195,9 +195,9 @@
   const listed = (r) => !isTeam() || Teams.browsesAll(me) || Teams.seesRow(me, r);
   // A student this team only looks at on the sheet (another team's stage): no cell, stage, colour or delete there.
   const lookOnly = (r) => Boolean(r && isTeam() && Teams.browsesAll(me) && !Teams.worksOn(me, r));
-  // Its card opens only for the team that has it, except that the Application Team completes Mock Stage students' details on the card
-  // (portal-api appReach, the owner, 21 Nov 2026).
-  const cardClosed = (r) => lookOnly(r) && !(appOwn() && String(r['APPLICATION STATUS'] || '').trim() === 'Mock Stage');
+  // Its card opens for these teams whatever the stage (the owner, 1 Dec 2026: the team fills in its own details, such as the mocks or the
+  // application, at any stage; portal-api teamReach). Only the stage moves stay with the team that has the stage.
+  const cardClosed = (r) => lookOnly(r) && !Teams.browsesAll(me);
   const canEditCol = (col, row = null) => sheetOpen(col) && !lookOnly(row) && Teams.canEdit(me, col, row); // row: a student the person's team added can have its basics filled in
   let saving = false;
   let saveQueued = false;

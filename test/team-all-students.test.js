@@ -1,6 +1,7 @@
 // All Students for the Application Team and the Mock Team (the owner, 29 Nov 2026): every student is listed, with the same columns as
 // before (the Application Team up to NOC Number, the Mock Team up to the Pre-CAS Interview); another stage's students hold nothing past
-// that column and are view only on the sheet. The student card, Today and tasks keep their own rules (viewFor is unchanged).
+// that column and are view only on the sheet. Today and tasks keep their own rules (viewFor is unchanged). Since 1 Dec 2026 the student
+// card opens for every one of those students, where the team changes its own columns at any stage (portal-api teamReach).
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -137,6 +138,26 @@ test('on the server: the teams get every student, and a save to another stage\'s
   assert.ok(!('GROSS FEE' in mr.p1));
 
   assert.deepStrictEqual((await fu('GET', '/api/data')).json.sheets[0].rows.map((r) => r._id), [], 'the Follow-up Team still sees only its stage');
+
+  // The owner, 1 Dec 2026: the teams fill in their own details at any stage, on the student card.
+  const appCard = await appUser('GET', '/api/cards/p1');
+  assert.strictEqual(appCard.status, 200, JSON.stringify(appCard.json));
+  assert.ok(appCard.json.can.edit && appCard.json.can.cols.includes('NOC NUMBER'));
+  assert.ok(!appCard.json.can.cols.includes('PRE CAS INTERVIEW'), 'only its own columns');
+  assert.ok(!('GROSS FEE' in appCard.json.student.row), 'the card holds nothing past NOC Number either');
+  assert.strictEqual((await appUser('POST', '/api/cards/p1/sheet', { fields: { 'NOC NUMBER': 'N3-B' } })).status, 200);
+  assert.strictEqual((await appUser('POST', '/api/cards/p1/sheet', { fields: { 'PRE CAS INTERVIEW': 'Fail' } })).status, 403);
+  const mockCard = await mockUser('GET', '/api/cards/p1');
+  assert.strictEqual(mockCard.status, 200);
+  assert.ok(mockCard.json.can.cols.includes('MOCK SCHEDULE 2') && !mockCard.json.can.cols.includes('NOC NUMBER'));
+  const ms = await mockUser('POST', '/api/cards/p1/sheet', { fields: { 'MOCK SCHEDULE 2': '2026-11-20' } });
+  assert.strictEqual(ms.status, 200, JSON.stringify(ms.json));
+  assert.strictEqual((await fu('GET', '/api/cards/p1')).status, 404, 'the Follow-up Team is unchanged');
+  let p1 = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === 'p1');
+  assert.strictEqual(p1['NOC NUMBER'], 'N3-B');
+  assert.strictEqual(p1['MOCK SCHEDULE 2'], '2026-11-20');
+  assert.strictEqual(p1[S], 'Payment Stage', 'the stage is not moved');
+  assert.strictEqual(p1['GROSS FEE'], '12000');
 
   // The Application Team colours its own student and (by a tampered page) the Payment Stage one: only its own is kept.
   const mine = JSON.parse(JSON.stringify(appView));
