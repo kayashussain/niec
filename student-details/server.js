@@ -747,6 +747,30 @@ function cellValueError(cells, sheet, user) {
 const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
   'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']);
 
+// Admin's save of the whole sheet gets the same cell checks as a team's save (cellValueError), but only on the cells it changes: a
+// value the server already holds (in the revision the page started from, or now) is never checked again, so an older cell never
+// blocks a save. Returns null, or the answer that names the student and the column.
+function adminCellError(stored, mine) {
+  const key = (v) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''));
+  const held = new Map(); // row id -> the rows the server holds for it
+  stored.filter(Boolean).forEach((wb) => (wb.sheets || []).forEach((s) => (s.rows || []).forEach((r) => {
+    if (r && r._id) held.set(r._id, [...(held.get(r._id) || []), r]);
+  })));
+  for (const sheet of mine.sheets) {
+    for (const row of sheet.rows) {
+      const was = (row._id && held.get(row._id)) || [];
+      const cells = Object.keys(row).filter((col) => !col.startsWith('_') && !was.some((r) => key(r[col]) === key(row[col])))
+        .map((col) => ({ col, value: row[col] }));
+      // Admin may set any source, a branch too, so no account is passed (that rule is for the teams).
+      if (!cells.length || !cellValueError(cells, sheet, null)) continue;
+      const bad = cells.find((c) => cellValueError([c], sheet, null));
+      const name = [row['FIRST NAME'], row['LAST NAME']].filter((v) => typeof v === 'string' && v.trim()).join(' ').slice(0, 80) || 'A student';
+      return { error: `${name}, ${CardFields.columnLabel(bad.col.slice(0, 60))}: ${cellValueError([bad], sheet, null)}`, rowId: String(row._id || ''), col: bad.col.slice(0, 60) };
+    }
+  }
+  return null;
+}
+
 // A team's save: its copy only holds its own students, so instead of merging whole workbooks, each
 // cell it changed is checked against its rules and written onto the current workbook. Anything
 // outside the rules refuses the whole save (the page never offers it, so that means tampering or a
@@ -967,6 +991,8 @@ async function handleSave(req, res) {
   const mine = migrateWorkbook({ sheets: parsed.sheets, activeSheetId: parsed.activeSheetId });
   try {
     if (!current || parsed.baseRevision === current.revision) {
+      const bad = adminCellError([current], mine);
+      if (bad) return sendJSON(res, 400, bad);
       const before = current;
       const revision = (current ? current.revision : num(parsed.baseRevision)) + 1;
       const next = ensureRowIds({ revision, sheets: mine.sheets, activeSheetId: mine.activeSheetId });
@@ -976,6 +1002,8 @@ async function handleSave(req, res) {
     }
     const base = history.get(parsed.baseRevision);
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
+    const bad = adminCellError([base, current], mine);
+    if (bad) return sendJSON(res, 400, bad);
     // A cell someone else changed meanwhile to another value is never overwritten without a word: the page says so and reloads.
     // The worked-out fee columns are never typed by anyone, so they are never a clash.
     const changedByOthers = othersChangedSince(parsed.baseRevision, req.user && req.user.id);

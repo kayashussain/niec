@@ -556,6 +556,13 @@ function createPortalApi({
     ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[`MOCK SCHEDULE ${n}`, (v) => realDay(v)], [`FEEDBACK ${n}`, (v) => text(v).slice(0, 2000)]])),
     'PRE CAS INTERVIEW': (v) => (['', 'Passed', 'Fail'].includes(text(v)) ? text(v) : null),
   };
+  // The days of payment, CAS and visa, recorded on the card by whoever may change them on the sheet (Admin; a branch for its own
+  // students: Teams.canEdit). Kept apart from CARD_EDITABLE so the admin door (ADVISOR_COLUMNS) never gains them. Each is saved only
+  // after the person has seen what will change and confirmed it, and only the day is written: the stage stays where it is.
+  const EVENT_DAYS = Object.fromEntries(['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']
+    .map((c) => [c, (v) => realDay(v)]));
+  // Everything the card itself may change.
+  const CARD_COLUMNS = { ...CARD_EDITABLE, ...EVENT_DAYS };
   // What each card save replaced, kept for 10 minutes in memory only, so Undo can put back an older value the checks would refuse.
   const replacedOn = new Map(); // rowId -> { col: { value, at } }
   const remember = (rowId, before) => {
@@ -1346,11 +1353,47 @@ function createPortalApi({
     if (fromTask) add(`task-offer:${offer}`, `Offer received ${niceDay(offer)} was recorded from a task before answers were checked. Confirm the offer really came.`);
     return out;
   }
+  // A payment, CAS or visa day typed on the card is checked as the task window checks the same answers (Payment, Visa and CAS): a
+  // day that has come, the CAS and visa steps in their order, and an offer recorded first (a branch is refused, Admin is warned).
+  // `cols`: the days this save changes. Only the pairs a changed day is part of are compared, so an older pair never blocks a save.
+  const EVENT_ORDER = ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'];
+  function eventDayCheck(user, found, card, changes, cols) {
+    const row = found.row;
+    const after = { ...row, ...changes };
+    const d = (c) => isoDate(after[c]) || '';
+    const label = (c) => Fields.columnLabel(c);
+    const today = cards.today();
+    for (const c of cols) {
+      if (!Teams.canEdit(user, c, row)) return { error: `${label(c)} cannot be changed from your account.`, status: 403 };
+      if (changes[c] && changes[c] > today) return { error: `${label(c)}: choose a day that has come.`, status: 400 };
+    }
+    for (let j = 1; j < EVENT_ORDER.length; j += 1) {
+      for (let i = 0; i < j; i += 1) {
+        const a = EVENT_ORDER[i]; const b = EVENT_ORDER[j];
+        if (!(cols.includes(a) || cols.includes(b)) || !d(a) || !d(b) || d(b) >= d(a)) continue;
+        // Named from the day being typed, so the person knows which box to look at.
+        return { error: cols.includes(b) ? `${label(b)} ${niceDay(d(b))} is before ${label(a)} (${niceDay(d(a))}): it comes after that. Check the day.`
+          : `${label(a)} ${niceDay(d(a))} is after ${label(b)} (${niceDay(d(b))}): it comes before that. Check the day.`, status: 400 };
+      }
+    }
+    const warnings = [];
+    const set = cols.filter((c) => changes[c]);
+    if (set.length) {
+      const offer = d('OFFER RECEIVED DATE');
+      const anyOffer = Boolean(offer) || applicationsOf(row, card).some((a) => a.offer && !a.refused && !a.withdrawn);
+      if (!anyOffer && !Teams.isAdmin(user)) return { error: 'A payment, CAS or visa day is recorded once an offer is recorded. Record the offer first.', status: 400 };
+      if (!anyOffer) warnings.push('No offer is recorded for this student.');
+      set.filter((c) => offer && changes[c] < offer).forEach((c) => warnings.push(`${label(c)} ${niceDay(changes[c])} is before the offer on All Students (${niceDay(offer)}).`));
+      if (set.some((c) => ['VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'].includes(c)) && !d('CAS RECEIVED DATE')) warnings.push('No CAS received date is recorded.');
+      if (set.includes('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) warnings.push('No visa lodge date is recorded.');
+    }
+    return { warnings };
+  }
   // Changes columns of one student with the rules of the sheet: Admin any time; a team only the columns it may edit on a student it sees.
   function setColumns(req, found, changes) {
     const wb = getWorkbook();
     for (const col of Object.keys(changes)) {
-      if (col !== 'STUDENT SOURCE' && col !== 'UNIVERSITY PARTNER' && !CARD_EDITABLE[col]) return { error: 'That detail cannot be changed here.', status: 400 }; // University partner: only by itself (withPartner)
+      if (col !== 'STUDENT SOURCE' && col !== 'UNIVERSITY PARTNER' && !CARD_COLUMNS[col]) return { error: 'That detail cannot be changed here.', status: 400 }; // University partner: only by itself (withPartner)
       if (!Teams.canEdit(req.user, col, found.row)) return { error: col === 'STUDENT SOURCE' ? "This student's source cannot be changed from your account." : `${col} cannot be changed from your account.`, status: 403 };
     }
     const apply = (rows) => rows.map((r) => (r._id === found.row._id ? { ...r, ...changes } : r));
@@ -2039,7 +2082,7 @@ function createPortalApi({
           checks: reachOnly(req.user, found) ? [] : checksOf(found.row, card), // its checks speak of payment, CAS and visa too
           // The mock bookings of this student (day, time, who takes it, the answer), for the Mock interviews box: read only.
           mockInfo: (() => { try { const mt = mockTeam(); return mt && mt.forRow ? mt.forRow(found.row._id) : []; } catch (e) { return []; } })(),
-          can: { edit: editable, removeAnyNote: Teams.isAdmin(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_EDITABLE).filter((c) => Teams.canEdit(req.user, c, found.row)) : [], assign: !stoppedViewOnly(req.user, found) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.isAdmin(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row)) : [], assign: !stoppedViewOnly(req.user, found) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -2261,7 +2304,7 @@ function createPortalApi({
       if (!out.error) note(req, [`${who}: added a note${next ? `, next follow-up ${niceDay(next)}` : ''}`]);
     } else if (part === 'sheet') {
       const changes = {};
-      for (const [col, clean] of Object.entries(CARD_EDITABLE)) {
+      for (const [col, clean] of Object.entries(CARD_COLUMNS)) {
         if (body.fields && Object.prototype.hasOwnProperty.call(body.fields, col)) {
           let v = clean(body.fields[col]);
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
@@ -2277,6 +2320,21 @@ function createPortalApi({
       const off = 'OFFER RECEIVED DATE' in changes ? changes['OFFER RECEIVED DATE'] : realDay(found.row['OFFER RECEIVED DATE']) || '';
       if (sub && off && off < sub && ('APPLICATION SUBMISSION DATE' in changes || 'OFFER RECEIVED DATE' in changes)) { sendJSON(res, 400, { error: 'The offer cannot be received before the application was submitted.' }); return true; }
       if (changes.EMAIL && !mailer.isAddress(changes.EMAIL)) { sendJSON(res, 400, { error: 'That email address does not look right.' }); return true; }
+      // Payment, CAS and visa days: checked (eventDayCheck), shown first with `preview`, and written only with `confirmed`: as with a
+      // task's answers, what will be saved is seen before it is saved. Undo puts back what this server replaced a moment ago unchecked.
+      const evCols = Object.keys(changes).filter((c) => EVENT_DAYS[c] && !(body.undo === true && wasReplaced(rowId, c, changes[c])));
+      let evWarnings = [];
+      if (evCols.length) {
+        const ck = eventDayCheck(req.user, found, card, changes, evCols);
+        if (ck.error) { sendJSON(res, ck.status, { error: ck.error }); return true; }
+        evWarnings = ck.warnings;
+      }
+      if (body.preview === true) {
+        const list = Object.keys(changes).map((c) => ({ column: c, label: Fields.columnLabel(c), from: shown(found.row[c]), to: shown(changes[c]) }));
+        sendJSON(res, 200, { preview: { changes: list, warnings: evWarnings, kept: evCols.length ? [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving a day never moves the stage.`] : [] } });
+        return true;
+      }
+      if (Object.keys(changes).some((c) => EVENT_DAYS[c]) && body.undo !== true && body.confirmed !== true) { sendJSON(res, 400, { error: 'Check the days before saving: open the window again and confirm what will be saved.' }); return true; }
       // A new Priority University: the university named before keeps its own application and offer days, so they never move to the
       // new one (the owner, 21 Nov 2026).
       if ('UNIVERSITY NAME' in changes) {

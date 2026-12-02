@@ -30,7 +30,8 @@
   };
   async function putState(state, undo) {
     if (state.source !== undefined) await api(`/api/cards/${encodeURIComponent(id)}/source`, { source: state.source, undo });
-    if (Object.keys(state.sheet || {}).length) await api(`/api/cards/${encodeURIComponent(id)}/sheet`, { fields: state.sheet, undo });
+    // Redo puts back exactly what was checked and confirmed a moment ago (a payment, CAS or visa day is only saved once confirmed).
+    if (Object.keys(state.sheet || {}).length) await api(`/api/cards/${encodeURIComponent(id)}/sheet`, { fields: state.sheet, undo, ...(undo ? {} : { confirmed: true }) });
     if (Object.keys(state.prof || {}).length) await api(`/api/cards/${encodeURIComponent(id)}/profile`, { ...state.prof, markSaved: true, undo });
     data = await api('/api/cards/' + encodeURIComponent(id));
     render();
@@ -399,6 +400,7 @@
     sec.append(dl);
     if (p.savedAt) sec.append(el('div', 'lg-foot', `Last saved ${when(p.savedAt)} by ${p.savedBy || 'someone'}`));
     side.append(sec, applicationDetails(), mockInterviews());
+    const pv = paymentVisa(); if (pv) side.append(pv);
     return side;
   }
 
@@ -681,6 +683,113 @@
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
       });
       body.append(form);
+    }, { wide: true });
+  }
+
+  // ---- Payment, CAS and visa: the day each really happened, recorded by Admin, and by a branch for its own students ----
+  // A date box for each day, then "Check before saving": the server lists exactly what changes and anything that does not add up,
+  // and only "Yes, this is correct" saves it. Only the day is saved: a day never moves the stage (that stays on All Students).
+  const EVENT_COLS = [['PAYMENT DATE', 'Payment date'], ['CAS REQUESTED DATE', 'CAS requested'], ['CAS RECEIVED DATE', 'CAS received'],
+    ['VISA LODGE DATE', 'Visa lodged'], ['VFS ATTENDED DATE', 'VFS attended'], ['VISA RECEIVED DATE', 'Visa received']];
+  const mayEditEvents = () => can() && EVENT_COLS.some(([c]) => mayEdit(c));
+  function paymentVisa() {
+    const r = rowOf();
+    // A team that is not sent these columns (the Application and Mock teams) sees nothing here rather than six empty lines.
+    if (!EVENT_COLS.some(([c]) => (data.student.columns || []).includes(c))) return null;
+    const filled = EVENT_COLS.some(([c]) => String(r[c] || '').trim());
+    if (!mayEditEvents() && !filled) return null;
+    const { sec, head } = box('Payment, CAS and visa', 'lg-payvisa');
+    if (mayEditEvents()) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editPaymentVisa }, 'Edit'));
+    const dl = el('dl', 'lg-dl');
+    EVENT_COLS.forEach(([c, label]) => {
+      const v = String(r[c] || '').trim();
+      const dd = el('dd', '');
+      if (v) dd.textContent = isoDay(v) ? day(v) : v;
+      else dd.append(el('span', 'lg-none', 'Not recorded'));
+      dl.append(el('dt', '', label), dd);
+    });
+    sec.append(dl);
+    return sec;
+  }
+  function editPaymentVisa() {
+    const r = rowOf();
+    const before = Object.fromEntries(EVENT_COLS.map(([c]) => [c, String(r[c] || '').trim()]));
+    const LABEL = Object.fromEntries(EVENT_COLS);
+    const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
+    dialog('Payment, CAS and visa', (body, close) => {
+      const form = el('form', 'lg-form');
+      form.noValidate = true;
+      const inputs = {};
+      const todayIso = today();
+      EVENT_COLS.forEach(([c, label]) => {
+        const w = el('div', 'lg-form-field');
+        // A day kept in an older form ("3/12/2026") is shown as it is, so saving another day never empties it.
+        const kept = before[c];
+        const input = kept && !isoDay(kept) ? h('input', { type: 'text', value: kept, maxlength: '40' }) : h('input', { type: 'date', value: kept, max: todayIso });
+        input.id = 'pv-' + c.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
+        if (!mayEdit(c)) input.disabled = true;
+        const l = el('label', 'lg-form-label', label); l.htmlFor = input.id;
+        w.append(l, input); form.append(w); inputs[c] = input;
+      });
+      const now = () => Object.fromEntries(EVENT_COLS.map(([c]) => [c, String(inputs[c].value || '').trim()]));
+      const changed = () => { const v = now(); return EVENT_COLS.map(([c]) => c).filter((c) => v[c] !== before[c]); };
+      const note = el('p', 'lg-form-note');
+      const showChanges = () => { const c = changed(); note.textContent = c.length ? `Will change: ${c.map((k) => LABEL[k]).join(', ')}. The stage stays as it is.` : 'Nothing changed yet.'; };
+      form.addEventListener('input', showChanges); form.addEventListener('change', showChanges); showChanges();
+      form.append(note);
+      const foot = el('div', 'p-dialog-foot');
+      const next = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check before saving');
+      foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), next);
+      form.append(foot);
+      const sure = el('div', 'td-done-step');
+      sure.hidden = true;
+      let fields = {};
+      // Step 2: what the server will save, as it worked it out, to be confirmed.
+      function review(p) {
+        sure.replaceChildren(el('h3', 'td-check-title', 'Check before saving'));
+        const block = (title, items, cls) => {
+          if (!items.length) return;
+          const b = el('div', `td-check-block ${cls || ''}`.trim());
+          b.append(el('span', 'p-label', title));
+          const ul = el('ul', 'td-check-list');
+          items.forEach((x) => ul.append(x.nodeType ? x : el('li', '', x)));
+          b.append(ul);
+          sure.append(b);
+        };
+        block('Please look at this first', p.warnings || [], 'is-warn');
+        block('Changes on All Students', (p.changes || []).map((c) => {
+          const li = el('li', 'td-check-change');
+          li.append(el('b', '', c.label), el('span', c.from === '(empty)' ? 'td-check-from is-empty' : 'td-check-from', c.from), el('span', 'td-check-arrow', '→'), el('span', 'td-check-to', c.to));
+          return li;
+        }));
+        block('Stays as it is', p.kept || [], 'is-quiet');
+        const f2 = el('div', 'p-dialog-foot');
+        const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, this is correct');
+        yes.addEventListener('click', async () => {
+          yes.disabled = true; yes.textContent = 'Saving...';
+          try {
+            const was = { sheet: {} }; const now2 = { sheet: {} };
+            Object.keys(fields).forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = fields[k]; });
+            tookOver(was, await api(url, { fields, confirmed: true }));
+            data = await api('/api/cards/' + encodeURIComponent(id));
+            close(); render(); savedWithUndo('Payment, CAS and visa saved', was, now2);
+          } catch (err) { yes.disabled = false; yes.textContent = 'Yes, this is correct'; say(err.message, true); }
+        });
+        f2.append(h('button', { class: 'btn', type: 'button', onclick: () => { sure.hidden = true; form.hidden = false; } }, 'Back'), yes);
+        sure.append(f2);
+        form.hidden = true; sure.hidden = false;
+        yes.focus();
+      }
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const v = now(); const c = changed();
+        if (!c.length) { close(); return; }
+        fields = Object.fromEntries(c.map((k) => [k, v[k]]));
+        next.disabled = true;
+        try { const res = await api(url, { fields, preview: true }); review(res.preview || {}); } catch (err) { say(err.message, true); }
+        next.disabled = false;
+      });
+      body.append(form, sure);
     }, { wide: true });
   }
 
@@ -1341,6 +1450,8 @@
     data.checks.forEach((c) => {
       const li = el('li');
       li.append(el('span', 'sc-checks-text', c.text));
+      // A stage past a step whose day is missing: the day is filled in right here, in the Payment, CAS and visa window.
+      if (/^stage-no-date:/.test(c.key) && mayEditEvents()) li.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: editPaymentVisa }, 'Fill in the day'));
       if (can()) {
         const b = h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
           try {
