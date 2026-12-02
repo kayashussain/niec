@@ -923,10 +923,13 @@
       return;
     }
     if (window.Shortlist) await window.Shortlist.ready;
-    if (!BACKUP && window.TeamRules && window.TeamRules.ownTeamBranch(me)) { try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (r.ok) mineHere = (await r.json()).universities[id] || null; } catch (e) { mineHere = null; } }
-    if (!BACKUP) { try { const r = await fetch('/api/fact-courses?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) courseData = await r.json(); } catch (e) { courseData = null; } }
-    if (!BACKUP && !student()) { try { const r = await fetch('/api/course-watch?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) watch = await r.json(); } catch (e) { /* the page works without it */ } }
-    if (!BACKUP && !student()) { try { const r = await fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || ''), { cache: 'no-store' }); if (r.ok) applyVia = (await r.json()).entry; } catch (e) { applyVia = null; } }
+    // Four reads that do not depend on each other, fetched together: the page waits for the slowest, not for all four in a row.
+    await Promise.all([
+      (async () => { if (!BACKUP && window.TeamRules && window.TeamRules.ownTeamBranch(me)) { try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (r.ok) mineHere = (await r.json()).universities[id] || null; } catch (e) { mineHere = null; } } })(),
+      (async () => { if (!BACKUP) { try { const r = await fetch('/api/fact-courses?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) courseData = await r.json(); } catch (e) { courseData = null; } } })(),
+      (async () => { if (!BACKUP && !student()) { try { const r = await fetch('/api/course-watch?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) watch = await r.json(); } catch (e) { /* the page works without it */ } } })(),
+      (async () => { if (!BACKUP && !student()) { try { const r = await fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || ''), { cache: 'no-store' }); if (r.ok) applyVia = (await r.json()).entry; } catch (e) { applyVia = null; } } })(),
+    ]);
     if (team() && window.ShortlistFor) { await window.ShortlistFor.ready(); window.ShortlistFor.onChange(render); window.ShortlistFor.tray(); }
     render();
   }

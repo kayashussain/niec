@@ -187,6 +187,8 @@
   const sheetLocked = () => appOwn() || mockOwn();
   // A branch has Admin's sheet and number boxes, with its own students only (the owner, 28 Nov 2026).
   const branchOwn = () => Boolean(me && Teams.ownTeamBranch && Teams.ownTeamBranch(me));
+  // A student whose Student Source is one of this person's branches (teams.js moves these by the branch rules).
+  const branchStudent = (row) => { const team = me && Teams.teamOf(me); return Boolean(team && team.sources && team.sources.has(String((row && row['STUDENT SOURCE']) || '').trim())); };
   // Every detail of a student is changed on the student card by the Application Team (the owner, 22 Nov 2026: Application details).
   const sheetOpen = () => !sheetLocked();
   const cardOnly = () => Boolean(isTeam() && (appOwn() || mockOwn())); // these teams fill a student in on the card
@@ -213,9 +215,10 @@
   // while a text cell is being typed into. rowSelectMode means rows were picked from their S.N (row
   // number), so Delete clears those whole rows instead of just the one cell.
   let activeCell = null; // { rowIdx, col }
-  let editing = null;    // { td, rowIdx, col, original, typed }
+  let editing = null;    // { td, rowIdx, row, col, original, typed }: `row` is the student itself, since rowIdx can point elsewhere once rows move
   let rowSelectMode = false;
   let skipRefocus = false;
+  let presenceCheck = false; // a look at whether the cursor moved is already waiting (see presenceMoved)
   let rowEls = new Map(); // rowIdx -> its <tr>, for the rows currently drawn (see renderWindow)
   let marked = { trs: new Set(), tds: new Set() }; // elements carrying selection classes right now
 
@@ -1519,6 +1522,7 @@
     renderStatusSummary();
     renderEmptyState();
     if (hadGridFocus && !editing && !skipRefocus) focusActiveCell({ scroll: false });
+    presenceMoved();
   }
 
   // A friendly note instead of a blank sheet: no students yet, or none that match the search and filters.
@@ -1749,9 +1753,11 @@
             if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
           }
           // Version 1.2 (a stage is not an event): Admin is warned, not stopped, when the stage is moved past a step whose day is missing.
-          // That one question replaces the usual "Make this change?" (never two questions for one move).
+          // That one question replaces the usual "Make this change?" (never two questions for one move). A branch moving its own
+          // student gets the same warning: teams.js stops it only without the CAS or visa day, so a move to CAS Stage without the
+          // payment day, or to Visa Lodge without the lodging day, went through without a word. A warning only; no day is written.
           let asked = false;
-          if (isStatus && !isTeam()) {
+          if (isStatus && (!isTeam() || branchStudent(student))) {
             const missing = missingDaysFor(student, newVal);
             if (missing.length) {
               if (!(await NiecUI.confirm(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not filled in. The Dashboard and Incentive count the day, not the stage, so until ${missing.length === 1 ? 'it is' : 'they are'} filled in this step is not counted.`, { title: `Move to ${newVal} without the date?`, confirmText: 'Yes, move' }))) { select.value = shown; return; }
@@ -1991,6 +1997,7 @@
     const td = cellTd(rowIdx, col);
     if (td) td.classList.add('active-cell');
     if (focus) focusActiveCell({ scroll });
+    presenceMoved();
   }
 
   // Moves through rows in the order they're shown (after search, filters and sorting).
@@ -2095,7 +2102,8 @@
       return;
     }
     const original = rows[rowIdx][col] || '';
-    editing = { td, rowIdx, col, original, typed: replaceWith !== null };
+    editing = { td, rowIdx, row: rows[rowIdx], col, original, typed: replaceWith !== null };
+    presenceMoved();
     td.contentEditable = 'true';
     td.classList.add('editing');
     td.textContent = replaceWith !== null ? replaceWith : original;
@@ -2120,10 +2128,20 @@
 
   function commitEdit({ move = null, refocus = true } = {}) {
     if (!editing) return;
-    const { td, rowIdx, col, original } = editing;
+    const { td, row: student, col, original } = editing;
     editing = null;
+    presenceMoved();
     td.removeAttribute('contenteditable');
     td.classList.remove('editing');
+    // The row is found again by the student, not by its old place: rows added, removed or regrouped meanwhile would otherwise put
+    // the typed value on another student.
+    const row = liveRow(student);
+    const rowIdx = row ? rows.indexOf(row) : -1;
+    if (!row) {
+      td.textContent = original;
+      NiecUI.toast('That student is no longer on this sheet, so what you typed was not saved.', { type: 'error' });
+      return;
+    }
     const typed = normaliseTyped(col, td.textContent.trim());
     const badPhone = col === 'CONTACT NUMBER' && !window.CardFields.phoneLooksRight(typed);
     // Saved without spaces, dashes or brackets; a Nepal number as its 10 digits, another country's with its + code (card-fields.js cleanPhone).
@@ -2134,8 +2152,7 @@
       if (move) moveActiveCell(move[0], move[1]); else if (refocus) focusActiveCell({ scroll: false });
       return;
     }
-    if (rows[rowIdx] && newVal !== original) {
-      const row = rows[rowIdx];
+    if (newVal !== original) {
       const save = (value) => confirmChange(() => {
         if (!rows.includes(row)) return;
         pushUndo();
@@ -2174,11 +2191,13 @@
 
   function cancelEdit() {
     if (!editing) return;
-    const { td, rowIdx, col, original } = editing;
+    const { td, row, col, original } = editing;
     editing = null;
+    presenceMoved();
     td.removeAttribute('contenteditable');
     td.classList.remove('editing');
-    if (BADGE_COLS.has(col) && original) renderRowCell(td, rowIdx, col);
+    const rowIdx = rows.indexOf(liveRow(row));
+    if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
     else td.textContent = original;
     focusActiveCell({ scroll: false });
   }
@@ -2479,7 +2498,9 @@
         if (why.duplicate) { showRefused(why.error); return; }
         // The server no longer has the version this page started from (a restart, or many saves meanwhile): this page's own changes
         // are put back on top of the sheet as it is now and saved again, instead of being lost at a reload (the owner, 28 Nov 2026).
-        if (!why.clash && rebaseTries < 2 && await putMyChangesOnTop()) { rebaseTries += 1; saveQueued = true; return; }
+        const put = !why.clash && rebaseTries < 2 ? await putMyChangesOnTop() : false;
+        if (put === 'later') { saveTimer = setTimeout(saveData, 1000); return; }
+        if (put) { rebaseTries += 1; saveQueued = true; return; }
         showConflict();
         // Someone else changed the same detail meanwhile: name it, so the person knows what to look at after reloading.
         const c = Array.isArray(why.clash) && why.clash[0];
@@ -2541,9 +2562,13 @@
 
   // This page's own unsaved cells, put back on top of the sheet as the server has it now. A cell someone else changed meanwhile keeps
   // their value and is named. Only plain cell changes are carried over: a page that also added, removed or moved rows or changed a
-  // sheet (name, columns) gets the "Not saved" banner as before. True when the changes were put back (the caller then saves them).
+  // sheet (name, columns) gets the "Not saved" banner as before. True when the changes were put back (the caller then saves them);
+  // 'later' when the person is typing or changed something meanwhile: the sheet is not swapped under them, the save is tried again.
   async function putMyChangesOnTop() {
     if (!synced || BACKUP) return false;
+    const startCount = changeCount;
+    const busyNow = () => busyEditing() || changeCount !== startCount;
+    if (busyNow()) return 'later';
     const mine = [];
     for (const sheet of sheets) {
       const was = synced.sheets.get(sheet.id);
@@ -2571,6 +2596,8 @@
       if (!r.ok) return false;
       json = await r.json();
     } catch (e) { return false; }
+    // Swapping the sheet now would drop a cell being typed in and the changes made while the sheet was fetched.
+    if (busyNow()) return 'later';
     if (!json || !Array.isArray(json.sheets) || !json.sheets.length) return false;
     const fresh = Patch.snapshot({ sheets: json.sheets });
     if (!fresh) return false;
@@ -3381,22 +3408,37 @@
   }
 
   // Tells the server where this tab's cursor is and learns where everyone else's is, plus the latest
-  // revision, in one request. Runs every 5 seconds, and straight away when the cursor moves.
+  // revision, in one request. Runs every 5 seconds, and when the cursor moves (presenceMoved). One request at a time: a move made
+  // while one is on its way is sent once it is back (the latest place only), so holding an arrow key does not flood the server.
+  let presenceSending = false;
+  let presenceAgain = false;
   async function syncPresence() {
     if (document.hidden || BACKUP) return;
-    const mine = myPresence();
-    lastSent = JSON.stringify(mine);
+    if (presenceSending) { presenceAgain = true; return; }
+    presenceSending = true;
+    lastSent = JSON.stringify(myPresence());
     try {
       const res = await fetch('/api/presence', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: lastSent, cache: 'no-store',
       });
-      if (!res.ok) return;
-      applyState(await res.json());
+      if (res.ok) applyState(await res.json());
     } catch (e) { /* offline for a moment: try again next time */ }
+    presenceSending = false;
+    if (presenceAgain) { presenceAgain = false; setTimeout(() => { if (JSON.stringify(myPresence()) !== lastSent) syncPresence(); }, 100); }
+  }
+
+  // Called wherever the cursor or an edit may have changed. Looks once the current step is over (several calls in one step are one
+  // look) and sends only when what the others see would change.
+  function presenceMoved() {
+    if (presenceCheck) return;
+    presenceCheck = true;
+    setTimeout(() => {
+      presenceCheck = false;
+      if (JSON.stringify(myPresence()) !== lastSent) syncPresence();
+    }, 0);
   }
 
   setInterval(syncPresence, 5000);
-  setInterval(() => { if (JSON.stringify(myPresence()) !== lastSent) syncPresence(); }, 50);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPresence(); });
   // The University Partner choices (Partner Universities, then B2B Partners) and the Receiving Partner choices (the head office, the branches, then agents).
   async function loadPartnerChoices() {
