@@ -17,6 +17,7 @@ const { parseNum, netTuitionFee } = require('./calc');
 const { newestSheet } = require('../shared/teams');
 const { localDate } = require('../shared/server-utils');
 const { plainPartner } = require('./card-fields');
+const { isBranchSource } = require('../counselor-incentive/calc');
 
 // The stages in the order a student moves through them, then the ones that leave the pipeline.
 const PIPELINE = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
@@ -63,7 +64,8 @@ const dayNumber = (v) => {
 
 // A student is a head office student when the Student Source says so: Visitor, Reference, Events, Social Media,
 // Language Classes and the like. A student who came through a branch (Chitwan Branch, Pokhara Branch, Butwal Branch ...)
-// or through an agent is not, and neither is a student with no source filled in yet.
+// or through an agent is not, and neither is a student with no source filled in yet. Who is a branch student is the Incentive
+// page's own rule (isBranchSource), so a student the branch is paid 70% for is never also counted here as the head office's.
 // An active head office applicant: a head office student who is at one of the steps from the application to the visa decision.
 // Inquiries, deferred, on hold and withdrawn students are not counted, nor is a student with no status.
 const ACTIVE_STATUSES = ['Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected'];
@@ -72,7 +74,7 @@ function isActiveHeadOfficeApplicant(source, status) {
 }
 function isHeadOfficeSource(source) {
   const s = text(source);
-  return s !== '' && !/\bbranch\b/i.test(s) && !/^agents?$/i.test(s);
+  return s !== '' && !isBranchSource(s) && !/^agents?$/i.test(s);
 }
 
 const isStudent = (row) => has(row, 'FIRST NAME') || has(row, 'LAST NAME');

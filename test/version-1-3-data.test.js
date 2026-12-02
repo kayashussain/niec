@@ -28,3 +28,24 @@ test('B11: Start fresh keeps every saved event date with the stage, and still dr
   const html = fs.readFileSync(path.join(ROOT, 'student-details', 'activity.html'), 'utf8');
   assert.match(html, /Start fresh[\s\S]*saved day of each event[\s\S]*Visa Received Date/);
 });
+
+// ---- B9 ----
+
+test('B9: the Dashboard and Incentive read one branch rule, so no student is a branch student on one and head office on the other', () => {
+  const { isBranchSource } = require('../counselor-incentive/calc');
+  const { isHeadOfficeSource, buildDashboard } = require('../student-details/dashboard-stats');
+  const sources = ['Chitwan Branch', 'pokhara branch', 'Branch', 'Butwal Branch ', 'Branch referral', 'Pokhara Branch (walk-in)', 'Visitor', 'Reference', 'Events'];
+  sources.forEach((s) => assert.equal(isHeadOfficeSource(s), !isBranchSource(s), s));
+  // The cases where the two used to differ: "branch" not at the end. The Dashboard took them off the head office count while
+  // Incentive paid them as head office students; now both read them as head office.
+  assert.equal(isHeadOfficeSource('Branch referral'), true);
+  assert.equal(isHeadOfficeSource('Pokhara Branch (walk-in)'), true);
+  const rows = ['Chitwan Branch', 'Branch referral', 'Visitor'].map((src, i) => ({ _id: `r${i}`, 'FIRST NAME': `S${i}`, 'STUDENT SOURCE': src, 'APPLICATION STATUS': 'Application Stage' }));
+  const d = buildDashboard({ sheets: [{ id: 's', name: 'January 2027', columns: [], rows }] }, { sheetId: 's' });
+  assert.equal(d.kpis.activeHeadOffice, 2);
+  // The demo data has only "<name> Branch" sources: nothing there changes.
+  const { buildDemo } = require('../scripts/demo-data');
+  const before = (s) => s !== '' && !/\bbranch\b/i.test(s) && !/^agents?$/i.test(s);
+  const all = buildDemo().workbook.sheets.flatMap((s) => s.rows).map((r) => String(r['STUDENT SOURCE'] || '').trim());
+  assert.equal(all.filter((s) => before(s) !== isHeadOfficeSource(s)).length, 0);
+});
