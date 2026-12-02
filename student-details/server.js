@@ -30,7 +30,7 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, snapshotDaily, localDate,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, localDate,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
 const { makePatch, applyPatch } = require('../shared/patch');
@@ -437,12 +437,40 @@ const history = createHistory();
 // still merged after the restart instead of being told "Not saved" (the owner, 28 Nov 2026: no typed work lost at an upload).
 const HISTORY_FILE = path.join(DATA_DIR, 'recent-revisions.json.gz');
 const HISTORY_KEPT = 12;
+// The file's text is { current, list: [{ revision, by, text }] }, made one revision at a time: each piece is a whole workbook.
+function recentRevisionPieces() {
+  const head = `{"current":${JSON.stringify(current.revision)},"list":[`;
+  const items = history.newest(HISTORY_KEPT).map(([revision, text], i) => () => `${i ? ',' : ''}{"revision":${JSON.stringify(revision)},"by":${JSON.stringify(authorOf.get(revision) || null)},"text":${JSON.stringify(text)}}`);
+  return [() => head, ...items, () => ']}'];
+}
+// Each write (a stop's, or one in the background) is numbered, so an older background write never replaces a newer file.
+let historyWrites = 0;
+// At a stop: written at once, whole, before the server exits.
 function saveRecentRevisions() {
   try {
     if (!current) return;
-    const list = history.newest(HISTORY_KEPT).map(([revision, text]) => ({ revision, by: authorOf.get(revision) || null, text }));
-    writeFileAtomic(HISTORY_FILE, zlib.gzipSync(JSON.stringify({ current: current.revision, list }), { level: 1 }));
+    historyWrites += 1;
+    clearTimeout(historyTimer); historyTimer = null;
+    writeFileAtomic(HISTORY_FILE, zlib.gzipSync(recentRevisionPieces().map((piece) => piece()).join(''), { level: 1 }));
   } catch (e) { console.error('[recent revisions] not kept:', e.message); }
+}
+// While the server runs: a whole workbook per revision is tens of megabytes at 3,000 students, so it is made one revision at a time
+// with a pause for other requests between, compressed off the main thread and written without waiting on the disk.
+async function saveRecentRevisionsInBackground() {
+  if (!current) return;
+  const mine = (historyWrites += 1);
+  const gzip = zlib.createGzip({ level: 1 });
+  const out = [];
+  gzip.on('data', (c) => out.push(c));
+  const done = new Promise((resolve, reject) => { gzip.on('end', resolve); gzip.on('error', reject); });
+  for (const piece of recentRevisionPieces()) {
+    if (mine !== historyWrites) { gzip.destroy(); return; } // a stop wrote its own meanwhile
+    gzip.write(piece());
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  gzip.end();
+  await done;
+  await writeFileAtomicAsync(HISTORY_FILE, Buffer.concat(out), () => mine === historyWrites);
 }
 // Read back at start, only when it ends with exactly the students the server has now (anything else is out of date and left alone).
 // The rolling backup (data.backup.json, the version before the last save) is remembered too, which also covers a crash.
@@ -568,31 +596,59 @@ function recoverWorkbook() {
 
 // Who saved each revision kept in history (an account id), so a save is never told "someone else changed this" about its own earlier edit.
 const authorOf = new Map();
-// Did anyone other than `userId` change this cell after revision `baseRev`? Unknown history counts as yes (the safe answer).
-function othersChanged(baseRev, rowId, col, userId) {
-  if (!current) return true;
-  const cell = (wb) => { for (const sh of wb.sheets) { const r = sh.rows.find((x) => x._id === rowId); if (r) return String(r[col] ?? ''); } return null; };
-  let prev = baseRev === current.revision ? current : history.get(baseRev);
-  if (!prev) return true;
-  for (let r = baseRev + 1; r <= current.revision; r += 1) {
-    const next = r === current.revision ? current : history.get(r);
-    if (!next) return true;
-    if (cell(next) !== cell(prev) && (!userId || authorOf.get(r) !== userId)) return true;
-    prev = next;
-  }
-  return false;
+// Did anyone other than `userId` change a cell after revision `baseRev`? Unknown history counts as yes (the safe answer).
+// Made once per save and asked per cell: each revision in between is read from history once, and its rows are found by id through
+// one map, however many cells are asked (a save of many cells used to re-read a whole workbook per cell and revision).
+function othersChangedSince(baseRev, userId) {
+  const rowsAt = new Map(); // revision -> Map(row id -> row), or null when that revision is no longer known
+  const rowsOf = (r) => {
+    if (rowsAt.has(r)) return rowsAt.get(r);
+    const wb = r === current.revision ? current : history.get(r);
+    let rows = null;
+    if (wb) {
+      rows = new Map();
+      for (const sh of wb.sheets) for (const row of sh.rows) if (!rows.has(row._id)) rows.set(row._id, row); // the first sheet's, as before
+    }
+    rowsAt.set(r, rows);
+    return rows;
+  };
+  return (rowId, col) => {
+    if (!current) return true;
+    const cell = (rows) => { const r = rows.get(rowId); return r ? String(r[col] ?? '') : null; };
+    let prev = rowsOf(baseRev);
+    if (!prev) return true;
+    for (let r = baseRev + 1; r <= current.revision; r += 1) {
+      const next = rowsOf(r);
+      if (!next) return true;
+      if (cell(next) !== cell(prev) && (!userId || authorOf.get(r) !== userId)) return true;
+      prev = next;
+    }
+    return false;
+  };
+}
+
+// The text of this server's last write of data.json, and the file it made (device, file number, size, time). While data.json is still
+// that very file, its text is known without reading the disk: this server is the only one that writes it (instance-lock.js), and any
+// other change (a copy put back by hand) makes a new file number or time, so the file is read again.
+let dataOnDisk = null; // { text, stamp }
+const fileStamp = (st) => `${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}`;
+function dataFileNow() {
+  try { if (dataOnDisk && fileStamp(fs.statSync(DATA_FILE)) === dataOnDisk.stamp) return dataOnDisk.text; } catch (e) { /* read below */ }
+  return fs.readFileSync(DATA_FILE);
 }
 
 function writeWorkbook(workbook, by = null) {
   // Only a file that was read fine is copied into the backups, so a damaged one never replaces a good copy.
   if (current && fs.existsSync(DATA_FILE)) {
     snapshotDaily(DATA_FILE, DATA_DIR, 'data');
-    writeFileAtomic(BACKUP_FILE, fs.readFileSync(DATA_FILE)); // rolling backup of the previous version (whole or not at all)
+    writeFileAtomic(BACKUP_FILE, dataFileNow()); // rolling backup of the previous version (whole or not at all)
   } else if (!current && fs.existsSync(DATA_FILE)) {
     try { fs.renameSync(DATA_FILE, path.join(DATA_DIR, `data.corrupt-${Date.now()}.json`)); } catch (e) { /* replaced below */ }
   }
   const json = JSON.stringify(workbook);
+  dataOnDisk = null;
   writeFileAtomic(DATA_FILE, json);
+  try { dataOnDisk = { text: json, stamp: fileStamp(fs.statSync(DATA_FILE)) }; } catch (e) { /* the next save reads the file */ }
   current = workbook;
   served.clear();
   patches.clear();
@@ -602,12 +658,22 @@ function writeWorkbook(workbook, by = null) {
   broadcast();
   scheduleHistorySave();
 }
-// The recent revisions are written a second after the last save too, not only at a clean stop, so a crash or a hard stop (as on
-// Windows, where a stop cannot be caught) still lets pages a few saves behind be merged after the restart.
+// The recent revisions are written in the background too, not only at a clean stop, so a crash or a hard stop (as on Windows, where a
+// stop cannot be caught) still lets pages a few saves behind be merged after the restart. At most once a minute, as the file is large:
+// the first save after a quiet minute is written a second later, and a busy minute's saves are written together at its end.
+const HISTORY_EVERY_MS = 60 * 1000;
 let historyTimer = null;
+let historyLastAt = 0;
+let historyBusy = false;
 function scheduleHistorySave() {
-  clearTimeout(historyTimer);
-  historyTimer = setTimeout(saveRecentRevisions, 1000);
+  if (historyTimer) return;
+  historyTimer = setTimeout(async () => {
+    historyTimer = null;
+    if (historyBusy) { scheduleHistorySave(); return; }
+    historyBusy = true;
+    historyLastAt = Date.now();
+    try { await saveRecentRevisionsInBackground(); } catch (e) { console.error('[recent revisions] not kept:', e.message); } finally { historyBusy = false; }
+  }, Math.max(1000, historyLastAt + HISTORY_EVERY_MS - Date.now()));
   historyTimer.unref();
 }
 
@@ -774,13 +840,14 @@ function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
   let kept = changes;
   if (behind) {
     const baseRows = new Map();
+    const changedByOthers = othersChangedSince(parsed.baseRevision, req.user && req.user.id);
     base.sheets.forEach((s) => s.rows.forEach((r) => baseRows.set(`${s.id}\u0000${r._id}`, r)));
     kept = changes.filter((c) => {
       if (c.col.startsWith('_')) return true;
       const b = baseRows.get(`${c.sheetId}\u0000${c.rowId}`); const n = rowsNow.get(`${c.sheetId}\u0000${c.rowId}`);
       if (!b || !n) return true;
       const bv = String(b[c.col] ?? ''); const nv = String(n[c.col] ?? ''); const mv = String(c.value ?? '');
-      const clash = nv !== bv && nv.trim() !== mv.trim() && othersChanged(parsed.baseRevision, c.rowId, c.col, req.user && req.user.id);
+      const clash = nv !== bv && nv.trim() !== mv.trim() && changedByOthers(c.rowId, c.col);
       if (clash) skip(n, c.col, `someone else changed it to "${nv.slice(0, 60)}" meanwhile`);
       return !clash;
     });
@@ -911,7 +978,8 @@ async function handleSave(req, res) {
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
     // A cell someone else changed meanwhile to another value is never overwritten without a word: the page says so and reloads.
     // The worked-out fee columns are never typed by anyone, so they are never a clash.
-    const clashes = cellClashes(base, current, mine).filter((c) => !CALCULATED_COLUMNS.includes(c.col) && othersChanged(parsed.baseRevision, c.rowId, c.col, req.user && req.user.id));
+    const changedByOthers = othersChangedSince(parsed.baseRevision, req.user && req.user.id);
+    const clashes = cellClashes(base, current, mine).filter((c) => !CALCULATED_COLUMNS.includes(c.col) && changedByOthers(c.rowId, c.col));
     // Those cells keep the other person's value and are named; every other change of this save is merged and kept (the owner,
     // 28 Nov 2026: before, one such cell refused the whole save, and reloading lost every edit).
     const notSaved = [];

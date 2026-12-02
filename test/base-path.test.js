@@ -116,3 +116,75 @@ test('every address in the browser files is one the move knows', () => {
   }
   assert.deepStrictEqual([...unknown], [], 'add a new page to ROUTES in student-details/base-path.js');
 });
+
+// Under the folder a browser file used to be un-gzipped, moved and sent raw on every request, without an ETag (app.js went out as
+// 179 KB instead of about 40 KB, and was fetched whole on every reload). It is moved, compressed and tagged once per version now.
+test('under the folder browser files are sent compressed, with an ETag, and "not changed" works', async (t) => {
+  const zlib = require('zlib');
+  const { createStaticServer } = require('../shared/server-utils');
+  const sd = path.join(root, 'student-details');
+  const serve = createStaticServer(sd, { '/app.js': 'text/javascript; charset=utf-8', '/index.html': 'text/html; charset=utf-8', '/style.css': 'text/css; charset=utf-8' });
+  const serveLogin = createStaticServer(path.join(root, 'shared'), { '/login.html': 'text/html; charset=utf-8' });
+  const server = http.createServer(wrap((req, res) => {
+    if (req.url === '/made') { // a page made per request (no ETag): moved, and still compressed the way it came
+      res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Encoding': 'gzip' });
+      return res.end(zlib.gzipSync('<html><head></head><body><a href="/students">x</a>' + ' '.repeat(2000) + '</body></html>'));
+    }
+    if (req.url === '/login') { req.url = '/login.html'; return serveLogin(req, res); }
+    return serve(req, res);
+  }, '/niec'));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const { port } = server.address();
+  const get = (p, headers = {}) => new Promise((resolve, reject) => http.get({ port, host: '127.0.0.1', path: p, headers }, (r) => { const c = []; r.on('data', (x) => c.push(x)); r.on('end', () => resolve({ r, body: Buffer.concat(c) })); }).on('error', reject));
+  const want = rewriteText(fs.readFileSync(path.join(sd, 'app.js'), 'utf8'), '/niec', 'js');
+
+  const plain = await get('/niec/app.js');
+  assert.strictEqual(plain.body.toString(), want, 'the addresses are moved');
+  assert.ok(plain.r.headers.etag, 'an ETag is sent');
+  const gz = await get('/niec/app.js', { 'accept-encoding': 'gzip' });
+  assert.strictEqual(gz.r.headers['content-encoding'], 'gzip');
+  assert.strictEqual(zlib.gunzipSync(gz.body).toString(), want);
+  assert.strictEqual(gz.r.headers['content-length'], String(gz.body.length));
+  assert.ok(gz.body.length < want.length / 3, 'sent compressed');
+  assert.strictEqual(gz.r.headers.vary, 'Accept-Encoding');
+  let br;
+  for (let i = 0; i < 100; i += 1) {
+    br = await get('/niec/app.js', { 'accept-encoding': 'gzip, br' });
+    if (br.r.headers['content-encoding'] === 'br') break;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.strictEqual(br.r.headers['content-encoding'], 'br');
+  assert.strictEqual(zlib.brotliDecompressSync(br.body).toString(), want);
+
+  for (const tag of [plain.r.headers.etag, gz.r.headers.etag, br.r.headers.etag]) {
+    const again = await get('/niec/app.js', { 'accept-encoding': 'gzip, br', 'if-none-match': tag });
+    assert.strictEqual(again.r.statusCode, 304, 'not changed: ' + tag);
+    assert.strictEqual(again.body.length, 0);
+    assert.strictEqual(again.r.headers.etag, br.r.headers.etag);
+  }
+  // The file's own ETag at the domain's root names a copy without the move: never "not changed" here.
+  const rootTag = '"' + plain.r.headers.etag.slice(1, -1).split('.')[0] + '.gz"';
+  assert.strictEqual((await get('/niec/app.js', { 'accept-encoding': 'gzip', 'if-none-match': rootTag })).r.statusCode, 200);
+
+  const css = await get('/niec/style.css', { 'accept-encoding': 'gzip' });
+  assert.strictEqual(css.r.headers['content-encoding'], 'gzip');
+  assert.ok(!zlib.gunzipSync(css.body).toString().includes('/*'), 'a stylesheet still goes without comments');
+
+  const page = await get('/niec/', { 'accept-encoding': 'gzip' });
+  const html = zlib.gunzipSync(page.body).toString();
+  assert.ok(html.includes('/niec/__base-path.js'), 'the page is moved');
+  const mark = page.r.headers.etag.slice(1, -1).split('.').pop();
+  assert.match(html, new RegExp(`src="app\\.js\\?v=[\\w-]{10}\\.${mark}"`), 'the fingerprint of each file names the move too');
+  // The login page's own scripts are moved too, so the policy allows them by their new hashes (asked twice: made, then kept).
+  for (let i = 0; i < 2; i += 1) {
+    const login = await get('/niec/login', { 'accept-encoding': 'gzip' });
+    const inline = [...zlib.gunzipSync(login.body).toString().matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].filter((m) => m[1].trim());
+    assert.ok(inline.length > 0, 'the login page has scripts of its own');
+    for (const m of inline) assert.ok(login.r.headers['content-security-policy'].includes(require('crypto').createHash('sha256').update(m[1]).digest('base64')), 'each inline script is allowed');
+  }
+
+  const made = await get('/niec/made', { 'accept-encoding': 'gzip' });
+  assert.strictEqual(made.r.headers['content-encoding'], 'gzip');
+  assert.ok(zlib.gunzipSync(made.body).toString().includes('href="/niec/students"'));
+});

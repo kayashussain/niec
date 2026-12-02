@@ -305,53 +305,156 @@ const SHARED_FILES = {
 };
 const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2']);
 
-// Each file is read and compressed once, then kept in memory (the files only change with a deploy,
-// which restarts the server). Pages are always re-checked, so a deploy shows on a normal reload, but every
-// script, style and image a page names is addressed as name?v=<fingerprint of its content>: that address
-// never changes until the file does, so the browser keeps it for a year and a repeat visit makes no
-// requests for it at all (a page used to ask the server about every file, every time, which is what made
-// it feel slow on a slow connection).
+// Does the browser take this content encoding ("br", "gzip")? An encoding it lists with q=0 is one it refuses.
+function acceptsEncoding(req, name) {
+  const header = String((req && req.headers && req.headers['accept-encoding']) || '').toLowerCase();
+  return header.split(',').some((part) => {
+    const [token, ...params] = part.split(';').map((s) => s.trim());
+    if (token !== name) return false;
+    const q = params.map((p) => /^q=([\d.]+)$/.exec(p)).find(Boolean);
+    return !q || Number(q[1]) > 0;
+  });
+}
+
+// Comments are taken out of a stylesheet on its way to the browser (theme.css is a third comments, mostly the change log). Only real
+// comments go: "/*" inside a quoted string or an unquoted url(...) is part of that value. A comment between two words becomes a
+// space, so the words are never joined. The file on disk keeps every comment.
+function stripCssComments(css) {
+  const n = css.length;
+  const isSpace = (c) => c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
+  const isWord = (c) => (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 45 || c === 95 || c === 92 || c >= 128;
+  const parts = [];
+  let start = 0;
+  let i = 0;
+  while (i < n) {
+    const c = css.charCodeAt(i);
+    if (c === 34 || c === 39) { // a string, to its closing quote (or the end of the line, where CSS ends a broken one)
+      let j = i + 1;
+      while (j < n) { const d = css.charCodeAt(j); if (d === c || d === 10) break; j += d === 92 ? 2 : 1; }
+      i = j + 1;
+    } else if (c === 92) { // an escaped character is never the start of anything
+      i += 2;
+    } else if ((c === 117 || c === 85) && css.substr(i, 4).toLowerCase() === 'url(' && !(i > 0 && isWord(css.charCodeAt(i - 1)))) {
+      let j = i + 4;
+      while (j < n && isSpace(css.charCodeAt(j))) j += 1;
+      const q = css.charCodeAt(j);
+      if (q !== 34 && q !== 39) { // unquoted: everything up to ")" is the address
+        while (j < n && css.charCodeAt(j) !== 41) j += css.charCodeAt(j) === 92 ? 2 : 1;
+        j += 1;
+      }
+      i = j;
+    } else if (isSpace(c) || (c === 47 && css.charCodeAt(i + 1) === 42)) {
+      // A gap between two pieces: spaces, line ends and comments. Only a gap with a comment in it is changed.
+      let j = i; let space = false; let newline = false; let comment = false;
+      while (j < n) {
+        const d = css.charCodeAt(j);
+        if (d === 47 && css.charCodeAt(j + 1) === 42) {
+          const end = css.indexOf('*/', j + 2);
+          j = end < 0 ? n : end + 2;
+          comment = true;
+        } else if (isSpace(d)) {
+          space = true;
+          if (d === 10) newline = true;
+          j += 1;
+        } else break;
+      }
+      if (comment) {
+        parts.push(css.slice(start, i));
+        // Nothing at the very start or end of the file; one line end or space for a gap that had one; a space between two words.
+        if (i > 0 && j < n) {
+          if (newline) parts.push('\n');
+          else if (space || (isWord(css.charCodeAt(i - 1)) && isWord(css.charCodeAt(j)))) parts.push(' ');
+        }
+        start = j;
+      }
+      i = j;
+    } else i += 1;
+  }
+  parts.push(css.slice(start));
+  return parts.join('');
+}
+
+// Every file served is read, compressed and kept in memory when the server starts, never later: after an upload, a server still
+// running the old code keeps handing out the old browser files that match it, not the new ones on disk. A stylesheet is sent without
+// its comments. Each file is kept gzip-compressed, and brotli-compressed too (about a sixth smaller again) once that is ready: brotli
+// at its best is slow, so it is made in the background and gzip is sent until then.
+// A file outside a page (script, style, image) is read once per process, however many servers list it (shared/ is served twice).
+const STATIC_FILES = new Map(); // absolute path -> entry
+const staticHash = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
+function staticEntry(raw, type, data = raw) {
+  if (/css/.test(type)) data = Buffer.from(stripCssComments(data.toString('utf8')), 'utf8');
+  const text = /text|javascript|svg/.test(type);
+  const entry = { data, hash: staticHash(data), fingerprint: staticHash(raw).slice(0, 10), gz: text ? zlib.gzipSync(data, { level: 9 }) : null, br: null };
+  if (text) {
+    const params = { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length };
+    zlib.brotliCompress(data, { params }, (err, out) => { if (!err) entry.br = out; });
+  }
+  return entry;
+}
+function readStaticFile(file, type) {
+  if (!STATIC_FILES.has(file)) STATIC_FILES.set(file, staticEntry(fs.readFileSync(file), type));
+  return STATIC_FILES.get(file);
+}
+
+// The ETag names the content and the encoding it is sent in ("<hash>", "<hash>.gz", "<hash>.br"): one content in three encodings is
+// three different bodies. A browser asking again with any of them has the same content, so it is told "not changed".
+function etagMatches(header, hash) {
+  return String(header || '').split(',').some((t) => {
+    const tag = t.trim().replace(/^W\//, '');
+    return tag === '*' || tag.replace(/^"|"$/g, '').split('.')[0] === hash;
+  });
+}
+
+// Pages are always re-checked, so a deploy shows on a normal reload, but every script, style and image a page names is addressed as
+// name?v=<fingerprint of its content>: that address never changes until the file does, so the browser keeps it for a year and a
+// repeat visit makes no requests for it at all (a page used to ask the server about every file, every time, which is what made it
+// feel slow on a slow connection).
 function createStaticServer(root, publicFiles) {
-  const cache = new Map(); // name -> { data, gz, etag, fingerprint }
-  const hash = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
+  const cache = new Map(); // name -> { data, gz, br, hash, fingerprint }
   function load(name) {
     if (cache.has(name)) return cache.get(name);
-    let data = fs.readFileSync(path.join(root, name.slice(1)));
     const type = publicFiles[name];
-    const fingerprint = hash(data).slice(0, 10);
-    if (/html/.test(type)) {
-      // "app.js" becomes "app.js?v=3fa9c2..." for every asset this server serves.
-      data = Buffer.from(data.toString('utf8').replace(/\b(src|href)="([\w.-]+\.(?:js|css|png))"/g, (whole, attr, file) => {
-        if ('/' + file === name) return whole;
-        try {
-          if (publicFiles['/' + file]) return `${attr}="${file}?v=${load('/' + file).fingerprint}"`;
-          if (SHARED_FILES['/' + file]) return `${attr}="${file}?v=${hash(fs.readFileSync(path.join(__dirname, file))).slice(0, 10)}"`; // a file in shared/
-        } catch (e) { /* left as it was */ }
-        return whole;
-      }));
+    const file = path.join(root, name.slice(1));
+    if (!/html/.test(type)) {
+      const entry = readStaticFile(file, type);
+      cache.set(name, entry);
+      return entry;
     }
-    const entry = { data, fingerprint, gz: /text|javascript|svg/.test(type) ? zlib.gzipSync(data, { level: 9 }) : null, etag: '"' + hash(data) + '"' };
+    const raw = fs.readFileSync(file);
+    // "app.js" becomes "app.js?v=3fa9c2..." for every asset this server serves.
+    const data = Buffer.from(raw.toString('utf8').replace(/\b(src|href)="([\w.-]+\.(?:js|css|png))"/g, (whole, attr, f) => {
+      if ('/' + f === name) return whole;
+      try {
+        if (publicFiles['/' + f]) return `${attr}="${f}?v=${load('/' + f).fingerprint}"`;
+        if (SHARED_FILES['/' + f]) return `${attr}="${f}?v=${readStaticFile(path.join(__dirname, f), SHARED_FILES['/' + f]).fingerprint}"`; // a file in shared/
+      } catch (e) { /* left as it was */ }
+      return whole;
+    }), 'utf8');
+    const entry = staticEntry(raw, type, data);
     cache.set(name, entry);
     return entry;
   }
+  // A file that cannot be read at the start is "Not found" until the next start: like every other file, it is never taken from a
+  // later upload.
+  Object.keys(publicFiles).forEach((name) => { try { load(name); } catch (e) { /* answered with 404 */ } });
   return function serveStatic(req, res) {
     const [urlPath, query = ''] = req.url.split('?');
     const name = urlPath === '/' ? '/index.html' : urlPath;
     const type = publicFiles[name];
-    if (!type) return send(res, 404, 'Not found');
-    let file;
-    try {
-      file = load(name);
-    } catch (e) {
-      return send(res, 404, 'Not found');
-    }
+    const file = type ? cache.get(name) : null;
+    if (!file) return send(res, 404, 'Not found');
     // A font never changes under its name (a new font gets a new name), so it is kept for a year too: every page then draws its
     // text in the same font from the first moment, instead of a stand-in font that is swapped a moment later (the menu seemed to
     // shrink and grow on each page change on a slow connection).
     const fingerprinted = (/(^|&)v=/.test(query) || /^font\//.test(type)) && !/html/.test(type);
-    const headers = { 'Content-Type': type, 'Cache-Control': fingerprinted ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: file.etag, Vary: 'Accept-Encoding' };
-    if (String(req.headers['if-none-match'] || '').replace(/^W\//, '') === file.etag) return send(res, 304, null, headers);
-    send(res, 200, file.data, headers, file.gz);
+    let encoding = '';
+    if (file.br && acceptsEncoding(req, 'br')) encoding = 'br';
+    else if (file.gz && acceptsEncoding(req, 'gzip')) encoding = 'gzip';
+    const etag = `"${file.hash}${encoding === 'br' ? '.br' : encoding === 'gzip' ? '.gz' : ''}"`;
+    const headers = { 'Content-Type': type, 'Cache-Control': fingerprinted ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+    if (etagMatches(req.headers['if-none-match'], file.hash)) return send(res, 304, null, headers);
+    if (encoding) headers['Content-Encoding'] = encoding;
+    send(res, 200, encoding === 'br' ? file.br : encoding === 'gzip' ? file.gz : file.data, headers);
   };
 }
 
@@ -424,6 +527,32 @@ function writeFileAtomic(file, text) {
   } catch (e) { /* not supported here (e.g. Windows): the rename has still happened */ }
 }
 
+// The same, without holding up the server while the data goes to the disk. `stillWanted()` is asked just before the swap: when a
+// newer copy was written meanwhile (a stop writes its own at once), this one is thrown away instead of replacing it. The check and
+// the swap run in one go, so nothing can be written between them. Resolves true when the file was replaced.
+async function writeFileAtomicAsync(file, data, stillWanted = () => true) {
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  try {
+    const handle = await fs.promises.open(tmp, 'w', 0o600);
+    try {
+      await handle.writeFile(data);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    if (!stillWanted()) { await fs.promises.unlink(tmp).catch(() => {}); return false; }
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    await fs.promises.unlink(tmp).catch(() => {});
+    throw e;
+  }
+  try {
+    const dir = await fs.promises.open(path.dirname(file), 'r');
+    try { await dir.sync(); } finally { await dir.close(); }
+  } catch (e) { /* not supported here (e.g. Windows): the rename has still happened */ }
+  return true;
+}
+
 // Once a day, before the first save of that day, copies the file into <dataDir>/backups/<prefix>-YYYY-MM-DD.json
 // and keeps the latest 60, so there's something to restore from beyond the last save.
 function snapshotDaily(file, dataDir, prefix, date = new Date()) {
@@ -459,9 +588,13 @@ module.exports = {
   activityCategory,
   describeDevice,
   createStaticServer,
+  stripCssComments,
+  acceptsEncoding,
+  etagMatches,
   SHARED_FILES,
   PUBLIC_SHARED,
   readJSONBody,
   writeFileAtomic,
+  writeFileAtomicAsync,
   snapshotDaily,
 };
