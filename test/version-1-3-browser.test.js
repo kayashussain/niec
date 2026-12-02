@@ -17,6 +17,18 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
+test('a university page reads its four extra lists together, and the Incentive search waits for a pause', () => {
+  const uni = read('student-details/university-page.js');
+  const start = uni.slice(uni.indexOf('async function start()'), uni.indexOf('function jumpBar'));
+  assert.match(start, /await Promise\.all\(\[[\s\S]*branch-universities[\s\S]*fact-courses[\s\S]*course-watch[\s\S]*apply-through\/find[\s\S]*\]\);/);
+  assert.strictEqual((start.match(/await fetch\(/g) || []).length, 4, 'no read is awaited on its own before the next starts');
+  const incentive = read('counselor-incentive/index.html');
+  assert.ok(!incentive.includes("searchInput.addEventListener('input', render);"));
+  assert.ok(incentive.includes("searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 150); });"));
+  const events = read('student-details/events-page.js');
+  assert.ok(events.includes("findTimer = setTimeout(() => { find = $('find').value; if (data) draw(); }, 150);"));
+});
+
 test('in the browser: nothing typed is lost or put on the wrong student', { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
   try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }

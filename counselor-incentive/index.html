@@ -1771,7 +1771,9 @@ document.addEventListener('keydown', (e) => {
 
 undoBtn.addEventListener('click', undo);
 redoBtn.addEventListener('click', redo);
-searchInput.addEventListener('input', render);
+// The table is drawn once typing pauses, not at every key.
+let searchTimer = null;
+searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 150); });
 
 // Google Sheets-style undo/redo hotkeys. Skipped while typing in the search box, the Basic Salary
 // field, or a cell, so ordinary text undo still works there.
