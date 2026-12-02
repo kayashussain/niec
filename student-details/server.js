@@ -468,8 +468,20 @@ function loadRecentRevisions(now) {
 
 // The workbook lives in memory: read from data.json once at start, and every save writes it back
 // (the file is what survives a restart, and what the Incentive page reads). Nothing re-reads the file
-// per request. null if data.json exists but can't be read; the next save then replaces it.
+// per request. null if data.json exists but can't be read and no copy reads: then nothing is saved over it
+// (see notLoaded) until Admin restores a backup or the file is put right and the server restarted.
 let current = null;
+// Said by /healthz and every refused request while the students are not loaded. Nothing private: the details are in the log.
+const NOT_LOADED = 'The students are not loaded: data.json could not be read and no backup copy reads. Admin can restore a backup; the server log says more.';
+const notLoaded = (res) => sendJSON(res, 503, { error: NOT_LOADED });
+
+// A recovery at start-up is written in Activity as well as the log: Admin sees the Activity page, not the server's log, and students
+// saved after the copy was made are missing until someone looks.
+function recordRecovery(text) {
+  try { activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Backup problem', { app: 'Data file', changes: [text] }); } catch (e) { /* the log has it */ }
+}
+const studentsIn = (wb) => (wb.sheets || []).reduce((n, sh) => n + ((sh && sh.rows) || []).length, 0);
+const SINCE_COPY = 'Students added or changed after that copy was made are not in it: please check the latest work.';
 
 // Reads data.json, creating a blank workbook on a fresh disk. Throws if the file exists but can't be read.
 function loadWorkbook() {
@@ -483,6 +495,7 @@ function loadWorkbook() {
     if (rec) {
       console.error('[startup] data.json is missing; recovered from', rec.from);
       writeFileAtomic(DATA_FILE, JSON.stringify(rec.workbook));
+      recordRecovery(`Check the data: data.json was missing, so the students (${studentsIn(rec.workbook)}) were recovered from ${path.basename(rec.from)}. ${SINCE_COPY}`);
       return rec.workbook;
     }
     const fresh = blankWorkbook();
@@ -498,9 +511,12 @@ function loadWorkbook() {
     const recovered = recoverWorkbook();
     if (!recovered) throw e;
     const aside = path.join(DATA_DIR, `data.corrupt-${Date.now()}.json`);
-    try { fs.renameSync(DATA_FILE, aside); } catch (e2) { /* keep going */ }
+    let setAside = true;
+    try { fs.renameSync(DATA_FILE, aside); } catch (e2) { setAside = false; /* keep going */ }
     console.error(`[startup] ${DATA_FILE} could not be read (${e.message}); set aside as ${aside}, carried on from ${recovered.from}`);
     writeFileAtomic(DATA_FILE, JSON.stringify(recovered.workbook));
+    // The parser's message is left out: it can quote a piece of the file.
+    recordRecovery(`Check the data: data.json could not be read${setAside ? `, so it was set aside as ${path.basename(aside)}` : ''} and the students (${studentsIn(recovered.workbook)}) were recovered from ${path.basename(recovered.from)}. ${SINCE_COPY}`);
     return recovered.workbook;
   }
   const json = JSON.stringify(workbook);
@@ -854,13 +870,19 @@ const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache
 // the two are merged cell by cell against that revision and the merged workbook is sent back. Only if
 // that revision is no longer remembered (e.g. after a restart) is the save refused with 409.
 async function handleSave(req, res) {
+  // Who may save is settled before the body is read: a view-only account (or a stale tab) sending the whole workbook no longer has up
+  // to 20 MB read and parsed only to be refused. The login itself was checked before this is reached (requireAuth).
+  if (!req.user) return sendJSON(res, 401, { error: 'Please log in again.' });
+  if (isReadOnly(req.user)) return sendJSON(res, 403, { error: 'Your account can only view students.' });
+  // A data.json that is there but could not be read is never replaced by whatever a page sends: that page may hold only part of the
+  // students, or none. A new installation always has a workbook (loadWorkbook makes a blank one), so it is never refused here.
+  if (!current && fs.existsSync(DATA_FILE)) return notLoaded(res);
   let parsed;
   try {
     parsed = await readJSONBody(req, MAX_BODY_BYTES);
   } catch (e) {
     return sendJSON(res, e.statusCode || 400, { error: e.message });
   }
-  if (isReadOnly(req.user)) return sendJSON(res, 403, { error: 'Your account can only view students.' });
   if (teamOf(req.user)) return handleTeamSave(req, res, parsed || {});
   // Usually just the changes since the revision the page has; rebuilt into the whole workbook here.
   // If that revision is gone (e.g. after a restart) the page is told to send the whole workbook.
@@ -1011,11 +1033,11 @@ function broadcast() {
 
 function handleEvents(req, res) {
   const tab = tabOf(new URL(req.url, 'http://x').searchParams.get('id') || '');
-  if (!tab) return send(res, 400, 'id required');
+  if (!tab) return sendJSON(res, 400, { error: 'id required' });
   const key = tabKey(req.user, tab);
   const prefix = tabKey(req.user, '');
   if (!streams.has(key) && [...streams.keys()].filter((k) => k.startsWith(prefix)).length >= MAX_STREAMS_PER_ACCOUNT) {
-    return send(res, 429, 'Too many open tabs.');
+    return sendJSON(res, 429, { error: 'Too many open tabs.' });
   }
   res.writeHead(200, {
     ...SECURITY_HEADERS,
@@ -1106,7 +1128,7 @@ async function handleDirect(req, res, urlPath) {
         'Content-Disposition': `attachment; filename="agreement${path.extname(file.path)}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
       });
     }
-    if (req.method !== 'POST') return send(res, 405, 'Method not allowed');
+    if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
     if (!fid) {
       const name = new URL(req.url, 'http://x').searchParams.get('name') || '';
       let bytes;
@@ -1120,7 +1142,7 @@ async function handleDirect(req, res, urlPath) {
       activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Uploaded the agreement ${added.agreement.name} for ${added.university.name}`] });
       return sendJSON(res, 200, added.university);
     }
-    if (!fileMatch[2]) return send(res, 405, 'Method not allowed'); // only .../delete removes a file, never a stray POST
+    if (!fileMatch[2]) return sendJSON(res, 405, { error: 'Method not allowed' }); // only .../delete removes a file, never a stray POST
     const gone = direct.removeAgreement(id, fid, req.user.label);
     if (gone.error) return sendJSON(res, 404, { error: gone.error });
     activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Removed the agreement ${gone.removed.name} from ${gone.university.name}`] });
@@ -1133,7 +1155,7 @@ async function handleDirect(req, res, urlPath) {
     const uni = direct.get(id);
     return uni ? send(res, 200, JSON.stringify(shaped(uni)), JSON_HEADERS) : sendJSON(res, 404, { error: 'No such university.' });
   }
-  if (req.method !== 'POST') return send(res, 405, 'Method not allowed');
+  if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
   let body;
   try {
     body = await readJSONBody(req, 1024 * 1024);
@@ -1242,6 +1264,7 @@ try {
   history.remember(current);
 } catch (e) {
   console.error('[startup] could not read', DATA_FILE, '-', e.message);
+  recordRecovery('Check the data: data.json could not be read and no backup copy reads, so the students are not loaded and nothing is saved over the file. Restore a backup (Restore), or ask for the server log.');
 }
 // The one-time fresh start of the live data ran on 25 Nov 2026 and its start-up code was removed the same day: nothing deletes data by
 // itself. Start fresh is only the Admin's button (Restore), and it saves a backup first.
@@ -1390,11 +1413,11 @@ async function handleRestore(req, res, urlPath) {
   }
   // Start fresh (Admin, two steps): GET shows exactly what stays and what goes, POST with the words START FRESH does it.
   if (urlPath === '/api/restore/fresh-start' && req.method === 'GET') {
-    if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+    if (!current) return notLoaded(res);
     const p = freshStart.plan(current);
     return sendJSON(res, 200, { keep: freshStart.KEEP, kept: p.kept, removed: p.removed.length, removedList: p.removed, cards: Object.keys(cards.all() || {}).length });
   }
-  if (req.method !== 'POST') return send(res, 405, 'Method not allowed');
+  if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
   let body;
   try {
     body = await readJSONBody(req, 4096);
@@ -1402,7 +1425,7 @@ async function handleRestore(req, res, urlPath) {
     return sendJSON(res, e.statusCode || 400, { error: e.message });
   }
   if (urlPath === '/api/restore/backup-now') {
-    if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+    if (!current) return notLoaded(res);
     const id = backups.create('manual');
     offsite.sync().catch(() => {});
     activity.record(req, req.user, 'Backup made', { app: 'Student Details', changes: [`Saved a backup copy now (${id})`] });
@@ -1410,12 +1433,12 @@ async function handleRestore(req, res, urlPath) {
   }
   if (urlPath === '/api/restore/fresh-start') {
     if (body.confirm !== 'START FRESH') return sendJSON(res, 400, { error: 'Type START FRESH to confirm. Nothing was changed.' });
-    if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+    if (!current) return notLoaded(res);
     const p = startFresh(req.user && req.user.id);
     activity.record(req, req.user, 'Started fresh', { app: 'Student Details', changes: [`Kept ${p.kept} students with ${freshStart.KEEP.join(', ').toLowerCase()}; deleted ${p.removed.length} students, every other detail, all student cards and the Mock Team's bookings. The data as it was before is saved as ${p.safety}`] });
     return sendJSON(res, 200, { ok: true, kept: p.kept, removed: p.removed.length, safety: p.safety });
   }
-  if (urlPath !== '/api/restore') return send(res, 404, 'Not found');
+  if (urlPath !== '/api/restore') return sendJSON(res, 404, { error: 'Not found' });
   const id = String(body.id || '');
   const parts = (Array.isArray(body.parts) ? body.parts : []).filter((p) => ['students', 'facts', 'partners', 'cards', 'records'].includes(p));
   if (!BACKUP_ID.test(id)) return sendJSON(res, 400, { error: 'Choose a backup to restore.' });
@@ -1465,6 +1488,27 @@ async function studentGate(req, res, urlPath) {
   return true;
 }
 
+// For /healthz: how long the server lately kept requests waiting (the 99th percentile of the event-loop delay, over the last five
+// minutes or so), and when the newest daily copy was made. A slow page can then be told apart from a slow server or a stopped backup.
+const loopDelay = require('perf_hooks').monitorEventLoopDelay({ resolution: 20 });
+loopDelay.enable();
+let loopP99Before = null;
+setInterval(() => { loopP99Before = loopDelay.count ? loopDelay.percentile(99) : loopP99Before; loopDelay.reset(); }, 5 * 60 * 1000).unref();
+const loopP99Ms = () => {
+  const ns = loopDelay.count ? loopDelay.percentile(99) : loopP99Before;
+  return ns == null ? null : Math.round(ns / 1e5) / 10;
+};
+let lastDaily = { at: 0, value: null };
+function lastDailyBackupAt() {
+  if (Date.now() - lastDaily.at < 60 * 1000) return lastDaily.value;
+  let newest = 0;
+  try {
+    fs.readdirSync(backups.folder).forEach((f) => { if (/^niec-daily-.*\.json\.gz$/.test(f)) newest = Math.max(newest, fs.statSync(path.join(backups.folder, f)).mtimeMs); });
+  } catch (e) { /* no copies yet */ }
+  lastDaily = { at: Date.now(), value: newest ? new Date(newest).toISOString() : null };
+  return lastDaily.value;
+}
+
 const server = http.createServer(require('./base-path').wrap(async (req, res) => {
   try {
     const urlPath = req.url.split('?')[0];
@@ -1478,7 +1522,17 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     // started and `startMs` how long it took to get ready (version 1.0), so a slow first page can be told apart: a server the host
     // had stopped and started again shows a new `since`.
     // Version 1.1: also which code is running (the first 8 characters of its fingerprint) and the free disk of the data folder.
-    if (urlPath === '/healthz' && req.method === 'GET') { const free = freeDiskMb(); return sendJSON(res, 200, { ok: true, since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }) }); }
+    // While the students are not loaded it answers 503 with the reason, so a monitor sees the problem instead of "ok".
+    if (urlPath === '/healthz' && req.method === 'GET') {
+      const free = freeDiskMb();
+      // Nothing secret: the Node version, the memory in use, how long this copy has run, the newest daily copy and the event-loop delay.
+      const info = {
+        since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }),
+        node: process.version, rssMb: Math.round(process.memoryUsage.rss() / 1048576), uptimeS: Math.round(process.uptime()),
+        lastDailyBackup: lastDailyBackupAt(), eventLoopP99Ms: loopP99Ms(),
+      };
+      return current ? sendJSON(res, 200, { ok: true, ...info }) : sendJSON(res, 503, { ok: false, reason: NOT_LOADED, ...info });
+    }
     // The product name and the company name, for the login page and the menu: nothing private.
     if (urlPath === '/api/brand' && req.method === 'GET') {
       const sig = messages.signature();
@@ -1667,7 +1721,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     }
     if (urlPath === '/api/dashboard' && req.method === 'GET') {
       if (!isAdmin(req.user) && !isManager(req.user)) return sendJSON(res, 403, { error: 'The dashboard is for Admin and the Manager.' });
-      if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+      if (!current) return notLoaded(res);
       const intake = new URL(req.url, 'http://x').searchParams.get('intake') || '';
       return send(res, 200, servedDashboard(req.user, intake), JSON_HEADERS);
     }
@@ -1691,7 +1745,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (backupMatch && req.method === 'GET') {
       if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can make backups.' });
       const which = backupMatch[1];
-      if (which === 'students' && !current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+      if (which === 'students' && !current) return notLoaded(res);
       const data = which === 'students' ? current : { universities: facts.all() };
       activity.record(req, req.user, 'Downloaded backup', { changes: [which === 'students' ? 'Downloaded a copy of all students' : 'Downloaded a copy of Universities'] });
       return send(res, 200, JSON.stringify(data, null, 1), {
@@ -1754,7 +1808,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
     if (urlPath === '/api/facts' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
-    // The student cards and the pages around them (portal-api.js).
+    // The student cards and the pages around them (portal-api.js). While the students are not loaded these all answer 503 here,
+    // instead of each failing in its own way; Restore, the partners and Universities below and above still work.
+    const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')
+      || ['/api/events', '/api/presence', '/api/data', '/api/revision'].includes(urlPath);
+    if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
     if (await mockTeam.handle(req, res, urlPath)) return;
     if (await portal.handle(req, res, urlPath)) return;
     if (urlPath === '/api/direct' || /^\/api\/direct\/[a-f0-9]{12}(\/delete|\/files(\/[a-f0-9]{12}(\/delete)?)?)?$/.test(urlPath)) return await handleDirect(req, res, urlPath);
@@ -1762,11 +1820,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (urlPath === '/api/events' && req.method === 'GET') return handleEvents(req, res);
     if (urlPath === '/api/presence') {
       if (req.method === 'POST') return await handlePresence(req, res);
-      return send(res, 405, 'Method not allowed');
+      return sendJSON(res, 405, { error: 'Method not allowed' });
     }
     if (urlPath === '/api/data' || urlPath === '/api/revision') {
       if (req.method === 'GET') {
-        if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+        if (!current) return notLoaded(res);
         if (urlPath === '/api/revision') return sendJSON(res, 200, { revision: current.revision });
         const since = Number(new URL(req.url, 'http://x').searchParams.get('since'));
         const patch = Number.isInteger(since) && since > 0 ? servedPatch(req.user, since) : null;
@@ -1775,8 +1833,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         return send(res, 200, full.json, JSON_HEADERS, full.gz);
       }
       if (req.method === 'POST' && urlPath === '/api/data') return await handleSave(req, res);
-      return send(res, 405, 'Method not allowed');
+      return sendJSON(res, 405, { error: 'Method not allowed' });
     }
+    // An address under /api/ that nothing above answered is not a page: it gets JSON like every other API answer, not the static
+    // server's plain-text "Not found".
+    if (urlPath.startsWith('/api/')) return sendJSON(res, 404, { error: 'Not found' });
     if (SHARED_FILES[urlPath]) return serveShared(req, res);
     // The page files of the Admin-only pages are Admin-only too (their data was already refused; now their shells are as well).
     const pageAccess = partnerAccess(req.user);
@@ -1789,7 +1850,9 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     serveStatic(req, res);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) send(res, 500, 'Server error');
+    if (res.headersSent) return;
+    if (String(req.url || '').split('?')[0].startsWith('/api/')) sendJSON(res, 500, { error: 'Server error' });
+    else send(res, 500, 'Server error');
   }
 }, process.env.NIEC_BASE_PATH));
 
@@ -1850,7 +1913,14 @@ if (process.env.COURSE_WATCH !== 'off') {
 function shutDown() {
   saveRecentRevisions();
   streams.forEach(({ res }) => { try { res.end(); } catch (e) { /* already closed */ } });
+  incentive.close(); // the open Incentive tabs' live streams too
   server.close(() => process.exit(0));
+  // A browser keeps its connection open between requests. Node 19 and later close the idle ones in close(); on Node 18 they held the
+  // stop until the forced exit. The streams just ended become idle a moment later, so this runs once more then.
+  if (typeof server.closeIdleConnections === 'function') {
+    server.closeIdleConnections();
+    setTimeout(() => server.closeIdleConnections(), 100).unref();
+  }
   setTimeout(() => process.exit(0), 5000).unref();
 }
 process.on('SIGTERM', shutDown);

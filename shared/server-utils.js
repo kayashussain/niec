@@ -52,8 +52,11 @@ const SECURITY_HEADERS = {
 
 // Browsers are told to use https only for this site once they have seen it over https (a login over plain
 // http on a public address would send the password in the clear). Not sent over plain http, where it is ignored.
+// A site whose own address (SITE_URL) is https counts as https too: a host's proxy does not always say so in X-Forwarded-Proto,
+// and then the login cookie went out without its Secure flag.
 const isSecureRequest = (req) => Boolean(req && ((req.socket && req.socket.encrypted)
-  || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'));
+  || String((req.headers || {})['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'
+  || /^https:\/\//i.test(String(process.env.SITE_URL || '').trim())));
 
 // Text bigger than this is sent gzip-compressed to browsers that accept it (all do): JSON and pages
 // shrink to a fifth or less, which is most of the waiting on a slow connection.

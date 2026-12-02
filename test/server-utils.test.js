@@ -117,6 +117,7 @@ test('responses carry the security headers, and HSTS only over https', async () 
   const plain = await get({});
   assert.match(plain['content-security-policy'], /frame-ancestors 'self'/);
   assert.match(plain['content-security-policy'], /object-src 'none'/);
+  assert.match(plain['content-security-policy'], /base-uri 'self'/);
   assert.strictEqual(plain['permissions-policy'], 'camera=(), microphone=(), geolocation=(), payment=()');
   assert.strictEqual(plain['x-content-type-options'], 'nosniff');
   assert.strictEqual(plain['strict-transport-security'], undefined, 'no HSTS over plain http');

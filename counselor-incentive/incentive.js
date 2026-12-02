@@ -272,6 +272,11 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
     req.on('close', () => liveStreams.delete(res));
   }
   setInterval(() => liveStreams.forEach((res) => { try { res.write(': ping\n\n'); } catch (e) { /* ignore */ } }), 15000).unref();
+  // At a restart: an open stream never ends by itself, so the server's close would wait on it until the forced exit.
+  function close() {
+    liveStreams.forEach((res) => { try { res.end(); } catch (e) { /* already closed */ } });
+    liveStreams.clear();
+  }
 
   // Saves replace data.json with a rename, so the folder is watched rather than the file itself.
   // Where watching isn't available, the file is checked every half second instead.
@@ -462,7 +467,7 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
     return serveStatic(req, res);
   }
 
-  return { handle, notifyLive, serveLocked };
+  return { handle, notifyLive, serveLocked, close };
 }
 
 module.exports = { createIncentive };
