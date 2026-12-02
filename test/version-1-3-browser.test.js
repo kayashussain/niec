@@ -219,4 +219,29 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });
+
+  await t.test('the student card: its Close button and Escape ask first when something on the card is not saved', async () => {
+    const page = await open(admin, '/students');
+    await page.waitForSelector('#body tr:not(.pad-row)');
+    await (await cellOf(page, 'Chandra', 'FIRST NAME')).dblclick();
+    await page.waitForSelector('.p-drawer iframe');
+    const frame = page.frameLocator('.p-drawer iframe');
+    await frame.locator('.sc-hero h1').waitFor();
+    assert.strictEqual(await page.locator('.p-drawer-nav').count(), 0, 'no Previous / Next bar');
+    // As with a form open on the card (Edit profile, a detail being typed).
+    const card = page.frames().find((f) => /\/student\?embed=1/.test(f.url()));
+    await card.evaluate(() => { window.sr360CardBusy = () => true; });
+    await card.evaluate(() => document.getElementById('closeEmbed').click()); // the button the card shows at its top
+    await page.waitForSelector('.ui-dialog[open]');
+    assert.match(await page.textContent('.ui-dialog[open]'), /not saved/);
+    await page.locator('.ui-dialog[open] button', { hasText: 'Stay' }).click();
+    await page.waitForSelector('.ui-dialog[open]', { state: 'detached' });
+    assert.strictEqual(await page.locator('.p-drawer').count(), 1, 'Stay keeps the card open');
+    await page.locator('body').press('Escape');
+    await page.waitForSelector('.ui-dialog[open]');
+    await page.click('.ui-dialog[open] .ui-ok');
+    await page.waitForSelector('.p-drawer', { state: 'detached' });
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+  });
 });
