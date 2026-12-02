@@ -53,9 +53,9 @@ test('the check for students already on the sheet answers, and pages closed to a
   // The Mock Team has no Follow-up and no Add many students (the owner, 22 Nov 2026): not by the page, and not by its data either.
   const mock = await join('bikram', ['mock']);
   assert.strictEqual((await mock('GET', '/bulk')).location, '/today');
-  assert.strictEqual((await mock('GET', '/api/bulk/students')).status, 403);
-  assert.strictEqual((await mock('POST', '/api/bulk/preview', { ids: ['row-x'], subject: 'a', body: 'b' })).status, 403);
-  assert.strictEqual((await mock('POST', '/api/bulk/send-email', { ids: ['row-x'], subject: 'a', body: 'b' })).status, 403);
+  assert.strictEqual((await mock('GET', '/api/bulk/students')).status, 410);
+  assert.strictEqual((await mock('POST', '/api/bulk/preview', { ids: ['row-x'], subject: 'a', body: 'b' })).status, 410);
+  assert.strictEqual((await mock('POST', '/api/bulk/send-email', { ids: ['row-x'], subject: 'a', body: 'b' })).status, 410);
   assert.strictEqual((await mock('POST', '/api/students/bulk', { rows: [{ first: 'No', last: 'One', phone: '9812345670' }], source: 'Visitor' })).status, 403);
 
   // Nor do the Follow-up Team and the Application Team add many students (the owner, 27 Nov 2026).

@@ -3899,8 +3899,11 @@ function createPortalApi({
     if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: searchStudents(req.user, (query().get('q') || '').slice(0, 100)) }); return true; }
     if (urlPath === '/api/students/new' && req.method === 'POST') return handleNewStudent(req, res);
     if (urlPath === '/api/students/merge' && req.method === 'POST') return handleMerge(req, res);
-    // A branch neither follows up many students at once nor adds many (the owner, 26 Nov 2026): it adds them one at a time.
-    if (['/api/bulk/students', '/api/bulk/preview', '/api/bulk/send-email', '/api/students/bulk'].includes(urlPath) && Teams.ownTeamBranch(req.user)) { sendJSON(res, 403, { error: 'This is not open to a branch.' }); return true; }
+    // The Follow-up section (one message to many students) was removed: its addresses say so to everyone, before any check of who asks,
+    // so nobody is told "not for your team" about something that no longer exists.
+    if (urlPath === '/api/bulk/students' || urlPath === '/api/bulk/preview' || urlPath === '/api/bulk/send-email') { sendJSON(res, 410, { error: 'Follow-up (messages to many students) was removed. Email or WhatsApp a student from their card.' }); return true; }
+    // A branch does not add many students at once (the owner, 26 Nov 2026): it adds them one at a time.
+    if (urlPath === '/api/students/bulk' && Teams.ownTeamBranch(req.user)) { sendJSON(res, 403, { error: 'This is not open to a branch.' }); return true; }
     // Nor do the Mock, Follow-up and Application Teams add many (the owner, 22 and 27 Nov 2026).
     if (urlPath === '/api/students/bulk' && (Teams.ownTeamMock(req.user) || Teams.ownTeamFollowup(req.user) || Teams.ownTeamApplication(req.user))) { sendJSON(res, 403, { error: 'Adding many students at once is not open to your team.' }); return true; }
     if (urlPath === '/api/students/bulk' && req.method === 'POST') return handleBulkStudents(req, res);
@@ -3931,11 +3934,6 @@ function createPortalApi({
       return true;
     }
     if (urlPath.startsWith('/api/cards/')) return handleCard(req, res, urlPath);
-    // Follow-up messages to many students at once are for Admin, not the Follow-up Team (the owner, 21 Nov 2026).
-    // The Mock Team too: it has no Follow-up page (the owner, 22 Nov 2026), so its address is closed as well (review, 27 Nov 2026).
-    if (['/api/bulk/students', '/api/bulk/preview', '/api/bulk/send-email'].includes(urlPath) && (Teams.ownTeamFollowup(req.user) || Teams.ownTeamApplication(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'Follow-up messages to many students are sent by Admin.' }); return true; }
-    // Version 1.1 (the owner, 29 Nov 2026): the Follow-up section (one message to many students) was removed.
-    if (urlPath === '/api/bulk/students' || urlPath === '/api/bulk/preview' || urlPath === '/api/bulk/send-email') { sendJSON(res, 410, { error: 'Follow-up (messages to many students) was removed. Email or WhatsApp a student from their card.' }); return true; }
     if (urlPath === '/api/courses' && req.method === 'GET') {
       const q = query();
       const index = courseIndex();
