@@ -90,6 +90,73 @@ test('Q10a: a damaged data.json comes back from a compressed daily copy, and fro
   }
 });
 
+// ---- Q10 (b) ----
+
+test('Q10b: the message log is set aside past its size, and each message is found by a small read in any of its files', (t) => {
+  const { createCards } = require('../student-details/cards');
+  const dir = tempDir('sr360-q10b-', t);
+  const cards = createCards(dir, { messageLogMaxBytes: 2000, now: () => new Date('2026-12-02T06:00:00Z') });
+  const sent = [];
+  for (let i = 0; i < 30; i += 1) {
+    const out = cards.logMessage('row1', { channel: 'email', subject: `S${i}`, text: `Words of message ${i} `.repeat(8) }, 'Asha');
+    assert.ok(out.message && out.message.id);
+    sent.push(out.message.id);
+  }
+  const names = fs.readdirSync(dir).filter((n) => /^message-log/.test(n)).sort();
+  assert.ok(names.includes('message-log-2026-12-02.jsonl') && names.includes('message-log-2026-12-02-2.jsonl'), names.join());
+  names.forEach((n) => assert.ok(fs.statSync(path.join(dir, n)).size < 2000 + 400, n));
+  // Every message reads back, from the file it is in now, and only for its own student.
+  sent.forEach((id, i) => assert.equal(cards.messageText('row1', id), `Words of message ${i} `.repeat(8)));
+  assert.equal(cards.messageText('row2', sent[0]), null);
+  assert.equal(cards.messageText('row1', 'nosuchid0000'), null);
+  // A second reader of the same folder (the server after a restart) finds them too, old and new.
+  const again = createCards(dir);
+  assert.equal(again.messageText('row1', sent[0]), `Words of message 0 `.repeat(8));
+  assert.equal(again.messageText('row1', sent[29]), `Words of message 29 `.repeat(8));
+  // Start fresh sets the current file aside under another name: its messages are still found, and a new file is read anew.
+  fs.renameSync(path.join(dir, 'message-log.jsonl'), path.join(dir, 'message-log.before-fresh-1764650000000.jsonl'));
+  assert.equal(again.messageText('row1', sent[29]), `Words of message 29 `.repeat(8));
+  const late = again.logMessage('row1', { channel: 'email', text: 'After the fresh start' }, 'Asha').message.id;
+  assert.equal(again.messageText('row1', late), 'After the fresh start');
+  assert.equal(again.messageText('row1', sent[29]), `Words of message 29 `.repeat(8));
+  // The daily backup's part: the current file's entries.
+  assert.deepEqual(again.messageLogEntries().map((e) => e.id), [late]);
+});
+
+test('Q10b: the daily backup holds the message log, and the off-site copy sends each closed log file once', async (t) => {
+  const http = require('node:http');
+  const { createOffsite, decrypt } = require('../student-details/offsite');
+  const dir = tempDir('sr360-q10b-off-', t);
+  fs.mkdirSync(path.join(dir, 'daily-backups'));
+  fs.writeFileSync(path.join(dir, 'daily-backups', 'niec-daily-2026-12-01.json.gz'), zlib.gzipSync('{}'));
+  fs.writeFileSync(path.join(dir, 'message-log-2026-11-20.jsonl'), '{"id":"a","rowId":"r","text":"hello"}\n');
+  fs.writeFileSync(path.join(dir, 'message-log.jsonl'), '{"id":"b","rowId":"r","text":"current"}\n'); // still open: in the daily copy, not sent alone
+  const store = new Map();
+  const server = http.createServer((req, res) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => { store.set(decodeURIComponent(req.url), Buffer.concat(c)); res.end(); }); });
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => server.close());
+  const o = createOffsite(dir, { endpoint: `http://127.0.0.1:${server.address().port}`, bucket: 'b', region: 'auto', accessKey: 'AK', secretKey: 'SK', passphrase: 'pass', prefix: 'p' });
+  assert.equal(o.status().waiting, 2);
+  assert.equal((await o.sync()).sent, 2);
+  assert.deepEqual([...store.keys()].sort(), ['/b/p/message-logs/message-log-2026-11-20.jsonl.gz.enc', '/b/p/niec-daily-2026-12-01.json.gz.enc']);
+  assert.equal(zlib.gunzipSync(decrypt(store.get('/b/p/message-logs/message-log-2026-11-20.jsonl.gz.enc'), 'pass')).toString(), '{"id":"a","rowId":"r","text":"hello"}\n');
+  assert.equal((await o.sync()).sent, 0, 'sent once');
+  assert.equal(o.status().waiting, 0);
+  // The server puts the current log into every daily copy.
+  const src = fs.readFileSync(path.join(ROOT, 'student-details', 'server.js'), 'utf8');
+  assert.match(src, /createBackups\(DATA_DIR, \(\) => \(\{[\s\S]*messageLog: cards\.messageLogEntries\(\)/);
+});
+
+test('Q10b: a backup made by the server holds the sent messages\' words', { timeout: 120000 }, async (t) => {
+  const dir = tempDir('sr360-q10b-srv-', t);
+  fs.writeFileSync(path.join(dir, 'message-log.jsonl'), '{"id":"m1","rowId":"k1","at":"2026-12-01T10:00:00Z","text":"Your offer letter"}\n');
+  const s = await bootAdmin(t, dir);
+  const made = await s.call('POST', '/api/restore/backup-now', {});
+  assert.equal(made.status, 200);
+  const snap = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'daily-backups', `niec-${made.json.id}.json.gz`))));
+  assert.deepEqual(snap.messageLog, [{ id: 'm1', rowId: 'k1', at: '2026-12-01T10:00:00Z', text: 'Your offer letter' }]);
+});
+
 // ---- B11 ----
 
 test('B11: Start fresh keeps every saved event date with the stage, and still drops the rest', () => {

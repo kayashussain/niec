@@ -250,6 +250,9 @@ const backups = createBackups(DATA_DIR, () => ({
   mockBookings: mockBookings.all(), mockGuidelines: mockGuidelines.all(),
   // Admin's Apply through choices.
   applyThrough: applyThrough.stored(),
+  // The words of the messages sent to students (message-log.jsonl as it is now; the files it was set aside in never change, and the
+  // off-site copy takes each of them once). Kept so they can be found again; a restore does not put them back.
+  messageLog: cards.messageLogEntries(),
   // The Incentive page's own figures are kept in the same daily copy, so a lost or damaged file can be found again. They stay in the
   // file on the server only: no page shows this part of a backup, so nothing gets past the Incentive password.
   incentives: { commissions: readIncentiveFile('commissions.json', null), advances: readIncentiveFile('advances.json', null) },
