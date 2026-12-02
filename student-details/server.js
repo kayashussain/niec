@@ -1125,7 +1125,7 @@ async function handleDirect(req, res, urlPath) {
         'Content-Disposition': `attachment; filename="agreement${path.extname(file.path)}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
       });
     }
-    if (req.method !== 'POST') return send(res, 405, 'Method not allowed');
+    if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
     if (!fid) {
       const name = new URL(req.url, 'http://x').searchParams.get('name') || '';
       let bytes;
@@ -1139,7 +1139,7 @@ async function handleDirect(req, res, urlPath) {
       activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Uploaded the agreement ${added.agreement.name} for ${added.university.name}`] });
       return sendJSON(res, 200, added.university);
     }
-    if (!fileMatch[2]) return send(res, 405, 'Method not allowed'); // only .../delete removes a file, never a stray POST
+    if (!fileMatch[2]) return sendJSON(res, 405, { error: 'Method not allowed' }); // only .../delete removes a file, never a stray POST
     const gone = direct.removeAgreement(id, fid, req.user.label);
     if (gone.error) return sendJSON(res, 404, { error: gone.error });
     activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Removed the agreement ${gone.removed.name} from ${gone.university.name}`] });
@@ -1152,7 +1152,7 @@ async function handleDirect(req, res, urlPath) {
     const uni = direct.get(id);
     return uni ? send(res, 200, JSON.stringify(shaped(uni)), JSON_HEADERS) : sendJSON(res, 404, { error: 'No such university.' });
   }
-  if (req.method !== 'POST') return send(res, 405, 'Method not allowed');
+  if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
   let body;
   try {
     body = await readJSONBody(req, 1024 * 1024);
@@ -1410,11 +1410,11 @@ async function handleRestore(req, res, urlPath) {
   }
   // Start fresh (Admin, two steps): GET shows exactly what stays and what goes, POST with the words START FRESH does it.
   if (urlPath === '/api/restore/fresh-start' && req.method === 'GET') {
-    if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+    if (!current) return notLoaded(res);
     const p = freshStart.plan(current);
     return sendJSON(res, 200, { keep: freshStart.KEEP, kept: p.kept, removed: p.removed.length, removedList: p.removed, cards: Object.keys(cards.all() || {}).length });
   }
-  if (req.method !== 'POST') return send(res, 405, 'Method not allowed');
+  if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
   let body;
   try {
     body = await readJSONBody(req, 4096);
@@ -1422,7 +1422,7 @@ async function handleRestore(req, res, urlPath) {
     return sendJSON(res, e.statusCode || 400, { error: e.message });
   }
   if (urlPath === '/api/restore/backup-now') {
-    if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+    if (!current) return notLoaded(res);
     const id = backups.create('manual');
     offsite.sync().catch(() => {});
     activity.record(req, req.user, 'Backup made', { app: 'Student Details', changes: [`Saved a backup copy now (${id})`] });
@@ -1430,12 +1430,12 @@ async function handleRestore(req, res, urlPath) {
   }
   if (urlPath === '/api/restore/fresh-start') {
     if (body.confirm !== 'START FRESH') return sendJSON(res, 400, { error: 'Type START FRESH to confirm. Nothing was changed.' });
-    if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+    if (!current) return notLoaded(res);
     const p = startFresh(req.user && req.user.id);
     activity.record(req, req.user, 'Started fresh', { app: 'Student Details', changes: [`Kept ${p.kept} students with ${freshStart.KEEP.join(', ').toLowerCase()}; deleted ${p.removed.length} students, every other detail, all student cards and the Mock Team's bookings. The data as it was before is saved as ${p.safety}`] });
     return sendJSON(res, 200, { ok: true, kept: p.kept, removed: p.removed.length, safety: p.safety });
   }
-  if (urlPath !== '/api/restore') return send(res, 404, 'Not found');
+  if (urlPath !== '/api/restore') return sendJSON(res, 404, { error: 'Not found' });
   const id = String(body.id || '');
   const parts = (Array.isArray(body.parts) ? body.parts : []).filter((p) => ['students', 'facts', 'partners', 'cards', 'records'].includes(p));
   if (!BACKUP_ID.test(id)) return sendJSON(res, 400, { error: 'Choose a backup to restore.' });
@@ -1718,7 +1718,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     }
     if (urlPath === '/api/dashboard' && req.method === 'GET') {
       if (!isAdmin(req.user) && !isManager(req.user)) return sendJSON(res, 403, { error: 'The dashboard is for Admin and the Manager.' });
-      if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+      if (!current) return notLoaded(res);
       const intake = new URL(req.url, 'http://x').searchParams.get('intake') || '';
       return send(res, 200, servedDashboard(req.user, intake), JSON_HEADERS);
     }
@@ -1742,7 +1742,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (backupMatch && req.method === 'GET') {
       if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can make backups.' });
       const which = backupMatch[1];
-      if (which === 'students' && !current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+      if (which === 'students' && !current) return notLoaded(res);
       const data = which === 'students' ? current : { universities: facts.all() };
       activity.record(req, req.user, 'Downloaded backup', { changes: [which === 'students' ? 'Downloaded a copy of all students' : 'Downloaded a copy of Universities'] });
       return send(res, 200, JSON.stringify(data, null, 1), {
@@ -1805,7 +1805,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
     if (urlPath === '/api/facts' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
-    // The student cards and the pages around them (portal-api.js).
+    // The student cards and the pages around them (portal-api.js). While the students are not loaded these all answer 503 here,
+    // instead of each failing in its own way; Restore, the partners and Universities below and above still work.
+    const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')
+      || ['/api/events', '/api/presence', '/api/data', '/api/revision'].includes(urlPath);
+    if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
     if (await mockTeam.handle(req, res, urlPath)) return;
     if (await portal.handle(req, res, urlPath)) return;
     if (urlPath === '/api/direct' || /^\/api\/direct\/[a-f0-9]{12}(\/delete|\/files(\/[a-f0-9]{12}(\/delete)?)?)?$/.test(urlPath)) return await handleDirect(req, res, urlPath);
@@ -1813,11 +1817,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (urlPath === '/api/events' && req.method === 'GET') return handleEvents(req, res);
     if (urlPath === '/api/presence') {
       if (req.method === 'POST') return await handlePresence(req, res);
-      return send(res, 405, 'Method not allowed');
+      return sendJSON(res, 405, { error: 'Method not allowed' });
     }
     if (urlPath === '/api/data' || urlPath === '/api/revision') {
       if (req.method === 'GET') {
-        if (!current) return sendJSON(res, 500, { error: 'Could not read the data file' });
+        if (!current) return notLoaded(res);
         if (urlPath === '/api/revision') return sendJSON(res, 200, { revision: current.revision });
         const since = Number(new URL(req.url, 'http://x').searchParams.get('since'));
         const patch = Number.isInteger(since) && since > 0 ? servedPatch(req.user, since) : null;
@@ -1826,8 +1830,11 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         return send(res, 200, full.json, JSON_HEADERS, full.gz);
       }
       if (req.method === 'POST' && urlPath === '/api/data') return await handleSave(req, res);
-      return send(res, 405, 'Method not allowed');
+      return sendJSON(res, 405, { error: 'Method not allowed' });
     }
+    // An address under /api/ that nothing above answered is not a page: it gets JSON like every other API answer, not the static
+    // server's plain-text "Not found".
+    if (urlPath.startsWith('/api/')) return sendJSON(res, 404, { error: 'Not found' });
     if (SHARED_FILES[urlPath]) return serveShared(req, res);
     // The page files of the Admin-only pages are Admin-only too (their data was already refused; now their shells are as well).
     const pageAccess = partnerAccess(req.user);
@@ -1840,7 +1847,9 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     serveStatic(req, res);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) send(res, 500, 'Server error');
+    if (res.headersSent) return;
+    if (String(req.url || '').split('?')[0].startsWith('/api/')) sendJSON(res, 500, { error: 'Server error' });
+    else send(res, 500, 'Server error');
   }
 }, process.env.NIEC_BASE_PATH));
 

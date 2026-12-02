@@ -144,6 +144,16 @@ test('a data.json that cannot be read and has no good copy: /healthz says so and
   assert.strictEqual(save.status, 503);
   assert.match(save.json.error, /not loaded/);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'), damaged, 'the file is left as it was');
+  // Every API that needs the students says why, as JSON with 503 (it was 500, or each handler failing its own way).
+  for (const url of ['/api/data', '/api/revision', '/api/today', '/api/no-such-thing']) {
+    const r = await s.call('GET', url);
+    assert.strictEqual(r.status, 503, url);
+    assert.match(r.type, /application\/json/, url);
+    assert.match(r.json.error, /not loaded/, url);
+  }
+  // Logins and Restore still answer.
+  assert.strictEqual((await s.call('GET', '/api/me')).status, 200);
+  assert.strictEqual((await s.call('GET', '/api/restore/backups')).status, 200);
   assert.ok(activityOf(dir).some((e) => e.action === 'Backup problem' && /^Check the data: data\.json could not be read and no backup copy reads/.test(e.changes[0])));
 });
 
@@ -186,4 +196,14 @@ test('a new installation still starts with an empty workbook and takes its first
   const save = await s.call('POST', '/api/data', { baseRevision: revision, sheets: [sheetOf('First')], activeSheetId: 's1' });
   assert.strictEqual(save.status, 200, save.text);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8')).sheets[0].rows[0]['FIRST NAME'], 'First');
+  // Every /api/ address answers JSON: an unknown one 404, a wrong method 405 (they were plain text from the page server).
+  const unknown = await s.call('GET', '/api/no-such-thing');
+  assert.strictEqual(unknown.status, 404);
+  assert.match(unknown.type, /application\/json/);
+  assert.deepStrictEqual(unknown.json, { error: 'Not found' });
+  const wrongMethod = await s.call('GET', '/api/presence');
+  assert.strictEqual(wrongMethod.status, 405);
+  assert.match(wrongMethod.type, /application\/json/);
+  const restoreUnknown = await s.call('GET', '/api/restore/nothing-here');
+  assert.ok(restoreUnknown.type.includes('application/json'), restoreUnknown.text);
 });
