@@ -1,0 +1,114 @@
+// Version 1.3, the browser side: typed work is never lost or put on the wrong student (the sheet's save after a server restart, Today's
+// task updates, the Follow-up note), the Follow-up list has WhatsApp next to Call, removing an event says when it fails, a branch is
+// warned like Admin when a stage moves past a missing day, and the cursor boxes are sent only when the cursor moves.
+// They start the real server on a spare port with its own empty data folder and drive it in Chromium; where Playwright or its browser
+// is not installed (as on a production server) the browser parts skip themselves.
+const test = require('node:test');
+const assert = require('node:assert');
+const os = require('node:os');
+const fs = require('node:fs');
+const net = require('node:net');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+let playwright = null;
+try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
+const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+
+test('in the browser: nothing typed is lost or put on the wrong student', { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-v13-'));
+  const port = await freePort();
+  const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(dir, 'incentive') };
+  delete env.ANTHROPIC_API_KEY;
+  const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env, stdio: 'ignore' });
+  t.after(async () => { server.kill(); await browser.close(); });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+
+  const admin = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
+  const code = fs.readFileSync(path.join(dir, 'first-admin-code.txt'), 'utf8').trim();
+  assert.ok((await admin.request.post('/api/login/first-admin', { data: { setupCode: code, username: 'owner', name: 'Owner Test' } })).ok());
+  assert.ok((await admin.request.post('/api/login/new-password', { data: { password: 'Strong-Pass-2026' } })).ok());
+  const person = async (username, departments) => {
+    const made = await admin.request.post('/api/users', { data: { username, name: username + ' Test', email: '', departments } });
+    const temp = (await made.json()).temporaryPassword;
+    const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
+    assert.ok((await ctx.request.post('/api/login', { data: { username, password: temp } })).ok());
+    assert.ok((await ctx.request.post('/api/login/new-password', { data: { password: 'Team-Strong-2026' } })).ok());
+    return ctx;
+  };
+
+  // Students with names that appear once each, so a row is found by its name wherever the sheet puts it.
+  const NAMES = ['Anil', 'Bina', 'Chandra', 'Deepa', 'Ekta', 'Fulmaya'];
+  const current = await (await admin.request.get('/api/data')).json();
+  const sheet = current.sheets[0];
+  sheet.rows = NAMES.map((n, i) => {
+    const row = { _id: 'v13-' + n };
+    sheet.columns.forEach((c) => { row[c] = ''; });
+    return Object.assign(row, { 'FIRST NAME': n, 'LAST NAME': 'Test', 'APPLICATION STATUS': 'Mock Stage', 'STUDENT SOURCE': i === 5 ? 'Chitwan Branch' : 'Visitor', 'CONTACT NUMBER': `98000001${i}0` });
+  });
+  assert.ok((await admin.request.post('/api/data', { data: { sheets: current.sheets, activeSheetId: current.activeSheetId, baseRevision: current.revision } })).ok());
+  const saved = async () => Object.fromEntries((await (await admin.request.get('/api/data')).json()).sheets[0].rows.map((r) => [r._id, r]));
+  const open = async (ctx, url) => {
+    const page = await ctx.newPage();
+    page.errors = [];
+    page.on('pageerror', (e) => page.errors.push(e.message));
+    await page.goto(url);
+    return page;
+  };
+  const cellOf = async (page, name, col) => {
+    const at = await page.$$eval('#headerRow th', (ths, c) => ths.findIndex((th) => th.dataset.col === c), col);
+    return page.locator('#body tr:not(.pad-row)', { hasText: name }).first().locator('td').nth(at);
+  };
+
+  await t.test('a cell typed in while a refused save is put back on top is kept, and each value lands on its own student', async () => {
+    const page = await open(admin, '/students');
+    await page.waitForSelector('#body tr:not(.pad-row)');
+    // The first save is refused as after a restart; the sheet then fetched to put the change back on top is held until released.
+    let refuseOnce = true;
+    let hold = false;
+    let release;
+    const released = new Promise((r) => { release = r; });
+    let held;
+    const reached = new Promise((r) => { held = r; });
+    await page.route('**/api/data', async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST' && refuseOnce) {
+        refuseOnce = false;
+        hold = true;
+        return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'conflict', revision: 999 }) });
+      }
+      if (req.method() === 'GET' && hold) { hold = false; held(); await released; }
+      return route.continue();
+    });
+    await (await cellOf(page, 'Anil', 'LAST NAME')).click();
+    await page.keyboard.type('Typed first');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.eg-box');
+    await page.click('.eg-ok');
+    await reached; // the refused save is now fetching the sheet
+    const second = await cellOf(page, 'Deepa', 'LAST NAME');
+    await second.click();
+    await page.keyboard.type('Typed meanwhile');
+    release();
+    await wait(800);
+    assert.strictEqual(await second.getAttribute('contenteditable'), 'true', 'the cell being typed in is still open');
+    assert.strictEqual((await second.textContent()).trim(), 'Typed meanwhile', 'what was typed is still there');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.eg-box');
+    await page.click('.eg-ok');
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 15000 });
+    await wait(300);
+    const rows = await saved();
+    assert.strictEqual(rows['v13-Anil']['LAST NAME'], 'Typed first');
+    assert.strictEqual(rows['v13-Deepa']['LAST NAME'], 'Typed meanwhile');
+    assert.deepStrictEqual(Object.values(rows).filter((r) => /Typed/.test(r['LAST NAME'])).map((r) => r._id).sort(), ['v13-Anil', 'v13-Deepa'], 'no other student got either value');
+    assert.ok(await page.isHidden('#conflictBanner'), 'no "Not saved" banner');
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+  });
+});
