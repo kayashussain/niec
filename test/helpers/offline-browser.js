@@ -34,6 +34,10 @@ async function keepPageOffline(context, page, allow, seen) {
     }).catch(() => { /* the page closed meanwhile */ });
   });
   await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://*', requestStage: 'Request' }] });
+  // A page that is closing sends the "lock Incentive" beacon. While interception is on, Chromium can hold that beacon until after
+  // the test's next request (the Incentive unlock), which it then undoes. So interception is switched off before the page closes.
+  const close = page.close.bind(page);
+  page.close = async (options) => { await cdp.send('Fetch.disable').catch(() => { /* already gone */ }); return close(options); };
 }
 
 // Answer outside hosts for every page of one browser context. `allow` lists hosts let through on purpose (none by default).
