@@ -81,7 +81,7 @@ test('a damaged cards file is set aside and the cards carry on from the daily co
   day1.addNote('row-1', { text: 'First day' }, 'Asha');
   const day2 = createCards(dir, { now: () => new Date('2026-11-11T05:00:00Z') });
   day2.addNote('row-1', { text: 'Second day' }, 'Asha'); // the first save of the day copies the file as it was
-  assert.ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /^cards-\d{4}-\d{2}-\d{2}\.json$/.test(f)));
+  assert.ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /^cards-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f)));
   fs.writeFileSync(path.join(dir, 'cards.json'), '{ this is not json');
   const again = createCards(dir);
   assert.strictEqual(again.get('row-1').notes.length, 1, 'the notes of the daily copy are back');

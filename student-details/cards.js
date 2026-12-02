@@ -7,7 +7,7 @@
 // is not touched: it keeps exactly the columns it has.
 //
 // Kept in cards.json in the data folder (never in git, never served), written whole and atomically. The first save
-// of each day first copies the file as it was into backups/cards-YYYY-MM-DD.json (the latest 60 are kept), and the
+// of each day first copies the file as it was into backups/cards-YYYY-MM-DD.json.gz (the latest 60 are kept), and the
 // 6 p.m. backup holds the cards too. The words of each sent message are kept apart in message-log.jsonl, so the cards
 // file stays small.
 

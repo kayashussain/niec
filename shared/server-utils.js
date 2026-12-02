@@ -553,24 +553,44 @@ async function writeFileAtomicAsync(file, data, stillWanted = () => true) {
   return true;
 }
 
-// Once a day, before the first save of that day, copies the file into <dataDir>/backups/<prefix>-YYYY-MM-DD.json
-// and keeps the latest 60, so there's something to restore from beyond the last save.
+// Once a day, before the first save of that day, copies the file into <dataDir>/backups/<prefix>-YYYY-MM-DD.json.gz
+// and keeps the latest 60, so there's something to restore from beyond the last save. The copies are compressed (60 plain
+// copies of each file came to some 320 MB at 3,000 students); plain .json copies made before are still read (dailyCopies,
+// readDailyCopy) and count towards the 60 until they age out.
+const dailyCopyPattern = (prefix) => new RegExp(`^${String(prefix).replace(/[^\w-]/g, '\\$&')}-(\\d{4}-\\d{2}-\\d{2})\\.json(?:\\.gz)?$`);
 function snapshotDaily(file, dataDir, prefix, date = new Date()) {
   try {
     if (!fs.existsSync(file)) return;
     const dir = path.join(dataDir, 'backups');
     const target = path.join(dir, `${prefix}-${localDate(date)}.json`);
-    if (fs.existsSync(target)) return;
+    if (fs.existsSync(target + '.gz') || fs.existsSync(target)) return;
     fs.mkdirSync(dir, { recursive: true });
-    writeFileAtomic(target, fs.readFileSync(file)); // whole or not at all: a half-made copy never blocks the day's copy
+    writeFileAtomic(target + '.gz', zlib.gzipSync(fs.readFileSync(file), { level: 6 })); // whole or not at all: a half-made copy never blocks the day's copy
+    const re = dailyCopyPattern(prefix);
     fs.readdirSync(dir)
-      .filter((f) => f.startsWith(prefix + '-') && f.endsWith('.json'))
+      .filter((f) => re.test(f))
       .sort()
       .slice(0, -60)
       .forEach((f) => fs.unlinkSync(path.join(dir, f)));
   } catch (e) {
     console.error('[backup]', e.message); // never block a save over a backup problem
   }
+}
+
+// The daily copies of one file in <dataDir>/backups, newest first: [{ day, file }], compressed and plain ones alike.
+function dailyCopies(dataDir, prefix) {
+  const dir = path.join(dataDir, 'backups');
+  const re = dailyCopyPattern(prefix);
+  let names = [];
+  try { names = fs.readdirSync(dir).filter((f) => re.test(f)); } catch (e) { return []; }
+  return names.map((f) => ({ day: re.exec(f)[1], file: path.join(dir, f) }))
+    .sort((a, b) => b.day.localeCompare(a.day) || (b.file.endsWith('.gz') ? 1 : 0) - (a.file.endsWith('.gz') ? 1 : 0));
+}
+
+// The text of one daily copy, whichever form it was kept in. Throws when it cannot be read.
+function readDailyCopy(file) {
+  const raw = fs.readFileSync(file);
+  return (file.endsWith('.gz') ? zlib.gunzipSync(raw) : raw).toString('utf8');
 }
 
 module.exports = {
@@ -597,4 +617,6 @@ module.exports = {
   writeFileAtomic,
   writeFileAtomicAsync,
   snapshotDaily,
+  dailyCopies,
+  readDailyCopy,
 };

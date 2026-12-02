@@ -30,7 +30,7 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, localDate,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
 const { makePatch, applyPatch } = require('../shared/patch');
@@ -566,14 +566,11 @@ function looksLikeWorkbook(raw) {
 
 // The newest backup that reads as a workbook: the rolling one, then the daily copies, newest first.
 function recoverWorkbook() {
-  let daily = [];
-  try {
-    daily = fs.readdirSync(path.join(DATA_DIR, 'backups')).filter((f) => /^data-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse()
-      .map((f) => path.join(DATA_DIR, 'backups', f));
-  } catch (e) { /* none */ }
+  // The daily copies are compressed (.json.gz); those made before that are plain .json. Both are read.
+  const daily = dailyCopies(DATA_DIR, 'data').map((c) => c.file);
   for (const file of [BACKUP_FILE, ...daily]) {
     try {
-      const workbook = migrateWorkbook(looksLikeWorkbook(JSON.parse(fs.readFileSync(file, 'utf8'))));
+      const workbook = migrateWorkbook(looksLikeWorkbook(JSON.parse(file === BACKUP_FILE ? fs.readFileSync(file, 'utf8') : readDailyCopy(file))));
       if (isValidWorkbook(workbook)) return { workbook, from: file };
     } catch (e) { /* try the next one */ }
   }

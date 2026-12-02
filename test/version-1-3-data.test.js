@@ -8,6 +8,88 @@ const { tempDir } = require('./helpers/temp-dir');
 
 const ROOT = path.join(__dirname, '..');
 
+const zlib = require('node:zlib');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
+
+const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Starts the server on a data folder; returns { base, call } with an Admin logged in.
+async function bootAdmin(t, dir) {
+  const port = await freePort();
+  const server = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(ROOT, 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(dir, 'incentive'), INCENTIVE_PASSWORD: 'Test Gate Pass 1' }, stdio: 'ignore',
+  });
+  const stopped = new Promise((r) => server.on('exit', r));
+  const stop = async () => { server.kill(); await stopped; };
+  t.after(stop);
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  let cookie = '';
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0];
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (e) { /* not json */ }
+    return { status: res.status, json };
+  };
+  const code = fs.readFileSync(path.join(dir, 'first-admin-code.txt'), 'utf8').trim();
+  assert.strictEqual((await call('POST', '/api/login/first-admin', { setupCode: code, username: 'owner', name: 'Owner' })).status, 200);
+  assert.strictEqual((await call('POST', '/api/login/new-password', { password: 'Strong-Pass-2026' })).status, 200);
+  return { base, call, stop };
+}
+const workbookWith = (first) => ({ revision: 3, activeSheetId: 's1', sheets: [{ id: 's1', name: 'January 2027', columns: ['FIRST NAME', 'APPLICATION STATUS'], rows: [{ _id: 'k1', 'FIRST NAME': first, 'APPLICATION STATUS': 'Inquiry' }] }] });
+
+// ---- Q10 (a) ----
+
+test('Q10a: the per-file daily copies are compressed, old plain copies are still read, and 60 are kept in all', () => {
+  const { snapshotDaily, dailyCopies, readDailyCopy } = require('../shared/server-utils');
+  const dir = tempDir('sr360-q10a-');
+  const file = path.join(dir, 'cards.json');
+  fs.writeFileSync(file, JSON.stringify({ cards: { a: 1 } }));
+  fs.mkdirSync(path.join(dir, 'backups'));
+  // A copy made before this version: plain JSON.
+  fs.writeFileSync(path.join(dir, 'backups', 'cards-2026-11-30.json'), JSON.stringify({ cards: { old: 1 } }));
+  snapshotDaily(file, dir, 'cards', new Date('2026-12-02T06:00:00Z'));
+  assert.ok(fs.existsSync(path.join(dir, 'backups', 'cards-2026-12-02.json.gz')));
+  assert.ok(!fs.existsSync(path.join(dir, 'backups', 'cards-2026-12-02.json')));
+  assert.deepEqual(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'backups', 'cards-2026-12-02.json.gz')))), { cards: { a: 1 } });
+  // Once a day only, whichever form the day's copy has.
+  fs.writeFileSync(file, JSON.stringify({ cards: { b: 2 } }));
+  snapshotDaily(file, dir, 'cards', new Date('2026-12-02T09:00:00Z'));
+  assert.deepEqual(JSON.parse(readDailyCopy(path.join(dir, 'backups', 'cards-2026-12-02.json.gz'))), { cards: { a: 1 } });
+  fs.writeFileSync(path.join(dir, 'backups', 'cards-2026-12-03.json'), '{}');
+  snapshotDaily(file, dir, 'cards', new Date('2026-12-03T06:00:00Z'));
+  assert.ok(!fs.existsSync(path.join(dir, 'backups', 'cards-2026-12-03.json.gz')), 'a plain copy of the day already counts');
+  // Newest first, both forms; another file's copies are not mixed in.
+  fs.writeFileSync(path.join(dir, 'backups', 'cards-extra-2026-12-04.json'), '{}');
+  assert.deepEqual(dailyCopies(dir, 'cards').map((c) => path.basename(c.file)), ['cards-2026-12-03.json', 'cards-2026-12-02.json.gz', 'cards-2026-11-30.json']);
+  // The store's recovery copies (what the cards come back from) read both.
+  const store = require('../student-details/store').createFileStore(dir);
+  assert.deepEqual(store.snapshots('cards').map((s) => s.read()), [{}, { cards: { a: 1 } }, { cards: { old: 1 } }]);
+  // 60 kept, old and new together: the oldest go first.
+  for (let d = 1; d <= 70; d += 1) snapshotDaily(file, dir, 'cards', new Date(Date.UTC(2027, 0, d, 6)));
+  const left = dailyCopies(dir, 'cards');
+  assert.equal(left.length, 60);
+  assert.ok(left.every((c) => c.file.endsWith('.json.gz')) && left[59].day === '2027-01-11');
+});
+
+test('Q10a: a damaged data.json comes back from a compressed daily copy, and from an old plain one', { timeout: 120000 }, async (t) => {
+  for (const [name, body] of [['data-2026-12-01.json.gz', zlib.gzipSync(JSON.stringify(workbookWith('FromGz')))], ['data-2026-11-01.json', JSON.stringify(workbookWith('FromPlain'))]]) {
+    const dir = tempDir('sr360-q10a-rec-', t);
+    fs.writeFileSync(path.join(dir, 'data.json'), 'not json at all');
+    fs.mkdirSync(path.join(dir, 'backups'));
+    fs.writeFileSync(path.join(dir, 'backups', name), body);
+    const s = await bootAdmin(t, dir);
+    const back = await s.call('GET', '/api/data');
+    assert.equal(back.status, 200);
+    assert.equal(back.json.sheets[0].rows[0]['FIRST NAME'], name.endsWith('.gz') ? 'FromGz' : 'FromPlain');
+    await s.stop();
+  }
+});
+
 // ---- B11 ----
 
 test('B11: Start fresh keeps every saved event date with the stage, and still drops the rest', () => {
