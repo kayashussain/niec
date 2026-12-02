@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { sendJSON, send, readJSONBody, readRawBody: readRaw, localDate } = require('../shared/server-utils');
-const { isoDate, progressOf: reachedOf, stageGaps } = require('./dashboard-stats');
+const { isoDate, progressOf: reachedOf, stageGaps, chaseRules, CHASE_LABELS, LEFT: LEFT_STAGES, PIPELINE: PIPELINE_STAGES } = require('./dashboard-stats');
 // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): every figure counts a payment, CAS or visa the way the Dashboard does
 // (dashboard-stats.js progressOf): from its saved date, never from the stage alone. One rule on every page.
 const reached = (row, stage) => reachedOf(row, String(stage == null ? row['APPLICATION STATUS'] || '' : stage).trim()).reached;
@@ -1486,6 +1486,48 @@ function createPortalApi({
   // The workspace of a person (Today's title and lists, their dashboard): their own team when one is chosen (Users, "Their own
   // team"), so a person in the Application Team with Mock Team access has the Application Team's Today and dashboard.
   const homeKind = (user) => (user && user.taskTeam && teamsOf(user).includes(user.taskTeam) && !Teams.isManager(user) ? Teams.kindOf({ ...user, departments: [user.taskTeam] }) : Teams.kindOf(user));
+  // Admin's work lists on Today (the Manager sees them too): the payment, CAS and visa steps that Admin works, and the details to put
+  // right. They only read: each row opens the student card, where the real day is filled in; nothing is created, moved or filled in
+  // here. The rules are the Dashboard's own (dashboard-stats.js progressOf and chaseRules), so a list and the Dashboard never disagree.
+  // Hidden (old) intakes are left out. Every student is counted; each list carries up to WORK_MAX names.
+  const WORK_MAX = 300;
+  const WORK_LISTS = [
+    ['check', 'Details to check', 'A stage past a day that is not recorded, or days out of order: open the card and fill in the day it really happened'],
+    ['offers', 'Offers waiting for the deposit', 'Offer received, no payment recorded, not at Payment Stage yet'],
+    ['payment', 'At Payment Stage with no payment', 'No Payment Date or deposit recorded yet'],
+    ['casNotRequested', 'Paid but CAS not requested', CHASE_LABELS.casNotRequested],
+    ['casWaiting', 'CAS requested, not received', CHASE_LABELS.casWaiting],
+    ['visaNotLodged', 'CAS received, visa not lodged', CHASE_LABELS.visaNotLodged],
+    ['visaWaiting', 'Lodged with no decision', CHASE_LABELS.visaWaiting],
+  ];
+  const WORK_CHECKS = /^(stage-no-date|order|offer-before-app|visa-no-lodge):/; // a step past a missing day, or days in the wrong order
+  function workListsOf(all, todayIso) {
+    const wb = getWorkbook();
+    const lists = Object.fromEntries(WORK_LISTS.map(([key, title, hint]) => [key, { key, title, hint, stage: '', rows: [] }]));
+    const nowMs = Date.parse(todayIso + 'T00:00:00Z');
+    const since = (v) => { const d = isoDate(v); return d ? Math.max(0, Math.floor((nowMs - Date.parse(d + 'T00:00:00Z')) / 86400000)) : null; };
+    (wb ? wb.sheets : []).filter((sh) => !sh.hidden).forEach((sheet) => sheet.rows.forEach((row) => {
+      if (!row || !row._id || !isStudent(row)) return;
+      const stage = text(row[STATUS]);
+      const card = all[row._id] || { notes: [], options: [], tasks: [] };
+      const add = (key, detail, waited) => lists[key].rows.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name, detail, waited });
+      const wrong = checksOf(row, card).filter((c) => WORK_CHECKS.test(c.key));
+      if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length);
+      const p = reachedOf(row, stage);
+      // Open work only, as the Dashboard chases it: not left, no visa yet.
+      if (LEFT_STAGES.includes(stage) || p.reached.visa || stage === 'Visa Issued') return;
+      const offerDays = since(row['OFFER RECEIVED DATE']);
+      // A student at Payment Stage or later is in the next lists (Payment Stage, or Details to check), so nobody is listed twice.
+      const beforePayment = PIPELINE_STAGES.indexOf(stage) < PIPELINE_STAGES.indexOf('Payment Stage');
+      if (offerDays !== null && !p.reached.paid && beforePayment) add('offers', `Offer received ${offerDays} days ago`, offerDays);
+      if (stage === 'Payment Stage' && !p.reached.paid) add('payment', offerDays !== null ? `Offer received ${offerDays} days ago` : 'No offer day recorded', offerDays);
+      chaseRules(row, stage, p, nowMs).forEach((r) => { if (lists[r.key]) add(r.key, r.reason, r.days); });
+    }));
+    return WORK_LISTS.map(([key]) => lists[key]).map((x) => ({
+      key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length,
+      students: x.rows.sort((a, b) => (b.waited ?? -1) - (a.waited ?? -1) || a.name.localeCompare(b.name)).slice(0, WORK_MAX),
+    }));
+  }
   // `perList`: how many students each list carries (Today shows 6; the team's Dashboard opens them all with "+N more").
   function todayFor(user, { perList = 6 } = {}) {
     const all = cards.all();
@@ -1666,6 +1708,7 @@ function createPortalApi({
       appTeam: Teams.ownTeamApplication(user), // the Missing details tab is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026)
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
       tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
+      ...(Teams.isAdmin(user) || Teams.isManager(user) ? { work: workListsOf(all, today) } : {}),
       missing: missing ? [...missing.values()].sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
       // How many different students wait in these lists: a student in two lists (no passport details and not applied yet) counts once.
       waiting: new Set(space.sections.flatMap((k) => by[k].rows.map((r) => r.id))).size,

@@ -1111,15 +1111,22 @@
     });
   }
   // What needs attention: one line per kind of work that has students waiting; a click opens the first few names.
-  function attention(sections) {
-    const box = el('section', 'td-attn');
+  // `opts` (Admin's work lists): another title and line under it, the lists that are open kept open when the page is drawn again, and
+  // no link to All Students for the rest (it cannot show these lists).
+  function attention(sections, opts = {}) {
+    const box = el('section', `td-attn${opts.cls ? ` ${opts.cls}` : ''}`);
     const waiting = sections.filter((x) => x.count > 0);
     const head = el('div', 'td-attn-head');
-    head.append(el('h2', '', 'Needs attention'));
+    head.append(el('h2', '', opts.title || 'Needs attention'));
     if (!waiting.length) head.append(el('p', '', 'Nothing is waiting.'));
+    else if (opts.sub) head.append(el('p', '', opts.sub));
     box.append(head);
     waiting.forEach((x) => {
       const d = el('details', 'td-attn-row');
+      if (opts.open) {
+        d.open = opts.open.has(x.key);
+        d.addEventListener('toggle', () => { if (d.open) opts.open.add(x.key); else opts.open.delete(x.key); });
+      }
       const s = el('summary');
       const words = el('span', 'td-attn-words');
       words.append(el('b', '', x.title), el('small', '', x.hint));
@@ -1134,11 +1141,18 @@
         a.append(mid, stagePill(st.stage));
         list.append(a);
       });
-      if (x.count > x.students.length) list.append(h('a', { class: 'td-attn-more', href: '/students' }, `and ${x.count - x.students.length} more on All Students`));
+      if (x.count > x.students.length) list.append(opts.open ? el('p', 'td-attn-more', `and ${x.count - x.students.length} more`) : h('a', { class: 'td-attn-more', href: '/students' }, `and ${x.count - x.students.length} more on All Students`));
       d.append(list);
       box.append(d);
     });
     return box;
+  }
+
+  // Admin's work lists (the Manager sees the same): the payment, CAS and visa steps waiting, and the details to put right, folded, each
+  // with its count. Read only: a name opens the card, where the real day is filled in. Nothing here creates or moves anything.
+  const workOpen = new Set();
+  function workLists(lists) {
+    return attention(lists, { title: 'Work lists', sub: 'Students waiting for a step, longest waiting first. Open a student to record what really happened.', cls: 'td-work', open: workOpen });
   }
 
   // The day at a glance, at the top: how many tasks are open, how many have waited 3 days or more and how many students wait for a
@@ -1224,6 +1238,7 @@
       bellHost = head;
     }
     const slot = el('div');
+    const workSlot = el('div'); // Admin's and the Manager's work lists, under the two task columns
     const top = el('div');
     // Notifications behind a bell at the top right (the owner, 15 Nov 2026): the red count shows what is new; a press opens them over
     // the page, another press, Escape or a click outside closes them, so the page itself starts with the day and the tasks.
@@ -1282,8 +1297,8 @@
       if (reload) {
         let gotTasks = null; let gotToday = null;
         try { gotTasks = await api('/api/tasks'); } catch (e) { /* keep */ }
-        // Missing details follows too: a detail fixed on the profile leaves the list (the Application Team only).
-        if (todayData && todayData.missing) { try { gotToday = await api('/api/today'); } catch (e) { /* keep */ } }
+        // Missing details follows too: a detail fixed on the profile leaves the list (the Application Team only). So do Admin's work lists.
+        if (todayData && (todayData.missing || todayData.work)) { try { gotToday = await api('/api/today'); } catch (e) { /* keep */ } }
         if (seq !== refreshSeq) return;
         if (gotTasks) tasks = gotTasks;
         if (gotToday) todayData = gotToday;
@@ -1294,6 +1309,7 @@
       const own = ownTeamCard(tasks);
       top.replaceChildren(...(own ? [own] : []), ...(appLook ? [] : [pulse(tasks)])); // the Application Team's F5 screen has no greeting card
       slot.replaceChildren(dayLook ? leadPanel(tasks, refresh) : tasksPanel(tasks, refresh));
+      if (dayLook) workSlot.replaceChildren(...(todayData && todayData.work ? [workLists(todayData.work)] : []));
       if (window.Motion && firstDraw && !dayLook) window.Motion.reveal(slot, '.tdx-list > *');
       firstDraw = false;
     };
@@ -1301,7 +1317,7 @@
     // The day at a glance, then the tasks. Needs attention stays for the other teams; for the Application Team its lists are the
     // Missing details switch (the owner, 21 Nov 2026), so nothing shows twice.
     const needs = !d.missing && !dayLook; // a branch's Today is its tasks only; its Dashboard has Needs attention
-    page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
+    page.append(head, top, slot, ...(dayLook ? [workSlot] : []), ...(needs ? [attention(d.sections)] : []));
     view.replaceChildren(page);
     if (window.Motion && needs) window.Motion.reveal(page, '.td-attn-row');
 

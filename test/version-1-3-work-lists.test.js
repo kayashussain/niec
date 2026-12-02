@@ -124,3 +124,61 @@ test('Today\'s "Offers waiting for the deposit" uses the Dashboard\'s paid rule'
   assert.ok(offers.includes(waiting));
   assert.ok(!offers.includes(deposit), 'a deposit amount is a payment, as on the Dashboard');
 });
+
+test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden intakes left out, the Manager sees the same', { timeout: 120000 }, async (t) => {
+  const { admin, login, add, setCells } = await boot(t);
+  const manager = await login('chief', { role: 'manager' });
+  const app = await login('asha', { departments: ['application'] });
+  const id = {};
+  id.noPayDate = await add('Nopay', 'CAS Stage');
+  id.order = await add('Order', 'CAS Issued');
+  id.offer = await add('Offer', 'Mock Stage');
+  id.payment = await add('Payment', 'Payment Stage');
+  id.notRequested = await add('Notreq', 'Payment Stage');
+  id.casWaiting = await add('Caswait', 'CAS Stage');
+  id.notLodged = await add('Notlodged', 'CAS Issued');
+  id.lodged = await add('Lodged', 'Visa Lodge');
+  id.fresh = await add('Fresh', 'Payment Stage'); // paid 2 days ago: not chased yet (the Dashboard's 7 days)
+  const early = { 'APPLICATION SUBMISSION DATE': day(-90), 'OFFER RECEIVED DATE': day(-80), 'MOCK SCHEDULE 1': day(-70), 'FEEDBACK 1': 'Good' };
+  await setCells({
+    [id.noPayDate]: { ...early },
+    [id.order]: { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-40), 'CAS RECEIVED DATE': day(-50) },
+    [id.offer]: { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-12) },
+    [id.payment]: { ...early },
+    [id.notRequested]: { ...early, 'PAYMENT DATE': day(-10) },
+    [id.casWaiting]: { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-20) },
+    [id.notLodged]: { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-35), 'CAS RECEIVED DATE': day(-9) },
+    [id.lodged]: { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-55), 'CAS RECEIVED DATE': day(-50), 'VISA LODGE DATE': day(-30) },
+    [id.fresh]: { ...early, 'PAYMENT DATE': day(-2) },
+  });
+  const before = (await admin('GET', '/api/data')).json.revision;
+  const got = (await admin('GET', '/api/today')).json;
+  assert.ok(Array.isArray(got.work), 'Admin gets the work lists');
+  const list = Object.fromEntries(got.work.map((x) => [x.key, x.students.map((r) => r.id)]));
+  assert.deepStrictEqual(Object.keys(list), ['check', 'offers', 'payment', 'casNotRequested', 'casWaiting', 'visaNotLodged', 'visaWaiting']);
+  assert.ok(list.check.includes(id.noPayDate), 'a stage past a missing Payment Date');
+  assert.ok(list.check.includes(id.order), 'days out of order');
+  assert.deepStrictEqual(list.offers, [id.offer]);
+  assert.deepStrictEqual(list.payment, [id.payment], 'Payment Stage with no payment (the offer is not listed twice)');
+  assert.deepStrictEqual(list.casNotRequested, [id.notRequested]);
+  assert.deepStrictEqual(list.casWaiting, [id.casWaiting]);
+  assert.deepStrictEqual(list.visaNotLodged, [id.order, id.notLodged], 'longest waiting first (the order student waits 50 days)');
+  assert.deepStrictEqual(list.visaWaiting, [id.lodged]);
+  // A hidden (old) intake is left out. (A saved workbook shows every sheet again today, so this is read from the code.)
+  assert.match(read('student-details/portal-api.js'), /function workListsOf[\s\S]{0,800}\.filter\(\(sh\) => !sh\.hidden\)/);
+  assert.ok(!Object.values(list).flat().includes(id.fresh));
+  const row = got.work.find((x) => x.key === 'visaWaiting').students[0];
+  assert.match(row.detail, /Visa lodged 30 days ago, no decision/);
+  assert.strictEqual(row.waited, 30);
+  // Reading changes nothing.
+  assert.strictEqual((await admin('GET', '/api/data')).json.revision, before);
+  assert.ok(!((await admin('GET', `/api/cards/${id.payment}`)).json.card.tasks || []).length, 'no task is created');
+  // The Manager sees the same lists; a team does not get them.
+  assert.deepStrictEqual((await manager('GET', '/api/today')).json.work, got.work);
+  assert.strictEqual((await app('GET', '/api/today')).json.work, undefined);
+  // The page draws them read only, under the two task columns.
+  const page = read('student-details/today-page.js');
+  assert.match(page, /page\.append\(head, top, slot, \.\.\.\(dayLook \? \[workSlot\] : \[\]\)/);
+  const fn = page.slice(page.indexOf('function workLists('), page.indexOf('function workLists(') + 400);
+  assert.ok(!/api\(|button/.test(fn), 'no button and no write in the work lists');
+});
