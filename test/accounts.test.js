@@ -152,11 +152,40 @@ test('too many wrong passwords lock the account for a while, even with the right
     const r = await browser(accounts, { ip: `198.51.100.${i}` }).call('POST', '/api/login', { username: 'kayas', password: 'guess' + i });
     assert.strictEqual(r.status, 401);
   }
-  const locked = await browser(accounts).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' });
+  // An address this account never logged in from (the setup was done from 203.0.113.5).
+  const locked = await browser(accounts, { ip: '192.0.2.44' }).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' });
   assert.strictEqual(locked.status, 429);
   clock.t += 16 * 60 * 1000;
-  const later = await browser(accounts).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' });
+  const later = await browser(accounts, { ip: '192.0.2.44' }).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' });
   assert.strictEqual(later.json.stage, 'done');
+});
+
+test('guessing from many addresses never locks the owner out: a known address gets in, others are only slowed', async () => {
+  const clock = { t: Date.parse('2026-10-28T09:00:00Z') };
+  const dir = tmpDir();
+  const accounts = createAccounts({ dir, now: () => clock.t, maxAccountFailures: 5, slowMs: 30000 });
+  await setUpAdmin(accounts, clock, dir); // from 203.0.113.5
+  const office = browser(accounts, { ip: '198.51.100.80' });
+  assert.strictEqual((await office.call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' })).json.stage, 'done');
+  // A guess spread over many addresses trips the account-wide limit, and keeps it tripped.
+  let n = 0;
+  const guess = () => { n += 1; return browser(accounts, { ip: `203.0.113.${100 + n}` }).call('POST', '/api/login', { username: 'kayas', password: 'guess' + n }); };
+  for (let i = 0; i < 5; i += 1) assert.strictEqual((await guess()).status, 401);
+  assert.strictEqual((await guess()).status, 429, 'a new address is refused straight after the limit is reached');
+  // The owner still logs in from both addresses this account has used, after a restart of the server too (its open logins say so).
+  assert.strictEqual((await browser(accounts, { ip: '203.0.113.5' }).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' })).json.stage, 'done');
+  const restarted = createAccounts({ dir, now: () => clock.t, maxAccountFailures: 5, slowMs: 30000 });
+  assert.strictEqual((await browser(restarted, { ip: '198.51.100.80' }).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' })).json.stage, 'done');
+  // Any other address gets one try per 30 seconds for the whole account, not a refusal for good.
+  clock.t += 31000;
+  assert.strictEqual((await guess()).status, 401, 'one try let through after the wait');
+  assert.strictEqual((await guess()).status, 429, 'and the next one waits again');
+  clock.t += 31000;
+  const newPhone = await browser(accounts, { ip: '192.0.2.200' }).call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' });
+  assert.strictEqual(newPhone.json.stage, 'done', 'the owner on a new network gets in after a short wait');
+  // The per-address limit stays a hard one, even for a known address.
+  for (let i = 0; i < 8; i += 1) await office.call('POST', '/api/login', { username: 'kayas', password: 'typo' + i });
+  assert.strictEqual((await office.call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' })).status, 429);
 });
 
 test('requests made from another website are refused', async () => {

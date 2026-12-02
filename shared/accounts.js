@@ -222,7 +222,7 @@ function cleanEmail(s) {
 
 function createAccounts({
   dir, homePath = (req) => req.url, activity = null, writable = true, now = Date.now, mailer = defaultMailer,
-  maxFailures = 20, maxUserFailures = 8, maxAccountFailures = 60, windowMs = 15 * 60 * 1000,
+  maxFailures = 20, maxUserFailures = 8, maxAccountFailures = 60, windowMs = 15 * 60 * 1000, slowMs = 30 * 1000,
   studentName = () => '', // the name of the student a student's own login is for (the server knows the sheet)
   companyName = () => '', // the consultancy's own name, a stored setting (the email signature); never written into code
 }) {
@@ -368,9 +368,29 @@ function createAccounts({
   const ipFailures = new Map();
   const userFailures = new Map(); // one account from one address
   const accountFailures = new Map(); // one account from every address together
-  // Forgets the wrong tries of an account (removed, or its username freed for someone new).
+  // Addresses each account has logged in from, kept in memory only. Once the account-wide limit is reached, these still get in, so
+  // someone guessing from many addresses cannot lock the real person (the owner's Admin included) out of their own account.
+  const knownAddresses = new Map(); // username -> Map(address -> last login time)
+  const rememberAddress = (username, ip) => {
+    if (!ip) return;
+    let m = knownAddresses.get(username);
+    if (!m) { m = new Map(); knownAddresses.set(username, m); }
+    m.delete(ip);
+    m.set(ip, now());
+    if (m.size > 20) m.delete(m.keys().next().value); // the oldest goes
+  };
+  // Also the addresses of the account's logins that are still open, so a restart does not forget them.
+  const isKnownAddress = (user, username, ip) => {
+    if (!ip) return false;
+    if (knownAddresses.has(username) && knownAddresses.get(username).has(ip)) return true;
+    if (!user) return false;
+    const t = now();
+    return Object.values(sessionsMap()).some((s) => s.userId === user.id && s.stage === 'full' && s.expires > t && s.ip === ip);
+  };
+  // Forgets the wrong tries and known addresses of an account (removed, or its username freed for someone new).
   const forgetFailures = (username) => {
     accountFailures.delete(username);
+    knownAddresses.delete(username);
     userFailures.forEach((x, k) => { if (k.split('\n')[0] === username) userFailures.delete(k); });
   };
   function blocked(map, key, limit) {
@@ -381,8 +401,8 @@ function createAccounts({
   }
   function fail(map, key) {
     const f = map.get(key);
-    if (f && now() - f.since <= windowMs) f.count += 1;
-    else map.set(key, { count: 1, since: now() });
+    if (f && now() - f.since <= windowMs) { f.count += 1; f.last = now(); }
+    else map.set(key, { count: 1, since: now(), last: now() });
     if (map.size > 10000) map.forEach((x, k) => { if (now() - x.since > windowMs) map.delete(k); });
   }
   function unfail(map, key) {
@@ -451,6 +471,7 @@ function createAccounts({
     if (user.mustChangePassword) return ok(res, loginState(req));
     if (user.role === 'admin') { try { fs.unlinkSync(setupCodeFile); } catch (e) { /* already gone */ } }
     user = updateUser(user.id, { lastLoginAt: new Date(now()).toISOString() });
+    rememberAddress(user.username, clientIp(req));
     startSession(req, res, user, 'full');
     record(req, publicUser(user), 'Logged in', { note: 'after setting up their login' });
     return ok(res, { stage: 'done' });
@@ -529,11 +550,19 @@ function createAccounts({
       // The per-account limit counts wrong tries from each address separately, so a stranger guessing from one address cannot
       // lock the real person (the owner included) out from theirs. A much higher limit across all addresses still stops a spread-out guess.
       const userAtIp = username + '\n' + ip;
-      if (blocked(ipFailures, ip, maxFailures) || blocked(userFailures, userAtIp, maxUserFailures) || blocked(accountFailures, username, maxAccountFailures)) {
+      if (blocked(ipFailures, ip, maxFailures) || blocked(userFailures, userAtIp, maxUserFailures)) {
         bad(res, 429, TOO_MANY);
         return true;
       }
       const user = users().find((u) => u.username === username);
+      // Past the account-wide limit, an address this account has logged in from still gets in. Any other address gets one try per
+      // `slowMs` for the whole account (counted from the last try let through): too slow for a spread-out guess to get anywhere, but
+      // the real person on a new phone or network is not shut out for good.
+      if (blocked(accountFailures, username, maxAccountFailures) && !isKnownAddress(user, username, ip)
+        && now() - accountFailures.get(username).last < slowMs) {
+        bad(res, 429, TOO_MANY);
+        return true;
+      }
       // Counted as a wrong try before the (slow) check, and taken back if it was right: tries sent all at once can't
       // all slip past the limit while the first ones are still being checked.
       fail(ipFailures, ip);
@@ -554,6 +583,7 @@ function createAccounts({
       unfail(ipFailures, ip);
       unfail(userFailures, userAtIp);
       unfail(accountFailures, username);
+      rememberAddress(username, ip);
       if (!user.mustChangePassword) {
         const updated = updateUser(user.id, { lastLoginAt: new Date(now()).toISOString() });
         startSession(req, res, updated, 'full');
