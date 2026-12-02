@@ -1030,11 +1030,11 @@ function broadcast() {
 
 function handleEvents(req, res) {
   const tab = tabOf(new URL(req.url, 'http://x').searchParams.get('id') || '');
-  if (!tab) return send(res, 400, 'id required');
+  if (!tab) return sendJSON(res, 400, { error: 'id required' });
   const key = tabKey(req.user, tab);
   const prefix = tabKey(req.user, '');
   if (!streams.has(key) && [...streams.keys()].filter((k) => k.startsWith(prefix)).length >= MAX_STREAMS_PER_ACCOUNT) {
-    return send(res, 429, 'Too many open tabs.');
+    return sendJSON(res, 429, { error: 'Too many open tabs.' });
   }
   res.writeHead(200, {
     ...SECURITY_HEADERS,

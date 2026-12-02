@@ -206,6 +206,9 @@ test('a new installation still starts with an empty workbook and takes its first
   assert.match(wrongMethod.type, /application\/json/);
   const restoreUnknown = await s.call('GET', '/api/restore/nothing-here');
   assert.ok(restoreUnknown.type.includes('application/json'), restoreUnknown.text);
+  const noTab = await s.call('GET', '/api/events');
+  assert.strictEqual(noTab.status, 400);
+  assert.match(noTab.type, /application\/json/);
 });
 
 test('a restart stops at once: the live streams of the sheet and of Incentive, and idle connections, do not hold it', { timeout: 90000 }, async (t) => {
