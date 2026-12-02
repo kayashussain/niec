@@ -125,3 +125,9 @@ test('login page: no glow round the logo, and only the first photo comes with th
   assert.ok(html.includes('const show = (n) => { fetchPhoto(slides[n]); fetchPhoto(slides[(n + 1) % slides.length]);'), 'each photo is fetched one step ahead');
   assert.ok(html.includes("setInterval(() => show((at + 1) % slides.length), 3000)"), 'the slideshow still runs');
 });
+
+test('the Universities Search button is a normal button on a phone, and the Work lists card on Admin\'s Today has room above it', () => {
+  const apple = noComments(read('shared/apple.css'));
+  assert.match(apple, /@media \(max-width: 760px\) \{\s*html:root body #usSearch \.us-fields \.us-go \{ flex: none; min-height: 50px; height: auto; \}/);
+  assert.match(apple, /html:root body \.dw-page \.td-work \{ margin-top: 20px; \}/);
+});

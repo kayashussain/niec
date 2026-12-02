@@ -1447,6 +1447,10 @@ html:root body main.ff-page > .page-head { display: grid; grid-template-columns:
 html:root body main.ff-page > .page-head .toolbar { width: 100%; margin: 0; }
 html:root body main.ff-page > .page-head #search { box-sizing: border-box; width: 100%; max-width: none; height: 52px; padding: 0 18px 0 50px; border: 0; border-radius: 16px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 18px center; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 20px rgba(0, 0, 0, .05); font-size: 16px; }
 html:root body main.ff-page > .page-head #search:focus { outline: 0; box-shadow: 0 0 0 2px #0071e3, 0 0 0 6px rgba(0, 113, 227, .16); }
+/* 🔴 CSS CHANGED (2026-12-02): the Universities Search button on a phone | from: about 110px tall, because the fields stack in a column there and the button's fixed 132px width (flex-basis) turned into its height | to: a normal 50px button the full width of the card | why: a bug; the button pushed the filters and results off the first screen */
+@media (max-width: 760px) {
+  html:root body #usSearch .us-fields .us-go { flex: none; min-height: 50px; height: auto; }
+}
 html:root body main.ff-page #finderBox section.p-card.fd-card.fd-card { margin: 0 0 20px; padding: 20px 24px 22px; border-radius: 20px !important; background: #fff !important; box-shadow: var(--apple-card, 0 1px 2px rgba(0, 0, 0, .05), 0 6px 20px rgba(0, 0, 0, .05)) !important; }
 html:root body main.ff-page .fd-card .fd-head h2 { margin: 0 0 12px; font-size: 18px; }
 html:root body main.ff-page .fd-card .fd-levels { margin: 0 0 14px; }
@@ -1493,6 +1497,8 @@ html:root body .br-page .tdx-facts { border: 0; border-radius: 12px; background:
 /* 🔴 CSS CHANGED (2026-11-26): the opened branch task | from: a short line above WhatsApp and Email only | to: no lines inside the panel */
 html:root body .br-page .tdx-fact.is-contact { padding-top: 0; border-top: 0; }
 html:root body .br-page .td-attn { margin-top: 26px; }
+/* 🔴 CSS CHANGED (2026-12-02): Admin's "Work lists" card on Today | from: no gap, so it touched the two task columns above it | to: a 20px gap above it, as the branch's card has | why: panels are separated by space, never touching */
+html:root body .dw-page .td-work { margin-top: 20px; }
 
 /* 🔴 CSS CHANGED (2026-11-26): Users | from: the "Add a person" form always open above a thin table | to: "+ Add a person" beside the title (the form opens when pressed), filter pills for each team with a search box, each person as a card with a round mark in their team's colour, their access, status, last login, devices and Edit; the access boxes turn blue when ticked; Logged-in devices as a clean table with a mark beside each name | why: the owner asked for a much better Users page */
 html:root body main.page.us-page, html:root body main.page.ac-page { max-width: 1200px; }
