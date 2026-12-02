@@ -157,6 +157,40 @@ test('Q10b: a backup made by the server holds the sent messages\' words', { time
   assert.deepEqual(snap.messageLog, [{ id: 'm1', rowId: 'k1', at: '2026-12-01T10:00:00Z', text: 'Your offer letter' }]);
 });
 
+// ---- Q10 (c) and the sweep at start ----
+
+test('Q10c: a version copy leaves out the closed activity and message log files, and keeps the ones in use', (t) => {
+  const guard = require('../student-details/version-guard');
+  const dir = tempDir('sr360-q10c-', t);
+  const files = ['data.json', 'cards.json', 'activity.jsonl', 'message-log.jsonl', 'activity-2026-11-01.jsonl', 'activity-2026-11-01-2.jsonl',
+    'activity-cleared-2026-11-03.jsonl', 'message-log-2026-11-05.jsonl', 'message-log-2026-11-05-2.jsonl', 'message-log.before-fresh-1764000000000.jsonl', 'mail-key'];
+  files.forEach((f) => fs.writeFileSync(path.join(dir, f), f.endsWith('.json') ? '{}' : 'x\n'));
+  const copied = guard.filesToCopy(dir, null).map((f) => f.to).sort();
+  assert.deepEqual(copied, ['activity.jsonl', 'cards.json', 'data.json', 'mail-key', 'message-log.jsonl']);
+  const made = guard.copyBeforeNewVersion({ dataDir: dir, fingerprint: 'abcdef0123456789' });
+  assert.deepEqual(fs.readdirSync(made.folder).filter((n) => n !== 'counselor-incentive').sort(), copied);
+});
+
+test('Q10: crash leftovers (.tmp and half-made version copies) are swept at start, only by this app\'s names and only an hour old', (t) => {
+  const guard = require('../student-details/version-guard');
+  const dir = tempDir('sr360-sweep-', t);
+  const inc = path.join(dir, 'incentive');
+  ['backups', 'daily-backups', 'version-backups', 'incentive/backups'].forEach((f) => fs.mkdirSync(path.join(dir, f), { recursive: true }));
+  const hoursAgo = (file, h) => { const at = new Date(Date.now() - h * 3600000); fs.utimesSync(file, at, at); };
+  const put = (rel, h, isDir) => { const f = path.join(dir, rel); if (isDir) { fs.mkdirSync(f); fs.writeFileSync(path.join(f, 'data.json'), '{}'); } else fs.writeFileSync(f, 'x'); hoursAgo(f, h); return f; };
+  const gone = [put('data.json.4242.0a1b2c3d.tmp', 2), put('backups/cards-2026-12-01.json.gz.77.deadbeef.tmp', 3), put('daily-backups/niec-daily-2026-12-01.json.gz.9.0123abcd.tmp', 5),
+    put('incentive/commissions.json.12.ffffffff.tmp', 2), put('incentive/backups/advances-2026-12-01.json.5.00000000.tmp', 2),
+    put('version-backups/.partial-2026-12-01T101500-123Z-abcdef01', 4, true)];
+  const kept = [put('cards.json.4242.0a1b2c3d.tmp', 0.2), put('version-backups/.partial-2026-12-02T101500-123Z-abcdef01', 0.1, true),
+    put('notes.tmp', 5), put('my.file.tmp', 5), put('version-backups/2026-12-01T101500-123Z-abcdef01', 5, true), put('data.json', 5), put('version-backups/.partial-other', 5, true)];
+  const removed = guard.sweepLeftovers({ dataDir: dir, incentiveDir: inc });
+  assert.equal(removed.length, gone.length);
+  gone.forEach((f) => assert.ok(!fs.existsSync(f), f));
+  kept.forEach((f) => assert.ok(fs.existsSync(f), f));
+  // The server sweeps at every start.
+  assert.match(fs.readFileSync(path.join(ROOT, 'student-details', 'server.js'), 'utf8'), /versionGuard\.sweepLeftovers\(\{ dataDir: DATA_DIR, incentiveDir: INCENTIVE_DIR \}\)/);
+});
+
 // ---- B11 ----
 
 test('B11: Start fresh keeps every saved event date with the stage, and still drops the rest', () => {

@@ -22,6 +22,10 @@ const COPY_ID = /^\d{4}-\d{2}-\d{2}T\d{6}-\d{3}Z-[0-9a-f]{8}$/;
 // Besides every .json and .jsonl file: the keys without which logins and saved mail passwords stop working.
 const EXTRA_FILES = ['session-secret', 'mail-key', 'first-admin-code.txt'];
 const INCENTIVE_FILES = ['commissions.json', 'advances.json', 'exchange-rate-cache.json'];
+// Record files that were set aside and never change again (the activity record and the message log past 20 MB, the activity record
+// Admin cleared, the message log Start fresh set aside). Copying them into each of the ten copies only repeated the same megabytes;
+// the files in use (activity.jsonl, message-log.jsonl) are still copied.
+const CLOSED_RECORD = /^(?:activity-(?:cleared-)?\d{4}-\d{2}-\d{2}(?:-\d+)?|message-log-\d{4}-\d{2}-\d{2}(?:-\d+)?|message-log\.before-fresh-\d+)\.jsonl$/;
 
 // The files holding people's own work, compared after a new version starts.
 const WATCHED = [
@@ -54,7 +58,7 @@ const isFile = (file) => { try { return fs.statSync(file).isFile(); } catch (e) 
 function filesToCopy(dataDir, incentiveDir) {
   let names = [];
   try { names = fs.readdirSync(dataDir); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const out = names.filter((n) => (/\.jsonl?$/.test(n) || EXTRA_FILES.includes(n)) && n !== STAMP && n !== 'package.json' && !/^fact-seed-|^apply-through-seed/.test(n))
+  const out = names.filter((n) => (/\.jsonl?$/.test(n) || EXTRA_FILES.includes(n)) && n !== STAMP && n !== 'package.json' && !/^fact-seed-|^apply-through-seed/.test(n) && !CLOSED_RECORD.test(n))
     .map((n) => ({ from: path.join(dataDir, n), to: n }));
   if (incentiveDir) INCENTIVE_FILES.forEach((n) => out.push({ from: path.join(incentiveDir, n), to: `counselor-incentive/${n}` }));
   return out.filter((f) => isFile(f.from));
@@ -89,6 +93,31 @@ function prune(root, justMade) {
     fs.readdirSync(root).filter((n) => COPY_ID.test(n) && n !== justMade).sort().reverse().slice(KEEP - 1)
       .forEach((n) => fs.rmSync(path.join(root, n), { recursive: true, force: true }));
   } catch (e) { console.error('[version copy] old copies not tidied:', e.message); }
+}
+
+// Leftovers of a crash or a stop mid-write, at every start: the temporary files writeFileAtomic names <file>.<process>.<8 hex>.tmp
+// (in the data folders and their backups/ and daily-backups/) and a version copy that never became whole (.partial-<copy> in
+// version-backups/). Only those names, and only when untouched for an hour, so a write still under way (another process during an
+// upload) is never touched. Returns the names removed.
+const LEFTOVER_TMP = /\.\d+\.[0-9a-f]{8}\.tmp$/;
+const LEFTOVER_COPY = /^\.partial-\d{4}-\d{2}-\d{2}T\d{6}-\d{3}Z-[0-9a-f]{8}$/;
+function sweepLeftovers({ dataDir, incentiveDir, now = () => new Date(), olderThanMs = 60 * 60 * 1000 }) {
+  const removed = [];
+  const old = (file) => { try { return now().getTime() - fs.statSync(file).mtimeMs > olderThanMs; } catch (e) { return false; } };
+  const sweep = (folder, test, opts) => {
+    let names = [];
+    try { names = fs.readdirSync(folder); } catch (e) { return; }
+    names.filter(test).forEach((n) => {
+      const file = path.join(folder, n);
+      if (!old(file)) return;
+      try { fs.rmSync(file, opts); removed.push(path.relative(dataDir, file)); } catch (e) { console.error('[leftovers] not removed:', n, e.message); }
+    });
+  };
+  const folders = [dataDir, path.join(dataDir, 'backups'), path.join(dataDir, 'daily-backups'), path.join(dataDir, FOLDER)];
+  if (incentiveDir) folders.push(incentiveDir, path.join(incentiveDir, 'backups'));
+  folders.forEach((f) => sweep(f, (n) => LEFTOVER_TMP.test(n), { force: true }));
+  sweep(path.join(dataDir, FOLDER), (n) => LEFTOVER_COPY.test(n), { recursive: true, force: true });
+  return removed;
 }
 
 // ---- what disappeared ----
@@ -200,4 +229,4 @@ function rememberDataFolder({ dataDir, markerFile, tmp = os.tmpdir() }) {
   try { writeFileAtomic(markerFile, dir); return true; } catch (e) { console.error('[data folder] not remembered:', e.message); return false; }
 }
 
-module.exports = { codeFingerprint, copyBeforeNewVersion, compareWithCopy, wrongDataFolder, rememberDataFolder, FOLDER, KEEP };
+module.exports = { codeFingerprint, copyBeforeNewVersion, compareWithCopy, wrongDataFolder, rememberDataFolder, sweepLeftovers, filesToCopy, FOLDER, KEEP };

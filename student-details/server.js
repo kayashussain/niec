@@ -111,6 +111,8 @@ if (process.env.SR360_SKIP_VERSION_BACKUP !== '1') {
   }
 }
 versionGuard.rememberDataFolder({ dataDir: DATA_DIR, markerFile: DATA_MARKER });
+// Half-written files a crash or a stop left behind (version-guard.js sweepLeftovers): only this app's own names, an hour old or more.
+try { const gone = versionGuard.sweepLeftovers({ dataDir: DATA_DIR, incentiveDir: INCENTIVE_DIR }); if (gone.length) console.log('[startup] leftovers removed:', gone.join(', ')); } catch (e) { console.error('[startup] leftovers not swept:', e.message); }
 
 // Only these files are served. data.json, its backups and this server's own code stay private.
 const STATIC_FILES = {
