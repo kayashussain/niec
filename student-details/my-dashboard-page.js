@@ -463,6 +463,42 @@
     return c;
   }
 
+  // What waits for the team now (the same lists as Needs attention on Today): one row per kind of work, the count and the first
+  // students, each opening their card. A branch's Dashboard shows its own lists too.
+  function todoCard(todo) {
+    const c = card('Needs attention', 'Longest waiting first.', 'md-todo');
+    const list = el('div', 'md-todo-list');
+    todo.forEach((x) => {
+      const row = el('div', 'md-todo-row');
+      const words = el('div', 'md-todo-words');
+      words.append(el('b', '', x.title), el('small', '', x.hint));
+      const names = el('div', 'md-todo-names');
+      // The first three names; "+N more" shows the rest in place (the owner, 17 Nov 2026). A name opens the card over the Dashboard,
+      // with ‹ › through every student of this row (card-drawer.js); a Ctrl click still opens it in a new tab.
+      const ids = x.students.map((r) => r.id);
+      const nameLink = (r) => {
+        const a = h('a', { class: 'md-todo-name', href: '/student?id=' + encodeURIComponent(r.id), title: r.detail || 'Open the student card' }, r.name);
+        a.addEventListener('click', (e) => {
+          if (!window.CardDrawer || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          window.CardDrawer.open(r.id, { list: ids });
+        });
+        return a;
+      };
+      x.students.slice(0, 3).forEach((r) => names.append(nameLink(r)));
+      if (x.students.length > 3) {
+        const more = h('button', { class: 'md-todo-more', type: 'button', 'aria-expanded': 'false' }, `+${num(x.students.length - 3)} more`);
+        more.addEventListener('click', () => { more.replaceWith(...x.students.slice(3).map(nameLink)); });
+        names.append(more);
+      } else if (x.count > x.students.length) names.append(el('span', 'md-todo-more', `+${num(x.count - x.students.length)} more`));
+      words.append(names);
+      row.append(el('span', 'md-todo-n', num(x.count)), words);
+      list.append(row);
+    });
+    c.append(list);
+    return c;
+  }
+
   let drawAll = () => {};
   function branchPage(d, page) {
     const draw = () => {
@@ -485,6 +521,8 @@
       const two = el('div', 'bd-two');
       two.append(funnelCard(it), ratiosCard(it));
       const out = [head, figures(it, d.branch.intakes), two, chartCard(d.branch), universitiesCard(it), growthCard(it)];
+      // The branch's Needs attention (its students in every intake it sees) with the current intake, where its names are.
+      if (it.people && d.todo && d.todo.length) out.splice(2, 0, todoCard(d.todo));
       if (it.people) out.push(applicationsCard(it), everyStudentCard(it));
       else out.push(el('p', 'bd-quiet', `Names and lists are shown for the current intake (${d.branch.intakes[0].label}). An earlier intake is shown in numbers.`));
       page.replaceChildren(...out);
@@ -514,39 +552,7 @@
     page.append(tk);
 
     // What waits for the team now: one row per kind of work, the count and the first students, each opening their card.
-    if (d.todo && d.todo.length) {
-      const c = card('Needs attention', 'Longest waiting first.', 'md-todo');
-      const list = el('div', 'md-todo-list');
-      d.todo.forEach((x) => {
-        const row = el('div', 'md-todo-row');
-        const words = el('div', 'md-todo-words');
-        words.append(el('b', '', x.title), el('small', '', x.hint));
-        const names = el('div', 'md-todo-names');
-        // The first three names; "+N more" shows the rest in place (the owner, 17 Nov 2026). A name opens the card over the Dashboard,
-        // with ‹ › through every student of this row (card-drawer.js); a Ctrl click still opens it in a new tab.
-        const ids = x.students.map((r) => r.id);
-        const nameLink = (r) => {
-          const a = h('a', { class: 'md-todo-name', href: '/student?id=' + encodeURIComponent(r.id), title: r.detail || 'Open the student card' }, r.name);
-          a.addEventListener('click', (e) => {
-            if (!window.CardDrawer || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
-            window.CardDrawer.open(r.id, { list: ids });
-          });
-          return a;
-        };
-        x.students.slice(0, 3).forEach((r) => names.append(nameLink(r)));
-        if (x.students.length > 3) {
-          const more = h('button', { class: 'md-todo-more', type: 'button', 'aria-expanded': 'false' }, `+${num(x.students.length - 3)} more`);
-          more.addEventListener('click', () => { more.replaceWith(...x.students.slice(3).map(nameLink)); });
-          names.append(more);
-        } else if (x.count > x.students.length) names.append(el('span', 'md-todo-more', `+${num(x.count - x.students.length)} more`));
-        words.append(names);
-        row.append(el('span', 'md-todo-n', num(x.count)), words);
-        list.append(row);
-      });
-      c.append(list);
-      page.append(c);
-    }
+    if (d.todo && d.todo.length) page.append(todoCard(d.todo));
     const grid = el('div', 'md-grid');
     grid.append(weekCard(d.week), stagesCard(d.stages, d.stagesNote),
       peopleCard('Coming up', 'The next 7 days.', d.upcoming, 'Nothing booked for the next 7 days.', (r) => el('span', 'md-date', shortDay(r.date))),

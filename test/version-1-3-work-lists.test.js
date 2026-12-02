@@ -182,3 +182,26 @@ test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden in
   const fn = page.slice(page.indexOf('function workLists('), page.indexOf('function workLists(') + 400);
   assert.ok(!/api\(|button/.test(fn), 'no button and no write in the work lists');
 });
+
+test('a branch: its Dashboard draws its Needs attention, and Missing details names days out of order', { timeout: 120000 }, async (t) => {
+  const { admin, login, add, setCells } = await boot(t);
+  const branch = await login('chitwan', { departments: ['chitwan'] });
+  const inquiry = await add('Asked', 'Inquiry', { 'STUDENT SOURCE': 'Chitwan Branch' });
+  const cas = await add('Casgap', 'CAS Stage', { 'STUDENT SOURCE': 'Chitwan Branch' });
+  await setCells({ [cas]: { 'APPLICATION SUBMISSION DATE': day(-60), 'OFFER RECEIVED DATE': day(-50), 'MOCK SCHEDULE 1': day(-40), 'FEEDBACK 1': 'Good', 'CAS REQUESTED DATE': day(-20), 'CAS RECEIVED DATE': day(-30) } });
+  const today = (await branch('GET', '/api/today')).json;
+  const lines = (today.missing.find((m) => m.id === cas) || { lines: [] }).lines.map((l) => l.text).join(' ');
+  assert.match(lines, /CAS received .* is before CAS requested/, 'days out of order, CAS written as CAS');
+  const dash = (await branch('GET', '/api/my-dashboard')).json;
+  assert.ok(dash.branch, 'the branch Dashboard');
+  assert.ok(dash.todo.some((x) => x.key === 'inquiries' && x.students.some((r) => r.id === inquiry)), 'its Needs attention lists come with it');
+  const page = read('student-details/my-dashboard-page.js');
+  assert.match(page, /if \(it\.people && d\.todo && d\.todo\.length\) out\.splice\(2, 0, todoCard\(d\.todo\)\)/, 'and the page draws them');
+  // Nothing is written by reading.
+  assert.strictEqual(((await admin('GET', `/api/cards/${cas}`)).json.card.tasks || []).length, 0);
+});
+
+test('a branch\'s Missing details takes the stage-without-date lines', () => {
+  const api = read('student-details/portal-api.js');
+  assert.match(api, /if \(branchLook\) wrong\.filter\(\(c\) => \/\^\(stage-no-date\|order\):\/\.test\(c\.key\)\)/);
+});

@@ -1328,7 +1328,7 @@ function createPortalApi({
     for (let i = 1; i < steps.length; i += 1) {
       const b = d(steps[i][0]); if (!b) continue;
       const earlier = steps.slice(0, i).map(([c, n]) => [d(c), n]).filter(([v]) => v && v > b).pop();
-      if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].toLowerCase()} (${niceDay(earlier[0])}).`);
+      if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} (${niceDay(earlier[0])}).`);
     }
     if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.');
     // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): a stage past a step whose day is missing. Only reported; nothing is
@@ -1579,6 +1579,9 @@ function createPortalApi({
       });
       // All Students' own dates (the system's checks); the ones only to be confirmed are not listed here, they cannot be fixed.
       wrong.filter((c) => /^offer-(no-app|before-app|refused):/.test(c.key)).forEach((c) => { if (!onOptions || /^offer-refused:/.test(c.key)) missOne(row, sheet, c.text); });
+      // A branch also sees its students' stage past a missing day and days out of order (it fills in every column of its own students).
+      // Reported only: the line opens the card, where the real day is written.
+      if (branchLook) wrong.filter((c) => /^(stage-no-date|order):/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
       // At Application Stage with nowhere to apply: only when no course was given to the team either (an Apply task is that choice).
       if (stage === 'Application Stage' && (!text(row['UNIVERSITY NAME']) || !text(row['COURSE NAME'])) && !opts.some((o) => Fields.WITH_TEAM(o) || o.applied)) missOne(row, sheet, !text(row['UNIVERSITY NAME']) ? 'No university or course chosen yet.' : 'No course chosen yet.');
       if (stage && stage !== 'Inquiry') {
