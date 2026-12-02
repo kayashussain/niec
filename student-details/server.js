@@ -475,6 +475,14 @@ let current = null;
 const NOT_LOADED = 'The students are not loaded: data.json could not be read and no backup copy reads. Admin can restore a backup; the server log says more.';
 const notLoaded = (res) => sendJSON(res, 503, { error: NOT_LOADED });
 
+// A recovery at start-up is written in Activity as well as the log: Admin sees the Activity page, not the server's log, and students
+// saved after the copy was made are missing until someone looks.
+function recordRecovery(text) {
+  try { activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Backup problem', { app: 'Data file', changes: [text] }); } catch (e) { /* the log has it */ }
+}
+const studentsIn = (wb) => (wb.sheets || []).reduce((n, sh) => n + ((sh && sh.rows) || []).length, 0);
+const SINCE_COPY = 'Students added or changed after that copy was made are not in it: please check the latest work.';
+
 // Reads data.json, creating a blank workbook on a fresh disk. Throws if the file exists but can't be read.
 function loadWorkbook() {
   let text;
@@ -487,6 +495,7 @@ function loadWorkbook() {
     if (rec) {
       console.error('[startup] data.json is missing; recovered from', rec.from);
       writeFileAtomic(DATA_FILE, JSON.stringify(rec.workbook));
+      recordRecovery(`Check the data: data.json was missing, so the students (${studentsIn(rec.workbook)}) were recovered from ${path.basename(rec.from)}. ${SINCE_COPY}`);
       return rec.workbook;
     }
     const fresh = blankWorkbook();
@@ -502,9 +511,12 @@ function loadWorkbook() {
     const recovered = recoverWorkbook();
     if (!recovered) throw e;
     const aside = path.join(DATA_DIR, `data.corrupt-${Date.now()}.json`);
-    try { fs.renameSync(DATA_FILE, aside); } catch (e2) { /* keep going */ }
+    let setAside = true;
+    try { fs.renameSync(DATA_FILE, aside); } catch (e2) { setAside = false; /* keep going */ }
     console.error(`[startup] ${DATA_FILE} could not be read (${e.message}); set aside as ${aside}, carried on from ${recovered.from}`);
     writeFileAtomic(DATA_FILE, JSON.stringify(recovered.workbook));
+    // The parser's message is left out: it can quote a piece of the file.
+    recordRecovery(`Check the data: data.json could not be read${setAside ? `, so it was set aside as ${path.basename(aside)}` : ''} and the students (${studentsIn(recovered.workbook)}) were recovered from ${path.basename(recovered.from)}. ${SINCE_COPY}`);
     return recovered.workbook;
   }
   const json = JSON.stringify(workbook);
@@ -1249,6 +1261,7 @@ try {
   history.remember(current);
 } catch (e) {
   console.error('[startup] could not read', DATA_FILE, '-', e.message);
+  recordRecovery('Check the data: data.json could not be read and no backup copy reads, so the students are not loaded and nothing is saved over the file. Restore a backup (Restore), or ask for the server log.');
 }
 // The one-time fresh start of the live data ran on 25 Nov 2026 and its start-up code was removed the same day: nothing deletes data by
 // itself. Start fresh is only the Admin's button (Restore), and it saves a backup first.

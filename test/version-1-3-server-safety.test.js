@@ -40,6 +40,8 @@ async function startServer(t, dir) {
   return { child, base, call, loginAdmin };
 }
 const S = 'APPLICATION STATUS';
+// The Activity record as written.
+const activityOf = (dir) => fs.readFileSync(path.join(dir, 'activity.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const sheetOf = (name) => ({ id: 's1', name: 'Jan', columns: ['FIRST NAME', S], rows: [{ _id: 'a', 'FIRST NAME': name, [S]: 'Inquiry' }] });
 
 // Runs `fn` with SITE_URL set to `value`, and puts the old value back afterwards.
@@ -142,6 +144,26 @@ test('a data.json that cannot be read and has no good copy: /healthz says so and
   assert.strictEqual(save.status, 503);
   assert.match(save.json.error, /not loaded/);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'), damaged, 'the file is left as it was');
+  assert.ok(activityOf(dir).some((e) => e.action === 'Backup problem' && /^Check the data: data\.json could not be read and no backup copy reads/.test(e.changes[0])));
+});
+
+test('a recovery from a backup copy at start-up is written in Activity for Admin', { timeout: 90000 }, async (t) => {
+  // A damaged data.json: set aside, students back from the rolling copy.
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'data.backup.json'), JSON.stringify({ revision: 7, activeSheetId: 's1', sheets: [sheetOf('Kept')] }));
+  fs.writeFileSync(path.join(dir, 'data.json'), '{"sheets":[{"id"');
+  const s = await startServer(t, dir);
+  assert.strictEqual((await s.call('GET', '/healthz')).status, 200);
+  const entry = activityOf(dir).find((e) => e.action === 'Backup problem');
+  assert.ok(entry, 'an Activity entry');
+  assert.match(entry.changes[0], /^Check the data: data\.json could not be read, so it was set aside as data\.corrupt-\d+\.json and the students \(1\) were recovered from data\.backup\.json\./);
+  assert.strictEqual(entry.account, 'Student Recruit 360 (automatic)');
+  s.child.kill('SIGKILL');
+  // A missing data.json with a copy left.
+  const dir2 = tmpDir();
+  fs.writeFileSync(path.join(dir2, 'data.backup.json'), JSON.stringify({ revision: 3, activeSheetId: 's1', sheets: [sheetOf('Back')] }));
+  await startServer(t, dir2);
+  assert.ok(activityOf(dir2).some((e) => /^Check the data: data\.json was missing, so the students \(1\) were recovered from data\.backup\.json\./.test(e.changes[0])));
 });
 
 test('a new installation still starts with an empty workbook and takes its first save', { timeout: 90000 }, async (t) => {
