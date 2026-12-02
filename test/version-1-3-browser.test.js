@@ -42,6 +42,10 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     return ctx;
   };
 
+  const asha = await person('asha', ['application']);
+  const fiona = await person('fiona', ['followup']);
+  const chit = await person('chit', ['chitwan']);
+
   // Students with names that appear once each, so a row is found by its name wherever the sheet puts it.
   const NAMES = ['Anil', 'Bina', 'Chandra', 'Deepa', 'Ekta', 'Fulmaya'];
   const current = await (await admin.request.get('/api/data')).json();
@@ -108,6 +112,34 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     assert.strictEqual(rows['v13-Deepa']['LAST NAME'], 'Typed meanwhile');
     assert.deepStrictEqual(Object.values(rows).filter((r) => /Typed/.test(r['LAST NAME'])).map((r) => r._id).sort(), ['v13-Anil', 'v13-Deepa'], 'no other student got either value');
     assert.ok(await page.isHidden('#conflictBanner'), 'no "Not saved" banner');
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+  });
+
+  await t.test('an update written on a task but not posted comes back when the task is drawn again, and goes once posted', async () => {
+    const given = await admin.request.post('/api/cards/v13-Bina/tasks', { data: { team: 'application', text: 'Ask for the bank letter', tag: 'other' } });
+    assert.ok(given.ok(), await given.text());
+    const task = (await (await admin.request.get('/api/tasks')).json()).tasks.find((x) => x.text === 'Ask for the bank letter');
+    const page = await open(admin, '/today');
+    await page.waitForFunction(() => window.Portal && window.Portal.taskThread);
+    // What Today does every minute: the task's box is made again from the task.
+    const draw = (id) => page.evaluate(({ task, id }) => {
+      document.querySelectorAll('.v13-thread').forEach((x) => x.remove());
+      const box = window.Portal.taskThread(task, { rowId: task.studentId, me: 'Owner Test', canWrite: true, always: true });
+      box.classList.add('v13-thread'); box.id = id;
+      document.body.append(box);
+    }, { task, id });
+    await draw('first');
+    await page.fill('#first textarea.tk-input', 'Half written, not posted');
+    await draw('second');
+    assert.strictEqual(await page.inputValue('#second textarea.tk-input'), 'Half written, not posted', 'the words are back');
+    assert.ok(await page.isEnabled('#second .tk-send'), 'and can be posted');
+    await page.click('#second .tk-send');
+    await page.waitForFunction(() => !document.querySelector('#second textarea.tk-input').value);
+    await draw('third');
+    assert.strictEqual(await page.inputValue('#third textarea.tk-input'), '', 'a posted update is not offered again');
+    const card = (await (await admin.request.get('/api/tasks')).json()).tasks.find((x) => x.id === task.id);
+    assert.ok((card.comments || []).some((c) => c.text === 'Half written, not posted'), 'it was posted');
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });

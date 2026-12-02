@@ -152,6 +152,9 @@
   // calm record (who, when, what), not a chat. What is new for the reader is marked with a red dot; opening the comments marks them
   // read. `me` is the reader's name; `rowId` the student's card; `unread` how much is new for the reader.
   const openThreads = new Set();
+  // Updates written but not yet posted, by task: a page that redraws its tasks (Today every minute) builds a new box, which gets
+  // the words back instead of starting empty.
+  const threadDrafts = new Map();
   // A name typed all in capitals (or all small) reads "Sanjip Kumar Mahto" on tasks and notifications; the sheet keeps it as typed.
   const niceName = (name) => String(name || '').split(/\s+/).map((w) => (w.length > 1 && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w)).join(' ');
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -256,8 +259,14 @@
       input.rows = 1; input.maxLength = 2000; input.placeholder = comments().length ? 'Write an update' : 'Write the first update';
       input.setAttribute('aria-label', 'Write an update');
       const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; };
-      const send = h('button', { class: 'btn btn-primary btn-sm tk-send', type: 'button', disabled: true }, 'Post');
-      input.addEventListener('input', () => { grow(); send.disabled = !input.value.trim(); });
+      const draftKey = `${rowId}|${task.id}`;
+      input.value = threadDrafts.get(draftKey) || '';
+      const send = h('button', { class: 'btn btn-primary btn-sm tk-send', type: 'button', disabled: !input.value.trim() }, 'Post');
+      if (input.value) setTimeout(grow, 0); // measured once the box is on the page
+      input.addEventListener('input', () => {
+        grow(); send.disabled = !input.value.trim();
+        if (input.value) threadDrafts.set(draftKey, input.value); else threadDrafts.delete(draftKey);
+      });
       const post = async () => {
         const text = input.value.trim();
         if (!text) return;
@@ -267,6 +276,7 @@
           const now = out && out.card && (out.card.tasks || []).find((t) => t.id === task.id);
           task.comments = now ? now.comments || [] : [...comments(), { by: me, at: new Date().toISOString(), text }];
           input.value = ''; grow();
+          threadDrafts.delete(draftKey);
           input.placeholder = 'Write an update';
           fresh = 0;
           const empty = list.querySelector('.tk-empty'); if (empty) empty.remove();
