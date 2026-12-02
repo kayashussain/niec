@@ -140,3 +140,18 @@ test('a B2B partner or agent card gathers what is missing into one line with an 
   assert.ok(js.includes('line.append(el(\'span\', \'\', `Not entered yet: ${what}`));'));
   assert.ok(js.includes("if (!viewer() && !settingUp()) line.append(btn('bp-add-details', 'Add details', () => edit(p.id)));"), 'the link opens the existing edit, never for a view-only account');
 });
+
+test('one stat tile: grey label, near-black value in equal-width digits, colour only in a small dot (no bar, no blue box)', () => {
+  const apple = noComments(read('shared/apple.css'));
+  assert.match(apple, /html:root body :is\(\.ov-kpi-label, \.md-kpi-label, main\.ac-page \.tile-label, \.ev-page \.ev-band > div > span\) \{ color: #636366; font-size: 13px; font-weight: 600;/);
+  assert.match(apple, /html:root body :is\(\.ov-kpi-value, \.md-kpi > b, main\.ac-page \.tile-value, \.ev-page \.ev-band > div > b\) \{ color: #1d1d1f; font-weight: 600; letter-spacing: -\.02em; font-variant-numeric: tabular-nums; \}/);
+  // the Dashboard bar across the top (theme.css forces it back with !important) and the Activity bar down the left are gone
+  assert.match(apple, /html:root body \.ov-kpi\.ov-kpi::before \{ content: none !important; \}/);
+  assert.match(apple, /html:root body main\.ac-page \.tile\.tile::before \{ content: none; \}/);
+  // the colour stays, as a dot: the Dashboard figure's own colour, and red on Activity when a login failed
+  assert.match(apple, /\.ov-kpi \.ov-kpi-label::before \{ content: ""; display: inline-block; width: 8px; height: 8px;[^}]*background: var\(--accent, #0071e3\);/);
+  assert.match(apple, /main\.ac-page \.tile\.alert \.tile-label::before \{ background: #d70015; \}/);
+  // the white Events tile comes after the rule that made it blue, so it wins
+  const white = apple.lastIndexOf('div.ev-band > div:first-child { background: #fff !important; }');
+  assert.ok(white > apple.indexOf('.ev-band > div:first-child { background: #0071e3 !important; }'));
+});

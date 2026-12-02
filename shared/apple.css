@@ -1988,3 +1988,24 @@ html:root body .bd-dialog .md-quiet { margin: 14px 0; color: var(--apple-grey); 
   html:root body .up-doc > section.up-about { grid-template-columns: minmax(0, 1fr); }
   html:root body .up-doc > .up-facts { margin-right: 0; margin-left: 0; }
 }
+
+/* 🔴 CSS CHANGED (2026-12-02): one stat tile on every page | from: four looks: the Dashboard figures with a coloured bar across the top and a dark label, the Activity figures with a coloured bar down the left, the first Events figure a solid blue box, the values in 600 or 700 and on Activity not in equal-width digits | to: one tile: white card, grey 13px label, a near-black 600 value in equal-width digits; colour only in a small dot before the label (Dashboard, Activity) and in the Dashboard change chips | why: a coloured bar or a blue box says "look here" on every figure at once, so none stands out; one calm tile lets the change chips and the red failed-logins dot carry the meaning, and figures in a row line up digit for digit */
+html:root body :is(.ov-kpi-label, .md-kpi-label, main.ac-page .tile-label, .ev-page .ev-band > div > span) { color: #636366; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+html:root body :is(.ov-kpi-value, .md-kpi > b, main.ac-page .tile-value, .ev-page .ev-band > div > b) { color: #1d1d1f; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+html:root body .bp-funnel-step small { color: #636366; }
+html:root body .bp-funnel-step:not(.is-visa) b { color: #1d1d1f; }
+/* Dashboard: the bar across the top becomes a dot before the label, in the same colour. */
+html:root body .ov-kpi.ov-kpi::before { content: none !important; }
+html:root body .ov-kpi .ov-kpi-label::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent, #0071e3); vertical-align: 1px; }
+/* Activity: the bar down the left becomes the same dot; grey while nothing failed, red when a login failed. */
+html:root body main.ac-page div.tile { padding-left: 20px; }
+html:root body main.ac-page .tile.tile::before { content: none; }
+html:root body main.ac-page .tile .tile-label::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #0071e3; vertical-align: 1px; }
+html:root body main.ac-page .tile:nth-child(2) .tile-label::before { background: #248a3d; }
+html:root body main.ac-page .tile:nth-child(3) .tile-label::before { background: #5856d6; }
+html:root body main.ac-page .tile:nth-child(4) .tile-label::before { background: #c7c7cc; }
+html:root body main.ac-page .tile.alert .tile-label::before { background: #d70015; }
+/* Events: the first figure (total cost) is a white tile like the others. */
+html:root body .ev-page div.ev-band > div:first-child { background: #fff !important; }
+html:root body .ev-page div.ev-band > div:first-child > :is(span, small) { color: #636366; }
+html:root body .ev-page div.ev-band > div:first-child > b { color: #1d1d1f; }

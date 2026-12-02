@@ -6501,6 +6501,45 @@ html[data-theme="dark"]:root body .bd-page .bd-q:hover, html[data-theme="dark"]:
 html[data-theme="dark"]:root body .bd-page button.bd-tab[aria-pressed="true"] {
   color: #ffffff;
 }
+html[data-theme="dark"]:root body :is(.ov-kpi-label, .md-kpi-label, main.ac-page .tile-label, .ev-page .ev-band > div > span) {
+  color: #9aa0a6;
+}
+html[data-theme="dark"]:root body :is(.ov-kpi-value, .md-kpi > b, main.ac-page .tile-value, .ev-page .ev-band > div > b) {
+  color: #e8eaed;
+}
+html[data-theme="dark"]:root body .bp-funnel-step small {
+  color: #9aa0a6;
+}
+html[data-theme="dark"]:root body .bp-funnel-step:not(.is-visa) b {
+  color: #e8eaed;
+}
+html[data-theme="dark"]:root body .ov-kpi .ov-kpi-label::before {
+  background: var(--accent, #007bf7);
+}
+html[data-theme="dark"]:root body main.ac-page .tile .tile-label::before {
+  background: #007bf7;
+}
+html[data-theme="dark"]:root body main.ac-page .tile:nth-child(2) .tile-label::before {
+  background: #289a44;
+}
+html[data-theme="dark"]:root body main.ac-page .tile:nth-child(3) .tile-label::before {
+  background: #6866da;
+}
+html[data-theme="dark"]:root body main.ac-page .tile:nth-child(4) .tile-label::before {
+  background: #3c3c3c;
+}
+html[data-theme="dark"]:root body main.ac-page .tile.alert .tile-label::before {
+  background: #eb0017;
+}
+html[data-theme="dark"]:root body .ev-page div.ev-band > div:first-child {
+  background: #292a2d !important;
+}
+html[data-theme="dark"]:root body .ev-page div.ev-band > div:first-child > :is(span, small) {
+  color: #9aa0a6;
+}
+html[data-theme="dark"]:root body .ev-page div.ev-band > div:first-child > b {
+  color: #e8eaed;
+}
 /* ---- student-details/style.css ---- */
 :root[data-theme="dark"] {
   --niec-blue: #669df6;
