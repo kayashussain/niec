@@ -34,6 +34,32 @@ test('a second copy on the same data folder refuses; a stopped or stale one is t
   assert.ok(!acquire(dir, { pid: 1007 }).error);
 });
 
+test('a copy that stalled and lost its lock stops at its next heartbeat instead of writing over the new holder', () => {
+  const dir = tmp();
+  const file = path.join(dir, 'server.lock');
+  const exits = [];
+  const t0 = Date.now();
+  const a = acquire(dir, { pid: 2001, now: () => t0, isAlive: () => true, exit: (code) => exits.push(code) });
+  a.beat();
+  assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).pid, 2001, 'its own lock is refreshed as before');
+  assert.deepStrictEqual(exits, []);
+  // A long stall: another copy finds the lock stale and takes it over.
+  const b = acquire(dir, { pid: 2002, now: () => t0 + STALE_MS + 1, isAlive: () => true });
+  assert.ok(!b.error);
+  a.beat();
+  assert.deepStrictEqual(exits, [1], 'the stalled copy stops');
+  assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).pid, 2002, 'and writes nothing over the new holder');
+  // A holder that is gone, or a lock file that went missing, is simply written again.
+  const c = acquire(tmp(), { pid: 2003, isAlive: (p) => p === 2003, exit: (code) => exits.push(code) });
+  fs.writeFileSync(c.file, JSON.stringify({ pid: 2004, at: Date.now() }));
+  c.beat();
+  assert.strictEqual(JSON.parse(fs.readFileSync(c.file, 'utf8')).pid, 2003);
+  fs.unlinkSync(c.file);
+  c.beat();
+  assert.strictEqual(JSON.parse(fs.readFileSync(c.file, 'utf8')).pid, 2003);
+  assert.deepStrictEqual(exits, [1]);
+});
+
 test('a second real server writes nothing: it passes requests to the first, and stops when the first is gone', { timeout: 90000 }, async (t) => {
   const { spawn } = require('node:child_process');
   const dir = tmp();

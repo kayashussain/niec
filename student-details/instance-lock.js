@@ -14,14 +14,27 @@ const alive = (pid) => {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 };
 
-function acquire(dir, { pid = process.pid, now = () => Date.now(), isAlive = alive } = {}) {
+function acquire(dir, { pid = process.pid, now = () => Date.now(), isAlive = alive, exit = (code) => process.exit(code) } = {}) {
   const file = path.join(dir, 'server.lock');
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const mine = () => JSON.stringify({ pid, at: now() });
+  // The heartbeat. After a long stall (a host that froze this process for over a minute) another copy may have found the lock stale
+  // and taken it. Writing our number back then would leave two copies both saving over each other, so this copy stops instead,
+  // without writing: the other one holds the students now.
+  const beat = () => {
+    let holder = null;
+    try { holder = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { holder = null; } // gone or unreadable: ours to write again
+    if (holder && Number.isInteger(holder.pid) && holder.pid !== pid && isAlive(holder.pid)) {
+      console.error(`[lock] Another copy (process ${holder.pid}) took over this data folder while this one was stalled, so this one stops.`);
+      exit(1);
+      return;
+    }
+    try { writeFileAtomic(file, mine()); } catch (e) { /* next beat */ } // whole file at once: another copy never reads it half-written and takes it as left over
+  };
   for (let tries = 0; tries < 3; tries += 1) {
     try {
       fs.writeFileSync(file, mine(), { flag: 'wx', mode: 0o600 }); // only one process can create it
-      return { file, beat: () => { try { writeFileAtomic(file, mine()); } catch (e) { /* next beat */ } } /* whole file at once: another copy never reads it half-written and takes it as left over */, release: () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.pid === pid) fs.unlinkSync(file); } catch (e) { /* gone */ } } };
+      return { file, beat, release: () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.pid === pid) fs.unlinkSync(file); } catch (e) { /* gone */ } } };
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }
