@@ -160,6 +160,12 @@ set to Apple's timings above.
 5. **Keyboard:** Ctrl/Cmd+K is the existing quick search (never a second one); Escape closes; a page's own keys are listed under `?`.
 6. **Nothing breaks:** no console errors, no layout jump, no overlap, no cut text, no sideways scrolling, on every page touched.
 7. **Accessible:** focus rings, `aria` labels on icon buttons, anything that moves on its own can be paused and stops off screen.
+8. **One page frame (version 1.3):** the page title is 34px, weight 600, line 40px (30px on a phone), set once in apple.css; the
+   page's main "+ Add" button (`.btn-primary` in `.p-head` or `.page-head`) sits on the title line on a laptop. Two widths only:
+   1200px for Admin pages of cards (Dashboard, Partners, Events, Users, Activity) and the full width for tables (All Students,
+   Universities, Bookings, Incentive).
+9. **One stat tile:** white card, grey 13px label, a near-black weight 600 value in equal-width digits; colour only in a small dot
+   before the label or in a change chip, never a coloured bar or a coloured box.
 
 ## 5. How to work (every front-end change)
 

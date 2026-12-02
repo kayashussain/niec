@@ -155,3 +155,23 @@ test('one stat tile: grey label, near-black value in equal-width digits, colour 
   const white = apple.lastIndexOf('div.ev-band > div:first-child { background: #fff !important; }');
   assert.ok(white > apple.indexOf('.ev-band > div:first-child { background: #0071e3 !important; }'));
 });
+
+test('one page frame: every page title 34px 600, and the main "+ Add" button on the title line', { skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  const head = (main, h, action) => `<main class="${main}"><div id="listView"><div class="${h}"><div><h1>Title</h1><p>The line under the title, which is long enough.</p></div>${action}</div></div></main>`;
+  const html = '<style>* { transition: none !important; }</style>'
+    + head('p-page ev-page', 'p-head', '<div class="p-actions"><label>Intake <select><option>Jan</option></select></label><button class="btn btn-primary">+ New event</button></div>')
+    + head('p-page bp-page', 'p-head', '<button class="btn btn-primary bp-add">+ Add agent</button>')
+    + head('page us-page', 'page-head', '<button class="btn btn-primary">+ Add a person</button>')
+    + '<main class="wrap"><div class="top"><div class="brand"><h1>Incentive History</h1></div></div></main>';
+  const r = await inBrowser(t, { styles: ['student-details/portal.css', 'student-details/admin.css', 'shared/theme.css', 'shared/apple.css'], html }, () => [...document.querySelectorAll('h1')].map((h1) => {
+    const cs = getComputedStyle(h1); const btn = h1.closest('main').querySelector('.btn-primary');
+    const a = h1.getBoundingClientRect(); const b = btn && btn.getBoundingClientRect();
+    return { size: cs.fontSize, weight: cs.fontWeight, offset: b ? Math.abs((b.top + b.height / 2) - (a.top + a.height / 2)) : 0 };
+  }));
+  if (!r) return;
+  for (const one of r) {
+    assert.strictEqual(one.size, '34px');
+    assert.strictEqual(one.weight, '600');
+    assert.ok(one.offset < 8, `the button's middle is ${one.offset}px from the title's middle`);
+  }
+});

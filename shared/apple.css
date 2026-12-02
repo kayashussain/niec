@@ -2009,3 +2009,16 @@ html:root body main.ac-page .tile.alert .tile-label::before { background: #d7001
 html:root body .ev-page div.ev-band > div:first-child { background: #fff !important; }
 html:root body .ev-page div.ev-band > div:first-child > :is(span, small) { color: #636366; }
 html:root body .ev-page div.ev-band > div:first-child > b { color: #1d1d1f; }
+
+/* 🔴 CSS CHANGED (2026-12-02): one page frame: the page title and the main action | from: page titles in four sizes and weights (34px 600 on most pages, 38px on Partners, Agents and Events, 34px 700 on All Students, 36px 650 on Incentive; 30px or 34px on a phone); the "+ Add" button level with the line under the title, 20 to 30px below the title; the Dashboard column 1080px wide while Users, Activity, Events and Partners are 1200px | to: every page title 34px, weight 600, line 40px (30px, line 36px on a phone); the page's main "+ Add" button on the title line on a laptop (on a phone it stays under the title, as before); the Dashboard 1200px like the other Admin pages | why: the same title in the same place on every page tells a person where they are without reading, and the button that starts the page's main job is at the same height every time */
+html:root body :is(main.p-page .p-head, main.page .page-head, .tda-top) h1, html:root body:is(.sr360-sheet, #sheet) .topbar h1.sheet-title { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -.03em; }
+html:root body main.wrap .top .brand h1 { font-size: 34px !important; line-height: 40px; font-weight: 600 !important; letter-spacing: -.03em !important; }
+@media (max-width: 560px) {
+  html:root body :is(main.p-page .p-head, main.page .page-head, .tda-top) h1, html:root body:is(.sr360-sheet, #sheet) .topbar h1.sheet-title, html:root body #page.p-page.mt-page .p-head h1 { font-size: 30px; line-height: 36px; }
+  html:root body main.wrap .top .brand h1 { font-size: 30px !important; line-height: 36px; }
+}
+@media (min-width: 761px) {
+  html:root body :is(.p-head, .page-head):has(> .btn-primary, > .p-actions > .btn-primary), html:root body .bp-page #listView > .p-head:has(> .btn-primary) { align-items: flex-start; }
+  html:root body :is(.p-head, .page-head) > :is(.btn-primary, .p-actions:has(> .btn-primary)) { margin-top: 2px; }
+}
+html:root body main#page.page { max-width: 1200px; }
