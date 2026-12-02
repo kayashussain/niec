@@ -173,7 +173,7 @@
         failed: `The email could not be sent: ${esc(mail.error)}`,
       }[mail.status] || 'The email was not sent.';
       html = `${why}<br>Temporary password for <b>${esc(person)}</b>: <code>${esc(result.temporaryPassword)}</code><br>`
-        + 'Give it in person. It works once and is not shown again.';
+        + 'Give it in person. It works once, for 72 hours, and is not shown again.';
     }
     box.innerHTML = html;
     box.hidden = false;
@@ -183,6 +183,8 @@
   // ---- People ----
   function status(u) {
     if (u.disabled) return '<span class="pill pill-off">Disabled</span>';
+    // A temporary password unused for 72 hours no longer logs in: Admin sends a new one (Resend setup email).
+    if (u.mustChangePassword && u.tempExpired) return '<span class="pill pill-wait" title="The temporary password is older than 72 hours. Use Resend setup email.">Temporary password expired</span>';
     if (u.mustChangePassword) return '<span class="pill pill-wait">Not set up yet</span>';
     return '<span class="pill pill-ok">Active</span>';
   }

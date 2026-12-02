@@ -56,8 +56,10 @@ test('passwords are salted and checked; weak ones are refused', () => {
   assert.ok(verifyPassword('correct horse battery', a));
   assert.ok(!verifyPassword('wrong', a));
   assert.ok(passwordProblem('short', 'sita'));
-  assert.strictEqual(passwordProblem('sita12345678'), null); // may contain the username
-  assert.strictEqual(passwordProblem('blue mango river', 'sita'), null);
+  // A new password needs 12 characters, is not a common one with digits around it, and does not hold the username.
+  assert.ok(passwordProblem('sita12345678'), 'a common name with a run of digits');
+  assert.ok(passwordProblem('sitagarden2026', { username: 'sita' }));
+  assert.strictEqual(passwordProblem('blue mango river', { username: 'sita' }), null);
 });
 
 test('the first Admin is created with the server\'s one-time setup code, only while no accounts exist', async () => {

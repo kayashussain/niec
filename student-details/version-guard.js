@@ -20,6 +20,9 @@ const STAMP = 'version-stamp.json';
 const KEEP = 10;
 const COPY_ID = /^\d{4}-\d{2}-\d{2}T\d{6}-\d{3}Z-[0-9a-f]{8}$/;
 // Besides every .json and .jsonl file: the keys without which logins and saved mail passwords stop working.
+// mail-key stays in the copy on purpose. The copy sits in the data folder itself, beside the live key and with the same access, so
+// leaving it out would hide nothing; but the copy is the way back when an upload goes wrong, and a copy whose sealed passwords
+// (office and personal mailboxes, partner portals) no longer match any key would lose them all.
 const EXTRA_FILES = ['session-secret', 'mail-key', 'first-admin-code.txt'];
 const INCENTIVE_FILES = ['commissions.json', 'advances.json', 'exchange-rate-cache.json'];
 

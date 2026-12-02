@@ -3,10 +3,11 @@
 //
 // Files, all in the Student Details data folder (`dir`), never served:
 //   users.json     people: username, name, email, role (admin, manager or staff), departments, scrypt password
-//                  hash, disabled
+//                  hash, disabled; while a temporary password waits to be replaced, mustChangePassword and tempIssuedAt
+//                  (when it was given: it stops working after 72 hours)
 //   sessions.json  logged-in devices, keyed by a SHA-256 of the cookie token (the token itself is never stored)
 //   mail.json      the mail server settings, written on the server by `node scripts/email.js setup` (the mail
-//                  password is never sent to a page)
+//                  password is kept sealed with mail-key, see shared/mailer.js, and is never sent to a page)
 //
 // Access: the first Admin is the owner and nobody else can ever be made Admin. Everyone else is the Manager
 // (dashboard and view-only Student Details) or a staff member in one or more departments (Application,
@@ -28,6 +29,7 @@ const crypto = require('crypto');
 const { send, sendJSON, safeEqual, clientIp, readJSONBody, writeFileAtomic, describeDevice, isSecureRequest } = require('./server-utils');
 const Teams = require('./teams');
 const defaultMailer = require('./mailer');
+const COMMON_PASSWORDS = require('./common-passwords');
 
 const DEPARTMENTS = Object.assign(Object.create(null), Object.fromEntries(Object.entries(Teams.DEPARTMENTS).map(([id, d]) => [id, d.label]))); // no prototype: "constructor" is not a team
 
@@ -35,7 +37,12 @@ const SESSION_COOKIE = 'niec_session';
 const SESSION_MS = 12 * 60 * 60 * 1000; // a login lasts one working day
 const PENDING_MS = 10 * 60 * 1000; // between the temporary password and choosing the person's own password
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
-const MIN_PASSWORD_LENGTH = 10;
+// For a password chosen from now on. A password chosen earlier under the older rule (10 characters) keeps working: logging in only
+// checks the password itself, never these rules.
+const MIN_PASSWORD_LENGTH = 12;
+// A temporary password (new person, or Admin reset it) that has lain unused this long no longer logs in: an old setup email in a
+// forgotten inbox must not stay a way in.
+const TEMP_PASSWORD_MS = 72 * 60 * 60 * 1000;
 
 
 // ---------------------------------------------------------------------------------------------
@@ -74,12 +81,45 @@ async function verifyPasswordAsync(password, stored) {
 // Checked for a username that doesn't exist, so a wrong username takes as long as a wrong password.
 const DUMMY_HASH = hashPassword(crypto.randomBytes(8).toString('hex'));
 
-// A password may include (or be) the username: that's each person's choice. Wrong guesses are limited per
-// address and per account (see the login handler), and a password is never sent or stored in the clear.
-function passwordProblem(password) {
+// The usual letter swaps ("P@ssw0rd"), undone before a password is compared with the common ones.
+const LEET = { '@': 'a', 4: 'a', 8: 'b', 3: 'e', 1: 'i', '!': 'i', '|': 'i', 0: 'o', $: 's', 5: 's', 7: 't', '+': 't' };
+const unleet = (s) => s.replace(/[@48310!|$57+]/g, (c) => LEET[c]);
+const lettersOf = (s) => unleet(String(s || '').toLowerCase()).replace(/[^a-z]/g, '');
+
+// What a guesser tries first: the common password itself, with digits or symbols around it, with letter swaps, or typed twice.
+function isCommon(pw) {
+  const low = pw.toLowerCase();
+  // Digits and symbols at the ends go ("Password@2026" -> "password"); a leading @ or $ may be a swapped letter, so it stays for unleet.
+  const trimmed = low.replace(/^[^a-z@$]+|[^a-z]+$/g, '');
+  const swapped = unleet(trimmed).replace(/^[^a-z]+|[^a-z]+$/g, '');
+  const tries = [low, low.replace(/[\s._-]+/g, ''), trimmed, swapped, swapped.replace(/[^a-z]/g, '')];
+  tries.slice().forEach((t) => { const twice = /^(.+?)\1+$/.exec(t); if (twice) tries.push(twice[1]); });
+  return tries.some((t) => t && COMMON_PASSWORDS.has(t));
+}
+
+// Checks a NEW password (the login itself never applies these rules, so an older password keeps working). `username` and `company`
+// (the consultancy's own name) are refused inside it, being the first words anyone guessing would try. Returns the problem, or null.
+// Wrong guesses are limited per address and per account (see the login handler), and a password is never sent or stored in the clear.
+function passwordProblem(password, { username = '', company = '' } = {}) {
   const pw = String(password || '');
   if (pw.length < MIN_PASSWORD_LENGTH) return `The password needs at least ${MIN_PASSWORD_LENGTH} characters.`;
   if (/^(.)\1+$/.test(pw) || /^(0123456789|1234567890|password|qwerty)/i.test(pw)) return 'That password is too easy to guess.';
+  if (/^[\d\s.+()-]+$/.test(pw)) return 'Please use some letters too: a password of only numbers is often a phone number or a date.';
+  const low = pw.toLowerCase();
+  const letters = lettersOf(pw);
+  // A short username (3 letters, "ram") turns up inside ordinary words, so only one of 4 or more is looked for.
+  const user = String(username || '').trim().toLowerCase();
+  if ((user.length >= 4 && low.includes(user)) || (lettersOf(user).length >= 4 && letters.includes(lettersOf(user)))) {
+    return 'The password must not contain your username.';
+  }
+  const companyWords = String(company || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const names = ['niec', 'studentrecruit', lettersOf(companyWords.join('')), ...(lettersOf(companyWords[0]).length >= 4 ? [lettersOf(companyWords[0])] : [])];
+  if (names.some((n) => n.length >= 4 && letters.includes(n))) return "The password must not contain the company's name.";
+  if (letters.includes('nepal') && /(19|20)\d\d/.test(pw)) return 'Nepal with a year is one of the first things anyone would guess. Please choose something less usual.';
+  if (isCommon(pw)) {
+    return 'That password is one of the most common ones, so it is among the first anyone would guess. '
+      + 'Choose something less usual, for example three or four words that have nothing to do with each other.';
+  }
   return null;
 }
 
@@ -260,6 +300,27 @@ function createAccounts({
     }
   }
   if (writable) setupCode();
+
+  // A temporary password's age, from tempIssuedAt (set when Admin makes the person or resets the password).
+  const tempIssued = (u) => { const t = Date.parse(u.tempIssuedAt || ''); return Number.isFinite(t) ? t : null; };
+  const tempExpired = (u) => Boolean(u.mustChangePassword) && tempIssued(u) !== null && now() - tempIssued(u) > TEMP_PASSWORD_MS;
+  // Accounts saved before temporary passwords had an age: theirs counts from this start, so nobody waiting to log in for the first
+  // time is shut out by the upload itself.
+  if (writable) {
+    try {
+      const list = users();
+      if (list.some((u) => u.mustChangePassword && tempIssued(u) === null)) {
+        const at = new Date(now()).toISOString();
+        saveUsers(list.map((u) => (u.mustChangePassword && tempIssued(u) === null ? { ...u, tempIssuedAt: at } : u)));
+      }
+    } catch (e) { console.error('[accounts] the age of temporary passwords was not noted:', e.message); }
+    // An office mailbox password kept as typed (mail.json from before it was sealed) is sealed once; see sealStoredPassword.
+    try {
+      const sealed = defaultMailer.sealStoredPassword(dir);
+      if (sealed === 'sealed') console.log('[accounts] The office mailbox password in mail.json is now kept sealed (mail-key).');
+      else if (sealed === 'no-key' || sealed === 'unreadable') console.error(`[accounts] The office mailbox password in mail.json was left as it is (${sealed}).`);
+    } catch (e) { console.error('[accounts] The office mailbox password in mail.json was left as it is:', e.message); }
+  }
 
   // ---- sessions ----
   function sessionsMap() {
@@ -494,6 +555,7 @@ function createAccounts({
       accessLabel: accessLabel(u),
       disabled: Boolean(u.disabled),
       mustChangePassword: Boolean(u.mustChangePassword),
+      tempExpired: tempExpired(u),
       createdAt: u.createdAt,
       lastLoginAt: u.lastLoginAt || null,
       loggedInDevices: devices.length,
@@ -592,6 +654,14 @@ function createAccounts({
       unfail(ipFailures, ip);
       unfail(userFailures, userAtIp);
       unfail(accountFailures, username);
+      if (user.mustChangePassword && tempExpired(user)) {
+        record(req, publicUser(user), 'Failed login', { note: 'temporary password expired (older than 72 hours)' });
+        bad(res, 401, 'This temporary password has expired. Ask Admin for a new one.');
+        return true;
+      }
+      // A temporary password with no age yet (given while the server was running on the older code, or by an older reset script)
+      // counts from now.
+      if (user.mustChangePassword && tempIssued(user) === null) updateUser(user.id, { tempIssuedAt: new Date(now()).toISOString() });
       rememberAddress(username, ip);
       if (!user.mustChangePassword) {
         const updated = updateUser(user.id, { lastLoginAt: new Date(now()).toISOString() });
@@ -611,10 +681,11 @@ function createAccounts({
       // A setup login only sets the first password once: a second device that logged in with the same temporary password
       // cannot later replace the password the person already chose.
       if (!found || found.session.stage !== 'setup' || !found.user.mustChangePassword) { bad(res, 401, 'Please start again with your username and password.'); return true; }
-      const problem = passwordProblem(body.password);
+      const company = (() => { try { return String(companyName() || ''); } catch (e) { return ''; } })();
+      const problem = passwordProblem(body.password, { username: found.user.username, company });
       if (problem) { bad(res, 400, problem); return true; }
       if (await verifyPasswordAsync(body.password, found.user.passwordHash)) { bad(res, 400, 'Please choose a new password, not the temporary one.'); return true; }
-      const updated = updateUser(found.user.id, { passwordHash: hashPassword(body.password), mustChangePassword: false });
+      const updated = updateUser(found.user.id, { passwordHash: hashPassword(body.password), mustChangePassword: false, tempIssuedAt: undefined });
       if (!updated) { bad(res, 401, 'Please start again with your username and password.'); return true; } // removed while this was being checked
       record(req, publicUser(updated), 'Set their own password');
       endSessions((s) => s.userId === found.user.id && s.id !== found.session.id); // any other login made with the temporary password
@@ -657,7 +728,7 @@ function createAccounts({
       const user = {
         id: crypto.randomBytes(8).toString('hex'), username, name, email, role: access.role, departments: access.departments,
         taskTeam: cleanTaskTeam(body.taskTeam, access.departments), ...(access.studentRow ? { studentRow: access.studentRow } : {}),
-        passwordHash: hashPassword(temp), mustChangePassword: true,
+        passwordHash: hashPassword(temp), mustChangePassword: true, tempIssuedAt: new Date(now()).toISOString(),
         disabled: false, createdAt: new Date(now()).toISOString(),
       };
       saveUsers([...users(), user]);
@@ -699,7 +770,7 @@ function createAccounts({
       } else if (action === 'reset-password') {
         if (self) { bad(res, 400, 'To change your own password, use the reset-login script on the server.'); return true; }
         const temp = temporaryPassword();
-        const updated = updateUser(target.id, { passwordHash: hashPassword(temp), mustChangePassword: true });
+        const updated = updateUser(target.id, { passwordHash: hashPassword(temp), mustChangePassword: true, tempIssuedAt: new Date(now()).toISOString() });
         endAll();
         const mail = await sendSetupEmail(req, updated, temp, 'reset');
         record(req, req.user, 'Reset password', { changes: [`Gave ${who} a new temporary password and logged them out`, mailNote(mail)] });

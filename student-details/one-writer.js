@@ -46,7 +46,8 @@ function connect(door, waitMs, pauseMs = 150) {
 // in front appends the address it saw. A request that reached this copy straight from the internet has no such proxy, so whatever
 // the client wrote there was passed on as its address: the real address is appended, so the last entry can't be made up. From a
 // proxy on this machine or a private network, its header already ends with the address it saw and is passed on as it is.
-// (The same private ranges as clientIp.)
+// (The same private ranges as clientIp.) A request from a proxy gets no entry of its own here, so the count of TRUST_PROXY_HOPS is
+// the same whichever copy the host gave the request to.
 const PRIVATE_ADDRESS = /^(::1$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:|::ffff:(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/i;
 function forwardedFor(given, remote) {
   const sent = String(given || '').trim();
