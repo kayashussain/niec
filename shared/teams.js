@@ -5,7 +5,7 @@
 //          also work in teams: then they change those teams' students in the current intake only.
 //   Branch (Chitwan, Pokhara) sees and changes every column of the students whose Student Source is that branch.
 //   Staff  work in one or more departments (Application, Mock, Follow-up, any mix), in the current (newest)
-//          intake only. A person gets the students, the editable columns and the stage moves of every department they hold.
+//          intake, and in an earlier visible one while it still has students at their stage (CARRY_DEPARTMENTS). A person gets the students, the editable columns and the stage moves of every department they hold.
 //
 // The page uses these rules to show the right students and lock the other cells; the server uses the
 // same rules to send each account only its students and to refuse any other change. Used by the page
@@ -333,8 +333,11 @@
   // An earlier intake stays open to the Application Team and the Mock Team while it still has students at their stage (the owner,
   // 28 Nov 2026): with January students still at Application Stage and an April-May sheet started, the Application Team sees both
   // sheets, the January one with only its Application Stage students; once the last of them has moved on to Mock Stage, only the
-  // April-May sheet is left. The Follow-up Team works on the newest intake only. A branch sees its own students on every intake.
-  const CARRY_DEPARTMENTS = ['application', 'mock'];
+  // April-May sheet is left. The Follow-up Team keeps its Inquiry and Defer students of earlier intakes the same way, so a new intake
+  // sheet never takes warm leads off its list; on them it has exactly what it has on the newest intake (Remarks, the row colour, its
+  // own stage moves), and new students still go on the newest intake only (server.js teamSave). A branch sees its own students on
+  // every intake.
+  const CARRY_DEPARTMENTS = ['application', 'mock', 'followup'];
   function seesRowOnEarlier(x, row) {
     const team = teamOf(x);
     if (!team || team.manager) return true;
