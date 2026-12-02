@@ -5,6 +5,8 @@
 'use strict';
 const zlib = require('zlib');
 const crypto = require('crypto');
+const fs = require('fs');
+const { acceptsEncoding } = require('../shared/server-utils');
 
 function normalize(raw) {
   let b = String(raw || '').trim().replace(/\\/g, '/');
@@ -62,12 +64,16 @@ function patchSource(base) {
 }
 
 // The page's security policy only runs inline scripts it has a hash for; the moved addresses change those hashes, so the new ones are added.
-function addInlineHashes(csp, html) {
+function inlineHashes(html) {
   const hashes = [];
   html.replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, (m, code) => { if (code.trim()) hashes.push("'sha256-" + crypto.createHash('sha256').update(code).digest('base64') + "'"); return m; });
+  return hashes;
+}
+function withHashes(csp, hashes) {
   if (!hashes.length) return csp;
   return csp.replace(/script-src([^;]*)/, (m, rest) => 'script-src' + rest + ' ' + hashes.join(' '));
 }
+function addInlineHashes(csp, html) { return withHashes(csp, inlineHashes(html)); }
 
 // A redirect's address and the page it should return to after the login ("?next=%2Fstudents") both move under the folder.
 function moveLocation(loc, base) {
@@ -83,9 +89,34 @@ function kindOf(type) {
   return null;
 }
 
+const headerKey = (headers, name) => Object.keys(headers).find((k) => k.toLowerCase() === name);
+const BROTLI = (size) => ({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: size } });
+
 function wrap(handler, rawBase) {
   const base = normalize(rawBase);
   if (!base) return handler;
+  // A browser file (it has an ETag) is moved, compressed and given its ETag once per version of the file, not once per request:
+  // its ETag is the file's own with this mark added, so "not changed" still works under the folder. The mark changes with the
+  // folder and with this code, so a browser never keeps a copy moved by older rules.
+  const mark = '.n' + crypto.createHash('sha1').update(base + '\n' + fs.readFileSync(__filename)).digest('base64url').slice(0, 8);
+  const moved = new Map(); // "<kind>|<file's ETag without quotes and encoding>" -> { raw, gz, br, hashes }
+  // A script or style a page names as "app.js?v=<fingerprint>" is kept by the browser for a year; the mark is added to the
+  // fingerprint, so a change to these rules reaches the browser as a new address.
+  const markFingerprints = (html) => html.replace(/(\b(?:src|href)="[\w.-]+\?v=[\w-]+)"/g, (m, a) => a + mark + '"');
+  const tagOf = (etag) => String(etag).replace(/^W\//, '').replace(/^"|"$/g, '').split('.')[0];
+  function movedFile(key, body, encoding, kind) {
+    if (moved.has(key)) return moved.get(key);
+    if (/gzip/i.test(encoding)) body = zlib.gunzipSync(body);
+    else if (/br/i.test(encoding)) body = zlib.brotliDecompressSync(body);
+    let text = rewriteText(body.toString('utf8'), base, kind);
+    if (kind === 'html') text = markFingerprints(text);
+    const raw = Buffer.from(text, 'utf8');
+    const entry = { raw, gz: zlib.gzipSync(raw, { level: 9 }), br: null, hashes: kind === 'html' ? inlineHashes(text) : [] };
+    zlib.brotliCompress(raw, BROTLI(raw.length), (err, out) => { if (!err) entry.br = out; });
+    if (moved.size > 1000) moved.clear(); // only a fixed set of files ever has an ETag; this is a safety net
+    moved.set(key, entry);
+    return entry;
+  }
   return function (req, res) {
     const u = req.url || '/';
     if (u === base || u.startsWith(base + '/') || u.startsWith(base + '?')) req.url = u.slice(base.length) || '/';
@@ -93,6 +124,12 @@ function wrap(handler, rawBase) {
       const code = Buffer.from(patchSource(base), 'utf8');
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Content-Length': code.length, 'Cache-Control': 'no-cache' });
       return res.end(code);
+    }
+    // Only an ETag this folder gave out (with the mark) is passed on, without the mark, to be checked against the file.
+    if (req.headers['if-none-match']) {
+      const ours = String(req.headers['if-none-match']).split(',').map((t) => t.trim().replace(/^W\//, ''))
+        .filter((t) => t.endsWith(mark + '"')).map((t) => t.slice(0, -(mark.length + 1)) + '"');
+      if (ours.length) req.headers['if-none-match'] = ours.join(', '); else delete req.headers['if-none-match'];
     }
     const origWriteHead = res.writeHead.bind(res);
     const origWrite = res.write.bind(res);
@@ -108,7 +145,7 @@ function wrap(handler, rawBase) {
         if (l === 'location' && typeof all[k] === 'string' && all[k].startsWith('/') && !all[k].startsWith('//') && !all[k].startsWith(base + '/')) all[k] = moveLocation(all[k], base);
         if (l === 'set-cookie') all[k] = [].concat(all[k]).map((c) => c.replace(/;\s*Path=\/(?=;|$)/i, '; Path=' + base + '/'));
       }
-      const typeKey = Object.keys(all).find((k) => k.toLowerCase() === 'content-type');
+      const typeKey = headerKey(all, 'content-type');
       const kind = typeKey ? kindOf(all[typeKey]) : null;
       for (const k of Object.keys(res.getHeaders())) res.removeHeader(k);
       if (!kind) { return message ? origWriteHead(status, message, all) : origWriteHead(status, all); }
@@ -136,21 +173,65 @@ function wrap(handler, rawBase) {
       }
       if (chunk != null && typeof chunk !== 'function') pending.chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof enc === 'string' ? enc : 'utf8'));
       const p = pending; pending = null;
-      let body = Buffer.concat(p.chunks);
-      const encKey = Object.keys(p.headers).find((k) => k.toLowerCase() === 'content-encoding');
+      const h = p.headers;
+      const encKey = headerKey(h, 'content-encoding');
+      const etagKey = headerKey(h, 'etag');
+      const cspKey = headerKey(h, 'content-security-policy');
+      const encoding = encKey ? String(h[encKey]) : '';
+      const fileTag = etagKey ? tagOf(h[etagKey]) : '';
+      for (const k of Object.keys(h)) { const l = k.toLowerCase(); if (l === 'content-length' || l === 'content-encoding' || l === 'etag') delete h[k]; }
+      const done = typeof chunk === 'function' ? chunk : typeof enc === 'function' ? enc : cb;
+      const send = (body) => {
+        if (body) h['Content-Length'] = body.length;
+        if (p.message) origWriteHead(p.status, p.message, h); else origWriteHead(p.status, h);
+        return origEnd(body || undefined, undefined, done);
+      };
+      // Which copy the browser takes, and the ETag of that copy (the file's own, with the mark).
+      const pick = (entry) => {
+        if (entry.br && acceptsEncoding(req, 'br')) return { body: entry.br, encoding: 'br', tag: '.br' };
+        if (entry.gz && acceptsEncoding(req, 'gzip')) return { body: entry.gz, encoding: 'gzip', tag: '.gz' };
+        return { body: entry.raw, encoding: '', tag: '' };
+      };
+      if (fileTag && p.status === 304) {
+        const entry = moved.get(p.kind + '|' + fileTag);
+        h.ETag = '"' + fileTag + (entry ? pick(entry).tag : acceptsEncoding(req, 'gzip') ? '.gz' : '') + mark + '"';
+        if (cspKey && entry) h[cspKey] = withHashes(String(h[cspKey]), entry.hashes);
+        return send(null);
+      }
+      const body = Buffer.concat(p.chunks);
+      if (fileTag && p.status === 200) {
+        let entry = null;
+        try { entry = movedFile(p.kind + '|' + fileTag, body, encoding, p.kind); } catch (e) { /* sent as it was, below */ }
+        if (entry) {
+          const out = pick(entry);
+          if (out.encoding) h['Content-Encoding'] = out.encoding;
+          h.ETag = '"' + fileTag + out.tag + mark + '"';
+          if (cspKey) h[cspKey] = withHashes(String(h[cspKey]), entry.hashes);
+          return send(out.body);
+        }
+        if (encoding) h['Content-Encoding'] = encoding;
+        return send(body);
+      }
+      // Anything else (made per request): moved now, and compressed again the way it came.
+      let out = body;
       try {
-        if (encKey && /gzip/i.test(p.headers[encKey])) { body = zlib.gunzipSync(body); delete p.headers[encKey]; }
-        const text = rewriteText(body.toString('utf8'), base, p.kind);
-        body = Buffer.from(text, 'utf8');
-        if (p.kind === 'html') { const ck = Object.keys(p.headers).find((k) => k.toLowerCase() === 'content-security-policy'); if (ck) p.headers[ck] = addInlineHashes(String(p.headers[ck]), text); }
-      } catch (e) { /* send it as it was */ }
-      for (const k of Object.keys(p.headers)) { const l = k.toLowerCase(); if (l === 'content-length' || l === 'etag') delete p.headers[k]; }
-      p.headers['Content-Length'] = body.length;
-      if (p.message) origWriteHead(p.status, p.message, p.headers); else origWriteHead(p.status, p.headers);
-      return origEnd(body, typeof enc === 'function' ? undefined : undefined, typeof chunk === 'function' ? chunk : cb);
+        let plain = body;
+        if (/gzip/i.test(encoding)) plain = zlib.gunzipSync(body);
+        else if (/br/i.test(encoding)) plain = zlib.brotliDecompressSync(body);
+        const text = rewriteText(plain.toString('utf8'), base, p.kind);
+        if (p.kind === 'html' && cspKey) h[cspKey] = addInlineHashes(String(h[cspKey]), text);
+        out = Buffer.from(text, 'utf8');
+        if (/gzip/i.test(encoding)) { out = zlib.gzipSync(out, { level: 6 }); h['Content-Encoding'] = 'gzip'; } else if (/br/i.test(encoding)) {
+          out = zlib.brotliCompressSync(out, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+          h['Content-Encoding'] = 'br';
+        }
+      } catch (e) {
+        out = body; // sent as it was
+        if (encoding) h['Content-Encoding'] = encoding;
+      }
+      return send(out);
     };
     return handler(req, res);
   };
 }
-
 module.exports = { wrap, normalize, rewriteText, moveLocation, isAddress };
