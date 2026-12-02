@@ -29,6 +29,13 @@ Read this before proposing or building any change. README.md explains the system
 11. The Mock Team's no-login booking page stays (it is not a login to the system).
 12. Fee discount order: no change for now.
 
+## The owner's answers (2 Dec 2026, version 1.3)
+
+13. **Build the items of VERSION-1.3.md "Waiting for the owner's yes"** (Q1 to Q11 and Q13). For those items only, the stored-data
+    changes they name are approved (for example `tempIssuedAt` on accounts, the encrypted office mailbox password, gzipped daily
+    copies). Q8 (own sub-domain) and Q9 (proxy check) need work on the live host; the code may get ready for them.
+14. **Keep the page size at 80%** (the zoom of 21 to 23 Nov stays).
+
 ## Standing rules from earlier work
 - Nothing changes the shape of stored data without the owner's approval at that step (see SYSTEM-ROADMAP.md).
 - Before every upload follow GO-LIVE-DATA-SAFETY.md: no live data may be lost.
