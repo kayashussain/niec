@@ -161,7 +161,10 @@
     who.append(avatar(p.name), words);
     head.append(who, el('span', `bp-status ${PILL[p.status] || 'amber'}`, p.status));
     c.append(head);
-    if (KIND === 'b2b') c.append(submitBox(p));
+    // What is not entered yet is gathered into one quiet line at the end of the card ("Not entered yet: Contact, Agreement") with
+    // one "Add details" link to the usual edit, instead of a grey box and a "Not entered yet" in every row.
+    const missing = [];
+    if (KIND === 'b2b') { if (p.applyPortal || p.applyEmail) c.append(submitBox(p)); else missing.push('How to apply'); }
     // The partner's results at a glance, as on Partner Universities: students sent, visas, and how many of them got their visa.
     if (st.students) {
       const f = el('div', 'bp-funnel is-three');
@@ -174,15 +177,14 @@
       c.append(f);
     }
     const facts = el('dl', 'bp-facts');
-    const row = (label, value) => { const dd = el('dd'); if (value instanceof Node) dd.append(value); else if (value) dd.textContent = value; else dd.append(el('span', 'bp-none', 'Not entered yet')); const pair = el('div', 'bp-fact'); pair.append(el('dt', '', label), dd); facts.append(pair); };
+    const row = (label, value) => { if (!value) { missing.push(label); return; } const dd = el('dd'); if (value instanceof Node) dd.append(value); else dd.textContent = value; const pair = el('div', 'bp-fact'); pair.append(el('dt', '', label), dd); facts.append(pair); };
     // The commission of the intake that is running: open it, or a calm note that it is missing.
     const cur = data.currentIntake;
     const found = (p.commissions || []).find((x) => same(x.intake, cur) && (x.fileId || x.link));
     const withIntake = (node) => { const d = el('div', 'bp-lines'); d.append(node, el('small', 'bp-muted', cur || 'This intake')); return d; };
     if (data.access === 'team' || settingUp()) { /* a team does not see the commission */ } else if (found) row('Commission', withIntake(found.fileId ? openLink('Open the PDF \u2197', `${API}/${p.id}/files/${found.fileId}?open=1`) : openLink('Open the link \u2197', found.link)));
     else if (p.status === 'Ended') row('Commission', 'Ended');
-    else if (viewer()) row('Commission', withIntake(el('span', 'bp-none', 'Not uploaded yet')));
-    else row('Commission', withIntake(btn('bp-missing', 'Not uploaded yet', () => edit(p.id))));
+    else row('Commission', null);
     const k = p.contact || {};
     if (k.name || k.phone || k.email) {
       const d = el('div', 'bp-lines');
@@ -192,7 +194,15 @@
       row('Contact', d);
     } else row('Contact', null);
     row('Agreement', started(p));
-    c.append(facts);
+    if (facts.children.length) c.append(facts);
+    if (missing.length) {
+      const line = el('p', 'bp-empty-line');
+      // The commission is for the intake that is running, so its name is said with it.
+      const what = missing.map((m) => (m === 'Commission' ? `Commission (${cur || 'this intake'})` : m)).join(', ');
+      line.append(el('span', '', `Not entered yet: ${what}`));
+      if (!viewer() && !settingUp()) line.append(btn('bp-add-details', 'Add details', () => edit(p.id)));
+      c.append(line);
+    }
     const foot = el('div', 'bp-foot'); foot.append(btn('btn', settingUp() ? 'Open' : viewer() ? 'Open' : 'Edit', () => open(p.id)));
     c.append(foot);
     return c;
@@ -225,7 +235,7 @@
       top.append(w);
       box.append(top, line('To', el('code', 'bp-value', p.applyEmail), copy(p.applyEmail, 'To')));
       if (p.applyCc) box.append(line('CC', el('code', 'bp-value', p.applyCc), copy(p.applyCc, 'CC')));
-    } else box.append(el('div', 'bp-none', 'How to apply is not entered yet'));
+    } else box.append(el('div', 'bp-none', 'How to apply is not entered yet')); // on the partner's own page; a card says it in its one line
     return box;
   }
 

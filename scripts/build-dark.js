@@ -5,7 +5,8 @@
 // The light look is written in the style files of shared/ and student-details/. This script reads them and writes, for every rule that
 // has a colour in it, the same rule for html[data-theme="dark"] with the colour moved into a calm dark palette (a very dark page, raised
 // dark cards, soft hairlines, light text, the same blue and orange a little lighter). Nothing is invented by hand: change the light
-// look, run this again, and the dark look follows. It needs nothing installed.
+// look, run this again, and the dark look follows. It needs nothing installed. It also writes the fingerprints of apple.css and dark.css
+// into shared/header.js (see stampHeader below).
 //
 // The palette is Google's dark theme (Material Design, the one Chrome and Google's own apps use), so it reads as the dark mode people already know:
 //   page #202124   card #292a2d   raised #303134   control #3c4043   divider #3c4043   text #e8eaed   second text #9aa0a6
@@ -13,6 +14,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const root = path.join(__dirname, '..');
 const FILES = [
@@ -274,20 +276,7 @@ function darkNodes(nodes) {
   return outCss;
 }
 
-let body = '';
-FILES.forEach((f) => {
-  const css = stripComments(fs.readFileSync(path.join(root, f), 'utf8'));
-  const part = darkNodes(parseBlock(css));
-  body += `/* ---- ${f} ---- */\n${part}`;
-});
-HTML_WITH_STYLE.forEach((f) => {
-  const html = fs.readFileSync(path.join(root, f), 'utf8');
-  const blocks = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
-  const part = darkNodes(parseBlock(stripComments(blocks)));
-  if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
-});
-
-const head = `/* Dark mode of Student Recruit 360: written by scripts/build-dark.js from the light style files. Do not edit by hand: change the light look and run
+const HEAD = `/* Dark mode of Student Recruit 360: written by scripts/build-dark.js from the light style files. Do not edit by hand: change the light look and run
    "node scripts/build-dark.js" again. Loaded by shared/header.js only while a person has chosen Dark mode. */
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="dark"], html[data-theme="dark"] body { background-color: #202124; color: #e8eaed; }
@@ -299,5 +288,43 @@ html[data-theme="dark"] img.slide, html[data-theme="dark"] .uc-cover img, html[d
 /* 🔴 CSS CHANGED (2026-11-26): university logos in dark mode | from: a dark box | to: a white box | why: the logos are drawn for white paper */
 html[data-theme="dark"] body .ff-page .uc-card .uni-mono.has-logo, html[data-theme="dark"] body .bp-page .bp-card .bp-avatar.has-logo, html[data-theme="dark"] body #page .ig-mark.has-logo, html[data-theme="dark"] body #panel-overview .ov-uni-logo.has-logo { background: #fff !important; }
 `;
-fs.writeFileSync(path.join(root, 'shared', 'dark.css'), head + body);
-console.log('shared/dark.css written,', Math.round((head.length + body.length) / 1024), 'KB');
+
+// The whole dark.css, as text (exported so test/dark-css-sync.test.js can check the committed file is up to date).
+function buildDark() {
+  let body = '';
+  FILES.forEach((f) => {
+    const css = stripComments(fs.readFileSync(path.join(root, f), 'utf8'));
+    const part = darkNodes(parseBlock(css));
+    body += `/* ---- ${f} ---- */\n${part}`;
+  });
+  HTML_WITH_STYLE.forEach((f) => {
+    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    const blocks = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
+    const part = darkNodes(parseBlock(stripComments(blocks)));
+    if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
+  });
+  return HEAD + body;
+}
+
+// header.js adds apple.css and dark.css itself, so the server cannot add their fingerprint the way it does for files a page names
+// (shared/server-utils.js). This writes it into header.js instead: the same address until the file changes, so the browser keeps
+// each for a year and never asks again, and a new version is fetched at once (the same hash the server uses).
+const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
+const STAMP_RE = /const STYLE_VERSION = \{ apple: '[\w-]*', dark: '[\w-]*' \}; \/\/ written by scripts\/build-dark\.js/;
+function styleVersions(darkCss = fs.readFileSync(path.join(root, 'shared', 'dark.css'))) {
+  return { apple: fingerprint(fs.readFileSync(path.join(root, 'shared', 'apple.css'))), dark: fingerprint(darkCss) };
+}
+function stampHeader(headerJs, v) {
+  if (!STAMP_RE.test(headerJs)) throw new Error('shared/header.js has no STYLE_VERSION line to update');
+  return headerJs.replace(STAMP_RE, `const STYLE_VERSION = { apple: '${v.apple}', dark: '${v.dark}' }; // written by scripts/build-dark.js`);
+}
+
+module.exports = { buildDark, styleVersions, stampHeader, STAMP_RE };
+
+if (require.main === module) {
+  const css = buildDark();
+  fs.writeFileSync(path.join(root, 'shared', 'dark.css'), css);
+  const headerFile = path.join(root, 'shared', 'header.js');
+  fs.writeFileSync(headerFile, stampHeader(fs.readFileSync(headerFile, 'utf8'), styleVersions(Buffer.from(css))));
+  console.log('shared/dark.css written,', Math.round(css.length / 1024), 'KB; the style fingerprints in shared/header.js are up to date');
+}

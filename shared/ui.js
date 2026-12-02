@@ -22,6 +22,10 @@
 //   await NiecUI.alert('This cannot be done yet.')       a message with one OK button
 (function (root) {
   let toastBox = null;
+  // The shared line icons (header.js, window.Sr360Icons) in place of text characters; the same drawing is kept here for a page
+  // without the menu, where header.js is not loaded.
+  const OWN_ICONS = { x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const icon = (name) => (root.Sr360Icons && root.Sr360Icons[name]) || `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${OWN_ICONS[name] || ''}</svg>`;
   let openDialogs = 0;
 
   // `action`: { label, onClick } adds one small button (for example Undo, the owner, 22 Nov 2026); pressing it closes the message.
@@ -43,7 +47,7 @@
     const close = document.createElement('button');
     close.type = 'button';
     close.setAttribute('aria-label', 'Dismiss');
-    close.textContent = '×';
+    close.innerHTML = icon('x');
     el.append(text);
     if (action && action.label && typeof action.onClick === 'function') {
       const act = document.createElement('button');
@@ -151,7 +155,44 @@
     return t.finished.catch(() => {}).then(() => { html.classList.remove('sr360-swap-soft'); });
   }
 
-  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, isOpen: () => openDialogs > 0 };
+  // A mistake in one field is shown on that field (DESIGN.md: a short red line under it), not only at the foot of the form, so the
+  // person sees at once which box to fix. A screen reader hears the message with the field (aria-invalid, aria-describedby).
+  // The mark goes away by itself as soon as the field is changed; nothing in the field is touched.
+  //   NiecUI.fieldError(input, 'Email is needed.')     NiecUI.clearFieldError(input)
+  let errorIds = 0;
+  function clearFieldError(input) {
+    if (!input || !input.classList) return;
+    const id = input.dataset.uiErrorId;
+    if (id) {
+      const note = document.getElementById(id);
+      if (note) note.remove();
+      const rest = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter((x) => x && x !== id);
+      if (rest.length) input.setAttribute('aria-describedby', rest.join(' ')); else input.removeAttribute('aria-describedby');
+      delete input.dataset.uiErrorId;
+    }
+    input.classList.remove('ui-invalid', 'ui-shake');
+    input.removeAttribute('aria-invalid');
+  }
+  function fieldError(input, message) {
+    if (!input || !input.classList) return;
+    clearFieldError(input);
+    const note = document.createElement('div');
+    note.className = 'ui-field-error';
+    note.id = `ui-field-error-${++errorIds}`;
+    note.textContent = String(message || '');
+    (input.closest('.p-date') || input).insertAdjacentElement('afterend', note); // after a dressed date box, not inside it
+    input.dataset.uiErrorId = note.id;
+    input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' '));
+    input.setAttribute('aria-invalid', 'true');
+    input.classList.add('ui-invalid');
+    void input.offsetWidth; // the shake starts again on a second mistake in the same field
+    input.classList.add('ui-shake');
+    const done = () => { clearFieldError(input); input.removeEventListener('input', done); input.removeEventListener('change', done); };
+    input.addEventListener('input', done);
+    input.addEventListener('change', done);
+  }
+
+  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, fieldError, clearFieldError, isOpen: () => openDialogs > 0 };
 })(this);
 
 // Segmented controls (the card's tabs, the intake tabs under All Students, the Dashboard's switches): a light pill slides to the
@@ -481,7 +522,7 @@
     btn.className = 'sr360-top';
     btn.title = 'Back to the top';
     btn.setAttribute('aria-label', 'Back to the top');
-    btn.textContent = '\u2191';
+    btn.innerHTML = (window.Sr360Icons && window.Sr360Icons['arrow-up']) || '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'; // the shared icon; the same drawing where header.js is not loaded
     btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     document.body.append(btn);
     return btn;

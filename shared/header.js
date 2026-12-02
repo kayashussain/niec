@@ -22,6 +22,15 @@
   window.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey && !sideways(e.target)) e.preventDefault(); }, { passive: false });
 })();
 
+// The two style sheets this file adds itself (apple.css for every account, dark.css in Dark mode). A page names its other files in its
+// HTML and the server adds their fingerprint (?v=...); these two are added from here, so scripts/build-dark.js writes theirs below.
+// With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
+// (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
+(function () {
+  const STYLE_VERSION = { apple: 'CPgBEsbmQ8', dark: 'bmq_zVU8AG' }; // written by scripts/build-dark.js
+  window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark };
+})();
+
 // Light and dark mode (the owner, 25 Nov 2026): a choice in the account menu, remembered in this browser, applied before the first draw.
 (function () {
   let t = 'light'; try { t = localStorage.getItem('sr360Theme') === 'dark' ? 'dark' : 'light'; } catch (e) { /* light */ }
@@ -30,18 +39,18 @@
     const link = document.querySelector('link[data-dark]');
     if (v !== 'dark') { if (link) link.remove(); return; }
     if (link) return;
-    if (document.readyState === 'loading' && document.currentScript) { document.write('<link rel="stylesheet" href="/dark.css" data-dark="1">'); return; }
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/dark.css'; l.setAttribute('data-dark', '1'); document.head.append(l);
+    if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.dark}" data-dark="1">`); return; }
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.dark; l.setAttribute('data-dark', '1'); document.head.append(l);
   };
   document.documentElement.setAttribute('data-theme', t);
   ensure(t);
   window.Sr360Theme = { get: () => document.documentElement.getAttribute('data-theme'), set(v) { document.documentElement.setAttribute('data-theme', v); ensure(v); try { localStorage.setItem('sr360Theme', v); } catch (e) { /* only this visit */ } } };
 })();
 
-// The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css, that
-// only those teams load, over the pages as they are.
-// 🔴 CSS CHANGED (2026-11-25): apple.css is also loaded for the Follow-up Team | from: Application and Mock only | to: Follow-up too (design F1)
-// Nobody else gets it. It is added at once from what this browser remembers (no flash), and kept or removed when the account is known.
+// The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css,
+// over the pages as they are. Every account now gets it (render() below calls on() for each kind), so it is added at once on every
+// page, also the first one in a new browser, which used to draw in the plain look until the server named the account. What this
+// browser remembers only picks the team touches (app-only, app-mock); render() corrects them when the account is known.
 (function () {
   const link = () => document.querySelector('link[data-apple]');
   window.NiecApple = {
@@ -49,8 +58,8 @@
       const mock = kind === 'mock';
       if (!link()) {
         // While the page is still being read, the stylesheet is written into it, so the browser waits for it before the first picture: the menu and the page never draw at the old size and then jump to the new one (the owner, 24 Nov 2026).
-        if (document.readyState === 'loading' && document.currentScript) { document.write('<link rel="stylesheet" href="/apple.css" data-apple="1">'); }
-        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/apple.css'; l.setAttribute('data-apple', '1'); document.head.append(l); }
+        if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.apple}" data-apple="1">`); }
+        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.apple; l.setAttribute('data-apple', '1'); document.head.append(l); }
       }
       document.documentElement.classList.add('app-apple');
       // 🔴 CSS CHANGED (2026-11-26): a branch's Today has the same touches as the Application Team's and the Mock Team's | from: the plain look | to: kind 'today', for the branch on Today only
@@ -64,7 +73,44 @@
       try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     },
   };
-  try { const kept = localStorage.getItem('niecApple'); if (kept === '1') window.NiecApple.on(); else if (kept === 'mock' || kept === 'follow' || kept === 'all') window.NiecApple.on(kept); } catch (e) { /* not remembered */ }
+  let kept = null; try { kept = localStorage.getItem('niecApple'); } catch (e) { /* not remembered */ }
+  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow'].includes(kept) ? kept : 'all');
+})();
+
+// The icons of Student Recruit 360: one set of line drawings (24 by 24, drawn in the colour of the words around them, 1em big unless a
+// style sets a size), used in place of text characters such as × or ▾, which every font draws differently. Any page script can use
+// them: element.innerHTML = window.Sr360Icons.x. Each is hidden from screen readers; the button that holds one carries the label.
+(function () {
+  const svg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  window.Sr360Icons = Object.freeze({
+    today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>'),
+    dashboard: svg('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+    sheet: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
+    direct: svg('<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5"/>'),
+    b2b: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+    partners: svg('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.4-3 2.6-5 5.5-5 1.6 0 3 .6 4 1.7 1-1.1 2.4-1.7 4-1.7 2.9 0 5.1 2 5.5 5"/>'),
+    agents: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18.5 15c1.8.8 3 2.4 3.3 5"/>'),
+    bulk: svg('<path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12h5"/>'),
+    bulkadd: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5 1.4 0 2.6.3 3.6.9"/><path d="M18 13v6M15 16h6"/>'),
+    users: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'),
+    activity: svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+    incentive: svg('<path d="M12 3v18M16.5 7.5C15.8 6.4 14.2 6 12.5 6 10.3 6 8.5 7 8.5 8.8c0 4 8 2 8 6.2 0 1.8-1.9 3-4.2 3-2 0-3.7-.6-4.5-1.8"/>'),
+    events: svg('<path d="M4 14V8l12-4v14L4 14z"/><path d="M16 8a3 3 0 0 1 0 6M7 14v4a2 2 0 0 0 4 0v-3"/>'),
+    // The student's portal (a graduation cap).
+    portal: svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/><path d="M22 9v6"/>'),
+    // Bookings (a calendar) and Interview guidelines (a document), the Mock Team's own pages (the owner, 22 Nov 2026).
+    bookings: svg('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    guidelines: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'),
+    factfile: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'),
+    // Small controls: open a list, more choices, close, undo and redo, back to the top.
+    'chevron-down': svg('<path d="M6 9l6 6 6-6"/>'),
+    'chevron-up': svg('<path d="M6 15l6-6 6 6"/>'),
+    more: svg('<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>'),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    redo: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+    'arrow-up': svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  });
 })();
 
 (function () {
@@ -82,6 +128,23 @@
     <button type="button" class="niec-burger" aria-expanded="false" aria-controls="niecNav"><span class="niec-burger-ico" aria-hidden="true"></span><span class="niec-burger-lbl">Menu</span></button>
     <nav class="niec-nav" id="niecNav" aria-label="Pages"></nav>
     <div class="niec-account"></div>`;
+  // "Skip to content": the first thing a keyboard reaches, so nobody has to tab through the whole menu on every page. It is hidden
+  // until it has focus and moves focus to the page's main area (the first <main>, which every page with this menu has).
+  if (!document.querySelector('.niec-skip')) {
+    const skip = document.createElement('a');
+    skip.className = 'niec-skip';
+    skip.href = '#';
+    skip.textContent = 'Skip to content';
+    skip.addEventListener('click', (e) => {
+      e.preventDefault();
+      const main = document.querySelector('main') || document.querySelector('#page');
+      if (!main) return;
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: true });
+      main.scrollIntoView({ block: 'start' });
+    });
+    document.body.prepend(skip);
+  }
   // The soft fade between pages: a second click while one page is still fading in skips the fade, which the browser reports as an
   // error although nothing is wrong. It is caught here so it is never shown as one.
   const quiet = (e) => { if (e.viewTransition) e.viewTransition.finished.catch(() => {}); if (e.viewTransition && e.viewTransition.ready) e.viewTransition.ready.catch(() => {}); };
@@ -145,28 +208,7 @@
     const closed = saved ? (saved === 'closed' || saved === 'folded') : innerWidth < 1100;
     document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open');
   } catch (e) { /* open */ }
-  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const ICONS = {
-    today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>'),
-    dashboard: svg('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
-    sheet: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
-    direct: svg('<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5"/>'),
-    b2b: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
-    partners: svg('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.4-3 2.6-5 5.5-5 1.6 0 3 .6 4 1.7 1-1.1 2.4-1.7 4-1.7 2.9 0 5.1 2 5.5 5"/>'),
-    agents: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18.5 15c1.8.8 3 2.4 3.3 5"/>'),
-    bulk: svg('<path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12h5"/>'),
-    bulkadd: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5 1.4 0 2.6.3 3.6.9"/><path d="M18 13v6M15 16h6"/>'),
-    users: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'),
-    activity: svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
-    incentive: svg('<path d="M12 3v18M16.5 7.5C15.8 6.4 14.2 6 12.5 6 10.3 6 8.5 7 8.5 8.8c0 4 8 2 8 6.2 0 1.8-1.9 3-4.2 3-2 0-3.7-.6-4.5-1.8"/>'),
-    events: svg('<path d="M4 14V8l12-4v14L4 14z"/><path d="M16 8a3 3 0 0 1 0 6M7 14v4a2 2 0 0 0 4 0v-3"/>'),
-    // The student's portal (a graduation cap).
-    portal: svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/><path d="M22 9v6"/>'),
-    // Bookings (a calendar) and Interview guidelines (a document), the Mock Team's own pages (the owner, 22 Nov 2026).
-    bookings: svg('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
-    guidelines: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'),
-    factfile: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'),
-  };
+  const ICONS = window.Sr360Icons;
   const LINKS = {
     admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
     manager: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
@@ -301,7 +343,7 @@
       <button type="button" class="niec-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${esc(me.name)}">
         <span class="niec-avatar" aria-hidden="true">${esc(initials)}</span>
         <span class="niec-account-text"><span class="niec-account-name">${esc(me.name)}</span><span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
-        <span class="niec-caret" aria-hidden="true">▾</span>
+        <span class="niec-caret" aria-hidden="true">${ICONS['chevron-up']}</span>
       </button>
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>

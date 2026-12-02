@@ -58,6 +58,11 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible, [role="
   color: var(--ui-dim); font: inherit; font-size: 16px; line-height: 1.2; cursor: pointer;
 }
 .ui-toast button:hover { color: var(--ui-text); background: rgba(127, 127, 127, .15); }
+/* 🔴 CSS CHANGED (2026-12-02): the close cross of a message and the "Back to the top" arrow | from: the text characters "×" and "↑" (each font draws them at its own size and height) | to: line icons from the shared set, 14px in a message and 20px on the round button, centred | why: one set of icons, the same on every computer */
+.ui-toast button:not(.ui-toast-action) { display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; }
+.ui-toast button svg { display: block; width: 14px; height: 14px; }
+.sr360-top { display: grid; place-items: center; }
+.sr360-top svg { display: block; width: 20px; height: 20px; }
 .ui-toast.leaving { animation: ui-toast-out .18s ease-in both; }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes ui-toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
@@ -100,3 +105,10 @@ dialog.ui-dialog::backdrop { background: rgba(15, 23, 42, .5); backdrop-filter: 
 }
 .ui-empty strong { color: var(--ui-text); font-size: 16px; }
 .ui-empty .ui-empty-icon { font-size: 30px; line-height: 1; opacity: .8; }
+
+/* ---- a mistake in one field (NiecUI.fieldError) ---- */
+/* 🔴 CSS CHANGED (2026-12-02): a field with a mistake | from: only a red line at the foot of the form | to: the field itself gets a red ring and a short red line right under it, and shakes once gently; both go as soon as the field is changed | why: the person sees at once which box to fix (DESIGN.md: a mistake shows a short red line and a gentle shake). The ring is !important because many field styles set their own ring with an id or !important (a window's fields among them), and an error must always show; the class is repeated only to outweigh them */
+html:root body .ui-invalid.ui-invalid.ui-invalid[aria-invalid="true"], html:root body .ui-invalid.ui-invalid.ui-invalid[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 2px #c5221f !important; border-color: #c5221f !important; outline-color: #c5221f !important; }
+.ui-field-error { margin: 6px 2px 0; color: #b3261e; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.ui-shake { animation: ui-shake .32s cubic-bezier(.4, 0, .6, 1) 1; }
+@keyframes ui-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

@@ -34,7 +34,8 @@
   .dots { position: absolute; left: 50%; bottom: 1.5rem; z-index: 2; display: flex; gap: 0.5rem; transform: translateX(-50%); padding: 0.5rem 0.75rem; border-radius: 61.25rem; background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .dots i { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: rgba(255, 255, 255, .5); transition: background .3s, transform .3s; }
   .dots i.is-on { background: #fff; transform: scale(1.25); }
-  .brand .top { position: absolute; top: 1.75rem; left: 1.75rem; z-index: 2; padding: 0; background: none; box-shadow: none; filter: drop-shadow(0 0 0.5rem rgba(255, 255, 255, .85)) drop-shadow(0 0 1.25rem rgba(255, 255, 255, .6)); }
+  /* 🔴 CSS CHANGED (2026-12-02): the logo over the photos | from: two white glows round the logo (drop-shadow 0.5rem and 1.25rem) | to: no glow; the soft light wash behind the corner (.shade) keeps it readable | why: DESIGN.md, no glow */
+  .brand .top { position: absolute; top: 1.75rem; left: 1.75rem; z-index: 2; padding: 0; background: none; box-shadow: none; }
   .brand .shade { position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 22rem 9rem at 3rem 3rem, rgba(255, 255, 255, .88), rgba(255, 255, 255, 0)); pointer-events: none; }
   .top img[hidden], .top b[hidden] { display: none; }
   .top b { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
@@ -109,11 +110,11 @@
   <div class="shade" aria-hidden="true"></div>
   <div class="slides" id="slides" role="group" aria-label="Photos of students at university">
     <img draggable="false" class="slide is-on" src="/login-slides/slide-1.jpg" alt="Graduates throwing their caps in front of a university building" width="1400" height="933" style="object-position: 55% 50%" decoding="async" fetchpriority="high" />
-    <img draggable="false" class="slide" src="/login-slides/slide-2.jpg" alt="A graduate tossing her cap into the sky" width="1400" height="1490" style="object-position: 50% 55%" decoding="async" loading="eager" />
-    <img draggable="false" class="slide" src="/login-slides/slide-3.jpg" alt="A graduate raising her cap in front of a university building" width="1400" height="2100" style="object-position: 50% 74%" decoding="async" loading="eager" />
-    <img draggable="false" class="slide" src="/login-slides/slide-4.jpg" alt="A graduate with a bouquet of flowers" width="1400" height="2100" style="object-position: 50% 16%" decoding="async" loading="eager" />
-    <img draggable="false" class="slide" src="/login-slides/slide-5.jpg" alt="Graduates throwing their caps at sunset" width="1400" height="933" style="object-position: 55% 55%" decoding="async" loading="eager" />
-    <img draggable="false" class="slide" src="/login-slides/slide-6.jpg" alt="A smiling student with a backpack outside a university building" width="1400" height="2100" style="object-position: 50% 36%" decoding="async" loading="eager" />
+    <img draggable="false" class="slide" data-src="/login-slides/slide-2.jpg" alt="A graduate tossing her cap into the sky" width="1400" height="1490" style="object-position: 50% 55%" decoding="async" />
+    <img draggable="false" class="slide" data-src="/login-slides/slide-3.jpg" alt="A graduate raising her cap in front of a university building" width="1400" height="2100" style="object-position: 50% 74%" decoding="async" />
+    <img draggable="false" class="slide" data-src="/login-slides/slide-4.jpg" alt="A graduate with a bouquet of flowers" width="1400" height="2100" style="object-position: 50% 16%" decoding="async" />
+    <img draggable="false" class="slide" data-src="/login-slides/slide-5.jpg" alt="Graduates throwing their caps at sunset" width="1400" height="933" style="object-position: 55% 55%" decoding="async" />
+    <img draggable="false" class="slide" data-src="/login-slides/slide-6.jpg" alt="A smiling student with a backpack outside a university building" width="1400" height="2100" style="object-position: 50% 36%" decoding="async" />
   </div>
   <div class="dots" id="dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i><i></i></div>
 </aside>
@@ -162,13 +163,18 @@
 <script>
 (function () {
   // The photos change every 3 seconds, one after another, then start again. They stay still when the person asks for less motion, and wait while the tab is not shown.
+  // Only the first photo comes with the page (the six together are 1.6 MB); each next one is fetched while the one before is shown,
+  // so the first picture of the login page is quick on a slow connection. With less motion only the first is ever fetched.
   const slides = [...document.querySelectorAll('#slides .slide')], dots = [...document.querySelectorAll('#dots i')];
   if (slides.length < 2 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const fetchPhoto = (img) => { if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; } };
   let at = 0, timer = null;
-  const show = (n) => { slides[at].classList.remove('is-on'); if (dots[at]) dots[at].classList.remove('is-on'); at = n; slides[at].classList.add('is-on'); if (dots[at]) dots[at].classList.add('is-on'); };
+  const show = (n) => { fetchPhoto(slides[n]); fetchPhoto(slides[(n + 1) % slides.length]); slides[at].classList.remove('is-on'); if (dots[at]) dots[at].classList.remove('is-on'); at = n; slides[at].classList.add('is-on'); if (dots[at]) dots[at].classList.add('is-on'); };
   const start = () => { if (!timer) timer = setInterval(() => show((at + 1) % slides.length), 3000); };
   const stop = () => { clearInterval(timer); timer = null; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+  // The second photo is fetched once the page itself has finished loading, ready for the first change.
+  if (document.readyState === 'complete') fetchPhoto(slides[1]); else window.addEventListener('load', () => fetchPhoto(slides[1]), { once: true });
   start();
 })();
 (function () {
