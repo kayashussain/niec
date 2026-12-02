@@ -95,13 +95,22 @@ function safeEqual(a, b) {
 // Requests reaching us through a proxy on this machine or a private network (the gateway, Render's
 // load balancer, cPanel's Passenger) carry the real client in X-Forwarded-For. The proxy appends the
 // address it saw, so the last entry is the one a client can't forge. Direct connections use the socket.
+// TRUST_PROXY_HOPS (a whole number, set once checked on the live server, see README): how many proxies stand in front, each
+// adding one entry. The client is that many entries from the right; with two proxies the last entry is only the first proxy's
+// own address, which would put every person behind one address. Unset: the last entry, as always.
 const PRIVATE_ADDRESS = /^(::1$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:|::ffff:(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/i;
+function proxyHops(env = process.env) {
+  const v = String(env.TRUST_PROXY_HOPS || '').trim();
+  return /^[1-9]\d?$/.test(v) ? Number(v) : 0;
+}
 function clientIp(req) {
   const remote = (req.socket && req.socket.remoteAddress) || '';
   const forwarded = req.headers['x-forwarded-for'];
   if (forwarded && (!remote || PRIVATE_ADDRESS.test(remote))) {
     const parts = String(forwarded).split(',').map((s) => s.trim()).filter(Boolean);
-    if (parts.length) return parts[parts.length - 1];
+    const hops = proxyHops();
+    // Fewer entries than the setting says (a setting too large): the leftmost, the farthest address known.
+    if (parts.length) return hops ? parts[Math.max(0, parts.length - hops)] : parts[parts.length - 1];
   }
   return remote;
 }

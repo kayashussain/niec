@@ -80,6 +80,38 @@ team and Manager rules, Universities, Incentive, accessibility) run where Playwr
 Both explain accounts, backups, email and what is stored where. Data lives outside the code folder, so an update
 never touches it. `/healthz` answers `{"ok":true}` for an uptime monitor.
 
+### Moving from `/niec` to its own sub-domain (prepared, not done)
+
+Under `/niec` the portal shares its web address with anything else on the domain. On its own sub-domain (for example
+`portal.<domain>`) nothing else can read its pages. The code already runs at the root of a domain: with `NIEC_BASE_PATH` unset
+nothing is rewritten and the login cookie has `Path=/`. About an hour, at a quiet time, after the backup of GO-LIVE-DATA-SAFETY.md:
+
+1. cPanel › **Domains** (or **Subdomains**): add `portal.<domain>`. Let AutoSSL issue its certificate (cPanel › **SSL/TLS Status**,
+   **Run AutoSSL**) and wait until `https://portal.<domain>` shows the padlock.
+2. cPanel › **Setup Node.js App** › the portal's app › **Edit**: set **Application URL** to `portal.<domain>` with an empty path, and
+   keep the same application root, data folder (`STUDENT_DETAILS_DATA_DIR`) and Node version. In its environment variables remove
+   `NIEC_BASE_PATH`, and set `SITE_URL=https://portal.<domain>` (the links in setup and booking emails). If `mail.json` has a
+   `siteUrl`, run `node scripts/email.js setup` and give the new address there too. Restart the app.
+3. Check `https://portal.<domain>/healthz`, log in (everyone logs in once again: the old cookie belonged to `/niec`), open a
+   student card and a booking link `https://portal.<domain>/book/<name>`.
+4. Send the old address on: in the domain's `.htaccess` (public_html), `RedirectMatch 301 ^/niec(/.*)?$ https://portal.<domain>$1`.
+   Old booking links in students' emails then still open; new emails carry the new address (`SITE_URL`).
+5. Tell the teams the new address; the Home Screen app is added again from it.
+
+### Settings for the abuse limits
+
+- `MOCK_BOOKINGS_PER_DAY` (default 12): new bookings one Mock person takes from the booking page in 24 hours. A move does not count.
+- `TRUST_PROXY_HOPS` (unset by default): how many proxies stand in front of the portal, so the login limits and Activity use each
+  person's own address. Check once on the live server before setting it:
+  1. From your own computer, try a wrong password on purpose with a made-up address in the header:
+     `curl -s -X POST https://<site>/niec/api/login -H "Content-Type: application/json" -H "X-Forwarded-For: 1.2.3.4" -d '{"username":"nobody-test","password":"x"}'`
+  2. Open **Activity** and find that **Failed login**. Its address tells you:
+     - your own public address (as shown by any "what is my IP" page): one proxy, as expected. Set `TRUST_PROXY_HOPS=1` in the Node.js
+       app's environment variables and restart; nothing changes except that the setting is now pinned.
+     - a private address (`10.…`, `172.16.…` to `172.31.…`, `192.168.…`, `127.…`): two proxies. Set `TRUST_PROXY_HOPS=2`, restart, and
+       repeat: Activity must now show your own address.
+     - `1.2.3.4`: the proxy passes the header on without adding its own entry. Do not set it; tell the developer.
+
 ## Claude Strategy Advisor connector (read-only)
 
 Lets a Claude Project read the live sheet (every tab, row and column), the Dashboard numbers and Universities. It cannot

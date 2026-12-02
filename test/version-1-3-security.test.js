@@ -213,3 +213,26 @@ test('the booking page: a daily limit of new bookings for each Mock person; a mo
   for (let i = 0; i < 12; i += 1) assert.ok((await other.book(`s${i}@example.com`)).json.token, `booking ${i + 1}`);
   assert.strictEqual((await other.book('s12@example.com')).status, 429);
 });
+
+test('the client address: TRUST_PROXY_HOPS takes that many entries from the right; unset, the last entry as before', (t) => {
+  const { clientIp } = require('../shared/server-utils');
+  const was = process.env.TRUST_PROXY_HOPS;
+  t.after(() => { if (was === undefined) delete process.env.TRUST_PROXY_HOPS; else process.env.TRUST_PROXY_HOPS = was; });
+  const req = (remote, xff) => ({ socket: { remoteAddress: remote }, headers: xff === undefined ? {} : { 'x-forwarded-for': xff } });
+  const forged = '1.2.3.4, 203.0.113.9, 10.0.0.7'; // a made-up entry, the client seen by the outer proxy, the outer proxy seen by the inner
+  delete process.env.TRUST_PROXY_HOPS;
+  assert.strictEqual(clientIp(req('127.0.0.1', forged)), '10.0.0.7', 'unchanged: the last entry');
+  assert.strictEqual(clientIp(req('198.51.100.1', forged)), '198.51.100.1', 'unchanged: a public socket ignores the header');
+  process.env.TRUST_PROXY_HOPS = '1';
+  assert.strictEqual(clientIp(req('127.0.0.1', '1.2.3.4, 203.0.113.9')), '203.0.113.9', 'one proxy: its own entry');
+  process.env.TRUST_PROXY_HOPS = '2';
+  assert.strictEqual(clientIp(req('127.0.0.1', forged)), '203.0.113.9', "two proxies: the outer one's entry");
+  assert.strictEqual(clientIp(req(undefined, forged)), '203.0.113.9', 'through the private door (no socket address)');
+  assert.strictEqual(clientIp(req('127.0.0.1', '203.0.113.9')), '203.0.113.9', 'fewer entries than the setting');
+  assert.strictEqual(clientIp(req('198.51.100.1', forged)), '198.51.100.1', 'still never from a public socket');
+  assert.strictEqual(clientIp(req('127.0.0.1')), '127.0.0.1');
+  for (const bad of ['0', '-1', 'one', '1.5', '']) {
+    process.env.TRUST_PROXY_HOPS = bad;
+    assert.strictEqual(clientIp(req('127.0.0.1', forged)), '10.0.0.7', `"${bad}" is treated as unset`);
+  }
+});
