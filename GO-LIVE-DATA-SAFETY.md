@@ -49,6 +49,10 @@ start after it. It does not protect changes typed during a restart, so **still d
 - **Partner portal passwords sealed.** Added 28 November 2026. At the first start, the B2B partner, agent and Partner University
   files are written once more with each portal password sealed (nothing else changes). They open with `mail-key` in the data folder:
   never delete or replace that file. If it is lost, the mailbox and partner portal passwords must be typed again.
+- **Office mailbox password sealed.** Added in version 1.3. At the first start, the password in `mail.json` is sealed with the same
+  `mail-key` (nothing else in the file changes, and it is written only when the sealed text opens again). `node scripts/email.js
+  setup` seals it too. The key lives only in the data folder (and in each copy in `version-backups/`, on purpose: that copy is the
+  way back after an upload); it is not in the daily or off-site backups. Keep it in the monthly ZIP of the data folder (step 2).
 - **Off-site copy.** Until it is switched on (OFFSITE-BACKUP.md) every backup is on this server only.
 - **Starter university pages.** Added 28 November 2026. A starter page nobody has edited gets the usual application steps back
   (Application submitted, Offer letter received, ...) if it lost them. Nothing else on it changes.
