@@ -22,22 +22,29 @@ async function startServer(t, dir, env = {}) {
   t.after(() => { try { child.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 120; i += 1) { try { await fetch(base + '/healthz'); break; } catch (e) { /* not up yet */ } await wait(250); }
-  let cookie = '';
-  const call = async (method, url, body) => {
-    const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', accept: 'application/json', ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    const set = res.headers.get('set-cookie');
-    if (set) cookie = set.split(';')[0];
-    const text = await res.text();
-    let json = null;
-    try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
-    return { status: res.status, type: res.headers.get('content-type') || '', text, json };
+  // A browser of its own (its own login cookie). A body given as a string is sent as it is.
+  const client = () => {
+    let jar = '';
+    const fn = async (method, url, body) => {
+      const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', accept: 'application/json', ...(jar ? { cookie: jar } : {}) }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+      const set = res.headers.get('set-cookie');
+      if (set) jar = set.split(';')[0];
+      const text = await res.text();
+      let json = null;
+      try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+      return { status: res.status, type: res.headers.get('content-type') || '', text, json };
+    };
+    fn.cookie = () => jar;
+    return fn;
   };
+  const call = client();
+  const cookie = call.cookie;
   const loginAdmin = async () => {
     const code = fs.readFileSync(path.join(dir, 'first-admin-code.txt'), 'utf8').trim();
     assert.strictEqual((await call('POST', '/api/login/first-admin', { setupCode: code, username: 'owner', name: 'Owner' })).status, 200);
     assert.strictEqual((await call('POST', '/api/login/new-password', { password: 'Strong-Pass-2026' })).status, 200);
   };
-  return { child, base, call, loginAdmin, cookie: () => cookie, port };
+  return { child, base, call, client, loginAdmin, cookie, port };
 }
 const S = 'APPLICATION STATUS';
 // The Activity record as written.
@@ -235,4 +242,20 @@ test('a restart stops at once: the live streams of the sheet and of Incentive, a
   s.child.kill('SIGTERM');
   await exited;
   assert.ok(Date.now() - t0 < 3000, `stopped in ${Date.now() - t0} ms (the forced exit is at 5 s)`);
+});
+
+test('a view-only account is refused before its save is read', { timeout: 90000 }, async (t) => {
+  const s = await startServer(t, tmpDir());
+  await s.loginAdmin();
+  const made = await s.call('POST', '/api/users', { username: 'boss', name: 'Boss', role: 'manager' });
+  assert.strictEqual(made.status, 200, made.text);
+  const manager = s.client();
+  assert.strictEqual((await manager('POST', '/api/login', { username: 'boss', password: made.json.temporaryPassword })).status, 200);
+  assert.strictEqual((await manager('POST', '/api/login/new-password', { password: 'Manager-Pass-2026' })).status, 200);
+  // A body that is not even JSON: refused for the account, not for the body, so the body was never read.
+  const r = await manager('POST', '/api/data', '{"sheets": [');
+  assert.strictEqual(r.status, 403);
+  assert.match(r.json.error, /only view/);
+  // Admin's own broken body is still answered 400 as before.
+  assert.strictEqual((await s.call('POST', '/api/data', '{"sheets": [')).status, 400);
 });

@@ -870,16 +870,19 @@ const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache
 // the two are merged cell by cell against that revision and the merged workbook is sent back. Only if
 // that revision is no longer remembered (e.g. after a restart) is the save refused with 409.
 async function handleSave(req, res) {
+  // Who may save is settled before the body is read: a view-only account (or a stale tab) sending the whole workbook no longer has up
+  // to 20 MB read and parsed only to be refused. The login itself was checked before this is reached (requireAuth).
+  if (!req.user) return sendJSON(res, 401, { error: 'Please log in again.' });
+  if (isReadOnly(req.user)) return sendJSON(res, 403, { error: 'Your account can only view students.' });
+  // A data.json that is there but could not be read is never replaced by whatever a page sends: that page may hold only part of the
+  // students, or none. A new installation always has a workbook (loadWorkbook makes a blank one), so it is never refused here.
+  if (!current && fs.existsSync(DATA_FILE)) return notLoaded(res);
   let parsed;
   try {
     parsed = await readJSONBody(req, MAX_BODY_BYTES);
   } catch (e) {
     return sendJSON(res, e.statusCode || 400, { error: e.message });
   }
-  if (isReadOnly(req.user)) return sendJSON(res, 403, { error: 'Your account can only view students.' });
-  // A data.json that is there but could not be read is never replaced by whatever a page sends: that page may hold only part of the
-  // students, or none. A new installation always has a workbook (loadWorkbook makes a blank one), so it is never refused here.
-  if (!current && fs.existsSync(DATA_FILE)) return notLoaded(res);
   if (teamOf(req.user)) return handleTeamSave(req, res, parsed || {});
   // Usually just the changes since the revision the page has; rebuilt into the whole workbook here.
   // If that revision is gone (e.g. after a restart) the page is told to send the whole workbook.
