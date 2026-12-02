@@ -1,6 +1,6 @@
 {
   "name": "NIEC",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Student Recruit 360: the student sheet, tasks, Dashboard, Universities and the Admin-only Incentive page, one app behind a login.",
   "scripts": {
