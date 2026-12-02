@@ -279,4 +279,29 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     await mine.close();
     await theirs.close();
   });
+
+  await t.test('a branch moving its own student to CAS Stage without the payment day is warned (not stopped), and no day is written', async () => {
+    const page = await open(chit, '/students');
+    await page.waitForSelector('#body tr:not(.pad-row)');
+    const select = (await cellOf(page, 'Fulmaya', 'APPLICATION STATUS')).locator('select.status-select');
+    await select.focus();
+    await select.selectOption('CAS Stage');
+    await page.waitForSelector('.ui-dialog[open]');
+    assert.match(await page.textContent('.ui-dialog[open] h2'), /Move to CAS Stage without the date\?/);
+    assert.match(await page.textContent('.ui-dialog[open]'), /Payment Date is not filled in/);
+    await page.locator('.ui-dialog[open] button', { hasText: 'Cancel' }).click();
+    await page.waitForSelector('.ui-dialog[open]', { state: 'detached' });
+    assert.strictEqual(await select.inputValue(), 'Mock Stage', 'Cancel leaves the stage as it was');
+    await select.selectOption('CAS Stage');
+    await page.waitForSelector('.ui-dialog[open]');
+    await page.click('.ui-dialog[open] .ui-ok');
+    await page.waitForSelector('.ui-dialog[open]', { state: 'detached' });
+    assert.strictEqual(await page.locator('.ui-dialog[open]').count(), 0, 'one question for one move');
+    let row;
+    for (let i = 0; i < 40; i += 1) { row = (await saved())['v13-Fulmaya']; if (row['APPLICATION STATUS'] === 'CAS Stage') break; await wait(250); }
+    assert.strictEqual(row['APPLICATION STATUS'], 'CAS Stage', 'the move is made');
+    for (const c of ['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VISA RECEIVED DATE']) assert.strictEqual(row[c] || '', '', `${c} is not filled in by the move`);
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+  });
 });

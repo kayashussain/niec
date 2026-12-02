@@ -187,6 +187,8 @@
   const sheetLocked = () => appOwn() || mockOwn();
   // A branch has Admin's sheet and number boxes, with its own students only (the owner, 28 Nov 2026).
   const branchOwn = () => Boolean(me && Teams.ownTeamBranch && Teams.ownTeamBranch(me));
+  // A student whose Student Source is one of this person's branches (teams.js moves these by the branch rules).
+  const branchStudent = (row) => { const team = me && Teams.teamOf(me); return Boolean(team && team.sources && team.sources.has(String((row && row['STUDENT SOURCE']) || '').trim())); };
   // Every detail of a student is changed on the student card by the Application Team (the owner, 22 Nov 2026: Application details).
   const sheetOpen = () => !sheetLocked();
   const cardOnly = () => Boolean(isTeam() && (appOwn() || mockOwn())); // these teams fill a student in on the card
@@ -1751,9 +1753,11 @@
             if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
           }
           // Version 1.2 (a stage is not an event): Admin is warned, not stopped, when the stage is moved past a step whose day is missing.
-          // That one question replaces the usual "Make this change?" (never two questions for one move).
+          // That one question replaces the usual "Make this change?" (never two questions for one move). A branch moving its own
+          // student gets the same warning: teams.js stops it only without the CAS or visa day, so a move to CAS Stage without the
+          // payment day, or to Visa Lodge without the lodging day, went through without a word. A warning only; no day is written.
           let asked = false;
-          if (isStatus && !isTeam()) {
+          if (isStatus && (!isTeam() || branchStudent(student))) {
             const missing = missingDaysFor(student, newVal);
             if (missing.length) {
               if (!(await NiecUI.confirm(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not filled in. The Dashboard and Incentive count the day, not the stage, so until ${missing.length === 1 ? 'it is' : 'they are'} filled in this step is not counted.`, { title: `Move to ${newVal} without the date?`, confirmText: 'Yes, move' }))) { select.value = shown; return; }
