@@ -150,9 +150,17 @@ function normalize(raw) {
   };
 }
 
+// Cards are read per row in loops (Today, the Dashboard), so the file is not looked at on every read: it is checked again at most once
+// a second. This process is the only one that writes it (instance-lock.js), and its own writes, from any createCards of the same folder,
+// are counted here and seen at once; a change made by another program is seen within the second.
+const RECHECK_MS = 1000;
+const WRITES = new Map(); // folder -> writes made by this process
+
 function createCards(dir, { now = () => new Date(), store = createFileStore(dir, { now }) } = {}) {
   const logFile = path.join(dir, 'message-log.jsonl');
-  let cache = null; // { version, data }
+  const folder = path.resolve(dir);
+  const writesSoFar = () => WRITES.get(folder) || 0;
+  let cache = null; // { version, data, checkedAt, writes }
 
   // The newest daily copy that still reads, when the cards themselves are damaged.
   function recover() {
@@ -170,16 +178,18 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
   let batchDepth = 0; let held = null;
   function load() {
     if (held) return held;
+    const writes = writesSoFar();
+    if (cache && cache.writes === writes && Date.now() - cache.checkedAt < RECHECK_MS) return cache.data;
     const version = store.version('cards');
     if (!version) return { cards: {} }; // no card saved yet
-    if (cache && cache.version === version) return cache.data;
+    if (cache && cache.version === version) { cache.checkedAt = Date.now(); cache.writes = writes; return cache.data; }
     try {
       const { data } = store.read('cards');
       if (data && data.cards && typeof data.cards === 'object' && !Array.isArray(data.cards)) {
         // Every card is made whole once, when the file is read, so nothing that reads a card has to guard against an older shape.
         const cards = {};
         Object.keys(data.cards).forEach((id) => { if (ROW_ID.test(id)) cards[id] = normalize(data.cards[id]); });
-        cache = { version, data: { ...data, cards } };
+        cache = { version, data: { ...data, cards }, checkedAt: Date.now(), writes };
         return cache.data;
       }
     } catch (e) {
@@ -201,7 +211,9 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
 
   function write(data) {
     if (batchDepth > 0) { held = data; return; }
-    cache = { version: store.write('cards', data), data };
+    const version = store.write('cards', data);
+    WRITES.set(folder, writesSoFar() + 1);
+    cache = { version, data, checkedAt: Date.now(), writes: writesSoFar() };
   }
 
   // Changes one card and saves. `change(card)` returns what to answer, or { error }.
