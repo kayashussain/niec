@@ -64,7 +64,7 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     return ctx;
   };
 
-  const asha = await person('asha', ['application']);
+  await person('asha', ['application']); // a task to the Application Team needs someone in it
   const fiona = await person('fiona', ['followup']);
   const chit = await person('chit', ['chitwan']);
 
