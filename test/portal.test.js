@@ -531,7 +531,7 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   const both = await login('ravi', { departments: ['application', 'mock'] });
   for (const [who, method, url] of [[app, 'GET', '/api/bulk/students?stage=Application%20Stage'], [both, 'GET', '/api/bulk/students'], [both, 'POST', '/api/bulk/preview'], [both, 'POST', '/api/bulk/send-email'], [follow, 'POST', '/api/bulk/send-email'], [manager, 'POST', '/api/bulk/preview'], [admin, 'POST', '/api/bulk/send-email']]) {
     const r = await who(method, url, method === 'POST' ? { ids: [sitaId], subject: 'Hi', body: 'Dear {first_name},\n\nA message.' } : undefined);
-    assert.ok([403, 410].includes(r.status), `${method} ${url} is refused (got ${r.status})`);
+    assert.strictEqual(r.status, 410, `${method} ${url} says it was removed, whoever asks`);
   }
 
   // Agents are their own list, apart from the B2B partners.

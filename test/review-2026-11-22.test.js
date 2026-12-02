@@ -48,7 +48,7 @@ test('review fixes on the real server', { timeout: 120000 }, async (t) => {
   for (const page of ['/bulk.html', '/my-dashboard.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/dashboard.html']) {
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
-  assert.strictEqual((await app('GET', '/api/bulk/students')).status, 403);
+  assert.strictEqual((await app('GET', '/api/bulk/students')).status, 410);
 
   // Two courses of one university that differ only in brackets are two courses: the partner follows the one chosen.
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Mira', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000091', 'STUDENT SOURCE': 'Visitor', 'UNIVERSITY NAME': 'Old University', 'COURSE NAME': 'BA Old' } })).json.id;

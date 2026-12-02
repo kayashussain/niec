@@ -340,4 +340,4 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   };
 }
 
-module.exports = { buildDashboard, stageGaps, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, median };
+module.exports = { buildDashboard, stageGaps, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, median, deposits, chaseRules, CHASE_LABELS };

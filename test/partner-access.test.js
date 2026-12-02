@@ -114,7 +114,7 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
   assert.strictEqual((await chitwan('GET', '/api/direct')).status, 403, 'a branch has no Partner Universities');
   assert.strictEqual((await chitwan('GET', `/api/direct/${uni.id}`)).status, 403);
   for (const page of ['/partner-universities', '/bulk', '/bulk-add']) assert.strictEqual((await chitwan('GET', page)).location, '/today', `a branch is sent from ${page} to Today`);
-  assert.strictEqual((await chitwan('GET', '/api/bulk/students')).status, 403, 'no messages to many students');
+  assert.strictEqual((await chitwan('GET', '/api/bulk/students')).status, 410, 'no messages to many students: the page was removed');
   assert.strictEqual((await chitwan('POST', '/api/students/bulk', { rows: [] })).status, 403, 'no adding many students');
   assert.strictEqual((await sunita('GET', '/api/direct')).status, 403, 'the Follow-up Team has no Partner Universities');
   assert.strictEqual((await sunita('GET', '/partner-universities')).status, 302);

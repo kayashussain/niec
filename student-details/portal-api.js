@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { sendJSON, send, readJSONBody, readRawBody: readRaw, localDate } = require('../shared/server-utils');
-const { isoDate, progressOf: reachedOf, stageGaps } = require('./dashboard-stats');
+const { isoDate, progressOf: reachedOf, stageGaps, chaseRules, CHASE_LABELS, LEFT: LEFT_STAGES, PIPELINE: PIPELINE_STAGES } = require('./dashboard-stats');
 // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): every figure counts a payment, CAS or visa the way the Dashboard does
 // (dashboard-stats.js progressOf): from its saved date, never from the stage alone. One rule on every page.
 const reached = (row, stage) => reachedOf(row, String(stage == null ? row['APPLICATION STATUS'] || '' : stage).trim()).reached;
@@ -1328,7 +1328,7 @@ function createPortalApi({
     for (let i = 1; i < steps.length; i += 1) {
       const b = d(steps[i][0]); if (!b) continue;
       const earlier = steps.slice(0, i).map(([c, n]) => [d(c), n]).filter(([v]) => v && v > b).pop();
-      if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].toLowerCase()} (${niceDay(earlier[0])}).`);
+      if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} (${niceDay(earlier[0])}).`);
     }
     if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.');
     // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): a stage past a step whose day is missing. Only reported; nothing is
@@ -1486,6 +1486,48 @@ function createPortalApi({
   // The workspace of a person (Today's title and lists, their dashboard): their own team when one is chosen (Users, "Their own
   // team"), so a person in the Application Team with Mock Team access has the Application Team's Today and dashboard.
   const homeKind = (user) => (user && user.taskTeam && teamsOf(user).includes(user.taskTeam) && !Teams.isManager(user) ? Teams.kindOf({ ...user, departments: [user.taskTeam] }) : Teams.kindOf(user));
+  // Admin's work lists on Today (the Manager sees them too): the payment, CAS and visa steps that Admin works, and the details to put
+  // right. They only read: each row opens the student card, where the real day is filled in; nothing is created, moved or filled in
+  // here. The rules are the Dashboard's own (dashboard-stats.js progressOf and chaseRules), so a list and the Dashboard never disagree.
+  // Hidden (old) intakes are left out. Every student is counted; each list carries up to WORK_MAX names.
+  const WORK_MAX = 300;
+  const WORK_LISTS = [
+    ['check', 'Details to check', 'A stage past a day that is not recorded, or days out of order: open the card and fill in the day it really happened'],
+    ['offers', 'Offers waiting for the deposit', 'Offer received, no payment recorded, not at Payment Stage yet'],
+    ['payment', 'At Payment Stage with no payment', 'No Payment Date or deposit recorded yet'],
+    ['casNotRequested', 'Paid but CAS not requested', CHASE_LABELS.casNotRequested],
+    ['casWaiting', 'CAS requested, not received', CHASE_LABELS.casWaiting],
+    ['visaNotLodged', 'CAS received, visa not lodged', CHASE_LABELS.visaNotLodged],
+    ['visaWaiting', 'Lodged with no decision', CHASE_LABELS.visaWaiting],
+  ];
+  const WORK_CHECKS = /^(stage-no-date|order|offer-before-app|visa-no-lodge):/; // a step past a missing day, or days in the wrong order
+  function workListsOf(all, todayIso) {
+    const wb = getWorkbook();
+    const lists = Object.fromEntries(WORK_LISTS.map(([key, title, hint]) => [key, { key, title, hint, stage: '', rows: [] }]));
+    const nowMs = Date.parse(todayIso + 'T00:00:00Z');
+    const since = (v) => { const d = isoDate(v); return d ? Math.max(0, Math.floor((nowMs - Date.parse(d + 'T00:00:00Z')) / 86400000)) : null; };
+    (wb ? wb.sheets : []).filter((sh) => !sh.hidden).forEach((sheet) => sheet.rows.forEach((row) => {
+      if (!row || !row._id || !isStudent(row)) return;
+      const stage = text(row[STATUS]);
+      const card = all[row._id] || { notes: [], options: [], tasks: [] };
+      const add = (key, detail, waited) => lists[key].rows.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name, detail, waited });
+      const wrong = checksOf(row, card).filter((c) => WORK_CHECKS.test(c.key));
+      if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length);
+      const p = reachedOf(row, stage);
+      // Open work only, as the Dashboard chases it: not left, no visa yet.
+      if (LEFT_STAGES.includes(stage) || p.reached.visa || stage === 'Visa Issued') return;
+      const offerDays = since(row['OFFER RECEIVED DATE']);
+      // A student at Payment Stage or later is in the next lists (Payment Stage, or Details to check), so nobody is listed twice.
+      const beforePayment = PIPELINE_STAGES.indexOf(stage) < PIPELINE_STAGES.indexOf('Payment Stage');
+      if (offerDays !== null && !p.reached.paid && beforePayment) add('offers', `Offer received ${offerDays} days ago`, offerDays);
+      if (stage === 'Payment Stage' && !p.reached.paid) add('payment', offerDays !== null ? `Offer received ${offerDays} days ago` : 'No offer day recorded', offerDays);
+      chaseRules(row, stage, p, nowMs).forEach((r) => { if (lists[r.key]) add(r.key, r.reason, r.days); });
+    }));
+    return WORK_LISTS.map(([key]) => lists[key]).map((x) => ({
+      key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length,
+      students: x.rows.sort((a, b) => (b.waited ?? -1) - (a.waited ?? -1) || a.name.localeCompare(b.name)).slice(0, WORK_MAX),
+    }));
+  }
   // `perList`: how many students each list carries (Today shows 6; the team's Dashboard opens them all with "+N more").
   function todayFor(user, { perList = 6 } = {}) {
     const all = cards.all();
@@ -1537,6 +1579,9 @@ function createPortalApi({
       });
       // All Students' own dates (the system's checks); the ones only to be confirmed are not listed here, they cannot be fixed.
       wrong.filter((c) => /^offer-(no-app|before-app|refused):/.test(c.key)).forEach((c) => { if (!onOptions || /^offer-refused:/.test(c.key)) missOne(row, sheet, c.text); });
+      // A branch also sees its students' stage past a missing day and days out of order (it fills in every column of its own students).
+      // Reported only: the line opens the card, where the real day is written.
+      if (branchLook) wrong.filter((c) => /^(stage-no-date|order):/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
       // At Application Stage with nowhere to apply: only when no course was given to the team either (an Apply task is that choice).
       if (stage === 'Application Stage' && (!text(row['UNIVERSITY NAME']) || !text(row['COURSE NAME'])) && !opts.some((o) => Fields.WITH_TEAM(o) || o.applied)) missOne(row, sheet, !text(row['UNIVERSITY NAME']) ? 'No university or course chosen yet.' : 'No course chosen yet.');
       if (stage && stage !== 'Inquiry') {
@@ -1608,7 +1653,8 @@ function createPortalApi({
       }
       if (stage === 'Mock Stage' && [1, 2, 3, 4].some((n) => text(row[`FEEDBACK ${n}`])) && !text(row['PRE CAS INTERVIEW'])) add('preCas', 'Feedback is in', 0);
       const offer = dateOf(row['OFFER RECEIVED DATE']);
-      if (offer && !text(row['PAYMENT DATE'])) add('offers', `Offer received ${Math.max(0, now - dayNo(offer))} days ago`, Math.max(0, now - dayNo(offer)));
+      // Paid as the Dashboard counts it (a real Payment Date, a deposit amount or a later step): a word typed in Payment Date is no payment.
+      if (offer && !reached(row, stage).paid) add('offers', `Offer received ${Math.max(0, now - dayNo(offer))} days ago`, Math.max(0, now - dayNo(offer)));
       const cas = dateOf(row['CAS RECEIVED DATE']);
       if (cas && !text(row['VISA LODGE DATE'])) add('cas', `CAS received ${Math.max(0, now - dayNo(cas))} days ago`, Math.max(0, now - dayNo(cas)));
     }
@@ -1652,7 +1698,11 @@ function createPortalApi({
           const hm = b.time.split(':').map(Number);
           const line = `Did the student join? Not answered (${b.mock ? `Mock ${b.mock}, ` : ''}${niceDay(b.day)}, ${hm[0] % 12 || 12}:${String(hm[1]).padStart(2, '0')} ${hm[0] < 12 ? 'AM' : 'PM'}).`;
           const found = b.rowId && rows.get(b.rowId);
-          if (found) missOne(found.row, found.sheet, line, { action: { label: 'Answer', href: '/bookings#answer' } });
+          // A matched mock is answered in the student's open Feedback task (the line opens it, as the medical line does); with none open,
+          // Bookings asks for it (mock-team-api.js pageFor), so the Answer button never leads to an empty page.
+          const task = found && mt.feedbackTaskOf ? mt.feedbackTaskOf(b) : null;
+          if (found && task) missOne(found.row, found.sheet, line, { taskId: task.id, taskLabel: 'Answer' });
+          else if (found) missOne(found.row, found.sheet, line, { action: { label: 'Answer', href: '/bookings#answer' } });
           else missing.set(`booking:${b.id}`, { id: '', name: b.name, stage: 'Not matched to a student yet', intake: '', lines: [{ text: line, action: { label: 'Answer', href: '/bookings' } }] });
         });
       }
@@ -1665,11 +1715,35 @@ function createPortalApi({
       appTeam: Teams.ownTeamApplication(user), // the Missing details tab is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026)
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
       tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
+      ...(Teams.isAdmin(user) || Teams.isManager(user) ? { work: workListsOf(all, today) } : {}),
       missing: missing ? [...missing.values()].sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
       // How many different students wait in these lists: a student in two lists (no passport details and not applied yet) counts once.
       waiting: new Set(space.sections.flatMap((k) => by[k].rows.map((r) => r.id))).size,
       sections: space.sections.map((k) => by[k]).map((x) => ({ key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length, students: x.rows.sort((a, b) => b.waited - a.waited).slice(0, x.key === 'check' ? 100 : perList) })),
     };
+  }
+
+  // Today's answer is made once and served again until anything it is made from changes: it reads every student (60 to 90 ms at 3 to 5
+  // thousand) and every open Today asks for it each minute. It is made from the person (kept apart by who they are, never shared), the
+  // workbook, the cards, the mocks booked and not answered (for "Mocks to schedule") and the office day. The workbook and the cards are
+  // new objects after every save (rowIndex relies on the same), so any change, from any page, makes the next answer fresh.
+  // Not kept: the Application Team's answer (its medical line reads whose own team a task is, from the accounts) and the Mock Team's (a
+  // booked mock joins Missing details the minute it ends, with no change to any file).
+  const todayKept = { wb: null, revision: -1, cards: null, day: '', open: '', answers: new Map() };
+  function todayServed(user, opts = {}) {
+    const kind = homeKind(user);
+    if (kind === 'application' || kind === 'mock') return todayFor(user, opts);
+    const wb = getWorkbook();
+    const all = cards.all();
+    const day = cards.today();
+    const mt = mockTeam();
+    const open = mt ? [...mt.openRows()].sort().join(',') : '';
+    if (todayKept.wb !== wb || todayKept.revision !== (wb ? wb.revision : -1) || todayKept.cards !== all || todayKept.day !== day || todayKept.open !== open || todayKept.answers.size > 500) {
+      Object.assign(todayKept, { wb, revision: wb ? wb.revision : -1, cards: all, day, open, answers: new Map() });
+    }
+    const key = JSON.stringify([user.id, user.username, user.name, user.role, user.departments, user.taskTeam, opts.perList || 6]);
+    if (!todayKept.answers.has(key)) todayKept.answers.set(key, todayFor(user, opts));
+    return todayKept.answers.get(key);
   }
 
   // ---- My dashboard: each team's own page of how its work is going (Admin and the Manager have the full Dashboard) ----
@@ -1765,7 +1839,7 @@ function createPortalApi({
     const dayNo = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000);
     const now = dayNo(today);
     const all = cards.all();
-    const t = todayFor(user, { perList: 200 });
+    const t = todayServed(user, { perList: 200 });
     const counts = Object.fromEntries(t.sections.map((x) => [x.key, x.count]));
     const students = visibleStudents(user);
     const v = { ...t.totals, toSubmit: counts.apply || 0, waitingOffer: counts.noOffer || 0, toSchedule: counts.mock || 0, feedbackMissing: counts.mockFeedback || 0, toFollow: counts.inquiries || 0, submitted: 0, offers: 0, visas: 0, mocksWeek: 0, contactedWeek: 0 };
@@ -2747,7 +2821,9 @@ function createPortalApi({
   function contactsOf(card) {
     return [
       ...((card && card.notes) || []).filter((n) => !LIST_NOTE.test(String(n.text || '')) && n.kind !== 'stage' && n.kind !== 'try').map((n) => ({ at: n.at, by: n.by, what: 'note', text: n.text })),
-      ...((card && card.messages) || []).filter((m) => m.status !== 'failed' && m.status !== 'preview').map((m) => ({ at: m.at, by: m.by, what: m.channel === 'whatsapp' ? 'WhatsApp' : 'email', text: m.subject || '' })),
+      // A WhatsApp "opened" only says WhatsApp was opened on this computer, not that anything was sent or said: the note the team writes
+      // is the contact. Counted as one, it came after that note and threw away the next follow-up date set with it (followOf).
+      ...((card && card.messages) || []).filter((m) => m.status !== 'failed' && m.status !== 'preview' && m.status !== 'opened').map((m) => ({ at: m.at, by: m.by, what: m.channel === 'whatsapp' ? 'WhatsApp' : 'email', text: m.subject || '' })),
     ].filter((x) => x.at).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   }
   function eventRemoval(req, ev, body) {
@@ -3720,7 +3796,7 @@ function createPortalApi({
       sendJSON(res, 200, { inMock, passed, failed, ratio: passed + failed ? Math.round((passed / (passed + failed)) * 1000) / 10 : null });
       return true;
     }
-    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayFor(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.isAdmin(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
+    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.isAdmin(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
     if (urlPath === '/api/activities' && req.method === 'GET') {
       if (!managers(req, res, 'Events and marketing')) return true;
       const { list, unlinkedSocial, unlinkedByIntake } = activities(req.user);
@@ -3899,8 +3975,11 @@ function createPortalApi({
     if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: searchStudents(req.user, (query().get('q') || '').slice(0, 100)) }); return true; }
     if (urlPath === '/api/students/new' && req.method === 'POST') return handleNewStudent(req, res);
     if (urlPath === '/api/students/merge' && req.method === 'POST') return handleMerge(req, res);
-    // A branch neither follows up many students at once nor adds many (the owner, 26 Nov 2026): it adds them one at a time.
-    if (['/api/bulk/students', '/api/bulk/preview', '/api/bulk/send-email', '/api/students/bulk'].includes(urlPath) && Teams.ownTeamBranch(req.user)) { sendJSON(res, 403, { error: 'This is not open to a branch.' }); return true; }
+    // The Follow-up section (one message to many students) was removed: its addresses say so to everyone, before any check of who asks,
+    // so nobody is told "not for your team" about something that no longer exists.
+    if (urlPath === '/api/bulk/students' || urlPath === '/api/bulk/preview' || urlPath === '/api/bulk/send-email') { sendJSON(res, 410, { error: 'Follow-up (messages to many students) was removed. Email or WhatsApp a student from their card.' }); return true; }
+    // A branch does not add many students at once (the owner, 26 Nov 2026): it adds them one at a time.
+    if (urlPath === '/api/students/bulk' && Teams.ownTeamBranch(req.user)) { sendJSON(res, 403, { error: 'This is not open to a branch.' }); return true; }
     // Nor do the Mock, Follow-up and Application Teams add many (the owner, 22 and 27 Nov 2026).
     if (urlPath === '/api/students/bulk' && (Teams.ownTeamMock(req.user) || Teams.ownTeamFollowup(req.user) || Teams.ownTeamApplication(req.user))) { sendJSON(res, 403, { error: 'Adding many students at once is not open to your team.' }); return true; }
     if (urlPath === '/api/students/bulk' && req.method === 'POST') return handleBulkStudents(req, res);
@@ -3931,11 +4010,6 @@ function createPortalApi({
       return true;
     }
     if (urlPath.startsWith('/api/cards/')) return handleCard(req, res, urlPath);
-    // Follow-up messages to many students at once are for Admin, not the Follow-up Team (the owner, 21 Nov 2026).
-    // The Mock Team too: it has no Follow-up page (the owner, 22 Nov 2026), so its address is closed as well (review, 27 Nov 2026).
-    if (['/api/bulk/students', '/api/bulk/preview', '/api/bulk/send-email'].includes(urlPath) && (Teams.ownTeamFollowup(req.user) || Teams.ownTeamApplication(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'Follow-up messages to many students are sent by Admin.' }); return true; }
-    // Version 1.1 (the owner, 29 Nov 2026): the Follow-up section (one message to many students) was removed.
-    if (urlPath === '/api/bulk/students' || urlPath === '/api/bulk/preview' || urlPath === '/api/bulk/send-email') { sendJSON(res, 410, { error: 'Follow-up (messages to many students) was removed. Email or WhatsApp a student from their card.' }); return true; }
     if (urlPath === '/api/courses' && req.method === 'GET') {
       const q = query();
       const index = courseIndex();

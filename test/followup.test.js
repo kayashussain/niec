@@ -74,7 +74,7 @@ test('the follow-up list on the real server', { timeout: 120000 }, async (t) => 
   assert.match((await fu('GET', '/students')).text, /followup-page\.js/);
   assert.doesNotMatch((await admin('GET', '/students')).text, /followup-page\.js/);
   for (const p of ['/', '/today', '/dashboard', '/my-dashboard', '/bulk']) assert.strictEqual((await fu('GET', p)).location, '/students', p);
-  assert.strictEqual((await fu('POST', '/api/bulk/preview', { ids: [a], subject: 'x', body: 'y' })).status, 403, 'no messages to many students');
+  assert.strictEqual((await fu('POST', '/api/bulk/preview', { ids: [a], subject: 'x', body: 'y' })).status, 410, 'no messages to many students: the page was removed');
 
   const list = async () => (await fu('GET', '/api/followup')).json.students;
   const of = async (id) => (await list()).find((s) => s.id === id);
