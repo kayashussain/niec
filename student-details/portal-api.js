@@ -1723,6 +1723,29 @@ function createPortalApi({
     };
   }
 
+  // Today's answer is made once and served again until anything it is made from changes: it reads every student (60 to 90 ms at 3 to 5
+  // thousand) and every open Today asks for it each minute. It is made from the person (kept apart by who they are, never shared), the
+  // workbook, the cards, the mocks booked and not answered (for "Mocks to schedule") and the office day. The workbook and the cards are
+  // new objects after every save (rowIndex relies on the same), so any change, from any page, makes the next answer fresh.
+  // Not kept: the Application Team's answer (its medical line reads whose own team a task is, from the accounts) and the Mock Team's (a
+  // booked mock joins Missing details the minute it ends, with no change to any file).
+  const todayKept = { wb: null, revision: -1, cards: null, day: '', open: '', answers: new Map() };
+  function todayServed(user, opts = {}) {
+    const kind = homeKind(user);
+    if (kind === 'application' || kind === 'mock') return todayFor(user, opts);
+    const wb = getWorkbook();
+    const all = cards.all();
+    const day = cards.today();
+    const mt = mockTeam();
+    const open = mt ? [...mt.openRows()].sort().join(',') : '';
+    if (todayKept.wb !== wb || todayKept.revision !== (wb ? wb.revision : -1) || todayKept.cards !== all || todayKept.day !== day || todayKept.open !== open || todayKept.answers.size > 500) {
+      Object.assign(todayKept, { wb, revision: wb ? wb.revision : -1, cards: all, day, open, answers: new Map() });
+    }
+    const key = JSON.stringify([user.id, user.username, user.name, user.role, user.departments, user.taskTeam, opts.perList || 6]);
+    if (!todayKept.answers.has(key)) todayKept.answers.set(key, todayFor(user, opts));
+    return todayKept.answers.get(key);
+  }
+
   // ---- My dashboard: each team's own page of how its work is going (Admin and the Manager have the full Dashboard) ----
   // The figures of the Application, Mock and Follow-up teams count the whole current intake (a student the team helped moves on to
   // the next stage and leaves its sheet, and the team should still see that it went on); names are only ever those of the students
@@ -1816,7 +1839,7 @@ function createPortalApi({
     const dayNo = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000);
     const now = dayNo(today);
     const all = cards.all();
-    const t = todayFor(user, { perList: 200 });
+    const t = todayServed(user, { perList: 200 });
     const counts = Object.fromEntries(t.sections.map((x) => [x.key, x.count]));
     const students = visibleStudents(user);
     const v = { ...t.totals, toSubmit: counts.apply || 0, waitingOffer: counts.noOffer || 0, toSchedule: counts.mock || 0, feedbackMissing: counts.mockFeedback || 0, toFollow: counts.inquiries || 0, submitted: 0, offers: 0, visas: 0, mocksWeek: 0, contactedWeek: 0 };
@@ -3773,7 +3796,7 @@ function createPortalApi({
       sendJSON(res, 200, { inMock, passed, failed, ratio: passed + failed ? Math.round((passed / (passed + failed)) * 1000) / 10 : null });
       return true;
     }
-    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayFor(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.isAdmin(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
+    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.isAdmin(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
     if (urlPath === '/api/activities' && req.method === 'GET') {
       if (!managers(req, res, 'Events and marketing')) return true;
       const { list, unlinkedSocial, unlinkedByIntake } = activities(req.user);

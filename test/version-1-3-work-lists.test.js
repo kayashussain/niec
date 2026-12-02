@@ -250,3 +250,31 @@ test('a matched mock not answered: Missing details opens its Feedback task, or B
   assert.strictEqual(await lineOf(), undefined, 'the line leaves Missing details');
   assert.strictEqual(((await admin('GET', `/api/cards/${sita}`)).json.card.tasks || []).length, tasksBefore, 'no task is created');
 });
+
+test('Today\'s kept answer: fresh after every change, never another person\'s', { timeout: 120000 }, async (t) => {
+  const { admin, login, add, setCells } = await boot(t);
+  const fu = await login('ram', { departments: ['followup'] });
+  const branch = await login('chitwan', { departments: ['chitwan'] });
+  const manager = await login('chief', { role: 'manager' });
+  const head = await add('Head', 'Inquiry');
+  const own = await add('Own', 'Inquiry', { 'STUDENT SOURCE': 'Chitwan Branch' });
+  const ids = (j, key) => j.sections.find((x) => x.key === key).students.map((r) => r.id);
+  const a1 = (await admin('GET', '/api/today')).json;
+  assert.deepStrictEqual((await admin('GET', '/api/today')).json, a1, 'the same answer while nothing changed');
+  // Another person never gets that answer: a branch sees only its own student, the Manager its own name.
+  const b1 = (await branch('GET', '/api/today')).json;
+  assert.deepStrictEqual(ids(b1, 'inquiries'), [own]);
+  assert.ok(ids(a1, 'inquiries').includes(head));
+  assert.strictEqual((await manager('GET', '/api/today')).json.name, 'chief');
+  assert.strictEqual((await admin('GET', '/api/today')).json.name, 'Owner');
+  // A card change (a follow-up note with its next date) shows at once, on the next ask.
+  assert.strictEqual((await fu('POST', `/api/followup/${head}`, { action: 'note', text: 'Will visit with parents', next: day(5) })).status, 200);
+  assert.ok(!ids((await admin('GET', '/api/today')).json, 'inquiries').includes(head), 'the card change is seen at once');
+  // A sheet change too.
+  await setCells({ [own]: { 'APPLICATION STATUS': 'Application Stage' } });
+  const b2 = (await branch('GET', '/api/today')).json;
+  assert.deepStrictEqual(ids(b2, 'inquiries'), [], 'the sheet change is seen at once');
+  assert.deepStrictEqual(ids(b2, 'apply'), [own]);
+  // The Dashboard of a team reads the same kept answer, with all its names.
+  assert.ok((await fu('GET', '/api/my-dashboard')).json.todo.every((x) => x.students.length === x.count));
+});
