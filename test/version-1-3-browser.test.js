@@ -143,4 +143,38 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });
+
+  await t.test('Follow-up: a note being written survives a search, comes back after one hid it, and WhatsApp sits next to Call', async () => {
+    for (const [first, phone] of [['Gopal', '9800000201'], ['Hira', '9800000202']]) {
+      const made = await admin.request.post('/api/students/new', { data: { stage: 'Inquiry', fields: { 'FIRST NAME': first, 'LAST NAME': 'Lead', 'CONTACT NUMBER': phone, 'STUDENT SOURCE': 'Visitor' } } });
+      assert.ok(made.ok(), await made.text());
+    }
+    const page = await open(fiona, '/students');
+    const row = (name) => page.locator('.fu-item', { hasText: name }).first();
+    await row('Gopal').waitFor();
+    await row('Gopal').locator('button', { hasText: 'Add Note' }).click();
+    await page.fill('.fu-strip textarea', 'Will call back after the exams');
+    await page.fill('#find', 'Gopal');
+    await wait(400);
+    assert.strictEqual(await page.inputValue('.fu-strip textarea'), 'Will call back after the exams', 'a search that still shows the row keeps the note open');
+    await page.fill('#find', 'Hira');
+    await wait(400);
+    assert.strictEqual(await page.locator('.fu-strip').count(), 0, 'a search that hides the row closes its note line');
+    await page.fill('#find', '');
+    await wait(400);
+    await row('Gopal').locator('button', { hasText: 'Add Note' }).click();
+    assert.strictEqual(await page.inputValue('.fu-strip textarea'), 'Will call back after the exams', 'opened again, the words are still there');
+    // The view buttons do the same: the All view has no note lines, and coming back gives the words again.
+    await page.locator('#views button', { hasText: 'All' }).click();
+    assert.strictEqual(await page.locator('.fu-strip').count(), 0);
+    await page.locator('#views button', { hasText: 'Follow Up Pending' }).click();
+    await row('Gopal').locator('button', { hasText: 'Add Note' }).click();
+    assert.strictEqual(await page.inputValue('.fu-strip textarea'), 'Will call back after the exams');
+    // WhatsApp next to Call, with the number cleaned as on the student card (a Nepal mobile gets 977).
+    const who = row('Gopal').locator('.fu-who');
+    assert.strictEqual(await who.locator('a[href^="tel:"]').getAttribute('href'), 'tel:9800000201');
+    assert.strictEqual(await who.locator('a', { hasText: 'WhatsApp' }).getAttribute('href'), 'https://wa.me/9779800000201');
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+  });
 });

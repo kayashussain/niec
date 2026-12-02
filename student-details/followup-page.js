@@ -15,6 +15,7 @@
   let withdrawing = false;
   let returning = false; // the Bring back line, not the Note line
   let draft = { text: '', next: '', reason: '', to: 'Inquiry' };
+  const kept = new Map(); // student id -> a note line a search or filter hid while it was being written; given back when it is opened again
   let tasks = null; // { tasks, today, me, teams } from the same list every team's Today uses
   const threads = new Set(); // tasks whose updates are open
   const drafts = new Map(); // task id -> an update half written, kept while the list is drawn again
@@ -118,14 +119,14 @@
     $('views').replaceChildren(...VIEWS.map(([k, label, ok]) => {
       const b = h('button', { type: 'button', class: k === view ? 'on' : '', 'aria-pressed': String(k === view) });
       b.append(label, el('i', '', String(list.filter(ok).length)));
-      b.addEventListener('click', () => { view = k; close(); draw(); });
+      b.addEventListener('click', () => { view = k; draw(); });
       return b;
     }));
     const tagsBox = $('tags');
     tagsBox.replaceChildren(el('span', '', 'Interest'), ...(data.tags || []).map((t) => {
       const b = h('button', { type: 'button', class: 'fu-chip' + (tag === t.key ? ' on' : ''), 'aria-pressed': String(tag === t.key) });
       b.append(t.key, el('i', '', String(list.filter((s) => s.tag === t.key).length)));
-      b.addEventListener('click', () => { tag = tag === t.key ? '' : t.key; close(); draw(); });
+      b.addEventListener('click', () => { tag = tag === t.key ? '' : t.key; draw(); });
       return b;
     }));
     const q = $('find').value.trim().toLowerCase();
@@ -135,6 +136,9 @@
     const useTag = tagsBox.hidden ? '' : tag; // a tag chosen on another tab never hides students where its chips are not shown
     const shown = list.filter((s) => pick(s) && (!useTag || s.tag === useTag) && (!q || `${s.name} ${s.phone} ${s.words} ${s.remarks} ${s.progress ? `${s.progress.university} ${s.progress.course}` : ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (kind === 'stop' ? String((b.stopped || {}).at || '').localeCompare(String((a.stopped || {}).at || '')) : 0) || ORDER[a.state] - ORDER[b.state] || String((a.next && a.next.date) || (a.last && a.last.at) || '').localeCompare(String((b.next && b.next.date) || (b.last && b.last.at) || '')) || a.no - b.no);
+    // A note line stays open while its row is on the list; one the search or a filter hides is closed (so the minute's refresh
+    // is not held up by a line nobody can see), with what was written kept for when it is opened again.
+    if (open && !((kind === 'live' || kind === 'stop') && shown.some((s) => s.id === open))) close(true);
     const box = $('list');
     const COLS = {
       live: ['No.', 'Student', 'Stage', 'Last Contact', 'Next Follow Up', 'Interest Level', ''],
@@ -161,7 +165,19 @@
     const name = h('button', { class: 'fu-name', type: 'button', title: 'Open the student card' }, s.name || 'Student with no name');
     name.addEventListener('click', () => window.CardDrawer.open(s.id, { onClose: () => load() }));
     who.append(name);
-    if (s.phone) who.append(h('a', { class: 'fu-phone', href: `tel:${String(s.phone).replace(/[^\d+]/g, '')}`, title: `Call ${s.name}` }, s.phone));
+    if (s.phone) {
+      // WhatsApp next to Call, made as on the student card: the same number cleaning, and the person's connected phone when there is one.
+      const wa = window.CardFields.whatsappNumber(s.phone);
+      const call = h('a', { href: `tel:${String(s.phone).replace(/[^\d+]/g, '')}`, title: `Call ${s.name}` }, s.phone);
+      if (!wa) { call.className = 'fu-phone'; who.append(call); } else {
+        const chat = h('a', { href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', title: `WhatsApp ${s.name}` }, 'WhatsApp');
+        chat.addEventListener('click', (e) => { e.preventDefault(); window.Portal.whatsapp(wa, s.name, '', s.id); });
+        call.style.color = 'inherit'; chat.style.color = 'inherit'; // the line's own blue (and its dark-mode blue), not the site's link colour
+        const line = el('span', 'fu-phone');
+        line.append(call, ' \u00b7 ', chat);
+        who.append(line);
+      }
+    }
     if (s.remarks) { const sub = el('span', 'fu-sub', s.remarks); sub.title = s.remarks; who.append(sub); }
     if (s.from) who.append(el('span', 'fu-from', `Deferred from ${s.from}`));
     outer.append(av, who);
@@ -251,7 +267,7 @@
     const act = el('div', 'fu-act');
     if (s.canReturn) {
       const back = h('button', { class: 'btn' + (open === s.id && returning ? ' on' : ''), type: 'button', 'aria-expanded': String(open === s.id && returning) }, 'Bring back');
-      back.addEventListener('click', () => { if (open === s.id && returning) close(); else { close(); open = s.id; returning = true; } draw(); focusStrip(); });
+      back.addEventListener('click', () => { if (open === s.id && returning) close(); else openRow(s.id, true); draw(); focusStrip(); });
       act.append(noteButton(s), back);
     } else act.append(el('span', 'fu-view', 'View only'));
     r.append(el('div', 'fu-num', String(s.no)), whoOf(s), stageCell(s), why, by, act);
@@ -274,7 +290,7 @@
   function noteButton(s) {
     const on = open === s.id && !returning;
     const nb = h('button', { class: 'btn' + (on ? ' on' : ''), type: 'button', 'aria-expanded': String(on) }, 'Add Note');
-    nb.addEventListener('click', () => { if (on) close(); else { close(); open = s.id; } draw(); focusStrip(); });
+    nb.addEventListener('click', () => { if (on) close(); else openRow(s.id, false); draw(); focusStrip(); });
     return nb;
   }
 
@@ -352,7 +368,23 @@
     return box;
   }
 
-  function close() { open = ''; withdrawing = false; returning = false; draft = { text: '', next: '', reason: '', to: 'Inquiry' }; }
+  // keep: the line is only hidden from view (see draw), so what was written is put aside for this student instead of thrown away.
+  function close(keep = false) {
+    if (open) {
+      if (keep && (draft.text || draft.next || draft.reason)) kept.set(open, { draft, withdrawing, returning });
+      else kept.delete(open);
+    }
+    open = ''; withdrawing = false; returning = false; draft = { text: '', next: '', reason: '', to: 'Inquiry' };
+  }
+  // Opens the Note line (or, with back, the Bring back line) of a student, with anything written there before it was hidden.
+  function openRow(id, back) {
+    close();
+    const was = kept.get(id);
+    kept.delete(id);
+    open = id;
+    returning = back;
+    if (was) { draft = was.draft; withdrawing = !back && was.withdrawing; }
+  }
 
   // The Note line under a row.
   function strip(s) {
@@ -453,7 +485,9 @@
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(fitPage)).observe(document.querySelector('.fu-page')); /* the next frame: resizing inside the notice made Safari report an error */
   fitPage();
 
-  $('find').addEventListener('input', () => { close(); draw(); });
+  // The list is drawn once typing pauses, not at every key.
+  let findTimer = null;
+  $('find').addEventListener('input', () => { clearTimeout(findTimer); findTimer = setTimeout(() => { if (data) draw(); }, 150); });
   // The window's choices and the account are fetched as the pointer reaches the button (version 1.0), so it opens at once.
   let meAsked = null;
   const askMe = () => (meAsked = meAsked || fetch('/api/me', { cache: 'no-store' }).then((r) => r.json()).catch(() => { meAsked = null; return null; }));
