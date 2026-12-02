@@ -73,3 +73,28 @@ test('the recent revisions are written a second after a quiet save, then at most
   assert.strictEqual(last.list[last.list.length - 1].text, fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
   assert.deepStrictEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.tmp')), [], 'no half-written copy is left behind');
 });
+
+test('the rolling backup is the version before each save, also when data.json was changed by hand meanwhile', { timeout: 120000 }, async (t) => {
+  const { dir, call, save } = await startServer(t);
+  const dataFile = path.join(dir, 'data.json');
+  const backupFile = path.join(dir, 'data.backup.json');
+  let wb = (await call('GET', '/api/data')).json;
+  const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
+  wb.sheets[0].rows = [{ ...blank, _id: 'r1', 'FIRST NAME': 'Asha', [S]: 'Inquiry' }];
+  assert.strictEqual((await save(wb)).status, 200);
+  for (const remark of ['one', 'two']) {
+    const before = fs.readFileSync(dataFile, 'utf8');
+    wb = (await call('GET', '/api/data')).json;
+    wb.sheets[0].rows[0].REMARKS = remark;
+    assert.strictEqual((await save(wb)).status, 200);
+    assert.strictEqual(fs.readFileSync(backupFile, 'utf8'), before, 'the backup is data.json as it was before the save');
+  }
+  // Someone puts another copy in place by hand: the backup is what is on the disk, not what the server wrote last.
+  const byHand = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  byHand.sheets[0].rows[0].REMARKS = 'put back by hand';
+  fs.writeFileSync(dataFile, JSON.stringify(byHand));
+  wb = (await call('GET', '/api/data')).json;
+  wb.sheets[0].rows[0].REMARKS = 'three';
+  assert.strictEqual((await save(wb)).status, 200);
+  assert.strictEqual(JSON.parse(fs.readFileSync(backupFile, 'utf8')).sheets[0].rows[0].REMARKS, 'put back by hand');
+});

@@ -595,16 +595,28 @@ function othersChanged(baseRev, rowId, col, userId) {
   return false;
 }
 
+// The text of this server's last write of data.json, and the file it made (device, file number, size, time). While data.json is still
+// that very file, its text is known without reading the disk: this server is the only one that writes it (instance-lock.js), and any
+// other change (a copy put back by hand) makes a new file number or time, so the file is read again.
+let dataOnDisk = null; // { text, stamp }
+const fileStamp = (st) => `${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}`;
+function dataFileNow() {
+  try { if (dataOnDisk && fileStamp(fs.statSync(DATA_FILE)) === dataOnDisk.stamp) return dataOnDisk.text; } catch (e) { /* read below */ }
+  return fs.readFileSync(DATA_FILE);
+}
+
 function writeWorkbook(workbook, by = null) {
   // Only a file that was read fine is copied into the backups, so a damaged one never replaces a good copy.
   if (current && fs.existsSync(DATA_FILE)) {
     snapshotDaily(DATA_FILE, DATA_DIR, 'data');
-    writeFileAtomic(BACKUP_FILE, fs.readFileSync(DATA_FILE)); // rolling backup of the previous version (whole or not at all)
+    writeFileAtomic(BACKUP_FILE, dataFileNow()); // rolling backup of the previous version (whole or not at all)
   } else if (!current && fs.existsSync(DATA_FILE)) {
     try { fs.renameSync(DATA_FILE, path.join(DATA_DIR, `data.corrupt-${Date.now()}.json`)); } catch (e) { /* replaced below */ }
   }
   const json = JSON.stringify(workbook);
+  dataOnDisk = null;
   writeFileAtomic(DATA_FILE, json);
+  try { dataOnDisk = { text: json, stamp: fileStamp(fs.statSync(DATA_FILE)) }; } catch (e) { /* the next save reads the file */ }
   current = workbook;
   served.clear();
   patches.clear();
