@@ -1383,6 +1383,10 @@ html:root body .bp-page .bp-card .bp-fact { display: grid; grid-template-columns
 html:root body .bp-page .bp-card .bp-fact:last-child { padding-bottom: 0; border-bottom: 0; }
 html:root body .bp-page .bp-card .bp-fact dt { margin: 0; color: #636366; font-size: 13px; font-weight: 500; }
 html:root body .bp-page .bp-card .bp-fact dd { margin: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+/* 🔴 CSS CHANGED (2026-12-02): what a B2B partner's or an agent's card is missing | from: a grey "How to apply is not entered yet" box and "Not entered yet" in each of the Commission, Contact and Agreement rows | to: only the details that are there, then one quiet grey line "Not entered yet: Contact, Agreement" with an "Add details" link to the usual edit (no link for a view-only account) | why: a card with little in it reads calm instead of four times "not entered" */
+html:root body .bp-page .bp-card .bp-empty-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid rgba(0, 0, 0, .08); color: #636366; font-size: 14px; font-weight: 500; }
+html:root body .bp-page .bp-card .bp-empty-line .bp-add-details { padding: 0; border: 0; background: none; color: #0066cc; font: inherit; font-weight: 600; cursor: pointer; }
+html:root body .bp-page .bp-card .bp-empty-line .bp-add-details:hover { text-decoration: underline; }
 html:root body .bp-page .bp-card .bp-fact .bp-none { padding: 0; border: 0; color: #6e6e73; }
 html:root body .bp-page .bp-card .bp-foot { margin-top: auto; padding-top: 2px; }
 html:root body .bp-page .bp-card .bp-foot .btn { min-height: 38px; padding: 0 20px; }

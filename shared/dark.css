@@ -6019,6 +6019,13 @@ html[data-theme="dark"]:root body .bp-page .bp-card .bp-fact {
 html[data-theme="dark"]:root body .bp-page .bp-card .bp-fact dt {
   color: #9aa0a6;
 }
+html[data-theme="dark"]:root body .bp-page .bp-card .bp-empty-line {
+  border-top-color: rgba(255, 255, 255, 0.128);
+  color: #9aa0a6;
+}
+html[data-theme="dark"]:root body .bp-page .bp-card .bp-empty-line .bp-add-details {
+  color: #8ab4f8;
+}
 html[data-theme="dark"]:root body .bp-page .bp-card .bp-fact .bp-none {
   color: #9aa0a6;
 }

@@ -131,3 +131,12 @@ test('the Universities Search button is a normal button on a phone, and the Work
   assert.match(apple, /@media \(max-width: 760px\) \{\s*html:root body #usSearch \.us-fields \.us-go \{ flex: none; min-height: 50px; height: auto; \}/);
   assert.match(apple, /html:root body \.dw-page \.td-work \{ margin-top: 20px; \}/);
 });
+
+test('a B2B partner or agent card gathers what is missing into one line with an Add details link', () => {
+  const js = read('student-details/b2b-page.js');
+  assert.ok(!js.includes("el('span', 'bp-none', 'Not entered yet')"), 'no "Not entered yet" in every row');
+  assert.ok(js.includes("if (p.applyPortal || p.applyEmail) c.append(submitBox(p)); else missing.push('How to apply');"));
+  assert.ok(js.includes("const row = (label, value) => { if (!value) { missing.push(label); return; }"));
+  assert.ok(js.includes('line.append(el(\'span\', \'\', `Not entered yet: ${what}`));'));
+  assert.ok(js.includes("if (!viewer() && !settingUp()) line.append(btn('bp-add-details', 'Add details', () => edit(p.id)));"), 'the link opens the existing edit, never for a view-only account');
+});
