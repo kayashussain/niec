@@ -261,7 +261,9 @@ html:root body .tda-panel, html:root body .lg-box, html:root body .tda-tile { an
 @media (prefers-reduced-motion: reduce) {
   html:root body *, html:root body *::before, html:root body *::after { animation: none !important; transition: none !important; }
 }
-html:root body :focus-visible { outline: 3px solid rgba(0, 113, 227, .4); outline-offset: 2px; border-radius: 8px; }
+/* 🔴 CSS CHANGED (2026-12-02): the keyboard focus ring | from: 3px rgba(0, 113, 227, .4), about 2:1 against the page | to: a solid #0071e3 ring two screen pixels wide (--sr360-ring makes up for the page zoom, which would draw a plain 2px line one pixel wide) with a 2px gap, above the 3:1 that WCAG asks of a focus ring | why: people who work with the keyboard could hardly see where they were */
+html:root { --sr360-ring: calc(2.5px / var(--sr360-z, 1)); }
+html:root body :focus-visible { outline: var(--sr360-ring) solid #0071e3; outline-offset: 2px; border-radius: 8px; }
 
 /* the card's header: no thin lines, a calm progress line */
 html:root body .sc-hero { padding-bottom: 6px; }
@@ -582,7 +584,8 @@ html:root body #sheet td select.status-select { appearance: base-select !importa
 html:root body #sheet td:has(> select.status-select) { padding-left: 8px !important; padding-right: 8px !important; }
 html:root body #sheet td select.status-select::picker-icon { display: none; }
 html:root body #sheet td select.status-select:hover:not(:disabled) { box-shadow: 0 0 0 1px rgba(0, 0, 0, .1) !important; }
-html:root body #sheet td select.status-select:focus-visible, html:root body #sheet td select.status-select:open { outline: 0 !important; box-shadow: 0 0 0 3px rgba(0, 113, 227, .35) !important; }
+/* 🔴 CSS CHANGED (2026-12-02): focus ring of this field | from: a pale blue glow (rgba(0, 113, 227, .35 to .4), about 2:1) | to: a solid 2px #0071e3 ring | why: WCAG asks 3:1 for a focus ring */
+html:root body #sheet td select.status-select:focus-visible, html:root body #sheet td select.status-select:open { outline: 0 !important; box-shadow: 0 0 0 2px #0071e3 !important; }
 html:root body #sheet td select.status-select:disabled { opacity: 1; cursor: default; }
 html:root body #sheet td select.status-select::picker(select) { box-sizing: border-box; min-width: max(anchor-size(width), 220px); max-height: min(420px, calc(100vh - 24px)); margin-top: 6px; padding: 6px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .2), 0 0 0 .5px rgba(0, 0, 0, .08); }
 html:root body #sheet td select.status-select option { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px; border-radius: 8px; background: transparent; color: #1d1d1f; font-size: 14px; font-weight: 400; white-space: normal; }
@@ -894,7 +897,8 @@ html:root body .tk-thread .tk-earlier-row { list-style: none; padding-left: 42px
 html:root body .tk-thread .tk-earlier { border: 0; background: none; padding: 0 0 2px; color: #0066cc; font-size: 13px; font-weight: 500; cursor: pointer; }
 html:root body .tk-thread .tk-compose { display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; }
 html:root body .tk-thread .tk-input { flex: 1; min-height: 40px; max-height: 140px; padding: 9px 16px; border: 0; border-radius: 20px; background: #f0f0f3; color: #1d1d1f; font: inherit; font-size: 14px; line-height: 20px; resize: none; box-shadow: none; }
-html:root body .tk-thread .tk-input:focus { outline: 0; background: #fff; box-shadow: 0 0 0 2px rgba(0, 113, 227, .35); }
+/* 🔴 CSS CHANGED (2026-12-02): focus ring of this field | from: a pale blue glow (rgba(0, 113, 227, .35 to .4), about 2:1) | to: a solid 2px #0071e3 ring | why: WCAG asks 3:1 for a focus ring */
+html:root body .tk-thread .tk-input:focus { outline: 0; background: #fff; box-shadow: 0 0 0 2px #0071e3; }
 html:root body .tk-thread .tk-send { flex: none; min-height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; font-weight: 500; }
 
 /* 🔴 CSS CHANGED (2026-11-25): a bar of quick jumps on the university page (new) | from: a very long page to scroll through | to: a row of small grey pills under the title (Pictures, About, Entry requirements, Courses, Deadlines ...), each one press to its section, staying at the top while scrolling */
@@ -1038,7 +1042,12 @@ html:root body table#sheet td.col-idx { color: #8e8e93; }
 html:root body .p-table tbody tr { transition: background .12s; }
 html:root body .p-table tbody tr:hover td { background: rgba(0, 113, 227, .04); }
 html:root body a:not(.btn):not([class*="niec"]):hover { color: #0058b8; }
-html:root body :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible { outline: 3px solid rgba(0, 113, 227, .4); outline-offset: 2px; }
+/* 🔴 CSS CHANGED (2026-12-02): the keyboard focus ring on every control | from: 3px rgba(0, 113, 227, .4) (about 2:1) round buttons and links; round text fields the same pale ring on top of their own, and on some fields (Activity's filters, the Universities search, the All Students search) only a pale glow or nothing | to: a solid #0071e3 ring two screen pixels wide with a 2px gap on buttons, links, ticks and anything else that takes focus; a text field, a list or a text box gets the same solid ring just inside its edge, where its own blue ring already was, whatever its own style does | why: a ring of 3:1 or more (WCAG) on every control, and one ring per field instead of two */
+html:root body :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible { outline: var(--sr360-ring) solid #0071e3; outline-offset: 2px; }
+html:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):focus-visible { outline-offset: calc(-1 * var(--sr360-ring)); }
+/* 🔴 CSS CHANGED (2026-12-02): focus ring of the All Students search and source list, and of the Universities search fields | from: a pale glow (rgba(0, 113, 227, .18) and .35), because an older rule with an id in it took the ring away | to: the same solid #0071e3 ring as every other field | why: WCAG asks 3:1 for a focus ring */
+html:root body:is(.sr360-sheet, #sheet) .topbar :is(input#search, select#cameFrom):focus-visible { outline: var(--sr360-ring) solid #0071e3; outline-offset: calc(-1 * var(--sr360-ring)); }
+html:root body #usSearch .us-field:focus-within { box-shadow: 0 0 0 2px #0071e3; }
 
 /* 🔴 CSS CHANGED (2026-11-28): Interview guidelines, two tall cards (the owner chose option A) | from: cards that stopped partway down the screen, a subtitle, a large heading card, a list of file rows and the file far below them | to: the two cards run to the bottom of the screen, a slim title row with Upload, the open University with Download, full screen and Remove, its files side by side, the file filling the rest */
 html:root body #page.ig-page { box-sizing: border-box; width: 100%; max-width: 1600px; padding-top: 16px; padding-bottom: 56px; }
@@ -1332,9 +1341,11 @@ html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar .sheet-title { order: 1; margin-right: 8px; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar :is(#status, .team-note, #viewOnly) { order: 2; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from { order: 3; margin-left: auto; height: 42px; max-width: 280px; padding: 0 40px 0 18px; border: 0 !important; border-radius: 980px !important; background-color: #fff !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05); font-size: 14px; font-weight: 500; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .4); }
+/* 🔴 CSS CHANGED (2026-12-02): focus ring of this field | from: a pale blue glow (rgba(0, 113, 227, .35 to .4), about 2:1) | to: a solid 2px #0071e3 ring | why: WCAG asks 3:1 for a focus ring */
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from:focus-visible { box-shadow: 0 0 0 2px #0071e3; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search { order: 4; margin-left: 0; height: 42px; width: clamp(260px, 26vw, 380px); padding: 0 18px; border-radius: 980px !important; background: #fff !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .05) !important; }
-html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search:focus-visible { box-shadow: 0 0 0 3px rgba(0, 113, 227, .4) !important; }
+/* 🔴 CSS CHANGED (2026-12-02): focus ring of this field | from: a pale blue glow (rgba(0, 113, 227, .35 to .4), about 2:1) | to: a solid 2px #0071e3 ring | why: WCAG asks 3:1 for a focus ring */
+html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search:focus-visible { box-shadow: 0 0 0 2px #0071e3 !important; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar:has(select.came-from[hidden]) input#search { margin-left: auto; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]) .status-summary { margin-bottom: 12px; }
 html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]) .status-summary .stat-group { margin: 0; }
@@ -1780,7 +1791,8 @@ html:root body dialog.p-dialog .bt-row-name { display: block; color: #1d1d1f; fo
 html:root body dialog.p-dialog .bt-row-meta { color: #636366; font-size: 12.5px; line-height: 17px; }
 html:root body dialog.p-dialog .bt-find-ask { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 html:root body dialog.p-dialog input.bt-find-box { box-sizing: border-box; width: 100%; height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: 12px; background: #f2f2f4; color: #1d1d1f; font: inherit; font-size: 15px; }
-html:root body dialog.p-dialog input.bt-find-box:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(0, 113, 227, .4); }
+/* 🔴 CSS CHANGED (2026-12-02): focus ring of this field | from: a pale blue glow (rgba(0, 113, 227, .35 to .4), about 2:1) | to: a solid 2px #0071e3 ring | why: WCAG asks 3:1 for a focus ring */
+html:root body dialog.p-dialog input.bt-find-box:focus-visible { outline: 0; box-shadow: 0 0 0 2px #0071e3; }
 html:root body dialog.p-dialog .bt-find { display: flex; flex-direction: column; height: min(46vh, 400px); margin: 10px -6px 0; overflow-y: auto; }
 html:root body dialog.p-dialog button.bt-find-row { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin: 0; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: #1d1d1f; box-shadow: none; font: inherit; text-align: left; cursor: pointer; }
 html:root body dialog.p-dialog button.bt-find-row:hover, html:root body dialog.p-dialog button.bt-find-row:focus-visible { background: #f0f6fd; }

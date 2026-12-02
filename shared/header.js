@@ -82,6 +82,23 @@
     <button type="button" class="niec-burger" aria-expanded="false" aria-controls="niecNav"><span class="niec-burger-ico" aria-hidden="true"></span><span class="niec-burger-lbl">Menu</span></button>
     <nav class="niec-nav" id="niecNav" aria-label="Pages"></nav>
     <div class="niec-account"></div>`;
+  // "Skip to content": the first thing a keyboard reaches, so nobody has to tab through the whole menu on every page. It is hidden
+  // until it has focus and moves focus to the page's main area (the first <main>, which every page with this menu has).
+  if (!document.querySelector('.niec-skip')) {
+    const skip = document.createElement('a');
+    skip.className = 'niec-skip';
+    skip.href = '#';
+    skip.textContent = 'Skip to content';
+    skip.addEventListener('click', (e) => {
+      e.preventDefault();
+      const main = document.querySelector('main') || document.querySelector('#page');
+      if (!main) return;
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: true });
+      main.scrollIntoView({ block: 'start' });
+    });
+    document.body.prepend(skip);
+  }
   // The soft fade between pages: a second click while one page is still fading in skips the fade, which the browser reports as an
   // error although nothing is wrong. It is caught here so it is never shown as one.
   const quiet = (e) => { if (e.viewTransition) e.viewTransition.finished.catch(() => {}); if (e.viewTransition && e.viewTransition.ready) e.viewTransition.ready.catch(() => {}); };

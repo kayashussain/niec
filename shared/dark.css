@@ -4340,6 +4340,13 @@ html[data-theme="dark"] .fly-pal-foot kbd {
   border-color: #374562;
   background: #2f3033;
 }
+html[data-theme="dark"] .niec-skip {
+  background: #007bf7;
+  color: #ffffff;
+}
+html[data-theme="dark"] .niec-skip:focus, html[data-theme="dark"] .niec-skip:focus-visible {
+  outline-color: #0d85ff;
+}
 /* ---- shared/ui.css ---- */
 :root[data-theme="dark"] {
   --ui-blue: #669df6;
@@ -4797,7 +4804,7 @@ html[data-theme="dark"]:root body #view#view .lg-tasks .tk-compose, html[data-th
   background: #202124;
 }
 html[data-theme="dark"]:root body :focus-visible {
-  outline-color: rgba(13, 133, 255, 0.4);
+  outline: var(--sr360-ring) solid #0d85ff;
 }
 html[data-theme="dark"]:root body .sc-hero .sc-steps-now {
   color: #e8eaed;
@@ -5465,7 +5472,10 @@ html[data-theme="dark"]:root body a:not(.btn):not([class*="niec"]):hover {
   color: #8ab4f8;
 }
 html[data-theme="dark"]:root body :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
-  outline-color: rgba(13, 133, 255, 0.4);
+  outline: var(--sr360-ring) solid #0d85ff;
+}
+html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .topbar :is(input#search, select#cameFrom):focus-visible {
+  outline: var(--sr360-ring) solid #0d85ff;
 }
 html[data-theme="dark"]:root body #page .ig-panel {
   background: #292a2d;
