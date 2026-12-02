@@ -1,7 +1,7 @@
 // Opens an off-site backup copy: node scripts/decrypt-backup.js <file.json.gz.enc> [out.json.gz]
 // The passphrase is read from NIEC_OFFSITE_PASSPHRASE. The result is the same compressed backup (.json.gz) the server keeps in
 // daily-backups/: copy it back into that folder to restore from it on the server, or run scripts/local-live.js on it to look at the data
-// on this computer.
+// on this computer. A message log sent from message-logs/ opens as <name>.jsonl.gz: gunzip it to read the lines.
 const fs = require('fs');
 const { decrypt } = require('../student-details/offsite');
 const [, , file, out] = process.argv;

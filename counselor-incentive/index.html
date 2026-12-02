@@ -985,6 +985,11 @@ function render() {
         td.title = col.calc ? col.title : INFO_HINT;
         td.className = 'num' + (col.calc ? ' auto' : '');
         td.textContent = value ? fmt(value) : '';
+        // A fee Student Recruit 360 cannot read for sure is not guessed: it counts as nothing, and says why.
+        if (col.key === 'tuitionFee' && s.feeUnclear) {
+          td.innerHTML = '<span class="muted">Fee unclear</span>';
+          td.title = `This student's ${s.feeUnclear.map((c) => c.toLowerCase()).join(', ')} in Student Recruit 360 can be read more than one way (for example 12k or 12.500). Write it there as 12500 or 12,500; no commission is counted until then.`;
+        }
       } else {
         td.title = INFO_HINT;
         if (s[col.key]) td.textContent = s[col.key];

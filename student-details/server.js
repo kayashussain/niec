@@ -30,7 +30,7 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, localDate,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
 const { makePatch, applyPatch } = require('../shared/patch');
@@ -111,6 +111,8 @@ if (process.env.SR360_SKIP_VERSION_BACKUP !== '1') {
   }
 }
 versionGuard.rememberDataFolder({ dataDir: DATA_DIR, markerFile: DATA_MARKER });
+// Half-written files a crash or a stop left behind (version-guard.js sweepLeftovers): only this app's own names, an hour old or more.
+try { const gone = versionGuard.sweepLeftovers({ dataDir: DATA_DIR, incentiveDir: INCENTIVE_DIR }); if (gone.length) console.log('[startup] leftovers removed:', gone.join(', ')); } catch (e) { console.error('[startup] leftovers not swept:', e.message); }
 
 // Only these files are served. data.json, its backups and this server's own code stay private.
 const STATIC_FILES = {
@@ -250,6 +252,9 @@ const backups = createBackups(DATA_DIR, () => ({
   mockBookings: mockBookings.all(), mockGuidelines: mockGuidelines.all(),
   // Admin's Apply through choices.
   applyThrough: applyThrough.stored(),
+  // The words of the messages sent to students (message-log.jsonl as it is now; the files it was set aside in never change, and the
+  // off-site copy takes each of them once). Kept so they can be found again; a restore does not put them back.
+  messageLog: cards.messageLogEntries(),
   // The Incentive page's own figures are kept in the same daily copy, so a lost or damaged file can be found again. They stay in the
   // file on the server only: no page shows this part of a backup, so nothing gets past the Incentive password.
   incentives: { commissions: readIncentiveFile('commissions.json', null), advances: readIncentiveFile('advances.json', null) },
@@ -566,14 +571,11 @@ function looksLikeWorkbook(raw) {
 
 // The newest backup that reads as a workbook: the rolling one, then the daily copies, newest first.
 function recoverWorkbook() {
-  let daily = [];
-  try {
-    daily = fs.readdirSync(path.join(DATA_DIR, 'backups')).filter((f) => /^data-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse()
-      .map((f) => path.join(DATA_DIR, 'backups', f));
-  } catch (e) { /* none */ }
+  // The daily copies are compressed (.json.gz); those made before that are plain .json. Both are read.
+  const daily = dailyCopies(DATA_DIR, 'data').map((c) => c.file);
   for (const file of [BACKUP_FILE, ...daily]) {
     try {
-      const workbook = migrateWorkbook(looksLikeWorkbook(JSON.parse(fs.readFileSync(file, 'utf8'))));
+      const workbook = migrateWorkbook(looksLikeWorkbook(JSON.parse(file === BACKUP_FILE ? fs.readFileSync(file, 'utf8') : readDailyCopy(file))));
       if (isValidWorkbook(workbook)) return { workbook, from: file };
     } catch (e) { /* try the next one */ }
   }

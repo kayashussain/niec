@@ -54,6 +54,12 @@ start after it. It does not protect changes typed during a restart, so **still d
   setup` seals it too. The key lives only in the data folder (and in each copy in `version-backups/`, on purpose: that copy is the
   way back after an upload); it is not in the daily or off-site backups. Keep it in the monthly ZIP of the data folder (step 2).
 - **Off-site copy.** Until it is switched on (OFFSITE-BACKUP.md) every backup is on this server only.
+- **Backup files (version 1.3).** The day's first copy of each data file in `backups/` is now `<name>-<date>.json.gz` (compressed,
+  60 kept per file as before); older plain `.json` copies are still read when something has to be recovered, and age out by
+  themselves. The sent-messages log is set aside as `message-log-<date>.jsonl` past 20 MB and is now in every daily backup. Each copy in
+  `version-backups/` holds the activity record and message log in use, not the closed ones (they never change; they stay in the data
+  folder). At every start, `*.tmp` files left by a crash mid-write and half-made `.partial-*` copies in `version-backups/` are deleted,
+  only when an hour old or more.
 - **Starter university pages.** Added 28 November 2026. A starter page nobody has edited gets the usual application steps back
   (Application submitted, Offer letter received, ...) if it lost them. Nothing else on it changes.
 

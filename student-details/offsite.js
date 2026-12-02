@@ -1,5 +1,6 @@
 // Off-site backup: every daily, manual and before-restore copy in daily-backups/ is also sent, encrypted, to a bucket outside this server,
-// so losing the server's disk never loses the data. Works with any S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi).
+// so losing the server's disk never loses the data. So is each message log file once it is set aside (message-log-<date>.jsonl, which
+// never changes again; compressed, under message-logs/): the daily copies hold only the current one. Works with any S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi).
 //
 // Switched on by these settings on the server only (never in git, code or tests, CLAUDE.md Rule 3):
 //   NIEC_OFFSITE_ENDPOINT    e.g. https://s3.eu-west-2.amazonaws.com or https://<account>.r2.cloudflarestorage.com
@@ -20,6 +21,8 @@ const crypto = require('crypto');
 const http = require('http');
 const https = require('https');
 const { writeFileAtomic } = require('../shared/server-utils');
+const zlib = require('zlib');
+const { CLOSED_MESSAGE_LOG } = require('./cards');
 
 const MAGIC = Buffer.from('SR36');
 
@@ -77,6 +80,16 @@ function createOffsite(dir, settings, { record = () => {}, now = () => new Date(
   const folder = path.join(dir, 'daily-backups');
   const stateFile = path.join(dir, 'offsite-state.json');
   const readState = () => { try { const d = JSON.parse(fs.readFileSync(stateFile, 'utf8')); return d && typeof d === 'object' ? { sent: d.sent || {}, lastOk: d.lastOk || '', lastError: d.lastError || '', lastErrorAt: d.lastErrorAt || '' } : { sent: {}, lastOk: '', lastError: '', lastErrorAt: '' }; } catch (e) { return { sent: {}, lastOk: '', lastError: '', lastErrorAt: '' }; } };
+  // What goes off-site, oldest first: the backups, then the closed message logs. `key` is how offsite-state.json remembers it.
+  const items = () => {
+    let copies = []; let logs = [];
+    try { copies = fs.readdirSync(folder).filter((f) => /^niec-.+\.json\.gz$/.test(f)).sort(); } catch (e) { copies = []; }
+    try { logs = fs.readdirSync(dir).filter((f) => CLOSED_MESSAGE_LOG.test(f)).sort(); } catch (e) { logs = []; }
+    return [
+      ...copies.map((name) => ({ key: name, file: path.join(folder, name), object: `${name}.enc`, body: (raw) => raw })),
+      ...logs.map((name) => ({ key: `message-logs/${name}`, file: path.join(dir, name), object: `message-logs/${name}.gz.enc`, body: (raw) => zlib.gzipSync(raw) })),
+    ];
+  };
   let running = false; let failing = false;
   let lookedAt = 0; let failedAt = 0;
 
@@ -86,15 +99,15 @@ function createOffsite(dir, settings, { record = () => {}, now = () => new Date(
     running = true;
     let sent = 0;
     try {
-      let names = [];
-      try { names = fs.readdirSync(folder).filter((f) => /^niec-.+\.json\.gz$/.test(f)).sort(); } catch (e) { names = []; }
-      for (const name of names) {
+      for (const item of items()) {
         const state = readState();
-        const stat = fs.statSync(path.join(folder, name));
+        const name = item.key;
+        let stat;
+        try { stat = fs.statSync(item.file); } catch (e) { continue; } // gone since the list was made
         if (state.sent[name] === stat.size) continue; // sent as this size already (a copy made again under the same name is sent again)
         try {
-          const blob = encrypt(fs.readFileSync(path.join(folder, name)), settings.passphrase);
-          await put(settings, `${settings.prefix}/${name}.enc`, blob, { now: now() });
+          const blob = encrypt(item.body(fs.readFileSync(item.file)), settings.passphrase);
+          await put(settings, `${settings.prefix}/${item.object}`, blob, { now: now() });
           state.sent[name] = stat.size; state.lastOk = now().toISOString(); state.lastError = '';
           writeFileAtomic(stateFile, JSON.stringify(state)); sent += 1; failing = false;
         } catch (e) {
@@ -134,7 +147,7 @@ function createOffsite(dir, settings, { record = () => {}, now = () => new Date(
 
   function status() {
     const st = readState(); let waiting = 0;
-    try { waiting = fs.readdirSync(folder).filter((f) => /^niec-.+\.json\.gz$/.test(f) && st.sent[f] !== fs.statSync(path.join(folder, f)).size).length; } catch (e) { waiting = 0; }
+    try { waiting = items().filter((it) => st.sent[it.key] !== fs.statSync(it.file).size).length; } catch (e) { waiting = 0; }
     return { enabled: Boolean(settings), lastOk: st.lastOk, lastError: st.lastError, lastErrorAt: st.lastErrorAt, waiting, bucket: settings ? settings.bucket : '' };
   }
   return { sync, tick, check, status, enabled: () => Boolean(settings) };

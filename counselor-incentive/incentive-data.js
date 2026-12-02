@@ -5,7 +5,7 @@
 
 const { round2, groupByUniversity, displayDate } = require('./calc');
 // Student Details' own fee math, so the tuition fee shown always matches what's shown over there.
-const { netTuitionFee } = require('../student-details/calc');
+const { netTuitionFee, unclearFees } = require('../student-details/calc');
 const { plainPartner } = require('../student-details/card-fields');
 const { isoDate } = require('../student-details/dashboard-stats');
 // Version 1.1: counted for incentive when the visa was received (a real date in Visa Received Date).
@@ -14,6 +14,8 @@ const visaReceived = (r) => Boolean(isoDate(r['VISA RECEIVED DATE'])) && !['Visa
 // Student Details -> the fields Incentive cares about. Everything else (visa lodge dates, language test, other tuition
 // figures, etc.) stays over there. `agent` is the University Partner column: the agent's name; `source` is the Student Source column.
 function normalizeStudent(row, intake) {
+  // A fee cell that cannot be read for sure ("12k", "12.500") gives no tuition fee (netTuitionFee is 0); the page names the cells.
+  const unclear = unclearFees(row);
   return {
     id: row._id,
     intake,
@@ -25,6 +27,7 @@ function normalizeStudent(row, intake) {
     studentId: row['STUDENT ID'] || '',
     tuitionFee: String(row['GROSS FEE'] || '').trim() ? round2(netTuitionFee(row)) : 0,
     visaIssuedDate: displayDate(row['VISA RECEIVED DATE']),
+    ...(unclear.length ? { feeUnclear: unclear } : {}),
   };
 }
 

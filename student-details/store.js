@@ -12,12 +12,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { writeFileAtomic, snapshotDaily, localDate } = require('../shared/server-utils');
+const { writeFileAtomic, snapshotDaily, dailyCopies, readDailyCopy, localDate } = require('../shared/server-utils');
 
 const damaged = (message) => Object.assign(new Error(message), { damaged: true });
 const safeName = (name) => { if (!/^[a-z][a-z0-9-]{0,40}$/.test(String(name))) throw new Error(`Not a document name: ${name}`); return name; };
 
-// JSON files in the data folder: <name>.json, daily copies in backups/<name>-YYYY-MM-DD.json (exactly as before).
+// JSON files in the data folder: <name>.json, daily copies in backups/<name>-YYYY-MM-DD.json.gz (older ones .json, still read).
 function createFileStore(dir, { now = () => new Date() } = {}) {
   const fileOf = (name) => path.join(dir, `${safeName(name)}.json`);
   const versionOf = (stat) => `${stat.mtimeMs}:${stat.size}`;
@@ -43,10 +43,7 @@ function createFileStore(dir, { now = () => new Date() } = {}) {
       try { fs.renameSync(fileOf(name), kept); return path.basename(kept); } catch (e) { return ''; }
     },
     snapshots(name) {
-      let list = [];
-      const re = new RegExp(`^${safeName(name)}-(\\d{4}-\\d{2}-\\d{2})\\.json$`);
-      try { list = fs.readdirSync(path.join(dir, 'backups')).filter((f) => re.test(f)).sort().reverse(); } catch (e) { list = []; }
-      return list.map((f) => ({ id: re.exec(f)[1], read() { try { return JSON.parse(fs.readFileSync(path.join(dir, 'backups', f), 'utf8')); } catch (e) { throw damaged(`${f} could not be read`); } } }));
+      return dailyCopies(dir, safeName(name)).map((c) => ({ id: c.day, read() { try { return JSON.parse(readDailyCopy(c.file)); } catch (e) { throw damaged(`${path.basename(c.file)} could not be read`); } } }));
     },
   };
 }

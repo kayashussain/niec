@@ -7,7 +7,7 @@
 // is not touched: it keeps exactly the columns it has.
 //
 // Kept in cards.json in the data folder (never in git, never served), written whole and atomically. The first save
-// of each day first copies the file as it was into backups/cards-YYYY-MM-DD.json (the latest 60 are kept), and the
+// of each day first copies the file as it was into backups/cards-YYYY-MM-DD.json.gz (the latest 60 are kept), and the
 // 6 p.m. backup holds the cards too. The words of each sent message are kept apart in message-log.jsonl, so the cards
 // file stays small.
 
@@ -156,8 +156,94 @@ function normalize(raw) {
 const RECHECK_MS = 1000;
 const WRITES = new Map(); // folder -> writes made by this process
 
-function createCards(dir, { now = () => new Date(), store = createFileStore(dir, { now }) } = {}) {
-  const logFile = path.join(dir, 'message-log.jsonl');
+// The words of the sent messages: message-log.jsonl, one line per message. Like the activity record, once it passes 20 MB it is set
+// aside as message-log-<date>.jsonl (kept, never changed again) and a new one starts. Opening one message used to read and split the
+// whole file; now each message's place (file, start, length) is remembered once, so one message is one small read. Files set aside by
+// Start fresh (message-log.before-fresh-<time>.jsonl) are read too, so cards brought back from a backup still show their words.
+const MESSAGE_LOG_ROTATE_BYTES = 20 * 1024 * 1024;
+const MESSAGE_LOG = 'message-log.jsonl';
+const CLOSED_MESSAGE_LOG = /^message-log(?:-\d{4}-\d{2}-\d{2}(?:-\d+)?|\.before-fresh-\d+)\.jsonl$/;
+
+function createMessageLog(dir, { now = () => new Date(), maxBytes = MESSAGE_LOG_ROTATE_BYTES } = {}) {
+  const current = path.join(dir, MESSAGE_LOG);
+  const where = new Map(); // message id -> { file, start, length }
+  const read = new Map(); // file -> { ino, size } how far it has been read
+
+  // Remembers the place of every whole line not read yet in one file (a line still being written is left for the next look).
+  function scan(file) {
+    let st;
+    try { st = fs.statSync(file); } catch (e) { read.delete(file); return; }
+    let seen = read.get(file);
+    if (seen && (seen.ino !== st.ino || st.size < seen.size)) seen = null; // another file now has this name: read it from the start
+    const from = seen ? seen.size : 0;
+    if (st.size <= from) { read.set(file, { ino: st.ino, size: from }); return; }
+    const buf = Buffer.alloc(st.size - from);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, buf, 0, buf.length, from); } finally { fs.closeSync(fd); }
+    let start = 0;
+    for (let nl = buf.indexOf(10); nl !== -1; start = nl + 1, nl = buf.indexOf(10, start)) {
+      try {
+        const e = JSON.parse(buf.toString('utf8', start, nl));
+        if (e && typeof e.id === 'string') where.set(e.id, { file, start: from + start, length: nl - start });
+      } catch (e) { /* a damaged line is skipped */ }
+    }
+    read.set(file, { ino: st.ino, size: from + start });
+  }
+
+  function scanAll() {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter((n) => CLOSED_MESSAGE_LOG.test(n)).sort(); } catch (e) { names = []; }
+    // Closed files first, the current one last, so a message found in both (never expected) reads from the newest.
+    [...names.map((n) => path.join(dir, n)), current].forEach(scan);
+  }
+
+  function lineAt(place) {
+    const buf = Buffer.alloc(place.length);
+    const fd = fs.openSync(place.file, 'r');
+    try { fs.readSync(fd, buf, 0, place.length, place.start); } finally { fs.closeSync(fd); }
+    return JSON.parse(buf.toString('utf8'));
+  }
+
+  // The entry of one message, or null. Looks at the files again only when the message is not known yet or its place moved.
+  function find(messageId) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const place = where.get(messageId);
+      if (place) {
+        try { const e = lineAt(place); if (e && e.id === messageId) return e; } catch (e) { /* moved or gone: look again below */ }
+        if (attempt === 0) { where.clear(); read.clear(); } // the files changed under us (set aside by hand, Start fresh): read them anew
+      }
+      if (attempt === 0) scanAll();
+    }
+    return null;
+  }
+
+  function append(entry) {
+    fs.appendFileSync(current, JSON.stringify(entry) + '\n', { mode: 0o600 });
+    const st = fs.statSync(current);
+    if (st.size <= maxBytes) return;
+    const day = localDate(now());
+    let target = path.join(dir, `message-log-${day}.jsonl`);
+    for (let n = 2; fs.existsSync(target); n += 1) target = path.join(dir, `message-log-${day}-${n}.jsonl`);
+    scan(current); // every line it holds is placed before the name changes
+    fs.renameSync(current, target);
+    where.forEach((p) => { if (p.file === current) p.file = target; });
+    if (read.has(current)) { read.set(target, read.get(current)); read.delete(current); }
+  }
+
+  // The entries of the current file (the daily backup holds them; the closed files never change and go off-site once).
+  function currentEntries() {
+    let text = '';
+    try { text = fs.readFileSync(current, 'utf8'); } catch (e) { return []; }
+    const out = [];
+    text.split('\n').forEach((line) => { if (line) { try { out.push(JSON.parse(line)); } catch (e) { /* a damaged line is skipped */ } } });
+    return out;
+  }
+
+  return { find, append, currentEntries };
+}
+
+function createCards(dir, { now = () => new Date(), store = createFileStore(dir, { now }), messageLogMaxBytes } = {}) {
+  const messageLog = createMessageLog(dir, { now, ...(messageLogMaxBytes ? { maxBytes: messageLogMaxBytes } : {}) });
   const folder = path.resolve(dir);
   const writesSoFar = () => WRITES.get(folder) || 0;
   let cache = null; // { version, data, checkedAt, writes }
@@ -599,19 +685,18 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
       });
       if (out.error) return out;
       try {
-        fs.appendFileSync(logFile, JSON.stringify({ id: message.id, rowId, at: message.at, text: String(entry.text || '').slice(0, 20000) }) + '\n', { mode: 0o600 });
+        messageLog.append({ id: message.id, rowId, at: message.at, text: String(entry.text || '').slice(0, 20000) });
       } catch (e) { console.error('[cards] message log:', e.message); }
       return { ...out, message };
     },
     // The words of one sent message, or null.
     messageText(rowId, messageId) {
-      let text;
-      try { text = fs.readFileSync(logFile, 'utf8'); } catch (e) { return null; }
-      const needle = `"id":"${messageId}"`;
-      const line = text.split('\n').find((l) => l.includes(needle));
-      if (!line) return null;
-      try { const e = JSON.parse(line); return e.rowId === rowId ? e.text : null; } catch (e) { return null; }
+      let e = null;
+      try { e = messageLog.find(String(messageId || '')); } catch (err) { return null; }
+      return e && e.rowId === rowId ? e.text : null;
     },
+    // The sent messages' words in the current log file, for the daily backup.
+    messageLogEntries: () => messageLog.currentEntries(),
 
     // Puts back every card from a backup (each one checked like any save).
     restoreAll(cards) {
@@ -625,4 +710,4 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
   };
 }
 
-module.exports = { createCards, cleanProfile, cleanOption, normalize, isoDay, LIMITS, ROW_ID };
+module.exports = { createCards, cleanProfile, cleanOption, normalize, isoDay, LIMITS, ROW_ID, CLOSED_MESSAGE_LOG, MESSAGE_LOG };

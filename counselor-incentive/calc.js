@@ -133,6 +133,7 @@
 
   // A student who came through a branch (the Student Source is "Chitwan Branch", "Pokhara Branch", "Butwal Branch" and so
   // on, anything ending in Branch): the branch keeps 70% of the university commission and the head office 30%.
+  // The Dashboard's head office count reads the same function (dashboard-stats.js), so both pages agree on every student.
   const BRANCH_SHARE_PERCENT = 70;
   function isBranchSource(source) { return /\bbranch\s*$/i.test(String(source || '').trim()); }
 
