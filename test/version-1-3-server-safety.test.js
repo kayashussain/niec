@@ -44,3 +44,19 @@ test('an https SITE_URL marks the login cookie Secure and sends HSTS, even when 
     assert.match(out.headers['Set-Cookie'], /; Secure$/);
   });
 });
+
+test('a login request too large or not JSON is answered 413 / 400, not "wrong password"', async () => {
+  const { createAccounts } = require('../shared/accounts');
+  const accounts = createAccounts({ dir: tmpDir() });
+  const big = fakeRequest('POST', '/api/login', JSON.stringify({ username: 'owner', password: 'x'.repeat(9000) }));
+  await accounts.handleApi(big.req, big.res, '/api/login');
+  assert.strictEqual(big.res.status, 413);
+  assert.match(JSON.parse(big.res.body).error, /too large/);
+  const broken = fakeRequest('POST', '/api/login', '{"username": "owner", ');
+  await accounts.handleApi(broken.req, broken.res, '/api/login');
+  assert.strictEqual(broken.res.status, 400);
+  assert.doesNotMatch(JSON.parse(broken.res.body).error, /Wrong username/);
+  const fine = fakeRequest('POST', '/api/login', JSON.stringify({ username: 'owner', password: 'not the password' }));
+  await accounts.handleApi(fine.req, fine.res, '/api/login');
+  assert.strictEqual(fine.res.status, 401);
+});

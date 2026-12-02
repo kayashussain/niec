@@ -507,7 +507,16 @@ function createAccounts({
       && !urlPath.startsWith('/api/users') && !urlPath.startsWith('/api/sessions')
       && urlPath !== '/api/me') return false;
     if (crossSite(req)) { bad(res, 403, 'Blocked: this request came from another website.'); return true; }
-    const body = plainBody(method === 'POST' ? await readJSONBody(req, 8192).catch(() => ({})) : {});
+    // A body too big or not JSON is answered as such: read as empty, it came back as "Wrong username or password".
+    let raw = {};
+    if (method === 'POST') {
+      try { raw = await readJSONBody(req, 8192); } catch (e) {
+        if (e.statusCode === 413) bad(res, 413, 'The request is too large.');
+        else bad(res, 400, 'The request could not be read. Please reload the page and try again.');
+        return true;
+      }
+    }
+    const body = plainBody(raw);
     const ip = clientIp(req);
 
     // -- the login page --
