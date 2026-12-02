@@ -10,6 +10,8 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { tempDir } = require('./helpers/temp-dir');
+const { launchOffline } = require('./helpers/offline-browser');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
@@ -19,8 +21,8 @@ const trimmed = async (locator) => (await locator.allInnerTexts()).map((x) => x.
 
 test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
-  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-branch-'));
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  const dir = tempDir('sr360-branch-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(dir, 'incentive') };
   delete env.ANTHROPIC_API_KEY;

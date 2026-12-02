@@ -9,6 +9,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { localDate } = require('../shared/server-utils');
 const Fields = require('../student-details/card-fields');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -21,7 +22,7 @@ test('a damaged date never stops a page; a direct partner is counted as its univ
 });
 
 test('review fixes on the real server', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-review-'));
+  const dir = tempDir('sr360-review-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir };
   delete env.ANTHROPIC_API_KEY;

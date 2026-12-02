@@ -11,6 +11,7 @@ const { spawn } = require('node:child_process');
 const { createAdvisorWrite } = require('../student-details/advisor-write');
 const { hashPassword } = require('../shared/accounts');
 const { buildDemo } = require('../scripts/demo-data');
+const { tempDir } = require('./helpers/temp-dir');
 
 const TOKEN = 'w'.repeat(40);
 const text = (r) => JSON.parse(r.content[0].text);
@@ -109,7 +110,7 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function startServer(t, env) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-awrite-'));
+  const root = tempDir('niec-awrite-');
   const dir = path.join(root, 'student-details');
   fs.mkdirSync(dir, { recursive: true });
   fs.mkdirSync(path.join(root, 'counselor-incentive'));

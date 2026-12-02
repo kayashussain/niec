@@ -6,9 +6,10 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createCards } = require('../student-details/cards');
+const { tempDir } = require('./helpers/temp-dir');
 
 test('a change note keeps its changes as data, whatever characters the values hold', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-notechanges-'));
+  const dir = tempDir('niec-notechanges-');
   const cards = createCards(dir, { now: () => new Date('2026-11-25T05:00:00Z') });
   const hostile = [
     { label: 'Course', from: 'a" → "b', to: 'c' },
@@ -25,7 +26,7 @@ test('a change note keeps its changes as data, whatever characters the values ho
 });
 
 test('a plain note has no changes, and a huge list is cut to a safe size', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-notechanges-'));
+  const dir = tempDir('niec-notechanges-');
   const cards = createCards(dir, { now: () => new Date('2026-11-25T05:00:00Z') });
   const plain = cards.addNote('row-1', { text: 'Called, will visit on Sunday.' }, 'Asha');
   assert.strictEqual(cards.get('row-1').notes.find((n) => n.id === plain.note.id).changes, undefined);

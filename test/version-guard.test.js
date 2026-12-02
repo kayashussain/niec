@@ -7,8 +7,9 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const guard = require('../student-details/version-guard');
 const { createFacts } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-guard-'));
+const tmp = () => tempDir('sr360-guard-');
 const write = (dir, name, value) => { fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); fs.writeFileSync(path.join(dir, name), typeof value === 'string' ? value : JSON.stringify(value)); };
 const sheet = (rows) => ({ revision: 3, activeSheetId: 's1', sheets: [{ id: 's1', name: 'Jan', columns: ['FIRST NAME', 'LAST NAME', 'FEEDBACK 1'], rows }] });
 const ASHA = { _id: 'r1', 'FIRST NAME': 'Asha', 'LAST NAME': 'Rai', 'FEEDBACK 1': 'Good' };

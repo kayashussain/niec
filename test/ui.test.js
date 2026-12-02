@@ -9,6 +9,8 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { tempDir } = require('./helpers/temp-dir');
+const { launchOffline } = require('./helpers/offline-browser');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: skipped below */ }
@@ -20,8 +22,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('screens: log in, edit, delete, search, team rules, Universities', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
-  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-ui-'));
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  const dir = tempDir('niec-ui-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'),

@@ -4,10 +4,11 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { tempDir } = require('./helpers/temp-dir');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('1.1: the mailbox key is never written over an existing one', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-mailkey-'));
+  const dir = tempDir('sr360-mailkey-');
   const { createUserMail } = require('../student-details/user-mail');
   fs.writeFileSync(path.join(dir, 'mail-key'), Buffer.alloc(10, 1)); // a key file of the wrong size
   const box = createUserMail(dir);

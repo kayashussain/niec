@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PassThrough } = require('node:stream');
 const { createAccounts, hashPassword, verifyPassword, passwordProblem } = require('../shared/accounts');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-accounts-'));
+const tmpDir = () => tempDir('niec-accounts-');
 
 // A browser: keeps the session cookie between requests, like the real one.
 function browser(accounts, { ip = '203.0.113.5', ua = 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0' } = {}) {

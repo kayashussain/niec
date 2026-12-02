@@ -7,8 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { createFacts } = require('../student-details/facts');
 const { createPartnerRefresh, fromRoute2Uni, thursdayDue } = require('../student-details/partner-refresh');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-refresh-'));
+const tmp = () => tempDir('sr360-refresh-');
 const UNI = {
   entryRequirements: [{ courseLevelName: 'Postgraduate', criteria: ['Bachelor 55%'], gapAccepted: true, gapYearsAllowed: 'Up to 5 years' }],
   languageTests: [{ courseLevelName: 'Postgraduate', languageTestName: 'IELTS', requiredScore: '6.0 overall' }],

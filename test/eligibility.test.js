@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const E = require('../student-details/eligibility');
 const { createFacts } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
 const reading = (fee = 12000) => ({
   id: 7, name: 'University of Testtown', cities: ['Testtown'], website: 'https://example.org/',
@@ -54,7 +55,7 @@ test('on the server: the finder answers the team (not a student), and courses ar
   const net = require('node:net');
   const { spawn } = require('node:child_process');
   const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-elig-'));
+  const dir = tempDir('sr360-elig-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore' });
   t.after(() => server.kill());

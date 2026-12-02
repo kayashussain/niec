@@ -9,6 +9,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Fields = require('../student-details/card-fields');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +20,7 @@ test('the Pre-CAS interview is guessed as a mock, not the visa', () => {
 });
 
 test('Today, Option A: course and contact on each task, no course twice, Offer requests, Missing details', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-option-a-'));
+  const dir = tempDir('sr360-option-a-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir };
   delete env.ANTHROPIC_API_KEY;

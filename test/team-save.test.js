@@ -8,13 +8,14 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = 'APPLICATION STATUS';
 
 test('team saves from an old page are checked against the students as they are now', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-teamsave-'));
+  const dir = tempDir('niec-teamsave-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore',
@@ -179,7 +180,7 @@ test('team saves from an old page are checked against the students as they are n
 });
 
 test('a damaged data.json is set aside and the students come back from the backup', { timeout: 60000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-corrupt-'));
+  const dir = tempDir('niec-corrupt-');
   const good = { revision: 7, activeSheetId: 's1', sheets: [{ id: 's1', name: 'Jan', columns: ['FIRST NAME', S], rows: [{ _id: 'a', 'FIRST NAME': 'Kept', [S]: 'Inquiry' }] }] };
   fs.writeFileSync(path.join(dir, 'data.backup.json'), JSON.stringify(good));
   fs.writeFileSync(path.join(dir, 'data.json'), '{"sheets":[{"id"');

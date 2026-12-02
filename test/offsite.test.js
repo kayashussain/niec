@@ -7,8 +7,9 @@ const path = require('node:path');
 const http = require('node:http');
 const zlib = require('node:zlib');
 const { createOffsite, settingsFrom, encrypt, decrypt } = require('../student-details/offsite');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-offsite-'));
+const tmp = () => tempDir('sr360-offsite-');
 
 function fakeBucket() {
   const store = new Map(); let fail = false; const seen = [];

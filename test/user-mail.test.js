@@ -13,9 +13,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const { createUserMail } = require('../student-details/user-mail');
 const mailer = require('../shared/mailer');
+const { tempDir } = require('./helpers/temp-dir');
 
 test('a mailbox is kept with its password encrypted, and a page only learns that one is saved', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-usermail-'));
+  const dir = tempDir('niec-usermail-');
   const store = createUserMail(dir);
   assert.ok(store.clean({ from: 'not an address', password: 'x' }, { host: 'mail.example.org', port: 465 }, mailer.isAddress).error);
   assert.ok(store.clean({ from: 'asha@example.org', password: '' }, { host: 'mail.example.org', port: 465 }, mailer.isAddress).error);
@@ -33,7 +34,7 @@ test('a mailbox is kept with its password encrypted, and a page only learns that
 });
 
 test('a team member emails from their own mailbox, signed with their own name, and cannot email without one', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-mymail-'));
+  const dir = tempDir('niec-mymail-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir };
   delete env.ANTHROPIC_API_KEY;
@@ -91,6 +92,6 @@ test('a mailbox setting can never point the server inside its own network', asyn
   assert.strictEqual(await pointsInside('mail.example.org', fake([{ address: '10.1.2.3', family: 4 }])), true);
   assert.strictEqual(await pointsInside('mail.example.org', fake([{ address: '93.184.216.34', family: 4 }])), false);
   assert.strictEqual(await pointsInside('mail.example.org', async () => { throw new Error('ENOTFOUND'); }), false);
-  const store = require('../student-details/user-mail').createUserMail(require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'um-')));
+  const store = require('../student-details/user-mail').createUserMail(tempDir('um-'));
   assert.ok(store.clean({ from: 'a@example.org', password: 'x', host: 'mail.example.org', port: 6379 }, {}, () => true).error, 'not a mail port');
 });

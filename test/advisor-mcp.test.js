@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createAdvisorMcp } = require('../student-details/advisor-mcp');
 const { createFacts } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
 const TOKEN = 'x'.repeat(40);
 const workbook = {
@@ -18,9 +19,9 @@ const workbook = {
     { id: 'sheet-b', name: 'Sep 2026', hidden: true, columns: ['APPLICATION STATUS', 'FIRST NAME'], rows: [{ _id: 'r4', 'APPLICATION STATUS': 'Visa', 'FIRST NAME': 'Dil' }] },
   ],
 };
-const make = (token = TOKEN, memoryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-mem-'))) => createAdvisorMcp({
+const make = (token = TOKEN, memoryDir = tempDir('niec-mem-')) => createAdvisorMcp({
   token, memoryDir, getWorkbook: () => workbook, getDashboard: (i) => ({ intake: i }),
-  facts: createFacts(fs.mkdtempSync(path.join(os.tmpdir(), 'niec-adv-'))), log: () => {},
+  facts: createFacts(tempDir('niec-adv-')), log: () => {},
 });
 const call = (m, name, args) => JSON.parse(m.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }).result.content[0].text);
 
@@ -36,7 +37,7 @@ test('lists the read tools and only the notebook tools write', () => {
 });
 
 test('the notebook saves, appends, replaces, forgets and keeps backups', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-mem-'));
+  const dir = tempDir('niec-mem-');
   const m = make(TOKEN, dir);
   const ask = (name, args) => m.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }).result;
   assert.deepStrictEqual(JSON.parse(ask('read_memory', {}).content[0].text).sections, []);

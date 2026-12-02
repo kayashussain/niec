@@ -18,8 +18,9 @@ const { createFacts } = require('../student-details/facts');
 const { buildInsights, intakeSeason, workBack, NONE } = require('../student-details/insights-engine');
 const { buildDemo } = require('../scripts/demo-data');
 const { buildMessage } = require('../shared/mailer');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-portal-'));
+const tmp = () => tempDir('niec-portal-');
 
 // ---- the student card store ----
 
@@ -64,7 +65,7 @@ test('notes and options are saved on the card and survive a restart', () => {
 });
 
 test('a course page checked on the university website is shown before anyone looks it up; one found later is kept instead', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-links-'));
+  const dir = tempDir('niec-links-');
   const links = createCourseLinks(dir);
   const unis = [{ id: 'abcdefabcdef', name: 'Arden University' }, { id: 'fedcbafedcba', name: 'Other University' }];
   const key = linkKey('abcdefabcdef', 'BA (Hons) Business Management (Top-Up)');

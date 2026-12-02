@@ -7,8 +7,9 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { createBackups } = require('../student-details/backups');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-backups-'));
+const tmp = () => tempDir('niec-backups-');
 // Office time is Asia/Kathmandu (UTC+5:45): 6 p.m. there is 12:15 UTC.
 const at = (iso) => new Date(iso);
 

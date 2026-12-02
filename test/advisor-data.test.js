@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createAdvisorMcp } = require('../student-details/advisor-mcp');
 const { createFacts } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
 const TOKEN = 'y'.repeat(40);
 const workbook = { revision: 1, sheets: [{ id: 's1', name: 'Jan 2027', columns: ['FIRST NAME', 'LAST NAME', 'APPLICATION STATUS'], rows: [
@@ -14,7 +15,7 @@ const workbook = { revision: 1, sheets: [{ id: 's1', name: 'Jan 2027', columns: 
 ] }] };
 
 function setup() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-data-'));
+  const dir = tempDir('niec-data-');
   fs.writeFileSync(path.join(dir, 'cards.json'), JSON.stringify({ cards: {
     r1: { profile: { passport: 'made-up' }, notes: [{ id: 'n1', text: 'Called' }], tasks: [
       { id: 't1', team: 'application', text: 'Apply to UWL', tag: 'apply', by: 'admin', at: '2026-11-01T10:00:00Z', done: false, comments: [{ id: 'c1', by: 'x', at: '2026-11-02T10:00:00Z', text: 'ok' }] },
@@ -28,7 +29,7 @@ function setup() {
   fs.writeFileSync(path.join(dir, 'sessions.json'), JSON.stringify({ sessions: { abc: { user: 'u1' } } }));
   fs.writeFileSync(path.join(dir, 'activity.jsonl'), '{"time":"2026-11-01","action":"first"}\n{"time":"2026-11-02","action":"second"}\n');
   return createAdvisorMcp({ token: TOKEN, memoryDir: path.join(dir, 'mem'), dataDir: dir, getWorkbook: () => workbook, getDashboard: () => ({}),
-    facts: createFacts(fs.mkdtempSync(path.join(os.tmpdir(), 'niec-f-'))), log: () => {} });
+    facts: createFacts(tempDir('niec-f-')), log: () => {} });
 }
 const call = (m, name, args = {}) => {
   const r = m.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }).result;

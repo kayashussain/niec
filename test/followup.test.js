@@ -15,6 +15,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const stageLog = require('../student-details/stage-log');
 const Teams = require('../shared/teams');
+const { tempDir } = require('./helpers/temp-dir');
 
 test('stage lines: forward and the side stages are written, a move back is not', () => {
   const L = stageLog.lineFor;
@@ -45,7 +46,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
 test('the follow-up list on the real server', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-followup-'));
+  const dir = tempDir('sr360-followup-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir };
   delete env.ANTHROPIC_API_KEY;
