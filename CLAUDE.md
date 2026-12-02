@@ -31,7 +31,7 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's answers (2 Dec 2026, version 1.3)
 
-13. **Build the items of VERSION-1.3.md "Waiting for the owner's yes"** (Q1 to Q11 and Q13). For those items only, the stored-data
+13. **Build the review's proposals Q1 to Q11 and Q13** (done: VERSION-1.3.md section 7). For those items only, the stored-data
     changes they name are approved (for example `tempIssuedAt` on accounts, the encrypted office mailbox password, gzipped daily
     copies). Q8 (own sub-domain) and Q9 (proxy check) need work on the live host; the code may get ready for them.
 14. **Keep the page size at 80%** (the zoom of 21 to 23 Nov stays).

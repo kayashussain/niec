@@ -123,27 +123,31 @@ taken for Today, All Students, Dashboard, Universities, Partners, Agents, Users,
 - **`deploy.sh` is safe.** It refuses to run until the backup is confirmed (`--backup-done`), refuses if the data folder is inside the
   code folder or the live checkout has local edits, and tests the new code in a separate folder. Only if every test passes does it
   switch the live code and reload. It prints the GO-LIVE steps before and after.
-- `package.json` version is `1.3.0`. New tests: `test/version-1-3-*.test.js` (8 files) and `test/dark-css-sync.test.js`.
+- `package.json` version is `1.3.0`. New tests: `test/version-1-3-*.test.js` and `test/dark-css-sync.test.js`.
 
-## Waiting for the owner's yes (found by the review, not built)
+## 7. Built after the owner's yes (2 Dec 2026, `CLAUDE.md` answers 13 and 14)
 
-Each of these changes what is stored, what a team may do, or the approved look, so each needs your answer first.
+The review's proposals that change what is stored or what a team may do. The owner said yes to all except the larger text (Q12): the
+pages stay at 80%. Only the stored-data changes named here were made.
 
-| # | Proposal | Why | Effect |
+| # | Change | Why | Who notices · productivity |
 |---|---|---|---|
-| Q1 | **Record Payment, CAS and Visa days on the student card** (Admin, and branches for their own students), with the existing date checks and "Check before saving". It writes the date only and never moves the stage. | Today about 8 to 10 actions per student on All Students. The card's Details to check says "fill in the day" but the card cannot. | Admin: about 3 clicks instead of 8 to 10. Adds columns the card may edit, so the Claude write door must keep them out. |
-| Q2 | **Admin's whole-sheet save checks each changed cell** like team saves do (a real date in date columns, text only, the length cap). | Admin's All Students save skips them: "paid yes" can go into Payment Date and quietly drop a student from the figures and from Incentive. | Admin is refused bad input that is accepted today. Old cells are never blocked. |
-| Q3 | **Follow-up keeps Inquiry and Defer students of earlier intakes** on its list. | When a new intake sheet is added, the old intake's leads drop off the Follow-up list. | Follow-up keeps warm leads. Lets them colour rows and edit Remarks on those students (a permission change). |
-| Q4 | A read-only "no mock booked yet" group on Bookings. | A new Mock Stage student with no booking is on no Mock Team list. | You removed this line on 26 Nov, so only with your yes. |
-| Q5 | Temporary passwords expire after 72 hours; a longer minimum password or a check against common passwords. | A temporary password works until used; "Nepal@2026" is accepted. | Needs one new stored field (`tempIssuedAt`). No two-step login. |
-| Q6 | Encrypt the office mailbox password (`mail.json`), and keep the mail key out of the version copies. | Personal mailboxes and partner passwords are encrypted; the office one is not. | Existing installs need a one-time change. |
-| Q7 | The booking page holds a slot only after the student confirms by email (or adds a CAPTCHA), with a daily cap per Mock person. | Without logging in, someone can fill a Mock person's open slots with fake bookings. | The page stays (answer 11). |
-| Q8 | Serve the portal from its own sub-domain (for example `portal.<domain>`). | Under `/niec` it shares the web address with anything else on the domain, which could then read portal answers. | DNS and cPanel work, about an hour. |
-| Q9 | Trust only the hosting proxy's own `X-Forwarded-For` entry. | Needs one check on the live server first: send `X-Forwarded-For: 1.2.3.4` and see what Activity records. | Makes the per-address login limits exact. |
-| Q10 | Backups: gzip the per-file daily copies, rotate the message log and add it to the backups, leave old activity files out of each version copy. | `backups/` grows to about 320 MB at 3,000 students; the message log is in no backup. | Changes the backup files' format. |
-| Q11 | The sheet's tidying (deferred moves, grouping) runs only when data changes, not on every search or sort. | Heavy at thousands of rows. | Existing automatic behaviour, same result, so only with your yes. |
-| Q12 | Larger text: the pages are drawn at 80% (your choice of 21 to 23 Nov). Sheet headers render at about 10px. | The review's top suggestion for readability. | Only if you want it; widths change. |
-| Q13 | The open items of 1.1: B8 stricter fee reading, B9 one branch rule for Dashboard and Incentive, B11 Start fresh keeps the event dates. | Unchanged since 1.2. | Change payouts or kept data. |
+| Q1 | **Payment, CAS and visa days on the student card.** A new "Payment, CAS and visa" box (and "Fill in the day" on a Details to check line) takes the six days: Payment, CAS Requested, CAS Received, Visa Lodge, VFS Attended, Visa Received. "Check before saving" lists each change and warnings (a day still to come, steps out of order, no offer recorded); "Yes, this is correct" saves. **Only the day is written: the stage stays, and no other date or amount is filled in.** The save shows in the card's notes, Activity and the sheet. The Claude write door gains nothing. | 8 to 10 actions per student on All Students; the card said "fill in the day" and could not. | **Admin** (any student) and **branches** (their own): about 3 clicks. Application, Mock, Follow-up and the Manager cannot edit these days. Up. |
+| Q2 | **Admin's All Students saves check each changed cell** like team saves (a real date in date columns, text only, the 5,000-character cap, a Source from the list). Old values never block a save. A refused save now shows the reason ("Not saved: Hari Testseven, Payment date must be a real date") and keeps the typing, instead of "Save failed. Retrying…" forever. | "paid yes" could go into Payment Date and drop a student from the figures and Incentive. | Admin, and every team saving from the sheet. Data up. |
+| Q3 | **Follow-up keeps Inquiry and Defer students of every intake**, each row with its intake. On earlier intakes Follow-up gets exactly what it has on the newest (notes, tags, row colour, Remarks, its own moves), checked column by column. New students still go on the newest intake. | A new intake sheet dropped the old intake's warm leads. | Follow-up Team: up. |
+| Q4 | **"No mock booked yet" on Bookings:** Mock Stage students with no booking and no Mock Schedule, longest waiting first, read only. | Such a student was on no Mock Team list. | Mock Team (Admin and the Manager read only): up. |
+| Q5 | **Temporary passwords expire after 72 hours** (`tempIssuedAt`, new field; existing accounts are stamped at the first start, so nobody is locked out by the upload). Users shows "Temporary password expired"; Admin sends a new setup email. **New passwords: 12 or more characters**, not a common password (1,157 built in, with letter swaps), not the username, "niec", the company name or "nepal" plus a year. Existing passwords keep working. | A temporary password worked until used; "Nepal@2026" was accepted. | Everyone choosing a password. Neutral; safer. |
+| Q6 | **The office mailbox password is sealed** with the same key as the personal mailboxes (sealed once at start, only after a check that it opens again). The key stays in the version copies: without it a restored copy would lose every saved mailbox and partner password. GO-LIVE-DATA-SAFETY.md and OFFSITE-BACKUP.md say where the key lives. | It was plain text in `mail.json`. | Nobody. |
+| Q7 | **Booking page limits:** at most 12 new bookings a day per Mock person (`MOCK_BOOKINGS_PER_DAY`), 2 upcoming per email (already there), and a hidden box robots fill and people do not. No outside CAPTCHA, no confirmation email. | Anyone could fill the Mock Team's calendar with fake bookings. | Mock Team: calendars cannot be flooded. Students: unchanged. |
+| Q8 | **Ready for its own sub-domain:** the code already runs at a domain's root; README "Deploying and running it" has the steps (sub-domain and SSL, settings, a redirect from `/niec`). | Shared web address. | Nobody until done on cPanel. |
+| Q9 | **`TRUST_PROXY_HOPS`:** when set, the visitor's address is read that many entries from the right of `X-Forwarded-For`. Unset, nothing changes. README has the one-minute live check. | A made-up address could dodge the per-address login limits. | Nobody until set. |
+| Q10 | **Backups:** the per-file daily copies are gzipped (about a tenth of the disk; old plain copies still read). The message log is rotated at 20 MB, read by position (one small read per message), held in each daily copy and sent off-site. Version copies leave out closed log files. Files left by a crash (`.tmp`, half-made copies) older than an hour are swept at start. | `backups/` grew to about 320 MB at 3,000 students; the message log was in no backup. | Nobody; opening a message is faster. |
+| Q11 | **The sheet tidies only when data changes**, not on every search or filter. Same result; a test proves it. | Each keystroke re-sorted every row. | Admin, Manager, branches: faster search on big sheets. |
+| B8 | **Stricter fee reading:** "12 500" is 12,500 and "Rs.12500/-" is 12,500 (it was read as 0.125). "12k", "12 lakh", "12.500", "12,5" and ranges are not guessed: Incentive shows **"Fee unclear"** for that student, names the cells, and counts no commission until the sheet is corrected. | A fee could be misread silently, and so could a commission. | **Admin: check Incentive for "Fee unclear" before fixing an intake's payout.** No demo or test student changes. |
+| B9 | **One branch rule** for the Dashboard and Incentive: a branch source is "<name> Branch" (Incentive's rule, as the README and card describe). | The Dashboard also took any source containing "branch". | Payouts do not change. The Dashboard's head office count can change, only for sources like "Branch referral". |
+| B11 | **Start fresh keeps the eight event dates** with the stages (Application Submitted, Offer Received, Payment, CAS Requested, CAS Received, Visa Lodge, VFS Attended, Visa Received), and its confirmation says so. | A student kept at Visa Issued lost the Visa Received Date and dropped off Incentive. | Admin: data up. |
+
+New tests for these: `test/version-1-3-card-dates`, `-followup-mock`, `-security` and `-data`. **Whole suite: 580 pass, 0 fail, 1 skipped.**
 
 **For you to set up (no code):** the off-site backup settings (OFFSITE-BACKUP.md), with versioning or a retention lock on the bucket.
 There is still no copy outside the server. Also, leave the Claude write door (`NIEC_ADVISOR_WRITE_TOKEN`) unset unless needed.
@@ -157,6 +161,8 @@ There is still no copy outside the server. Also, leave the Claude write door (`N
    then replace the 9,000-line `dark.css` with about 60 dark values.
 4. Remove the last code of the removed student access (Users picker, Universities shortlist buttons), keeping old student logins
    read-only.
+5. Small follow-ups found while building: a "Fee unclear" mark on All Students (`NiecCalc.unclearFees` is ready); the Claude connector
+   reads only the current message log; `card-fields.js` names a branch source slightly differently from the one rule (B9).
 
 ## What the owner should do with the upload
 
@@ -169,3 +175,8 @@ There is still no copy outside the server. Also, leave the Claude write door (`N
    - Add student marks the wrong box itself.
    - Follow-up has WhatsApp on each row.
    - Branches get a question before CAS Stage or Visa Lodge without the day.
+   - Admin and branches can now record Payment, CAS and visa days on the student card ("Payment, CAS and visa", Edit).
+   - New passwords need 12 or more characters; a temporary password works for 72 hours.
+   - Follow-up's list now includes earlier intakes; the Mock Team has "No mock booked yet" on Bookings.
+5. Before fixing an intake's payout on Incentive, look for **"Fee unclear"** and correct those fees on the sheet.
+6. When convenient: the off-site backup settings, the `TRUST_PROXY_HOPS` check (README) and, if wanted, the move to a sub-domain.
