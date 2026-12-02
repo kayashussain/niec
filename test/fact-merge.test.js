@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { mergeEntry, newReport, courseKey, numbersIn, unifyCourses, dedupeCourses } = require('../student-details/fact-merge');
 const { createFacts, clean } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
 const page = () => ({
   name: 'Test University', notes: '', courses: '',
@@ -75,7 +76,7 @@ test('one course list per page: intake lists are joined and a course in one inta
 });
 
 test('Universities starts with the OIEG universities, one page each, nothing repeated, and within the page limits', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-oieg-'));
+  const dir = tempDir('niec-oieg-');
   const facts = createFacts(dir);
   const names = facts.list().map((u) => u.name);
   assert.ok(names.includes('Lincoln Bishop University') && names.includes('Sheffield Hallam University'), 'the new universities are added');
@@ -96,7 +97,7 @@ test('Universities starts with the OIEG universities, one page each, nothing rep
 });
 
 test('a page an Admin already edited keeps their text; the new facts are added to it once', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-oieg-edit-'));
+  const dir = tempDir('niec-oieg-edit-');
   createFacts(dir).list(); // builds the starting file
   const file = path.join(dir, 'fact-file.json');
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -116,7 +117,7 @@ test('a page an Admin already edited keeps their text; the new facts are added t
 });
 
 test('loading Universities again changes nothing: the file is not rewritten and no id changes', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-oieg-stable-'));
+  const dir = tempDir('niec-oieg-stable-');
   createFacts(dir).list();
   const file = path.join(dir, 'fact-file.json');
   const first = fs.readFileSync(file, 'utf8');

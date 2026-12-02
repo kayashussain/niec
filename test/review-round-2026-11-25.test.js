@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createMockBookings } = require('../student-details/mock-bookings');
 const { SECURITY_HEADERS } = require('../shared/server-utils');
+const { tempDir } = require('./helpers/temp-dir');
 
 const root = path.join(__dirname, '..');
 
@@ -38,7 +39,7 @@ test('scripts run only from this site, the spreadsheet library and our own inlin
 });
 
 test('a booking that matched nobody can be tied to a student once, never moved to another', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-link-'));
+  const dir = tempDir('niec-link-');
   fs.writeFileSync(path.join(dir, 'mock-bookings.json'), JSON.stringify({ people: {}, bookings: [{ id: 'b1', owner: 'u', day: '2026-12-01', time: '10:00', status: 'booked', name: 'Asha Demo', email: 'asha@x.test' }, { id: 'b2', owner: 'u', day: '2026-12-03', time: '10:00', status: 'booked', name: 'Asha Demo', email: 'asha@x.test' }] }));
   const bookings = createMockBookings(dir);
   assert.strictEqual(bookings.link('b1', null), false);

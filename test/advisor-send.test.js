@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createAdvisorMcp } = require('../student-details/advisor-mcp');
 const { createFacts } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
 const calls = [];
 const fakeSend = async (args) => {
@@ -16,8 +17,8 @@ const fakeSend = async (args) => {
   return { items: [], sendOut: args.ids.map((id) => ({ id, name: `Student ${id}`, status: id === 'x' ? 'skipped' : 'sent' })), sender: 'Made-up Sender' };
 };
 const make = (sendFollowUp) => createAdvisorMcp({
-  token: 's'.repeat(40), memoryDir: fs.mkdtempSync(path.join(os.tmpdir(), 'niec-smem-')), log: () => {},
-  getWorkbook: () => ({ revision: 1, sheets: [] }), getDashboard: () => ({}), facts: createFacts(fs.mkdtempSync(path.join(os.tmpdir(), 'niec-sfacts-'))),
+  token: 's'.repeat(40), memoryDir: tempDir('niec-smem-'), log: () => {},
+  getWorkbook: () => ({ revision: 1, sheets: [] }), getDashboard: () => ({}), facts: createFacts(tempDir('niec-sfacts-')),
   sendFollowUp,
 });
 const call = async (m, args) => (await m.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_followup_email', arguments: args } })).result;

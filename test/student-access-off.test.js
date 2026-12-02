@@ -10,13 +10,14 @@ const net = require('node:net');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hash = (pw) => { const salt = crypto.randomBytes(16); return `scrypt$${salt.toString('hex')}$${crypto.scryptSync(pw, salt, 32).toString('hex')}`; };
 
 test('a stored student login cannot log in, and nothing of the student view is left', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-nostudent-'));
+  const dir = tempDir('sr360-nostudent-');
   fs.writeFileSync(path.join(dir, 'users.json'), JSON.stringify({ users: [{ id: 'u-student-old', username: 'sita', name: 'Sita Demo', email: '', role: 'student', departments: [], studentRow: 'row-old', passwordHash: hash('Student-Strong-2026'), mustChangePassword: false, createdAt: new Date().toISOString() }] }));
   // As on the live server: the one-time removal of student logins (20 Nov 2026) has already run, so later student logins are stored.
   fs.writeFileSync(path.join(dir, 'planning.json'), JSON.stringify({ targets: {}, spend: [], events: [], decisions: [], market: [], settings: { tidied: ['student-logins-2026-11-20'] } }));

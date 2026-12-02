@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { createMediaCache, pictureAddresses, sizeOf } = require('../student-details/media-cache');
+const { tempDir } = require('./helpers/temp-dir');
 
 // A real PNG of the given size (one grey row repeated), so the size check reads it.
 function png(w, h) {
@@ -16,7 +17,7 @@ function png(w, h) {
   const raw = Buffer.alloc((w + 1) * h, 128); for (let y = 0; y < h; y += 1) raw[y * (w + 1)] = 0;
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-media-'));
+const tmp = () => tempDir('sr360-media-');
 const PIC = 'https://pictures.example.org/campus.png';
 
 test('a picture of a university page is fetched once, kept, and served from the data folder', async () => {

@@ -8,12 +8,13 @@ const net = require('node:net');
 const path = require('node:path');
 const vm = require('node:vm');
 const { spawn } = require('node:child_process');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('the Home Screen app starts, stays and finds its icons inside /niec', { timeout: 60000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-basepath-'));
+  const dir = tempDir('niec-basepath-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, NIEC_BASE_PATH: '/niec', SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' }, stdio: 'ignore',

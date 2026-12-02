@@ -8,6 +8,7 @@ const path = require('node:path');
 const Fields = require('../student-details/card-fields');
 const { createCards } = require('../student-details/cards');
 const { valuesFor } = require('../student-details/messages');
+const { tempDir } = require('./helpers/temp-dir');
 
 test('the system guesses what a task is about from its words, the team and the stage', () => {
   assert.strictEqual(Fields.guessTaskTag('Collect the tuition fee deposit receipt', 'application', 'Application Stage'), 'payment');
@@ -30,7 +31,7 @@ test('the system guesses what a task is about from its words, the team and the s
 });
 
 test('a task keeps the tag and the priority it was given, and both can be changed', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-tags-'));
+  const dir = tempDir('niec-tags-');
   const cards = createCards(dir);
   const row = 'row-tagtest01';
   const made = cards.addTask(row, { team: 'application', text: 'Submit to Coventry', tag: 'application' }, 'Admin');
@@ -64,7 +65,7 @@ test('a task is given with Application, Mock interview, NOC, Medical or Other; o
 });
 
 test('the card keeps a passport expiry (a future day) and a gender from its list; the studies and English stay as before (the owner, 21 Nov 2026)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-profile-'));
+  const dir = tempDir('niec-profile-');
   const cards = createCards(dir);
   const row = 'row-proftest01';
   cards.setProfile(row, { passportExpiry: '2031-05-04', gender: 'female', qualification: '+2 or Grade 12', grade: '3.1', englishTest: 'IELTS UKVI', englishScore: '6.5' }, 'Admin');
@@ -78,7 +79,7 @@ test('the card keeps a passport expiry (a future day) and a gender from its list
 });
 
 test('the Documents tasks become Application once, and a second run changes nothing (the owner, 21 Nov 2026)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-retag-'));
+  const dir = tempDir('niec-retag-');
   const cards = createCards(dir);
   const row = 'row-retagtest1';
   const a = cards.addTask(row, { team: 'application', text: 'Ask for the transcript', tag: 'documents' }, 'Admin').task;
@@ -92,7 +93,7 @@ test('the Documents tasks become Application once, and a second run changes noth
 });
 
 test('an Offer request keeps the application it chases, whatever its university is called (the owner, 21 Nov 2026)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-offerfor-'));
+  const dir = tempDir('niec-offerfor-');
   const cards = createCards(dir);
   const row = 'row-offerfor01';
   const t = cards.addTask(row, { team: 'application', text: 'Offer request: has the student received the offer letter from University of Greenwich International College (UGIC) (Foundation)?', tag: 'offer', offerFor: { university: 'University of Greenwich International College (UGIC)', course: 'Foundation', intake: 'January 2027', applied: '2026-11-05' } }, 'Student Recruit 360').task;

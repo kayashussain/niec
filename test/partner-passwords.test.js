@@ -8,8 +8,9 @@ const path = require('node:path');
 const { createB2b } = require('../student-details/b2b');
 const { createDirect } = require('../student-details/direct');
 const { createSecretBox, isSealed } = require('../student-details/secret-box');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-partnerpw-'));
+const tmp = () => tempDir('niec-partnerpw-');
 const raw = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8');
 
 test('a sealed text opens with the same key only', () => {

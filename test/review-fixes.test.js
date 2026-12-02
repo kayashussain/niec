@@ -7,6 +7,7 @@ const path = require('path');
 const { migrateWorkbook, isValidWorkbook } = require('../student-details/workbook');
 const { createCards } = require('../student-details/cards');
 const { eventFor, eventLabel } = require('../student-details/source-options');
+const { tempDir } = require('./helpers/temp-dir');
 
 test('an older data file with missing ids and empty rows is made whole, not treated as damaged', () => {
   const wb = migrateWorkbook({ revision: 7, sheets: [{ name: 'S', columns: ['NAME'], rows: [null, { _id: 'a', NAME: 'x' }, { _id: 'a', NAME: 'y' }] }] });
@@ -18,7 +19,7 @@ test('an older data file with missing ids and empty rows is made whole, not trea
 });
 
 test('cards carry on after a damaged cards.json (and keep them next time)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cards-'));
+  const dir = tempDir('cards-');
   const c = createCards(dir, { now: () => new Date('2026-11-11T05:00:00Z') });
   c.addNote('row-a', { text: 'hello' }, 'me');
   c.addNote('row-a', { text: 'again' }, 'me'); // the daily copy is made on the second write

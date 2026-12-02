@@ -8,8 +8,9 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { createDirect, STARTERS, MAX_FILE_BYTES } = require('../student-details/direct');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-direct-'));
+const tmp = () => tempDir('niec-direct-');
 
 test('the list starts empty and keeps campuses, slabs and contacts as plain text within the known fields', () => {
   const dir = tmp();

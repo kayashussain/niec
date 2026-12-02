@@ -11,8 +11,9 @@ const Teams = require('../shared/teams');
 const { createMockBookings, cleanTeamsLink, cleanWindows, calendarInvite } = require('../student-details/mock-bookings');
 const { createMockGuidelines } = require('../student-details/mock-guidelines');
 const { docxPreview } = require('../student-details/docx-preview');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), name));
+const tmp = (name) => tempDir(name);
 
 test('the Mock Team rule: their own team is Mock, never Admin or the Manager', () => {
   assert.strictEqual(Teams.ownTeamMock({ role: 'staff', departments: ['mock'] }), true);

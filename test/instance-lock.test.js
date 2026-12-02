@@ -4,8 +4,9 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { acquire, STALE_MS } = require('../student-details/instance-lock');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-lock-'));
+const tmp = () => tempDir('sr360-lock-');
 
 test('a second copy on the same data folder refuses; a stopped or stale one is taken over', () => {
   const dir = tmp();

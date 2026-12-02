@@ -10,6 +10,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Teams = require('../shared/teams.js');
+const { tempDir } = require('./helpers/temp-dir');
 
 const S = 'APPLICATION STATUS';
 const COLUMNS = ['REMARKS', 'STUDENT SOURCE', S, 'FIRST NAME', 'NOC NUMBER', 'MOCK SCHEDULE 1', 'PRE CAS INTERVIEW', 'MEDICAL REPORT', 'GROSS FEE', 'VISA RECEIVED DATE'];
@@ -80,7 +81,7 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('on the server: the teams get every student, and a save to another stage\'s student is not kept', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-allstudents-'));
+  const dir = tempDir('niec-allstudents-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore',

@@ -6,9 +6,10 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRates } = require('../shared/exchange-rates');
+const { tempDir } = require('./helpers/temp-dir');
 
 test('exchange rates: dollars and pounds to rupees, asked once an hour, an older answer when the site is down', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-rates-'));
+  const dir = tempDir('niec-rates-');
   let asked = 0;
   let down = false;
   let clock = Date.parse('2026-11-14T10:00:00Z');
@@ -28,7 +29,7 @@ test('exchange rates: dollars and pounds to rupees, asked once an hour, an older
   down = true;
   const stale = await rates.toNpr('USD');
   assert.deepStrictEqual([stale.ok, stale.rate, stale.stale], [true, 144, true], 'the older answer when the site is down');
-  const none = createRates(fs.mkdtempSync(path.join(os.tmpdir(), 'niec-rates-')), { fetchImpl });
+  const none = createRates(tempDir('niec-rates-'), { fetchImpl });
   const failed = await none.toNpr('USD');
   assert.strictEqual(failed.ok, false);
   assert.match(failed.error, /Enter the cost in rupees/);

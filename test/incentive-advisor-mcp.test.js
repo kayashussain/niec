@@ -33,9 +33,10 @@ const COMMISSIONS = {
 };
 const ADVANCES = { 'sheet-1': { previousAdvance: 2000, basicSalary: 70000, salaryMonths: 4, payments: [{ id: 'p1', date: '2026-10-20', amount: 3000, note: 'first' }] } };
 const { advancesByName } = require('../counselor-incentive/advances');
+const { tempDir } = require('./helpers/temp-dir');
 const make = (extra = {}) => createAdvisorMcp({
-  token: TOKEN, memoryDir: fs.mkdtempSync(path.join(os.tmpdir(), 'niec-imem-')), log: () => {},
-  getWorkbook: () => WORKBOOK, getDashboard: (i) => ({ intake: i }), facts: createFacts(fs.mkdtempSync(path.join(os.tmpdir(), 'niec-iadv-facts-'))),
+  token: TOKEN, memoryDir: tempDir('niec-imem-'), log: () => {},
+  getWorkbook: () => WORKBOOK, getDashboard: (i) => ({ intake: i }), facts: createFacts(tempDir('niec-iadv-facts-')),
   incentive: { getCommissions: () => COMMISSIONS, getAdvances: (sheets) => advancesByName(ADVANCES, sheets), getRate: () => ({ rate: 180, date: '2026-11-04', fetchedAt: '2026-11-04T10:30:00.000Z' }) },
   ...extra,
 });
@@ -131,7 +132,7 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('on the real Student Details app the SAME address answers student and incentive questions, from the live files', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-iadv-'));
+  const dir = tempDir('niec-iadv-');
   const incentiveDir = path.join(dir, 'counselor-incentive');
   fs.mkdirSync(incentiveDir);
   fs.writeFileSync(path.join(dir, 'data.json'), JSON.stringify({ revision: 1, activeSheetId: 'sheet-1', sheets: [{ id: 'sheet-1', name: 'Sep Intake 2026', columns: [], rows: [
@@ -173,7 +174,7 @@ test('on the real Student Details app the SAME address answers student and incen
 });
 
 test('when the Incentive data folder cannot be found, the incentive tools say so and the student tools still work', { timeout: 60000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-iadv-none-'));
+  const dir = tempDir('niec-iadv-none-');
   const studentDir = path.join(dir, 'student-details');
   fs.mkdirSync(studentDir);
   const port = await freePort();

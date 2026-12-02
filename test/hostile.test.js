@@ -8,12 +8,13 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('hostile requests never cause a server error or stop the server', { timeout: 120000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-hostile-'));
+  const dir = tempDir('niec-hostile-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore',
@@ -64,7 +65,7 @@ test('hostile requests never cause a server error or stop the server', { timeout
 });
 
 test('a data file that still says "Agents" is moved to "Agent" when the server starts, and saved that way', { timeout: 60000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-rename-'));
+  const dir = tempDir('niec-rename-');
   fs.writeFileSync(path.join(dir, 'data.json'), JSON.stringify({ revision: 5, activeSheetId: 's', sheets: [{ id: 's', name: 'Sep Intake 2026', columns: ['STUDENT SOURCE'], rows: [
     { _id: 'row-1', 'STUDENT SOURCE': 'Agents', 'FIRST NAME': 'A' }, { _id: 'row-2', 'STUDENT SOURCE': 'Visitor', 'FIRST NAME': 'B' },
   ] }] }));

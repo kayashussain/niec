@@ -4,8 +4,9 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createFacts, STARTER_UNIVERSITIES, PATHWAY } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-facts-'));
+const tmp = () => tempDir('niec-facts-');
 
 test('Universities starts with a list of universities, each with the usual application steps', () => {
   const facts = createFacts(tmp());
@@ -339,7 +340,7 @@ test('levels in the owner order: Extended Masters and PhD are their own, "Resear
 });
 
 test('the Universities list offers only January, February and March 2027, nearest deadline first', () => {
-  const facts = createFacts(fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-q1-')));
+  const facts = createFacts(tempDir('sr360-q1-'));
   const list = facts.list();
   assert.ok(list.every((u) => u.intakes.every((i) => /^(January|February|March) 2027$/.test(i))));
   const days = list.map((u) => (u.next ? u.next.days : 1e6));

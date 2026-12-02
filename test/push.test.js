@@ -12,6 +12,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { allowedEndpoint } = require('../student-details/push');
+const { tempDir } = require('./helpers/temp-dir');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,7 +54,7 @@ test('a connected phone gets the student\'s chat, encrypted and signed; nobody e
   const svc = http.createServer((req, res) => { const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => { got.push({ headers: req.headers, body: Buffer.concat(chunks), url: req.url }); res.writeHead(answer); res.end(); }); }).listen(pushPort);
   t.after(() => svc.close());
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-push-'));
+  const dir = tempDir('sr360-push-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, SR360_PUSH_LOCAL: '1' }, stdio: 'ignore' });
   t.after(() => server.kill());

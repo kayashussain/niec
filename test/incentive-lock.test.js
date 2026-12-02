@@ -8,6 +8,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { createIncentiveLock } = require('../shared/incentive-lock');
+const { tempDir } = require('./helpers/temp-dir');
 
 const GATE = 'Test Gate Pass 1';
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
@@ -45,7 +46,7 @@ test('the lock: five wrong passwords in a row make the person wait', () => {
 });
 
 test('Incentive in the real app: Admin only, password first, and the connector needs no password', { timeout: 60000 }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-inc-'));
+  const dir = tempDir('niec-inc-');
   const incentiveDir = path.join(dir, 'counselor-incentive');
   fs.mkdirSync(incentiveDir, { recursive: true });
   fs.writeFileSync(path.join(incentiveDir, 'commissions.json'), '{}');

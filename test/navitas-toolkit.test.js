@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createNavitasToolkit, gridFromHtml, tabsFromHtml, sameCollege } = require('../student-details/navitas-toolkit');
 const { createFacts, clean } = require('../student-details/facts');
+const { tempDir } = require('./helpers/temp-dir');
 
 const td = (t, a = '') => `<td class="s1"${a}>${t}</td>`;
 const tr = (...cells) => `<tr><th class="row-headers-background">1</th>${cells.join('')}</tr>`;
@@ -79,7 +80,7 @@ function fakeGoogle(tabs) {
   };
   return { calls, fetchImpl };
 }
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'navitas-'));
+const tmp = () => tempDir('navitas-');
 
 test('merged cells are read on every row they cover, across several tables', () => {
   const g = gridFromHtml(`<table>${tr(td('A', ' rowspan="2"'), td('B'))}</table><table>${tr(td('C'))}</table>`);

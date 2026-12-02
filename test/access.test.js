@@ -10,8 +10,9 @@ const { sendMail, setupEmail, buildMessage } = require('../shared/mailer');
 const { createActivityLog } = require('../shared/server-utils');
 const Teams = require('../shared/teams');
 const { buildDashboard } = require('../student-details/dashboard-stats');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-access-'));
+const tmpDir = () => tempDir('niec-access-');
 
 // A browser that keeps its session cookie, talking straight to the accounts module.
 function browser(accounts, { host = 'niec.example.org' } = {}) {

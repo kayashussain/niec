@@ -5,8 +5,9 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createApplyThrough } = require('../student-details/apply-through');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-cover-'));
+const tmp = () => tempDir('niec-cover-');
 
 test('apply through: restoring a list brings back Admin\'s choices and ignores nonsense', () => {
   const a = createApplyThrough(tmp(), { wanted: () => true });

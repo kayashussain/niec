@@ -4,8 +4,9 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { clientIp, localDate, safeEqual, send } = require('../shared/server-utils');
+const { tempDir } = require('./helpers/temp-dir');
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'niec-utils-'));
+const tmpDir = () => tempDir('niec-utils-');
 
 function fakeReq({ user, pass, ip = '203.0.113.5', forwardedFor } = {}) {
   const headers = {};
@@ -95,7 +96,7 @@ test('the activity record is set aside when it grows too large, and a new one st
   const os = require('node:os');
   const path = require('node:path');
   const { createActivityLog } = require('../shared/server-utils');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-activity-'));
+  const dir = tempDir('niec-activity-');
   const log = createActivityLog(dir, { maxBytes: 600 });
   const req = { headers: { 'user-agent': 'Mozilla/5.0 (Windows) Chrome/120' }, socket: { remoteAddress: '127.0.0.1' } };
   const user = { id: 'u1', label: 'Test (Admin)' };
