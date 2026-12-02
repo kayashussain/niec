@@ -11,12 +11,12 @@ const freePort = () => new Promise((resolve) => { const s = require('node:net').
 
 // A real server on its own data folder, with the timers that reach outside switched off. Ready once it answers at all (/healthz
 // may well answer 503 here, which is what some tests look at).
-async function startServer(t, dir) {
+async function startServer(t, dir, env = {}) {
   const { spawn } = require('node:child_process');
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'),
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', STUDENT_DETAILS_DATA_DIR: dir, SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', STUDENT_DETAILS_DATA_DIR: dir, SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off', ...env },
     stdio: 'ignore',
   });
   t.after(() => { try { child.kill('SIGKILL'); } catch (e) { /* gone */ } });
@@ -37,7 +37,7 @@ async function startServer(t, dir) {
     assert.strictEqual((await call('POST', '/api/login/first-admin', { setupCode: code, username: 'owner', name: 'Owner' })).status, 200);
     assert.strictEqual((await call('POST', '/api/login/new-password', { password: 'Strong-Pass-2026' })).status, 200);
   };
-  return { child, base, call, loginAdmin };
+  return { child, base, call, loginAdmin, cookie: () => cookie, port };
 }
 const S = 'APPLICATION STATUS';
 // The Activity record as written.
@@ -206,4 +206,30 @@ test('a new installation still starts with an empty workbook and takes its first
   assert.match(wrongMethod.type, /application\/json/);
   const restoreUnknown = await s.call('GET', '/api/restore/nothing-here');
   assert.ok(restoreUnknown.type.includes('application/json'), restoreUnknown.text);
+});
+
+test('a restart stops at once: the live streams of the sheet and of Incentive, and idle connections, do not hold it', { timeout: 90000 }, async (t) => {
+  const http = require('node:http');
+  const s = await startServer(t, tmpDir(), { INCENTIVE_PASSWORD: 'Test Gate Pass 1' });
+  await s.loginAdmin();
+  assert.strictEqual((await s.call('POST', '/incentive/api/unlock', { password: 'Test Gate Pass 1' })).status, 200);
+  const agent = new http.Agent({ keepAlive: true });
+  t.after(() => agent.destroy());
+  // Opens a live stream and resolves once its first bytes have come (the stream itself stays open).
+  const openStream = (url) => new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: s.port, path: url, agent, headers: { cookie: s.cookie(), accept: 'text/event-stream' } }, (res) => {
+      assert.strictEqual(res.statusCode, 200, url);
+      res.once('data', () => resolve(res));
+      res.on('error', () => {});
+    }).on('error', reject);
+  });
+  await openStream('/api/events?id=tab1');
+  await openStream('/incentive/api/live');
+  // And an idle keep-alive connection.
+  await new Promise((resolve) => http.get({ host: '127.0.0.1', port: s.port, path: '/healthz', agent }, (res) => { res.resume(); res.on('end', resolve); }));
+  const t0 = Date.now();
+  const exited = new Promise((r) => s.child.once('exit', r));
+  s.child.kill('SIGTERM');
+  await exited;
+  assert.ok(Date.now() - t0 < 3000, `stopped in ${Date.now() - t0} ms (the forced exit is at 5 s)`);
 });

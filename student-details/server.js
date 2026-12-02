@@ -1910,7 +1910,14 @@ if (process.env.COURSE_WATCH !== 'off') {
 function shutDown() {
   saveRecentRevisions();
   streams.forEach(({ res }) => { try { res.end(); } catch (e) { /* already closed */ } });
+  incentive.close(); // the open Incentive tabs' live streams too
   server.close(() => process.exit(0));
+  // A browser keeps its connection open between requests. Node 19 and later close the idle ones in close(); on Node 18 they held the
+  // stop until the forced exit. The streams just ended become idle a moment later, so this runs once more then.
+  if (typeof server.closeIdleConnections === 'function') {
+    server.closeIdleConnections();
+    setTimeout(() => server.closeIdleConnections(), 100).unref();
+  }
   setTimeout(() => process.exit(0), 5000).unref();
 }
 process.on('SIGTERM', shutDown);
