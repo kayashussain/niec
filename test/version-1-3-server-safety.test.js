@@ -172,6 +172,15 @@ test('a new installation still starts with an empty workbook and takes its first
   const health = await s.call('GET', '/healthz');
   assert.strictEqual(health.status, 200);
   assert.strictEqual(health.json.ok, true);
+  // What a monitor needs to tell a slow server apart, and nothing secret.
+  assert.ok(health.json.since && health.json.code !== undefined && 'startMs' in health.json, 'the fields of before stay');
+  assert.strictEqual(health.json.node, process.version);
+  assert.ok(Number.isInteger(health.json.rssMb) && health.json.rssMb > 0);
+  assert.ok(Number.isInteger(health.json.uptimeS) && health.json.uptimeS >= 0);
+  assert.ok(typeof health.json.eventLoopP99Ms === 'number' && health.json.eventLoopP99Ms >= 0, String(health.json.eventLoopP99Ms));
+  assert.ok('lastDailyBackup' in health.json);
+  assert.ok(health.json.lastDailyBackup === null || !Number.isNaN(Date.parse(health.json.lastDailyBackup)));
+  assert.deepStrictEqual(Object.keys(health.json).sort(), ['code', 'eventLoopP99Ms', 'freeDiskMb', 'lastDailyBackup', 'node', 'ok', 'rssMb', 'since', 'startMs', 'uptimeS'].filter((k) => k !== 'freeDiskMb' || 'freeDiskMb' in health.json).sort());
   await s.loginAdmin();
   const { revision } = (await s.call('GET', '/api/revision')).json;
   const save = await s.call('POST', '/api/data', { baseRevision: revision, sheets: [sheetOf('First')], activeSheetId: 's1' });

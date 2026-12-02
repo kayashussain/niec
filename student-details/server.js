@@ -1485,6 +1485,27 @@ async function studentGate(req, res, urlPath) {
   return true;
 }
 
+// For /healthz: how long the server lately kept requests waiting (the 99th percentile of the event-loop delay, over the last five
+// minutes or so), and when the newest daily copy was made. A slow page can then be told apart from a slow server or a stopped backup.
+const loopDelay = require('perf_hooks').monitorEventLoopDelay({ resolution: 20 });
+loopDelay.enable();
+let loopP99Before = null;
+setInterval(() => { loopP99Before = loopDelay.count ? loopDelay.percentile(99) : loopP99Before; loopDelay.reset(); }, 5 * 60 * 1000).unref();
+const loopP99Ms = () => {
+  const ns = loopDelay.count ? loopDelay.percentile(99) : loopP99Before;
+  return ns == null ? null : Math.round(ns / 1e5) / 10;
+};
+let lastDaily = { at: 0, value: null };
+function lastDailyBackupAt() {
+  if (Date.now() - lastDaily.at < 60 * 1000) return lastDaily.value;
+  let newest = 0;
+  try {
+    fs.readdirSync(backups.folder).forEach((f) => { if (/^niec-daily-.*\.json\.gz$/.test(f)) newest = Math.max(newest, fs.statSync(path.join(backups.folder, f)).mtimeMs); });
+  } catch (e) { /* no copies yet */ }
+  lastDaily = { at: Date.now(), value: newest ? new Date(newest).toISOString() : null };
+  return lastDaily.value;
+}
+
 const server = http.createServer(require('./base-path').wrap(async (req, res) => {
   try {
     const urlPath = req.url.split('?')[0];
@@ -1501,7 +1522,12 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     // While the students are not loaded it answers 503 with the reason, so a monitor sees the problem instead of "ok".
     if (urlPath === '/healthz' && req.method === 'GET') {
       const free = freeDiskMb();
-      const info = { since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }) };
+      // Nothing secret: the Node version, the memory in use, how long this copy has run, the newest daily copy and the event-loop delay.
+      const info = {
+        since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }),
+        node: process.version, rssMb: Math.round(process.memoryUsage.rss() / 1048576), uptimeS: Math.round(process.uptime()),
+        lastDailyBackup: lastDailyBackupAt(), eventLoopP99Ms: loopP99Ms(),
+      };
       return current ? sendJSON(res, 200, { ok: true, ...info }) : sendJSON(res, 503, { ok: false, reason: NOT_LOADED, ...info });
     }
     // The product name and the company name, for the login page and the menu: nothing private.
