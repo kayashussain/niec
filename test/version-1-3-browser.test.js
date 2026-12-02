@@ -4,6 +4,8 @@
 // They start the real server on a spare port with its own empty data folder and drive it in Chromium; where Playwright or its browser
 // is not installed (as on a production server) the browser parts skip themselves.
 const test = require('node:test');
+const { tempDir } = require('./helpers/temp-dir');
+const { launchOffline } = require('./helpers/offline-browser');
 const assert = require('node:assert');
 const os = require('node:os');
 const fs = require('node:fs');
@@ -41,8 +43,8 @@ test('the sheet looks at the cursor when it moves, not every 50 ms, with one cur
 
 test('in the browser: nothing typed is lost or put on the wrong student', { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
-  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-v13-'));
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  const dir = tempDir('sr360-v13-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(dir, 'incentive') };
   delete env.ANTHROPIC_API_KEY;

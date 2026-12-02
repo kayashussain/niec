@@ -1,6 +1,7 @@
 // Saves at 3,000 students: the recent revisions are written at most once a minute and in the background, the rolling backup comes from
 // memory when that is provably the file on disk, and a page a few saves behind is still merged cell by cell.
 const test = require('node:test');
+const { tempDir } = require('./helpers/temp-dir');
 const assert = require('node:assert');
 const os = require('node:os');
 const fs = require('node:fs');
@@ -14,7 +15,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = 'APPLICATION STATUS';
 
 async function startServer(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-saves-'));
+  const dir = tempDir('niec-saves-');
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const server = spawn(process.execPath, ['server.js'], {

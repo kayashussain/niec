@@ -1,6 +1,7 @@
 // The cards are read per student in loops (Today, the Dashboard): the file is looked at on the disk at most once a second, a write of
 // this process is seen at once (also by a second createCards of the same folder), and a change by another program within the second.
 const test = require('node:test');
+const { tempDir } = require('./helpers/temp-dir');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -17,7 +18,7 @@ function countingStore(dir) {
 }
 
 test('reading thousands of cards looks at the file once, and every write is seen at once', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-cards-look-'));
+  const dir = tempDir('niec-cards-look-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = countingStore(dir);
   const cards = createCards(dir, { store });

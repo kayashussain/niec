@@ -1,11 +1,12 @@
 const test = require('node:test');
+const { tempDir } = require('./helpers/temp-dir');
 const assert = require('node:assert');
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { PassThrough } = require('node:stream');
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-safety-'));
+const tmpDir = () => tempDir('sr360-safety-');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((resolve) => { const s = require('node:net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 

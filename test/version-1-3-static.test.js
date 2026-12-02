@@ -1,5 +1,6 @@
 // Browser files: read once at the start, stylesheets sent without comments, brotli or gzip by what the browser takes, the right ETag.
 const test = require('node:test');
+const { tempDir } = require('./helpers/temp-dir');
 const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
@@ -77,7 +78,7 @@ test('which encoding a browser takes', () => {
 });
 
 test('files are read at the start, sent as brotli or gzip, and asked again with their ETag are "not changed"', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'niec-static-'));
+  const dir = tempDir('niec-static-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const script = 'console.log("hello");\n'.repeat(200);
   fs.writeFileSync(path.join(dir, 'a.js'), script);

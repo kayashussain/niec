@@ -1,5 +1,6 @@
 // Version 1.3, work lists and the figures behind them (see the commit messages for the why). All students are made up.
 const test = require('node:test');
+const { tempDir } = require('./helpers/temp-dir');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -54,7 +55,7 @@ const freePort = () => new Promise((resolve) => { const s = net.createServer().l
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 async function boot(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-1-3-lists-'));
+  const dir = tempDir('sr360-1-3-lists-');
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir };
   delete env.ANTHROPIC_API_KEY;
