@@ -2747,7 +2747,9 @@ function createPortalApi({
   function contactsOf(card) {
     return [
       ...((card && card.notes) || []).filter((n) => !LIST_NOTE.test(String(n.text || '')) && n.kind !== 'stage' && n.kind !== 'try').map((n) => ({ at: n.at, by: n.by, what: 'note', text: n.text })),
-      ...((card && card.messages) || []).filter((m) => m.status !== 'failed' && m.status !== 'preview').map((m) => ({ at: m.at, by: m.by, what: m.channel === 'whatsapp' ? 'WhatsApp' : 'email', text: m.subject || '' })),
+      // A WhatsApp "opened" only says WhatsApp was opened on this computer, not that anything was sent or said: the note the team writes
+      // is the contact. Counted as one, it came after that note and threw away the next follow-up date set with it (followOf).
+      ...((card && card.messages) || []).filter((m) => m.status !== 'failed' && m.status !== 'preview' && m.status !== 'opened').map((m) => ({ at: m.at, by: m.by, what: m.channel === 'whatsapp' ? 'WhatsApp' : 'email', text: m.subject || '' })),
     ].filter((x) => x.at).sort((a, b) => String(a.at).localeCompare(String(b.at)));
   }
   function eventRemoval(req, ev, body) {
