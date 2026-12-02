@@ -115,3 +115,13 @@ test('header.js adds apple.css (every account) and dark.css with their fingerpri
   assert.ok(header.includes("if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else window.NiecApple.on("));
   assert.ok(!/NiecApple\.off\(\)/.test(header.replace(/off\(\) \{/, '')), 'header.js never takes the look away again');
 });
+
+test('login page: no glow round the logo, and only the first photo comes with the page (the slideshow stays)', () => {
+  const html = read('shared/login.html');
+  assert.ok(!/drop-shadow/.test(noComments(html)), 'no glow');
+  assert.strictEqual((html.match(/class="slide[^"]*" src="\/login-slides\//g) || []).length, 1, 'only slide 1 has a src in the page');
+  for (let n = 2; n <= 6; n += 1) assert.ok(html.includes('data-src="/login-slides/slide-' + n + '.jpg"'), 'slide ' + n + ' waits');
+  assert.ok(!html.includes('loading="eager"'));
+  assert.ok(html.includes('const show = (n) => { fetchPhoto(slides[n]); fetchPhoto(slides[(n + 1) % slides.length]);'), 'each photo is fetched one step ahead');
+  assert.ok(html.includes("setInterval(() => show((at + 1) % slides.length), 3000)"), 'the slideshow still runs');
+});
