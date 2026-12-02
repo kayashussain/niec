@@ -13,6 +13,39 @@ test('the removed Follow-up addresses answer 410 before any check of who asks', 
   assert.ok(!/\/api\/bulk\/[a-z-]+'[^\n]*sendJSON\(res, 403/.test(api), 'no 403 for the removed addresses');
 });
 
+test('a branch counts paid, applied and mocked by the Dashboard rule', () => {
+  const { branchInsights } = require('../student-details/branch-insights');
+  const D = require('../student-details/dashboard-stats');
+  const row = (stage, extra = {}) => ({ 'FIRST NAME': 'A', 'APPLICATION STATUS': stage, ...extra });
+  const rows = [
+    row('Payment Stage', { 'TUITION FEE DEPOSIT(1st Installment)': '8000' }), // a deposit amount, no Payment Date
+    row('Payment Stage', { 'CAS REQUESTED DATE': '2026-11-02' }), // a CAS requested day proves the payment
+    row('Mock Stage'), // applied and offer from Mock Stage onward
+    row('Payment Stage', { 'PAYMENT DATE': 'pending' }), // a word is no payment; held a mock by the stage
+    row('Application Stage'),
+  ];
+  const students = rows.map((r, i) => ({ id: `row-b${i}`, name: `S${i}`, row: r, card: {}, apps: [], intake: 'Jan Intake 2027', moved: null }));
+  const m = branchInsights(students, '2026-12-02', ['Jan Intake 2027']).intakes[0].m;
+  const dash = D.buildDashboard({ sheets: [{ id: 's', name: 'Jan Intake 2027', rows }] }, { today: new Date('2026-12-02T06:00:00Z') });
+  assert.strictEqual(m.paid, dash.kpis.paymentsMade, 'paid as on the Dashboard');
+  assert.strictEqual(m.paid, 2);
+  assert.strictEqual(m.applied, dash.kpis.applicationsSubmitted, 'applied as on the Dashboard');
+  assert.strictEqual(m.applied, 4);
+  assert.strictEqual(m.offered, dash.kpis.offersReceived);
+  assert.strictEqual(m.mocked, dash.kpis.mocksHeld, 'a mock held as on the Dashboard');
+  assert.strictEqual(m.applications, 0, 'no application per University is made up from the stage');
+});
+
+test('a deferred student paid in the old intake is paid there only', () => {
+  const { branchInsights } = require('../student-details/branch-insights');
+  const r = { 'FIRST NAME': 'A', 'APPLICATION STATUS': 'Inquiry', 'APPLICATION SUBMISSION DATE': '2026-03-01', 'OFFER RECEIVED DATE': '2026-03-20', 'PAYMENT DATE': '2026-05-01', 'TUITION FEE DEPOSIT(1st Installment)': '8000' };
+  const s = [{ id: 'row-d1', name: 'D', row: r, card: {}, apps: [], intake: 'Jan Intake 2027', moved: { from: 'Sep Intake 2026', day: '2026-08-01' } }];
+  const d = branchInsights(s, '2026-12-02', ['Sep Intake 2026', 'Jan Intake 2027']);
+  const by = Object.fromEntries(d.intakes.map((i) => [i.name, i.m]));
+  assert.strictEqual(by['Sep Intake 2026'].paid, 1);
+  assert.strictEqual(by['Jan Intake 2027'].paid, 0, 'the deposit amount is not counted again in the new intake');
+});
+
 // ---- a real server with made-up students ----
 const os = require('node:os');
 const net = require('node:net');
@@ -77,4 +110,17 @@ test('opening WhatsApp after a follow-up note keeps the next follow-up date (the
   assert.ok((await admin('GET', `/api/cards/${a}`)).json.card.messages.some((m) => m.channel === 'whatsapp' && m.status === 'opened'));
   // Today's inquiries list agrees: not due.
   assert.ok(!(await admin('GET', '/api/today')).json.sections.find((x) => x.key === 'inquiries').students.some((r) => r.id === a));
+});
+
+test('Today\'s "Offers waiting for the deposit" uses the Dashboard\'s paid rule', { timeout: 120000 }, async (t) => {
+  const { admin, add, setCells } = await boot(t);
+  const waiting = await add('Waiting', 'Mock Stage');
+  const deposit = await add('Deposit', 'Payment Stage');
+  await setCells({
+    [waiting]: { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20) },
+    [deposit]: { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20), 'MOCK SCHEDULE 1': day(-10), 'FEEDBACK 1': 'Good', 'TUITION FEE DEPOSIT(1st Installment)': '8000' },
+  });
+  const offers = (await admin('GET', '/api/today')).json.sections.find((x) => x.key === 'offers').students.map((r) => r.id);
+  assert.ok(offers.includes(waiting));
+  assert.ok(!offers.includes(deposit), 'a deposit amount is a payment, as on the Dashboard');
 });

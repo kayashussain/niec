@@ -1608,7 +1608,8 @@ function createPortalApi({
       }
       if (stage === 'Mock Stage' && [1, 2, 3, 4].some((n) => text(row[`FEEDBACK ${n}`])) && !text(row['PRE CAS INTERVIEW'])) add('preCas', 'Feedback is in', 0);
       const offer = dateOf(row['OFFER RECEIVED DATE']);
-      if (offer && !text(row['PAYMENT DATE'])) add('offers', `Offer received ${Math.max(0, now - dayNo(offer))} days ago`, Math.max(0, now - dayNo(offer)));
+      // Paid as the Dashboard counts it (a real Payment Date, a deposit amount or a later step): a word typed in Payment Date is no payment.
+      if (offer && !reached(row, stage).paid) add('offers', `Offer received ${Math.max(0, now - dayNo(offer))} days ago`, Math.max(0, now - dayNo(offer)));
       const cas = dateOf(row['CAS RECEIVED DATE']);
       if (cas && !text(row['VISA LODGE DATE'])) add('cas', `CAS received ${Math.max(0, now - dayNo(cas))} days ago`, Math.max(0, now - dayNo(cas)));
     }

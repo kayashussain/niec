@@ -1,7 +1,7 @@
 // A branch's Dashboard in figures, and what each student has reached (the owner, 27 and 28 Nov 2026). It only reads: the students given to
 // it are the branch's own, and nothing is changed. recordOf reads one student; journeyOf serves the branch Today; branchInsights (below)
 // works out the Dashboard intake by intake; universityStudents serves the Universities pages.
-const { isoDate } = require('./dashboard-stats');
+const { isoDate, PIPELINE, STEPS, deposits } = require('./dashboard-stats');
 const { squash } = require('./sheet-sync');
 
 const STATUS = 'APPLICATION STATUS';
@@ -45,6 +45,9 @@ function recordOf({ row, card = {}, apps = [] }, today) {
     hasApplied: list.some((a) => a.applied), hasOffer: list.some((a) => a.offer),
     paid: date('PAYMENT DATE'), cas, hasCas: Boolean(cas) || ['CAS Issued', 'Visa Lodge'].includes(stage) || issued,
     lodged: date('VISA LODGE DATE'), visa, issued, refusedVisa: stage === 'Visa Rejected',
+    // What the Dashboard also takes as proof (dashboard-stats.js progressOf), so a branch and the Dashboard count the same student the
+    // same way: a deposit amount and a CAS requested day prove the payment, the stage proves the first steps.
+    deposit: deposits(row) > 0, casRequested: date('CAS REQUESTED DATE'), rank: PIPELINE.indexOf(stage),
   };
 }
 
@@ -108,18 +111,22 @@ function mergeApplications(list) {
 
 // The steps one student has reached, each carried back from the later ones.
 // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): the visa, the lodging and the CAS count from their saved days (and a
-// refusal, which answers a lodged visa), never from the stage alone, as on the Dashboard (dashboard-stats.js).
+// refusal, which answers a lodged visa), never from the stage alone, as on the Dashboard (dashboard-stats.js). The Dashboard's other
+// proofs count here too, from its own STEPS: the first steps from the stage that a team cannot reach without them, and the payment from
+// a deposit amount or a CAS requested day. One student is then one figure on both pages.
+const FROM_STAGE = Object.fromEntries(STEPS.filter((s) => s.fromStage).map((s) => [s.key, s.stage]));
+const byStage = (e, key) => (e.rank ?? -1) >= FROM_STAGE[key];
 function reachedOf(e) {
   const r = {};
   r.visa = Boolean(e.visa);
   r.lodged = Boolean(e.lodged) || r.visa || e.rejected;
   r.cas = Boolean(e.cas) || r.lodged;
-  r.paid = Boolean(e.paid) || r.cas;
+  r.paid = Boolean(e.paid) || Boolean(e.deposit) || Boolean(e.casRequested) || r.cas;
   r.passed = e.passed || r.paid;
   r.fin = e.passed || e.failed || r.passed;
-  r.mocked = e.mocks.length > 0 || r.fin;
-  r.offered = e.apps.some((a) => a.offer) || r.mocked;
-  r.applied = e.apps.length > 0 || r.offered;
+  r.mocked = e.mocks.length > 0 || r.fin || byStage(e, 'mock');
+  r.offered = e.apps.some((a) => a.offer) || r.mocked || byStage(e, 'offer');
+  r.applied = e.apps.length > 0 || r.offered || byStage(e, 'applied');
   r.visaNo = e.rejected && !r.visa;
   return r;
 }
@@ -133,7 +140,7 @@ function episodesOf(s, today, known) {
   const whole = {
     apps, mocks: rec.mocks, passed: rec.passed, failed: rec.failed, paid: rec.paid, cas: rec.cas, lodged: rec.lodged || isoDate(row['VFS ATTENDED DATE']) || '', visa: rec.visa,
     casStage: rec.hasCas && !rec.cas, issuedStage: rec.issued && !rec.visa, stageLodged: ['Visa Lodge', 'Visa Issued', 'Visa Rejected'].includes(rec.stage), rejected: rec.refusedVisa,
-    stage: rec.stage, chosen: text(row['UNIVERSITY NAME']),
+    stage: rec.stage, chosen: text(row['UNIVERSITY NAME']), deposit: rec.deposit, casRequested: rec.casRequested, rank: rec.rank,
   };
   const move = s.moved && s.moved.day && known.has(s.moved.from) ? s.moved : null;
   if (!move) return [{ ...whole, intake: s.intake, deferredIn: false, deferredOut: false, from: '' }];
@@ -142,14 +149,16 @@ function episodesOf(s, today, known) {
     apps: apps.filter((a) => old(a.applied || a.offer)), mocks: rec.mocks.filter(old),
     paid: old(rec.paid) ? rec.paid : '', cas: old(rec.cas) ? rec.cas : '', lodged: old(whole.lodged) ? whole.lodged : '', visa: old(rec.visa) ? rec.visa : '',
     casStage: false, issuedStage: false, stageLodged: false, rejected: false, passed: false, failed: false, stage: 'Defer', chosen: whole.chosen,
+    deposit: false, casRequested: old(rec.casRequested) ? rec.casRequested : '', rank: -1, // the stage and an amount with no day are today's: the new intake's
   };
   const late = {
     apps: apps.filter((a) => !old(a.applied || a.offer)), mocks: rec.mocks.filter((d) => !old(d)),
     paid: old(rec.paid) ? '' : rec.paid, cas: old(rec.cas) ? '' : rec.cas, lodged: old(whole.lodged) ? '' : whole.lodged, visa: old(rec.visa) ? '' : rec.visa,
     casStage: whole.casStage, issuedStage: whole.issuedStage, stageLodged: whole.stageLodged, rejected: whole.rejected, passed: false, failed: false, stage: rec.stage, chosen: whole.chosen,
+    deposit: rec.deposit && !old(rec.paid), casRequested: old(rec.casRequested) ? '' : rec.casRequested, rank: rec.rank, // a deposit paid before the move is the old intake's
   };
   // The Pre-CAS result has no day: it goes with the new intake only if the student has done anything in it since.
-  const later = late.mocks.length || late.paid || late.cas || late.lodged || late.visa || late.casStage || late.issuedStage || late.rejected;
+  const later = late.mocks.length || late.paid || late.cas || late.lodged || late.visa || late.casStage || late.issuedStage || late.rejected || late.casRequested;
   if (later) { late.passed = rec.passed; late.failed = rec.failed; } else { early.passed = rec.passed; early.failed = rec.failed; }
   return [
     { ...early, intake: move.from, deferredIn: false, deferredOut: true, from: '' },
