@@ -239,10 +239,10 @@ function setupEmail({ name, username, temporaryPassword, access, siteUrl, kind =
       : `An account has been created for you on the Student Recruit 360 system (${access}).`;
   const steps = [
     'Open the website and log in with the username and temporary password above.',
-    'Choose your own password (at least 10 characters).',
+    'Choose your own password (at least 12 characters).',
   ];
   const safety = 'From then on you log in with your username and your own password. '
-    + 'The temporary password stops working once you have chosen your own, so please do this soon. '
+    + 'The temporary password works for 72 hours and stops working once you have chosen your own, so please do this soon. '
     + (student ? 'Never share your password with anyone.' : 'Never share your password with anyone, including colleagues and managers.');
   const ignore = student ? 'If you were not expecting this email, please ignore it.' : 'If you were not expecting this email, please ignore it and tell your manager.';
 
@@ -292,23 +292,60 @@ function testEmail() {
   };
 }
 
+// The office mailbox password in mail.json is kept sealed with the key the personal mailboxes and the partner portal passwords use
+// (mail-key in the data folder, see student-details/secret-box.js), so a copy of mail.json alone gives nothing away. A file
+// written before that holds it as typed; both forms are read.
+const secretBox = (dir) => require('../student-details/secret-box').createSecretBox(dir);
+
+// The password as typed, from what mail.json holds. null when it is sealed and cannot be opened (mail-key missing or another key).
+function openPassword(dir, stored) {
+  if (typeof stored !== 'string' || !stored) return '';
+  return secretBox(dir).open(stored);
+}
+
+// Seals a password kept as typed in mail.json, once (at the server's start, and after `node scripts/email.js setup`). Nothing is
+// written unless the sealed text opens again to the same password with the key on disk, and the file is left exactly as it was when
+// anything is not right, so the password can never be lost here. Returns what happened, in a word, for the log.
+function sealStoredPassword(dir) {
+  const fs = require('fs');
+  const file = require('path').join(dir, 'mail.json');
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? 'none' : 'unreadable'; }
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return 'unreadable'; }
+  if (!data || typeof data !== 'object' || typeof data.pass !== 'string' || !data.pass) return 'none';
+  const box = secretBox(dir);
+  if (box.isSealed(data.pass)) return 'already';
+  let sealed;
+  try { sealed = box.seal(data.pass); } catch (e) { return 'no-key'; }
+  if (box.open(sealed) !== data.pass) return 'no-key';
+  // Written only over the very text that was read: a setup saved meanwhile is left for the next start.
+  try { if (fs.readFileSync(file, 'utf8') !== text) return 'changed'; } catch (e) { return 'unreadable'; }
+  require('./server-utils').writeFileAtomic(file, JSON.stringify({ ...data, pass: sealed }, null, 2) + '\n');
+  try { fs.chmodSync(file, 0o600); } catch (e) { /* not on every system */ }
+  return 'sealed';
+}
+
 // The mail server settings for a data folder: the file mail.json (written by `node scripts/email.js setup`,
 // never served, not in git) with these environment variables on top: MAIL_HOST, MAIL_PORT, MAIL_SECURITY
 // (ssl or starttls), MAIL_USER, MAIL_PASSWORD, MAIL_FROM, MAIL_FROM_NAME and SITE_URL.
+// passUnreadable: mail.json holds a sealed password that the key on disk does not open (pass is then empty, so nothing is sent).
 function loadConfig(dir, env = process.env) {
   let file = {};
   try { file = JSON.parse(require('fs').readFileSync(require('path').join(dir, 'mail.json'), 'utf8')); } catch (e) { /* none yet */ }
+  const stored = env.MAIL_PASSWORD ? '' : openPassword(dir, file.pass);
   return {
     // No server named: the usual one for the mailbox's own domain (kayas@example.org -> mail.example.org).
     host: env.MAIL_HOST || file.host || ((/@([A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.exec(String(env.MAIL_USER || file.user || '')) || [])[1] ? 'mail.' + /@([A-Za-z0-9.-]+)$/.exec(String(env.MAIL_USER || file.user))[1].toLowerCase() : ''),
     port: Number(env.MAIL_PORT || file.port || 465),
     security: env.MAIL_SECURITY || file.security || 'ssl',
     user: env.MAIL_USER || file.user || '',
-    pass: env.MAIL_PASSWORD || file.pass || '',
+    pass: env.MAIL_PASSWORD || stored || '',
+    ...(stored === null ? { passUnreadable: true } : {}),
     from: String(env.MAIL_FROM || file.from || '').toLowerCase(),
     fromName: env.MAIL_FROM_NAME || file.fromName || 'Student Recruit 360',
     siteUrl: String(env.SITE_URL || file.siteUrl || '').replace(/\/+$/, ''),
   };
 }
 
-module.exports = { loadConfig, sendMail, buildMessage, setupEmail, testEmail, isAddress, friendlyError };
+module.exports = { loadConfig, sealStoredPassword, sendMail, buildMessage, setupEmail, testEmail, isAddress, friendlyError };
