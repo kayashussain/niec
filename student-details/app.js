@@ -216,6 +216,7 @@
   let editing = null;    // { td, rowIdx, row, col, original, typed }: `row` is the student itself, since rowIdx can point elsewhere once rows move
   let rowSelectMode = false;
   let skipRefocus = false;
+  let presenceCheck = false; // a look at whether the cursor moved is already waiting (see presenceMoved)
   let rowEls = new Map(); // rowIdx -> its <tr>, for the rows currently drawn (see renderWindow)
   let marked = { trs: new Set(), tds: new Set() }; // elements carrying selection classes right now
 
@@ -1519,6 +1520,7 @@
     renderStatusSummary();
     renderEmptyState();
     if (hadGridFocus && !editing && !skipRefocus) focusActiveCell({ scroll: false });
+    presenceMoved();
   }
 
   // A friendly note instead of a blank sheet: no students yet, or none that match the search and filters.
@@ -1991,6 +1993,7 @@
     const td = cellTd(rowIdx, col);
     if (td) td.classList.add('active-cell');
     if (focus) focusActiveCell({ scroll });
+    presenceMoved();
   }
 
   // Moves through rows in the order they're shown (after search, filters and sorting).
@@ -2096,6 +2099,7 @@
     }
     const original = rows[rowIdx][col] || '';
     editing = { td, rowIdx, row: rows[rowIdx], col, original, typed: replaceWith !== null };
+    presenceMoved();
     td.contentEditable = 'true';
     td.classList.add('editing');
     td.textContent = replaceWith !== null ? replaceWith : original;
@@ -2122,6 +2126,7 @@
     if (!editing) return;
     const { td, row: student, col, original } = editing;
     editing = null;
+    presenceMoved();
     td.removeAttribute('contenteditable');
     td.classList.remove('editing');
     // The row is found again by the student, not by its old place: rows added, removed or regrouped meanwhile would otherwise put
@@ -2184,6 +2189,7 @@
     if (!editing) return;
     const { td, row, col, original } = editing;
     editing = null;
+    presenceMoved();
     td.removeAttribute('contenteditable');
     td.classList.remove('editing');
     const rowIdx = rows.indexOf(liveRow(row));
@@ -3398,22 +3404,37 @@
   }
 
   // Tells the server where this tab's cursor is and learns where everyone else's is, plus the latest
-  // revision, in one request. Runs every 5 seconds, and straight away when the cursor moves.
+  // revision, in one request. Runs every 5 seconds, and when the cursor moves (presenceMoved). One request at a time: a move made
+  // while one is on its way is sent once it is back (the latest place only), so holding an arrow key does not flood the server.
+  let presenceSending = false;
+  let presenceAgain = false;
   async function syncPresence() {
     if (document.hidden || BACKUP) return;
-    const mine = myPresence();
-    lastSent = JSON.stringify(mine);
+    if (presenceSending) { presenceAgain = true; return; }
+    presenceSending = true;
+    lastSent = JSON.stringify(myPresence());
     try {
       const res = await fetch('/api/presence', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: lastSent, cache: 'no-store',
       });
-      if (!res.ok) return;
-      applyState(await res.json());
+      if (res.ok) applyState(await res.json());
     } catch (e) { /* offline for a moment: try again next time */ }
+    presenceSending = false;
+    if (presenceAgain) { presenceAgain = false; setTimeout(() => { if (JSON.stringify(myPresence()) !== lastSent) syncPresence(); }, 100); }
+  }
+
+  // Called wherever the cursor or an edit may have changed. Looks once the current step is over (several calls in one step are one
+  // look) and sends only when what the others see would change.
+  function presenceMoved() {
+    if (presenceCheck) return;
+    presenceCheck = true;
+    setTimeout(() => {
+      presenceCheck = false;
+      if (JSON.stringify(myPresence()) !== lastSent) syncPresence();
+    }, 0);
   }
 
   setInterval(syncPresence, 5000);
-  setInterval(() => { if (JSON.stringify(myPresence()) !== lastSent) syncPresence(); }, 50);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPresence(); });
   // The University Partner choices (Partner Universities, then B2B Partners) and the Receiving Partner choices (the head office, the branches, then agents).
   async function loadPartnerChoices() {

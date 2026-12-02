@@ -29,6 +29,16 @@ test('a university page reads its four extra lists together, and the Incentive s
   assert.ok(events.includes("findTimer = setTimeout(() => { find = $('find').value; if (data) draw(); }, 150);"));
 });
 
+test('the sheet looks at the cursor when it moves, not every 50 ms, with one cursor request on its way at a time', () => {
+  const app = read('student-details/app.js');
+  assert.ok(!/setInterval\([^\n]*,\s*50\)/.test(app), 'no 50 ms timer');
+  assert.ok(app.includes("if (presenceSending) { presenceAgain = true; return; }"));
+  for (const fn of ['function setActiveCell', 'function startEdit', 'function commitEdit', 'function cancelEdit', 'function renderBody()']) {
+    const body = app.slice(app.indexOf(fn), app.indexOf('\n  }\n', app.indexOf(fn)));
+    assert.ok(body.includes('presenceMoved();'), `${fn} tells the others when the cursor or an edit changes`);
+  }
+});
+
 test('in the browser: nothing typed is lost or put on the wrong student', { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
   try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
@@ -243,5 +253,30 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     await page.waitForSelector('.p-drawer', { state: 'detached' });
     assert.deepStrictEqual(page.errors, []);
     await page.close();
+  });
+
+  await t.test('the cursor boxes: sent when the cursor moves, not twenty times a second, and the others still see them', async () => {
+    const mine = await open(admin, '/students');
+    const theirs = await open(admin, '/students');
+    await mine.waitForSelector('#body tr:not(.pad-row)');
+    await theirs.waitForSelector('#body tr:not(.pad-row)');
+    const sent = [];
+    mine.on('request', (r) => { if (r.url().endsWith('/api/presence') && r.method() === 'POST') sent.push(JSON.parse(r.postData() || '{}')); });
+    await (await cellOf(mine, 'Ekta', 'FIRST NAME')).click();
+    const box = await cellOf(theirs, 'Ekta', 'FIRST NAME');
+    await theirs.waitForFunction((td) => td.classList.contains('peer-cell'), await box.elementHandle(), { timeout: 8000 });
+    assert.ok(sent.some((x) => x.rowId === 'v13-Ekta' && x.col === 'FIRST NAME'), 'the move was sent');
+    // Standing still: nothing more than the 5-second check (at most one in two seconds).
+    const before = sent.length;
+    await wait(2000);
+    assert.ok(sent.length - before <= 1, `sent ${sent.length - before} times while the cursor stood still`);
+    // Typing in a cell is shown too (the box says "editing").
+    await mine.keyboard.press('Enter');
+    await theirs.waitForFunction((td) => td.classList.contains('peer-editing'), await box.elementHandle(), { timeout: 8000 });
+    await mine.keyboard.press('Escape');
+    await theirs.waitForFunction((td) => !td.classList.contains('peer-editing'), await box.elementHandle(), { timeout: 8000 });
+    assert.deepStrictEqual(mine.errors, []);
+    await mine.close();
+    await theirs.close();
   });
 });
