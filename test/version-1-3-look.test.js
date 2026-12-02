@@ -104,3 +104,14 @@ test('the shared files draw no icon with a text character any more', () => {
   assert.ok(!ui.includes("textContent = '\\u2191'"), 'the back to the top arrow');
   assert.ok(!noComments(read('shared/theme.css')).includes('.niec-caret { font-size: 0 !important'), 'no picture drawn over a hidden character');
 });
+
+test('header.js adds apple.css (every account) and dark.css with their fingerprint, and apple.css at once on every page', () => {
+  const header = read('shared/header.js');
+  assert.ok(header.includes("window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark };"));
+  assert.ok(!/href="\/(apple|dark)\.css"|href = '\/(apple|dark)\.css'/.test(header), 'no address without a fingerprint');
+  // Nothing remembered (a new browser): the look is still added at once, not after the server has named the account.
+  assert.ok(header.includes("if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow'].includes(kept) ? kept : 'all');"));
+  // render() turns it on for every kind of account, so loading it early never gives it to someone who should not have it.
+  assert.ok(header.includes("if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else window.NiecApple.on("));
+  assert.ok(!/NiecApple\.off\(\)/.test(header.replace(/off\(\) \{/, '')), 'header.js never takes the look away again');
+});

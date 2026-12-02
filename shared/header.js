@@ -22,6 +22,15 @@
   window.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey && !sideways(e.target)) e.preventDefault(); }, { passive: false });
 })();
 
+// The two style sheets this file adds itself (apple.css for every account, dark.css in Dark mode). A page names its other files in its
+// HTML and the server adds their fingerprint (?v=...); these two are added from here, so scripts/build-dark.js writes theirs below.
+// With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
+// (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
+(function () {
+  const STYLE_VERSION = { apple: 'qWYxqNqrXF', dark: 'TKUOmwYBI0' }; // written by scripts/build-dark.js
+  window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark };
+})();
+
 // Light and dark mode (the owner, 25 Nov 2026): a choice in the account menu, remembered in this browser, applied before the first draw.
 (function () {
   let t = 'light'; try { t = localStorage.getItem('sr360Theme') === 'dark' ? 'dark' : 'light'; } catch (e) { /* light */ }
@@ -30,18 +39,18 @@
     const link = document.querySelector('link[data-dark]');
     if (v !== 'dark') { if (link) link.remove(); return; }
     if (link) return;
-    if (document.readyState === 'loading' && document.currentScript) { document.write('<link rel="stylesheet" href="/dark.css" data-dark="1">'); return; }
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/dark.css'; l.setAttribute('data-dark', '1'); document.head.append(l);
+    if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.dark}" data-dark="1">`); return; }
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.dark; l.setAttribute('data-dark', '1'); document.head.append(l);
   };
   document.documentElement.setAttribute('data-theme', t);
   ensure(t);
   window.Sr360Theme = { get: () => document.documentElement.getAttribute('data-theme'), set(v) { document.documentElement.setAttribute('data-theme', v); ensure(v); try { localStorage.setItem('sr360Theme', v); } catch (e) { /* only this visit */ } } };
 })();
 
-// The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css, that
-// only those teams load, over the pages as they are.
-// 🔴 CSS CHANGED (2026-11-25): apple.css is also loaded for the Follow-up Team | from: Application and Mock only | to: Follow-up too (design F1)
-// Nobody else gets it. It is added at once from what this browser remembers (no flash), and kept or removed when the account is known.
+// The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css,
+// over the pages as they are. Every account now gets it (render() below calls on() for each kind), so it is added at once on every
+// page, also the first one in a new browser, which used to draw in the plain look until the server named the account. What this
+// browser remembers only picks the team touches (app-only, app-mock); render() corrects them when the account is known.
 (function () {
   const link = () => document.querySelector('link[data-apple]');
   window.NiecApple = {
@@ -49,8 +58,8 @@
       const mock = kind === 'mock';
       if (!link()) {
         // While the page is still being read, the stylesheet is written into it, so the browser waits for it before the first picture: the menu and the page never draw at the old size and then jump to the new one (the owner, 24 Nov 2026).
-        if (document.readyState === 'loading' && document.currentScript) { document.write('<link rel="stylesheet" href="/apple.css" data-apple="1">'); }
-        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/apple.css'; l.setAttribute('data-apple', '1'); document.head.append(l); }
+        if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.apple}" data-apple="1">`); }
+        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.apple; l.setAttribute('data-apple', '1'); document.head.append(l); }
       }
       document.documentElement.classList.add('app-apple');
       // 🔴 CSS CHANGED (2026-11-26): a branch's Today has the same touches as the Application Team's and the Mock Team's | from: the plain look | to: kind 'today', for the branch on Today only
@@ -64,7 +73,8 @@
       try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     },
   };
-  try { const kept = localStorage.getItem('niecApple'); if (kept === '1') window.NiecApple.on(); else if (kept === 'mock' || kept === 'follow' || kept === 'all') window.NiecApple.on(kept); } catch (e) { /* not remembered */ }
+  let kept = null; try { kept = localStorage.getItem('niecApple'); } catch (e) { /* not remembered */ }
+  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow'].includes(kept) ? kept : 'all');
 })();
 
 // The icons of Student Recruit 360: one set of line drawings (24 by 24, drawn in the colour of the words around them, 1em big unless a

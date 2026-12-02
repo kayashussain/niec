@@ -63,8 +63,11 @@ premium, calm, quiet and exact. The measure is apple.com itself, not "inspired b
 | Page change | none (the new page simply appears) | a 0.2s fade |
 | Bounce, glow, confetti, light under the mouse | none | none |
 
-- **Light theme only** (no dark mode, no extra themes). **One font**, the system font (SF Pro on Apple), Inter elsewhere
-  (`--font`). No serif.
+- **Light and Dark mode** (the owner, 25 Nov 2026: a choice in the account menu, remembered in the browser). The light look is the one
+  written by hand; `shared/dark.css` is generated from it by `node scripts/build-dark.js` and is never edited by hand. Run the script
+  after every change to a style file (it also writes the fingerprints of apple.css and dark.css into `shared/header.js`);
+  `test/dark-css-sync.test.js` fails until it has been run. No other themes. **One font**, the system font (SF Pro on Apple), Inter
+  elsewhere (`--font`). No serif.
 - **Easy on older eyes:** large type, 44px targets for main actions, contrast passing WCAG AA, motion never in the way of reading.
 - Only the consultancy's logo (menu, login). Its name is a stored setting, never written into code.
 - **Never a second copy of a feature that already exists on the page.** Make the existing control better instead.
