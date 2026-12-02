@@ -33,10 +33,15 @@ const money = (n, cur = 'GBP') => (n ? `${cur === 'GBP' ? '£' : `${cur} `}${Num
 // The intakes kept: those of the intake worked on (intake-window.js: January, May or September, whichever comes next; it was January,
 // February and March 2027, the owner, 20 Nov 2026). Worked out at each reading, so the refresh moves on to the next intake by itself.
 const IntakeWindow = require('./intake-window');
-const isJan = (s) => IntakeWindow.of().startsWith(s);
+// Version 1.3 (the owner, 2 Dec 2026): the seasons READ are the one worked on and the two after it (January, May and September 2027 from
+// 28 Nov 2026), so a university whose deadline has passed can show the next intake. Which one a page shows is decided on the page (fact-present.js liveSeason).
+const isJan = (s) => IntakeWindow.readParts().some((p) => p.startsWith(s));
 // Adventus filters its intakes by calendar quarter ("2027 Q1: Jan, Feb, Mar"): the quarters of the intake worked on.
 const QUARTER_MONTHS = ['Jan, Feb, Mar', 'Apr, May, Jun', 'Jul, Aug, Sep', 'Oct, Nov, Dec'];
-const adventusIntakes = (w = IntakeWindow.of()) => w.quarters.map((q) => ({ name: `${w.year} Q${q}: ${QUARTER_MONTHS[q - 1]}`, id: `intakes-${w.year}-Q${q}` }));
+const adventusIntakes = (w = IntakeWindow.readParts()) => {
+  const seen = new Set();
+  return (Array.isArray(w) ? w : [w]).flatMap((x) => x.quarters.map((q) => ({ name: `${x.year} Q${q}: ${QUARTER_MONTHS[q - 1]}`, id: `intakes-${x.year}-Q${q}` }))).filter((i) => !seen.has(i.id) && seen.add(i.id));
+};
 const mode = (list) => { const c = {}; list.filter(Boolean).forEach((x) => { c[x] = (c[x] || 0) + 1; }); return (Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [''])[0]; };
 const range = (nums, cur) => { const v = nums.filter((x) => x > 0); if (!v.length) return ''; const lo = Math.min(...v); const hi = Math.max(...v); return lo === hi ? `${money(lo, cur)} a year` : `${money(lo, cur)} to ${money(hi, cur)} a year`; };
 // The level of a course: the same reading as the page (fact-present.js), in the owner's order (20 Nov 2026).
@@ -114,7 +119,7 @@ function fromRoute2Uni(u) {
   // line headed by its intake when there is more than one.
   const periods = (u.intakePeriods || []).filter((i) => isJan(i.intakeName) && i.deadlineInfo);
   const deadlines = periods.flatMap((p) => tidy(p.deadlineInfo).split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean)
-    .map((l) => (periods.length > 1 ? `${tidy(p.intakeName)}: ${l}` : l)));
+    .map((l) => (periods.length > 1 || !IntakeWindow.readParts()[0].startsWith(p.intakeName) ? `${tidy(p.intakeName)}: ${l}` : l)));
   const courses = (u.courses || []).filter((c) => isJan(c.intakeName)).map((c) => ({ name: tidy(c.name), level: r2uLevel(c.courseLevelName), start: tidy(c.intakeName), campus: tidy(c.cityName || c.campusLocation || '') }));
   return finish(per, courses, deadlines);
 }
@@ -149,10 +154,13 @@ function fromAdventus(list) {
     const dep = mode(cs.map((c) => (c.cas_amount_value ? money(c.cas_amount_value, c.cas_amount_currency || 'GBP') : '')));
     if (dep) x.extra = `Deposit for CAS: ${dep}`;
   });
-  const close = mode(rows.map(({ ik }) => ik.application_close).filter(Boolean));
+  // Each season read has its own closing day (the most common among its courses); a line is headed by its season unless it is the first read.
+  const seasons = IntakeWindow.readParts();
+  const closes = seasons.map((p, k) => ({ p, k, close: mode(rows.map(({ iks }) => (iks.find((i) => p.startsWith(i.name)) || {}).application_close).filter(Boolean)) })).filter((x) => x.close);
+  const deadlines = closes.map(({ p, k, close }) => `${k === 0 && closes.length === 1 ? '' : p.label + ': '}Apply by ${day(close)} (most courses)`);
   const courses = rows.map(({ c, lvl, ik, iks }) => ({ name: tidy(c.course_name), level: lvl, start: sortStarts([...new Set(iks.map((i) => month(i.term_start) || tidy(String(i.name || '').replace(/ - .*$/, ''))))].join(', ')), deadline: day(ik.application_close), fee: c.cost_amount ? `${money(c.cost_amount, c.course_cost_currency)} a ${c.course_cost_unit || 'year'}` : '', duration: c.course_duration ? `${c.course_duration} ${c.course_duration_unit}` : '', campus: tidy((c.campuses || []).map((x) => x.name).join(', ')),
     scholarship: tidy(typeof c.scholarship === 'string' ? strip(c.scholarship) : ''), english: advEnglish(c.entry_requirement), academic: advAcademic(c.entry_requirement) }));
-  return finish(per, courses, close ? [`Apply by ${day(close)} (most courses)`] : []);
+  return finish(per, courses, deadlines);
 }
 
 // ---- signing in ----

@@ -652,6 +652,26 @@ function createPortalApi({
     }
     return Object.fromEntries(Object.entries(changes).map(([c, v]) => [c, [before[c], v]]));
   }
+  // A university removed from the card (typed wrongly): what All Students holds FROM IT goes too, and only that: its first application
+  // day and first offer day when they are that university's (the earliest left on the card replaces them, else empty), and the university,
+  // course and partner when they name it and no other course of it is left. Nothing is filled in by itself (16 Nov 2026 rule).
+  function afterOptionRemoved(req, rowId, gone) {
+    const found = rowIndex().get(rowId);
+    if (!found) return;
+    const row = found.row;
+    const rest = cards.get(rowId).options || [];
+    const first = (k) => rest.filter((o) => o[k] && !(k === 'offer' && (o.refused || o.withdrawn))).map((o) => o[k]).sort()[0] || '';
+    const changes = {};
+    if (gone.applied && isoDate(row['APPLICATION SUBMISSION DATE']) === gone.applied) changes['APPLICATION SUBMISSION DATE'] = first('applied');
+    if (gone.offer && isoDate(row['OFFER RECEIVED DATE']) === gone.offer) changes['OFFER RECEIVED DATE'] = first('offer');
+    if (text(row['UNIVERSITY NAME']) && squash(row['UNIVERSITY NAME']) === squash(gone.university) && !rest.some((o) => squash(o.university) === squash(gone.university))) {
+      changes['UNIVERSITY NAME'] = ''; changes['COURSE NAME'] = ''; changes['UNIVERSITY PARTNER'] = '';
+    }
+    if (!Object.keys(changes).length) return;
+    const before = Object.fromEntries(Object.keys(changes).map((c) => [c, text(row[c])]));
+    writeColumnsFor(req, rowId, changes);
+    noteCardChanges(req, rowId, Object.keys(changes).map((c) => [Fields.columnLabel(c), before[c], changes[c]]));
+  }
   // One plain line for the timeline when an application's days change on the card ('' when nothing to say).
   function applicationNote(before, after) {
     if (!after) return '';
@@ -2439,7 +2459,10 @@ function createPortalApi({
       if (gone && (gone.applied || gone.offer) && !Teams.isAdmin(req.user)) { sendJSON(res, 400, { error: 'This university has an application or offer recorded: change it with Update (for example refused or withdrawn) instead of removing it.' }); return true; }
       if (gone && assignedOf(card).some((a) => a.id === sub) && !Teams.isAdmin(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it (applied, offer, refused, withdrawn or not submitted) instead of removing it.' }); return true; }
       out = cards.removeOption(rowId, sub, by(req));
-      if (!out.error && gone) note(req, [`${who}: removed the option ${[gone.university, gone.course].filter(Boolean).join(', ')}`]);
+      if (!out.error && gone) {
+        note(req, [`${who}: removed the option ${[gone.university, gone.course].filter(Boolean).join(', ')}`]);
+        try { afterOptionRemoved(req, rowId, gone); } catch (e) { console.error('[option removed]', e); }
+      }
     } else if (part === 'options' && sub) {
       const before = (card.options || []).find((o) => o.id === sub) || null;
       // A refusal, a withdrawal or "not submitted" says why, and a course given to the team is not taken back by the team (needed to track

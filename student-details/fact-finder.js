@@ -424,7 +424,7 @@
     const lvl = c.level || o.level || '';
     const L = data.levels.find((l) => l.level === lvl) || data.levels.find((l) => P.levelOf(l.level) === lvl) || data.levels.find((l) => P.levelOf(l.level) === P.levelOf(lvl)) || {};
     const fromExtra = (k) => (Array.isArray(L.extra) ? L.extra : []).map(String).find((x) => x.toLowerCase().startsWith(k.toLowerCase() + ':'));
-    const next = P.nextApplyBy ? P.nextApplyBy((uni.profile || {}).deadlines || []) : null;
+    const next = P.nextApplyBy ? P.nextApplyBy(P.liveDeadlines ? P.liveDeadlines(uni) : ((uni.profile || {}).deadlines || [])) : null;
     return {
       university: out.university || uni.name,
       course: out.course,

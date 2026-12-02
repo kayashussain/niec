@@ -57,6 +57,21 @@
     return { ...one, seasons: [s.season], parts: [one] };
   }
 
+  // The seasons the Thursday refresh reads and each university keeps (the owner, 2 Dec 2026): the season worked on and the two after it,
+  // so a university whose application deadline has passed can show the next intake. From 28 Nov 2026: January, May and September 2027.
+  function readParts(date) {
+    const first = of(date).parts[0];
+    let i = SEASONS.findIndex((s) => s.season === first.season);
+    let year = first.year;
+    const out = [];
+    for (let k = 0; k < 3; k += 1) {
+      out.push(k === 0 ? first : make(SEASONS[i], year));
+      i = (i + 1) % SEASONS.length;
+      if (i === 0) year += 1;
+    }
+    return out;
+  }
+
   function make(s, year) {
     const months = s.months.slice();
     const alt = `(?:${months.map((m) => WORDS[m]).join('|')})`;
@@ -109,5 +124,5 @@
     return years.length === 1 ? `${ms.join(', ')} ${years[0]}` : list.join(', ');
   }
 
-  return { of, label, short, NAMES, SEASONS, TIME_ZONE };
+  return { of, readParts, label, short, NAMES, SEASONS, TIME_ZONE };
 }));

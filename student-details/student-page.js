@@ -1151,6 +1151,11 @@
       } }, 'Remove from shortlist'));
     }
     if (can() && i < 0) tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
+    // Remove an application typed wrongly (the owner, 2 Dec 2026): a university or course put in by mistake. Admin may remove any;
+    // a team only one with no day or answer and not given to the Application Team (the server holds the same rule and says why).
+    if (can() && i < 0 && (o.fromSheet || o.id) && ((data.me || {}).role === 'admin' || (!o.applied && !o.offer && !o.sent))) {
+      tools.append(h('button', { class: 'btn btn-sm btn-danger lg-remove-app', type: 'button', onclick: () => removeApplication(o) }, 'Remove'));
+    }
     header.append(tools);
     item.append(header);
     const sub = el('div', 'p-chosen-sub');
@@ -1248,6 +1253,26 @@
     });
     // All Students' own two columns follow by themselves on the server (the first application and the first offer).
     if (saved) refreshCard();
+  }
+
+  // Remove a university put in by mistake (the owner, 2 Dec 2026). It is asked first and says what goes with it: the days recorded for it,
+  // and, when All Students holds the same days or university name, those too (nothing else is touched). The timeline keeps a line.
+  async function removeApplication(o) {
+    const name = `${o.university || 'This university'}${o.course ? ` (${o.course})` : ''}`;
+    const days = [o.applied ? `submitted ${day(o.applied)}` : '', o.offer ? `offer ${day(o.offer)}` : ''].filter(Boolean).join(', ');
+    const warn = o.sent && !o.applied ? ' It was given to the Application Team; tell them too.' : '';
+    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with + Add application if it was a mistake.`, { danger: true, confirmText: 'Remove' });
+    if (!ok) return;
+    try {
+      if (o.fromSheet) {
+        // Only on All Students so far: kept on the card first, then removed like any other.
+        const r = await save('options', { university: o.university, course: o.course, applied: o.applied, offer: o.offer });
+        o = (r && r.option) || data.card.options.find((x) => x.university === o.university);
+        if (!o) return;
+      }
+      await save('options/' + o.id + '/delete', {}, 'University removed');
+      refreshCard();
+    } catch (e) { /* the message is shown */ }
   }
 
   // Add an application that was made outside the portal (the owner, 17 and 24 Nov 2026: the + beside "Universities applied to"): the

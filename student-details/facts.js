@@ -265,7 +265,7 @@ function glance(u) {
     let next = open ? { intake: open.name, when: open.applyBy.when, days: open.applyBy.days } : null;
     // A partner's page: its first "Apply by" date.
     if (u.profile && !u.profile.own) {
-      const n = FactPresent.nextApplyBy(u.profile.deadlines);
+      const n = FactPresent.nextApplyBy(FactPresent.liveDeadlines(u));
       next = n ? { intake: u.profile.intake || w.label, when: n.when, days: n.days } : null;
     }
     value = { next, courseCount: view.courses.length, ...searchFacts(u.profile && !u.profile.own ? u.profile.courses.map((c) => ({ name: c.name, level: c.level })) : view.courses.map((c) => ({ name: c.course, level: c.group }))) };
@@ -316,7 +316,7 @@ const logoFor = (u) => (u.profile && u.profile.logo) || PARTNER_LOGOS.get(logoKe
 const partnerLogos = () => [...PARTNER_LOGOS.values()];
 const summary = (u) => ({ id: u.id, name: u.name, city: u.city, intakes: q1Intakes(u), updatedAt: u.updatedAt, kind: (u.profile && u.profile.type === 'college') || PATHWAY.test(u.name) ? 'pathway' : 'university', ...glance(u),
   // A page with the partner's January 2027 details counts only those courses, and shows the university's logo on its card.
-  ...(u.profile ? { ...(u.profile.own ? {} : { courseCount: u.profile.courses.length, closed: ((u.profile.deadlines || []).length > 0 && !FactPresent.nextApplyBy(u.profile.deadlines)) || Boolean(FactPresent.casClosedOf(u)) }), cover: u.profile.banner || u.profile.photos[0] || '', profileCity: u.profile.city || '' } : {}), ...(logoFor(u) ? { logo: logoFor(u) } : {}) });
+  ...(u.profile ? { ...(u.profile.own ? {} : { courseCount: u.profile.courses.length, closed: ((FactPresent.liveDeadlines(u) || []).length > 0 && !FactPresent.nextApplyBy(FactPresent.liveDeadlines(u))) || Boolean(FactPresent.casClosedOf(u)) }), cover: u.profile.banner || u.profile.photos[0] || '', profileCity: u.profile.city || '' } : {}), ...(logoFor(u) ? { logo: logoFor(u) } : {}) });
 
 // Course lines of a page: the course list and each intake's, without the "## " sub-headings.
 const courseLines = (u) => (u.profile && !u.profile.own ? u.profile.courses.map((c) => c.name) : [u.courses, ...u.intakes.map((i) => i.courses)])

@@ -424,12 +424,13 @@
     const deadline = P0.own ? (view.deadlines.find((d) => d.applyBy && Q1.test(d.name)) || view.deadlines.find((d) => d.applyBy) || null) : null;
     // The next date still open (a date that has passed is never shown as "Apply by"), else "Closed".
     // The first application deadline still to come (a deposit or CAS date never stands in for it once the deadline has passed).
-    const nextPartner = P.nextApplyBy(P0.deadlines);
+    const liveLines = P0.own ? [] : P.liveDeadlines(uni);
+    const nextPartner = P.nextApplyBy(liveLines);
     const openOwn = deadline && deadline.applyBy && !deadline.applyBy.closed && typeof deadline.applyBy.days === 'number' && deadline.applyBy.days >= 0 ? deadline : (P0.own ? view.deadlines.find((d) => Q1.test(d.name) && d.applyBy && !d.applyBy.closed && d.applyBy.days >= 0) : null);
     const shortDate = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
-    const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy) : (P0.deadlines || []).length > 0;
+    const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy) : liveLines.length > 0;
     // Version 1.1: an intake whose last CAS deadline has passed is closed for this university (the owner, 29 Nov 2026).
-    const deadlineText = data.casClosed && !nextPartner ? `${data.casClosed.season} closed (CAS deadline ${data.casClosed.when})`
+    const deadlineText = data.casClosed && !nextPartner ? `${data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
       : openOwn ? shortDate(openOwn.applyBy.when) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
     const daysText = openOwn ? openOwn.applyBy.days : nextPartner ? nextPartner.days : null;
 
@@ -769,13 +770,13 @@
 
     // the deadlines for the intake (the partner's, or the page's own; read automatically, nobody changes them)
     const teamDates = (uni.intakes || []).some((i) => i.editedAt && (i.deadline || i.deadlines));
-    if (!P0.own && P0.deadlines.length && !teamDates) {
+    if (!P0.own && liveLines.length && !teamDates) {
       const sec = el('section', 'up-section');
       const head = el('div', 'up-courses-head');
       head.append(el('h2', '', `Deadlines for ${data.intake}`));
       sec.append(head);
       const ul = el('ul', 'up-deadlines');
-      P0.deadlines.forEach((d) => ul.append(el('li', '', d)));
+      liveLines.forEach((d) => ul.append(el('li', '', d)));
       sec.append(ul);
       doc.append(sec);
     } else {
@@ -827,7 +828,7 @@
     const out = [`*${uni.name}*${has(P0.city || uni.city) ? ` (${P0.city || uni.city})` : ''}`];
     if (has(P0.website)) out.push(String(P0.website));
     out.push(`${data.intake} intake`);
-    P0.deadlines.slice(0, 3).forEach((d) => out.push(d));
+    (P0.own ? [] : P.liveDeadlines(uni)).slice(0, 3).forEach((d) => out.push(d));
     data.levels.forEach((L) => {
       out.push('', `*${L.level}*`);
       [['Tuition fee', L.tuition], ['Scholarship', L.scholarship], ['Entry', L.academic], ['English', L.english]].forEach(([k, v]) => { if (has(v)) out.push(`${k}: ${flat(v)}`); });

@@ -413,22 +413,67 @@
   // page ("Latest CAS issuance - priority visa service - Thursday 7 January 2027"; not the Pre-CAS interview) belong to the first season
   // of the window, unless the line is headed by an intake of another season. When the last of them has passed, that season is closed
   // for this university: { season, when }, else null. A page with no CAS date written closes by the calendar (intake-window.js).
-  function casClosedOf(u, now = new Date()) {
+  const HEAD = /^([A-Za-z]+\.?\s+\d{4})\s*:/;
+  const fmtDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  // The lines of a partner page that belong to one season: those headed by a month of it ("May 2027: Apply by ..."); a line with no
+  // heading belongs to the first season read (the page as it was before more seasons were kept).
+  const linesOfSeason = (lines, part, isFirst) => (lines || []).filter((l) => { const h = HEAD.exec(String(l).trim()); return h ? part.startsWith(h[1]) : isFirst; });
+  // Whether a season is closed for a university (the owner, 29 Nov and 2 Dec 2026): its last CAS date has passed, or it has application
+  // dates and every one has passed. { by: 'CAS' | 'application', when } or null. A season with no date written is not closed.
+  function seasonClosedBy(lines, now = new Date()) {
+    let lastCas = null; let lastApply = null; let anyApply = false; let openApply = false;
+    (lines || []).forEach((line) => {
+      const l = String(line || '');
+      const head = HEAD.exec(l.trim());
+      const body = head ? l.trim().slice(head[0].length) : l;
+      if (/\bcas\b/i.test(l)) {
+        if (/pre[- ]?cas/i.test(l)) return;
+        const d = parseDate(body);
+        if (d && (!lastCas || d.date > lastCas.date)) lastCas = d;
+        return;
+      }
+      if (!isApplyLine(l)) return;
+      const d = parseDate(body);
+      if (!d) return;
+      anyApply = true;
+      if (daysLeft(d.date, now) >= 0) openApply = true;
+      if (!lastApply || d.date > lastApply.date) lastApply = d;
+    });
+    if (lastCas && daysLeft(lastCas.date, now) < 0) return { by: 'CAS', when: fmtDay(lastCas.date) };
+    if (anyApply && !openApply && !(lastCas && daysLeft(lastCas.date, now) >= 0)) return { by: 'application', when: fmtDay(lastApply.date) };
+    return null;
+  }
+  // The season a partner's page shows (the owner, 2 Dec 2026): the first of the seasons read whose application deadline has not
+  // passed. While January is open, April/May and September are not mentioned; once January has closed the page moves on to the next
+  // season, if that season is on the page (its courses or dates). { part, lines, closed, shut } (closed: every season is closed).
+  function liveSeason(u, now = new Date()) {
     const P = u && u.profile;
     if (!P || P.own) return null;
-    const w = focus();
-    const part = (w.parts || [w])[0];
-    let last = null;
-    (P.deadlines || []).forEach((line) => {
-      const l = String(line || '');
-      if (!/\bcas\b/i.test(l) || /pre[- ]?cas/i.test(l)) return;
-      const head = /^([A-Za-z]+\.?\s+\d{4})\s*:/.exec(l.trim());
-      if (head && !part.startsWith(head[1])) return;
-      const d = parseDate(head ? l.trim().slice(head[0].length) : l);
-      if (d && (!last || d.date > last.date)) last = d;
-    });
-    if (!last || daysLeft(last.date, now) >= 0) return null;
-    return { season: part.label, when: last.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) };
+    const parts = Window().readParts(now);
+    const seasons = parts.map((part, k) => ({ part, lines: linesOfSeason(P.deadlines, part, k === 0) }));
+    const here = (s) => s.lines.length > 0 || (P.courses || []).some((c) => s.part.test(c.start));
+    let pick = 0;
+    for (let k = 0; k < seasons.length; k += 1) {
+      const shut = seasonClosedBy(seasons[k].lines, now);
+      if (!shut) { pick = k; break; }
+      if (k === seasons.length - 1 || !here(seasons[k + 1])) { pick = k; break; }
+      pick = k + 1;
+    }
+    const s = seasons[pick];
+    const before = pick > 0 ? seasons[pick - 1] : null;
+    return { part: s.part, lines: s.lines, index: pick, shut: seasonClosedBy(s.lines, now), before: before ? { part: before.part, shut: seasonClosedBy(before.lines, now) } : null };
+  }
+  // The dates a partner's page shows now: those of the season shown.
+  function liveDeadlines(u, now = new Date()) {
+    const s = liveSeason(u, now);
+    return s ? s.lines : ((u && u.profile && u.profile.deadlines) || []);
+  }
+  function casClosedOf(u, now = new Date()) {
+    const s = liveSeason(u, now);
+    if (!s) return null;
+    // The season shown has closed, or the one before it did (the page moved on to the next season).
+    const c = s.shut ? { part: s.part, shut: s.shut } : (s.before && s.before.shut ? s.before : null);
+    return c ? { season: c.part.label, when: c.shut.when, by: c.shut.by } : null;
   }
   function pageData(u) {
     const P = u.profile;
@@ -436,10 +481,19 @@
     if (P && !P.own) {
       // The season whose CAS deadline has passed is closed: from 1 January (two seasons in view) its courses go and the next season's
       // stay; with one season in view the courses stay, and the page and its card say the intake is closed.
+      // Version 1.3 (the owner, 2 Dec 2026): the page shows one season, the first whose application deadline has not passed (liveSeason);
+      // the later ones (April/May, September) are kept on the page but not shown while the earlier one is open. A course with no
+      // start written stays.
       const shut = casClosedOf(u);
-      const parts = w.parts || [w];
-      const courses = shut && parts.length > 1 ? (P.courses || []).filter((c) => parts.slice(1).some((p) => p.test(c.start))) : (P.courses || []);
-      return { intake: P.intake || w.label, levels: P.levels || [], courses, ...(shut ? { casClosed: shut } : {}) };
+      const live = liveSeason(u);
+      const all = P.courses || [];
+      // From 1 January to 31 March the window still holds two seasons side by side (29 Nov 2026, kept): the courses of the next season
+      // stay beside the one shown while it is open; its dates are not shown until the first has closed.
+      const shown = [live.part, ...(live.index === 0 && (w.parts || []).length > 1 ? [Window().readParts()[1]] : [])];
+      const inSeason = all.filter((c) => !String(c.start || '').trim() || shown.some((p) => p.test(c.start)));
+      const courses = inSeason.some((c) => String(c.start || '').trim()) ? inSeason : all;
+      const starts = courses.flatMap((c) => String(c.start || '').split(/,\s*/)).filter((x) => live.part.test(x));
+      return { intake: intakeLabel(starts) || (live.index === 0 && P.intake) || live.part.label || w.label, levels: P.levels || [], courses, deadlines: live.lines, season: live.part.label, ...(shut ? { casClosed: shut } : {}) };
     }
     const view = present(u);
     const levels = view.programs.map((p) => ({ level: p.name, academic: p.academic, english: p.english, tuition: p.tuition, scholarship: p.scholarship, extra: [p.duration && `Duration: ${p.duration}`, p.deposit && `Deposit: ${p.deposit}`].filter(Boolean).join('\n') }));
@@ -471,5 +525,5 @@
     return [...new Set(String(city).split(/,|\/| and /).map((x) => x.trim()).filter((x) => x && x.length < 40))];
   }
 
-  return { present, pageData, casClosedOf, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { present, pageData, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

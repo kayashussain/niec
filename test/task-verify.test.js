@@ -156,4 +156,21 @@ test('answers are checked and confirmed before they are written, and can be put 
   const o3 = (await admin('POST', `/api/cards/${e.sid}/options`, { university: 'Fourth University', course: 'MSc AI' })).json.option;
   assert.strictEqual((await admin('POST', `/api/cards/${e.sid}/options/send`, { ids: [o3.id], partners: { [o3.id]: 'Direct' } })).status, 200);
   assert.strictEqual((await admin('POST', `/api/cards/${e.sid}/options/${o3.id}/delete`, {})).status, 200);
+
+  // 7. A university typed wrongly is removed (the owner, 2 Dec 2026): a team may not remove one with a day recorded, Admin may; the days
+  // and names All Students held from it go with it, and what belongs to another university stays.
+  const f = await student('Fay', 'Application Stage');
+  const w = (await admin('POST', `/api/cards/${f.sid}/options`, { university: 'Wrong University', course: 'BSc Wrong', applied: add(-30), offer: add(-10), offerType: 'Conditional' })).json.option;
+  const r = (await admin('POST', `/api/cards/${f.sid}/options`, { university: 'Right University', course: 'BSc Right', applied: add(-20) })).json.option;
+  let fr = (await f.card()).student.row;
+  assert.strictEqual(fr['APPLICATION SUBMISSION DATE'], add(-30), 'the first application, from the wrong university');
+  assert.strictEqual((await app('POST', `/api/cards/${f.sid}/options/${w.id}/delete`, {})).status, 400, 'a team cannot remove one with days');
+  assert.strictEqual((await admin('POST', `/api/cards/${f.sid}/options/${w.id}/delete`, {})).status, 200, 'Admin can');
+  const fc = await f.card(); fr = fc.student.row;
+  assert.deepStrictEqual(fc.card.options.map((o) => o.university), ['Right University']);
+  assert.strictEqual(fr['APPLICATION SUBMISSION DATE'], add(-20), 'the earliest left on the card replaces it');
+  assert.strictEqual(fr['OFFER RECEIVED DATE'], '', 'the removed university\'s offer day goes');
+  assert.strictEqual((await admin('POST', `/api/cards/${f.sid}/options/${r.id}/delete`, {})).status, 200);
+  fr = (await f.card()).student.row;
+  assert.strictEqual(fr['APPLICATION SUBMISSION DATE'], '', 'nothing left: the day goes');
 });
