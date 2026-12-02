@@ -468,8 +468,12 @@ function loadRecentRevisions(now) {
 
 // The workbook lives in memory: read from data.json once at start, and every save writes it back
 // (the file is what survives a restart, and what the Incentive page reads). Nothing re-reads the file
-// per request. null if data.json exists but can't be read; the next save then replaces it.
+// per request. null if data.json exists but can't be read and no copy reads: then nothing is saved over it
+// (see notLoaded) until Admin restores a backup or the file is put right and the server restarted.
 let current = null;
+// Said by /healthz and every refused request while the students are not loaded. Nothing private: the details are in the log.
+const NOT_LOADED = 'The students are not loaded: data.json could not be read and no backup copy reads. Admin can restore a backup; the server log says more.';
+const notLoaded = (res) => sendJSON(res, 503, { error: NOT_LOADED });
 
 // Reads data.json, creating a blank workbook on a fresh disk. Throws if the file exists but can't be read.
 function loadWorkbook() {
@@ -861,6 +865,9 @@ async function handleSave(req, res) {
     return sendJSON(res, e.statusCode || 400, { error: e.message });
   }
   if (isReadOnly(req.user)) return sendJSON(res, 403, { error: 'Your account can only view students.' });
+  // A data.json that is there but could not be read is never replaced by whatever a page sends: that page may hold only part of the
+  // students, or none. A new installation always has a workbook (loadWorkbook makes a blank one), so it is never refused here.
+  if (!current && fs.existsSync(DATA_FILE)) return notLoaded(res);
   if (teamOf(req.user)) return handleTeamSave(req, res, parsed || {});
   // Usually just the changes since the revision the page has; rebuilt into the whole workbook here.
   // If that revision is gone (e.g. after a restart) the page is told to send the whole workbook.
@@ -1478,7 +1485,12 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     // started and `startMs` how long it took to get ready (version 1.0), so a slow first page can be told apart: a server the host
     // had stopped and started again shows a new `since`.
     // Version 1.1: also which code is running (the first 8 characters of its fingerprint) and the free disk of the data folder.
-    if (urlPath === '/healthz' && req.method === 'GET') { const free = freeDiskMb(); return sendJSON(res, 200, { ok: true, since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }) }); }
+    // While the students are not loaded it answers 503 with the reason, so a monitor sees the problem instead of "ok".
+    if (urlPath === '/healthz' && req.method === 'GET') {
+      const free = freeDiskMb();
+      const info = { since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }) };
+      return current ? sendJSON(res, 200, { ok: true, ...info }) : sendJSON(res, 503, { ok: false, reason: NOT_LOADED, ...info });
+    }
     // The product name and the company name, for the login page and the menu: nothing private.
     if (urlPath === '/api/brand' && req.method === 'GET') {
       const sig = messages.signature();

@@ -6,6 +6,41 @@ const path = require('node:path');
 const { PassThrough } = require('node:stream');
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sr360-safety-'));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const freePort = () => new Promise((resolve) => { const s = require('node:net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+
+// A real server on its own data folder, with the timers that reach outside switched off. Ready once it answers at all (/healthz
+// may well answer 503 here, which is what some tests look at).
+async function startServer(t, dir) {
+  const { spawn } = require('node:child_process');
+  const port = await freePort();
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..', 'student-details'),
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', STUDENT_DETAILS_DATA_DIR: dir, SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
+    stdio: 'ignore',
+  });
+  t.after(() => { try { child.kill('SIGKILL'); } catch (e) { /* gone */ } });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 120; i += 1) { try { await fetch(base + '/healthz'); break; } catch (e) { /* not up yet */ } await wait(250); }
+  let cookie = '';
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', accept: 'application/json', ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0];
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+    return { status: res.status, type: res.headers.get('content-type') || '', text, json };
+  };
+  const loginAdmin = async () => {
+    const code = fs.readFileSync(path.join(dir, 'first-admin-code.txt'), 'utf8').trim();
+    assert.strictEqual((await call('POST', '/api/login/first-admin', { setupCode: code, username: 'owner', name: 'Owner' })).status, 200);
+    assert.strictEqual((await call('POST', '/api/login/new-password', { password: 'Strong-Pass-2026' })).status, 200);
+  };
+  return { child, base, call, loginAdmin };
+}
+const S = 'APPLICATION STATUS';
+const sheetOf = (name) => ({ id: 's1', name: 'Jan', columns: ['FIRST NAME', S], rows: [{ _id: 'a', 'FIRST NAME': name, [S]: 'Inquiry' }] });
 
 // Runs `fn` with SITE_URL set to `value`, and puts the old value back afterwards.
 async function withSiteUrl(value, fn) {
@@ -90,4 +125,34 @@ test('a copy that passes requests on adds the real address to X-Forwarded-For, s
     const none = await fetch(`http://127.0.0.1:${second.address().port}/x`).then((r) => r.text());
     assert.strictEqual(none, '127.0.0.1');
   } finally { second.close(); door.close(); first.close(); }
+});
+
+test('a data.json that cannot be read and has no good copy: /healthz says so and no save replaces it', { timeout: 90000 }, async (t) => {
+  const dir = tmpDir();
+  const damaged = '{"sheets":[{"id"';
+  fs.writeFileSync(path.join(dir, 'data.json'), damaged);
+  const s = await startServer(t, dir);
+  const health = await s.call('GET', '/healthz');
+  assert.strictEqual(health.status, 503);
+  assert.strictEqual(health.json.ok, false);
+  assert.match(health.json.reason, /not loaded/);
+  assert.ok(health.json.since && 'code' in health.json, 'the usual fields stay');
+  await s.loginAdmin(); // Admin can still log in, to restore a backup
+  const save = await s.call('POST', '/api/data', { baseRevision: 0, sheets: [sheetOf('Only one')], activeSheetId: 's1' });
+  assert.strictEqual(save.status, 503);
+  assert.match(save.json.error, /not loaded/);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'), damaged, 'the file is left as it was');
+});
+
+test('a new installation still starts with an empty workbook and takes its first save', { timeout: 90000 }, async (t) => {
+  const dir = tmpDir();
+  const s = await startServer(t, dir);
+  const health = await s.call('GET', '/healthz');
+  assert.strictEqual(health.status, 200);
+  assert.strictEqual(health.json.ok, true);
+  await s.loginAdmin();
+  const { revision } = (await s.call('GET', '/api/revision')).json;
+  const save = await s.call('POST', '/api/data', { baseRevision: revision, sheets: [sheetOf('First')], activeSheetId: 's1' });
+  assert.strictEqual(save.status, 200, save.text);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8')).sheets[0].rows[0]['FIRST NAME'], 'First');
 });
