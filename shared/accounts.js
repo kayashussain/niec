@@ -25,7 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { send, sendJSON, safeEqual, clientIp, readJSONBody, writeFileAtomic, describeDevice } = require('./server-utils');
+const { send, sendJSON, safeEqual, clientIp, readJSONBody, writeFileAtomic, describeDevice, isSecureRequest } = require('./server-utils');
 const Teams = require('./teams');
 const defaultMailer = require('./mailer');
 
@@ -127,8 +127,8 @@ function readCookie(req, name) {
   return '';
 }
 
-const isHttps = (req) => Boolean((req.socket && req.socket.encrypted)
-  || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
+// The same test as the HSTS header (server-utils.js), SITE_URL included, so the cookie's Secure flag and HSTS always agree.
+const isHttps = isSecureRequest;
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
 // Accounts saved before departments existed had one team as their role (role: 'mock'): that becomes a
