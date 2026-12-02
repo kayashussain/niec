@@ -22,6 +22,10 @@
 //   await NiecUI.alert('This cannot be done yet.')       a message with one OK button
 (function (root) {
   let toastBox = null;
+  // The shared line icons (header.js, window.Sr360Icons) in place of text characters; the same drawing is kept here for a page
+  // without the menu, where header.js is not loaded.
+  const OWN_ICONS = { x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const icon = (name) => (root.Sr360Icons && root.Sr360Icons[name]) || `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${OWN_ICONS[name] || ''}</svg>`;
   let openDialogs = 0;
 
   // `action`: { label, onClick } adds one small button (for example Undo, the owner, 22 Nov 2026); pressing it closes the message.
@@ -43,7 +47,7 @@
     const close = document.createElement('button');
     close.type = 'button';
     close.setAttribute('aria-label', 'Dismiss');
-    close.textContent = '×';
+    close.innerHTML = icon('x');
     el.append(text);
     if (action && action.label && typeof action.onClick === 'function') {
       const act = document.createElement('button');
@@ -518,7 +522,7 @@
     btn.className = 'sr360-top';
     btn.title = 'Back to the top';
     btn.setAttribute('aria-label', 'Back to the top');
-    btn.textContent = '\u2191';
+    btn.innerHTML = (window.Sr360Icons && window.Sr360Icons['arrow-up']) || '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'; // the shared icon; the same drawing where header.js is not loaded
     btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     document.body.append(btn);
     return btn;

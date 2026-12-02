@@ -20,8 +20,9 @@ html:root body .niec-header { background: rgba(242, 242, 245, .86); border-right
 html:root body .niec-nav a { min-height: 40px; padding: 0 12px; border-radius: 8px; color: #1d1d1f; font-size: 15px; font-weight: 500; }
 html:root body .niec-nav a .niec-ico { color: #0071e3; }
 html:root body .niec-nav a:hover { background: rgba(0, 0, 0, .05); color: #1d1d1f; }
-html:root body .niec-nav a[aria-current="page"], html:root body .niec-nav a[aria-current="page"]:hover { background: #0071e3; color: #fff; font-weight: 600; }
-html:root body .niec-nav a[aria-current="page"] .niec-ico { color: #fff; }
+/* 🔴 CSS CHANGED (2026-12-02): the page you are on in the side menu | from: a solid blue bar with white words, as loud as the main button of the page | to: a light blue tint with blue words and icon (#0058b8 on the tint, 6:1); solid blue is kept for the one main action of a page | why: "where you are now" is shown quietly and the page's main action stays the only solid blue thing on screen */
+html:root body .niec-nav a[aria-current="page"], html:root body .niec-nav a[aria-current="page"]:hover { background: rgba(0, 113, 227, .11); color: #0058b8; font-weight: 600; }
+html:root body .niec-nav a[aria-current="page"] .niec-ico { color: #0058b8; }
 html:root body .niec-account { border-top-color: var(--apple-hair); }
 
 /* ---------- buttons and fields ---------- */

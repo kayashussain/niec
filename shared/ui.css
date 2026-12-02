@@ -58,6 +58,11 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible, [role="
   color: var(--ui-dim); font: inherit; font-size: 16px; line-height: 1.2; cursor: pointer;
 }
 .ui-toast button:hover { color: var(--ui-text); background: rgba(127, 127, 127, .15); }
+/* 🔴 CSS CHANGED (2026-12-02): the close cross of a message and the "Back to the top" arrow | from: the text characters "×" and "↑" (each font draws them at its own size and height) | to: line icons from the shared set, 14px in a message and 20px on the round button, centred | why: one set of icons, the same on every computer */
+.ui-toast button:not(.ui-toast-action) { display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; }
+.ui-toast button svg { display: block; width: 14px; height: 14px; }
+.sr360-top { display: grid; place-items: center; }
+.sr360-top svg { display: block; width: 20px; height: 20px; }
 .ui-toast.leaving { animation: ui-toast-out .18s ease-in both; }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes ui-toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }

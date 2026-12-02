@@ -79,3 +79,28 @@ test('Add student marks every wrong required box and keeps the first message at 
   assert.ok(js.includes("msg.textContent = wrong[0][1]; msg.className = 'p-msg error'; inputs[wrong[0][0]].focus();"));
   for (const words of ['First name', 'Last name', 'Email', 'WhatsApp number', 'That email does not look right.']) assert.ok(js.includes(words));
 });
+
+test('one icon set for every page (window.Sr360Icons), used in place of the text characters in the shared files', { skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  const r = await inBrowser(t, { scripts: ['shared/header.js', 'shared/ui.js'] }, () => {
+    const names = Object.keys(window.Sr360Icons);
+    window.NiecUI.toast('Saved');
+    const close = document.querySelector('.ui-toast button[aria-label="Dismiss"]');
+    return { names, frozen: Object.isFrozen(window.Sr360Icons), x: window.Sr360Icons.x, closeHtml: close.innerHTML, closeText: close.textContent };
+  });
+  if (!r) return;
+  for (const name of ['today', 'dashboard', 'sheet', 'partners', 'users', 'activity', 'chevron-down', 'chevron-up', 'more', 'x', 'undo', 'redo', 'arrow-up']) assert.ok(r.names.includes(name), name);
+  assert.ok(r.frozen, 'no page can change the shared icons by accident');
+  assert.match(r.x, /^<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"[^>]*aria-hidden="true"/);
+  assert.strictEqual(r.closeHtml.replace(/><\/path>/g, '/>'), r.x, 'the message closes with the shared cross');
+  assert.strictEqual(r.closeText, '', 'no text character left in the button (its name is its aria-label)');
+});
+
+test('the shared files draw no icon with a text character any more', () => {
+  const header = read('shared/header.js');
+  assert.ok(!header.includes('>▾<'), 'the account button arrow');
+  assert.ok(header.includes("<span class=\"niec-caret\" aria-hidden=\"true\">${ICONS['chevron-up']}</span>"));
+  const ui = read('shared/ui.js');
+  assert.ok(!ui.includes("textContent = '×'"), 'the message close cross');
+  assert.ok(!ui.includes("textContent = '\\u2191'"), 'the back to the top arrow');
+  assert.ok(!noComments(read('shared/theme.css')).includes('.niec-caret { font-size: 0 !important'), 'no picture drawn over a hidden character');
+});
