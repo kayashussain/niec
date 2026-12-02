@@ -741,7 +741,7 @@
       const next = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check before saving');
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), next);
       form.append(foot);
-      const sure = el('div', 'td-check');
+      const sure = el('div', 'td-done-step');
       sure.hidden = true;
       let fields = {};
       // Step 2: what the server will save, as it worked it out, to be confirmed.

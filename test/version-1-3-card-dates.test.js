@@ -11,6 +11,10 @@ const { spawn } = require('node:child_process');
 const { hashPassword } = require('../shared/accounts');
 const { blankWorkbook } = require('../student-details/workbook');
 const { tempDir } = require('./helpers/temp-dir');
+const { launchOffline } = require('./helpers/offline-browser');
+
+let playwright = null;
+try { playwright = require('playwright'); } catch (e) { /* the browser test skips itself */ }
 
 const S = 'APPLICATION STATUS';
 const TOKEN = 'w'.repeat(40);
@@ -60,7 +64,7 @@ async function startServer(t, rows) {
     const res = await fetch(`${base}/advisor-write/${TOKEN}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
     return (await res.json()).result;
   };
-  return { client, stored, rowOf, notesOf, rpc };
+  return { client, stored, rowOf, notesOf, rpc, base };
 }
 
 const EVENT_COLS = ['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'];
@@ -84,7 +88,7 @@ test('Q1: Admin records a payment day on the card: checked, shown, saved only on
   // The preview shows what changes and that the stage stays, and writes nothing.
   const pre = await admin('POST', '/api/cards/pay1/sheet', { fields: { 'PAYMENT DATE': '2025-11-20' }, preview: true });
   assert.strictEqual(pre.status, 200, JSON.stringify(pre.json));
-  assert.deepStrictEqual(pre.json.preview.changes, [{ column: 'PAYMENT DATE', label: 'Payment Date', from: '(empty)', to: '20 Nov 2025' }]);
+  assert.deepStrictEqual(pre.json.preview.changes, [{ column: 'PAYMENT DATE', label: 'Payment date', from: '(empty)', to: '20 Nov 2025' }]);
   assert.deepStrictEqual(pre.json.preview.warnings, []);
   assert.match(pre.json.preview.kept[0], /stays Payment Stage/);
   assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '', 'a preview writes nothing');
@@ -105,18 +109,17 @@ test('Q1: Admin records a payment day on the card: checked, shown, saved only on
   assert.strictEqual(row[S], 'Payment Stage', 'a day never moves the stage');
   EVENT_COLS.filter((c) => c !== 'PAYMENT DATE').forEach((c) => assert.strictEqual(row[c], '', `${c} is not filled in`));
   ['TUITION FEE DEPOSIT(1st Installment)', 'REMAINING TUITION FEE'].forEach((c) => assert.strictEqual(row[c], ''));
-  assert.ok(notesOf('pay1').some((n) => /^Changed on the student card: Payment Date: \(empty\) → "2025-11-20"/.test(n.text) && /Owner Demo/.test(n.by || '')), 'written in the student\'s notes as every card edit is');
-  // The same check line is gone: "At Payment Stage, but no Payment Date" no longer shows.
-  const after = await admin('GET', '/api/cards/pay1');
-  assert.ok(!after.json.checks.some((c) => /^stage-no-date:paid/.test(c.key)));
+  assert.ok(notesOf('pay1').some((n) => /^Changed on the student card: Payment date: \(empty\) → "2025-11-20"/.test(n.text) && /Owner Demo/.test(n.by || '')), 'written in the student\'s notes as every card edit is');
 
   // The visa steps keep their order: a CAS received after the visa lodge day is refused, before it is fine.
   assert.strictEqual((await admin('POST', '/api/cards/pay1/sheet', { fields: { 'VISA LODGE DATE': '2025-11-25' }, confirmed: true })).status, 200);
   const late = await admin('POST', '/api/cards/pay1/sheet', { fields: { 'CAS RECEIVED DATE': '2025-11-26' }, preview: true });
   assert.strictEqual(late.status, 400);
-  assert.match(late.json.error, /Visa Lodge Date is 25 Nov 2025: CAS Received Date \(26 Nov 2025\) cannot be before it/);
+  assert.match(late.json.error, /^CAS received date 26 Nov 2025 is after Visa lodge date \(25 Nov 2025\): it comes before that/);
   const ok = await admin('POST', '/api/cards/pay1/sheet', { fields: { 'CAS RECEIVED DATE': '2025-11-21' }, preview: true });
   assert.strictEqual(ok.status, 200);
+  const early = await admin('POST', '/api/cards/pay1/sheet', { fields: { 'VISA RECEIVED DATE': '2025-11-24' }, preview: true });
+  assert.match(early.json.error, /^Visa received date 24 Nov 2025 is before Visa lodge date \(25 Nov 2025\): it comes after that/);
   const visa = await admin('POST', '/api/cards/pay1/sheet', { fields: { 'VISA RECEIVED DATE': '2025-11-28' }, preview: true });
   assert.ok(visa.json.preview.warnings.includes('No CAS received date is recorded.'), 'a step whose earlier one is missing is pointed out');
   assert.strictEqual(rowOf('pay1')[S], 'Payment Stage');
@@ -182,8 +185,8 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
   const edit = (wb, id, col, value) => { wb.sheets[0].rows.find((r) => r._id === id)[col] = value; return wb; };
 
   // The three values found on 2 Dec: each refused with the student and the column named, nothing written.
-  const cases = [['PAYMENT DATE', 'paid yes', /^Hari Testseven, Payment Date: Payment Date must be a real date/], ['REMARKS', { note: 'x' }, /^Hari Testseven, Remarks: A cell can only hold text/],
-    ['LAST NAME', 'x'.repeat(100000), /^Hari x+, Last Name: A cell can hold up to 5000 characters/]];
+  const cases = [['PAYMENT DATE', 'paid yes', /^Hari Testseven, Payment date: Payment date must be a real date/], ['REMARKS', { note: 'x' }, /^Hari Testseven, Remarks: A cell can only hold text/],
+    ['LAST NAME', 'x'.repeat(100000), /^Hari x+, Last name: A cell can hold up to 5000 characters/]];
   for (const [col, value, words] of cases) {
     const r = await save(edit(await get(), 'new1', col, value));
     assert.strictEqual(r.status, 400, col);
@@ -208,7 +211,7 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
   assert.strictEqual((await save(edit(await get(), 'old1', 'REMARKS', 'Second call'))).status, 200);
   const r = await save(edit(JSON.parse(JSON.stringify(stale)), 'new1', 'VISA LODGE DATE', 'lodged'));
   assert.strictEqual(r.status, 400);
-  assert.match(r.json.error, /^Hari Testseven, Visa Lodge Date: Visa Lodge Date must be a real date/);
+  assert.match(r.json.error, /^Hari Testseven, Visa lodge date: Visa lodge date must be a real date/);
   const merged = await save(edit(JSON.parse(JSON.stringify(stale)), 'new1', 'VISA LODGE DATE', '2025-11-25'));
   assert.strictEqual(merged.status, 200, JSON.stringify(merged.json));
   assert.strictEqual(rowOf('new1')['VISA LODGE DATE'], '2025-11-25');
@@ -234,4 +237,43 @@ test('the card page: a Payment, CAS and visa box with Check before saving, and t
   const editable = api.slice(api.indexOf('const CARD_EDITABLE = {'), api.indexOf('const EVENT_DAYS'));
   EVENT_COLS.forEach((c) => assert.ok(!editable.includes(`'${c}'`), `${c} is not in CARD_EDITABLE`));
   assert.ok(api.includes('writeCardColumns') && /if \(!CARD_EDITABLE\[col\]\) return \{ error: 'That detail cannot be changed here.'/.test(api), 'Bookings writes only CARD_EDITABLE columns');
+});
+
+test('in the browser: Admin fills in the payment day on the card, checks it, confirms it, and the stage stays', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const { rowOf, notesOf, base } = await startServer(t, [
+    { _id: 'pay1', 'FIRST NAME': 'Asha', 'LAST NAME': 'Testone', [S]: 'CAS Stage', 'OFFER RECEIVED DATE': '2025-10-01', 'APPLICATION SUBMISSION DATE': '2025-09-01' },
+  ]);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/student?id=pay1');
+  const box = page.locator('.lg-payvisa');
+  await box.waitFor();
+  assert.match(await box.innerText(), /Payment date\s*Not recorded/);
+  // The check line for the missing day opens the same window.
+  // At CAS Stage with no payment day, Details to check says so (folded behind its count when a Next step shares the line).
+  if (await page.locator('.sc-checks-chip').count()) await page.locator('.sc-checks-chip').click();
+  await page.getByRole('button', { name: 'Fill in the day' }).first().click();
+  await page.locator('#pv-payment-date').fill('2025-11-20');
+  assert.match(await page.locator('dialog .lg-form-note').innerText(), /Will change: Payment date\. The stage stays as it is\./);
+  await page.getByRole('button', { name: 'Check before saving' }).click();
+  const check = page.locator('dialog .td-done-step');
+  await check.waitFor();
+  const words = await check.innerText();
+  assert.match(words, /Payment date\s*\(empty\)\s*→\s*20 Nov 2025/);
+  assert.match(words, /Stage: stays CAS Stage/);
+  assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '', 'nothing is saved before Yes');
+  await page.getByRole('button', { name: 'Yes, this is correct' }).click();
+  await page.locator('dialog').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => /20 Nov 2025/.test((document.querySelector('.lg-payvisa') || {}).innerText || ''));
+  assert.strictEqual(await page.getByRole('button', { name: 'Fill in the day' }).count(), 0, 'the check line has gone with the day saved');
+  assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '2025-11-20');
+  assert.strictEqual(rowOf('pay1')[S], 'CAS Stage');
+  assert.ok(notesOf('pay1').some((n) => /Payment date: \(empty\) → "2025-11-20"/.test(n.text)));
+  assert.deepStrictEqual(errors, []);
 });

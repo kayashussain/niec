@@ -1370,7 +1370,10 @@ function createPortalApi({
     for (let j = 1; j < EVENT_ORDER.length; j += 1) {
       for (let i = 0; i < j; i += 1) {
         const a = EVENT_ORDER[i]; const b = EVENT_ORDER[j];
-        if ((cols.includes(a) || cols.includes(b)) && d(a) && d(b) && d(b) < d(a)) return { error: `${label(a)} is ${niceDay(d(a))}: ${label(b)} (${niceDay(d(b))}) cannot be before it. Check the day.`, status: 400 };
+        if (!(cols.includes(a) || cols.includes(b)) || !d(a) || !d(b) || d(b) >= d(a)) continue;
+        // Named from the day being typed, so the person knows which box to look at.
+        return { error: cols.includes(b) ? `${label(b)} ${niceDay(d(b))} is before ${label(a)} (${niceDay(d(a))}): it comes after that. Check the day.`
+          : `${label(a)} ${niceDay(d(a))} is after ${label(b)} (${niceDay(d(b))}): it comes before that. Check the day.`, status: 400 };
       }
     }
     const warnings = [];
