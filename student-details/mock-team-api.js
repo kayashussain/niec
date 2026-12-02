@@ -368,6 +368,16 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     };
   };
 
+  // New bookings one Mock person takes from the page in a day (MOCK_BOOKINGS_PER_DAY, else 12): more than a real day brings, few enough
+  // that a stranger cannot fill the calendar with made-up students. A move is not a new booking: it frees one time as it takes another.
+  const perDay = () => { const n = Number.parseInt(process.env.MOCK_BOOKINGS_PER_DAY, 10); return Number.isInteger(n) && n > 0 ? n : 12; };
+  function newToday(owner, at) {
+    const rows = bookings.all().bookings.filter((x) => x.owner === owner);
+    // The new row of a move is made in the same moment its old row is cancelled (same email); those rows are not counted.
+    const moved = (x) => rows.some((y) => y !== x && y.email === x.email && y.cancelledAt && Math.abs(Date.parse(y.cancelledAt) - Date.parse(x.at)) < 5000);
+    return rows.filter((x) => Date.parse(x.at) > at - 86400000 && !moved(x)).length;
+  }
+
   // Every new booking and every move makes one booking row and sends one email, cancelled rows counted too: eight a day for one address.
   const tooManyToday = (mail, at) => Boolean(mail) && bookings.all().bookings.filter((x) => text(x.email).toLowerCase() === mail && Date.parse(x.at) > at - 86400000).length >= 8;
 
@@ -390,11 +400,15 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       if (!release) { sendJSON(res, 429, { error: 'Too many tries. Please wait a while and try again.' }); return true; }
       const body = await bodyOf(req, res);
       if (!body) { release(); return true; }
+      // A box people never see (book-page.js): only a program filling in every field fills it. It is refused without a word, and
+      // the place is not given back, so a program that keeps trying soon meets the hourly limit.
+      if (text(body.website)) { sendJSON(res, 200, { ok: true, emailed: false }); return true; }
       // No more than 30 new bookings an hour for one person, from every address together: a real student never gets near it.
       if (bookings.all().bookings.filter((x) => x.owner === owner && Date.parse(x.at) > now().getTime() - 3600000).length >= 30) { release(); sendJSON(res, 429, { error: 'This booking page is very busy. Please try again in a little while.' }); return true; }
+      const t0 = now().getTime();
+      if (newToday(owner, t0) >= perDay()) { release(); sendJSON(res, 429, { error: 'This booking page is full for today. Please try again tomorrow, or contact the consultancy to book.' }); return true; }
       // At most two bookings to come for one email address, so the page cannot fill a calendar or send many emails to one address.
       const mail = text(body.email).toLowerCase();
-      const t0 = now().getTime();
       if (mail && bookings.all().bookings.filter((x) => x.status === 'booked' && x.email === mail && bookings.endOf(x) > t0).length >= 2) { release(); sendJSON(res, 400, { error: 'You already have two mock interviews booked. Change or cancel one from its email first.' }); return true; }
       // And a daily limit for one email address (see tooManyToday), so the page cannot be used to send somebody email after email.
       if (tooManyToday(mail, t0)) { release(); sendJSON(res, 400, { error: 'This email address has booked too many times today. Please try again tomorrow or contact the consultancy.' }); return true; }

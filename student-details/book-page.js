@@ -74,6 +74,12 @@
     const email = h('input', { id: 'bkEmail', type: 'email', autocomplete: 'email', maxlength: '120' });
     const phone = h('input', { id: 'bkPhone', type: 'tel', autocomplete: 'tel', maxlength: '30' });
     name.value = keep.name || ''; email.value = keep.email || ''; phone.value = keep.phone || ''; // what was typed stays when the times are refreshed
+    // A box nobody sees or reaches with the keyboard: a program that fills in every field fills this one too, and the server then
+    // books nothing. Moved off the screen rather than hidden, since such programs skip hidden fields. Its name is no usual one, so
+    // the browser's autofill leaves it alone.
+    const trap = h('input', { id: 'bkLeave', name: 'bk-leave-empty', autocomplete: 'off', tabindex: '-1' });
+    const trapBox = h('div', { 'aria-hidden': 'true' }, h('label', { for: 'bkLeave' }, 'Leave this box empty'), trap);
+    trapBox.style.cssText = 'position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden';
     const msg = h('p', { class: 'bk-msg', role: 'status' });
     const go = h('button', { type: 'button', class: 'bk-go' }, button);
     go.addEventListener('click', async () => {
@@ -82,7 +88,7 @@
       if (form && !name.value.trim()) { msg.textContent = 'Please write your name.'; name.focus(); return; }
       if (form && !email.value.trim()) { msg.textContent = 'Please write your email address.'; email.focus(); return; }
       go.disabled = true; const was = go.textContent; go.textContent = 'Booking…';
-      try { await onBook({ day: chosenDay, time: chosenTime, name: name.value, email: email.value, phone: phone.value }); }
+      try { await onBook({ day: chosenDay, time: chosenTime, name: name.value, email: email.value, phone: phone.value, website: trap.value }); }
       catch (e) {
         msg.textContent = e.message; go.disabled = false; go.textContent = was;
         // A time that was just taken, or a booking that was just changed elsewhere: the page shows the real state instead of staying stuck.
@@ -97,7 +103,7 @@
       foot.append(
         h('label', { for: 'bkName' }, h('span', {}, 'Your name ', h('b', { 'aria-hidden': 'true' }, '*')), name),
         h('label', { for: 'bkEmail' }, h('span', {}, 'Email ', h('b', { 'aria-hidden': 'true' }, '*')), email),
-        h('label', { for: 'bkPhone' }, h('span', {}, 'Phone (optional)'), phone));
+        h('label', { for: 'bkPhone' }, h('span', {}, 'Phone (optional)'), phone), trapBox);
     }
     foot.append(go);
     wrap.append(foot, msg);
@@ -130,7 +136,12 @@
     document.title = `Book a mock interview with ${info.with}`;
     view.replaceChildren(shell(info.with, info.minutes, picker(info, {
       keep, onStale: (e, kept) => bookPage(kept, `${e.message} The free times are updated.`),
-      onBook: async (x) => { const r = await call(`/api/book/${slug}`, x); history.replaceState(null, '', `/booking/${r.token}`); bookingPage(r.token, 'Your mock interview is booked', r.emailed); },
+      onBook: async (x) => {
+        const r = await call(`/api/book/${slug}`, x);
+        // No booking code back: the server did not take this booking (it looked filled in by a program).
+        if (!r.token) { view.replaceChildren(h('div', { class: 'bk-card bk-done' }, h('div', { class: 'bk-main' }, logo(), h('h1', {}, 'Thank you'), h('p', { class: 'bk-dim' }, 'If your booking went through, you will get an email with the Teams link shortly. If no email comes, please contact the consultancy.')))); return; }
+        history.replaceState(null, '', `/booking/${r.token}`); bookingPage(r.token, 'Your mock interview is booked', r.emailed);
+      },
       button: 'Book',
     })));
     if (notice) { const m = view.querySelector('.bk-msg'); if (m) m.textContent = notice; }

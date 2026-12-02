@@ -138,3 +138,78 @@ test('the office mailbox password is sealed once with mail-key, read in both for
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir2, 'mail.json'), 'utf8')).pass, 'plain one');
   assert.strictEqual(fs.readFileSync(path.join(dir2, 'mail-key'), 'utf8'), 'too short', 'a key file is never replaced');
 });
+
+// ---- the booking page's limits ----
+
+function bookingPage(t) {
+  const { createMockBookings } = require('../student-details/mock-bookings');
+  const { createMockTeamApi } = require('../student-details/mock-team-api');
+  const dir = tempDir('sr360-book-limits-', t);
+  const clock = { t: Date.parse('2026-11-22T04:15:00Z') };
+  const now = () => new Date(clock.t);
+  const bookings = createMockBookings(dir, { now, timeZone: 'Asia/Kathmandu' });
+  assert.ok(bookings.saveSetup('u1', { teams: 'https://teams.live.com/meet/1', slug: 'bikram', shown: 'Bikram', email: '' }).person);
+  const all = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [['08:00', '20:00']]]));
+  assert.ok(bookings.saveSlots('u1', { minutes: 30, ahead: 7, notice: 60, weekly: all, dates: {} }).person);
+  const api = createMockTeamApi({
+    bookings, guidelines: null, portal: { rowIndex: () => new Map() }, cards: { get: () => null }, facts: null,
+    accounts: { emailConfig: () => null }, activity: { record() {} }, mailer: null, company: () => '', siteUrlOf: () => '', now,
+  });
+  let n = 0;
+  async function call(method, url, body, ip = `198.51.100.${(n += 1) % 250}`) {
+    const req = new PassThrough();
+    Object.assign(req, { method, url, headers: { 'content-type': 'application/json' }, socket: { remoteAddress: ip } });
+    req.end(body === undefined ? '' : JSON.stringify(body));
+    const res = { status: 0, body: '', writeHead(s) { this.status = s; }, setHeader() {}, end(b) { this.body = String(b || ''); } };
+    await api.handlePublic(req, res, url, () => {});
+    res.json = res.body ? JSON.parse(res.body) : null;
+    return res;
+  }
+  const slots = () => bookings.freeSlots('u1').days.flatMap((d) => d.times.map((x) => ({ day: d.day, time: x.time })));
+  const book = (email, extra = {}) => call('POST', '/api/book/bikram', { ...slots()[0], name: 'Test Student', email, ...extra });
+  return { bookings, call, book, slots, clock };
+}
+
+test('the booking page: a hidden box filled in by a program books nothing, without saying so', async (t) => {
+  const { bookings, book } = bookingPage(t);
+  const r = await book('bot@example.com', { website: 'http://spam.example' });
+  assert.strictEqual(r.status, 200);
+  assert.ok(!r.json.token, 'no booking code');
+  assert.strictEqual(bookings.all().bookings.length, 0, 'nothing booked');
+  assert.ok((await book('real@example.com', { website: '' })).json.token, 'an empty box books as before');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'book-page.js'), 'utf8');
+  assert.match(page, /website: trap\.value/);
+  assert.match(page, /tabindex: '-1'/);
+});
+
+test('the booking page: two bookings to come for one email address, however the address is typed', async (t) => {
+  const { book } = bookingPage(t);
+  assert.ok((await book('sita@example.com')).json.token);
+  assert.ok((await book('  SITA@example.com ')).json.token);
+  const third = await book('Sita@Example.com');
+  assert.strictEqual(third.status, 400);
+  assert.match(third.json.error, /already have two mock interviews booked/);
+  assert.ok((await book('ram@example.com')).json.token, 'another student is not held back');
+});
+
+test('the booking page: a daily limit of new bookings for each Mock person; a move is not a new booking', async (t) => {
+  const was = process.env.MOCK_BOOKINGS_PER_DAY;
+  t.after(() => { if (was === undefined) delete process.env.MOCK_BOOKINGS_PER_DAY; else process.env.MOCK_BOOKINGS_PER_DAY = was; });
+  process.env.MOCK_BOOKINGS_PER_DAY = '3';
+  const { call, book, slots, clock } = bookingPage(t);
+  const a = await book('a@example.com');
+  assert.ok((await book('b@example.com')).json.token);
+  const moved = await call('POST', `/api/booking/${a.json.token}/move`, slots()[3]);
+  assert.strictEqual(moved.status, 200, moved.body);
+  assert.ok((await book('c@example.com')).json.token, 'the move did not use up a place');
+  const full = await book('d@example.com');
+  assert.strictEqual(full.status, 429);
+  assert.strictEqual(full.json.error, 'This booking page is full for today. Please try again tomorrow, or contact the consultancy to book.');
+  clock.t += 24 * 3600 * 1000 + 60 * 1000;
+  assert.ok((await book('d@example.com')).json.token, 'the next day it is open again');
+
+  process.env.MOCK_BOOKINGS_PER_DAY = 'many'; // not a number: the usual 12
+  const other = bookingPage(t);
+  for (let i = 0; i < 12; i += 1) assert.ok((await other.book(`s${i}@example.com`)).json.token, `booking ${i + 1}`);
+  assert.strictEqual((await other.book('s12@example.com')).status, 429);
+});
