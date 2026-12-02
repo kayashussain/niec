@@ -413,9 +413,10 @@ test('teams see the newest intake, and an older one only while the Application o
   later.sheets[1].rows.push({ _id: 'janMock', [S]: 'Mock Stage' });
   assert.deepStrictEqual(ids(Teams.viewFor(staff, later)), ['jan', 'may']);
   assert.deepStrictEqual(ids(Teams.viewFor({ role: 'staff', departments: ['mock'] }, later)), ['janMock'], 'the Mock Team keeps its January student');
-  // The Follow-up Team works on the newest intake only.
+  // The Follow-up Team keeps its Inquiry and Defer students of an earlier intake the same way (only those).
   later.sheets[1].rows.push({ _id: 'janInq', [S]: 'Inquiry' });
-  assert.deepStrictEqual(Teams.viewFor({ role: 'staff', departments: ['followup'] }, later).sheets.map((s) => s.name), ['May Intake 2027']);
+  assert.deepStrictEqual(Teams.viewFor({ role: 'staff', departments: ['followup'] }, later).sheets.map((s) => s.name), ['Jan Intake 2027', 'May Intake 2027']);
+  assert.deepStrictEqual(ids(Teams.viewFor({ role: 'staff', departments: ['followup'] }, later)), ['janInq']);
   // Once the last January student has moved on to Mock Stage, January drops away for the Application Team.
   later.sheets[1].rows[0][S] = 'Mock Stage';
   assert.deepStrictEqual(ids(Teams.viewFor(staff, later)), ['may']);

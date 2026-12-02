@@ -202,10 +202,11 @@ function createPortalApi({
     const end = cols.indexOf(Teams.browseLastColumn(user));
     return end === -1 ? cols : [...new Set([...cols.slice(0, end + 1), STATUS])].filter((c) => cols.includes(c));
   };
-  // The Follow-up Team keeps seeing, view only, the students of the current intake it sent on or withdrew (the owner, 21 Nov 2026:
-  // "they can open the student card and see the student details"); card.follow.via marks them (server.js, stageTimeline).
+  // The Follow-up Team keeps seeing, view only, the students it sent on or withdrew (the owner, 21 Nov 2026: "they can open the student
+  // card and see the student details"); card.follow.via marks them (server.js, stageTimeline). On every visible intake, as its
+  // follow-up list (followList) shows them.
   const followReach = (user, found) => Boolean(found) && teamsOf(user).includes('followup') && !Teams.isReadOnly(user)
-    && (['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || Boolean(cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via)) && (() => { const intake = currentIntake(); return Boolean(intake) && found.sheet.id === intake.id; })();
+    && (['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || Boolean(cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via)) && !found.sheet.hidden;
   // Seen only because the student is Stopped (never sent on or withdrawn by this team, no task for it, not otherwise theirs): view only.
   const stoppedViewOnly = (user, found) => {
     if (!found || Teams.isAdmin(user) || Teams.isManager(user) || !['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || !followReach(user, found)) return false;
@@ -3054,8 +3055,9 @@ function createPortalApi({
     };
   }
   // ---- the follow-up list (the owner, 21 Nov 2026): the Follow-up Team's All Students ----
-  // The students of the current intake the team works on (Inquiry and Defer), and the ones it sent on to the Application Team or
-  // withdrew (view only), each with where it stands (followOf), the last thing said, the next follow-up date and the tag.
+  // The students the team works on (Inquiry and Defer), and the ones it sent on to the Application Team or withdrew (view only), each
+  // with where it stands (followOf), the last thing said, the next follow-up date and the tag. Every visible intake is listed, not only
+  // the newest: a lead of an earlier intake is still a lead when Admin starts the next intake sheet. Each row names its intake.
   const followTeam = (user) => Teams.isAdmin(user) || (teamsOf(user).includes('followup') && !Teams.isReadOnly(user));
   const LATER = ['Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected'];
   // Stopped (design F1, the owner, 25 Nov 2026): a student any team put on Hold or Withdrawn. The Follow-up Team sees them all, with why
@@ -3126,16 +3128,19 @@ function createPortalApi({
   function followList(user) {
     const intake = currentIntake();
     if (!intake) return { intake: '', students: [] };
+    const wb = getWorkbook();
     const all = cards.all();
     const todayNo = todayNumber();
     const out = [];
-    intake.rows.forEach((row, i) => {
-      if (!row || !row._id || !isStudent(row)) return;
-      const found = { sheet: intake, row };
+    const seen = new Set(); // a student is listed once, from the first intake that holds them (as rowIndex finds them)
+    wb.sheets.filter((sh) => !sh.hidden).forEach((sheet) => sheet.rows.forEach((row, i) => {
+      if (!row || !row._id || !isStudent(row) || seen.has(row._id)) return;
+      seen.add(row._id);
+      const found = { sheet, row };
       const stage = text(row[STATUS]);
       const card = all[row._id] || { notes: [], messages: [], options: [], profile: {}, follow: {} };
       const fo = card.follow || {};
-      const ours = ['Inquiry', 'Defer'].includes(stage) && (Teams.isAdmin(user) || Teams.seesRow(user, row));
+      const ours = ['Inquiry', 'Defer'].includes(stage) && (Teams.isAdmin(user) || Teams.inView(user, wb, sheet.id, row));
       const stopped = STOPPED.includes(stage);
       if (!ours && !fo.via && !stopped) return;
       const f = followOf(row, card, todayNo);
@@ -3153,7 +3158,7 @@ function createPortalApi({
       if (stop) words = stop.why;
       const live = ['new', 'due', 'tried', 'ok', 'defer'].includes(state);
       out.push({
-        no: i + 1, id: row._id, name: nameOf(row), phone: text(row['CONTACT NUMBER']), stage, remarks: text(row.REMARKS).slice(0, 300),
+        no: i + 1, id: row._id, intake: sheet.name, current: sheet === intake, name: nameOf(row), phone: text(row['CONTACT NUMBER']), stage, remarks: text(row.REMARKS).slice(0, 300),
         tag: fo.tag || '', from: fo.from || '', state, tries: f.tries,
         last: f.last ? { at: f.last.at, by: text(f.last.by), what: f.last.what } : null, words: String(words).slice(0, 300),
         next: f.next ? { date: f.next.date, by: f.next.by } : null,
@@ -3161,7 +3166,7 @@ function createPortalApi({
         ...(stop ? { stopped: stop, canReturn: Teams.isAdmin(user) } : {}),
         ...(['sent', 'applying'].includes(state) ? { progress: progressOf(row, card, stage) } : {}),
       });
-    });
+    }));
     return { intake: intake.name, today: cards.today(), students: out, tags: Fields.FOLLOW_TAGS, reasons: Fields.LOST_REASONS };
   }
 

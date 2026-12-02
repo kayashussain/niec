@@ -1,5 +1,5 @@
 // All Students for the Follow-up Team (design A2, 21 Nov 2026; design F1, 25 Nov 2026): "Tasks for you" (tasks other teams gave or handed
-// to the Follow-up Team), then one list of the current intake's inquiries and deferred students, the students who moved on (view only,
+// to the Follow-up Team), then one list of the inquiries and deferred students of every visible intake (each row names its intake), the students who moved on (view only,
 // with their progress and the latest news), and the Stopped ones (Hold and Withdrawn by any team), whom only Admin brings back (the owner, 28 Nov 2026). Each row says where the student stands (Never contacted,
 // Follow-up due, Followed up ...), what was said last, the next follow-up date and the tag (INT, DM, COLD), with Note and No answer.
 // Note opens one line under the row: what the student said and the next follow-up date (both needed), then Save note, Defer,
@@ -45,7 +45,8 @@
   async function load() {
     try { data = await api('/api/followup'); } catch (e) { $('list').replaceChildren(el('div', 'fu-empty', e.message)); return; }
     const waiting = data.students.filter((x) => ['new', 'due', 'tried'].includes(x.state)).length;
-    $('lead').textContent = `${data.intake ? `${/intake/i.test(data.intake) ? data.intake : `${data.intake} intake`} · ` : ''}${waiting} ${waiting === 1 ? 'student' : 'students'} pending follow up`;
+    const earlier = data.students.some((x) => x.current === false) ? ' and earlier intakes' : '';
+    $('lead').textContent = `${data.intake ? `${/intake/i.test(data.intake) ? data.intake : `${data.intake} intake`}${earlier} · ` : ''}${waiting} ${waiting === 1 ? 'student' : 'students'} pending follow up`;
     draw();
     loadTasks();
   }
@@ -134,7 +135,7 @@
     const kind = view === 'all' ? 'all' : view === 'sent' || view === 'applying' ? 'moved' : view === 'out' ? 'stop' : 'live';
     tagsBox.hidden = !(kind === 'live' || kind === 'all');
     const useTag = tagsBox.hidden ? '' : tag; // a tag chosen on another tab never hides students where its chips are not shown
-    const shown = list.filter((s) => pick(s) && (!useTag || s.tag === useTag) && (!q || `${s.name} ${s.phone} ${s.words} ${s.remarks} ${s.progress ? `${s.progress.university} ${s.progress.course}` : ''}`.toLowerCase().includes(q)))
+    const shown = list.filter((s) => pick(s) && (!useTag || s.tag === useTag) && (!q || `${s.name} ${s.phone} ${s.words} ${s.remarks} ${s.intake || ''} ${s.progress ? `${s.progress.university} ${s.progress.course}` : ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (kind === 'stop' ? String((b.stopped || {}).at || '').localeCompare(String((a.stopped || {}).at || '')) : 0) || ORDER[a.state] - ORDER[b.state] || String((a.next && a.next.date) || (a.last && a.last.at) || '').localeCompare(String((b.next && b.next.date) || (b.last && b.last.at) || '')) || a.no - b.no);
     // A note line stays open while its row is on the list; one the search or a filter hides is closed (so the minute's refresh
     // is not held up by a line nobody can see), with what was written kept for when it is opened again.
@@ -179,7 +180,9 @@
       }
     }
     if (s.remarks) { const sub = el('span', 'fu-sub', s.remarks); sub.title = s.remarks; who.append(sub); }
-    if (s.from) who.append(el('span', 'fu-from', `Deferred from ${s.from}`));
+    // The list holds every visible intake, so each row says which one the student is on.
+    if (s.intake) who.append(el('span', 'fu-from', /intake/i.test(s.intake) ? s.intake : `${s.intake} intake`));
+    if (s.from) who.append(' ', el('span', 'fu-from', `Deferred from ${s.from}`));
     outer.append(av, who);
     return outer;
   }

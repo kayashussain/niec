@@ -219,6 +219,21 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       if (b.answer.joined && b.answer.result === 'ready') { if (!text(found.row['PRE CAS INTERVIEW'])) ready.push(item); }
       else if (!comingFor.has(rowId) && held < 4) next.push({ ...item, nextMock: [1, 2, 3, 4].find((n) => !text(found.row[`MOCK SCHEDULE ${n}`])) || 0, noShow: !b.answer.joined, bookingId: b.answer.joined ? '' : b.id });
     }
+    // Mock Stage students with no mock at all yet: nothing booked for them (to come, ended or answered) and no mock on the sheet. No other
+    // Bookings list holds them (they are built from bookings), so without this a new Mock Stage student is on no Mock Team list. Only
+    // read: no task, no email, nothing written. Oldest first, by the timeline's "Moved to Mock Stage" line (none known counts as oldest).
+    const booked = new Set(data.bookings.filter((b) => b.rowId && b.status === 'booked').map((b) => b.rowId));
+    const allCards = cards.all();
+    const cameAt = (rowId) => {
+      const card = Object.prototype.hasOwnProperty.call(allCards, rowId) ? allCards[rowId] : null;
+      const line = ((card && card.notes) || []).filter((x) => x.kind === 'stage' && /^(Moved to|Back from \S+ to) Mock Stage\b/.test(text(x.text))).pop();
+      return line ? text(line.at) : '';
+    };
+    const unbooked = [...visible.values()]
+      .filter(({ row }) => text(row[STATUS]) === 'Mock Stage' && !booked.has(row._id) && ![1, 2, 3, 4].some((n) => text(row[`MOCK SCHEDULE ${n}`]))
+        && !(portal.rowIndex().get(row._id) || { sheet: { hidden: true } }).sheet.hidden)
+      .map(({ row }) => ({ rowId: row._id, name: nameOf(row), university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), since: cameAt(row._id) }))
+      .sort((a, b) => a.since.localeCompare(b.since) || a.name.localeCompare(b.name));
     // The students a booking that matched nobody can be given to (the Mock Stage students this account sees).
     const students = [...visible.values()].filter(({ row }) => text(row[STATUS]) === 'Mock Stage').map(({ row }) => ({ id: row._id, name: nameOf(row) }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -226,7 +241,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       access, me: { ...p, setUp: bookings.isSetUp(p), name: user.name }, mailReady: Boolean(office()),
       // A matched student's mock is answered in its Feedback task (the owner, 26 Nov 2026). One with no open Feedback task (older than
       // the 14 days those tasks are made for, or of a student who has moved on) is asked here, or it could never be answered at all.
-      upcoming, waiting: access === 'view' ? [] : waiting.filter((v) => !v.rowId || !feedbackTaskOf(data.bookings.find((b) => b.id === v.id))), ready: ready.sort((a, b) => a.name.localeCompare(b.name)), next: next.sort((a, b) => a.name.localeCompare(b.name)),
+      upcoming, waiting: access === 'view' ? [] : waiting.filter((v) => !v.rowId || !feedbackTaskOf(data.bookings.find((b) => b.id === v.id))), ready: ready.sort((a, b) => a.name.localeCompare(b.name)), next: next.sort((a, b) => a.name.localeCompare(b.name)), unbooked,
       students: access === 'view' ? [] : students,
     };
   }

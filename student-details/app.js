@@ -705,8 +705,8 @@
   }
 
   // Standing rule: any row on this sheet marked "Defer" gets moved into the next
-  // sheet (by tab order) as soon as one exists. Runs on every render so it stays
-  // true whether a row was just set to Defer, or the next sheet was only just added.
+  // sheet (by tab order) as soon as one exists. Runs on every redraw after a change to the data (see renderBody) so
+  // it stays true whether a row was just set to Defer, or the next sheet was only just added.
   // A student who arrived here by being deferred stays put; once their status is changed
   // the marker goes, so deferring them again (setting Defer later) moves them on as usual.
   function autoMoveDeferredRows() {
@@ -736,7 +736,7 @@
   //  2. Students without a partner go below all the partner blocks: first those with a status other
   //     than Inquiry, then Inquiry students, then rows with no status yet, so a newly added row stays
   //     at the very bottom while it's filled in, and moves into place once its partner or status is set.
-  // Runs on every render, same as autoMoveDeferredRows, so it stays true as values are typed or pasted in.
+  // Runs with autoMoveDeferredRows (see renderBody), so it stays true as values are typed or pasted in.
   function autoGroupRows() {
     if (rows.length < 2) return;
     const hasPartner = columns.includes(PARTNER_COL);
@@ -1398,7 +1398,7 @@
       saveFilters();
       closeFilterMenu();
       renderHeader();
-      renderBody();
+      renderView();
     });
     footer.appendChild(cancelBtn);
     footer.appendChild(okBtn);
@@ -1496,10 +1496,28 @@
     });
   }
 
+  // The sheet's tidying (deferred moves, grouping, the worked-out fees, the duplicate phones) depends on the data alone, and running it
+  // again on unchanged data changes nothing. So a redraw that only changes the view (search, filters) skips it unless the data changed
+  // since it last ran: at thousands of rows it was most of the time of every search keystroke. Every change to the data either goes
+  // through markDirty (dataGen) or is followed by a full redraw, which always tidies; a new rows, columns or sheets list counts too.
+  let dataGen = 0;
+  let tidiedOn = null;
+  let viewOnlyRedraw = false;
+  const tidyState = () => ({ gen: dataGen, rows, count: rows.length, columns, sheets, sheetCount: sheets.length, sheetId: activeSheetId });
+  function tidyIsCurrent() {
+    const now = tidyState();
+    return Boolean(tidiedOn) && Object.keys(now).every((k) => now[k] === tidiedOn[k]);
+  }
+  // A redraw for the view only: the search, a filter, the "came from" choice.
+  function renderView() { viewOnlyRedraw = true; try { renderBody(); } finally { viewOnlyRedraw = false; } }
+
   function renderBody() {
-    autoMoveDeferredRows();
-    autoGroupRows();
-    updateCalculated();
+    const tidy = !viewOnlyRedraw || !tidyIsCurrent();
+    if (tidy) {
+      autoMoveDeferredRows();
+      autoGroupRows();
+      updateCalculated();
+    }
     // Rebuilding the table drops focus. Put it back on the cell cursor afterwards, but only if focus
     // was in the table (or nowhere): a search-box keystroke also re-renders and must keep the box.
     const ae = document.activeElement;
@@ -1507,7 +1525,10 @@
     viewIndices = getFilteredSortedIndices();
     renderFilterBar();
     viewPos = new Map(viewIndices.map((rowIdx, p) => [rowIdx, p]));
-    viewDupPhones = duplicatePhones(rows, WHATSAPP_COL); // across the whole sheet, not just the filtered rows
+    if (tidy) {
+      viewDupPhones = duplicatePhones(rows, WHATSAPP_COL); // across the whole sheet, not just the filtered rows
+      tidiedOn = tidyState();
+    }
     body.textContent = '';
     rowEls = new Map();
     marked = { trs: new Set(), tds: new Set() };
@@ -1547,7 +1568,7 @@
     columnFilters = {};
     saveFilters();
     renderHeader();
-    renderBody();
+    renderView();
   }
   $('#clearFilters').addEventListener('click', clearAllFilters);
   $('#clearAllFilters').addEventListener('click', clearAllFilters);
@@ -2443,6 +2464,7 @@
   }
 
   function markDirty() {
+    dataGen += 1; // before the view-only return: the data changed all the same, and the next redraw must tidy
     if (isViewOnly()) return; // a view-only account never saves (the sheet's automatic tidying of rows is not a change)
     dirty = true;
     changeCount += 1;
@@ -2457,6 +2479,7 @@
   // For deliberate, infrequent actions (rename/add/delete/duplicate a sheet): save
   // right away instead of waiting out the debounce, so a quick refresh can't lose it.
   function markDirtyAndSaveNow() {
+    dataGen += 1;
     if (isViewOnly()) return;
     dirty = true;
     changeCount += 1;
@@ -2509,6 +2532,17 @@
         return;
       }
       if (res.status === 403) { showRefused((await res.json().catch(() => ({}))).error); return; }
+      // A value the server's cell checks refuse (not a date in a date column, too long ...). Sending the same cells again every few
+      // seconds would only be refused again and hide why, so the server's words are shown, the edit stays on the sheet to be
+      // corrected, and the next change saves again (markDirty). Unlike a 403 the page is not locked: nothing needs a reload.
+      if (res.status === 400) {
+        const why = await res.json().catch(() => ({}));
+        const said = String(why.error || 'A value was not accepted.').trim();
+        statusEl.textContent = 'Not saved. Correct the value to save.';
+        statusEl.className = 'save-status error';
+        NiecUI.toast(`Not saved: ${said}${/[.!?]$/.test(said) ? '' : '.'} Correct it and the sheet saves again.`, { type: 'error', duration: 15000 });
+        return;
+      }
       if (!res.ok) throw new Error('save failed');
       sendFull = false;
       rebaseTries = 0;
@@ -2977,11 +3011,11 @@
   if (redoBtn) redoBtn.addEventListener('click', redo);
   // Redraw once typing pauses rather than on every letter, so the search box never lags behind.
   let searchTimer = null;
-  cameFromEl.addEventListener('change', () => { cameFrom = cameFromEl.value; renderBody(); });
+  cameFromEl.addEventListener('change', () => { cameFrom = cameFromEl.value; renderView(); });
   cameFromEl.addEventListener('focus', loadEventTags);
   searchEl.addEventListener('input', () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(renderBody, 150);
+    searchTimer = setTimeout(renderView, 150);
   });
 
   // Google Sheets-style undo/redo hotkeys. Skipped while typing in the search box or
