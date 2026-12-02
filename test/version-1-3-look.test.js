@@ -1,5 +1,6 @@
 // Version 1.3, look and feel: one consistent, polished front end on the approved look (apple.css). Guards for each fix, read from
 // the files themselves, so a later change that brings a weak focus ring, a text-character icon or a stale dark.css back is caught.
+const { launchOffline } = require('./helpers/offline-browser');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -15,7 +16,7 @@ const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 // Runs `check` in a blank Chromium page that has loaded the given shared scripts and styles (no server needed).
 async function inBrowser(t, { scripts = [], styles = [], html = '' }, check) {
   let browser;
-  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return null; }
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return null; }
   try {
     const page = await browser.newPage();
     await page.setContent(`<!doctype html><html><head>${styles.map((f) => `<style>${read(f)}</style>`).join('')}</head><body>${html}</body></html>`);

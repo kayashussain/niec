@@ -26,7 +26,8 @@ the Visa Received Date).
 
 ## What the owner should do
 
-1. After the upload, open the **Dashboard, Decisions**: the "payment, CAS or visa dates missing" finding lists how many students to fix.
+1. After the upload, open **Today, Work lists** (since version 1.3; the Dashboard's Decisions page is no longer offered): "Details to check" lists
+   the students at a stage whose day is missing.
    Fill in their real days on All Students (or on the card); the figures come back as each is filled in.
 2. Tell the teams: Events "applied" now means an application submitted.
 
