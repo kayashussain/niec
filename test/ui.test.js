@@ -455,18 +455,18 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.strictEqual(await unit('Enrollment Incentive'), '1', 'back to pounds after Cancel');
     assert.strictEqual((await page.textContent('#sumTotalCommissions')).trim(), '157,000.00');
 
+    // The page saves a moment after each change: wait for the last one before reading what is saved.
+    for (let i = 0; i < 40; i++) {
+      const now = Object.values(await (await admin.request.get(incentiveBase + '/api/commissions')).json())[0] || {};
+      if (now.enrollmentCommission === 600 && now.enrollmentCommissionUnit === 1) break;
+      await new Promise((r) => setTimeout(r, 250));
+    }
     // The saved record has the units.
     const saved = Object.values(await (await admin.request.get(incentiveBase + '/api/commissions')).json())[0];
     assert.strictEqual(saved.enrollmentCommissionUnit, 1);
     assert.strictEqual(saved.enrollmentCommissionUniUnit, 2);
     assert.ok(!saved.newPartnershipCommissionUnit, 'rupees is the default and is not saved as a unit');
 
-    // The page saves a moment after each change: wait for it before leaving.
-    for (let i = 0; i < 40; i++) {
-      const now = Object.values(await (await admin.request.get(incentiveBase + '/api/commissions')).json())[0] || {};
-      if (now.enrollmentCommission === 600 && now.enrollmentCommissionUnit === 1) break;
-      await new Promise((r) => setTimeout(r, 250));
-    }
     // Company Earnings: Student Source Visitor keeps all of the commission ...
     assert.strictEqual((await page.textContent('#earnGbp')).trim(), '£1,600.00');
     assert.strictEqual((await page.textContent('#earnBranch')).trim(), '£0.00');
