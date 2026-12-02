@@ -4384,6 +4384,13 @@ html[data-theme="dark"] .ui-dialog .ui-actions .ui-ok:hover {
   background: var(--primary-hover, #1957c2);
   border-color: var(--primary-hover, #1c5fd4);
 }
+html[data-theme="dark"]:root body .ui-invalid.ui-invalid.ui-invalid[aria-invalid="true"], html[data-theme="dark"]:root body .ui-invalid.ui-invalid.ui-invalid[aria-invalid="true"]:focus {
+  border-color: #de322f !important;
+  outline-color: #de322f !important;
+}
+html[data-theme="dark"] .ui-field-error {
+  color: #f28b82;
+}
 /* ---- shared/apple.css ---- */
 html[data-theme="dark"]:root {
   --bg: #202124;

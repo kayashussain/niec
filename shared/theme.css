@@ -3906,7 +3906,8 @@ html body:is(.sr360-sheet, #sheet) #headerRow th { letter-spacing: .02em; }
 /* 🔴 CSS CHANGED (2026-11-21): stronger text everywhere, option H "Strong contrast" chosen by the owner ("my eyes hurt; make the text large, and use it throughout the whole system") | from: most reading text in a regular or medium weight (400 to 500), which looks thin and pale on a modest laptop screen with Night light on | to: reading text in a semi-bold weight (600) on every page, in pure black (#000), labels and grey words in dark grey (#333); titles keep their own heavier weight; the blue buttons and their white words are unchanged */
 body, body :is(p, li, td, dd, dt, label, input, select, textarea, button, .btn, a, small, span, div, option, summary, figcaption) { font-weight: 600; }
 body :is(h1, h2, h3, h4, b, strong, th) { font-weight: 700; }
-input::placeholder, textarea::placeholder { color: #555; opacity: 1; }
+/* 🔴 CSS CHANGED (2026-12-02): the example words inside an empty field (placeholder) | from: #555 in the field's own semi-bold weight, which read like a value already typed in (Add student: "98XXXXXXXX", "PA1234567") | to: a lighter grey #767676 in a regular weight, the lightest grey that still passes WCAG AA (4.5:1) on a white field | why: an empty field must look empty */
+input::placeholder, textarea::placeholder { color: #767676; font-weight: 400; opacity: 1; }
 /* 🔴 CSS CHANGED (2026-11-21): the side menu in option H | from: a light, see-through grey (about #edf0f3) | to: a solid soft grey (#ececec) with a firm line beside it (#b8b8b8), as in the chosen preview */
 html body .niec-header { background: #ececec; border-right-color: #b8b8b8; }
 

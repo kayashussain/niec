@@ -57,12 +57,20 @@
       form.addEventListener('input', () => { allowDuplicate = false; });
       ok.addEventListener('click', async () => {
         const v = (k) => (inputs[k] ? inputs[k].value : '');
-        const need = [['FIRST NAME', 'First name'], ['LAST NAME', 'Last name'], ['EMAIL', 'Email']].find(([k]) => !v(k).trim());
-        if (need) { msg.textContent = `${need[1]} is needed.`; msg.className = 'p-msg error'; inputs[need[0]].focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('EMAIL').trim())) { msg.textContent = 'That email does not look right.'; msg.className = 'p-msg error'; inputs.EMAIL.focus(); return; }
-        // Where the student came from must be complete (the event, or the campaign answer), so the student counts in its cost.
+        // Every required box that is wrong is marked on the box itself (a red line under it), so all of them can be fixed in one go;
+        // the line at the foot names the first one, as before, and the cursor goes to it.
         // Needed so every student can be reached and counted (the owner, 18 Nov 2026): a WhatsApp number and where the student came from.
-        if (!v('CONTACT NUMBER').trim()) { msg.textContent = 'WhatsApp number is needed.'; msg.className = 'p-msg error'; inputs['CONTACT NUMBER'].focus(); return; }
+        const wrong = [];
+        [['FIRST NAME', 'First name'], ['LAST NAME', 'Last name'], ['EMAIL', 'Email'], ['CONTACT NUMBER', 'WhatsApp number']].forEach(([k, label]) => {
+          if (!v(k).trim()) wrong.push([k, `${label} is needed.`]);
+          else if (k === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v(k).trim())) wrong.push([k, 'That email does not look right.']);
+        });
+        if (wrong.length) {
+          wrong.forEach(([k, text]) => window.NiecUI.fieldError(inputs[k], text));
+          msg.textContent = wrong[0][1]; msg.className = 'p-msg error'; inputs[wrong[0][0]].focus();
+          return;
+        }
+        // Where the student came from must be complete (the event, or the campaign answer), so the student counts in its cost.
         if (picker && !picker.value().source) { msg.textContent = 'Source is needed.'; msg.className = 'p-msg error'; return; }
         const missing = picker ? picker.check() : '';
         if (missing) { msg.textContent = missing; msg.className = 'p-msg error'; return; }

@@ -5,9 +5,24 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
+let playwright = null;
+try { playwright = require('playwright'); } catch (e) { /* the browser checks skip themselves */ }
+
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+// Runs `check` in a blank Chromium page that has loaded the given shared scripts and styles (no server needed).
+async function inBrowser(t, { scripts = [], styles = [], html = '' }, check) {
+  let browser;
+  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return null; }
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html><head>${styles.map((f) => `<style>${read(f)}</style>`).join('')}</head><body>${html}</body></html>`);
+    for (const f of scripts) await page.addScriptTag({ content: read(f) });
+    return await page.evaluate(check);
+  } finally { await browser.close(); }
+}
 
 test('the keyboard focus ring is solid #0071e3 (3:1 or more), never the pale 2:1 glow', () => {
   const apple = noComments(read('shared/apple.css'));
@@ -29,4 +44,38 @@ test('every page with the menu gets a "Skip to content" link that is hidden unti
   const css = read('shared/header.css');
   assert.match(css, /\.niec-skip \{[^}]*position: fixed;[^}]*transform: translateY\(-300%\);/);
   assert.match(css, /\.niec-skip:focus, \.niec-skip:focus-visible \{ transform: none;/);
+});
+
+test('an empty field looks empty: the example words are a lighter regular grey that still passes AA', () => {
+  const theme = noComments(read('shared/theme.css'));
+  assert.match(theme, /input::placeholder, textarea::placeholder \{ color: #767676; font-weight: 400; opacity: 1; \}/);
+  assert.ok(!/input::placeholder, textarea::placeholder \{ color: #555;/.test(theme));
+});
+
+test('NiecUI.fieldError marks one field (red ring, a line under it, aria-invalid, aria-describedby) and the mark goes when it is changed', { skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  const r = await inBrowser(t, { scripts: ['shared/ui.js'], styles: ['shared/ui.css'], html: '<style>* { transition: none !important; }</style><label>Email <input id="e" aria-describedby="hint"></label><span id="hint">x</span>' }, () => {
+    const input = document.getElementById('e');
+    window.NiecUI.fieldError(input, 'Email is needed.');
+    const note = input.nextElementSibling;
+    const marked = { invalid: input.getAttribute('aria-invalid'), described: input.getAttribute('aria-describedby'), noteId: note.id, noteText: note.textContent, ring: getComputedStyle(input).boxShadow };
+    window.NiecUI.fieldError(input, 'That email does not look right.'); // a second mistake replaces the first, never two lines
+    const lines = document.querySelectorAll('.ui-field-error').length;
+    input.value = 'a';
+    input.dispatchEvent(new Event('input'));
+    return { marked, lines, after: { invalid: input.getAttribute('aria-invalid'), described: input.getAttribute('aria-describedby'), lines: document.querySelectorAll('.ui-field-error').length, value: input.value } };
+  });
+  if (!r) return;
+  assert.strictEqual(r.marked.invalid, 'true');
+  assert.strictEqual(r.marked.described, `hint ${r.marked.noteId}`);
+  assert.strictEqual(r.marked.noteText, 'Email is needed.');
+  assert.match(r.marked.ring, /rgb\(197, 34, 31\)/);
+  assert.strictEqual(r.lines, 1);
+  assert.deepStrictEqual(r.after, { invalid: null, described: 'hint', lines: 0, value: 'a' }, 'the mark goes, the earlier description and what was typed stay');
+});
+
+test('Add student marks every wrong required box and keeps the first message at the foot', () => {
+  const js = read('student-details/new-student.js');
+  assert.ok(js.includes("wrong.forEach(([k, text]) => window.NiecUI.fieldError(inputs[k], text));"));
+  assert.ok(js.includes("msg.textContent = wrong[0][1]; msg.className = 'p-msg error'; inputs[wrong[0][0]].focus();"));
+  for (const words of ['First name', 'Last name', 'Email', 'WhatsApp number', 'That email does not look right.']) assert.ok(js.includes(words));
 });

@@ -151,7 +151,44 @@
     return t.finished.catch(() => {}).then(() => { html.classList.remove('sr360-swap-soft'); });
   }
 
-  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, isOpen: () => openDialogs > 0 };
+  // A mistake in one field is shown on that field (DESIGN.md: a short red line under it), not only at the foot of the form, so the
+  // person sees at once which box to fix. A screen reader hears the message with the field (aria-invalid, aria-describedby).
+  // The mark goes away by itself as soon as the field is changed; nothing in the field is touched.
+  //   NiecUI.fieldError(input, 'Email is needed.')     NiecUI.clearFieldError(input)
+  let errorIds = 0;
+  function clearFieldError(input) {
+    if (!input || !input.classList) return;
+    const id = input.dataset.uiErrorId;
+    if (id) {
+      const note = document.getElementById(id);
+      if (note) note.remove();
+      const rest = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter((x) => x && x !== id);
+      if (rest.length) input.setAttribute('aria-describedby', rest.join(' ')); else input.removeAttribute('aria-describedby');
+      delete input.dataset.uiErrorId;
+    }
+    input.classList.remove('ui-invalid', 'ui-shake');
+    input.removeAttribute('aria-invalid');
+  }
+  function fieldError(input, message) {
+    if (!input || !input.classList) return;
+    clearFieldError(input);
+    const note = document.createElement('div');
+    note.className = 'ui-field-error';
+    note.id = `ui-field-error-${++errorIds}`;
+    note.textContent = String(message || '');
+    (input.closest('.p-date') || input).insertAdjacentElement('afterend', note); // after a dressed date box, not inside it
+    input.dataset.uiErrorId = note.id;
+    input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' '));
+    input.setAttribute('aria-invalid', 'true');
+    input.classList.add('ui-invalid');
+    void input.offsetWidth; // the shake starts again on a second mistake in the same field
+    input.classList.add('ui-shake');
+    const done = () => { clearFieldError(input); input.removeEventListener('input', done); input.removeEventListener('change', done); };
+    input.addEventListener('input', done);
+    input.addEventListener('change', done);
+  }
+
+  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, fieldError, clearFieldError, isOpen: () => openDialogs > 0 };
 })(this);
 
 // Segmented controls (the card's tabs, the intake tabs under All Students, the Dashboard's switches): a light pill slides to the
