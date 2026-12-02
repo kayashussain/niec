@@ -2532,6 +2532,17 @@
         return;
       }
       if (res.status === 403) { showRefused((await res.json().catch(() => ({}))).error); return; }
+      // A value the server's cell checks refuse (not a date in a date column, too long ...). Sending the same cells again every few
+      // seconds would only be refused again and hide why, so the server's words are shown, the edit stays on the sheet to be
+      // corrected, and the next change saves again (markDirty). Unlike a 403 the page is not locked: nothing needs a reload.
+      if (res.status === 400) {
+        const why = await res.json().catch(() => ({}));
+        const said = String(why.error || 'A value was not accepted.').trim();
+        statusEl.textContent = 'Not saved. Correct the value to save.';
+        statusEl.className = 'save-status error';
+        NiecUI.toast(`Not saved: ${said}${/[.!?]$/.test(said) ? '' : '.'} Correct it and the sheet saves again.`, { type: 'error', duration: 15000 });
+        return;
+      }
       if (!res.ok) throw new Error('save failed');
       sendFull = false;
       rebaseTries = 0;

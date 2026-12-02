@@ -291,3 +291,56 @@ test('in the browser: a search does not tidy the sheet again, an edit does, and 
   await page.close();
   await ctx.close();
 });
+
+// ---- A save the server refuses with 400 ----
+
+test('in the browser: a save refused for a value says why, keeps the edit and stops retrying; the next change saves', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(async () => { await browser.close(); });
+  const { base, admin } = await boot(t);
+  const wb = (await admin('GET', '/api/data')).json;
+  const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
+  wb.sheets[0].rows = ['Asha', 'Bimal'].map((n) => ({ ...blank, _id: `row-r400-${n}`, 'FIRST NAME': n, 'LAST NAME': 'Test', [S]: 'Inquiry' }));
+  assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: 'Strong-Pass-2026' } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let posts = 0;
+  let refuse = true;
+  await page.route('**/api/data', (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts += 1;
+    if (refuse) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Payment Date takes a date, such as 25 Aug 2026.' }) });
+    return route.continue();
+  });
+  await page.goto('/students');
+  await page.waitForSelector('#body tr:not(.pad-row)');
+  const at = await page.$$eval('#headerRow th', (ths) => ths.findIndex((th) => th.dataset.col === 'LAST NAME'));
+  const cell = () => page.locator('#body tr:not(.pad-row)', { hasText: 'Asha' }).first().locator('td').nth(at);
+  const edit = async (value) => {
+    await cell().click();
+    await page.keyboard.type(value);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.eg-box');
+    await page.click('.eg-ok');
+  };
+  await edit('Refused');
+  await page.waitForSelector('.ui-toast.error');
+  assert.match(await page.textContent('.ui-toast.error'), /Not saved: Payment Date takes a date, such as 25 Aug 2026\. Correct it/);
+  await wait(7000); // longer than the old 3 s retry, twice
+  assert.strictEqual(posts, 1, 'not sent again and again');
+  assert.match(await page.textContent('#status'), /Not saved/);
+  assert.strictEqual((await cell().textContent()).trim(), 'Refused', 'the edit stays to be corrected');
+  assert.ok(await page.locator('#conflictBanner').isHidden(), 'the page is not locked');
+  // Corrected: the next change saves.
+  refuse = false;
+  await edit('Corrected');
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 15000 });
+  const row = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === 'row-r400-Asha');
+  assert.strictEqual(row['LAST NAME'], 'Corrected');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
