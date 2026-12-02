@@ -1,7 +1,8 @@
 // Bookings (the owner, 22 Nov 2026; mock-bookings.js and mock-team-api.js on the server): the Mock Team's booking link and mocks.
 //
 //   Upcoming          the booking link to copy, the mocks booked to come (time, student, University, course, which mock, Join in
-//                     Teams), the students ready for the final interview and the students whose next mock is not booked yet.
+//                     Teams), the students ready for the final interview, the students whose next mock is not booked yet and the
+//                     Mock Stage students with no mock booked or held at all (to look at only).
 //   Available slots   how long a mock lasts, the weekly slots (copied from one day to others), slots for one date (or a day off) and
 //                     the booking rules.
 //   Setup             the person's own Microsoft Teams meeting link, the booking link's name, the name students see and the email
@@ -136,6 +137,9 @@
       (s) => `${s.university || 'No University yet'}${s.course ? ` | ${s.course}` : ''} | ${s.held} mock${s.held === 1 ? '' : 's'}`, 'Nobody yet.'));
     side.append(listCard('Next mock to book', 'Their last mock said "Needs another mock", or they did not join, and nothing is booked yet. Copy your link and send it.', data.next,
       (s) => `${s.nextMock ? `Mock ${s.nextMock} next${s.nextMock === 4 ? ' (the last)' : ''}` : ''}${s.noShow ? ' | did not join last time' : ''} | ${s.university || 'No University yet'}${s.course ? ` | ${s.course}` : ''}`, 'Nobody is waiting.'));
+    // To look at only: Mock Stage students with no mock booked or held yet, the longest waiting first.
+    side.append(listCard('No mock booked yet', 'At Mock Stage with no mock booked or held. Send them your booking link.', data.unbooked || [],
+      (s) => `${s.since ? `At Mock Stage since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'At Mock Stage'} | ${s.university || 'No University yet'}${s.course ? ` | ${s.course}` : ''}`, 'Nobody is waiting.'));
     grid.append(side);
     wrap.append(grid);
     return wrap;
