@@ -42,6 +42,19 @@ function connect(door, waitMs, pauseMs = 150) {
   });
 }
 
+// The X-Forwarded-For to pass on. The first copy takes the last entry as the client (clientIp in server-utils.js), because a proxy
+// in front appends the address it saw. A request that reached this copy straight from the internet has no such proxy, so whatever
+// the client wrote there was passed on as its address: the real address is appended, so the last entry can't be made up. From a
+// proxy on this machine or a private network, its header already ends with the address it saw and is passed on as it is.
+// (The same private ranges as clientIp.)
+const PRIVATE_ADDRESS = /^(::1$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:|::ffff:(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/i;
+function forwardedFor(given, remote) {
+  const sent = String(given || '').trim();
+  if (!remote) return sent || undefined;
+  if (!sent) return remote;
+  return PRIVATE_ADDRESS.test(remote) ? sent : `${sent}, ${remote}`;
+}
+
 // Another copy: a web server that only passes each request on, and the answer back as it comes (live updates included).
 function passOn(dir, { waitMs = 8000, gone = () => process.exit(1) } = {}) {
   const door = doorOf(dir);
@@ -55,8 +68,8 @@ function passOn(dir, { waitMs = 8000, gone = () => process.exit(1) } = {}) {
     }
     const headers = { ...req.headers, connection: 'close' };
     if (req.socket.encrypted && !headers['x-forwarded-proto']) headers['x-forwarded-proto'] = 'https';
-    const remote = req.socket.remoteAddress;
-    if (remote && !headers['x-forwarded-for']) headers['x-forwarded-for'] = remote;
+    const xff = forwardedFor(headers['x-forwarded-for'], req.socket.remoteAddress);
+    if (xff) headers['x-forwarded-for'] = xff; else delete headers['x-forwarded-for'];
     const out = http.request({ method: req.method, path: req.url, headers, createConnection: () => socket }, (answer) => {
       res.writeHead(answer.statusCode, answer.rawHeaders.reduce((all, value, i, list) => {
         if (i % 2 === 0 && value.toLowerCase() !== 'connection') {
@@ -73,4 +86,4 @@ function passOn(dir, { waitMs = 8000, gone = () => process.exit(1) } = {}) {
   });
 }
 
-module.exports = { doorOf, openDoor, passOn };
+module.exports = { doorOf, openDoor, passOn, forwardedFor };
