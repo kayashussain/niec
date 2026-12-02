@@ -580,19 +580,35 @@ function recoverWorkbook() {
 
 // Who saved each revision kept in history (an account id), so a save is never told "someone else changed this" about its own earlier edit.
 const authorOf = new Map();
-// Did anyone other than `userId` change this cell after revision `baseRev`? Unknown history counts as yes (the safe answer).
-function othersChanged(baseRev, rowId, col, userId) {
-  if (!current) return true;
-  const cell = (wb) => { for (const sh of wb.sheets) { const r = sh.rows.find((x) => x._id === rowId); if (r) return String(r[col] ?? ''); } return null; };
-  let prev = baseRev === current.revision ? current : history.get(baseRev);
-  if (!prev) return true;
-  for (let r = baseRev + 1; r <= current.revision; r += 1) {
-    const next = r === current.revision ? current : history.get(r);
-    if (!next) return true;
-    if (cell(next) !== cell(prev) && (!userId || authorOf.get(r) !== userId)) return true;
-    prev = next;
-  }
-  return false;
+// Did anyone other than `userId` change a cell after revision `baseRev`? Unknown history counts as yes (the safe answer).
+// Made once per save and asked per cell: each revision in between is read from history once, and its rows are found by id through
+// one map, however many cells are asked (a save of many cells used to re-read a whole workbook per cell and revision).
+function othersChangedSince(baseRev, userId) {
+  const rowsAt = new Map(); // revision -> Map(row id -> row), or null when that revision is no longer known
+  const rowsOf = (r) => {
+    if (rowsAt.has(r)) return rowsAt.get(r);
+    const wb = r === current.revision ? current : history.get(r);
+    let rows = null;
+    if (wb) {
+      rows = new Map();
+      for (const sh of wb.sheets) for (const row of sh.rows) if (!rows.has(row._id)) rows.set(row._id, row); // the first sheet's, as before
+    }
+    rowsAt.set(r, rows);
+    return rows;
+  };
+  return (rowId, col) => {
+    if (!current) return true;
+    const cell = (rows) => { const r = rows.get(rowId); return r ? String(r[col] ?? '') : null; };
+    let prev = rowsOf(baseRev);
+    if (!prev) return true;
+    for (let r = baseRev + 1; r <= current.revision; r += 1) {
+      const next = rowsOf(r);
+      if (!next) return true;
+      if (cell(next) !== cell(prev) && (!userId || authorOf.get(r) !== userId)) return true;
+      prev = next;
+    }
+    return false;
+  };
 }
 
 // The text of this server's last write of data.json, and the file it made (device, file number, size, time). While data.json is still
@@ -808,13 +824,14 @@ function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
   let kept = changes;
   if (behind) {
     const baseRows = new Map();
+    const changedByOthers = othersChangedSince(parsed.baseRevision, req.user && req.user.id);
     base.sheets.forEach((s) => s.rows.forEach((r) => baseRows.set(`${s.id}\u0000${r._id}`, r)));
     kept = changes.filter((c) => {
       if (c.col.startsWith('_')) return true;
       const b = baseRows.get(`${c.sheetId}\u0000${c.rowId}`); const n = rowsNow.get(`${c.sheetId}\u0000${c.rowId}`);
       if (!b || !n) return true;
       const bv = String(b[c.col] ?? ''); const nv = String(n[c.col] ?? ''); const mv = String(c.value ?? '');
-      const clash = nv !== bv && nv.trim() !== mv.trim() && othersChanged(parsed.baseRevision, c.rowId, c.col, req.user && req.user.id);
+      const clash = nv !== bv && nv.trim() !== mv.trim() && changedByOthers(c.rowId, c.col);
       if (clash) skip(n, c.col, `someone else changed it to "${nv.slice(0, 60)}" meanwhile`);
       return !clash;
     });
@@ -939,7 +956,8 @@ async function handleSave(req, res) {
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
     // A cell someone else changed meanwhile to another value is never overwritten without a word: the page says so and reloads.
     // The worked-out fee columns are never typed by anyone, so they are never a clash.
-    const clashes = cellClashes(base, current, mine).filter((c) => !CALCULATED_COLUMNS.includes(c.col) && othersChanged(parsed.baseRevision, c.rowId, c.col, req.user && req.user.id));
+    const changedByOthers = othersChangedSince(parsed.baseRevision, req.user && req.user.id);
+    const clashes = cellClashes(base, current, mine).filter((c) => !CALCULATED_COLUMNS.includes(c.col) && changedByOthers(c.rowId, c.col));
     // Those cells keep the other person's value and are named; every other change of this save is merged and kept (the owner,
     // 28 Nov 2026: before, one such cell refused the whole save, and reloading lost every edit).
     const notSaved = [];

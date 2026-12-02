@@ -98,3 +98,37 @@ test('the rolling backup is the version before each save, also when data.json wa
   assert.strictEqual((await save(wb)).status, 200);
   assert.strictEqual(JSON.parse(fs.readFileSync(backupFile, 'utf8')).sheets[0].rows[0].REMARKS, 'put back by hand');
 });
+
+// Each cell changed both on an old page and meanwhile is checked against every revision in between. That check used to read a whole
+// workbook from history per cell and per revision: 500 such cells at 3,000 students took seconds. Now each revision is read once.
+test('a page a few saves behind, with hundreds of cells changed meanwhile, is merged quickly and correctly', { timeout: 120000 }, async (t) => {
+  const { call, save } = await startServer(t);
+  let wb = (await call('GET', '/api/data')).json;
+  const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
+  wb.sheets[0].rows = Array.from({ length: 3000 }, (_, i) => ({ ...blank, _id: `r${i}`, 'FIRST NAME': `Student ${i}`, 'COURSE NAME': 'MSc Data Science', [S]: 'Inquiry' }));
+  assert.strictEqual((await save(wb)).status, 200);
+  const oldPage = (await call('GET', '/api/data')).json;
+  // Three saves from another tab of the same person: 500 remarks, then two other details.
+  wb = JSON.parse(JSON.stringify(oldPage));
+  for (let i = 0; i < 500; i += 1) wb.sheets[0].rows[i].REMARKS = 'other tab';
+  assert.strictEqual((await save(wb)).status, 200);
+  for (const name of ['Asha', 'Bina']) {
+    wb = (await call('GET', '/api/data')).json;
+    wb.sheets[0].rows[2999]['FIRST NAME'] = name;
+    assert.strictEqual((await save(wb)).status, 200);
+  }
+  // The old page types the same 500 remarks again, and one detail nobody else touched.
+  const mine = JSON.parse(JSON.stringify(oldPage));
+  for (let i = 0; i < 500; i += 1) mine.sheets[0].rows[i].REMARKS = 'old page';
+  mine.sheets[0].rows[1000]['COURSE NAME'] = 'MBA';
+  const started = Date.now();
+  const r = await save(mine);
+  const took = Date.now() - started;
+  assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+  const now = (await call('GET', '/api/data')).json.sheets[0].rows;
+  assert.strictEqual(now[0].REMARKS, 'old page', 'the person\'s own earlier edit is no clash: the newer typing is kept');
+  assert.strictEqual(now[499].REMARKS, 'old page');
+  assert.strictEqual(now[1000]['COURSE NAME'], 'MBA');
+  assert.strictEqual(now[2999]['FIRST NAME'], 'Bina', 'the other tab\'s later save stays');
+  assert.ok(took < 3000, `merged in ${took} ms`);
+});
