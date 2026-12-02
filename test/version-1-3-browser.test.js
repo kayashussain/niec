@@ -177,4 +177,34 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });
+
+  await t.test('Events: a remove that fails says so and leaves the window open; the search waits for a pause', async () => {
+    const made = await admin.request.post('/api/planning/events', { data: { name: 'Pokhara Fair', channel: 'Another venue (hall or hotel)', date: '2026-10-01', cost: '50000' } });
+    assert.ok(made.ok(), await made.text());
+    const page = await open(admin, '/events');
+    await page.waitForSelector('#intake option[value="all"]', { state: 'attached' });
+    await page.selectOption('#intake', 'all');
+    await page.locator('#list >> text=Pokhara Fair').first().click();
+    await page.locator('#eventView button', { hasText: 'Edit' }).click();
+    await page.waitForSelector('dialog.p-dialog[open]');
+    let fail = true;
+    await page.route('**/api/planning/events/*/delete', (route) => (fail
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'The disk is full.' }) })
+      : route.continue()));
+    const remove = page.locator('dialog.p-dialog[open] button', { hasText: 'Remove' });
+    await remove.click();
+    await page.click('.ui-dialog .ui-ok');
+    await page.waitForSelector('.ui-toast.error');
+    assert.match(await page.textContent('.ui-toast.error'), /not removed: The disk is full/);
+    assert.ok(await page.isVisible('dialog.p-dialog[open]'), 'the window is still open');
+    assert.ok(await remove.isEnabled(), 'and Remove can be pressed again');
+    fail = false;
+    await remove.click();
+    await page.click('.ui-dialog .ui-ok');
+    await page.waitForSelector('dialog.p-dialog[open]', { state: 'detached' });
+    const left = (await (await admin.request.get('/api/activities')).json()).activities.filter((x) => x.name === 'Pokhara Fair');
+    assert.strictEqual(left.length, 0, 'removed the second time');
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+  });
 });

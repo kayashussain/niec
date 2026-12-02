@@ -440,7 +440,19 @@
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'));
-      if (a) foot.append(h('button', { class: 'btn btn-danger', type: 'button', onclick: async () => { if (await window.NiecUI.confirm('Remove this event? Its students stay.', { danger: true, confirmText: 'Remove' })) { await api(`/api/planning/events/${a.id}/delete`, {}); close('removed'); } } }, 'Remove'));
+      if (a) {
+        const remove = h('button', { class: 'btn btn-danger', type: 'button' }, 'Remove');
+        remove.addEventListener('click', async () => {
+          if (remove.disabled || !(await window.NiecUI.confirm('Remove this event? Its students stay.', { danger: true, confirmText: 'Remove' }))) return;
+          remove.disabled = true;
+          try { await api(`/api/planning/events/${a.id}/delete`, {}); close('removed'); } catch (e) {
+            // The window stays open with the event as it was, and says why.
+            remove.disabled = false;
+            say(`The event was not removed: ${e.message}`, true);
+          }
+        });
+        foot.append(remove);
+      }
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
       ok.addEventListener('click', async () => {
         if (ok.disabled) return;
@@ -475,12 +487,14 @@
     try { localStorage.setItem(INTAKE_KEY, intake); } catch (e) { /* remembered for this visit only */ }
     if (data) window.NiecUI.swap(draw, { soft: true });
   });
-  $('find').addEventListener('input', () => { find = $('find').value; if (data) draw(); });
+  // The list is drawn once typing pauses, not at every key.
+  let findTimer = null;
+  $('find').addEventListener('input', () => { clearTimeout(findTimer); findTimer = setTimeout(() => { find = $('find').value; if (data) draw(); }, 150); });
   // "/" jumps to the search box and Esc clears it, as on the Partners page.
   document.addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
     if (e.key === '/' && !typing && !$('listView').hidden && !$('find').hidden) { e.preventDefault(); $('find').focus(); }
-    else if (e.key === 'Escape' && e.target === $('find') && $('find').value) { $('find').value = ''; find = ''; draw(); }
+    else if (e.key === 'Escape' && e.target === $('find') && $('find').value) { clearTimeout(findTimer); $('find').value = ''; find = ''; draw(); }
   });
   document.querySelectorAll('#filter button').forEach((b) => b.addEventListener('click', () => {
     show = b.dataset.f;
