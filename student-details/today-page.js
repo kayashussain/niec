@@ -753,7 +753,10 @@
     lines.forEach((ln, i) => {
       const cls = `${i === 0 ? 'btn btn-primary' : 'btn'} tdx-fix`;
       const mine = ownAct && ln.action && /^\/[\w-]/.test(ln.action.href || '') ? ln.action : null;
-      const fix = mine ? h('a', { class: cls, href: mine.href }, mine.label) : act ? h('a', { class: cls, href: act.href }, act.label)
+      // A line fixed by finishing one task (a mock to answer in its Feedback task) opens that task, whatever the other lines say.
+      const lnTask = ln.taskId && ln.taskLabel ? tasksNow.find((t) => t.id === ln.taskId) : null;
+      const fix = lnTask ? h('button', { class: cls, type: 'button', onclick: () => goTo(lnTask, refresh) }, ln.taskLabel)
+        : mine ? h('a', { class: cls, href: mine.href }, mine.label) : act ? h('a', { class: cls, href: act.href }, act.label)
         : onTask ? h('button', { class: cls, type: 'button', onclick: () => goTo(onTask, refresh) }, 'Fix it')
         : h('a', { class: cls, href: '/student?id=' + encodeURIComponent(m.id) }, 'Fix it');
       const line = el('div', 'tdy-pr');

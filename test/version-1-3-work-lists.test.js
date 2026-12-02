@@ -205,3 +205,48 @@ test('a branch\'s Missing details takes the stage-without-date lines', () => {
   const api = read('student-details/portal-api.js');
   assert.match(api, /if \(branchLook\) wrong\.filter\(\(c\) => \/\^\(stage-no-date\|order\):\/\.test\(c\.key\)\)/);
 });
+
+test('a matched mock not answered: Missing details opens its Feedback task, or Bookings asks for it (never a dead end)', { timeout: 120000 }, async (t) => {
+  const { dir, admin, login, add, person } = await boot(t);
+  const mock = await login('bikram', { departments: ['mock'] });
+  const sita = await add('Sita', 'Mock Stage', { EMAIL: 'sita@example.com' });
+  assert.strictEqual((await mock('POST', '/api/bookings/setup', { teams: 'https://teams.live.com/meet/9300000000000', slug: 'bikram', shown: 'Bikram, Mock Team', email: '' })).status, 200);
+  const every = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [['08:00', '20:00']]]));
+  assert.strictEqual((await mock('POST', '/api/bookings/slots', { minutes: 30, ahead: 7, notice: 60, weekly: every, dates: {} })).status, 200);
+  const student = person();
+  const free = (await student('GET', '/api/book/bikram')).json.days[1];
+  const booked = await student('POST', '/api/book/bikram', { day: free.day, time: free.times[0].time, name: 'Sita Demo', email: 'sita@example.com', phone: '' });
+  assert.strictEqual(booked.status, 200, JSON.stringify(booked.json));
+  // The mock's time passes (moved to an old day in the file, as the Mock Team's own test does).
+  const file = path.join(dir, 'mock-bookings.json');
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  data.bookings[0].day = '2026-01-05';
+  fs.writeFileSync(file, JSON.stringify(data));
+  const bookingId = data.bookings[0].id;
+  const lineOf = async () => {
+    const m = (await mock('GET', '/api/today')).json.missing.find((x) => x.id === sita);
+    return m && m.lines.find((l) => /Did the student join/.test(l.text));
+  };
+
+  // With the Feedback task open: the line opens that task, and Bookings does not ask twice.
+  const task = ((await admin('GET', `/api/cards/${sita}`)).json.card.tasks || []).find((x) => !x.done && x.team === 'mock');
+  assert.ok(task, 'the booking gave its Feedback task');
+  let line = await lineOf();
+  assert.strictEqual(line.taskId, task.id);
+  assert.strictEqual(line.action, undefined);
+  assert.strictEqual((await mock('GET', '/api/bookings')).json.waiting.length, 0);
+
+  // With no Feedback task open (taken off): the line goes to Bookings, and Bookings lists the mock to answer there.
+  assert.strictEqual((await admin('POST', `/api/cards/${sita}/tasks/${task.id}/delete`, {})).status, 200);
+  line = await lineOf();
+  assert.strictEqual(line.action.href, '/bookings#answer');
+  const waiting = (await mock('GET', '/api/bookings')).json.waiting;
+  assert.deepStrictEqual(waiting.map((w) => [w.id, w.rowId]), [[bookingId, sita]], 'the matched mock, with its student');
+  const tasksBefore = ((await admin('GET', `/api/cards/${sita}`)).json.card.tasks || []).length;
+  // The usual answer route (the window with Save) writes it; nothing else is made by itself.
+  const answered = await mock('POST', `/api/bookings/${bookingId}/answer`, { joined: true, feedback: 'Good answers.', result: 'ready' });
+  assert.strictEqual(answered.status, 200, JSON.stringify(answered.json));
+  assert.strictEqual(answered.json.waiting.length, 0);
+  assert.strictEqual(await lineOf(), undefined, 'the line leaves Missing details');
+  assert.strictEqual(((await admin('GET', `/api/cards/${sita}`)).json.card.tasks || []).length, tasksBefore, 'no task is created');
+});

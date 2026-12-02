@@ -224,7 +224,9 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       .sort((a, b) => a.name.localeCompare(b.name));
     return {
       access, me: { ...p, setUp: bookings.isSetUp(p), name: user.name }, mailReady: Boolean(office()),
-      upcoming, waiting: access === 'view' ? [] : waiting.filter((v) => !v.rowId), /* a matched student's mock is answered in its Feedback task (the owner, 26 Nov 2026) */ ready: ready.sort((a, b) => a.name.localeCompare(b.name)), next: next.sort((a, b) => a.name.localeCompare(b.name)),
+      // A matched student's mock is answered in its Feedback task (the owner, 26 Nov 2026). One with no open Feedback task (older than
+      // the 14 days those tasks are made for, or of a student who has moved on) is asked here, or it could never be answered at all.
+      upcoming, waiting: access === 'view' ? [] : waiting.filter((v) => !v.rowId || !feedbackTaskOf(data.bookings.find((b) => b.id === v.id))), ready: ready.sort((a, b) => a.name.localeCompare(b.name)), next: next.sort((a, b) => a.name.localeCompare(b.name)),
       students: access === 'view' ? [] : students,
     };
   }
@@ -256,6 +258,14 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     if ((cards.get(b.rowId).tasks || []).some((x) => x.team === 'mock' && x.text === words)) return; // asked once: a task already done is never made again
     const made = cards.addTask(b.rowId, { team: 'mock', text: words, tag: 'mock-feedback', priority: 'high' }, 'Student Recruit 360 (automatic)');
     if (!made.error && b.day > cards.today()) cards.scheduleTask(b.rowId, made.task.id, { date: b.day, reason: 'On the day of the mock interview' }, 'Student Recruit 360 (automatic)', cards.today());
+  }
+  // The open Feedback task that answers this booking, if there is one: the task made for its day, or any open Feedback task of the student
+  // (finishing it answers the student's mock that has ended, see bookingOf). Only read: no task is made here.
+  function feedbackTaskOf(b) {
+    const card = b && b.rowId ? cards.get(b.rowId) : null;
+    if (!card) return null;
+    const words = feedbackWords(b);
+    return (card.tasks || []).find((x) => !x.done && x.team === 'mock' && (x.text === words || x.tag === 'mock-feedback')) || null;
   }
   // The Feedback task answers the booking of that day (the owner, 26 Nov 2026): joined or not, so Bookings never asks it again.
   function answerFromTask(rowId, dayIso, { joined, feedback, by }) {
@@ -570,7 +580,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
   const forRow = (rowId) => { const all = bookings.all().bookings; const nums = renumber(all); return all.filter((b) => b.rowId === rowId && b.status !== 'cancelled')
     .sort((a, b) => `${a.day} ${a.time}`.localeCompare(`${b.day} ${b.time}`))
     .map((b) => ({ mock: nums.get(b.id) || Number(b.mock) || 0, day: text(b.day), time: text(b.time), minutes: Number(b.minutes) || 0, by: text(bookings.person(b.owner).shown), answer: b.answer ? { joined: Boolean(b.answer.joined), result: text(b.answer.result), by: text(b.answer.by) } : null })); };
-  return { handle, handlePublic, tick, matchStudent, pageFor, unanswered, comingRows, openRows, nextBooked, forRow, answerFromTask, askAllFeedback, bookingOf };
+  return { handle, handlePublic, tick, matchStudent, pageFor, unanswered, comingRows, openRows, nextBooked, forRow, answerFromTask, askAllFeedback, bookingOf, feedbackTaskOf };
 }
 
 module.exports = { createMockTeamApi, bookingsAccess, guidelinesAccess };
