@@ -524,6 +524,32 @@ function writeFileAtomic(file, text) {
   } catch (e) { /* not supported here (e.g. Windows): the rename has still happened */ }
 }
 
+// The same, without holding up the server while the data goes to the disk. `stillWanted()` is asked just before the swap: when a
+// newer copy was written meanwhile (a stop writes its own at once), this one is thrown away instead of replacing it. The check and
+// the swap run in one go, so nothing can be written between them. Resolves true when the file was replaced.
+async function writeFileAtomicAsync(file, data, stillWanted = () => true) {
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  try {
+    const handle = await fs.promises.open(tmp, 'w', 0o600);
+    try {
+      await handle.writeFile(data);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    if (!stillWanted()) { await fs.promises.unlink(tmp).catch(() => {}); return false; }
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    await fs.promises.unlink(tmp).catch(() => {});
+    throw e;
+  }
+  try {
+    const dir = await fs.promises.open(path.dirname(file), 'r');
+    try { await dir.sync(); } finally { await dir.close(); }
+  } catch (e) { /* not supported here (e.g. Windows): the rename has still happened */ }
+  return true;
+}
+
 // Once a day, before the first save of that day, copies the file into <dataDir>/backups/<prefix>-YYYY-MM-DD.json
 // and keeps the latest 60, so there's something to restore from beyond the last save.
 function snapshotDaily(file, dataDir, prefix, date = new Date()) {
@@ -566,5 +592,6 @@ module.exports = {
   PUBLIC_SHARED,
   readJSONBody,
   writeFileAtomic,
+  writeFileAtomicAsync,
   snapshotDaily,
 };

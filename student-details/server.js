@@ -30,7 +30,7 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, snapshotDaily, localDate,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, localDate,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
 const { makePatch, applyPatch } = require('../shared/patch');
@@ -437,12 +437,40 @@ const history = createHistory();
 // still merged after the restart instead of being told "Not saved" (the owner, 28 Nov 2026: no typed work lost at an upload).
 const HISTORY_FILE = path.join(DATA_DIR, 'recent-revisions.json.gz');
 const HISTORY_KEPT = 12;
+// The file's text is { current, list: [{ revision, by, text }] }, made one revision at a time: each piece is a whole workbook.
+function recentRevisionPieces() {
+  const head = `{"current":${JSON.stringify(current.revision)},"list":[`;
+  const items = history.newest(HISTORY_KEPT).map(([revision, text], i) => () => `${i ? ',' : ''}{"revision":${JSON.stringify(revision)},"by":${JSON.stringify(authorOf.get(revision) || null)},"text":${JSON.stringify(text)}}`);
+  return [() => head, ...items, () => ']}'];
+}
+// Each write (a stop's, or one in the background) is numbered, so an older background write never replaces a newer file.
+let historyWrites = 0;
+// At a stop: written at once, whole, before the server exits.
 function saveRecentRevisions() {
   try {
     if (!current) return;
-    const list = history.newest(HISTORY_KEPT).map(([revision, text]) => ({ revision, by: authorOf.get(revision) || null, text }));
-    writeFileAtomic(HISTORY_FILE, zlib.gzipSync(JSON.stringify({ current: current.revision, list }), { level: 1 }));
+    historyWrites += 1;
+    clearTimeout(historyTimer); historyTimer = null;
+    writeFileAtomic(HISTORY_FILE, zlib.gzipSync(recentRevisionPieces().map((piece) => piece()).join(''), { level: 1 }));
   } catch (e) { console.error('[recent revisions] not kept:', e.message); }
+}
+// While the server runs: a whole workbook per revision is tens of megabytes at 3,000 students, so it is made one revision at a time
+// with a pause for other requests between, compressed off the main thread and written without waiting on the disk.
+async function saveRecentRevisionsInBackground() {
+  if (!current) return;
+  const mine = (historyWrites += 1);
+  const gzip = zlib.createGzip({ level: 1 });
+  const out = [];
+  gzip.on('data', (c) => out.push(c));
+  const done = new Promise((resolve, reject) => { gzip.on('end', resolve); gzip.on('error', reject); });
+  for (const piece of recentRevisionPieces()) {
+    if (mine !== historyWrites) { gzip.destroy(); return; } // a stop wrote its own meanwhile
+    gzip.write(piece());
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  gzip.end();
+  await done;
+  await writeFileAtomicAsync(HISTORY_FILE, Buffer.concat(out), () => mine === historyWrites);
 }
 // Read back at start, only when it ends with exactly the students the server has now (anything else is out of date and left alone).
 // The rolling backup (data.backup.json, the version before the last save) is remembered too, which also covers a crash.
@@ -586,12 +614,22 @@ function writeWorkbook(workbook, by = null) {
   broadcast();
   scheduleHistorySave();
 }
-// The recent revisions are written a second after the last save too, not only at a clean stop, so a crash or a hard stop (as on
-// Windows, where a stop cannot be caught) still lets pages a few saves behind be merged after the restart.
+// The recent revisions are written in the background too, not only at a clean stop, so a crash or a hard stop (as on Windows, where a
+// stop cannot be caught) still lets pages a few saves behind be merged after the restart. At most once a minute, as the file is large:
+// the first save after a quiet minute is written a second later, and a busy minute's saves are written together at its end.
+const HISTORY_EVERY_MS = 60 * 1000;
 let historyTimer = null;
+let historyLastAt = 0;
+let historyBusy = false;
 function scheduleHistorySave() {
-  clearTimeout(historyTimer);
-  historyTimer = setTimeout(saveRecentRevisions, 1000);
+  if (historyTimer) return;
+  historyTimer = setTimeout(async () => {
+    historyTimer = null;
+    if (historyBusy) { scheduleHistorySave(); return; }
+    historyBusy = true;
+    historyLastAt = Date.now();
+    try { await saveRecentRevisionsInBackground(); } catch (e) { console.error('[recent revisions] not kept:', e.message); } finally { historyBusy = false; }
+  }, Math.max(1000, historyLastAt + HISTORY_EVERY_MS - Date.now()));
   historyTimer.unref();
 }
 
