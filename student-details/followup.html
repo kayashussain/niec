@@ -48,6 +48,8 @@
   html body .fu-page .fu-chip.on { background: #1d1d1f; color: #fff; }
   .fu-chip i { font-style: normal; font-weight: 500; margin-left: 5px; opacity: .65; }
   .fu-row { display: grid; gap: 12px; align-items: center; padding: 13px 22px; border-top: 1px solid #e5e5ea; font-size: 15px; }
+  /* 🔴 CSS CHANGED (2026-12-03): the Follow-up list draws only the students in sight | from: every row of the list (about 1,600 students, 42,000 parts) was styled and laid out when the page opened, a freeze of 5 to 8 seconds on an office computer | to: a row out of sight is skipped until it scrolls near (content-visibility), keeping its place by a typical row height (114px before the page scaling); nothing looks different and Ctrl+F still finds every student */
+  #list > .fu-item, #list > .fu-row:not(.head) { content-visibility: auto; contain-intrinsic-size: auto 114px; }
   .fu-row.live { grid-template-columns: 30px minmax(140px, .9fr) 108px minmax(220px, 1.8fr) 100px 148px 170px; }
   .fu-row.moved { grid-template-columns: 30px minmax(140px, .9fr) minmax(180px, 1.1fr) minmax(220px, 1.3fr) minmax(180px, 1fr) 72px; }
   .fu-row.stop { grid-template-columns: 30px minmax(140px, .9fr) 112px minmax(220px, 1.8fr) minmax(130px, .7fr) 190px; }

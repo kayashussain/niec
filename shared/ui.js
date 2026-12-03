@@ -195,32 +195,96 @@
   root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, fieldError, clearFieldError, isOpen: () => openDialogs > 0 };
 })(this);
 
+// Version 1.4 (speed): marks on the page instead of style rules that ask the whole page a question. A rule written as body:has(.x)
+// made the browser check the whole page again after every change anywhere (every row drawn, menu opened or cell picked): with
+// these rules gone, All Students and the Dashboard work out their look in about half the time. Each mark is on <body> exactly while
+// the page holds such a part, and the rules read body:is(.mark, .x), which matches the same pages with the same priority. The marks
+// follow each change before the browser draws it (a MutationObserver answers before the next paint). Only what a change added or
+// removed is looked at, so a long list (Follow-up: 42,000 parts) is not searched again for every row drawn.
+(function () {
+  if (typeof document === 'undefined' || !window.MutationObserver) return;
+  const MARKS = [ // [mark on <body>, the class of the part, true when the part must be a child of <body> itself]
+    ['sr360-has-tasks', 'td-tasks'], ['sr360-has-ov', 'ov-card'], ['sr360-has-fact', 'up-fact-label'],
+    ['sr360-has-demo', 'niec-demo'], ['sr360-has-header', 'niec-header', true],
+  ];
+  const WATCHED = new Set(['p-body', ...MARKS.map((m) => m[1])]);
+  const OWN = new Set(['sr360-p-body', ...MARKS.map((m) => m[0])]); // the marks: put back if other code takes one off
+  const html = document.documentElement;
+  const set = (el, mark, on) => { if (el.classList.contains(mark) !== on) el.classList.toggle(mark, on); };
+  const holds = (node, cls, child) => (child ? node.parentNode === document.body && node.classList.contains(cls)
+    : node.classList.contains(cls) || Boolean(node.querySelector('.' + cls)));
+  const check = () => { // the whole page, once at the start and after a change that may have taken a part away
+    const body = document.body;
+    if (body) MARKS.forEach(([mark, cls, child]) => set(body, mark, Boolean(body.querySelector(child ? ':scope > .' + cls : '.' + cls))));
+    set(html, 'sr360-p-body', Boolean(body && body.classList.contains('p-body'))); // html:has(body.p-body): room for the scroll bar
+  };
+  const names = (v) => String(v || '').split(/\s+/);
+  new MutationObserver((list) => {
+    const body = document.body;
+    let again = !body;
+    const add = new Set();
+    for (const m of list) {
+      if (again) break;
+      if (m.type === 'attributes') { // only a watched class (or one of the marks) put on or taken off counts
+        const was = new Set(names(m.oldValue)), now = new Set(names(m.target.getAttribute('class')));
+        const changed = [...was].filter((c) => !now.has(c)).concat([...now].filter((c) => !was.has(c)));
+        if (changed.some((c) => WATCHED.has(c) || OWN.has(c))) again = true;
+        continue;
+      }
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n === body || n.contains(body)) { again = true; break; }
+        if (!body.contains(n)) continue;
+        MARKS.forEach(([mark, cls, child]) => { if (!body.classList.contains(mark) && !add.has(mark) && holds(n, cls, child)) add.add(mark); });
+      }
+      for (const n of m.removedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n === body || MARKS.some(([mark, cls]) => body.classList.contains(mark) && (n.classList.contains(cls) || n.querySelector('.' + cls)))) { again = true; break; }
+      }
+    }
+    if (again) check();
+    else add.forEach((mark) => body.classList.add(mark));
+  }).observe(html, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  check();
+})();
+
 // Segmented controls (the card's tabs, the intake tabs under All Students, the Dashboard's switches): a light pill slides to the
 // chosen segment, as on a Mac. It only adds a decorative <span class="seg-thumb"> inside the control; nothing else changes.
 (function () {
   if (typeof document === 'undefined' || !window.MutationObserver) return;
   const BOXES = '.p-tabs, .sheet-tabs-list, .dd-switch, .tabs, .ev-pills, .p-seg';
   const isOn = (c) => c.getAttribute('aria-selected') === 'true' || c.getAttribute('aria-current') === 'page' || c.classList.contains('active') || c.classList.contains('on');
-  function sync(box, animate) {
-    let thumb = box.querySelector(':scope > .seg-thumb');
-    const on = [...box.children].find((c) => c !== thumb && isOn(c));
-    if (!on || !on.offsetWidth) { if (thumb) thumb.style.opacity = '0'; return; }
-    if (!thumb) {
-      thumb = document.createElement('span');
-      thumb.className = 'seg-thumb';
-      thumb.setAttribute('aria-hidden', 'true');
-      box.prepend(thumb);
-      box.classList.add('has-thumb');
-      animate = false;
-    }
-    thumb.style.transition = animate ? '' : 'none';
-    thumb.style.opacity = '1';
-    thumb.style.width = on.offsetWidth + 'px';
-    thumb.style.height = on.offsetHeight + 'px';
-    thumb.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
-    if (!animate) requestAnimationFrame(() => { thumb.style.transition = ''; });
-  }
-  const all = (animate) => document.querySelectorAll(BOXES).forEach((b) => sync(b, animate));
+  // Version 1.4 (speed): every control on the page in four steps (look, add missing pills, measure, place) instead of one control at
+  // a time. Placing one pill and then measuring the next control made the browser lay the page out again for each control.
+  // The result is the same as placing each control's pill in turn, as before: a new pill (and has-thumb, which can change the control's layout) is in place
+  // before anything is measured.
+  const all = (animate) => {
+    const boxes = [...document.querySelectorAll(BOXES)].map((box) => {
+      const thumb = box.querySelector(':scope > .seg-thumb');
+      const on = [...box.children].find((c) => c !== thumb && isOn(c));
+      return { box, thumb, on, shown: Boolean(on && on.offsetWidth), fresh: false };
+    });
+    boxes.forEach((b) => {
+      if (!b.shown || b.thumb) return;
+      b.thumb = document.createElement('span');
+      b.thumb.className = 'seg-thumb';
+      b.thumb.setAttribute('aria-hidden', 'true');
+      b.box.prepend(b.thumb);
+      b.box.classList.add('has-thumb');
+      b.fresh = true;
+    });
+    boxes.forEach((b) => { if (b.shown) b.size = [b.on.offsetWidth, b.on.offsetHeight, b.on.offsetLeft, b.on.offsetTop]; });
+    boxes.forEach((b) => {
+      if (!b.shown) { if (b.thumb) b.thumb.style.opacity = '0'; return; }
+      const move = animate && !b.fresh;
+      b.thumb.style.transition = move ? '' : 'none';
+      b.thumb.style.opacity = '1';
+      b.thumb.style.width = b.size[0] + 'px';
+      b.thumb.style.height = b.size[1] + 'px';
+      b.thumb.style.transform = `translate(${b.size[2]}px, ${b.size[3]}px)`;
+      if (!move) { const t = b.thumb; requestAnimationFrame(() => { t.style.transition = ''; }); }
+    });
+  };
   let queued = false;
   const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; all(true); }); };
   // Only changes that can move a pill (version 1.0): in a control, or around one (a panel shown, a control added). Every other change
@@ -250,21 +314,26 @@
     io.unobserve(e.target);
     setTimeout(() => e.target.classList.remove('sr360-reveal', 'is-in'), 900);
   }), { rootMargin: '0px 0px -8% 0px' });
-  const take = (el) => {
+  // Version 1.4 (speed): the new cards are all measured first and marked after. Measuring one, marking it, then measuring the next made
+  // the browser work out the whole page's styles and layout again for every card (a Dashboard of many cards paused for it).
+  const take = (el, found) => {
     if (seen.has(el)) return;
     seen.add(el);
     if (el.closest('dialog, .card-drawer')) return;
-    const r = el.getBoundingClientRect();
-    if (r.top < window.innerHeight || r.height === 0) return; // on the first screen: shown at once
-    el.classList.add('sr360-reveal');
-    io.observe(el);
+    found.push(el);
   };
-  const scan = (node) => {
+  const scan = (node, found) => {
     if (!node || node.nodeType !== 1) return;
-    if (node.matches(CARDS)) take(node);
-    node.querySelectorAll(CARDS).forEach(take);
+    if (node.matches(CARDS)) take(node, found);
+    node.querySelectorAll(CARDS).forEach((el) => take(el, found));
   };
-  new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(scan))).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver((list) => {
+    const found = [];
+    list.forEach((m) => m.addedNodes.forEach((n) => scan(n, found)));
+    if (!found.length) return;
+    const below = found.filter((el) => { const r = el.getBoundingClientRect(); return !(r.top < window.innerHeight || r.height === 0); }); // on the first screen: shown at once
+    below.forEach((el) => { el.classList.add('sr360-reveal'); io.observe(el); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();
 
 // The calendar of every date box, in the look of Apple's own (the owner, 14 Nov 2026: the browser's calendar looked old): a light

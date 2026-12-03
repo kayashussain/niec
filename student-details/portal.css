@@ -4,7 +4,7 @@
 /* ---- the page ---- */
 body.p-body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font); }
 body.p-body *, .p-dialog *, .p-drawer * { box-sizing: border-box; }
-html:has(body.p-body) { scrollbar-gutter: stable; }
+html:is(.sr360-p-body, body.p-body) { scrollbar-gutter: stable; }
 .p-page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 64px; }
 .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .p-head h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 32px; letter-spacing: -.025em; line-height: 1.15; color: var(--ink); }

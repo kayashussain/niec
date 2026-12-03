@@ -1,7 +1,8 @@
 # Student Recruit 360: speed and steadiness (3 Dec 2026)
 
 The owner: the system is slow, and the server stops many times; make it very fast. Built beside the Mock Team and Application Team
-Chrome-look work (other branches), on server files only: no page, style or team screen was changed, so nothing clashes with it.
+Chrome-look work (other branches). The server part touches server files only; the browser part (below) changes how style rules find
+their page, not what any page looks like, and was checked to merge cleanly with both branches.
 
 **Nothing changes for anyone's work except the waiting.** No stored data changes shape. Nothing new is automatic. Every answer the server
 gives is the same as before, word for word; only how it is worked out changed. The 16 Nov rule and the stage-is-not-an-event rule are untouched.
@@ -43,6 +44,36 @@ while everyone else waited. Most of that work repeated what it had just done.
 Guarded by `test/speed-1-4.test.js`: each remembered answer is compared with the old way of working it out (thousands of made-up students),
 and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite: 593 tests, 592 pass, 1 skipped
 (the accessibility check, which needs `axe-core`), none fail.
+
+## In the browser (the second pass, same day)
+
+Measured in Chromium with the processor slowed four times (an office computer), 3,885 students, each page opened fresh. "Style" is the
+time the browser spends working out how every part of the page looks; while it runs, the page cannot be used.
+
+| Page | Before | After |
+|---|---|---|
+| Follow-up Team, All Students (the list of 1,600 students) | 7.3 s to open (style 3.1 s, layout 2.4 s) | 2.0 s (style 0.27 s, layout 0.15 s) |
+| Admin, All Students | style 0.78 s | 0.42 s |
+| Admin, Dashboard | style 0.90 s | 0.32 s |
+| Application Team, All Students | style 0.94 s | 0.74 s |
+| Mock Team, Today | style 0.20 s | 0.16 s |
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| B1 | The Follow-up list styles and lays out only the students in sight; a row further down is drawn as it scrolls near and keeps its place meanwhile by a typical row height. | Every one of 42,000 parts was worked out before the page could be used. | `student-details/followup.html` (one style rule) | The Follow-up Team: the page opens in a quarter of the time. Ctrl+F still finds every student. |
+| B2 | 101 style rules that asked the whole page "do you hold Today's tasks / a Dashboard card / the sheet / a university's facts / the header / the demo band / a portal page?" now read a mark on the page instead. `shared/ui.js` puts each mark on while the page holds the part, looking only at what each change adds or takes away. | The browser had to ask those questions again after every change anywhere on the page (each row drawn, each menu opened), the same lesson as version 1.0's 292 sheet and card rules. | `shared/theme.css`, `apple.css`, `header.css`, `student-details/portal.css`, `student-look.css` (selectors only), `shared/ui.js` (the marks), `shared/dark.css` (rebuilt) | Everyone, most on Admin's sheet and Dashboard. |
+| B3 | Two helpers in `shared/ui.js` read every size first and then write, instead of reading and writing in turn: the reveal of new cards and the sliding marker under segmented tabs. | Reading a size right after a write makes the browser lay out the page again each time. | `shared/ui.js` | Pages with many cards or tabs (Today, Dashboard, a student's card). |
+
+Nothing looks different: the old and new code were compared element by element (every computed style of up to 4,000 elements per
+page) on 12 pages for Admin, the Manager, the Application, Mock and Follow-up Teams and a branch: no difference except the rows of the
+sheet still loading (the same between two loads of the old code) and the Follow-up page's total height, 0.5% shorter while the
+rows below are not yet drawn. Guarded by `test/speed-1-4-browser.test.js`: no whole-page `:has()` rule may come back, and in Chromium
+400 random changes (parts added, moved, removed, classes put on and off, a mark taken off by other code) must leave every mark exactly
+equal to what the old rule would have found, before the next frame is drawn.
+
+Not changed: the Application Team's sheet still spends most of its time styling a dropdown in each cell (about 300 dropdowns, 700
+choices). Drawing a plain cell until it is clicked would halve that, but it is the sheet the Application Team view work is changing now,
+so it is left for after that work is merged.
 
 ## The server stopping by itself
 

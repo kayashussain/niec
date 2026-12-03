@@ -856,17 +856,17 @@ html:root body main.page .tabs span, html:root body main.page [role="tab"] { fon
 }
 
 /* 🔴 CSS CHANGED (2026-11-25): the university page (one university, its courses and requirements) type made light and slim, so headings, labels and contents can be told apart | from: almost every word bold or semi-bold (600 to 700), the paragraph about the university and the lists of facts and requirements in semi-bold | to: three steps only: headings and course names semi-bold (600), labels, chips, numbers and links medium (500), paragraphs, lists and details regular (400); the title 34px, section headings 20px, group headings 17px, course names 16px, money 24px; colours and layout unchanged */
-html:root body:has(.up-fact-label) h1 { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -.03em; }
-html:root body:has(.up-fact-label) h2 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
-html:root body:has(.up-fact-label) h3 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
-html:root body:has(.up-fact-label) main p, html:root body:has(.up-fact-label) main li, html:root body:has(.up-fact-label) main small, html:root body:has(.up-fact-label) main span, html:root body:has(.up-fact-label) main a:not(.btn) { font-weight: 400; }
-html:root body:has(.up-fact-label) main b, html:root body:has(.up-fact-label) main strong { font-weight: 500; }
-html:root body:has(.up-fact-label) .up-place, html:root body:has(.up-fact-label) .up-chip, html:root body:has(.up-fact-label) .up-count, html:root body:has(.up-fact-label) .up-watch-label, html:root body:has(.up-fact-label) .up-web, html:root body:has(.up-fact-label) .up-group-count, html:root body:has(.up-fact-label) .up-level-more, html:root body:has(.up-fact-label) .up-req-tag { font-weight: 500; }
-html:root body:has(.up-fact-label) .up-fact-label, html:root body:has(.up-fact-label) .up-money-k, html:root body:has(.up-fact-label) .up-req-k { font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
-html:root body:has(.up-fact-label) .up-money-v { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
-html:root body:has(.up-fact-label) .up-course-name { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
-html:root body:has(.up-fact-label) .up-about-text { font-size: 15px; font-weight: 400; line-height: 1.55; }
-html:root body:has(.up-fact-label) .up-c-intake, html:root body:has(.up-fact-label) .up-c-campus, html:root body:has(.up-fact-label) .up-c-time { font-weight: 400; }
+html:root body:is(.sr360-has-fact, .up-fact-label) h1 { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -.03em; }
+html:root body:is(.sr360-has-fact, .up-fact-label) h2 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+html:root body:is(.sr360-has-fact, .up-fact-label) h3 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+html:root body:is(.sr360-has-fact, .up-fact-label) main p, html:root body:is(.sr360-has-fact, .up-fact-label) main li, html:root body:is(.sr360-has-fact, .up-fact-label) main small, html:root body:is(.sr360-has-fact, .up-fact-label) main span, html:root body:is(.sr360-has-fact, .up-fact-label) main a:not(.btn) { font-weight: 400; }
+html:root body:is(.sr360-has-fact, .up-fact-label) main b, html:root body:is(.sr360-has-fact, .up-fact-label) main strong { font-weight: 500; }
+html:root body:is(.sr360-has-fact, .up-fact-label) .up-place, html:root body:is(.sr360-has-fact, .up-fact-label) .up-chip, html:root body:is(.sr360-has-fact, .up-fact-label) .up-count, html:root body:is(.sr360-has-fact, .up-fact-label) .up-watch-label, html:root body:is(.sr360-has-fact, .up-fact-label) .up-web, html:root body:is(.sr360-has-fact, .up-fact-label) .up-group-count, html:root body:is(.sr360-has-fact, .up-fact-label) .up-level-more, html:root body:is(.sr360-has-fact, .up-fact-label) .up-req-tag { font-weight: 500; }
+html:root body:is(.sr360-has-fact, .up-fact-label) .up-fact-label, html:root body:is(.sr360-has-fact, .up-fact-label) .up-money-k, html:root body:is(.sr360-has-fact, .up-fact-label) .up-req-k { font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
+html:root body:is(.sr360-has-fact, .up-fact-label) .up-money-v { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+html:root body:is(.sr360-has-fact, .up-fact-label) .up-course-name { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+html:root body:is(.sr360-has-fact, .up-fact-label) .up-about-text { font-size: 15px; font-weight: 400; line-height: 1.55; }
+html:root body:is(.sr360-has-fact, .up-fact-label) .up-c-intake, html:root body:is(.sr360-has-fact, .up-fact-label) .up-c-campus, html:root body:is(.sr360-has-fact, .up-fact-label) .up-c-time { font-weight: 400; }
 
 /* 🔴 CSS CHANGED (2026-11-25): fewer lines on the task list and in the Mark as done window | from: a line above the "Given by" row, under each section title, under every detail row of an opened task, under the title of the Mark as done window and above its buttons | to: none of those lines; the rows keep their space, and the soft panels separate the groups */
 html:root body .tdy-top { border-top: 0; }
