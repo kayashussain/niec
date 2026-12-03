@@ -178,6 +178,7 @@ function mapRadius(v) {
     if (x >= 22) return '16px';
     if (x >= 16) return '12px';
     if (x >= 9) return '8px';
+    if (x >= 5 && x !== 6) return '8px'; // 5px and 7px: Chrome's small corner
     return m;
   });
 }
@@ -214,8 +215,11 @@ const looksShadow = (v) => /\d(px)?\s+-?\d/.test(v) && (COLOR_RE.test(v) || /\bi
 // font-size: 15px) must be written again too, or a lower rule's shorthand written here would undo it.
 const KEEP_COLOR = /^(border(-(top|right|bottom|left|block|inline)(-(start|end))?)?-(width|style)|outline-(width|style)|background-(position(-[xy])?|size|repeat|clip|origin|attachment|blend-mode))$/;
 const KEEP_SHAPE = /^(font-(size|style|variant|stretch|feature-settings|optical-sizing)|line-height)$/;
-function plan(prop, value) {
+function plan(prop, value, rule) {
   COLOR_RE.lastIndex = 0;
+  if (prop === 'letter-spacing') return { layer: 'shape', v: mapSpacing(value, rule) };
+  // a variable that holds a tracking (--tight: -.02em) goes to none as well
+  if (/^--/.test(prop) && /track|spacing|letter|kern|tight/i.test(prop) && /^\s*-\d*\.?\d+(em|px|rem)\s*$/.test(value)) return { layer: 'shape', v: '0' };
   if (KEEP_COLOR.test(prop)) return { layer: 'color', kind: null };
   if (KEEP_SHAPE.test(prop)) return { layer: 'shape', v: value };
   if (prop === 'box-shadow' || prop === 'text-shadow') return { layer: 'shape', v: prop === 'box-shadow' ? mapShadow(value) : value };
@@ -237,6 +241,8 @@ function plan(prop, value) {
     if (/(border|line|hair|rule|divider|sep|stroke|outline)/.test(prop)) kind = 'border';
     else if (/(text|ink|fg|dim|muted|link|label|color$)/.test(prop)) kind = 'text';
     else if (/(bg|back|panel|surface|soft|fill|chip|btn|tile|row|header|card|wash|tint|canvas|page|side|field|hover)/.test(prop)) kind = 'bg';
+    // a "dim" or "muted" variable that holds a very pale colour (--focus-dim: #e8f2fd) is a tint behind something, not words
+    if (kind === 'text') { const first = parseColor((value.match(COLOR_RE) || [])[0] || ''); COLOR_RE.lastIndex = 0; if (first && first.a > 0.5 && toHsl(first).l >= 0.9) kind = 'auto'; }
     return { layer: 'color', kind };
   }
   if (BG_PROPS.test(prop)) return { layer: 'color', kind: 'bg' };
@@ -269,7 +275,7 @@ function chromeRule(rule) {
   const field = /(^|[\s>+~(,])(input|select|textarea)\b|\.(p-input|field|ui-input|td-search-input)\b/.test(rule.selector);
   const color = []; const shape = [];
   rule.decls.forEach((d) => {
-    const pl = plan(d.prop, d.value);
+    const pl = plan(d.prop, d.value, rule);
     if (!pl) return;
     const imp = d.important ? ' !important' : '';
     if (pl.layer === 'shape') { shape.push(`  ${d.prop}: ${pl.v}${imp};`); return; }
@@ -358,13 +364,13 @@ html.app-chrome:root body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .she
 
 /* Choices of one from a few (Yes or No, the kind of a guideline, the filters of a list): Material's segmented buttons, outlined,
    the chosen one pale blue. */
-html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) { gap: 0; padding: 0; border: 1px solid #747775; border-radius: 20px; box-shadow: none; overflow: hidden; }
-html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) { background: transparent; }
-html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label) { min-height: 40px; margin: 0; border: 0; border-left: 1px solid #747775; border-radius: 0; box-shadow: none; font-weight: 500; }
-html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):first-child, html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > .seg-thumb + :is(button, a, label) { border-left: 0; }
-html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label) { background: transparent; color: #1f1f1f; }
-html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):hover { background: rgba(68, 71, 70, .08); }
-html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #d3e3fd; color: #041e49; }
+html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { gap: 0; padding: 0; border: 1px solid #747775; border-radius: 20px; box-shadow: none; overflow: hidden; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { background: transparent; }
+html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { min-height: 40px; margin: 0; border: 0; border-left: 1px solid #747775; border-radius: 0; box-shadow: none; font-weight: 500; }
+html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):first-child, html.app-chrome:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > .seg-thumb + :is(button, a, label) { border-left: 0; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { background: transparent; color: #1f1f1f; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):hover { background: rgba(68, 71, 70, .08); }
+html.app-chrome:not([data-theme="dark"]):root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #d3e3fd; color: #041e49; }
 
 /* Filter chips (Today's All, Mock interview, Feedback ...): Material's filter chips, 32px, 8px corners, the chosen one pale blue. */
 html.app-chrome:root body .tda-pill { min-height: 32px; padding: 0 12px; border-radius: 8px; outline: 0; box-shadow: none; font-family: var(--cr-title); font-weight: 500; font-size: 14px; }
@@ -386,6 +392,16 @@ html.app-chrome:root body dialog.ui-dialog button { border-radius: 20px; }
 /* Messages: Chrome's snackbar, dark at the bottom, 4px corners. */
 html.app-chrome:root body .ui-toast { border-radius: 4px; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3); font-family: var(--cr-font); }
 html.app-chrome:not([data-theme="dark"]):root body .ui-toast { background: #303030; color: #f2f2f2; }
+/* the words, the action and the close button of a message: light on Chrome's dark snackbar (dark on its light one in the dark look) */
+html.app-chrome:not([data-theme="dark"]):root body .ui-toast .ui-toast-text { color: #f2f2f2; }
+html.app-chrome:not([data-theme="dark"]):root body .ui-toast .ui-toast-action { border: 0; background: transparent; color: #a8c7fa; box-shadow: none; }
+html.app-chrome:not([data-theme="dark"]):root body .ui-toast button:not(.ui-toast-action) { background: transparent; color: #c4c7c5; }
+html.app-chrome:not([data-theme="dark"]):root body .ui-toast button:hover { background: rgba(255, 255, 255, .08); }
+html.app-chrome[data-theme="dark"]:root body .ui-toast { background: #e3e3e3; color: #303030; }
+html.app-chrome[data-theme="dark"]:root body .ui-toast .ui-toast-text { color: #303030; }
+html.app-chrome[data-theme="dark"]:root body .ui-toast .ui-toast-action { border: 0; background: transparent; color: #0b57d0; box-shadow: none; }
+html.app-chrome[data-theme="dark"]:root body .ui-toast button:not(.ui-toast-action) { background: transparent; color: #444746; }
+html.app-chrome[data-theme="dark"]:root body .ui-toast button:hover { background: rgba(0, 0, 0, .08); }
 
 /* Dark mode keeps Google's dark theme (dark.css); only Chrome's own pieces get their dark colours. */
 html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"], html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"]:hover { background: #004a77; color: #c2e7ff; }
@@ -393,10 +409,10 @@ html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"] .n
 html.app-chrome[data-theme="dark"]:root body :is(.p-tabs, .tda-seg, .tabs, .sheet-tabs-list) { background: transparent; }
 html.app-chrome[data-theme="dark"]:root body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)) { background: transparent; color: #c4c7c5; }
 html.app-chrome[data-theme="dark"]:root body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent; color: #a8c7fa; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) { border-color: #8e918f; background: transparent; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label) { border-left-color: #8e918f; background: transparent; color: #e3e3e3; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):first-child { border-left-color: transparent; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #004a77; color: #c2e7ff; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { border-color: #8e918f; background: transparent; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { border-left-color: #8e918f; background: transparent; color: #e3e3e3; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):first-child { border-left-color: transparent; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #004a77; color: #c2e7ff; }
 html.app-chrome[data-theme="dark"]:root body .tda-pill { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
 html.app-chrome[data-theme="dark"]:root body .tda-pill[aria-selected="true"] { border-color: #004a77; background: #004a77; color: #c2e7ff; }
 html.app-chrome[data-theme="dark"]:root body :is(.fly-pal-back, .p-drawer-back) { background: rgba(0, 0, 0, .6); }
