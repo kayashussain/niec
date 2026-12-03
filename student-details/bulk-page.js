@@ -6,7 +6,7 @@
   const { el } = window.Portal;
   const view = document.getElementById('view');
   const card = el('div', 'p-card');
-  card.append(el('h1', 'p-title', 'Your email and signature'),
+  card.append(el('h1', 'p-title', 'Add email'),
     el('p', 'p-muted', 'Used when you press Email or WhatsApp on a student\'s card. A copy of every email you send goes to your own mailbox.'));
   const box = el('div');
   card.append(box);
