@@ -340,6 +340,9 @@ html.app-chrome:not([data-theme="dark"]):root body .btn:not(.btn-primary):not(.b
 html.app-chrome:not([data-theme="dark"]):root body .btn:disabled { background: rgba(31, 31, 31, .12); box-shadow: none; color: rgba(31, 31, 31, .38); }
 
 html.app-chrome:root body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0b57d0; }
+/* The Universities search (What, Where, How far): no blue ring around the box when typing (the owner, 3 Dec 2026: it looked like a
+   second box around the field); the box stays as it is, only the caret shows where the typing goes. */
+html.app-chrome:root body #usSearch .us-field:focus-within { box-shadow: none; }
 
 /* Tabs: Chrome's underlined tabs (a 3px blue line under the chosen one) in place of grey segmented pills. */
 html.app-chrome:root body .p-tabs { gap: 0; padding: 0; border-radius: 0; box-shadow: none; }
