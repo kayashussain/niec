@@ -2,7 +2,10 @@
 
 The owner: the system is slow, and the server stops many times; make it very fast. Built beside the Mock Team and Application Team
 Chrome-look work (other branches). The server part touches server files only; the browser part (below) changes how style rules find
-their page, not what any page looks like, and was checked to merge cleanly with both branches.
+their page, not what any page looks like. Merging with either branch stops only on generated lines: the style fingerprint line in
+`shared/header.js` and the newest entries at the top of CSS-CHANGES.md. Keep both entries, then run `node scripts/build-dark.js`
+(and, on the Mock Team branch, `node scripts/build-chrome.js`, so chrome.css is built from the new rules and the speed-up reaches the
+Chrome look too).
 
 **Nothing changes for anyone's work except the waiting.** No stored data changes shape. Nothing new is automatic. Every answer the server
 gives is the same as before, word for word; only how it is worked out changed. The 16 Nov rule and the stage-is-not-an-event rule are untouched.
@@ -42,7 +45,7 @@ while everyone else waited. Most of that work repeated what it had just done.
 | P8 | `/healthz` also shows `heapMb` and `heapLimitMb`. | To tell a memory stop by the host apart from a fault in the code. | `server.js` | The owner |
 
 Guarded by `test/speed-1-4.test.js`: each remembered answer is compared with the old way of working it out (thousands of made-up students),
-and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite: 593 tests, 592 pass, 1 skipped
+and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after both passes): 597 tests, 596 pass, 1 skipped
 (the accessibility check, which needs `axe-core`), none fail.
 
 ## In the browser (the second pass, same day)
