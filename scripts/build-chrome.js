@@ -423,6 +423,11 @@ html.app-chrome[data-theme="dark"]:root body :is(.us-tab.is-on, .ig-uni.is-on, .
 html.app-chrome[data-theme="dark"]:root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all) :is(span, b, small, strong, em, svg) { color: #c2e7ff; }
 /* the row colours of All Students: Google's light tones, each one its own colour */
 html.app-chrome:not([data-theme="dark"]):root { --rc-green: #c4eed0; --rc-yellow: #feefc3; --rc-orange: #fedfc8; --rc-red: #fad2cf; --rc-blue: #d3e3fd; --rc-purple: #e9d2fd; --rc-grey: #e1e3e1; }
+/* the row colours in the dark look: deep tones that light words read on (dark.css's are bright, with purple the same as blue) */
+html.app-chrome[data-theme="dark"]:root { --rc-green: #1e4a2b; --rc-yellow: #4d3f00; --rc-orange: #5c3010; --rc-red: #5f1d1a; --rc-blue: #0c3b66; --rc-purple: #44285e; --rc-grey: #3c4043; }
+/* the chosen row, a picked row, a worked-out cell and the search strip in the dark look: Chrome's deep tonal blues, light words read on them */
+html.app-chrome[data-theme="dark"]:root { --focus-dim: #0f3a5f; --focus-strong: #004a77; }
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-mini-in { border-bottom-color: #444746; }
 html.app-chrome[data-theme="dark"]:root body .btn.btn-primary { background: #a8c7fa; color: #062e6f; }
 
 /* The account's round initials: Chrome's blue profile circle. */
