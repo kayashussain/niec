@@ -841,7 +841,6 @@
         // 🔴 CSS CHANGED (2026-11-22): Add student, Colour rows, Delete rows, Undo and Redo for the Mock Team | from: shown | to: hidden (the sheet is to look at, the owner, 22 Nov 2026)
       }
       if (!res.ok || !me) throw new Error('HTTP ' + res.status);
-      if (appOwn() && !medicalDays.size) setTimeout(loadMedicalDays, 600);
       json = await res.json();
       if (!Array.isArray(json.sheets) || !json.sheets.length) throw new Error('no sheets');
     } catch (e) {
@@ -874,6 +873,10 @@
     undoStack = [];
     redoStack = [];
     updateUndoRedoButtons();
+    // The medical booking days are read only for a sheet that shows them (version 1.4, 3 Dec 2026). Since 25 Nov 2026 the Application
+    // Team's sheet ends at NOC Number, yet the days were still asked for on every opening of its All Students and every row was
+    // drawn a second time when they arrived: the rows built and styled twice, and a request to the server, for a column not shown.
+    if (appOwn() && !medicalDays.size && shownSheets().some((s) => visibleColumns(s).includes(MEDICAL_DAY_COL))) setTimeout(loadMedicalDays, 600);
   }
 
   // The filters stay when the page is refreshed: kept for each sheet, until they are cleared. Each browser tab keeps its own (the owner,
@@ -1196,6 +1199,8 @@
   // that one long entry stretches it. Short, exact things (names, email, phone numbers) are always shown in full; long
   // free text (university, course, remarks) is cut with "..." at the limit and shown in full on hover or when edited.
   // Measured once per sheet load and only ever made wider while editing, so columns never jump around under the cursor.
+  // Measured once more when something they are measured with arrives after the first drawing (the list of partners, the page's
+  // font, a team's look), and never while someone is in the middle of a cell: see settleSheet (the owner, 3 Dec 2026).
   const CELL_PAD = 40; // the cell's side padding, its border and a little room to breathe
   const HEAD_PAD = 66; // heading padding, the sort arrow and the filter button
   const SHOW_IN_FULL = new Set(['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UK CONTACT NUMBER', 'STUDENT ID', 'NOC NUMBER']);
@@ -1206,8 +1211,10 @@
   };
   let colWidths = {};
   let colWidthsFor = null;
+  let typedWider = {}; // the columns made wider for something typed since they were measured: measuring again never takes that back
   // The page's font, read once per measuring (version 1.0). Asking the browser for it once per column, with the heading row being
   // rebuilt in between, made it work out the styles of the whole page about fifty times over: seconds on an office PC.
+  // It is read again only by settleSheet, before the heading row is touched, when the font or the look may have changed.
   let fontFamily = '';
   const bodyFont = () => fontFamily || (fontFamily = getComputedStyle(document.body).fontFamily);
   const cellFont = () => `400 15px ${bodyFont()}`;
@@ -1229,9 +1236,8 @@
     return Math.min(max, Math.max(min, wanted));
   }
 
-  function columnWidth(col) {
-    if (colWidthsFor !== activeSheetId) { colWidths = {}; colWidthsFor = activeSheetId; }
-    if (colWidths[col]) return colWidths[col];
+  // The width one column needs now: worked out, not kept (columnWidth keeps it).
+  function measureColumn(col) {
     const family = bodyFont();
     const header = textWidth(columnLabel(col), `650 13px ${family}`) + HEAD_PAD;
     let cell;
@@ -1241,7 +1247,12 @@
     else if (DATE_COLS.has(col)) cell = 168;
     else if (NUM_COLS.has(col)) cell = 132;
     else cell = measuredText(col) + CELL_PAD;
-    colWidths[col] = Math.max(cell, header);
+    return Math.max(cell, header);
+  }
+
+  function columnWidth(col) {
+    if (colWidthsFor !== activeSheetId) { colWidths = {}; typedWider = {}; colWidthsFor = activeSheetId; }
+    if (!colWidths[col]) colWidths[col] = measureColumn(col);
     return colWidths[col];
   }
 
@@ -1250,7 +1261,7 @@
     if (!colWidths[col] || !value || DATE_COLS.has(col) || SELECT_COLS[col] || col === LANGUAGE_TEST_COL) return;
     const max = (TEXT_LIMITS[col] || (LONG_TEXT_COLS.has(col) ? [0, 300] : [0, 260]))[1] + CELL_PAD;
     const needed = Math.min(max, textWidth(String(value), cellFont()) + CELL_PAD);
-    if (needed > colWidths[col]) { colWidths[col] = needed; renderHeader(); }
+    if (needed > colWidths[col]) { colWidths[col] = needed; typedWider[col] = needed; renderHeader(); }
   }
 
   function renderHeader() {
@@ -1639,15 +1650,28 @@
     winStart = start;
     winEnd = end;
     if (!rowHeight && end > start) {
-      const first = rowEls.get(viewIndices[start]);
-      const last = rowEls.get(viewIndices[end - 1]);
-      const measured = (last.getBoundingClientRect().bottom - first.getBoundingClientRect().top) / (end - start);
-      if (measured > 10) rowHeight = measured;
+      const measured = drawnRowHeight();
+      if (measured) {
+        rowHeight = measured;
+        // The first rows were drawn by a guess of their height (34). Now that it is known, the rows kept drawn are worked out again,
+        // so the sheet holds the same rows whichever way it was first drawn (the owner, 3 Dec 2026).
+        if (measured !== h) { renderWindow(true); return true; }
+      }
     }
     const rh = rowHeight || h;
     topPad.firstChild.style.height = start * rh + 'px';
     bottomPad.firstChild.style.height = (n - end) * rh + 'px';
     return true;
+  }
+
+  // The height of one row, from the rows drawn now (0 when none are drawn, or before the browser has laid them out).
+  function drawnRowHeight() {
+    if (winEnd <= winStart) return 0;
+    const first = rowEls.get(viewIndices[winStart]);
+    const last = rowEls.get(viewIndices[winEnd - 1]);
+    if (!first || !last) return 0;
+    const measured = (last.getBoundingClientRect().bottom - first.getBoundingClientRect().top) / (winEnd - winStart);
+    return measured > 10 ? measured : 0;
   }
 
   // Scrolls just enough to bring a row on screen and makes sure it's drawn (for the cell cursor).
@@ -1672,6 +1696,106 @@
 
   tableWrap.addEventListener('scroll', () => { if (renderWindow()) afterWindowChange(); }, { passive: true });
   window.addEventListener('resize', () => { if (renderWindow()) afterWindowChange(); });
+
+  // ---- The sheet opens the same every time (the owner, 3 Dec 2026) ----
+  // The columns are measured when the sheet is first drawn, with what is there at that moment. Three things they are measured with
+  // can arrive later: the list of partners (the choices of Receiving Partner and University Partner size those two columns), the
+  // page's font (until it is there, the computer's own font is measured) and a team's look (its own font). Whichever came last used
+  // to decide how wide the sheet opened, by chance, until the next tab switch or the next change from another desk. Now the columns
+  // are measured once more when one of them arrives, and the heading row is redrawn only if a width really changed. The first
+  // drawing waits for nothing.
+  // Never under someone's hands (the rule above measureColumn): while a cell is being typed in, or a dropdown, a date, a filter, a
+  // menu or a question is open, it waits and looks again a moment later. The scroll position and the cell cursor stay, and the
+  // column the person is on (the cursor's when it is in view, else the first one in view) stays where it is on the screen.
+  // The rows are never drawn again for this (version 1.4, 3 Dec 2026): a row shows nothing that is read from the list of partners,
+  // the font or the look (a dropdown cell is a light label, see selectFace), and the cells follow the heading row's widths. Until
+  // then the rows were all built and styled a second time on every opening where the list of partners arrived after the students.
+  // Only the dropdowns already made for the two partner columns are given up when that list arrives (staleLists).
+  let settleQueued = false;
+  let settleLists = false; // the list of partners has arrived since the last look (see loadPartnerChoices)
+  // Before the sheet's first drawing there is nothing to measure again: that drawing measures with whatever has arrived by then.
+  const sheetDrawn = () => sheets.length > 0 && colWidthsFor === activeSheetId;
+  function settleSoon(listsToo = false) {
+    if (listsToo) settleLists = true;
+    if (settleQueued) return;
+    settleQueued = true;
+    requestAnimationFrame(settleSheet); // once this step's styles are in place; several reasons in one step are one look
+  }
+
+  // A dropdown of a partner column that was made before the list of partners arrived offers only its own value. It goes back to
+  // being a label, which looks the same, and the next press makes it anew with the whole list. Only where nobody is in the middle
+  // of a cell (settleSheet looks first): a dropdown in use is never taken away. A handful of cells at most, where every row of the
+  // sheet used to be built again for this.
+  function staleLists() {
+    body.querySelectorAll('td > select.status-select').forEach((select) => {
+      const td = select.parentElement;
+      const col = columns[Number(td.dataset.colIndex)];
+      const rowIdx = Number(td.parentElement.dataset.rowIdx);
+      if ((col !== PARTNER_COL && col !== 'RECEIVING PARTNER') || !rows[rowIdx]) return;
+      select.replaceWith(selectFace(rowIdx, col, rows[rowIdx][col] || ''));
+    });
+  }
+
+  // Someone is in the middle of something on the sheet: nothing may move under them. A dropdown in use has the focus itself, or
+  // (in browsers that draw its open list inside the page) one of the choices inside it has.
+  function midCell() {
+    const ae = document.activeElement;
+    return busyEditing() || Boolean(ae && ae.closest && (headerRow.contains(ae) || (body.contains(ae) && ae.closest('select, input'))));
+  }
+
+  // Where a column starts inside the table, for a set of widths.
+  function columnLeft(widths, col) {
+    let x = COL_IDX_WIDTH;
+    for (const c of columns) { if (c === col) break; x += widths[c] || 0; }
+    return x;
+  }
+
+  // The column that stays where it is on the screen when widths change: the cursor's when its cell is in view, else the first in view.
+  function steadyColumn(widths) {
+    const td = activeCell && cellTd(activeCell.rowIdx, activeCell.col);
+    if (td) {
+      const cell = td.getBoundingClientRect();
+      const view = tableWrap.getBoundingClientRect();
+      if (cell.right > view.left && cell.left < view.right && cell.bottom > view.top && cell.top < view.bottom) return activeCell.col;
+    }
+    const edge = tableWrap.scrollLeft + COL_IDX_WIDTH; // the row numbers stay at the left, over the columns scrolled under them
+    return columns.find((c) => columnLeft(widths, c) + (widths[c] || 0) > edge) || null;
+  }
+
+  function settleSheet() {
+    settleQueued = false;
+    if (!sheetDrawn()) { settleLists = false; return; }
+    if (midCell()) { settleQueued = true; setTimeout(settleSheet, 250); return; }
+    if (settleLists) { settleLists = false; staleLists(); }
+    const before = colWidths;
+    const steady = steadyColumn(before);
+    fontFamily = ''; // the page's font is read again, once, before anything on the page is touched
+    measureFont = ''; // and given to the measuring again: the same names can stand for another font once its file has arrived
+    const fresh = {};
+    columns.forEach((col) => { fresh[col] = Math.max(measureColumn(col), typedWider[col] || 0); });
+    const changed = columns.some((col) => fresh[col] !== before[col]);
+    if (changed) {
+      const top = tableWrap.scrollTop;
+      const left = tableWrap.scrollLeft + (steady ? columnLeft(fresh, steady) - columnLeft(before, steady) : 0);
+      colWidths = fresh;
+      renderHeader();
+      tableWrap.scrollTop = top;
+      tableWrap.scrollLeft = Math.max(0, left);
+      if (renderWindow()) afterWindowChange();
+    }
+    // The row height is taken again from the rows drawn. If it changed (another font or look can make the rows taller or lower;
+    // half a pixel or more, so one odd row among those drawn never counts), the space above and below them is worked out again
+    // and the same rows stay in view.
+    const height = drawnRowHeight();
+    if (height && rowHeight && Math.abs(height - rowHeight) >= 0.5) {
+      const top = tableWrap.scrollTop * (height / rowHeight);
+      rowHeight = height;
+      renderWindow(true);
+      tableWrap.scrollTop = top;
+      renderWindow();
+      afterWindowChange();
+    }
+  }
 
   // Redraws one student's row in place after an edit to it, far quicker than rebuilding the whole
   // table. Falls back to a full redraw when the edit can move rows or hide/show them, or affects
@@ -1841,26 +1965,35 @@
       select.disabled = true;
       select.title = 'Your team can\'t change this';
     }
-    let filled = false;
-    const fill = () => {
-      if (filled) return;
-      filled = true;
+    // The choices are filled in when the dropdown is first used, from the list as it is then. The list of partners can arrive
+    // after this dropdown was made, and a dropdown in use is never taken away (settleSheet): one opened before the list arrived
+    // is filled again when it is used again without having been left. Only at a press or key on the dropdown itself, never
+    // while a choice inside its open list is being pointed at or has the keys (that choice would be taken away). Once it has
+    // been left, it is made anew with the whole list (staleLists).
+    let filledWith = null;
+    const fill = (e) => {
+      const list = isStatus ? choices : SELECT_COLS[col];
+      if (filledWith === list) return;
+      if (filledWith && !(e && e.target === select && document.activeElement === select)) return;
+      filledWith = list;
       const current = select.value;
-      addOptions(val && !choices.includes(val) ? [...choices, val] : choices);
+      addOptions(val && !list.includes(val) ? [...list, val] : list);
       select.value = current;
     };
     select.addEventListener('focus', fill);
-    select.addEventListener('keydown', fill);
-    select.addEventListener('pointerdown', fill); // touch screens
+    select.addEventListener('keydown', (e) => { fill(e); listPressed = e.key === 'Escape' || e.key === 'Tab' ? 0 : Date.now(); });
+    select.addEventListener('pointerdown', (e) => { fill(e); listPressed = Date.now(); }); // touch screens
+    select.addEventListener('blur', () => { listPressed = 0; });
     select.addEventListener('click', (e) => e.stopPropagation());
     select.addEventListener('mousedown', (e) => {
-      fill();
+      fill(e);
       const busy = peerOnCell(rowIdx, col, false);
-      if (busy) { e.preventDefault(); warnPeerOnCell(busy); }
+      if (busy) { e.preventDefault(); warnPeerOnCell(busy); listPressed = 0; } else listPressed = Date.now();
     });
     const student = rows[rowIdx];
     let shown = val; // what the cell really holds now (not redrawn after every change, so `val` alone goes stale)
     select.addEventListener('change', async () => {
+      listPressed = 0; // a choice was made: the list is closed
       const newVal = select.value;
       if (isStatus && isTeam()) {
         const check = Teams.checkMove(me, student, newVal);
@@ -2169,7 +2302,7 @@
       if (!control) return;
       control.focus();
       if (control.openPicker) control.openPicker();
-      else if (control.showPicker) { try { control.showPicker(); } catch (err) { /* some browsers need a click */ } }
+      else if (control.showPicker) { try { control.showPicker(); if (control.tagName === 'SELECT') listPressed = Date.now(); } catch (err) { /* some browsers need a click */ } }
       return;
     }
     const original = rows[rowIdx][col] || '';
@@ -2778,11 +2911,26 @@
     flashStatus('Updated with the latest changes');
   }
 
+  // A dropdown of the sheet with its list open: the person is choosing. A save at another desk used to draw the rows again under
+  // it, and the list closed in the person's hand (found in the review of 3 Dec 2026; as old as the sheet itself). Only an open
+  // list counts, never a dropdown that merely has the focus: after a choice the focus stays on it, and counting that would keep
+  // other desks' changes waiting at this desk until the person clicked somewhere else. A browser that cannot say whether a list is
+  // open (it does not know ":open") is believed for 20 seconds after the press or key on the dropdown, unless a choice, Escape or
+  // leaving the dropdown came first (listPressed, set in buildSelect and where a cell's dropdown is made and opened).
+  let listPressed = 0;
+  function listOpen() {
+    const active = document.activeElement;
+    const select = active && active.closest && body.contains(active) ? active.closest('select') : null;
+    if (!select) return false;
+    try { return select.matches(':open'); } catch (e) { return Date.now() - listPressed < 20000; }
+  }
+
   // Keeps an open tab current when someone else saves. Never runs over unsaved or in-progress work.
   function busyEditing() {
     const active = document.activeElement;
     return Boolean(editing || dragMode || openFilterMenu || openSheetMenu
       || (active && active.classList && active.classList.contains('date-input')) // a date still being typed
+      || listOpen() // a dropdown's list still open
       || (window.EditGuard && window.EditGuard.isOpen()) || NiecUI.isOpen());
   }
 
@@ -3168,7 +3316,7 @@
         const select = openSelectCell(td);
         if (!select) return;
         select.focus();
-        if (select.showPicker) { try { select.showPicker(); } catch (err) { /* opens on the next press */ } }
+        if (select.showPicker) { try { select.showPicker(); listPressed = Date.now(); } catch (err) { /* opens on the next press */ } }
       }
       return;
     }
@@ -3556,13 +3704,47 @@
       (c.offices || []).forEach((n) => recv.set(n, /branch$/i.test(n) ? 'Branches' : 'Head office'));
       (c.agents || []).forEach((n) => { if (!recv.has(n)) recv.set(n, 'Agents'); });
       SELECT_COLS['RECEIVING PARTNER'] = [...(c.offices || []), ...(c.agents || []).filter((n) => !(c.offices || []).includes(n))];
-      if (rows.length) renderBody();
+      // 🔴 CSS CHANGED (2026-12-03): the Receiving Partner and University Partner columns on All Students | from: as narrow as their headings (names cut) on the opens where this list arrived after the students, until the next tab switch or change from another desk | to: measured again when the list arrives, so they have room for the longest partner name on every open
+      // The sheet was drawn before this list arrived: the two columns are measured again, once nobody is in the middle of a cell
+      // (settleSheet). The rows stay as they are: nothing in a row is read from this list; only a dropdown of these two columns
+      // made meanwhile is made anew. Drawn after it, the first drawing already has the list.
+      if (sheetDrawn()) settleSoon(true);
     } catch (e) { /* offline for a moment: the cells keep what they hold */ }
+  }
+  // The page's font, or a team's look, arriving after the first drawing: the columns are measured again (settleSheet). A font file
+  // that could not be had counts too: the page is then drawn in another font. A team's look is its marks on the page (header.js);
+  // its style file and font arrive after them, and the font says so itself.
+  const arrivedLate = () => { if (sheetDrawn()) settleSoon(); };
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', arrivedLate);
+    document.fonts.addEventListener('loadingerror', arrivedLate);
+  }
+  const lookNow = () => ['app-apple', 'app-only', 'app-mock', 'app-chrome'].filter((c) => document.documentElement.classList.contains(c)).join(' ');
+  let look = lookNow();
+  if (window.MutationObserver) {
+    // Only the page's own marks are watched (never what is inside the page), and only a change of look asks for anything.
+    new MutationObserver(() => { const now = lookNow(); if (now !== look) { look = now; arrivedLate(); } })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
   loadData();
   loadEventTags();
   loadPartnerChoices();
-  // The medical booking days for the Application Team's sheet: one read once the account is known, then the rows are drawn again.
+  // The medical booking days for a sheet of the Application Team that shows them: one read once the sheet is drawn (loadData). Then
+  // only the Medical Booking Date cells of the rows drawn are filled in (version 1.4, 3 Dec 2026). Until then every row was drawn a
+  // second time, and that took a cell being typed in or a list just opened away with it. The cell is plain text nobody types in,
+  // and nothing else on the sheet reads the days: not the order, a filter, the search or a width. A row drawn later (scrolling,
+  // another intake) reads its day as it is built (buildRow, the same words and hint).
+  function showMedicalDays() {
+    const ci = columns.indexOf(MEDICAL_DAY_COL);
+    if (ci === -1) return;
+    rowEls.forEach((tr, rowIdx) => {
+      const td = tr.children[ci + 1]; // +1: the S.N cell comes first
+      const val = medicalDayOf(rows[rowIdx]);
+      if (!td || td.textContent === val || (editing && editing.td === td)) return;
+      td.textContent = val;
+      if (val) td.title = val; else td.removeAttribute('title');
+    });
+  }
   async function loadMedicalDays() {
     try {
       if (!appOwn()) return;
@@ -3571,7 +3753,7 @@
       const l = await r.json();
       medicalDays.clear();
       Object.entries(l.medicalDays || {}).forEach(([id, d]) => medicalDays.set(id, d));
-      renderBody();
+      showMedicalDays();
     } catch (e) { /* the column stays empty until the next visit */ }
   }
 })();

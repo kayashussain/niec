@@ -45,7 +45,7 @@ while everyone else waited. Most of that work repeated what it had just done.
 
 Guarded by `test/speed-1-4.test.js`: each remembered answer is compared with the old way of working it out (thousands of made-up students),
 and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after every pass, merged with master): 623 tests, 622 pass, 1 skipped
-(the accessibility check, which needs `axe-core`), none fail.
+(the accessibility check, which needs `axe-core`), none fail. With the widths fix and the fifth pass (below): 638 tests, 637 pass, 1 skipped.
 
 ## In the browser (the second pass, same day)
 
@@ -164,10 +164,64 @@ Left on purpose:
   only at the paragraphs of a list, not at the list, and naming them would mean a class on every heading of every page.
 - **The colour of selected text** is one rule for every part of the page, which costs the browser about a tenth of its style work.
   Narrowing it could change how a selection looks in browsers that do not pass that colour down, so it stays.
-- **All Students opens in one of two widths** (45 or 51 rows drawn, the whole table 8,094 or 8,331 px wide), in the old code and the
-  new alike. The columns are measured as the page opens: when the page's font (Inter) has arrived by then they get its widths, when
-  it arrives a moment later they keep the wider widths of the computer's own font. With the font already in the browser's cache it
-  was the narrower state every time. It is not a speed matter and nothing here changes it; it is written down so it is known.
+- **All Students opened in one of two widths** (45 or 51 rows drawn, the whole table 8,094 or 8,331 px wide), in the old code and
+  the new alike. It is not a speed matter and nothing here changed it; it was written down so it was known. **Put right the same
+  day, in a piece of work of its own** (the owner's answer 21 in CLAUDE.md; `settleSheet` in `student-details/app.js`;
+  `test/all-students-same-open.test.js`). The cause was not the page's font but the list of partners. The page asks for the students
+  and for that list together. When the list arrived after the students, the Receiving Partner and University Partner columns had
+  been measured without it and stayed as narrow as their headings (237 px less in all, names cut); when it arrived first, they had
+  room for the longest name, and six more rows were kept drawn, counted by a guess of their height. A font that arrives late moves
+  the widths too: for Admin and the Manager only on a computer that does not have the font itself (measured there: 32 of 41 columns,
+  1 to 25 px each), for the teams in the Chrome look on every computer, as that look's font always comes as a file. Now every open
+  has the full width and the same rows.
+
+### All Students: an open list stays open, and the rows are drawn once (the fifth pass)
+
+The work that makes All Students open the same every time (the owner's answer 21, done in a session of its own) was handed to this
+session before it goes to `master`. Checking it showed three more things. All three are in `student-details/app.js`: no style file, no
+server file, no stored data, nothing new is automatic, and nothing anyone sees on the sheet changes except what is said here.
+
+1. **A list that is open stays open while another desk saves.** Whenever anyone at another desk saved anything, the page drew every row
+   again, and a dropdown whose list was open here closed in the person's hand within a second; they had to press it again. It is as old
+   as the sheet: the code before the speed work does the same (checked with two desks on `65b8802` and on `master`). Now another desk's
+   change waits while a list is open at this desk, and shows as soon as the list closes: at the choice (both changes are kept), or with
+   Escape or a click elsewhere (within five seconds). Only an open list holds anything back. A dropdown that merely has the focus, after
+   a choice or after Escape, does not, so no screen falls behind. A browser that cannot tell whether a list is open (one that does not
+   know `:open`) counts it as open for at most 20 seconds after the press. Two desks still never have the same cell open at once.
+2. **The rows are not drawn a second time when the list of partners arrives after the students.** Nothing in a row is read from that
+   list (a dropdown cell is a light label since B7), so only the column widths are measured again. A Receiving Partner or University
+   Partner dropdown pressed before the list arrived goes back to being a label once it is left (it looks the same) and offers the whole
+   list at the next press. The other session had found this and left it for the owner; it is the same work as an opening where the list
+   comes first.
+3. **The Application Team's All Students no longer asks for the medical booking days.** Its sheet has ended at NOC Number since
+   25 Nov 2026, so the Medical Booking Date column is not shown; yet every opening still asked the server for the days and then drew
+   every row a second time, which also closed a list just opened. Now the days are asked for only for a sheet that shows the column, and
+   then only those cells are filled in.
+
+Measured (Chromium, processor slowed four times as on an office PC, 3,885 made-up students, openings of `master` and of this code taken in
+turn, six of each, the middle value; times vary from one opening to the next, the counts are exact):
+
+| All Students opens | `master` | Now (the widths fix and these three) |
+|---|---|---|
+| The Application Team | 92 rows built, 7,407 parts styled, 2.13 s of work | 49 rows, 4,357 parts, 1.66 s, one request fewer |
+| Admin, the list of partners 0.8 s late | 92 rows, 11,571 parts, 2.67 s | 49 rows, 6,738 parts, 2.28 s |
+| Admin, the list in time | 49 rows, 6,500 parts, 2.44 s | 49 rows, 6,500 parts, 2.20 s |
+
+A branch with the list late builds 92 rows in `master` and 49 now, like Admin.
+
+Guarded by `test/all-students-undisturbed.test.js` (new; a real server and two desks in Chromium: a list stays open while the other desk
+saves and both changes are kept; the change shows after the choice, after Escape, and at once when a dropdown only has the focus; a
+browser without `:open`; a late list builds no row again and the dropdown pressed before it offers the whole list; the Application Team
+asks for nothing and builds no row again; a sheet that shows the booking day fills in only those cells, under an open list). All its
+parts fail on the code as it was handed over. `test/all-students-same-open.test.js` follows the change (the list of partners no longer
+draws the rows again).
+
+All Students was compared pixel by pixel with the code as handed over, for Admin, the Manager, the Application Team, the Mock Team and a
+branch, light and dark: these three changes alter no pixel. Against `master` the only differences come from the widths fix, in the frozen
+S.N column at one scroll position, and nothing moves: every row, space and width is in the same place (checked to a thousandth of a pixel).
+A row number is drawn a fraction of a pixel differently, because that row is now drawn at the first scroll and not at the opening, and
+for the Mock Team `master` drew a doubled line between two rows of that column and none between the next two; the widths fix draws
+every line evenly. The Follow-up Team's list is a page of its own and is not touched.
 
 ## The server stopping by itself
 
