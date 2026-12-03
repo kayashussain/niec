@@ -796,7 +796,17 @@
     regroupTimer = setTimeout(() => {
       regroupTimer = null;
       if (dirty || saving || conflicted || isViewOnly()) return; // a save on its way carries the order anyway
-      try { const { patch } = Patch.diff(synced, { sheets, activeSheetId }); if (patch && Patch.isEmpty(patch, { sheets })) return; } catch (e) { /* save, as before */ }
+      try {
+        const { patch, snapshot: grouped } = Patch.diff(synced, { sheets, activeSheetId });
+        if (patch && Patch.isEmpty(patch, { sheets })) return;
+        // Version 1.4 (speed): a team's save keeps the cells it changed and the students it added or deleted, never the order of the rows
+        // (server.js teamSave; only Admin's save stores an order). Until Admin's own page had stored the grouped order of an intake, every
+        // team page that opened it sent the whole order (14 KB for 900 students), showed "Unsaved changes…" and was answered "nothing
+        // changed", on every open. An order alone is no longer sent by a team; anything else (a cell, a new student) saves as before.
+        // The page takes the order as read, which is exactly where the answer to that save left it (synced = what was sent): its next
+        // saves carry no order, and a change is still put back on top after a restart (putMyChangesOnTop stops on an order of its own).
+        if (patch && isTeam() && Patch.orderOnly(synced, patch)) { synced = grouped; return; }
+      } catch (e) { /* save, as before */ }
       markDirty();
     }, 1500 + Math.random() * 4000);
   }
@@ -2536,7 +2546,11 @@
       // Just the rows that changed since the server's copy (a few hundred bytes for one cell), or the
       // whole workbook when the server asked for it.
       const { patch, snapshot: sentSnap } = Patch.diff(sendFull ? null : synced, { sheets, activeSheetId });
-      if (patch && Patch.isEmpty(patch, { sheets }) && synced) {
+      // Version 1.4 (speed): for a team, a patch that only holds an order of the rows is nothing to send either (see autoGroupRows): it
+      // went out on every change of intake tab too, and the server answered "nothing changed" (teamSave keeps no order).
+      const orderAlone = Boolean(patch && synced && isTeam() && !Patch.isEmpty(patch, { sheets }) && Patch.orderOnly(synced, patch));
+      if (patch && synced && (orderAlone || Patch.isEmpty(patch, { sheets }))) {
+        if (orderAlone) synced = sentSnap; // the order is taken as read, as the answer to the old save left it
         if (changeCount === savedChange) {
           dirty = false;
           statusEl.textContent = 'All changes saved';

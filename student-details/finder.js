@@ -139,7 +139,7 @@
         box.append(head);
         const list = el('ul', 'fd-courses');
         r.courses.slice(0, 3).forEach((co) => {
-          const li = el('li');
+          const li = el('li', 'fd-course-item'); // the class is for the rule between two courses (apple.css)
           const words = el('div', 'fd-course-words');
           // The course's own page on the university's website, when known (course-sitemap.js).
           // Shown without the partner's code at the end ("(NN41)", "(CID921)"); the shortlist keeps the full name.

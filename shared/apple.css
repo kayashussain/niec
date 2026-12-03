@@ -355,7 +355,8 @@ html:root body #sheet thead th { border-bottom-color: #d2d2d7 !important; }
 html:root body .table-wrap[role="region"] { border: 1px solid #e5e5ea !important; border-radius: 14px !important; overflow: auto !important; }
 
 /* 🔴 CSS CHANGED (2026-11-24): Universities / Pathway colleges switch and the sheet's intake tab, Application Team only | from: a dark line between the two switch buttons, a boxed grey intake tab | to: no line (one soft grey switch with a white chosen button), the intake tab as a grey pill, the chosen one black with white words */
-html:root body div.p-seg.ff-kind button, html:root body div.p-seg.ff-kind button + button { border: 0 !important; border-left: 0 !important; border-right: 0 !important; box-shadow: none !important; background: transparent; }
+html:root body div.p-seg.ff-kind button, /* 🔴 CSS CHANGED (2026-12-03): the buttons of the two-way switch (.ff-kind, no page makes one any more) | from: "a button after any button" (button + button) | to: "every button but the first" (:not(:first-of-type)), the same buttons with the same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+html:root body div.p-seg.ff-kind button:is(button):where(:not(:first-of-type)) { border: 0 !important; border-left: 0 !important; border-right: 0 !important; box-shadow: none !important; background: transparent; }
 html:root body div.p-seg.ff-kind button::before, html:root body div.p-seg.ff-kind button::after { display: none !important; }
 html:root body div.p-seg.ff-kind button.is-on, html:root body div.p-seg.ff-kind button[aria-pressed="true"], html:root body div.p-seg.ff-kind button[aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; border-radius: 8px; }
 html:root body .sheet-tab { border: 0 !important; border-radius: 980px !important; background: var(--apple-btn) !important; box-shadow: none !important; color: #1d1d1f !important; font-weight: 500; }
@@ -960,7 +961,8 @@ html:root body .fd-course-box { margin-top: 18px; margin-bottom: 0; padding: 0; 
 html:root body .fd-course-head { padding: 0 0 10px; font-size: 14px; font-weight: 600; color: #1d1d1f; }
 html:root body .fd-course-box .fd-courses { padding: 4px 16px; border-radius: 14px; background: #f5f5f7; }
 html:root body .fd-course-box .fd-courses li { padding: 12px 0; border-top: 0; }
-html:root body .fd-course-box .fd-courses li + li { border-top: 0; }
+/* 🔴 CSS CHANGED (2026-12-03): no line between the courses of a Find a university result | from: "a list item after any list item" (li + li) | to: the items carry a class (finder.js) and the rule names it on the left; same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+html:root body .fd-course-box .fd-courses li:where(.fd-course-item) + li { border-top: 0; }
 html:root body .fd-course { font-size: 15px; font-weight: 500; }
 html:root body .fd-uni .fd-see-all, html:root body a.fd-see-all { margin-top: 16px; padding: 9px 18px; border-radius: 980px; background: #e8f1fc; color: #0066cc; font-size: 14px; font-weight: 500; box-shadow: none; }
 html:root body .fd-uni .fd-see-all:hover { background: #d7e8fb; transform: none; }

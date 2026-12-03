@@ -850,9 +850,10 @@
     const titles = el('div');
     titles.append(el('h1', '', view.name));
     const sub = el('div', 'doc-sub');
-    if (has(view.city)) sub.append(el('span', '', view.city));
-    if (has(view.website)) { const a = el('a', '', view.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')); a.href = view.website; a.target = '_blank'; a.rel = 'noopener'; sub.append(a); }
-    if (applyVia) sub.append(el('span', '', `Apply through: ${applyVia.partner}`));
+    // Version 1.4 (speed): each part carries a class, so the rule that puts a dot between them names it (see theme.css, .doc-sub).
+    if (has(view.city)) sub.append(el('span', 'doc-sub-part', view.city));
+    if (has(view.website)) { const a = el('a', 'doc-sub-part', view.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')); a.href = view.website; a.target = '_blank'; a.rel = 'noopener'; sub.append(a); }
+    if (applyVia) sub.append(el('span', 'doc-sub-part', `Apply through: ${applyVia.partner}`));
     if (sub.children.length) titles.append(sub);
     top.append(titles);
     doc.append(top);

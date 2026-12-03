@@ -384,14 +384,14 @@
           dd.append(a);
         } else dd.textContent = shown;
       } else dd.append(el('span', 'lg-missing', 'Missing'));
-      dl.append(el('dt', '', f.label), dd);
+      dl.append(el('dt', 'lg-dt', f.label), dd);
     });
     // The Student source, as rows of the Profile (the owner, 22 Nov 2026: not a card of its own); changed in Edit profile.
     const p = profile();
     const s = data.student;
     const g = F.sourceGroup(s.source);
     const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').replace(/,\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}$/, '').trim();
-    const row = (label, value, empty) => { empty = empty || 'missing'; const dd = el('dd', ''); if (value) dd.textContent = value; else dd.append(el('span', empty === 'missing' ? 'lg-missing' : 'lg-none', empty === 'missing' ? 'Missing' : 'Not added')); dl.append(el('dt', '', label), dd); };
+    const row = (label, value, empty) => { empty = empty || 'missing'; const dd = el('dd', ''); if (value) dd.textContent = value; else dd.append(el('span', empty === 'missing' ? 'lg-missing' : 'lg-none', empty === 'missing' ? 'Missing' : 'Not added')); dl.append(el('dt', 'lg-dt', label), dd); };
     row('Student source', g === 'Branch' ? s.source : g, 'missing');
     if (g === 'Social Media' && (p.sourcePlatform || p.sourceWay)) {
       row('Platform', p.sourcePlatform);
@@ -452,7 +452,7 @@
       if (value instanceof Node) dd.append(value);
       else if (!value) { dd.className = 'lg-missing'; dd.textContent = 'Missing'; }
       else dd.textContent = value;
-      dl.append(el('dt', '', label), dd);
+      dl.append(el('dt', 'lg-dt', label), dd);
     });
     return dl;
   }
@@ -706,7 +706,7 @@
       const dd = el('dd', '');
       if (v) dd.textContent = isoDay(v) ? day(v) : v;
       else dd.append(el('span', 'lg-none', 'Not recorded'));
-      dl.append(el('dt', '', label), dd);
+      dl.append(el('dt', 'lg-dt', label), dd);
     });
     sec.append(dl);
     return sec;

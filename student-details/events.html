@@ -17,12 +17,13 @@
   .ev-page { max-width: 1320px; }
   .ev-band { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin: 8px 0 22px; border-radius: 18px; background: var(--panel, #f3f3f3); box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 2px 12px -6px rgba(0, 0, 0, .08); overflow: hidden; }
   .ev-band > div { padding: 18px 22px; min-width: 0; }
-  .ev-band > div + div { border-left: 1px solid rgba(0, 0, 0, .06); }
+  /* 🔴 CSS CHANGED (2026-12-03): the lines between the figures in the band of Events and marketing (and where the band folds to two columns) | from: "a box after any box" (div + div) | to: the boxes carry a class (events-page.js) and the rule names it on the left; same lines, same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+  .ev-band > div:where(.ev-band-cell) + div { border-left: 1px solid rgba(0, 0, 0, .06); }
   .ev-band span { display: block; color: #333; font-size: 13.5px; font-weight: 500; }
   .ev-band b { display: block; margin-top: 4px; color: #000; font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   /* 🔴 CSS CHANGED (2026-11-18): the small grey line under each figure on Events and marketing is easier to read (a bug fix) | from: #86868b, contrast 3.5 to 1, below the 4.5 to 1 needed | to: #6e6e73, contrast 4.9 to 1 */
   .ev-band small { display: block; margin-top: 3px; color: #333; font-size: 13px; }
-  @media (max-width: 900px) { .ev-band { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ev-band > div + div { border-left: 0; } .ev-band > div { border-top: 1px solid rgba(0, 0, 0, .06); } .ev-band > div:first-child { grid-column: 1 / -1; border-top: 0; } }
+  @media (max-width: 900px) { .ev-band { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ev-band > div:where(.ev-band-cell) + div { border-left: 0; } .ev-band > div { border-top: 1px solid rgba(0, 0, 0, .06); } .ev-band > div:first-child { grid-column: 1 / -1; border-top: 0; } }
   .ev-note { margin: -8px 0 16px; color: #333; font-size: 14px; line-height: 1.5; }
   .ev-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
   .ev-bar-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

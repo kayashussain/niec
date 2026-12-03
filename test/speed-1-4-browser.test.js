@@ -127,3 +127,219 @@ test('opening a task on Today draws only that task again (the bell\'s task still
   assert.ok(ui.includes('if (!near.has(t)) near.set(t, Boolean(t.closest(BOXES) || t.querySelector(BOXES)));'), 'each changed part is searched once per batch');
   assert.ok(ui.includes('new MutationObserver((list) => { const near = new Map(); if (list.some((m) => touches(m, near))) later(); })'));
 });
+
+// ---- The third pass: rules the browser can tie to one place, the sheet's dropdown labels, a team's save without a row order ----
+
+// The compounds of one selector at its top level, with the sign that follows each: "a > b + c" gives [a, '>'], [b, '+'], [c, null].
+function compoundsOf(selector) {
+  const out = []; let depth = 0; let cur = ''; let quote = null;
+  const s = selector.trim();
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s[i];
+    if (quote) { cur += c; if (c === quote) quote = null; continue; }
+    if (c === '"' || c === "'") { quote = c; cur += c; continue; }
+    if (c === '(' || c === '[') depth += 1;
+    if (c === ')' || c === ']') depth -= 1;
+    if (depth === 0 && (c === '+' || c === '~' || c === '>')) { out.push([cur.trim(), c]); cur = ''; continue; }
+    if (depth === 0 && /\s/.test(c)) {
+      let j = i; while (j < s.length && /\s/.test(s[j])) j += 1;
+      if (j < s.length && !'+~>'.includes(s[j]) && cur.trim()) { out.push([cur.trim(), ' ']); cur = ''; }
+      i = j - 1; continue;
+    }
+    cur += c;
+  }
+  out.push([cur.trim(), null]);
+  return out;
+}
+const splitTop = (text, sign) => { const out = []; let depth = 0; let cur = ''; for (const c of text) { if (c === '(' || c === '[') depth += 1; if (c === ')' || c === ']') depth -= 1; if (c === sign && depth === 0) { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out; };
+// Can the browser tie this compound to elements by a class, an id or an attribute? What stands inside :not() never counts, and
+// :is() / :where() count only when every one of their choices does (the browser's own bookkeeping works this way).
+function keyed(compound) {
+  let top = ''; let i = 0;
+  while (i < compound.length) {
+    const m = compound[i] === ':' && /^::?([a-z-]+)\(/i.exec(compound.slice(i));
+    if (m) {
+      let j = i + m[0].length; let depth = 1;
+      while (j < compound.length && depth) { if (compound[j] === '(') depth += 1; if (compound[j] === ')') depth -= 1; j += 1; }
+      const body = compound.slice(i + m[0].length, j - 1);
+      if (/^(is|where)$/i.test(m[1]) && splitTop(body, ',').every((choice) => { const cs = compoundsOf(choice); return keyed(cs[cs.length - 1][0]); })) return true;
+      i = j; continue;
+    }
+    top += compound[i]; i += 1;
+  }
+  return /[.#[]/.test(top);
+}
+// The element names a compound holds the browser to: [] when a class, id or attribute does it, ['span'] for "span", the names inside
+// :is() / :where() when each choice has one, null when the compound can be any element ("*", ":not(.x)").
+function tagsOf(compound) {
+  if (keyed(compound)) return [];
+  const lead = /^[a-z][a-z0-9]*/i.exec(compound);
+  if (lead) return [lead[0].toLowerCase()];
+  const m = /^:(?:is|where)\(/i.exec(compound);
+  if (!m) return null;
+  let j = m[0].length; let depth = 1;
+  while (j < compound.length && depth) { if (compound[j] === '(') depth += 1; if (compound[j] === ')') depth -= 1; j += 1; }
+  const each = splitTop(compound.slice(m[0].length, j - 1), ',').map((choice) => { const cs = compoundsOf(choice); return tagsOf(cs[cs.length - 1][0]); });
+  return each.some((t) => t === null) ? null : each.flat();
+}
+// Every selector of every rule in a piece of CSS text (the words before each "{", at-rules left out).
+function selectorsOf(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const out = [];
+  for (const m of text.matchAll(/([^{}]+)\{/g)) {
+    const head = m[1].trim();
+    if (!head || head.startsWith('@') || !/[+~]/.test(head)) continue;
+    splitTop(head, ',').forEach((s) => { if (/[+~]/.test(s)) out.push(s.trim()); });
+  }
+  return out;
+}
+const SHEETS_AND_PAGES = () => {
+  const list = [];
+  for (const dir of ['shared', 'student-details']) {
+    for (const name of fs.readdirSync(path.join(ROOT, dir))) {
+      if (name.endsWith('.css')) list.push([`${dir}/${name}`, read(`${dir}/${name}`)]);
+      else if (name.endsWith('.html')) list.push([`${dir}/${name}`, [...read(`${dir}/${name}`).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')]);
+    }
+  }
+  return list;
+};
+
+test('the scanner of "next to" rules reads selectors the way the browser keeps them', () => {
+  assert.deepStrictEqual(compoundsOf('.a > b + c::before'), [['.a', '>'], ['b', '+'], ['c::before', null]]);
+  assert.deepStrictEqual(compoundsOf('li:nth-child(5n+2) span').map((x) => x[1]), [' ', null], 'a plus inside brackets is not a "next to"');
+  assert.ok(keyed('.a') && keyed('b[type]') && keyed('span:where(.x)') && keyed(':is(.a, .b)'));
+  assert.ok(!keyed('b') && !keyed('*') && !keyed('') && !keyed('h1:not(.x)') && !keyed(':is(h1, .x)') && !keyed('dt:first-of-type'));
+  assert.deepStrictEqual([tagsOf('.x'), tagsOf('span'), tagsOf(':is(button, a, label)'), tagsOf(':is(button, .x)'), tagsOf('*'), tagsOf(':not(.x)'), tagsOf('')], [[], ['span'], ['button', 'a', 'label'], ['button'], null, null, null]);
+});
+
+test('no style rule makes the browser style a whole list again when one row is added to or taken from it', () => {
+  // A rule "A + B" (or "A ~ B") is tried by the browser on every element that is put in or taken out, unless A names a class, an id or an
+  // attribute. What it then styles again, in the whole list around the change, is every element that looks like B: all of them when
+  // B is "anything" (the two rules that made each scroll step of All Students style the whole sheet), every span or div when B is one.
+  // Kept: the small words under a heading (h1 + p, h2 + p), which only ever restyle the paragraphs of a list.
+  const bad = [];
+  for (const [file, css] of SHEETS_AND_PAGES()) {
+    for (const selector of selectorsOf(css)) {
+      const cs = compoundsOf(selector);
+      for (let i = 0; i < cs.length - 1; i += 1) {
+        if (cs[i][1] !== '+' && cs[i][1] !== '~') continue;
+        const right = cs[i + 1][0].replace(/::[a-z-]+$/i, '');
+        const tags = tagsOf(right); // [] when the right side is keyed by a class, null when it can be anything
+        if (tags === null) bad.push(`${file}: "${selector}" styles ANYTHING that comes after: name what comes after`);
+        else if (!keyed(cs[i][0]) && tags.some((t) => t !== 'p')) bad.push(`${file}: "${selector}": give the left side a class (:where(.name) keeps the weight of the rule), or every <${tags.join('>, <')}> of a list is styled again on each change`);
+      }
+    }
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
+test('the rewritten "next to" rules name the class their page script gives the elements', () => {
+  const pairs = [
+    ['shared/theme.css', 'html body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before', 'student-details/university-page.js', "'doc-sub-part'", 3],
+    ['shared/theme.css', 'html body dialog.td-done-app .td-app-chips span:where(.td-app-chip) + span::before', 'student-details/portal-ui.js', "el('span', 'td-app-chip', x)", 2],
+    ['shared/apple.css', 'html:root body .fd-course-box .fd-courses li:where(.fd-course-item) + li', 'student-details/finder.js', "el('li', 'fd-course-item')", 1],
+    ['student-details/events.html', '.ev-band > div:where(.ev-band-cell) + div', 'student-details/events-page.js', "el('div', 'ev-band-cell')", 1],
+    ['student-details/phone.css', '.ph-steps b:where(.ph-step-b) + span', 'student-details/pair-page.js', "bb.className = 'ph-step-b'", 1],
+    ['student-details/student-card.css', '.lg-dl dt:where(.lg-dt):first-of-type + dd', 'student-details/student-page.js', "el('dt', 'lg-dt', ", 4],
+  ];
+  for (const [cssFile, selector, jsFile, made, times] of pairs) {
+    assert.ok(read(cssFile).includes(selector), `${cssFile} has "${selector}"`);
+    assert.strictEqual(read(jsFile).split(made).length - 1, times, `${jsFile} gives the class in ${times} place(s): ${made}`);
+  }
+  // Every label of the card's Profile, Application details and visa days list carries the class (the rule would miss one without it).
+  assert.ok(!/el\('dt', '', (f\.)?label\), dd\)/.test(read('student-details/student-page.js')));
+  assert.ok(read('student-details/student-look.css').includes('html:root body.p-student #view > :where(:not(:first-child)) { margin-top: 0 !important; }'));
+  assert.ok(read('shared/theme.css').includes('.legend, :where(.sheet-tabs) + .footbar, #rowCount { color: var(--text-dim); }'));
+  // The generated looks carry the same rules (build-dark.js and build-chrome.js were run after the change).
+  assert.ok(read('shared/chrome.css').includes(':where(.doc-sub-part) + :where(.doc-sub-part)::before') && !/\.doc-sub > \* \+ \*/.test(read('shared/chrome.css') + read('shared/dark.css')));
+});
+
+test('a team\'s save never carries only an order of the rows (the server keeps none from a team)', () => {
+  const Patch = require('../shared/patch.js');
+  const rows = [{ _id: 'r1', A: '1' }, { _id: 'r2', A: '2' }, { _id: 'r3', A: '3' }];
+  const book = { sheets: [{ id: 's1', name: 'Jan', columns: ['A'], rows }, { id: 's2', name: 'Sep', columns: ['A'], rows: [{ _id: 'q1', A: 'x' }] }], activeSheetId: 's1' };
+  const snap = Patch.snapshot(book);
+  const withRows = (list, more = {}) => ({ ...book, ...more, sheets: [{ ...book.sheets[0], rows: list }, book.sheets[1]] });
+  const patchTo = (next) => Patch.diff(snap, next).patch;
+  assert.strictEqual(Patch.orderOnly(snap, patchTo(withRows([rows[2], rows[0], rows[1]]))), true, 'the same rows in another order');
+  assert.strictEqual(Patch.orderOnly(snap, patchTo(withRows([rows[2], rows[0], rows[1]], { activeSheetId: 's2' }))), true, 'and another intake tab open (a team\'s tab is not stored)');
+  assert.strictEqual(Patch.orderOnly(snap, patchTo(withRows([rows[2], rows[0]]))), false, 'a deleted student is a shorter order: it must be sent');
+  assert.strictEqual(Patch.orderOnly(snap, patchTo(withRows([rows[0], rows[1], rows[2], { _id: 'r4', A: '4' }]))), false, 'a new student');
+  assert.strictEqual(Patch.orderOnly(snap, patchTo(withRows([rows[1], { _id: 'r1', A: 'changed' }, rows[2]]))), false, 'a changed cell, moved or not');
+  assert.strictEqual(Patch.orderOnly(snap, patchTo({ ...book, sheets: [{ ...book.sheets[0], name: 'January' }, book.sheets[1]] })), false, 'a change to the intake itself');
+  assert.strictEqual(Patch.orderOnly(snap, patchTo({ ...book, sheets: [book.sheets[1], book.sheets[0]] })), false, 'the intakes in another order');
+  assert.strictEqual(Patch.orderOnly(snap, { sheetOrder: ['s1', 's2'], sheets: [{ id: 's1', rowOrder: ['r1', 'r2', 'zz'] }] }), false, 'a row the server does not have');
+  assert.strictEqual(Patch.orderOnly(null, patchTo(withRows([rows[2], rows[0], rows[1]]))), false, 'nothing to compare with: send');
+  // The page asks before it marks itself unsaved (opening All Students) and before it sends (any other change, a change of intake tab).
+  const app = read('student-details/app.js');
+  // Each time it also takes the order as read (synced), which is where the answer to the old save left the page: its next saves carry
+  // no order, and putMyChangesOnTop (the rescue after a restart, which stops when the page has an order of its own) works as before.
+  // In the browser, with a real server: test/speed-1-4-team-order.test.js.
+  assert.ok(app.includes('if (patch && isTeam() && Patch.orderOnly(synced, patch)) { synced = grouped; return; }'), 'the regroup after opening does not mark a team\'s page unsaved');
+  assert.ok(app.includes('const orderAlone = Boolean(patch && synced && isTeam() && !Patch.isEmpty(patch, { sheets }) && Patch.orderOnly(synced, patch));'));
+  assert.ok(app.includes('if (patch && synced && (orderAlone || Patch.isEmpty(patch, { sheets }))) {\n        if (orderAlone) synced = sentSnap;'), 'saveData sends nothing for it');
+  assert.ok(app.includes('if (meNow.meta !== was.meta || meNow.order !== was.order) return false;'), 'the rescue is as it was: plain cell changes only');
+  // The server is as it was: a team's save goes through teamSave, which works out cells, new and deleted students and no order.
+  const server = read('student-details/server.js');
+  assert.ok(server.includes('if (teamOf(req.user)) return handleTeamSave(req, res, parsed || {});'));
+  assert.ok(server.includes('if (!changes.length && !adds.length && !deletes.length && !dropped) return { status: 200, body: { ok: true, revision: current.revision, reload: behind } };'));
+});
+
+test('the sheet draws a dropdown cell as a label; the real dropdown is made when the cell is used', () => {
+  const app = read('student-details/app.js');
+  assert.ok(app.includes('td.appendChild(selectFace(rowIdx, col, val));'), 'a row is built with labels');
+  assert.match(app, /function openSelectCell\(td\) \{[\s\S]{0,700}const select = buildSelect\(rowIdx, col, rows\[rowIdx\]\[col\] \|\| ''\);\s*face\.replaceWith\(select\);/);
+  assert.ok(app.includes("const control = td.querySelector('select, input') || (td.classList.contains('date') ? openDateCell(td) : openSelectCell(td));"), 'the keyboard opens it too');
+  // The label takes every rule the dropdown took: no rule is left that is written for "select.status-select" alone and gives it a look.
+  for (const file of ['student-details/style.css', 'shared/theme.css', 'shared/apple.css']) {
+    // Left out: the parts only a real dropdown has (its list, its tick, its choices, open or with the keyboard on it), and the rule
+    // that turns on the browser's own drawing of the list (appearance: base-select), which means nothing for a label.
+    const left = rulesOfAll(read(file)).filter(([, block]) => !/^\s*appearance:\s*base-select;?\s*$/.test(block)).flatMap(([sels]) => sels)
+      .filter((s) => /(^|[\s>+~(,])select\.status-select(?![\w-])/.test(s) && !/::picker|::checkmark|:open|:focus|option|optgroup/.test(s));
+    assert.deepStrictEqual(left, [], `${file}: write ":is(select, span).status-select" so the label looks the same`);
+  }
+});
+// [[selectors], declarations] of every rule (the innermost blocks, so rules inside @media are read too).
+function rulesOfAll(css) {
+  const out = [];
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const head = m[1].trim(); if (head && !head.startsWith('@')) out.push([splitTop(head, ',').map((s) => s.trim()), m[2]]); }
+  return out;
+}
+
+test('in the browser: one row put into a long list styles a few parts again, not the whole list (every look)', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
+  try {
+    // The real style sheets on a bare page, with a list like Today's: 150 task rows, 9 parts each. The browser itself says how many
+    // parts it styled again (its timeline record of each style pass). With the two "any part after any other part" rules it was the
+    // whole list, each part twice (2,720); with a span, div or button rule of that kind it would be most of it.
+    const sheet = (rel) => `<style>${read(rel).replace(/<\/style/g, '<\\/style')}</style>`;
+    const BASE = ['shared/ui.css', 'student-details/portal.css', 'shared/theme.css', 'shared/apple.css'];
+    const LOOKS = [
+      ['the Apple look', 'class="app-apple"', BASE],
+      ['the Chrome look', 'class="app-apple app-chrome"', [...BASE, 'shared/chrome.css']],
+      ['the Chrome look, dark', 'class="app-apple app-chrome" data-theme="dark"', [...BASE, 'shared/dark.css', 'shared/chrome.css']],
+    ];
+    const row = (i) => `<article class="tdx tda-row"><div class="tdx-head"><span class="tdx-av">A</span><div class="tdx-main"><div class="tdx-name-line"><span class="tdx-name">Student ${i}</span><span class="badge">Stage</span></div><p class="tdx-task">Call the student</p></div><button type="button" class="btn">Open</button></div></article>`;
+    for (const [name, attrs, sheets] of LOOKS) {
+      const page = await browser.newPage();
+      await page.setContent(`<!DOCTYPE html><html ${attrs}><head>${sheets.map(sheet).join('')}</head><body class="p-body"><main class="p-main"><div class="p-card"><div class="tdx-list" id="list">${Array.from({ length: 150 }, (_, i) => row(i)).join('')}</div></div></main></body></html>`);
+      const styled = async (change) => {
+        await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] });
+        await page.evaluate(change);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const events = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+        return events.filter((e) => e.name === 'UpdateLayoutTree').reduce((sum, e) => sum + ((e.args && e.args.elementCount) || 0), 0);
+      };
+      const parts = await page.evaluate(() => document.querySelectorAll('#list *').length);
+      assert.strictEqual(parts, 1350);
+      const added = await styled(() => { const list = document.getElementById('list'); const copy = list.children[70].cloneNode(true); copy.id = 'new'; list.children[70].before(copy); });
+      const removed = await styled(() => { document.getElementById('new').remove(); });
+      assert.ok(added > 0, `${name}: the browser reported its style pass`);
+      assert.ok(added < parts && removed < parts, `${name}: a row put into the list styled ${added} parts again and taking it out ${removed}, of a list of ${parts}: some rule makes the browser style the whole list (see the test of "next to" rules above)`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});

@@ -1833,7 +1833,7 @@ html[data-theme="dark"] body .page .count {
 html[data-theme="dark"] body .doc-sub {
   color: #e8eaed;
 }
-html[data-theme="dark"] body .doc-sub > * + *::before {
+html[data-theme="dark"] body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before {
   color: #e8eaed;
 }
 html[data-theme="dark"] body .doc .dl-band {
@@ -8262,7 +8262,7 @@ html[data-theme="dark"] .ff-kind.p-seg {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] .ff-kind.p-seg > button + button {
+html[data-theme="dark"] .ff-kind.p-seg > button:is(button):where(:not(:first-of-type)) {
   border-left-color: #6b6e72;
 }
 html[data-theme="dark"] .ff-kind.p-seg > button.on {
@@ -8741,7 +8741,7 @@ html[data-theme="dark"] #editor .pu-sub-head {
 html[data-theme="dark"] .ev-band {
   background: var(--panel, #292a2d);
 }
-html[data-theme="dark"] .ev-band > div + div {
+html[data-theme="dark"] .ev-band > div:where(.ev-band-cell) + div {
   border-left-color: rgba(255, 255, 255, 0.096);
 }
 html[data-theme="dark"] .ev-band span {

@@ -1,11 +1,10 @@
 # Student Recruit 360: speed and steadiness (3 Dec 2026)
 
 The owner: the system is slow, and the server stops many times; make it very fast. Built beside the Mock Team and Application Team
-Chrome-look work (other branches). The server part touches server files only; the browser part (below) changes how style rules find
-their page, not what any page looks like. Merging with either branch stops only on generated lines: the style fingerprint line in
-`shared/header.js` and the newest entries at the top of CSS-CHANGES.md. Keep both entries, then run `node scripts/build-dark.js`
-(and, on the Mock Team branch, `node scripts/build-chrome.js`, so chrome.css is built from the new rules and the speed-up reaches the
-Chrome look too).
+Chrome-look work, which is in `master` now and merged into this branch. The server part touches server files only; the browser part
+(below) changes how the page is drawn and how style rules find their place, not what any page looks like. A later merge with `master`
+stops only on generated lines: the style fingerprint lines in `shared/header.js` and the newest entries at the top of CSS-CHANGES.md.
+Keep both entries, then run `node scripts/build-dark.js` and `node scripts/build-chrome.js`, so both looks are built from the new rules.
 
 **Nothing changes for anyone's work except the waiting.** No stored data changes shape. Nothing new is automatic. Every answer the server
 gives is the same as before, word for word; only how it is worked out changed. The 16 Nov rule and the stage-is-not-an-event rule are untouched.
@@ -93,9 +92,59 @@ Measured as the time from a click to the screen answering (the browser's own Eve
 Checked element by element, old and new code, after opening two tasks and after opening and closing one, on Today for Admin, the
 Manager, the Application and Mock Teams and a branch: no difference.
 
-Not changed: the Application Team's sheet still spends most of its time styling a dropdown in each cell (about 300 dropdowns, 700
-choices). Drawing a plain cell until it is clicked would halve that, but it is the sheet the Application Team view work is changing now,
-so it is left for after that work is merged.
+### The sheet, long lists and a save nobody asked for (the fourth pass)
+
+Measured the same way (Chromium, processor slowed four times, 3,885 students). "Parts styled again" is the browser's own count of the
+parts of the page whose look it works out again after one action: fewer parts, less waiting.
+
+| Action | Before | After |
+|---|---|---|
+| All Students, scrolling down eight steps (the Application Team) | 3.5 to 4.4 s of style work; 8,100 to 8,500 parts styled again each time rows come into sight | 0.9 to 1.3 s; 1,500 to 2,900 parts |
+| The same for Admin | 1.7 to 2.2 s; 9,700 to 9,800 parts | 0.7 to 0.9 s; 2,600 to 4,700 parts |
+| The Application Team opens a task on Today | 2,040 to 2,885 parts; 0.22 to 0.57 s from the click to the screen (middle 0.33 s) | about 650 parts; 0.12 to 0.24 s (middle 0.16 s) |
+| The Mock Team opens a task | 1,256 to 2,081 parts; 0.22 to 0.40 s (middle 0.24 s) | about 470 parts; 0.10 to 0.18 s (middle 0.12 s) |
+| Admin opens a task | 2,031 to 2,397 parts; 0.19 to 0.27 s (middle 0.24 s) | about 710 parts; 0.12 to 0.29 s (middle 0.14 s; the slowest is the first click) |
+| A probe: one row put into the middle of the Follow-up Team's list of 1,607 students | 3,232 parts, 0.15 s | 4 parts, 0.02 s |
+| The Application or Mock Team opens All Students, or changes the intake tab | the page sends the order of all 885 rows by itself and shows "Unsaved changes…"; the server answers "nothing changed" | nothing is sent |
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| B7 | A dropdown cell of All Students is a label that looks like the dropdown. The real dropdown is made at the first press or key on the cell and opens at once, so the click, the keyboard and what each account may change are as before. | The sheet drew a real dropdown, with every choice inside it, in each dropdown cell in sight: about 340 dropdowns holding 690 choices for 51 rows, a third to a half of the work of drawing the sheet. | `student-details/app.js` (the cell), `style.css`, `shared/apple.css`, `theme.css`, `scripts/build-chrome.js` (the label takes every dropdown rule) | Everyone on All Students, the Application Team most |
+| B8 | Twelve style rules of the kind "the part after any part" (for example "whatever comes after the intake tabs") now name a class, which the page scripts give those parts. | The browser cannot file such a rule under a class, so it tried it everywhere: each row put into, or taken out of, the middle of any list made it style the list again. The sheet does that at every step of scrolling, Today at every task opened. | Selectors in `shared/theme.css`, `apple.css`, `student-look.css`, `student-card.css`, `universities.css`, `phone.css`, `events.html`; one class added in six page scripts | Everyone: scrolling All Students, opening a task on Today |
+| B9 | A team's page no longer sends the order of the rows by itself. | The sheet groups its rows when it opens (each partner's students together). Only Admin's save stores an order: a team's save keeps the cells it changed and the students it added or deleted (`server.js` teamSave). So until Admin's own page had stored the grouped order of an intake, every Application or Mock Team page sent the whole order after each open and each change of intake tab, showed "Unsaved changes…" and was answered "nothing changed". | `student-details/app.js` (autoGroupRows, saveData), `shared/patch.js` (orderOnly); the server is unchanged | The Application and Mock Teams: no "Unsaved changes…" for nothing; the server answers one request less per open |
+
+B9 is the only change here to what a page sends. It sends less, never more: a team's change (a Status, a colour, a student added or
+deleted) is sent and stored exactly as before; the server ignored a team's order then and ignores it now. Admin's page still stores the
+grouped order, as before. Nothing is written that was not written before. The page stands exactly where the answer to the old save
+left it (it takes the grouped order as read), which matters for one safety net: when the server no longer has the version a page
+started from (a restart), the page puts its own change back on top and saves again (the owner, 28 Nov 2026). The first build of B9
+left the page one step short of that state, and the safety net would have shown "Not saved" instead; it was found in review before
+anything was pushed, is fixed, and has its own test in the browser against a real server.
+
+Nothing looks different. B7 was compared pixel by pixel, old code against new, at 48 places down and across Admin's sheet: no pixel
+differs. In the Chrome look (the Application and Mock Teams) one column of pixels at the right end of a locked label is a shade apart
+(22 levels of 255) on an ordinary screen and equal on a sharp one: not visible. B8 was compared element by element (every computed
+value of every part, and of its ::before and ::after) on the University page, the student card, Events and marketing, Find a
+university, Today and the phone page, for Admin, the Manager, the Application, Mock and Follow-up Teams and a branch, in the Apple look
+and the Chrome look, light and dark: no difference.
+
+Guarded by `test/speed-1-4-browser.test.js` (no rule of the B8 kind may come back in any style sheet or page; each rewritten rule must
+name a class its page script really gives; in Chromium a row put into a list of 150 must style fewer parts than the list holds, in
+every look; a dropdown cell must be drawn as a label), `test/speed-1-4-team-order.test.js` (a real server and the real page: the
+Application Team opens All Students whose stored order is not the grouped one, nothing is sent for 7 seconds, then a Status it changes
+is sent and stored without an order, and the stored order is still Admin's; and a change answered "that version is gone" is put back
+on top and saved, with no "Not saved" banner) and `test/ui.test.js` (the dropdown opens at the first press and by keyboard).
+
+Left on purpose:
+
+- **The hints under headings** (rules such as "the paragraph after a heading", about 85 headings): they make the browser look again
+  only at the paragraphs of a list, not at the list, and naming them would mean a class on every heading of every page.
+- **The colour of selected text** is one rule for every part of the page, which costs the browser about a tenth of its style work.
+  Narrowing it could change how a selection looks in browsers that do not pass that colour down, so it stays.
+- **All Students opens in one of two widths** (45 or 51 rows drawn, the whole table 8,094 or 8,331 px wide), in the old code and the
+  new alike. The columns are measured as the page opens: when the page's font (Inter) has arrived by then they get its widths, when
+  it arrives a moment later they keep the wider widths of the computer's own font. With the font already in the browser's cache it
+  was the narrower state every time. It is not a speed matter and nothing here changes it; it is written down so it is known.
 
 ## The server stopping by itself
 

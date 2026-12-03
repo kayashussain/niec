@@ -47,7 +47,7 @@
   function band(items) {
     const b = el('div', 'ev-band');
     b.style.setProperty('--n', String(items.length));
-    items.forEach(([label, value, sub]) => { const d = el('div'); d.append(el('span', '', label), el('b', '', value)); if (sub) d.append(el('small', '', sub)); b.append(d); });
+    items.forEach(([label, value, sub]) => { const d = el('div', 'ev-band-cell'); d.append(el('span', '', label), el('b', '', value)); if (sub) d.append(el('small', '', sub)); b.append(d); });
     return b;
   }
   // The day it began, as a small calendar leaf.

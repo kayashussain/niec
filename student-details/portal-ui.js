@@ -528,7 +528,7 @@
           const who = el('div', 'p-wide td-course');
           who.append(el('b', '', c.university), c.course ? el('span', 'td-sofar-course', c.course) : '');
           const chips = [c.intake, c.level, c.location].filter(Boolean);
-          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', '', x))); who.append(cs); }
+          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', 'td-app-chip', x))); who.append(cs); }
           form.append(who);
           const q = question('Result', [['submitted', 'Application submitted'], ['noteligible', 'Not eligible'], ['agent', 'Already applied through another agent'], ['nocourse', 'Course not available'], ['closed', 'Application closed']]);
           const dayF = field('Date', { kind: 'date', required: true });
@@ -545,7 +545,7 @@
           const who = el('div', 'p-wide td-course');
           who.append(el('b', '', c.university), c.course ? el('span', 'td-sofar-course', c.course) : '');
           const chips = [c.intake, c.applied ? `Applied ${day(c.applied)}` : ''].filter(Boolean);
-          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', '', x))); who.append(cs); }
+          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', 'td-app-chip', x))); who.append(cs); }
           form.append(who);
           const q = question('Has the student received the offer letter?', [['conditional', 'Conditional offer'], ['unconditional', 'Unconditional offer'], ['refused', 'Application rejected'], ['closed', 'Application closed']]);
           const dayF = field('Date', { kind: 'date', required: true });

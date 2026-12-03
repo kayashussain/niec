@@ -199,7 +199,8 @@ input.search { width: 260px; }
 .sheet-tabs { background: var(--bg); border-top: 1px solid var(--border); padding: 9px 22px; }
 .sheet-tab { border-radius: 999px; border: 0; background: transparent; color: var(--text-dim); }
 .sheet-tab.active { background: var(--panel); color: var(--ink); box-shadow: var(--sh-2); font-weight: 650; }
-.legend, .sheet-tabs + *, #rowCount { color: var(--text-dim); }
+/* 🔴 CSS CHANGED (2026-12-03): the grey text of the bar under the sheet | from: "whatever comes after the intake tabs" (.sheet-tabs + *), a rule the browser had to try on every part of every page, which made it check a whole list again each time a row was added to or taken from it | to: the bar is named (.footbar, the only thing that ever comes after the tabs); same colour, same weight of rule (see CSS-CHANGES.md) */
+.legend, :where(.sheet-tabs) + .footbar, #rowCount { color: var(--text-dim); }
 .badge, .status-select { font-weight: 550; font-size: 12px; padding-top: 3px; padding-bottom: 3px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
 .status-select { padding-left: 11px; min-height: 26px; transition: box-shadow .15s ease, border-color .15s ease; }
 .status-select:hover { box-shadow: var(--sh-1); border-color: color-mix(in srgb, currentColor 45%, transparent); }
@@ -2420,7 +2421,8 @@ html body .doc { padding: 34px 40px 36px; }
 html body .doc-head { margin: 0 0 20px; }
 html body .doc-head h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--ink); }
 html body .doc-sub { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 6px; color: #333; font-size: 15px; }
-html body .doc-sub > * + *::before { content: "·"; margin: 0 8px; color: #333; }
+/* 🔴 CSS CHANGED (2026-12-03): the dots between the city, the website and "Apply through" under a university's name | from: "any part after any other part" (.doc-sub > * + *), which the browser cannot tie to one place, so on every page each row added to or taken from a list made it style the whole list again | to: the three parts carry a class (university-page.js) and the rule names it; the dots, their place and colour are the same (see CSS-CHANGES.md) */
+html body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before { content: "·"; margin: 0 8px; color: #333; }
 html body .doc-sub a { color: var(--link); text-decoration: none; }
 html body .doc-sub a:hover { text-decoration: underline; }
 
@@ -4131,7 +4133,8 @@ html body dialog.td-done-app .td-course b { flex: 1 0 100%; font-size: 19px; lin
 html body dialog.td-done-app .td-course .td-sofar-course { color: #333; font-size: 15px; font-weight: 600; }
 html body dialog.td-done-app .td-app-chips { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0; margin: 0; }
 html body dialog.td-done-app .td-app-chips span { padding: 0; border-radius: 0; background: none; color: #333; font-size: 15px; font-weight: 600; }
-html body dialog.td-done-app .td-app-chips span + span::before { content: "\00b7"; margin: 0 8px; }
+/* 🔴 CSS CHANGED (2026-12-03): the dots between the chips in the window after an application is sent | from: "a span after any span" (span + span) | to: the chips carry a class (portal-ui.js) and the rule names it on the left; same dots, same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+html body dialog.td-done-app .td-app-chips span:where(.td-app-chip) + span::before { content: "\00b7"; margin: 0 8px; }
 html body dialog.td-done-app .td-done-form { gap: 18px; }
 html body dialog.td-done-app .td-done-form .p-label { color: #333; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 html body dialog.td-done-app .td-done-step > .p-msg:empty { display: none; }

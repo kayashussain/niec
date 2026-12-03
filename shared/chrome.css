@@ -394,7 +394,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   box-shadow: var(--sh-2);
   font-weight: 500;
 }
-.app-chrome:not([data-theme="dark"]) .legend, .app-chrome:not([data-theme="dark"]) .sheet-tabs + *, .app-chrome:not([data-theme="dark"]) #rowCount {
+.app-chrome:not([data-theme="dark"]) .legend, .app-chrome:not([data-theme="dark"]) :where(.sheet-tabs) + .footbar, .app-chrome:not([data-theme="dark"]) #rowCount {
   color: var(--text-dim);
 }
 .app-chrome:not([data-theme="dark"]) .badge, .app-chrome:not([data-theme="dark"]) .status-select {
@@ -6150,7 +6150,7 @@ html.app-chrome:not([data-theme="dark"]) body .doc-sub {
 html.app-chrome body .doc-sub {
   font-size: 15px;
 }
-html.app-chrome:not([data-theme="dark"]) body .doc-sub > * + *::before {
+html.app-chrome:not([data-theme="dark"]) body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before {
   color: #444746;
 }
 html.app-chrome:not([data-theme="dark"]) body .doc-sub a {
@@ -13516,13 +13516,13 @@ html.app-chrome:not([data-theme="dark"]):root body .table-wrap[role="region"] {
 html.app-chrome:root body .table-wrap[role="region"] {
   border-radius: 8px !important;
 }
-html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button, html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button + button {
+html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button, html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button:is(button):where(:not(:first-of-type)) {
   border: 0 !important;
   border-left: 0 !important;
   border-right: 0 !important;
   background: transparent;
 }
-html.app-chrome:root body div.p-seg.ff-kind button, html.app-chrome:root body div.p-seg.ff-kind button + button {
+html.app-chrome:root body div.p-seg.ff-kind button, html.app-chrome:root body div.p-seg.ff-kind button:is(button):where(:not(:first-of-type)) {
   box-shadow: none !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button.is-on, html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button[aria-pressed="true"], html.app-chrome:not([data-theme="dark"]):root body div.p-seg.ff-kind button[aria-selected="true"] {
@@ -15456,7 +15456,7 @@ html.app-chrome:root body .fd-course-box .fd-courses {
 html.app-chrome:not([data-theme="dark"]):root body .fd-course-box .fd-courses li {
   border-top: 0;
 }
-html.app-chrome:not([data-theme="dark"]):root body .fd-course-box .fd-courses li + li {
+html.app-chrome:not([data-theme="dark"]):root body .fd-course-box .fd-courses li:where(.fd-course-item) + li {
   border-top: 0;
 }
 html.app-chrome:root body .fd-course {
@@ -21072,7 +21072,7 @@ html.app-chrome body #view#view .sc-tab-body :is(.p-card-head, .sc-tl-top, .p-ca
 .app-chrome:not([data-theme="dark"]) .lg-dl dt, .app-chrome:not([data-theme="dark"]) .lg-dl dd {
   border-top: 1px solid #c4c7c5;
 }
-.app-chrome:not([data-theme="dark"]) .lg-dl dt:first-of-type, .app-chrome:not([data-theme="dark"]) .lg-dl dt:first-of-type + dd {
+.app-chrome:not([data-theme="dark"]) .lg-dl dt:first-of-type, .app-chrome:not([data-theme="dark"]) .lg-dl dt:where(.lg-dt):first-of-type + dd {
   border-top: 0;
 }
 .app-chrome:not([data-theme="dark"]) .lg-dl dt {
@@ -22407,7 +22407,7 @@ html.app-chrome:root body.p-student dl.lg-dl>dd {
   line-height: 26px !important;
   font-weight: 500 !important;
 }
-html.app-chrome:not([data-theme="dark"]):root body.p-student dl.lg-dl>dt:first-of-type, html.app-chrome:not([data-theme="dark"]):root body.p-student dl.lg-dl>dt:first-of-type+dd {
+html.app-chrome:not([data-theme="dark"]):root body.p-student dl.lg-dl>dt:first-of-type, html.app-chrome:not([data-theme="dark"]):root body.p-student dl.lg-dl>dt:where(.lg-dt):first-of-type+dd {
   border-top: 0 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-empty {
@@ -25104,10 +25104,10 @@ html.app-chrome:root body .mt-page .mt-prefix .p-input.p-input.p-input {
   font-weight: 500;
   line-height: 1.3;
 }
-.app-chrome:not([data-theme="dark"]) .ph-steps b + span {
+.app-chrome:not([data-theme="dark"]) .ph-steps b:where(.ph-step-b) + span {
   color: var(--dim);
 }
-.app-chrome .ph-steps b + span {
+.app-chrome .ph-steps b:where(.ph-step-b) + span {
   font-size: 15px;
   line-height: 1.4;
 }
@@ -25236,7 +25236,7 @@ html.app-chrome body .fd-card .btn, html.app-chrome body .fd-go {
   font-size: 15px;
   box-shadow: none;
 }
-.app-chrome:not([data-theme="dark"]) .ff-kind.p-seg > button + button {
+.app-chrome:not([data-theme="dark"]) .ff-kind.p-seg > button:is(button):where(:not(:first-of-type)) {
   border-left: 1px solid #c4c7c5;
 }
 .app-chrome:not([data-theme="dark"]) .ff-kind.p-seg > button.on {
@@ -26566,7 +26566,7 @@ html.app-chrome body #usResults .us-name {
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
 }
-.app-chrome:not([data-theme="dark"]) .ev-band > div + div {
+.app-chrome:not([data-theme="dark"]) .ev-band > div:where(.ev-band-cell) + div {
   border-left: 1px solid rgba(68, 71, 70, 0.06);
 }
 .app-chrome:not([data-theme="dark"]) .ev-band span {
@@ -26592,7 +26592,7 @@ html.app-chrome body #usResults .us-name {
   font-size: 13px;
 }
 @media (max-width: 900px) {
-.app-chrome:not([data-theme="dark"]) .ev-band > div + div {
+.app-chrome:not([data-theme="dark"]) .ev-band > div:where(.ev-band-cell) + div {
   border-left: 0;
 }
 .app-chrome:not([data-theme="dark"]) .ev-band > div {

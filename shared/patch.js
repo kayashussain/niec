@@ -120,5 +120,18 @@
     return { order: [...patch.sheetOrder], sheets };
   }
 
-  return { snapshot, diff, makePatch, applyPatch, isEmpty, advance };
+  // Version 1.4 (speed): true when the patch only puts the rows `snap` holds in another order: no cell, no new row, no change to a
+  // sheet itself or to the order of the sheets. A deleted row is also "only an order" (a shorter one), so the order must hold exactly
+  // the rows of `snap`. The page asks this for a team, whose save never keeps an order (server.js teamSave): such a patch is not sent.
+  function orderOnly(snap, patch) {
+    if (!snap || !patch || !Array.isArray(patch.sheets) || !Array.isArray(patch.sheetOrder)) return false;
+    if (patch.sheetOrder.join('\u0000') !== snap.order.join('\u0000')) return false;
+    return patch.sheets.every((p) => {
+      const had = snap.sheets.get(p.id);
+      if (!had || p.meta || p.rows) return false;
+      return !p.rowOrder || (p.rowOrder.length === had.rows.size && p.rowOrder.every((id) => had.rows.has(id)));
+    });
+  }
+
+  return { snapshot, diff, makePatch, applyPatch, isEmpty, advance, orderOnly };
 });
