@@ -130,8 +130,10 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   assert.deepStrictEqual((await trimmed(sheet.locator('#body td[data-col="FIRST NAME"]'))).filter(Boolean), ['Gita'], 'its own student only');
   assert.ok(await sheet.locator('#cameFrom').isHidden(), 'no Source choice');
   assert.ok(await sheet.locator('#bulkSend').isHidden().catch(() => true), 'no Follow-up button');
+  await sheet.locator('#body td[data-col="APPLICATION STATUS"] .sel-face').first().click(); // a light label until pressed (version 1.4): the press makes the dropdown, with its choices
   const status = sheet.locator('#body td[data-col="APPLICATION STATUS"] select').first();
-  await status.focus(); // the choices are put in when the menu is opened
+  await status.waitFor();
+  await sheet.keyboard.press('Escape');
   await status.selectOption('Hold');
   const yes = sheet.getByRole('button', { name: 'Yes, move on' });
   if (await yes.isVisible().catch(() => false)) await yes.click();

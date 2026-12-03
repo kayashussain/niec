@@ -185,7 +185,7 @@ html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet td.date {
 html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:is(:has(> option:checked[value=""]), .sel-empty) {
   color: #e8eaed;
 }
 html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-tabs-list {

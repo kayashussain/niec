@@ -1711,94 +1711,7 @@
       } else if (col === LANGUAGE_TEST_COL) {
         renderLanguageTestCell(td, rowIdx);
       } else if (SELECT_COLS[col]) {
-        const select = document.createElement('select');
-        select.setAttribute('aria-label', `${columnLabel(col)} for ${describeRow(rows[rowIdx])}`);
-        select.className = 'status-select ' + badgeClass(val);
-        // Only the current value is put in at first; the full list of choices is added the moment the
-        // dropdown is clicked or focused. Thousands of rows × every choice was most of the page's weight.
-        // A value that isn't one of the choices (e.g. imported from a spreadsheet) is still shown, not hidden.
-        const addOptions = (list) => {
-          select.textContent = '';
-          let branchGroup = null;
-          ['', ...list].forEach((opt) => {
-            const o = document.createElement('option');
-            o.value = opt;
-            o.textContent = opt || 'Select';
-            if (opt === val) o.selected = true;
-            if (col === 'APPLICATION STATUS' && cardOnly() && (opt === '' || (opt === val && val))) o.hidden = true; // the list shows only where the student can go (the owner, 25 Nov 2026)
-            if (col === SOURCE_COL && opt && window.CardFields.isBranchValue(opt)) {
-              if (!branchGroup) { branchGroup = document.createElement('optgroup'); branchGroup.label = 'Branch'; select.appendChild(branchGroup); }
-              branchGroup.appendChild(o);
-            } else if (CHOICE_GROUP[col] && opt && CHOICE_GROUP[col].has(opt)) {
-              const label = CHOICE_GROUP[col].get(opt);
-              let g = [...select.querySelectorAll('optgroup')].find((x) => x.label === label);
-              if (!g) { g = document.createElement('optgroup'); g.label = label; select.appendChild(g); }
-              g.appendChild(o);
-            } else select.appendChild(o);
-          });
-        };
-        addOptions(val ? [val] : []);
-        if (val) select.title = val; // a long name ends in "..." in its cell; the whole of it shows on hover
-        // A team picks only from its own moves (e.g. Application Stage → Mock Stage), and can't touch
-        // the other dropdowns outside its columns.
-        const isStatus = col === 'APPLICATION STATUS';
-        const choices = isStatus ? Teams.statusChoices(me, val, SELECT_COLS[col], rows[rowIdx]) : SELECT_COLS[col];
-        if (isStatus ? ((choices.length < 2 && isTeam()) || lookOnly(rows[rowIdx])) : !canEditCol(col, rows[rowIdx])) {
-          select.disabled = true;
-          select.title = 'Your team can\'t change this';
-        }
-        let filled = false;
-        const fill = () => {
-          if (filled) return;
-          filled = true;
-          const current = select.value;
-          addOptions(val && !choices.includes(val) ? [...choices, val] : choices);
-          select.value = current;
-        };
-        select.addEventListener('focus', fill);
-        select.addEventListener('keydown', fill);
-        select.addEventListener('pointerdown', fill); // touch screens
-        select.addEventListener('click', (e) => e.stopPropagation());
-        select.addEventListener('mousedown', (e) => {
-          fill();
-          const busy = peerOnCell(rowIdx, col, false);
-          if (busy) { e.preventDefault(); warnPeerOnCell(busy); }
-        });
-        const student = rows[rowIdx];
-        let shown = val; // what the cell really holds now (not redrawn after every change, so `val` alone goes stale)
-        select.addEventListener('change', async () => {
-          const newVal = select.value;
-          if (isStatus && isTeam()) {
-            const check = Teams.checkMove(me, student, newVal);
-            if (!check.ok) { select.value = shown; await NiecUI.alert(check.message, { title: "This student can't move yet" }); return; }
-            if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
-          }
-          // Version 1.2 (a stage is not an event): Admin is warned, not stopped, when the stage is moved past a step whose day is missing.
-          // That one question replaces the usual "Make this change?" (never two questions for one move). A branch moving its own
-          // student gets the same warning: teams.js stops it only without the CAS or visa day, so a move to CAS Stage without the
-          // payment day, or to Visa Lodge without the lodging day, went through without a word. A warning only; no day is written.
-          let asked = false;
-          if (isStatus && (!isTeam() || branchStudent(student))) {
-            const missing = missingDaysFor(student, newVal);
-            if (missing.length) {
-              if (!(await NiecUI.confirm(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not filled in. The Dashboard and Incentive count the day, not the stage, so until ${missing.length === 1 ? 'it is' : 'they are'} filled in this step is not counted.`, { title: `Move to ${newVal} without the date?`, confirmText: 'Yes, move' }))) { select.value = shown; return; }
-              asked = true;
-            }
-          }
-          (asked ? (apply) => apply() : confirmChange)(() => {
-            const target = liveRow(student);
-            if (!target) { renderBody(); return; }
-            pushUndo();
-            target[col] = newVal;
-            shown = newVal;
-            select.title = newVal;
-            select.className = 'status-select ' + badgeClass(newVal);
-            markDirty();
-            // Redraw when the new value can move the row: the stage (defer-move check, warning), a sort or a filter on this column, or the partner (rows are grouped by it).
-            if (col === 'APPLICATION STATUS' || col === PARTNER_COL || sortCol === col || columnFilters[col]) renderBody();
-          }, () => { select.value = shown; });
-        });
-        td.appendChild(select);
+        td.appendChild(selectFace(rowIdx, col, val));
         if (col === 'APPLICATION STATUS' && val === 'Defer' && !getDeferTargetSheet()) {
           tr.classList.add('defer-warning-row');
           const warn = document.createElement('span');
@@ -1843,6 +1756,128 @@
       tr.appendChild(td);
     });
     return tr;
+  }
+
+  // Version 1.4 (speed): a dropdown cell is drawn as a light label in the dropdown's own look (the "face"), and the real dropdown is
+  // made the moment the cell is clicked or a key opens it (openSelectCell), with its list open at once. A real dropdown in every cell
+  // (about 7 a row) was a third to a half of the work of drawing All Students, and of each scroll and intake switch. What a cell
+  // shows, who may change it and what a change does are unchanged: the face is worked out from the same rules as the dropdown.
+  function selectFace(rowIdx, col, val) {
+    const face = document.createElement('span');
+    face.className = 'status-select sel-face ' + badgeClass(val) + (val ? '' : ' sel-empty');
+    face.textContent = val || 'Select';
+    if (val) face.title = val;
+    if (!selectAllowed(rowIdx, col, val)) { face.setAttribute('aria-disabled', 'true'); face.title = 'Your team can\'t change this'; }
+    return face;
+  }
+  // Whether this account may change the dropdown (the same rule the dropdown itself uses).
+  function selectAllowed(rowIdx, col, val) {
+    const isStatus = col === 'APPLICATION STATUS';
+    const choices = isStatus ? Teams.statusChoices(me, val, SELECT_COLS[col], rows[rowIdx]) : SELECT_COLS[col];
+    return !(isStatus ? ((choices.length < 2 && isTeam()) || lookOnly(rows[rowIdx])) : !canEditCol(col, rows[rowIdx]));
+  }
+  // The real dropdown of a cell, made from its face when first needed (null for a cell this account cannot change).
+  function openSelectCell(td) {
+    const existing = td.querySelector(':scope > select');
+    if (existing) return existing;
+    const face = td.querySelector(':scope > .sel-face');
+    if (!face || face.getAttribute('aria-disabled') === 'true') return null;
+    const rowIdx = Number(td.parentElement.dataset.rowIdx);
+    const col = columns[Number(td.dataset.colIndex)];
+    if (!rows[rowIdx] || col === undefined) return null;
+    const select = buildSelect(rowIdx, col, rows[rowIdx][col] || '');
+    face.replaceWith(select);
+    return select;
+  }
+  function buildSelect(rowIdx, col, val) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `${columnLabel(col)} for ${describeRow(rows[rowIdx])}`);
+    select.className = 'status-select ' + badgeClass(val);
+    // Only the current value is put in at first; the full list of choices is added the moment the
+    // dropdown is clicked or focused. Thousands of rows × every choice was most of the page's weight.
+    // A value that isn't one of the choices (e.g. imported from a spreadsheet) is still shown, not hidden.
+    const addOptions = (list) => {
+      select.textContent = '';
+      let branchGroup = null;
+      ['', ...list].forEach((opt) => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = opt || 'Select';
+        if (opt === val) o.selected = true;
+        if (col === 'APPLICATION STATUS' && cardOnly() && (opt === '' || (opt === val && val))) o.hidden = true; // the list shows only where the student can go (the owner, 25 Nov 2026)
+        if (col === SOURCE_COL && opt && window.CardFields.isBranchValue(opt)) {
+          if (!branchGroup) { branchGroup = document.createElement('optgroup'); branchGroup.label = 'Branch'; select.appendChild(branchGroup); }
+          branchGroup.appendChild(o);
+        } else if (CHOICE_GROUP[col] && opt && CHOICE_GROUP[col].has(opt)) {
+          const label = CHOICE_GROUP[col].get(opt);
+          let g = [...select.querySelectorAll('optgroup')].find((x) => x.label === label);
+          if (!g) { g = document.createElement('optgroup'); g.label = label; select.appendChild(g); }
+          g.appendChild(o);
+        } else select.appendChild(o);
+      });
+    };
+    addOptions(val ? [val] : []);
+    if (val) select.title = val; // a long name ends in "..." in its cell; the whole of it shows on hover
+    // A team picks only from its own moves (e.g. Application Stage → Mock Stage), and can't touch
+    // the other dropdowns outside its columns.
+    const isStatus = col === 'APPLICATION STATUS';
+    const choices = isStatus ? Teams.statusChoices(me, val, SELECT_COLS[col], rows[rowIdx]) : SELECT_COLS[col];
+    if (isStatus ? ((choices.length < 2 && isTeam()) || lookOnly(rows[rowIdx])) : !canEditCol(col, rows[rowIdx])) {
+      select.disabled = true;
+      select.title = 'Your team can\'t change this';
+    }
+    let filled = false;
+    const fill = () => {
+      if (filled) return;
+      filled = true;
+      const current = select.value;
+      addOptions(val && !choices.includes(val) ? [...choices, val] : choices);
+      select.value = current;
+    };
+    select.addEventListener('focus', fill);
+    select.addEventListener('keydown', fill);
+    select.addEventListener('pointerdown', fill); // touch screens
+    select.addEventListener('click', (e) => e.stopPropagation());
+    select.addEventListener('mousedown', (e) => {
+      fill();
+      const busy = peerOnCell(rowIdx, col, false);
+      if (busy) { e.preventDefault(); warnPeerOnCell(busy); }
+    });
+    const student = rows[rowIdx];
+    let shown = val; // what the cell really holds now (not redrawn after every change, so `val` alone goes stale)
+    select.addEventListener('change', async () => {
+      const newVal = select.value;
+      if (isStatus && isTeam()) {
+        const check = Teams.checkMove(me, student, newVal);
+        if (!check.ok) { select.value = shown; await NiecUI.alert(check.message, { title: "This student can't move yet" }); return; }
+        if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
+      }
+      // Version 1.2 (a stage is not an event): Admin is warned, not stopped, when the stage is moved past a step whose day is missing.
+      // That one question replaces the usual "Make this change?" (never two questions for one move). A branch moving its own
+      // student gets the same warning: teams.js stops it only without the CAS or visa day, so a move to CAS Stage without the
+      // payment day, or to Visa Lodge without the lodging day, went through without a word. A warning only; no day is written.
+      let asked = false;
+      if (isStatus && (!isTeam() || branchStudent(student))) {
+        const missing = missingDaysFor(student, newVal);
+        if (missing.length) {
+          if (!(await NiecUI.confirm(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not filled in. The Dashboard and Incentive count the day, not the stage, so until ${missing.length === 1 ? 'it is' : 'they are'} filled in this step is not counted.`, { title: `Move to ${newVal} without the date?`, confirmText: 'Yes, move' }))) { select.value = shown; return; }
+          asked = true;
+        }
+      }
+      (asked ? (apply) => apply() : confirmChange)(() => {
+        const target = liveRow(student);
+        if (!target) { renderBody(); return; }
+        pushUndo();
+        target[col] = newVal;
+        shown = newVal;
+        select.title = newVal;
+        select.className = 'status-select ' + badgeClass(newVal);
+        markDirty();
+        // Redraw when the new value can move the row: the stage (defer-move check, warning), a sort or a filter on this column, or the partner (rows are grouped by it).
+        if (col === 'APPLICATION STATUS' || col === PARTNER_COL || sortCol === col || columnFilters[col]) renderBody();
+      }, () => { select.value = shown; });
+    });
+    return select;
   }
 
   function singleRange(rowIdx, col) {
@@ -2115,7 +2150,7 @@
     const busy = peerOnCell(rowIdx, col, isTextCell(col));
     if (busy) { warnPeerOnCell(busy); return; }
     if (!isTextCell(col)) {
-      const control = td.querySelector('select, input') || (td.classList.contains('date') ? openDateCell(td) : null);
+      const control = td.querySelector('select, input') || (td.classList.contains('date') ? openDateCell(td) : openSelectCell(td));
       if (!control) return;
       control.focus();
       if (control.openPicker) control.openPicker();
@@ -3044,6 +3079,9 @@
     if (editing && editing.td === td) return; // clicking inside the cell being typed in moves the caret
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
     const onControl = Boolean(e.target.closest('select, input'));
+    // A dropdown's face (version 1.4): a press opens the real dropdown with its list, as a press on the dropdown did. A face this
+    // account cannot change is an ordinary cell, as the dropdown was (it let the press through to the cell).
+    const face = !onControl && e.target.closest('.sel-face:not([aria-disabled="true"])');
     if (editing) commitEdit({ refocus: false });
     const additive = e.ctrlKey || e.metaKey;
 
@@ -3098,12 +3136,21 @@
       input.openPicker();
       return;
     }
-    if (onControl) {
+    if (onControl || (face && !additive && !e.shiftKey)) {
       // Dropdowns and date boxes need the click to open, so they only move the cursor.
       rowSelectMode = false;
       selRanges = [singleRange(rowIdx, col)];
       setActiveCell(rowIdx, col, { focus: false, scroll: false });
       applySelectionClasses();
+      if (face) {
+        e.preventDefault(); // the focus goes to the dropdown, not to the cell
+        const busy = peerOnCell(rowIdx, col, false);
+        if (busy) { warnPeerOnCell(busy); return; }
+        const select = openSelectCell(td);
+        if (!select) return;
+        select.focus();
+        if (select.showPicker) { try { select.showPicker(); } catch (err) { /* opens on the next press */ } }
+      }
       return;
     }
     e.preventDefault(); // select the cell; don't drop a text caret into it
@@ -3259,7 +3306,7 @@
     const td = e.target.closest('td');
     if (!td || !body.contains(td) || td.classList.contains('col-idx') || td.parentElement.classList.contains('pad-row')) return;
     const c = columns[Number(td.dataset.colIndex)];
-    if (c === undefined || c === 'APPLICATION STATUS' || e.target.closest('select, a')) return;
+    if (c === undefined || c === 'APPLICATION STATUS' || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
     openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed)
     if (!cardClosed(rows[rowIdx]) && window.NiecUI && NiecUI.toast) NiecUI.toast('You can edit this on the student card.');
@@ -3270,14 +3317,14 @@
     // A double-click on the row number opens that student's card.
     if (td && body.contains(td) && td.classList.contains('col-idx') && !td.parentElement.classList.contains('pad-row')) { openCardOfRow(Number(td.parentElement.dataset.rowIdx)); return; }
     // A double-click on the name, email, number, university or course opens the card too; Enter or F2 still edits the cell.
-    if (td && body.contains(td) && !td.parentElement.classList.contains('pad-row') && !e.target.closest('select, input')
+    if (td && body.contains(td) && !td.parentElement.classList.contains('pad-row') && !e.target.closest('select, input, .sel-face:not([aria-disabled="true"])')
       && CARD_OPEN_COLUMNS.has(columns[Number(td.dataset.colIndex)])) { openCardOfRow(Number(td.parentElement.dataset.rowIdx)); return; }
     // The Mock Team reads a cut-short cell in full, a date cell too (its box never opens for them); Status keeps its own list.
     if (mockOwn() && td && body.contains(td) && !td.classList.contains('col-idx') && !td.parentElement.classList.contains('pad-row')) {
       const c = columns[Number(td.dataset.colIndex)];
       if (c !== undefined && c !== 'APPLICATION STATUS') { peekCell(td, c, rows[Number(td.parentElement.dataset.rowIdx)]); return; }
     }
-    if (!td || !body.contains(td) || td.classList.contains('col-idx') || e.target.closest('select, input')
+    if (!td || !body.contains(td) || td.classList.contains('col-idx') || e.target.closest('select, input, .sel-face:not([aria-disabled="true"])')
       || td.parentElement.classList.contains('pad-row')) return;
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
     const col = columns[Number(td.dataset.colIndex)];

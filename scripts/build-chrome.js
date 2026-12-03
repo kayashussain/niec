@@ -339,8 +339,8 @@ html.app-chrome:not([data-theme="dark"]):root body .btn:not(.btn-primary):not(.b
 html.app-chrome:not([data-theme="dark"]):root body .btn:disabled { background: rgba(31, 31, 31, .12); box-shadow: none; color: rgba(31, 31, 31, .38); }
 
 /* Text fields: outlined, 8px corners, a 2px blue ring when typing. */
-html.app-chrome:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { border-radius: 8px; }
-html.app-chrome:not([data-theme="dark"]):root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { background-color: #fff; }
+html.app-chrome:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
+html.app-chrome:not([data-theme="dark"]):root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { background-color: #fff; }
 html.app-chrome:not([data-theme="dark"]):root body :is(input, select, textarea):focus { box-shadow: inset 0 0 0 2px #0b57d0; }
 html.app-chrome:root body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0b57d0; }
 

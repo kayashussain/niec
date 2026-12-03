@@ -2479,7 +2479,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   font-size: 14.5px;
   font-weight: 400;
 }
-.app-chrome:not([data-theme="dark"]) body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) {
+.app-chrome:not([data-theme="dark"]) body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:is(:has(> option:checked[value=""]), .sel-empty) {
   color: #444746;
 }
 .app-chrome:not([data-theme="dark"]) body:is(.sr360-sheet, #sheet) #sheet .status-select:focus, .app-chrome:not([data-theme="dark"]) body:is(.sr360-sheet, #sheet) #sheet .status-select:focus-visible {
@@ -14456,21 +14456,21 @@ html.app-chrome:not([data-theme="dark"]):root body dialog.p-dialog:not(.td-done-
   background: transparent !important;
   border-top: 0 !important;
 }
-html.app-chrome:not([data-theme="dark"]):root body #sheet td select.status-select {
+html.app-chrome:not([data-theme="dark"]):root body #sheet td :is(select, span).status-select {
   border: 0 !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%23636366' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
   background-position: right 11px center !important;
   background-size: 10px 10px !important;
 }
-html.app-chrome:root body #sheet td select.status-select {
+html.app-chrome:root body #sheet td :is(select, span).status-select {
   border-radius: 980px !important;
   box-shadow: none !important;
   font-size: 13.5px !important;
   font-weight: 500 !important;
   line-height: 30px;
 }
-html.app-chrome:root body #sheet td select.status-select:hover:not(:disabled) {
+html.app-chrome:root body #sheet td :is(select:not(:disabled), span:not([aria-disabled="true"])).status-select:hover {
   box-shadow: 0 0 0 1px rgba(68, 71, 70, 0.1) !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body #sheet td select.status-select:focus-visible, html.app-chrome:not([data-theme="dark"]):root body #sheet td select.status-select:open {
@@ -14517,10 +14517,10 @@ html.app-chrome:root body #sheet td select.status-select optgroup::before, html.
   font-weight: 500;
   letter-spacing: .02em;
 }
-html.app-chrome:not([data-theme="dark"]):root body #sheet td select.status-select:disabled {
+html.app-chrome:not([data-theme="dark"]):root body #sheet td :is(select:disabled, span[aria-disabled="true"]).status-select {
   background-image: none !important;
 }
-html.app-chrome:root body #sheet td select.status-select:disabled {
+html.app-chrome:root body #sheet td :is(select:disabled, span[aria-disabled="true"]).status-select {
   box-shadow: none !important;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-table a.btn.btn-primary, html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-table a.btn.btn-primary:hover {
@@ -14603,7 +14603,7 @@ html.app-chrome:not([data-theme="dark"]).app-mock:root body dialog.p-dialog .mt-
 html.app-chrome.app-mock:root body dialog.p-dialog .mt-seg button[aria-checked="true"], html.app-chrome.app-mock:root body dialog.p-dialog .mt-seg button[aria-checked="true"]:hover {
   box-shadow: none;
 }
-html.app-chrome:root body #sheet td select.status-select:disabled {
+html.app-chrome:root body #sheet td :is(select:disabled, span[aria-disabled="true"]).status-select {
   line-height: 30px !important;
 }
 html.app-chrome.app-mock:root body #page .mt-sub {
@@ -19251,6 +19251,15 @@ html.app-chrome, .app-chrome body {
 }
 .app-chrome .cell-peek .cell-peek-more {
   font-weight: 500;
+}
+.app-chrome :where(#sheet span.sel-face[aria-disabled="true"]) {
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+}
+.app-chrome :where(html:not(.app-chrome) #sheet span.sel-face[aria-disabled="true"]) {
+  font-feature-settings: normal;
+  font-variant: normal;
 }
 /* ---- student-details/portal.css ---- */
 .app-chrome:not([data-theme="dark"]) body.p-body {
@@ -28275,8 +28284,8 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .btn:disabled { background: rgba(31, 31, 31, .12) !important; box-shadow: none !important; color: rgba(31, 31, 31, .38) !important; }
 
 /* Text fields: outlined, 8px corners, a 2px blue ring when typing. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { border-radius: 8px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { background-color: #fff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { background-color: #fff !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(input, select, textarea):focus { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0b57d0 !important; }
 
