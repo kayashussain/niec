@@ -28372,6 +28372,16 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) { --rc-gre
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) { --focus-dim: #0f3a5f !important; --focus-strong: #004a77 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in { border-bottom-color: #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-primary { background: #a8c7fa !important; color: #062e6f !important; }
+/* Words that were too faint in the dark look (the review of 3 Dec 2026, every Application Team and Mock Team page, contrast 4.5 to 1
+   or more): the red counts (menu, bell, inbox) in the same red as the light look, the event menu's three dots, an empty choice in the
+   Universities filters (still dimmer than the others), the count on the chosen Interview guidelines tab, the tick on Your email, and
+   a task's age on Today ("New today"). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.niec-badge, .td-bell-count, .td-inbox-count) { background: #b3261e !important; color: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .lg-more { color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(#usQuick, #usModal) .us-row.is-none { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #page .ig-tabs > [aria-pressed="true"] .ig-tab-n { color: #c2e7ff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ss-copy-ico { background: #6dd58c !important; color: #0a3818 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-row .tdx-age:not(.is-late) { color: #e3e3e3 !important; }
 
 /* The account's round initials: Chrome's blue profile circle. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-avatar { background: #0b57d0 !important; color: #fff !important; }
