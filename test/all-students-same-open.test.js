@@ -28,8 +28,8 @@ test('the first drawing of the sheet waits for nothing, and nothing is measured 
   assert.match(app, /\n {2}loadData\(\);\n {2}loadEventTags\(\);\n {2}loadPartnerChoices\(\);\n/, 'the students and the list of partners are asked for together, at once');
   // What can arrive after the first drawing asks for one more measuring, and never draws by itself.
   const list = app.slice(app.indexOf('async function loadPartnerChoices()'), app.indexOf('loadData();\n  loadEventTags();'));
-  assert.ok(list.includes('settleSoon(rows.length > 0);'), 'the list of partners');
-  assert.ok(!list.includes('renderBody()'), 'the list of partners never draws the rows again under someone typing');
+  assert.ok(list.includes('if (sheetDrawn()) settleSoon(true);'), 'the list of partners');
+  assert.ok(!list.includes('renderBody()'), 'the list of partners never draws the rows again (see all-students-undisturbed.test.js)');
   assert.ok(list.includes("document.fonts.addEventListener('loadingdone', arrivedLate);") && list.includes('const arrivedLate = () => { if (sheetDrawn()) settleSoon(); };'), "the page's font");
   assert.ok(list.includes("if (now !== look) { look = now; arrivedLate(); }") && list.includes("attributeFilter: ['class']"), "a team's look, and nothing else that changes on the page");
   // The rule above measureColumn: columns never jump under the cursor. The look at "is someone in the middle of a cell" comes
@@ -37,7 +37,8 @@ test('the first drawing of the sheet waits for nothing, and nothing is measured 
   const settle = app.slice(app.indexOf('  function settleSheet() {'), app.indexOf('  // Redraws one student\'s row in place'));
   const at = (text) => { const i = settle.indexOf(text); assert.ok(i !== -1, `settleSheet has: ${text}`); return i; };
   assert.ok(at('if (midCell()) {') < at('measureColumn(col)'), 'looked at before measuring');
-  assert.ok(at('if (midCell()) {') < at('renderHeader()') && at('if (midCell()) {') < at('renderBody()'), 'looked at before drawing');
+  assert.ok(at('if (midCell()) {') < at('renderHeader()') && at('if (midCell()) {') < at('staleLists()'), 'looked at before drawing');
+  assert.ok(!settle.includes('renderBody()'), 'the rows themselves are never drawn again for this');
   const mid = app.slice(app.indexOf('  function midCell() {'), app.indexOf('  // Where a column starts inside the table'));
   assert.ok(mid.includes('busyEditing()') && mid.includes("ae.closest('select, input')"), 'a cell being typed in, an open dropdown (or a choice inside it), date, filter, menu or question');
   // Something typed that made a column wider is not taken back by measuring again.
