@@ -1,4 +1,4 @@
-// Builds shared/chrome.css: the Chrome look of the Mock Team (the owner approved the design on 3 Dec 2026).
+// Builds shared/chrome.css: the Chrome look of the Mock Team and the Application Team (the owner approved both designs on 3 Dec 2026).
 //
 //   node scripts/build-chrome.js
 //
@@ -16,7 +16,8 @@
 // Two layers, so dark mode stays Google's dark theme (dark.css, already the dark look of Chrome):
 //   colours        html.app-chrome:not([data-theme="dark"]) ...   only in light mode
 //   type and shape html.app-chrome ...                             in light and dark mode
-// header.js adds the sheet and the class only for a person whose own team is the Mock Team (NiecApple.on('mock')). It also writes
+// header.js adds the sheet and the class only for a person whose own team is the Mock Team (NiecApple.on('mock')) or the Application
+// Team (NiecApple.on()); Admin, the Manager, the branches and the Follow-up Team keep the Apple look. This script also writes
 // the sheet's fingerprint into shared/header.js (CHROME_VERSION).
 'use strict';
 const fs = require('fs');
@@ -339,6 +340,9 @@ html.app-chrome:not([data-theme="dark"]):root body .btn:not(.btn-primary):not(.b
 html.app-chrome:not([data-theme="dark"]):root body .btn:disabled { background: rgba(31, 31, 31, .12); box-shadow: none; color: rgba(31, 31, 31, .38); }
 
 html.app-chrome:root body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0b57d0; }
+/* The Universities search (What, Where, How far): no blue ring around the box when typing (the owner, 3 Dec 2026: it looked like a
+   second box around the field); the box stays as it is, only the caret shows where the typing goes. */
+html.app-chrome:root body #usSearch .us-field:focus-within { box-shadow: none; }
 
 /* Tabs: Chrome's underlined tabs (a 3px blue line under the chosen one) in place of grey segmented pills. */
 html.app-chrome:root body .p-tabs { gap: 0; padding: 0; border-radius: 0; box-shadow: none; }
@@ -436,6 +440,16 @@ html.app-chrome[data-theme="dark"]:root { --rc-green: #1e4a2b; --rc-yellow: #4d3
 html.app-chrome[data-theme="dark"]:root { --focus-dim: #0f3a5f; --focus-strong: #004a77; }
 html.app-chrome[data-theme="dark"]:root body.p-student .sc-mini-in { border-bottom-color: #444746; }
 html.app-chrome[data-theme="dark"]:root body .btn.btn-primary { background: #a8c7fa; color: #062e6f; }
+/* Words that were too faint in the dark look (the review of 3 Dec 2026, every Application Team and Mock Team page, contrast 4.5 to 1
+   or more): the red counts (menu, bell, inbox) in the same red as the light look, the event menu's three dots, an empty choice in the
+   Universities filters (still dimmer than the others), the count on the chosen Interview guidelines tab, the tick on Your email, and
+   a task's age on Today ("New today"). */
+html.app-chrome[data-theme="dark"]:root body :is(.niec-badge, .td-bell-count, .td-inbox-count) { background: #b3261e; color: #fff; }
+html.app-chrome[data-theme="dark"]:root body .lg-more { color: #c4c7c5; }
+html.app-chrome[data-theme="dark"]:root body :is(#usQuick, #usModal) .us-row.is-none { color: #9aa0a6; }
+html.app-chrome[data-theme="dark"]:root body #page .ig-tabs > [aria-pressed="true"] .ig-tab-n { color: #c2e7ff; }
+html.app-chrome[data-theme="dark"]:root body .ss-copy-ico { background: #6dd58c; color: #0a3818; }
+html.app-chrome[data-theme="dark"]:root body .tda-row .tdx-age:not(.is-late) { color: #e3e3e3; }
 
 /* The account's round initials: Chrome's blue profile circle. */
 html.app-chrome:not([data-theme="dark"]):root body .niec-avatar { background: #0b57d0; color: #fff; }
