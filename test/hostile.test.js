@@ -21,7 +21,10 @@ test('hostile requests never cause a server error or stop the server', { timeout
   });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  // Up to 60 seconds for the server to start (15 was sometimes not enough with the whole suite running at once).
+  let serverUp = false;
+  for (let i = 0; i < 240 && !serverUp; i += 1) { try { serverUp = (await fetch(base + '/login')).ok; } catch (e) { /* not up yet */ } if (!serverUp) await wait(250); }
+  assert.ok(serverUp, 'the test server started');
 
   let cookie = '';
   const call = async (method, url, body, withCookie = true) => {
@@ -73,7 +76,10 @@ test('a data file that still says "Agents" is moved to "Agent" when the server s
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore' });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  // Up to 60 seconds for the server to start (15 was sometimes not enough with the whole suite running at once).
+  let serverUp = false;
+  for (let i = 0; i < 240 && !serverUp; i += 1) { try { serverUp = (await fetch(base + '/login')).ok; } catch (e) { /* not up yet */ } if (!serverUp) await wait(250); }
+  assert.ok(serverUp, 'the test server started');
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
   assert.deepStrictEqual(saved.sheets[0].rows.map((r) => r['STUDENT SOURCE']), ['Agent', 'Visitor'], 'the file on disk was rewritten');
 });

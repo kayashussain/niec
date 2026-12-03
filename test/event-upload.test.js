@@ -22,7 +22,10 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env, stdio: 'ignore' });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  // Up to 60 seconds for the server to start (15 was sometimes not enough with the whole suite running at once).
+  let serverUp = false;
+  for (let i = 0; i < 240 && !serverUp; i += 1) { try { serverUp = (await fetch(base + '/login')).ok; } catch (e) { /* not up yet */ } if (!serverUp) await wait(250); }
+  assert.ok(serverUp, 'the test server started');
   const person = () => {
     let cookie = '';
     return async (method, url, body) => {
