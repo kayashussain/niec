@@ -72,11 +72,14 @@ test('every declaration of chrome.css is whole (a cut value would stop the brows
   assert.deepStrictEqual(broken, []);
 });
 
-test('the Chrome look is added only for the Mock Team, and taken away for everyone else', () => {
+test('the Chrome look is added only for the Mock Team and the branches, and taken away for everyone else', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', mock);"));
-  assert.ok(header.includes('if (mock && !chromeLink)'));
-  assert.ok(header.includes('else if (!mock && chromeLink) chromeLink.remove();'));
+  assert.ok(header.includes('const chrome = mock || branch;'), 'mock is the Mock Team, branch a branch');
+  assert.ok(header.includes("const branch = kind === 'branch' || kind === 'today';"), "a branch is 'branch', or 'today' on its Today page");
+  assert.ok(header.includes("else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }"), 'render() names a branch; Admin and the Manager stay on all');
+  assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', chrome);"));
+  assert.ok(header.includes('if (chrome && !chromeLink)'));
+  assert.ok(header.includes('else if (!chrome && chromeLink) chromeLink.remove();'));
   assert.ok(/'\/chrome\.css': 'text\/css; charset=utf-8'/.test(read('shared/server-utils.js')), 'the server serves chrome.css');
   ['google-sans-latin', 'google-sans-latin-ext', 'roboto-latin', 'roboto-latin-ext'].forEach((f) => {
     assert.ok(read('shared/server-utils.js').includes(`'/fonts/${f}.woff2': 'font/woff2'`), `the server serves ${f}.woff2`);
@@ -120,4 +123,18 @@ test('a login never starts in the previous person\'s look: Log out and the login
   const login = read('shared/login.html');
   assert.ok(login.includes("localStorage.removeItem('niecApple')"), 'the login page forgets it too (a login ended by Admin)');
   assert.ok(login.includes("taskTeam: me.taskTeam || ''"), 'the first page after the login is drawn from the person\'s own team');
+});
+
+test('one menu for every team in the Chrome look: the design icons wherever the Chrome look is on', () => {
+  const header = read('shared/header.js');
+  assert.ok(header.includes("const chromeOn = document.documentElement.classList.contains('app-chrome');"), 'the icons follow the Chrome look');
+  assert.ok(header.includes("const navIcon = (id) => (chromeOn && CHROME_ICONS[id]) || ICONS[id] || '';"));
+  assert.ok(header.indexOf("const chromeOn") > header.indexOf("if (window.NiecApple) { if (appOwn)"), 'read after NiecApple.on() has set the class');
+  const icons = header.slice(header.indexOf('const CHROME_ICONS'), header.indexOf('});', header.indexOf('const CHROME_ICONS')));
+  ['today', 'bookings', 'sheet', 'factfile', 'dashboard', 'guidelines'].forEach((id) => assert.ok(new RegExp(`\\n\\s+${id}: chromeSvg\\(`).test(icons), `a Chrome icon for ${id}`));
+});
+
+test('dark mode: the waiting time beside a task has no box (the light look takes it away; build-dark.js does not carry background: none)', () => {
+  const dark = read('shared/dark.css');
+  assert.ok(dark.includes('html[data-theme="dark"] body .tda-row .tdx-age:not(.is-late) { background: none; }'));
 });

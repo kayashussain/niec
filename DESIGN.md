@@ -6,6 +6,10 @@ premium, calm, quiet and exact. The measure is apple.com itself, not "inspired b
 
 ## The Mock Team's Chrome look (the owner, 3 Dec 2026)
 
+The owner approved the same look for **every branch** (canvas "Branch view, Chrome style design", 3 Dec 2026): `shared/header.js`
+adds it for `NiecApple.on('branch')`, and `'today'` on a branch's Today page; the menu shows the design's icons wherever the Chrome look
+is on (four squares for a branch's Dashboard).
+
 The owner approved the "Chrome style" design for the Mock Team (canvas "Mock Team view, Chrome style design") and asked that
 every corner of the Mock Team's pages use it. **The layout stays as approved; only the look changes**, to the look of Google
 Chrome's own pages (Google's Material design). For a person whose own team is the Mock Team (`Teams.ownTeamMock`), on every page
@@ -18,7 +22,7 @@ every window and message), this replaces the Apple values of section 2:
 | Weights | titles 400; emphasis 500 (Apple's 600 to 800 become 500); no negative letter spacing; labels in sentence case, not capitals |
 | Colours | frame and page #f8fafd, cards and windows #fff, tints #f0f4f9, controls #e9eef6; words #1f1f1f, second words #444746; hairlines #e1e3e1, #c4c7c5; fields #747775; Google blue #0b57d0 (pressed #0842a0), chosen #d3e3fd with #041e49; Google's red, orange, yellow, green, purple for meanings |
 | Shapes | cards 12px corners with Google's first shadow and no outline; windows 28px; fields 8px; buttons and chips stay pills |
-| Menu | each page a 48px pill, the chosen one #d3e3fd; no glass; the icons of the design canvas (a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines), drawn in `shared/header.js` for the Mock Team only |
+| Menu | each page a 48px pill, the chosen one #d3e3fd; no glass; the icons of the design canvas (a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines, four squares for a branch's Dashboard), the same for every team in the Chrome look, drawn in `shared/header.js` for the Mock Team only |
 | Text fields | 8px corners; a field inside a box of its own (the Universities search, a search pill, a cell on the sheet) keeps that box and shows no second line inside it; the 2px blue ring goes on the box when typing |
 | Tabs | underlined: a 3px blue line under the chosen tab |
 | Choices of one from a few | Material segmented buttons (outlined, the chosen one pale blue); filters are 32px filter chips |
