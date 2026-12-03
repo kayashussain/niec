@@ -50,6 +50,25 @@ Read this before proposing or building any change. README.md explains the system
     change stays as it was. Admin, the Manager, the branches and the Follow-up Team keep the Apple look for now.
 17. **The Manager's menu is in Admin's order** (Partners before Events and marketing); nothing else in it changes.
 
+## The owner's answers (3 Dec 2026, the branches)
+
+18. **Every branch's view is in the same Chrome look** (approved from the design canvas "Branch view, Chrome style design", real
+    screenshots of every branch page): Today, Dashboard, All Students, the student card, Universities, Interview guidelines, every
+    window, light and dark, layout unchanged. Admin, the Manager and the Follow-up Team keep the Apple look for now.
+19. **One menu for every team in the Chrome look:** the Mock Team, the Application Team and every branch show the same icons of the
+    approved design (house, calendar, two people, cap, page; four squares for a branch's Dashboard). Only the team's own page differs.
+20. **Faults found in a review are fixed for every team** where the cause is shared (for example the grey box behind a task's waiting
+    time in dark mode).
+
+## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
+- Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
+  `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
+- Before saying it is ready: review every page, window, side panel and opened task, in light and dark, and fix every fault found
+  (never "left" or "skipped"). Run `npm test`.
+- Ask decisions as **multiple choice** with a "(Recommended)" option and a plain explanation; yes or no before a change.
+- End a proposal with what changes, the effect on data and workflow, and on productivity. Going live: GO-LIVE-DATA-SAFETY.md, one
+  cPanel command with no placeholders, restart, check, then Log everyone else out.
+
 ## Standing rules from earlier work
 - Nothing changes the shape of stored data without the owner's approval at that step (see SYSTEM-ROADMAP.md).
 - Before every upload follow GO-LIVE-DATA-SAFETY.md: no live data may be lost.

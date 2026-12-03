@@ -16,8 +16,9 @@
 // Two layers, so dark mode stays Google's dark theme (dark.css, already the dark look of Chrome):
 //   colours        html.app-chrome:not([data-theme="dark"]) ...   only in light mode
 //   type and shape html.app-chrome ...                             in light and dark mode
-// header.js adds the sheet and the class only for a person whose own team is the Mock Team (NiecApple.on('mock')) or the Application
-// Team (NiecApple.on()); Admin, the Manager, the branches and the Follow-up Team keep the Apple look. This script also writes
+// header.js adds the sheet and the class only for a person whose own team is the Mock Team (NiecApple.on('mock')), the Application
+// Team (NiecApple.on()) or a branch (NiecApple.on('branch'), and 'today' on its Today page); Admin, the Manager and the Follow-up Team
+// keep the Apple look. This script also writes
 // the sheet's fingerprint into shared/header.js (CHROME_VERSION).
 'use strict';
 const fs = require('fs');
