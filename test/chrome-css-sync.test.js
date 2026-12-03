@@ -99,3 +99,18 @@ test('the old look\'s colours become Chrome\'s: Apple blue to Google blue, grey 
     .filter((r) => /#0071e3|#1d1d1f|#f5f5f7|#e8e8ed|#636366|#6e6e73|#0066cc/i.test(r.body));
   assert.deepStrictEqual(left.map((r) => r.prelude.slice(0, 80)).slice(0, 5), []);
 });
+
+test('the fixes of the review (3 Dec 2026): scrims are neutral, a dark tooltip is Chrome\'s grey, pale variables stay fills', () => {
+  const m = (c, kind) => mapColor(parseColor(c), kind);
+  assert.strictEqual(m('rgba(8, 18, 45, .45)', 'bg'), 'rgba(0, 0, 0, 0.45)', 'the quick search scrim is neutral, not blue');
+  assert.strictEqual(m('rgba(29, 29, 31, .94)', 'bg'), 'rgba(48, 48, 48, 0.94)', 'a near-black tooltip is Chrome\'s #303030');
+  assert.notStrictEqual(m('#a1c9f5', 'text'), '#0b57d0', 'pale words made for a dark tooltip stay light');
+  assert.strictEqual(m('#f0f6fd', 'auto'), m('#f0f6fd', 'bg'), 'a pale variable (a row hover) is a fill');
+});
+
+test('in the dark look the Mock Team gets Chrome\'s dark blues instead of the bright blue of dark.css', () => {
+  const css = read('shared/chrome.css');
+  assert.ok(css.includes("/* ---- the dark look's blue, in Chrome's dark blues ---- */"));
+  assert.ok(/html\.app-chrome\[data-theme="dark"\] \.btn-primary,[\s\S]{0,400}?background: #a8c7fa;\s*color: #062e6f;/.test(css), 'the primary button is #a8c7fa with dark words');
+  assert.ok(!/#007bf7|#0d85ff|#0281ff|#0070e0/i.test(css), 'no bright blue of dark.css is left in chrome.css');
+});

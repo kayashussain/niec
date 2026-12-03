@@ -22,13 +22,16 @@ every window and message), this replaces the Apple values of section 2:
 | Tabs | underlined: a 3px blue line under the chosen tab |
 | Choices of one from a few | Material segmented buttons (outlined, the chosen one pale blue); filters are 32px filter chips |
 | Buttons | main: filled blue; others: outlined, words in blue; 40px pills in Google Sans 500 |
-| Messages | Chrome's snackbar (#303030, 4px corners) |
-| Dark mode | Google's dark theme, as before (dark.css); the Chrome pieces get their dark colours |
+| Messages and tooltips | Chrome's snackbar and tooltip (#303030, 4px corners for a message) with light words |
+| Behind a window | a neutral scrim (black at the old strength), never a tinted one |
+| Chosen item in a list | pale blue #d3e3fd with #041e49 words (a section of All filters, a University in Interview guidelines, the All filters button) |
+| Dark mode | Google's dark theme, as before (dark.css); dark.css's bright blue becomes Chrome's dark blues for the Mock Team: the main button #a8c7fa with #062e6f words (hover #b8d3fb), other blue fills #004a77, blue words and lines #a8c7fa; scrims black |
 
 How it is built, so no corner is ever left in the old look: `shared/chrome.css` is **generated** by `node scripts/build-chrome.js`
 from every style file (the same list as dark.css) and is never edited by hand. It writes every rule again under `html.app-chrome`
 with its colours, fonts, weights, corners and shadows moved to the values above, then adds a short hand-written part (menu, tabs,
-segmented buttons, filter chips, windows, snackbar) in the script itself. `shared/header.js` adds the sheet and the class only for the
+segmented buttons, filter chips, windows, snackbar) in the script itself. For the dark look it also reads dark.css (built in memory,
+so the two scripts can run in either order) and moves its bright blue to Chrome's dark blues, for the Mock Team only. `shared/header.js` adds the sheet and the class only for the
 Mock Team. **After every change to a style file run `node scripts/build-dark.js` and `node scripts/build-chrome.js`**;
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not the
 Mock Team's own view and keep their look.

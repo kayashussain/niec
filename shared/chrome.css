@@ -30,7 +30,7 @@ html.app-chrome:not([data-theme="dark"]) ::selection { background: #d3e3fd; colo
   --link: #0b57d0;
   --focus: #0b57d0;
   --focus-dim: #a8c7fa;
-  --focus-strong: #a8c7fa;
+  --focus-strong: #d3e3fd;
   --range-tint: rgba(11, 87, 208, 0.08);
   --navy: #1f1f1f;
   --navy-2: #1f1f1f;
@@ -1043,7 +1043,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   scrollbar-color: rgba(8, 66, 160, 0.28) transparent;
 }
 .app-chrome:not([data-theme="dark"]) .niec-header::-webkit-scrollbar-thumb {
-  background: rgba(11, 87, 208, 0.28);
+  background: rgba(0, 0, 0, 0.28);
 }
 .app-chrome .niec-header::-webkit-scrollbar-thumb {
   border-radius: 8px;
@@ -1085,7 +1085,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   border-top: 1px solid var(--border);
 }
 .app-chrome:not([data-theme="dark"]) .ov {
-  --ov-track: #a8c7fa;
+  --ov-track: #d3e3fd;
 }
 @media (min-width: 901px) {
 .app-chrome:not([data-theme="dark"]) .niec-toggle {
@@ -1097,7 +1097,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   border-radius: 8px;
 }
 .app-chrome:not([data-theme="dark"]) .niec-toggle:hover {
-  background: var(--h-hover, rgba(11, 87, 208, 0.06));
+  background: var(--h-hover, rgba(68, 71, 70, 0.06));
 }
 .app-chrome:not([data-theme="dark"]) .niec-toggle .niec-burger-ico {
   background: currentColor;
@@ -8265,7 +8265,7 @@ html.app-chrome:not([data-theme="dark"]) body .up-doc {
   color: #ffffff;
 }
 .app-chrome:not([data-theme="dark"]) .up-hero::after {
-  background: linear-gradient(180deg, rgba(68, 71, 70, 0) 30%, rgba(68, 71, 70, 0.7) 100%);
+  background: linear-gradient(180deg, rgba(68, 71, 70, 0) 30%, rgba(48, 48, 48, 0.7) 100%);
 }
 .app-chrome:not([data-theme="dark"]) .up-hero.no-pic::after {
   background: radial-gradient(120% 90% at 85% 0%, rgba(255, 255, 255, 0.22), transparent 60%);
@@ -9355,7 +9355,7 @@ html.app-chrome:not([data-theme="dark"]) body .fd-chips .fd-fee {
   backdrop-filter: none;
 }
 .app-chrome:not([data-theme="dark"]) .up-play-toggle:hover {
-  background: rgba(11, 87, 208, 0.65);
+  background: rgba(48, 48, 48, 0.65);
 }
 .app-chrome:not([data-theme="dark"]) .up-play-toggle::before, .app-chrome:not([data-theme="dark"]) .up-play-toggle::after {
   background: #ffffff;
@@ -9391,7 +9391,7 @@ html.app-chrome:not([data-theme="dark"]) body .fd-chips .fd-fee {
   background: #f8fafd;
 }
 html.app-chrome:not([data-theme="dark"]) body .up-hero::after {
-  background: linear-gradient(0deg, rgba(68, 71, 70, 0.62) 0%, rgba(68, 71, 70, 0.22) 48%, rgba(68, 71, 70, 0) 72%), linear-gradient(180deg, rgba(68, 71, 70, 0.18), rgba(68, 71, 70, 0) 28%);
+  background: linear-gradient(0deg, rgba(48, 48, 48, 0.62) 0%, rgba(68, 71, 70, 0.22) 48%, rgba(68, 71, 70, 0) 72%), linear-gradient(180deg, rgba(68, 71, 70, 0.18), rgba(68, 71, 70, 0) 28%);
 }
 html.app-chrome:not([data-theme="dark"]) body .up-dots .up-hero-play {
   background: rgba(11, 87, 208, 0.38);
@@ -9692,7 +9692,7 @@ html.app-chrome:not([data-theme="dark"]) body .up-dots .up-hero-play {
   background: radial-gradient(circle, rgba(11, 87, 208, 0.42) 0 15px, transparent 15.5px);
 }
 html.app-chrome:not([data-theme="dark"]) body .up-dots .up-hero-play:hover {
-  background: radial-gradient(circle, rgba(11, 87, 208, 0.62) 0 15px, transparent 15.5px);
+  background: radial-gradient(circle, rgba(48, 48, 48, 0.62) 0 15px, transparent 15.5px);
 }
 html.app-chrome:not([data-theme="dark"]) body .up-hero.no-pic {
   background: radial-gradient(120% 95% at 18% 0%, #a8c7fa 0%, #0b57d0 45%, #0842a0 100%);
@@ -11519,7 +11519,7 @@ html.app-chrome body dialog.td-done-app .td-check-two .td-check-from {
 .app-chrome:not([data-theme="dark"]) .niec-header {
   --h-text: #1f1f1f;
   --h-dim: #444746;
-  --h-hover: rgba(11, 87, 208, 0.06);
+  --h-hover: rgba(68, 71, 70, 0.06);
   --h-border: rgba(11, 87, 208, 0.12);
   --h-gold: #0b57d0;
   background: rgba(228, 235, 245, 0.86);
@@ -11681,7 +11681,7 @@ html.app-chrome body dialog.td-done-app .td-check-two .td-check-from {
 }
 }
 .app-chrome:not([data-theme="dark"]) .fly-pal-back {
-  background: rgba(11, 87, 208, 0.45);
+  background: rgba(0, 0, 0, 0.45);
 }
 .app-chrome .fly-pal-back {
   backdrop-filter: none;
@@ -11774,8 +11774,8 @@ html.app-chrome body dialog.td-done-app .td-check-two .td-check-from {
   --ui-border: #c4c7c5;
   --ui-danger: #b3261e;
   --ui-focus: #0b57d0;
-  --ui-skeleton-a: #a8c7fa;
-  --ui-skeleton-b: #c4c7c5;
+  --ui-skeleton-a: #d3e3fd;
+  --ui-skeleton-b: #e9eff6;
 }
 :root.app-chrome {
   --ui-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
@@ -11832,7 +11832,7 @@ html.app-chrome body dialog.td-done-app .td-check-two .td-check-from {
   font: 14px/1.5 var(--cr-font);
 }
 .app-chrome:not([data-theme="dark"]) dialog.ui-dialog::backdrop {
-  background: rgba(8, 66, 160, 0.5);
+  background: rgba(0, 0, 0, 0.5);
 }
 .app-chrome dialog.ui-dialog::backdrop {
   backdrop-filter: none;
@@ -18269,7 +18269,7 @@ html.app-chrome:root body main.wrap .top .brand h1 {
   --orange: #7c5800;
   --focus: #0b57d0;
   --focus-dim: #a8c7fa;
-  --focus-strong: #a8c7fa;
+  --focus-strong: #d3e3fd;
   --range-tint: rgba(11, 87, 208, 0.14);
   --header-bg: #ecf3fe;
   --row-alt: #ffffff;
@@ -18285,12 +18285,12 @@ html.app-chrome:root body main.wrap .top .brand h1 {
   --gray-fg: #444746;
   --red-bg: #f9dedc;
   --red-fg: #b3261e;
-  --rc-green: #146c2e;
-  --rc-yellow: #7c5800;
-  --rc-orange: #a04100;
-  --rc-red: #f2b8b5;
-  --rc-blue: #a8c7fa;
-  --rc-purple: #a8c7fa;
+  --rc-green: #c4eed0;
+  --rc-yellow: #feefc3;
+  --rc-orange: #ffdbcb;
+  --rc-red: #f9dedc;
+  --rc-blue: #d3e3fd;
+  --rc-purple: #d3e3fd;
   --rc-grey: #d7dadf;
 }
 .app-chrome:not([data-theme="dark"]) .conflict-banner {
@@ -19405,7 +19405,7 @@ html.app-chrome, .app-chrome body {
   font: 14px/1.5 var(--cr-font);
 }
 .app-chrome:not([data-theme="dark"]) dialog.p-dialog::backdrop {
-  background: rgba(11, 87, 208, 0.45);
+  background: rgba(0, 0, 0, 0.45);
 }
 .app-chrome:not([data-theme="dark"]) .p-dialog-head {
   border-bottom: 1px solid var(--border);
@@ -19456,7 +19456,7 @@ html.app-chrome, .app-chrome body {
   color: var(--text-dim);
 }
 .app-chrome:not([data-theme="dark"]) .p-drawer-back {
-  background: rgba(11, 87, 208, 0.38);
+  background: rgba(0, 0, 0, 0.38);
 }
 .app-chrome:not([data-theme="dark"]) .p-drawer {
   background: var(--bg);
@@ -19767,7 +19767,7 @@ html.app-chrome, .app-chrome body {
   font-weight: 500;
 }
 .app-chrome:not([data-theme="dark"]) .sc-step-tip {
-  background: rgba(11, 87, 208, 0.94);
+  background: rgba(48, 48, 48, 0.94);
   color: #ffffff;
 }
 .app-chrome .sc-step-tip {
@@ -19782,7 +19782,7 @@ html.app-chrome, .app-chrome body {
   color: rgba(255, 255, 255, 0.75);
 }
 .app-chrome:not([data-theme="dark"]) .sc-step-tip em {
-  color: #0b57d0;
+  color: #a8c7fa;
 }
 .app-chrome .sc-step-tip em {
   font-size: 12.5px;
@@ -19790,7 +19790,7 @@ html.app-chrome, .app-chrome body {
   font-weight: 500;
 }
 .app-chrome:not([data-theme="dark"]) .sc-steps li.is-now .sc-step-tip em {
-  color: #a04100;
+  color: #fdc69c;
 }
 .app-chrome:not([data-theme="dark"]) .sc-steps-box.is-lost .sc-steps-head b {
   color: var(--sc-orange-ink);
@@ -22966,7 +22966,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-warn-bar {
   box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
 }
 .app-chrome:not([data-theme="dark"]) dialog::backdrop {
-  background: rgba(11, 87, 208, 0.45);
+  background: rgba(0, 0, 0, 0.45);
 }
 .app-chrome dialog h2 {
   font-size: 17px;
@@ -23283,8 +23283,8 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-warn-bar {
   --s3: #146c2e;
   --s4: #0b57d0;
   --s5: #0b57d0;
-  --ov-track: #a8c7fa;
-  --ov-grid: #c4c7c5;
+  --ov-track: #d3e3fd;
+  --ov-grid: #e1e9f3;
   --ov-muted: #5e5e5e;
   --quiet: #a7afba;
   --warn-bg: #feefc3;
@@ -27285,6 +27285,608 @@ html.app-chrome body .fu-page .fu-row.live .fu-next::before {
   font-size: 13.5px;
 }
 }
+/* ---- the dark look's blue, in Chrome's dark blues ---- */
+html.app-chrome[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar #addRow {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body:is(.sr360-sheet, #sheet) .topbar #addRow:hover:not(:disabled) {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-card:not(.p-hero) .btn.btn-primary:hover:not(:disabled) {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .td-tasks::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .md-bar-fill {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .btn-primary,
+html.app-chrome[data-theme="dark"] button.btn-primary,
+html.app-chrome[data-theme="dark"] .btn.btn-primary,
+html.app-chrome[data-theme="dark"] .topbar .btn-primary,
+html.app-chrome[data-theme="dark"] .topbar .btn.btn-primary,
+html.app-chrome[data-theme="dark"] .toolbar .btn.btn-primary {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .btn-primary:hover:not(:disabled),
+html.app-chrome[data-theme="dark"] .btn.btn-primary:hover:not(:disabled),
+html.app-chrome[data-theme="dark"] .topbar .btn.btn-primary:hover:not(:disabled) {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] input:focus-visible,
+html.app-chrome[data-theme="dark"] select:focus-visible,
+html.app-chrome[data-theme="dark"] textarea:focus-visible,
+html.app-chrome[data-theme="dark"] .p-field input:focus,
+html.app-chrome[data-theme="dark"] .p-field select:focus,
+html.app-chrome[data-theme="dark"] .p-field textarea:focus,
+html.app-chrome[data-theme="dark"] .p-input:focus {
+  border-color: #a8c7fa !important;
+}
+html.app-chrome[data-theme="dark"] .doc h2::before {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"] #payAdd,
+html.app-chrome[data-theme="dark"] .pay-add {
+  background: #a8c7fa !important;
+  color: #062e6f !important;
+}
+html.app-chrome[data-theme="dark"] #payAdd:hover,
+html.app-chrome[data-theme="dark"] .pay-add:hover {
+  background: #b8d3fb !important;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] dialog.ui-dialog .ui-ok {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .td-task.is-ticking .td-check {
+  background: #a8c7fa;
+  border-color: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .tk-av.mine {
+  background: linear-gradient(180deg, #4d99f1, #004a77);
+}
+html.app-chrome[data-theme="dark"] .tk-compose:focus-within {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .sr360-cal-cell.is-on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .sr360-cal-day.is-on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .row-menu button:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .tr-top.ages li i {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .td-note.is-new .td-note-line b::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] body .td-search-field .td-search-input:focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .td-list .td-check:hover:not(:disabled) {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .td-list .td-check[aria-pressed="true"] {
+  border-color: #a8c7fa;
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .td-new-dot {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .td-list .td-last:hover {
+  border-left-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .bp-avatar {
+  background: linear-gradient(180deg, #4d99f1, #a8c7fa);
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bp-portal {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bp-portal:hover {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bp-funnel-step i {
+  background: linear-gradient(90deg, #004a77 var(--w, 0%), #4a4c50 var(--w, 0%));
+}
+html.app-chrome[data-theme="dark"] .tb-col-dot {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .tb-tile.is-new {
+  border-left-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body input:focus-visible,
+html.app-chrome[data-theme="dark"] body select:focus-visible,
+html.app-chrome[data-theme="dark"] body textarea:focus-visible {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body .p-send-list li::before {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bk-row input[type="checkbox"]:checked {
+  border-color: #a8c7fa;
+  background: #004a77 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.3 2.4 2.4 4.7-5'/%3E%3C/svg%3E") center no-repeat;
+}
+html.app-chrome[data-theme="dark"] .bk-row.is-on .bk-av {
+  background: linear-gradient(180deg, #62acff, #a8c7fa);
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .ss-icon-main {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13'/%3E%3Cpath d='M22 2 15 22l-4-9-9-4 20-7z'/%3E%3C/svg%3E"), linear-gradient(180deg, #62acff, #004a77);
+}
+html.app-chrome[data-theme="dark"] .fw-step.is-done + .fw-step::before,
+html.app-chrome[data-theme="dark"] .fw-step.is-done + .fw-step.is-now::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .fw-step.is-now .fw-dot {
+  border-color: #a8c7fa;
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .fw-choice-email .fw-choice-ico {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E"), linear-gradient(180deg, #62acff, #004a77);
+}
+html.app-chrome[data-theme="dark"] .fw-choice-tick {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .fw-item.is-on .bk-av {
+  background: linear-gradient(180deg, #62acff, #a8c7fa);
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .sl-tray-list li::before {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .oa-list li::before,
+html.app-chrome[data-theme="dark"] .oa-assign li::before {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body ol.p-chosen > li.p-chosen-item::before {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .ff-pick select:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .ff-kind.p-seg > button.on .ff-n {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .uc-card:hover .uni-mono {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .doc .course-filter .search:focus {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body nav.toc a.is-on {
+  border-color: #a8c7fa;
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .p-drawer-nav button:hover:not(:disabled) {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .p-drawer-nav .p-drawer-jump:focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] button.ov-kpi:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .ov-people-search:focus {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .pc-n {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .pc-status.is-seen .pc-dot {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] body .p-apps select.p-priority-select:focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body .p-apps ol.p-chosen.is-apps > li.p-chosen-item.is-priority::before {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .p-apps .p-applied.is-priority {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .bp-page .bp-funnel-step i {
+  background: linear-gradient(90deg, #004a77 var(--w, 0%), #393939 var(--w, 0%));
+}
+html.app-chrome[data-theme="dark"] .up-hero {
+  background: linear-gradient(135deg, #0d4388 0%, #a8c7fa 55%, #6ebaff 100%);
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .up-points li::before {
+  background: #004a77 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+html.app-chrome[data-theme="dark"] .up-req li::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .up-steps li::before {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .uc-cover.is-blank {
+  background: linear-gradient(135deg, #0d4388 0%, #004a77 60%, #6ebaff 100%);
+}
+html.app-chrome[data-theme="dark"] .up-hero.no-pic {
+  background: linear-gradient(120deg, #0d4388, #004a77, #48aaff, #0d4388);
+}
+html.app-chrome[data-theme="dark"] .up-level::before {
+  background: var(--lv, #004a77);
+}
+html.app-chrome[data-theme="dark"] body .fd-cover.is-blank {
+  background: linear-gradient(135deg, #0d4388 0%, #004a77 60%, #6ebaff 100%);
+}
+html.app-chrome[data-theme="dark"] .fd-see-all {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .fd-see-all:hover {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .up-film:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] dialog.p-dialog :is(input, select, textarea):focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .fd-out .sl-pick {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) {
+  border-color: #a8c7fa !important;
+}
+html.app-chrome[data-theme="dark"] body:has(.td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
+  border-color: #a8c7fa;
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .tdx-new {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] body .tdx-actions .btn.btn-primary {
+  border-color: #a8c7fa;
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .tdx-actions .btn.btn-primary:hover:not(:disabled) {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .tda-view[aria-selected="true"] {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .tda-search .td-search-input:focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body .tdy-pr .tdx-fix.btn-primary {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body .tda-search .td-search-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body dialog.td-done-app .p-dialog-foot .btn.btn-primary {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .niec-skip {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .niec-skip:focus,
+html.app-chrome[data-theme="dark"] .niec-skip:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body .btn.btn-primary {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body .btn.btn-primary:hover:not(:disabled) {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body .tdx-actions .btn.btn-primary {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body :focus-visible {
+  outline: var(--sr360-ring) solid #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body .topbar .btn.btn-primary {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"].app-mock:root body dialog.p-dialog .mt-seg button:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"].app-mock:root body dialog.p-dialog .mt-ask-text:focus {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-tool:focus-visible,
+html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-x:focus-visible,
+html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-seg button:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-table a.btn.btn-primary,
+html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-table a.btn.btn-primary:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-table a.btn.btn-primary:hover {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"].app-mock:root body dialog.p-dialog .mt-seg button[aria-checked="true"],
+html.app-chrome[data-theme="dark"].app-mock:root body dialog.p-dialog .mt-seg button[aria-checked="true"]:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"].app-only:root body .tda-tile-k::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"].app-only:root body .tdy-add {
+  background: #a8c7fa;
+  color: #062e6f !important;
+}
+html.app-chrome[data-theme="dark"]:root body .tk-thread .tk-av.mine {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: var(--sr360-ring) solid #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .topbar :is(input#search, select#cameFrom):focus-visible {
+  outline: var(--sr360-ring) solid #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body #page .ig-uni.is-on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body dialog.p-dialog .ig-win .ig-kind[aria-pressed="true"] {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body #page .ig-kind[aria-pressed="true"] {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body dialog.ui-dialog .ui-ok:not(.danger) {
+  border-color: #a8c7fa;
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root:not(.app-only) body .eg-overlay .eg-actions button.eg-ok {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body .dw-tile-k::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"]:root body a.dw-row:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"]:root body .ev-page .ev-band > div:first-child {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"]:root body .ev-page .ev-card:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body .ev-page .ev-flow-line i::after {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"]:root body main.ff-page .fd-card .fd-levels button.is-on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body main.us-page .us-filter button[aria-pressed="true"] {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body main.ac-page .tile::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"]:root body #panel-overview .tr-fold-head:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"]:root body .ff-page button.ff-mine[aria-pressed="true"] {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body .ov-kpi .ov-kpi-label::before {
+  background: var(--accent, #004a77);
+}
+html.app-chrome[data-theme="dark"]:root body main.ac-page .tile .tile-label::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] #view :is(.sc-hero, .sc-side, .sc-main) .btn.btn-primary:hover:not(:disabled) {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .sc-steps li.is-now .sc-step-dot {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .lg-input:focus {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] tr.is-unseen .lg-kind::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] body .lg-timeline .lg-stage-now {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .btn.btn-primary {
+  background: #a8c7fa !important;
+  color: #062e6f !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .btn.btn-primary:hover:not(:disabled) {
+  background: #b8d3fb !important;
+  color: #062e6f !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-done::before {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-now::before {
+  background: linear-gradient(90deg,#004a77 0 50%,#3c4043 50%) !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student tr.lg-stage-body::before {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student tr.lg-stage-body.is-unseen>td.is-kind::after {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-titlerow .p-pill,
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-titlerow .p-pill-blue {
+  background: #a8c7fa !important;
+  color: #062e6f !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-mini-in .p-pill {
+  background: #a8c7fa !important;
+  color: #062e6f !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-now:last-child::before {
+  background: #004a77 !important;
+}
+html.app-chrome[data-theme="dark"]:root body.p-student .p-pick-i.is-on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bk-day.is-on,
+html.app-chrome[data-theme="dark"] .bk-day.is-on:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bk-time.is-on,
+html.app-chrome[data-theme="dark"] .bk-time.is-on:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bk-go:focus-visible,
+html.app-chrome[data-theme="dark"] .bk-day:focus-visible,
+html.app-chrome[data-theme="dark"] .bk-time:focus-visible,
+html.app-chrome[data-theme="dark"] .bk-plain:focus-visible,
+html.app-chrome[data-theme="dark"] .bk-nav:focus-visible {
+  outline-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .bk-go {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .bk-go:hover {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .mt-step-n {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .mt-seg button[aria-checked="true"],
+html.app-chrome[data-theme="dark"] .mt-seg button[aria-checked="true"]:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .ph-n {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .up-course .sl-pick {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] body #usSearch .us-go,
+html.app-chrome[data-theme="dark"] body #usModal .us-go {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body #usSearch .us-go:hover,
+html.app-chrome[data-theme="dark"] body #usModal .us-go:hover {
+  background: #b8d3fb;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] #usQuick .us-done,
+html.app-chrome[data-theme="dark"] #usResults .us-done {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] #usModal .us-use {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .us-map .us-ring {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .us-map .us-here {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] #usModal .us-tab.is-on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] #usModal .us-tab-n {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .ev-upload label.ev-drop:hover,
+html.app-chrome[data-theme="dark"] .ev-upload label.ev-drop.over {
+  border-color: #a8c7fa;
+}
+html.app-chrome[data-theme="dark"] .ev-count.link::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .ev-choices button.on,
+html.app-chrome[data-theme="dark"] .ev-choices button.on:hover {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] body .fu-page .fu-tg button.on {
+  background: #a8c7fa;
+  color: #062e6f;
+}
+html.app-chrome[data-theme="dark"] .fu-track li.d::before {
+  background: #004a77;
+}
+html.app-chrome[data-theme="dark"] .fu-track li.n::before {
+  background: linear-gradient(90deg, #004a77 0 50%, #3c4043 50%);
+}
+html.app-chrome[data-theme="dark"] body .fu-page .fu-opt.on::before {
+  border-color: #a8c7fa;
+  background: radial-gradient(#004a77 0 3.5px, #2f3033 4.5px);
+}
 
 /* ---- the Chrome touches (hand-written in scripts/build-chrome.js) ---- */
 /* Titles, menus, tabs, buttons and labels in Google Sans; reading text stays Roboto. */
@@ -27379,6 +27981,14 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #004a77 !important; color: #c2e7ff !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-pill { border: 1px solid #8e918f !important; background: transparent !important; color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-pill[aria-selected="true"] { border-color: #004a77 !important; background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.fly-pal-back, .p-drawer-back) { background: rgba(0, 0, 0, .6) !important; }
+/* a chosen item in a list (a section of All filters, a University in Interview guidelines) and the All filters button: Chrome's tonal blue */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-tab.is-on, .ig-uni.is-on, .us-all), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-tab.is-on, .ig-uni.is-on, .us-all):hover { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-tab.is-on, .ig-uni.is-on, .us-all) :is(span, b, small, strong, em, svg) { color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-tab.is-on, .ig-uni.is-on, .us-all), html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-tab.is-on, .ig-uni.is-on, .us-all):hover { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-tab.is-on, .ig-uni.is-on, .us-all) :is(span, b, small, strong, em, svg) { color: #c2e7ff !important; }
+/* the row colours of All Students: Google's light tones, each one its own colour */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) { --rc-green: #c4eed0 !important; --rc-yellow: #feefc3 !important; --rc-orange: #fedfc8 !important; --rc-red: #fad2cf !important; --rc-blue: #d3e3fd !important; --rc-purple: #e9d2fd !important; --rc-grey: #e1e3e1 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-primary { background: #a8c7fa !important; color: #062e6f !important; }
 
 /* The account's round initials: Chrome's blue profile circle. */

@@ -70,10 +70,13 @@ const withAlpha = (hex, a) => out(parseColor(hex), a);
 // kind: 'bg' | 'text' | 'border'; ctx.keepText: white or coloured words on a coloured fill keep their colour.
 function mapColor(c, kind, ctx = {}) {
   const hsl = toHsl(c);
-  if (kind === 'auto') kind = hsl.s < 0.14 && hsl.l >= 0.6 ? 'bg' : 'text'; // a variable with no telling name: a light grey is a fill
+  // a variable with no telling name: a light grey, or any pale colour (a row hover, a focus tint, a track), is a fill
+  if (kind === 'auto') kind = (hsl.s < 0.14 && hsl.l >= 0.6) || hsl.l >= 0.75 ? 'bg' : 'text';
   const neutral = hsl.s < 0.14 || Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) <= 8;
   const key = hexOf(c);
   if (neutral) {
+    // a near-solid dark surface (a tooltip, a snackbar): Chrome's inverse surface, #303030
+    if (kind === 'bg' && hsl.l <= 0.13 && c.a >= 0.6 && c.a < 0.995) return withAlpha('#303030', c.a);
     // a black wash (hover, press, scrim) becomes Google's grey state layer, the same strength
     if (c.r <= 30 && c.g <= 30 && c.b <= 30 && c.a < 0.995) return kind === 'text' ? withAlpha(C.ink, c.a) : `rgba(68, 71, 70, ${+c.a.toFixed(3)})`;
     if (c.r >= 250 && c.g >= 250 && c.b >= 250 && c.a < 0.995) return out(c, c.a); // a white wash stays
@@ -100,10 +103,13 @@ function mapColor(c, kind, ctx = {}) {
     if (hsl.l <= 0.75) return withAlpha(C.ink3, c.a);
     return withAlpha(C.outlineVariant, c.a); // a very light grey mark (a chevron, a faint word): Chrome's outline grey
   }
+  // a see-through, very dark tinted fill is a scrim behind a pop-up (the quick search, the card drawer): Chrome's scrim is neutral
+  // (a faint one, under 20%, is a hover: Google's grey state layer)
+  if (kind === 'bg' && hsl.l <= 0.2 && c.a < 0.9) return `rgba(${c.a < 0.2 ? '68, 71, 70' : '0, 0, 0'}, ${+c.a.toFixed(3)})`;
   const f = family(hsl.h);
   if (kind === 'text') {
     if (ctx.keepText && hsl.l >= 0.9) return out(c, c.a);
-    if (hsl.l >= 0.85) return withAlpha(f.line, c.a); // pale words on a dark coloured fill
+    if (hsl.l >= 0.75) return withAlpha(f.line, c.a); // pale words, made for a dark fill (a tooltip, a coloured bar)
     return withAlpha(f === FAM.blue && hsl.l < 0.3 ? C.blueDark : f.text, c.a);
   }
   if (kind === 'bg') {
@@ -393,6 +399,14 @@ html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-s
 html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #004a77; color: #c2e7ff; }
 html.app-chrome[data-theme="dark"]:root body .tda-pill { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
 html.app-chrome[data-theme="dark"]:root body .tda-pill[aria-selected="true"] { border-color: #004a77; background: #004a77; color: #c2e7ff; }
+html.app-chrome[data-theme="dark"]:root body :is(.fly-pal-back, .p-drawer-back) { background: rgba(0, 0, 0, .6); }
+/* a chosen item in a list (a section of All filters, a University in Interview guidelines) and the All filters button: Chrome's tonal blue */
+html.app-chrome:not([data-theme="dark"]):root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all), html.app-chrome:not([data-theme="dark"]):root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all):hover { background: #d3e3fd; color: #041e49; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all) :is(span, b, small, strong, em, svg) { color: #041e49; }
+html.app-chrome[data-theme="dark"]:root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all), html.app-chrome[data-theme="dark"]:root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all):hover { background: #004a77; color: #c2e7ff; }
+html.app-chrome[data-theme="dark"]:root body :is(.us-tab.is-on, .ig-uni.is-on, .us-all) :is(span, b, small, strong, em, svg) { color: #c2e7ff; }
+/* the row colours of All Students: Google's light tones, each one its own colour */
+html.app-chrome:not([data-theme="dark"]):root { --rc-green: #c4eed0; --rc-yellow: #feefc3; --rc-orange: #fedfc8; --rc-red: #fad2cf; --rc-blue: #d3e3fd; --rc-purple: #e9d2fd; --rc-grey: #e1e3e1; }
 html.app-chrome[data-theme="dark"]:root body .btn.btn-primary { background: #a8c7fa; color: #062e6f; }
 
 /* The account's round initials: Chrome's blue profile circle. */
@@ -413,6 +427,55 @@ function boost(css) {
     .replace(/\{([^{}]*)\}/g, (m, body) => `{${body.replace(/;/g, ' !important;').replace(/ !important !important;/g, ' !important;')}}`);
 }
 
+// The dark look comes from shared/dark.css, shared by every team. It shows Apple's blue as a bright #007bf7 (a chosen University, a
+// chosen filter, the Search button). For the Mock Team only, that blue becomes Chrome's dark blues: a blue fill with white words is
+// Chrome's dark primary (#a8c7fa, dark words), any other blue fill its tonal blue (#004a77, which white words still read on), and blue
+// words and lines its light blue. The dark sheet is built here in memory, so the two scripts can run in either order.
+const DARK_BLUE = /#(?:007bf7|0d85ff|0281ff|0070e0)\b/gi; // the blue, its focus ring, and its two hover blues
+const DARK_HOVER = /#(?:0281ff|0070e0)\b/i;
+function darkLayer() {
+  const css = D.stripComments(D.buildDark());
+  let res = '';
+  const walk = (text, wrap) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf('{', i);
+      if (open < 0) break;
+      const prelude = text.slice(i, open).trim();
+      let depth = 1; let j = open + 1;
+      for (; j < text.length && depth; j += 1) { if (text[j] === '{') depth += 1; else if (text[j] === '}') depth -= 1; }
+      const body = text.slice(open + 1, j - 1);
+      i = j;
+      if (/^@(media|supports)/.test(prelude)) { walk(body, prelude); continue; }
+      DARK_BLUE.lastIndex = 0;
+      if (prelude.startsWith('@') || !DARK_BLUE.test(body)) { DARK_BLUE.lastIndex = 0; continue; }
+      DARK_BLUE.lastIndex = 0;
+      const sels = D.splitTop(prelude, ',').map((s) => s.trim()).filter((s) => s.startsWith('html[data-theme="dark"]'));
+      if (!sels.length) continue;
+      const decls = D.splitTop(body, ';').map((d) => d.trim()).filter(Boolean);
+      const whiteWords = decls.some((d) => /^color:\s*#fff(fff)?\b/i.test(d));
+      const isBlue = (v) => { DARK_BLUE.lastIndex = 0; const r = DARK_BLUE.test(v); DARK_BLUE.lastIndex = 0; return r; };
+      const fill = decls.some((d) => /^background(-color)?:/i.test(d) && isBlue(d));
+      const hover = decls.some((d) => /^background(-color)?:/i.test(d) && DARK_HOVER.test(d));
+      const outDecls = [];
+      decls.forEach((d) => {
+        const k = d.indexOf(':'); const prop = d.slice(0, k).trim().toLowerCase(); const v = d.slice(k + 1);
+        if (isBlue(v)) {
+          // a hover blue is the hover of Chrome's dark primary, and its words go dark with it
+          const to = /^background/.test(prop) ? (hover ? '#b8d3fb' : whiteWords ? '#a8c7fa' : '#004a77') : '#a8c7fa';
+          outDecls.push(`${prop}:${v.replace(DARK_BLUE, to)}`);
+        } else if (prop === 'color' && fill && (whiteWords || hover)) outDecls.push(`color: ${/!important/.test(v) ? '#062e6f !important' : '#062e6f'}`);
+      });
+      if (hover && !decls.some((d) => /^color:/i.test(d))) outDecls.push('color: #062e6f');
+      if (!outDecls.length) continue;
+      const rule = `${sels.map((s) => s.replace('html[data-theme="dark"]', 'html.app-chrome[data-theme="dark"]')).join(',\n')} {\n${outDecls.map((d) => `  ${d};`).join('\n')}\n}\n`;
+      res += wrap ? `${wrap} {\n${rule}}\n` : rule;
+    }
+  };
+  walk(css, null);
+  return `/* ---- the dark look's blue, in Chrome's dark blues ---- */\n${res}`;
+}
+
 function buildChrome() {
   let body = '';
   D.FILES.forEach((f) => {
@@ -425,7 +488,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + boost(HAND);
+  return HEAD + body + darkLayer() + boost(HAND);
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
