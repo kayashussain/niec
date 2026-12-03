@@ -196,7 +196,7 @@ test('the Mock Team on the server: its pages, the booking page, the answer, the 
 
   // Pages: the Mock Team has Bookings and Interview guidelines, and no Dashboard or Partners. Mock interview guides were taken out (28 Nov 2026).
   for (const p of ['/dashboard', '/my-dashboard', '/partners', '/bulk-add']) assert.strictEqual((await mock('GET', p)).location, '/today', p);
-  assert.strictEqual((await mock('GET', '/bulk')).status, 200, 'their own email, signature and WhatsApp number (the owner, 3 Dec 2026)');
+  assert.strictEqual((await mock('GET', '/my-email')).status, 200, 'their own email, signature and WhatsApp number (the owner, 3 Dec 2026)');
   assert.strictEqual((await mock('GET', '/api/my-mail')).status, 200);
   assert.notStrictEqual((await mock('GET', '/mock-guides')).status, 200, 'no Mock interview guides page any more');
   assert.strictEqual((await mock('GET', '/bookings')).status, 200);

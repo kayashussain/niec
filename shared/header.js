@@ -243,7 +243,8 @@
 // (WhatsApp chats open on the person's phone, the owner, 17 Nov 2026) and Log out; a person's own email, signature and WhatsApp
 // number are set up under "Your email and signature" (version 1.1: the Follow-up section was removed, the owner, 29 Nov 2026).
 // The same four items for every account (the owner, 3 Dec 2026: "the rule will be the constant for everyone", Admin, the Application
-// Team, the Mock Team and the branches alike): Add email (the Your email and signature page), Connect my phone, Dark mode, Log out.
+// Team, the Mock Team and the branches alike): Add email (its own page, /my-email), Add phone (the WhatsApp pairing, "Connect my
+// phone" until 3 Dec 2026), Dark mode, Log out.
 // A Manager with no team had no email item before; now everyone has it. Admin keeps Incentive above them.
   const MENU_LINKS = {
     admin: [['users', '/users', 'Users'], ['activity', '/activity', 'Activity']],
@@ -374,7 +375,7 @@
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
         ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}
         ${me.role === 'student' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
-        ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Connect my phone</button>'}
+        ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-theme">Dark mode</button>
         <button type="button" role="menuitem" class="niec-logout">Log out</button>
       </div>`;

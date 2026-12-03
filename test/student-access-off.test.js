@@ -55,7 +55,7 @@ test('a stored student login cannot log in, and nothing of the student view is l
   // The Follow-up section (messages to many) is gone; the person's own email and signature page stays.
   assert.strictEqual((await admin('POST', '/api/bulk/preview', { ids: [] })).status, 410);
   assert.strictEqual((await admin('GET', '/api/bulk/students')).status, 410);
-  const page = await admin('GET', '/bulk');
+  const page = await admin('GET', '/my-email');
   assert.strictEqual(page.status, 200);
-  assert.match(page.text, /Your email and signature/);
+  assert.match(page.text, /Add email/);
 });

@@ -195,7 +195,7 @@ function createPush(dir, { allowLocal = false, fetchImpl = (...a) => fetch(...a)
     },
     pairWith(token, sub, name, old) {
       const p = this.pairOf(token);
-      if (!p) return { error: 'This code has expired or was already used. Press "Connect my phone" on the computer again for a new one.' };
+      if (!p) return { error: 'This code has expired or was already used. Press "Add phone" on the computer again for a new one.' };
       const out = this.connect(p.userId, sub, name, old);
       if (out.error) return out;
       p.doneAt = Date.now();

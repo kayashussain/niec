@@ -503,7 +503,7 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   // The page itself is no longer the Application Team's (the owner, 21 Nov 2026: no Partners in its menu); the list still answers.
   assert.strictEqual((await app('GET', '/api/b2b')).status, 200, 'the list answers the Application Team');
   assert.strictEqual((await app('GET', '/b2b-partners')).status, 302, 'the page sends the Application Team to Today');
-  assert.strictEqual((await app('GET', '/message-templates')).location, '/bulk#setup');
+  assert.strictEqual((await app('GET', '/message-templates')).location, '/my-email');
   assert.strictEqual((await app('GET', '/api/b2b')).json.access, 'setup');
   assert.strictEqual((await manager('GET', '/api/b2b')).json.access, 'commission');
   assert.strictEqual((await manager('POST', '/api/b2b', { name: 'X' })).status, 403, 'the Manager does not change B2B Partners');

@@ -47,7 +47,7 @@
     try { state = await (await fetch('/api/push/pair-state?t=' + encodeURIComponent(token), { cache: 'no-store' })).json(); } catch (e) { state = { valid: false }; }
     if (!state.valid) {
       document.body.classList.add('is-old');
-      show('This code has run out', 'On the computer, open the menu (your name), press "Connect my phone" and scan the new code. If this phone is already connected, there is nothing more to do.');
+      show('This code has run out', 'On the computer, open the menu (your name), press "Add phone" and scan the new code. If this phone is already connected, there is nothing more to do.');
       return;
     }
     const hello = state.name ? `Hello ${state.name}` : 'Hello';
