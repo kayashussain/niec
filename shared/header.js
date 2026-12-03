@@ -319,7 +319,10 @@
         : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard'));
     const shared0 = sharedLinks(me);
     const extra = mockOwn || branchOwn ? { before: [], after: [] } :appOwn ? { before: shared0.before.filter(([id]) => id !== 'partners'), after: shared0.after } : shared0;
-    const at = own.findIndex(([id]) => id === 'factfile');
+    // Partners goes before Events and marketing where the menu has it, so the Manager's menu is in Admin's order (the owner, 3 Dec 2026),
+    // else before Universities.
+    const atEvents = own.findIndex(([id]) => id === 'events');
+    const at = atEvents !== -1 ? atEvents : own.findIndex(([id]) => id === 'factfile');
     const links = at === -1 ? [...own, ...extra.before, ...extra.after] : [...own.slice(0, at), ...extra.before, ...own.slice(at), ...extra.after];
     paletteLinks = [...links, ...(MENU_LINKS[me.role] || []), ...(ACCOUNT_LINKS[me.role] || [])];
     // Follow-up and Add many students belong to All Students in a menu that has no link of their own.

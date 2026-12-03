@@ -138,3 +138,9 @@ test('the Chrome look keeps words readable in dark mode (the review of 3 Dec 202
     assert.ok(line, `${sel} in the dark Chrome look`);
   });
 });
+
+test('the Manager\'s menu is in Admin\'s order: Partners before Events and marketing (the owner, 3 Dec 2026)', () => {
+  const header = read('shared/header.js');
+  assert.ok(header.includes("const atEvents = own.findIndex(([id]) => id === 'events');"));
+  assert.ok(header.includes("const at = atEvents !== -1 ? atEvents : own.findIndex(([id]) => id === 'factfile');"));
+});
