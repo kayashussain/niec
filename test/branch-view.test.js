@@ -124,7 +124,9 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   const sheet = await look(branch);
   assert.strictEqual(await sheet.locator('#studentList, .brn').count(), 0, 'no list or number cards of its own');
   assert.deepStrictEqual(await numbers(sheet), await numbers(officeSheet), 'the same number boxes as Admin');
-  assert.strictEqual(await blue(sheet), await blue(officeSheet), 'Total Students in the same look');
+  // The same box in each one's own look (the owner, 3 Dec 2026): the branch in the Chrome look's blue, Admin in the Apple look's.
+  assert.strictEqual(await blue(sheet), 'rgb(11, 87, 208)', 'Total Students in the Chrome look for the branch');
+  assert.strictEqual(await blue(officeSheet), 'rgb(0, 113, 227)', 'and in the Apple look for Admin');
   const heads = (p) => p.locator('#sheet thead th[data-col]').evaluateAll((list) => list.map((th) => th.dataset.col));
   assert.strictEqual((await heads(sheet))[0], 'APPLICATION STATUS', 'Application Status first, as on Admin\'s sheet');
   assert.deepStrictEqual((await trimmed(sheet.locator('#body td[data-col="FIRST NAME"]'))).filter(Boolean), ['Gita'], 'its own student only');

@@ -25648,6 +25648,13 @@ html.app-chrome body #usSearch .us-field input::placeholder {
 .app-chrome #usSearch .us-field:focus-within {
   box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.35);
 }
+html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field input:focus-visible, html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field select:focus-visible, html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field input:focus, html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field select:focus {
+  outline: 0;
+  border-color: transparent !important;
+}
+html.app-chrome body #usSearch .us-field input:focus-visible, html.app-chrome body #usSearch .us-field select:focus-visible, html.app-chrome body #usSearch .us-field input:focus, html.app-chrome body #usSearch .us-field select:focus {
+  box-shadow: none !important;
+}
 .app-chrome:not([data-theme="dark"]) #usSearch .us-clear {
   border: 0;
   background: #c3c9d0;
