@@ -64,9 +64,10 @@ function patchSource(base) {
 }
 
 // The page's security policy only runs inline scripts it has a hash for; the moved addresses change those hashes, so the new ones are added.
+// A browser reads Windows line ends as \n before it hashes a script, so the hash is taken the same way.
 function inlineHashes(html) {
   const hashes = [];
-  html.replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, (m, code) => { if (code.trim()) hashes.push("'sha256-" + crypto.createHash('sha256').update(code).digest('base64') + "'"); return m; });
+  html.replace(/\r\n?/g, '\n').replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, (m, code) => { if (code.trim()) hashes.push("'sha256-" + crypto.createHash('sha256').update(code).digest('base64') + "'"); return m; });
   return hashes;
 }
 function withHashes(csp, hashes) {

@@ -181,10 +181,26 @@ test('under the folder browser files are sent compressed, with an ETag, and "not
     const login = await get('/niec/login', { 'accept-encoding': 'gzip' });
     const inline = [...zlib.gunzipSync(login.body).toString().matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].filter((m) => m[1].trim());
     assert.ok(inline.length > 0, 'the login page has scripts of its own');
-    for (const m of inline) assert.ok(login.r.headers['content-security-policy'].includes(require('crypto').createHash('sha256').update(m[1]).digest('base64')), 'each inline script is allowed');
+    for (const m of inline) assert.ok(login.r.headers['content-security-policy'].includes(require('crypto').createHash('sha256').update(m[1].replace(/\r\n?/g, '\n')).digest('base64')), 'each inline script is allowed');
   }
 
   const made = await get('/niec/made', { 'accept-encoding': 'gzip' });
   assert.strictEqual(made.r.headers['content-encoding'], 'gzip');
   assert.ok(zlib.gunzipSync(made.body).toString().includes('href="/niec/students"'));
+});
+
+test('under the folder a page saved with Windows line ends still has its scripts allowed', async (t) => {
+  const page = '<!doctype html>\r\n<script>\r\n  fetch("/api/login/state");\r\n</script>\r\n';
+  const server = http.createServer(wrap((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': "script-src 'self'" });
+    res.end(page);
+  }, '/niec'));
+  await new Promise((r) => server.listen(0, r));
+  t.after(() => server.close());
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/niec/login`);
+  const html = await res.text();
+  // As the browser does it: line ends become \n, then the script is hashed.
+  const code = html.replace(/\r\n?/g, '\n').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const hash = require('crypto').createHash('sha256').update(code).digest('base64');
+  assert.ok(res.headers.get('content-security-policy').includes(hash), 'the script is allowed');
 });
