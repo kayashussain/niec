@@ -2022,3 +2022,108 @@ html:root body main.wrap .top .brand h1 { font-size: 34px !important; line-heigh
   html:root body :is(.p-head, .page-head) > :is(.btn-primary, .p-actions:has(> .btn-primary)) { margin-top: 2px; }
 }
 html:root body main#page.page { max-width: 1200px; }
+
+/* 🔴 CSS CHANGED (2026-12-03): the Chrome look for the Application Team only (the owner approved the design "Today, four teams" and "Universities" on 3 Dec 2026, Chrome style) | from: the Apple look (grey #f5f5f7 canvas, SF Pro / Inter, black pills, 20px cards with soft shadow, blue #0071e3) | to: Google Chrome / Material 3 (canvas #f0f4f9, Roboto, white 16px cards with no shadow, blue #0b57d0, the page you are on as a pill #d3e3fd, chips with 8px corners, tonal buttons) | why: a cleaner, more professional look; only how it looks changes, every page shows the same things as before. Everything here hangs on html.app-chrome (header.js), so other teams are not changed. */
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/roboto-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+html.app-chrome:root {
+  --bg: #f0f4f9; --soft: #f0f4f9; --row-hover: #f0f4f9; --row-alt: #f8fafd;
+  --border: #e1e3e1; --border-strong: #c4c7c5; --apple-hair: #e1e3e1;
+  --text: #1f1f1f; --ink: #1f1f1f; --text-dim: #444746; --head-ink: #444746; --apple-grey: #444746;
+  --apple-chip: #e9eef6; --apple-btn: #e9eef6; --apple-card: none;
+  --cr-blue: #0b57d0; --cr-blue-hover: #0842a0; --cr-sel: #d3e3fd; --cr-on-sel: #041e49; --cr-red: #b3261e; --cr-amber: #8a5a00;
+}
+html.app-chrome:root body { background: #f0f4f9; color: #1f1f1f; letter-spacing: 0; font-family: Roboto, "Google Sans Text", "Segoe UI", Arial, sans-serif; }
+html.app-chrome:root body h1, html.app-chrome:root body .tda-top h1, html.app-chrome:root body .sheet-title { color: #1f1f1f; font-family: "Google Sans", Roboto, Arial, sans-serif; font-weight: 400; letter-spacing: 0; }
+
+/* the menu: the page colour, no line, the page you are on as a pill */
+html.app-chrome:root body .niec-header { background: #f0f4f9; border-right: 0; box-shadow: none; backdrop-filter: none; }
+html.app-chrome:root body .niec-nav a { min-height: 44px; padding: 0 16px; border-radius: 999px; color: #1f1f1f; font-size: 14px; font-weight: 500; }
+html.app-chrome:root body .niec-nav a .niec-ico { color: #444746; }
+html.app-chrome:root body .niec-nav a:hover { background: #e1e5ea; color: #1f1f1f; }
+html.app-chrome:root body .niec-nav a[aria-current="page"], html.app-chrome:root body .niec-nav a[aria-current="page"]:hover { background: #d3e3fd; color: #041e49; font-weight: 600; }
+html.app-chrome:root body .niec-nav a[aria-current="page"] .niec-ico { color: #041e49; }
+html.app-chrome:root body .niec-account { border-top-color: transparent; }
+
+/* buttons and fields */
+html.app-chrome:root body .btn:not(.btn-primary):not(.btn-danger) { background: #e9eef6; color: #1f1f1f; border-radius: 999px; font-weight: 500; }
+html.app-chrome:root body .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: #dde3ea; }
+html.app-chrome:root body .btn.btn-primary { background: #0b57d0; color: #fff; border-radius: 999px; font-weight: 500; }
+html.app-chrome:root body .btn.btn-primary:hover:not(:disabled) { background: #0842a0; box-shadow: 0 1px 3px rgba(60, 64, 67, .3); }
+html.app-chrome:root body input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), html.app-chrome:root body select, html.app-chrome:root body textarea { border-radius: 8px; box-shadow: inset 0 0 0 1px #c4c7c5; color: #1f1f1f; }
+html.app-chrome:root body input:focus, html.app-chrome:root body select:focus, html.app-chrome:root body textarea:focus { box-shadow: inset 0 0 0 2px #0b57d0; }
+
+/* Today */
+html.app-chrome:root body .tda-date { color: #444746; font-size: 14px; font-weight: 500; }
+html.app-chrome:root body .tda-top h1 { font-size: 36px; line-height: 44px; }
+html.app-chrome:root body .tda-search input { border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #c4c7c5; }
+html.app-chrome:root body .tda-tile { border-radius: 16px; background: #fff; box-shadow: none; outline: 0; }
+html.app-chrome:root body .tda-tile:hover { transform: none; background: #f8fafd; }
+html.app-chrome:root body .tda-tile[aria-pressed="true"], html.app-chrome:root body .tda-tile[aria-selected="true"], html.app-chrome:root body .tda-tile.is-on { outline: 2px solid #0b57d0; outline-offset: -2px; }
+html.app-chrome:root body .tda-tile-k { color: #444746; font-size: 14px; font-weight: 500; }
+html.app-chrome:root body .tda-tile-n { font-family: "Google Sans", Roboto, Arial, sans-serif; font-size: 36px; line-height: 44px; font-weight: 400; letter-spacing: 0; }
+html.app-chrome:root body .tda-tile.is-late .tda-tile-n { color: #b3261e; }
+html.app-chrome:root body .tda-tile.is-miss .tda-tile-n { color: #8a5a00; }
+html.app-chrome:root body .tda-tile-s { color: #444746; }
+html.app-chrome:root body .tda-seg { padding: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px #747775; overflow: hidden; gap: 0; }
+html.app-chrome:root body .tda-view { min-height: 36px; padding: 0 16px; border-radius: 0; color: #1f1f1f; font-weight: 500; }
+html.app-chrome:root body .tda-view + .tda-view { box-shadow: inset 1px 0 0 #747775; }
+html.app-chrome:root body .tda-view:hover:not([aria-selected="true"]) { background: rgba(31, 31, 31, .06); }
+html.app-chrome:root body .tda-view[aria-selected="true"] { background: #d3e3fd; color: #041e49; font-weight: 600; box-shadow: none; }
+html.app-chrome:root body .tda-view + .tda-view[aria-selected="true"] { box-shadow: inset 1px 0 0 #747775; }
+html.app-chrome:root body .tda-segslot .seg-thumb, html.app-chrome:root body .tda-seg .seg-thumb { display: none; }
+html.app-chrome:root body .tda-pill { min-height: 32px; padding: 0 12px; border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px #c4c7c5; color: #444746; font-size: 14px; font-weight: 500; }
+html.app-chrome:root body .tda-pill:hover { background: rgba(68, 71, 70, .08); }
+html.app-chrome:root body .tda-pill[aria-selected="true"] { background: #d3e3fd; box-shadow: none; color: #041e49; }
+html.app-chrome:root body .tda-gh { margin: 24px 0 8px; color: #1f1f1f; font-family: "Google Sans", Roboto, Arial, sans-serif; font-size: 18px; font-weight: 500; letter-spacing: 0; }
+html.app-chrome:root body .tda-gh.is-late, html.app-chrome:root body .tda-gh.late { color: #b3261e; }
+html.app-chrome:root body .tda-panel { border-radius: 16px; box-shadow: none; }
+html.app-chrome:root body .tda-row { border-color: #e1e3e1; }
+html.app-chrome:root body .tda-row .tdx-head:hover { background: #f8fafd; }
+html.app-chrome:root body .tda-row .tdx-name { font-weight: 500; letter-spacing: 0; }
+html.app-chrome:root body .tda-row .tdx-kind { border-radius: 6px; background: #e9eef6; color: #444746; font-weight: 500; }
+html.app-chrome:root body .tda-row .tdx-meta, html.app-chrome:root body .tda-row .tdx-age { color: #444746; }
+html.app-chrome:root body .tda-row .tdx-age.is-late { color: #b3261e; font-weight: 500; }
+html.app-chrome:root body .tda-panel, html.app-chrome:root body .tda-tile { animation: none; }
+
+/* All Students */
+html.app-chrome:root body .table-wrap { border: 0; border-radius: 16px; background: #fff; box-shadow: none; }
+html.app-chrome:root body .table-wrap th { background: #fff; color: #444746; font-weight: 500; border-bottom: 1px solid #e1e3e1; }
+html.app-chrome:root body .table-wrap td { border-color: #e1e3e1; }
+html.app-chrome:root body .table-wrap tr:hover td { background: #f8fafd; }
+html.app-chrome:root body .filter-btn { color: #444746; }
+html.app-chrome:root body .sheet-tab.active { background: #d3e3fd; color: #041e49; box-shadow: none; }
+html.app-chrome:root body .sheet-tabs .seg-thumb { background: #d3e3fd; box-shadow: none; }
+
+/* headings: Google Sans where the computer has it, Roboto otherwise; regular weight, as Chrome draws them */
+html.app-chrome:root body :is(main.p-page .p-head, main.page .page-head, .tda-top) h1, html.app-chrome:root body:is(.sr360-sheet, #sheet) .topbar h1.sheet-title { font-family: "Google Sans", Roboto, Arial, sans-serif; font-size: 36px; line-height: 44px; font-weight: 400; letter-spacing: 0; color: #1f1f1f; }
+html.app-chrome:root body .tda-search .td-search-input, html.app-chrome:root body .tda-segslot .tda-search .td-search-input:not([type="x"]) { border-radius: 999px !important; background-color: #fff !important; box-shadow: inset 0 0 0 1px #c4c7c5 !important; }
+html.app-chrome:root body .tda-search .td-search-input:focus { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+
+/* Universities */
+html.app-chrome:root body #usSearch { padding: 12px; border-radius: 28px; box-shadow: 0 1px 3px rgba(60, 64, 67, .15), 0 1px 2px rgba(60, 64, 67, .1); }
+html.app-chrome:root body #usSearch .us-fields { gap: 4px; }
+html.app-chrome:root body #usSearch .us-field { min-height: 56px; border-radius: 999px; background: #f0f4f9; box-shadow: none; }
+html.app-chrome:root body #usSearch .us-field:hover { background: #e9eef6; }
+html.app-chrome:root body #usSearch .us-field:focus-within { background: #fff; box-shadow: inset 0 0 0 2px #0b57d0; }
+html.app-chrome:root body #usSearch .us-field-label { color: #1f1f1f; font-weight: 500; }
+html.app-chrome:root body #usSearch .us-go, html.app-chrome:root body #usModal .us-go { min-height: 56px; border-radius: 999px; background: #0b57d0; font-weight: 500; }
+html.app-chrome:root body #usSearch .us-go:hover, html.app-chrome:root body #usModal .us-go:hover { background: #0842a0; }
+html.app-chrome:root body #usQuick .us-all, html.app-chrome:root body #usQuick .us-pill { min-height: 36px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px #747775; color: #444746; font-weight: 500; }
+html.app-chrome:root body #usQuick .us-all:hover, html.app-chrome:root body #usQuick .us-pill:hover { background: #f0f4f9; }
+html.app-chrome:root body #usQuick .us-pill.is-on { background: #d3e3fd; box-shadow: none; color: #041e49; }
+html.app-chrome:root body #usQuick .us-all-n { background: #0b57d0; color: #fff; }
+html.app-chrome:root body .us-chip { border-radius: 8px; background: #d3e3fd; color: #041e49; }
+html.app-chrome:root body .us-link { color: #0b57d0; }
+html.app-chrome:root body #usBar .us-soon, html.app-chrome:root body #usBar .us-mine { min-height: 36px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px #747775; color: #444746; font-weight: 500; }
+html.app-chrome:root body #usBar .us-soon.is-on, html.app-chrome:root body #usBar .us-mine.is-on { background: #d3e3fd; box-shadow: none; color: #041e49; }
+html.app-chrome:root body #usBar .us-soon-dot { background: #e37400; }
+html.app-chrome:root body #usBar .us-soon-n, html.app-chrome:root body #usBar .us-mine-n { background: transparent; color: #444746; padding: 0; }
+html.app-chrome:root body .us-card { border: 0; border-radius: 16px; box-shadow: none; transition: box-shadow .15s ease; }
+html.app-chrome:root body .us-card:hover { transform: none; box-shadow: 0 1px 3px rgba(60, 64, 67, .3), 0 4px 8px 3px rgba(60, 64, 67, .15); }
+html.app-chrome:root body .us-name { font-family: "Google Sans", Roboto, Arial, sans-serif; font-weight: 500; letter-spacing: 0; }
+html.app-chrome:root body .us-meta { color: #444746; }
+html.app-chrome:root body .us-foot { border-top-color: #e1e3e1; }
+html.app-chrome:root body #usModal .us-modal { border-radius: 28px; }
+html.app-chrome:root body #usModal .us-tab { border-radius: 999px; }
+html.app-chrome:root body #usModal .us-tab.is-on { background: #d3e3fd; color: #041e49; }
+html.app-chrome:root body #usModal .us-row.is-on { box-shadow: inset 0 0 0 1px #0b57d0; background: #f3f7fe; }

@@ -75,7 +75,10 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.strictEqual(await page.locator('.tda-top h1').innerText(), 'Today');
   // The Apple look (the owner, 24 Nov 2026): only the Application Team loads apple.css, and Today shows four numbers at the top.
   assert.strictEqual(await page.locator('link[data-apple]').count(), 1, 'the Application Team loads the Apple stylesheet');
-  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(245, 245, 247)', 'the Apple canvas');
+  // The Chrome look (the owner, 3 Dec 2026): the Application Team's pages draw on the Chrome canvas, under html.app-chrome.
+  assert.strictEqual(await page.evaluate(() => document.documentElement.classList.contains('app-chrome')), true, 'the Application Team gets the Chrome look');
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(240, 244, 249)', 'the Chrome canvas');
+  assert.deepStrictEqual((await page.locator('.niec-nav a').allInnerTexts()).map((x) => x.replace(/\d+/g, '').trim()), ['Today', 'All Students', 'Universities'], 'the Application Team menu: no Interview guidelines (3 Dec 2026)');
   assert.deepStrictEqual((await page.locator('.tda-tile .tda-tile-k').allInnerTexts()).map((x) => x.trim()), ['Late', 'Today', 'Later', 'Missing details'], 'four numbers at the top');
   assert.strictEqual(await page.evaluate(() => document.documentElement.classList.contains('app-mock')), false, 'the Application Team never gets the Mock Team touches');
   assert.ok(await page.locator('.tda-date').innerText(), 'the day is shown');

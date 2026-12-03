@@ -6540,6 +6540,238 @@ html[data-theme="dark"]:root body .ev-page div.ev-band > div:first-child > :is(s
 html[data-theme="dark"]:root body .ev-page div.ev-band > div:first-child > b {
   color: #e8eaed;
 }
+html[data-theme="dark"].app-chrome:root {
+  --bg: #1a2c42;
+  --soft: #1a2c42;
+  --row-hover: #1a2c42;
+  --row-alt: #262626;
+  --border: #313131;
+  --border-strong: #424242;
+  --apple-hair: #313131;
+  --text: #e8eaed;
+  --ink: #e8eaed;
+  --text-dim: #9aa0a6;
+  --head-ink: #9aa0a6;
+  --apple-grey: #9aa0a6;
+  --apple-chip: #1b2b43;
+  --apple-btn: #1b2b43;
+  --cr-blue: #669df6;
+  --cr-blue-hover: #094ab3;
+  --cr-sel: #669df6;
+  --cr-on-sel: #669df6;
+  --cr-red: #ee675c;
+  --cr-amber: #f9ab00;
+}
+html[data-theme="dark"].app-chrome:root body {
+  background: #1a2c42;
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body h1, html[data-theme="dark"].app-chrome:root body .tda-top h1, html[data-theme="dark"].app-chrome:root body .sheet-title {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .niec-header {
+  background: #1a2c42;
+}
+html[data-theme="dark"].app-chrome:root body .niec-nav a {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .niec-nav a .niec-ico {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .niec-nav a:hover {
+  background: #29313b;
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .niec-nav a[aria-current="page"], html[data-theme="dark"].app-chrome:root body .niec-nav a[aria-current="page"]:hover {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body .niec-nav a[aria-current="page"] .niec-ico {
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body .btn:not(.btn-primary):not(.btn-danger) {
+  background: #1b2b43;
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) {
+  background: #26313e;
+}
+html[data-theme="dark"].app-chrome:root body .btn.btn-primary {
+  background: #0c5fe3;
+  color: #ffffff;
+}
+html[data-theme="dark"].app-chrome:root body .btn.btn-primary:hover:not(:disabled) {
+  background: #094ab3;
+}
+html[data-theme="dark"].app-chrome:root body input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), html[data-theme="dark"].app-chrome:root body select, html[data-theme="dark"].app-chrome:root body textarea {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .tda-date {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .tda-search input {
+  background: #292a2d;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile {
+  background: #292a2d;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile:hover {
+  background: #262626;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile[aria-pressed="true"], html[data-theme="dark"].app-chrome:root body .tda-tile[aria-selected="true"], html[data-theme="dark"].app-chrome:root body .tda-tile.is-on {
+  outline-color: #1168f2;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile-k {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile.is-late .tda-tile-n {
+  color: #f28b82;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile.is-miss .tda-tile-n {
+  color: #fdd663;
+}
+html[data-theme="dark"].app-chrome:root body .tda-tile-s {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .tda-view {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .tda-view:hover:not([aria-selected="true"]) {
+  background: rgba(86, 86, 86, 0.06);
+}
+html[data-theme="dark"].app-chrome:root body .tda-view[aria-selected="true"] {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body .tda-pill {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .tda-pill:hover {
+  background: rgba(97, 97, 97, 0.08);
+}
+html[data-theme="dark"].app-chrome:root body .tda-pill[aria-selected="true"] {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body .tda-gh {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .tda-gh.is-late, html[data-theme="dark"].app-chrome:root body .tda-gh.late {
+  color: #f28b82;
+}
+html[data-theme="dark"].app-chrome:root body .tda-row {
+  border-color: #313131;
+}
+html[data-theme="dark"].app-chrome:root body .tda-row .tdx-head:hover {
+  background: #262626;
+}
+html[data-theme="dark"].app-chrome:root body .tda-row .tdx-kind {
+  background: #1b2b43;
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .tda-row .tdx-meta, html[data-theme="dark"].app-chrome:root body .tda-row .tdx-age {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .tda-row .tdx-age.is-late {
+  color: #f28b82;
+}
+html[data-theme="dark"].app-chrome:root body .table-wrap {
+  background: #292a2d;
+}
+html[data-theme="dark"].app-chrome:root body .table-wrap th {
+  background: #292a2d;
+  color: #9aa0a6;
+  border-bottom-color: #313131;
+}
+html[data-theme="dark"].app-chrome:root body .table-wrap td {
+  border-color: #313131;
+}
+html[data-theme="dark"].app-chrome:root body .table-wrap tr:hover td {
+  background: #262626;
+}
+html[data-theme="dark"].app-chrome:root body .filter-btn {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .sheet-tab.active {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body .sheet-tabs .seg-thumb {
+  background: #1b2c47;
+}
+html[data-theme="dark"].app-chrome:root body :is(main.p-page .p-head, main.page .page-head, .tda-top) h1, html[data-theme="dark"].app-chrome:root body:is(.sr360-sheet, #sheet) .topbar h1.sheet-title {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body .tda-search .td-search-input, html[data-theme="dark"].app-chrome:root body .tda-segslot .tda-search .td-search-input:not([type="x"]) {
+  background-color: #292a2d !important;
+}
+html[data-theme="dark"].app-chrome:root body #usSearch .us-field {
+  background: #1a2c42;
+}
+html[data-theme="dark"].app-chrome:root body #usSearch .us-field:hover {
+  background: #1b2b43;
+}
+html[data-theme="dark"].app-chrome:root body #usSearch .us-field:focus-within {
+  background: #292a2d;
+}
+html[data-theme="dark"].app-chrome:root body #usSearch .us-field-label {
+  color: #e8eaed;
+}
+html[data-theme="dark"].app-chrome:root body #usSearch .us-go, html[data-theme="dark"].app-chrome:root body #usModal .us-go {
+  background: #0c5fe3;
+}
+html[data-theme="dark"].app-chrome:root body #usSearch .us-go:hover, html[data-theme="dark"].app-chrome:root body #usModal .us-go:hover {
+  background: #094ab3;
+}
+html[data-theme="dark"].app-chrome:root body #usQuick .us-all, html[data-theme="dark"].app-chrome:root body #usQuick .us-pill {
+  background: #292a2d;
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body #usQuick .us-all:hover, html[data-theme="dark"].app-chrome:root body #usQuick .us-pill:hover {
+  background: #1a2c42;
+}
+html[data-theme="dark"].app-chrome:root body #usQuick .us-pill.is-on {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body #usQuick .us-all-n {
+  background: #0c5fe3;
+  color: #ffffff;
+}
+html[data-theme="dark"].app-chrome:root body .us-chip {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body .us-link {
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body #usBar .us-soon, html[data-theme="dark"].app-chrome:root body #usBar .us-mine {
+  background: #292a2d;
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body #usBar .us-soon.is-on, html[data-theme="dark"].app-chrome:root body #usBar .us-mine.is-on {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body #usBar .us-soon-dot {
+  background: #f77e00;
+}
+html[data-theme="dark"].app-chrome:root body #usBar .us-soon-n, html[data-theme="dark"].app-chrome:root body #usBar .us-mine-n {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .us-meta {
+  color: #9aa0a6;
+}
+html[data-theme="dark"].app-chrome:root body .us-foot {
+  border-top-color: #313131;
+}
+html[data-theme="dark"].app-chrome:root body #usModal .us-tab.is-on {
+  background: #1b2c47;
+  color: #8ab4f8;
+}
+html[data-theme="dark"].app-chrome:root body #usModal .us-row.is-on {
+  background: #192741;
+}
 /* ---- student-details/style.css ---- */
 :root[data-theme="dark"] {
   --niec-blue: #669df6;

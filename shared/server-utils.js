@@ -311,6 +311,8 @@ const SHARED_FILES = {
   // The portal's typeface where the computer has no SF Pro (Inter, SIL Open Font License, see fonts/Inter-LICENSE.txt).
   '/fonts/inter-latin.woff2': 'font/woff2',
   '/fonts/inter-latin-ext.woff2': 'font/woff2',
+  // The Chrome look's typeface for the Application Team (Roboto, SIL Open Font License, see fonts/Roboto-LICENSE.txt; the owner, 3 Dec 2026).
+  '/fonts/roboto-latin.woff2': 'font/woff2',
 };
 const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2']);
 

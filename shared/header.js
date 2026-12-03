@@ -27,7 +27,7 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'CPgBEsbmQ8', dark: 'bmq_zVU8AG' }; // written by scripts/build-dark.js
+  const STYLE_VERSION = { apple: 'FkeDbNKBF9', dark: 'AYkFMSBrr8' }; // written by scripts/build-dark.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark };
 })();
 
@@ -65,11 +65,13 @@
       // 🔴 CSS CHANGED (2026-11-26): a branch's Today has the same touches as the Application Team's and the Mock Team's | from: the plain look | to: kind 'today', for the branch on Today only
       document.documentElement.classList.toggle('app-only', !kind || mock || kind === 'today'); // the Application Team's touches in apple.css hang on this class; the Mock Team shares them (the owner, 25 Nov 2026: one look, one type scale), its own pages (Bookings, Interview guidelines) have their rules under app-mock
       document.documentElement.classList.toggle('app-mock', mock); // the Mock Team's own touches in apple.css hang on this class, so the Application Team is never changed by them
+      // The Chrome look (the owner approved the design on 3 Dec 2026): for the Application Team only for now; its rules are at the end of apple.css under app-chrome.
+      document.documentElement.classList.toggle('app-chrome', !kind);
       try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : kind === 'all' || kind === 'today' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
-      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only');
+      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome');
       try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     },
   };
@@ -304,7 +306,8 @@
       : mockOwn ? [['today', '/today', 'Today'], ['bookings', '/bookings', 'Bookings'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities'], ['guidelines', '/interview-guidelines', 'Interview guidelines']]
         : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard'));
     const shared0 = sharedLinks(me);
-    const extra = mockOwn || branchOwn ? { before: [], after: [] } :appOwn ? { before: shared0.before.filter(([id]) => id !== 'partners'), after: shared0.after } : shared0;
+    const extra = mockOwn || branchOwn ? { before: [], after: [] } // The Application Team: Today, All Students and Universities only, no Interview guidelines (the owner, 3 Dec 2026).
+      : appOwn ? { before: shared0.before.filter(([id]) => id !== 'partners'), after: [] } : shared0;
     const at = own.findIndex(([id]) => id === 'factfile');
     const links = at === -1 ? [...own, ...extra.before, ...extra.after] : [...own.slice(0, at), ...extra.before, ...own.slice(at), ...extra.after];
     paletteLinks = [...links, ...(MENU_LINKS[me.role] || []), ...(ACCOUNT_LINKS[me.role] || [])];
