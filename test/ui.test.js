@@ -310,20 +310,61 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const shown = await page.textContent('#rowCount');
     const all = Number((/^(\d+) of \1 rows/.exec(shown) || [])[1]);
     assert.ok(all > 4, 'every student is listed, not only the 3 or 4 at Application Stage: ' + shown);
-    const mine = () => page.locator('#body tr:not(.pad-row) select.status-select:not([disabled])');
+    // A dropdown cell is a light label (its "face") until it is pressed (version 1.4, speed): the press makes the real dropdown.
+    const LIVE = '#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .status-select:not([disabled]):not([aria-disabled="true"])';
+    const mine = () => page.locator(LIVE);
     const open1 = await mine().count();
     assert.ok(open1 >= 1, 'its Application Stage students can be moved on');
-    assert.ok(await page.locator('#body tr:not(.pad-row) select.status-select[disabled]').count() >= 1, 'another stage\'s students are view only');
-    const select = mine().first();
-    await select.focus();
+    assert.ok(await page.locator('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face[aria-disabled="true"]').count() >= 1, 'another stage\'s students are view only');
+    assert.strictEqual(await page.locator('#body td:not(.lang-test) > select').count(), 0, 'no real dropdown is made before a cell is pressed');
+    await mine().first().click();
+    const select = page.locator('#body td[data-col="APPLICATION STATUS"] > select.status-select');
+    await select.waitFor();
+    assert.ok(await select.evaluate((s) => s === document.activeElement || s.contains(document.activeElement)), 'the press puts the keyboard in the dropdown');
+    assert.ok(await select.evaluate((s) => s.options.length > 2), 'with its whole list of choices');
+    await page.keyboard.press('Escape'); // close the list; the dropdown stays
     await select.selectOption('Mock Stage');
     await page.waitForSelector('dialog.ui-dialog[open]');
     assert.match(await page.textContent('.ui-dialog h2'), /Move this student on/);
     await page.click('.ui-dialog .ui-ok');
-    await page.waitForFunction((n) => document.querySelectorAll('#body tr:not(.pad-row) select.status-select:not([disabled])').length === n - 1, open1, { timeout: 10000 });
+    await page.waitForFunction(([n, live]) => document.querySelectorAll(live).length === n - 1, [open1, LIVE], { timeout: 10000 });
     assert.match(await page.textContent('#rowCount'), new RegExp(`^${all} of ${all} rows`), 'the moved student stays on the list, now view only');
     assert.deepStrictEqual(page.errors, []);
     await page.close();
+  });
+
+  // Version 1.4 (speed): a dropdown cell of All Students is a light label until it is pressed or opened from the keyboard.
+  await t.test('Admin: a dropdown cell is a label until used; the keyboard opens it; a locked one stays an ordinary cell', async () => {
+    const page = await open(admin, '/students');
+    await page.waitForSelector('#body tr:not(.pad-row) .sel-face');
+    const reals = () => page.locator('#body td:not(.lang-test) > select').count();
+    assert.strictEqual(await reals(), 0, 'no real dropdown before a cell is used');
+    // the label says what the dropdown would: the saved value, or "Select" for an empty one
+    const said = await page.$$eval('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face', (list) => list.map((f) => [f.textContent, f.classList.contains('sel-empty')]));
+    assert.ok(said.length >= 1 && said.every(([text, empty]) => (empty ? text === 'Select' : text.length > 0)));
+    // keyboard: the cell cursor on a dropdown cell, then Enter
+    const first = page.locator('#body tr:not(.pad-row) td[data-col="FIRST NAME"]').first();
+    await first.click();
+    const at = await page.$$eval('#headerRow th[data-col]', (ths) => [ths.findIndex((th) => th.dataset.col === 'FIRST NAME'), ths.findIndex((th) => th.dataset.col === 'APPLICATION STATUS')]);
+    for (let i = 0; i < Math.abs(at[0] - at[1]); i += 1) await page.keyboard.press(at[1] < at[0] ? 'ArrowLeft' : 'ArrowRight');
+    assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.col), 'APPLICATION STATUS', 'the cell cursor is on the dropdown cell');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#body td[data-col="APPLICATION STATUS"] > select.status-select');
+    assert.strictEqual(await reals(), 1, 'only the cell that was opened has a real dropdown');
+    const select = page.locator('#body td[data-col="APPLICATION STATUS"] > select.status-select');
+    assert.ok(await select.evaluate((s) => s.options.length > 2 && (s === document.activeElement || s.contains(document.activeElement))), 'its list is filled and has the keyboard');
+    await page.keyboard.press('Escape'); // closes the list
+    await page.keyboard.press('Escape'); // back to the cell
+    assert.strictEqual(await page.evaluate(() => document.activeElement.tagName), 'TD', 'Escape gives the keyboard back to the cell');
+    assert.deepStrictEqual(page.errors, []);
+    await page.close();
+    // a locked label lets the press through to the cell: the Application Team's press on another stage's student selects the cell, no dropdown
+    const page2 = await open(team, '/students');
+    await page2.waitForSelector('#body tr:not(.pad-row) .sel-face[aria-disabled="true"]');
+    await page2.locator('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face[aria-disabled="true"]').first().click({ force: true });
+    assert.strictEqual(await page2.locator('#body td:not(.lang-test) > select').count(), 0, 'a locked cell makes no dropdown');
+    assert.deepStrictEqual(page2.errors, []);
+    await page2.close();
   });
 
   await t.test('Universities finds a course; a page is read only, nobody changes the dates', async () => {
@@ -807,7 +848,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.waitForFunction(() => document.querySelectorAll('#body tr:not(.pad-row)').length === 3);
     await page.waitForSelector('.ui-toast:has-text("Student saved")');
     assert.strictEqual(await page.locator('.p-drawer').count(), 0, 'no student card opens by itself after saving');
-    const added = await page.locator('#body tr:not(.pad-row)').last().locator('td').nth(await colIndex('APPLICATION STATUS')).locator('select').inputValue();
+    const added = await page.locator('#body tr:not(.pad-row)').last().locator('td').nth(await colIndex('APPLICATION STATUS')).locator('.status-select').textContent(); // the cell's label (a real dropdown only once pressed, version 1.4)
     assert.strictEqual(added, 'Application Stage', 'the new student starts at the filtered status');
 
     // The bar says a filter is on and has a button that clears everything; the filter menu lists every status, with counts.

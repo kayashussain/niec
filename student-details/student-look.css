@@ -52,7 +52,8 @@ html:root body.p-student .sc-steps li.is-now .sc-step-label { color: #0058b8 !im
 /* ---------- the two columns ---------- */
 html:root body.p-student .sc-layout { display: grid !important; grid-template-columns: 420px minmax(0, 1fr) !important; gap: 20px !important; align-items: start !important; margin-top: 20px !important; }
 html:root body.p-student .sc-side, html:root body.p-student .sc-main { display: flex !important; flex-direction: column !important; gap: 20px !important; min-width: 0 !important; }
-html:root body.p-student #view > * + * { margin-top: 0 !important; }
+/* 🔴 CSS CHANGED (2026-12-03): no space above the parts of the student card after the first | from: "any part after any other part" (#view > * + *), which made the browser style a whole list again each time a row was added to or taken from it, anywhere on the card | to: "every part but the first" (:not(:first-child)), the same parts with the same weight; nothing looks different (see CSS-CHANGES.md) */
+html:root body.p-student #view > :where(:not(:first-child)) { margin-top: 0 !important; }
 /* ---------- Profile and Application details ---------- */
 html:root body.p-student dl.lg-dl { display: block !important; margin: 0 !important; padding: 0 0 8px !important; }
 html:root body.p-student dl.lg-dl > dt { margin: 0 !important; padding: 12px 24px 0 !important; border: 0 !important; border-top: 1px solid #efeff2 !important; background: transparent !important; color: #636366 !important; font-size: 13px !important; line-height: 18px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -193,7 +194,8 @@ html:root body.p-student .lg-edit { min-height:37.5px !important;padding:0 16px 
 html:root body.p-student dl.lg-dl { display:grid !important;grid-template-columns:auto minmax(0,1fr) !important;padding:0 25px 10px !important; }
 html:root body.p-student dl.lg-dl>dt { padding:11px 20px 11px 0 !important;border-top:1px solid #ececf0 !important;color:#6e6e73 !important;font-size:17px !important;line-height:26px !important; }
 html:root body.p-student dl.lg-dl>dd { padding:11px 0 !important;border-top:1px solid #ececf0 !important;text-align:right !important;font-size:18px !important;line-height:26px !important;font-weight:500 !important;overflow-wrap:anywhere !important; }
-html:root body.p-student dl.lg-dl>dt:first-of-type,html:root body.p-student dl.lg-dl>dt:first-of-type+dd { border-top:0 !important; }
+/* 🔴 CSS CHANGED (2026-12-03): no line above the first answer of Profile and Application details | from: dt:first-of-type+dd, with nothing on the left the browser can hold on to | to: the labels carry a class (student-page.js) and the rule names it; same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+html:root body.p-student dl.lg-dl>dt:first-of-type,html:root body.p-student dl.lg-dl>dt:where(.lg-dt):first-of-type+dd { border-top:0 !important; }
 html:root body.p-student .lg-dl-wrap dl.lg-dl { padding-bottom:0 !important; }
 html:root body.p-student .lg-empty { margin:0 25px 7.5px !important;padding:14px 0 10px !important;border-top:1px solid #ececf0 !important; }
 html:root body.p-student .lg-empty-k { display:block !important;margin-bottom:9px !important;color:#6e6e73 !important;font-size:15.5px !important; }

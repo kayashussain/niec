@@ -80,6 +80,17 @@ team and Manager rules, Universities, Incentive, accessibility) run where Playwr
 Both explain accounts, backups, email and what is stored where. Data lives outside the code folder, so an update
 never touches it. `/healthz` answers `{"ok":true}` for an uptime monitor.
 
+### When the server stops by itself (memory, version 1.4)
+
+A cPanel account has a memory limit (cPanel › **Resource Usage** shows it, and counts "Physical memory" faults). The host stops the
+app without a word in its log when it goes past that limit, and the next visit starts it again: to the teams that looks like a crash.
+`/healthz` shows `rssMb` (all the memory the app holds), `heapMb` (what the data and pages really use) and `heapLimitMb` (how far
+Node lets its memory grow before it cleans up hard). If `heapLimitMb` is above the account's limit, Node may grow past the limit before
+it cleans up. Then set, in cPanel › **Setup Node.js App** › the app › **Environment variables**, `NODE_OPTIONS` to
+`--max-old-space-size=512` (about half the account's limit; 384 for a 768 MB limit) and restart the app. Measured on 3,900 made-up
+students (3 Dec 2026): the app ran its busiest test (a save every second, six desks reading) within a 256 MB heap, only slightly slower.
+`since` in `/healthz` changes at every restart, so a restart nobody asked for shows there.
+
 ### Moving from `/niec` to its own sub-domain (prepared, not done)
 
 Under `/niec` the portal shares its web address with anything else on the domain. On its own sub-domain (for example

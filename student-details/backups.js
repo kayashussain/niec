@@ -18,8 +18,11 @@ const HOUR = 18; // 6 p.m.
 const KEEP_DAYS = 30;
 const ID = /^(daily|manual|before-restore)-\d{4}-\d{2}-\d{2}(-\d{4}(\d{2})?)?$/;
 
-const localHour = (date) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(date));
-const localHHMMSS = (date) => new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(date).replace(/:/g, '');
+// Version 1.4 (speed): each formatter is made once (making one is slow, and tick() asks the hour at the start of every request).
+const HOUR_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' });
+const HHMMSS_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const localHour = (date) => Number(HOUR_FORMAT.format(date));
+const localHHMMSS = (date) => HHMMSS_FORMAT.format(date).replace(/:/g, '');
 const dayNumber = (ymd) => Math.floor(Date.parse(ymd + 'T00:00:00Z') / 86400000);
 
 function createBackups(dir, collect, { now = () => new Date() } = {}) {

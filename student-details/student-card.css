@@ -461,7 +461,8 @@ html body:not(.p-embed) .p-page:has(#view) > .p-back { margin: 14px 28px 0; }
 /* the profile table */
 .lg-dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); margin: 0; }
 .lg-dl dt, .lg-dl dd { margin: 0; padding: 11px 16px; border-top: 1px solid #b8b8b8; }
-.lg-dl dt:first-of-type, .lg-dl dt:first-of-type + dd { border-top: 0; }
+.lg-dl dt:first-of-type, /* 🔴 CSS CHANGED (2026-12-03): no line above the first answer of Profile and Application details on the student card | from: "the answer after the first label" with nothing the browser can hold on to (dt:first-of-type + dd) | to: the labels carry a class (student-page.js) and the rule names it; same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+.lg-dl dt:where(.lg-dt):first-of-type + dd { border-top: 0; }
 .lg-dl dt { color: #333; font-size: 14px; font-weight: 500; }
 .lg-dl dd { color: #000; font-size: 15.5px; font-weight: 600; overflow-wrap: anywhere; }
 .lg-dl dd a { color: #004a9e; text-decoration: none; }

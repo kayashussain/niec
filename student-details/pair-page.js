@@ -19,7 +19,7 @@
       const li = document.createElement('li');
       const n = document.createElement('span'); n.className = 'ph-n'; n.textContent = String(i + 1);
       const t = document.createElement('div');
-      const bb = document.createElement('b'); bb.textContent = b;
+      const bb = document.createElement('b'); bb.className = 'ph-step-b'; bb.textContent = b; // the class is for the rule that places the smaller words (phone.css)
       if (share) { const ic = document.createElement('span'); ic.innerHTML = SHARE; bb.append(' ', ic.firstChild); }
       t.append(bb);
       if (small) { const sm = document.createElement('span'); sm.textContent = small; t.append(sm); }

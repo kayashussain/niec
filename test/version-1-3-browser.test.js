@@ -285,8 +285,11 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
   await t.test('a branch moving its own student to CAS Stage without the payment day is warned (not stopped), and no day is written', async () => {
     const page = await open(chit, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
-    const select = (await cellOf(page, 'Fulmaya', 'APPLICATION STATUS')).locator('select.status-select');
-    await select.focus();
+    const cell = await cellOf(page, 'Fulmaya', 'APPLICATION STATUS');
+    await cell.locator('.sel-face').click(); // the cell is a light label until pressed (version 1.4); the press makes the dropdown
+    const select = cell.locator('select.status-select');
+    await select.waitFor();
+    await page.keyboard.press('Escape'); // close the list; the dropdown stays
     await select.selectOption('CAS Stage');
     await page.waitForSelector('.ui-dialog[open]');
     assert.match(await page.textContent('.ui-dialog[open] h2'), /Move to CAS Stage without the date\?/);

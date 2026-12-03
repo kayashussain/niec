@@ -616,7 +616,7 @@ body:not([data-role="admin"]):not([data-role="manager"]) #exportExcel { display:
 
 /* Teams: cells outside their own columns are read-only, and the sheet-wide tools are Admin's (teams can add students). */
 td.locked { color: var(--text-dim); cursor: default; }
-select.status-select:disabled { opacity: 0.85; cursor: default; }
+:is(select:disabled, span[aria-disabled="true"]).status-select { opacity: 0.85; cursor: default; }
 body:not([data-role]) #addRow,
 body:not([data-role]) #colorRow,
 body[data-viewonly] #colorRow,
@@ -684,3 +684,17 @@ body:not([data-role="admin"]) .sheet-tab-menu-btn { display: none; }
 .cell-peek small { display: block; margin-bottom: 4px; color: #333; font-size: 12px; font-weight: 600; }
 .cell-peek p { margin: 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
 .cell-peek .cell-peek-more { margin-top: 8px; padding-top: 8px; border-top: 1px solid #b8b8b8; font-weight: 500; }
+
+/* 🔴 CSS CHANGED (2026-12-03): a dropdown cell of All Students is a light label until it is pressed (version 1.4, speed) | from: a real dropdown in every cell, about 7 a row, a third to a half of the work of drawing the sheet | to: span.sel-face in the dropdown's look (every dropdown rule also names it, at the same priority), and the real dropdown made at the first press or key | why: the owner asked for the system to be faster */
+/* A dropdown this account cannot change is drawn plain (appearance: none), and a plain dropdown does not take the page's letter
+   spacing and font features: its label does the same. (A dropdown that can be changed takes them, as the label already does.) */
+:where(#sheet span.sel-face[aria-disabled="true"]) { letter-spacing: normal; word-spacing: normal; text-transform: none; text-indent: 0; text-shadow: none; text-rendering: auto; }
+/* Its font features too, except in the Mock Team's Chrome look, where every dropdown takes the page's font (font: inherit). */
+:where(html:not(.app-chrome) #sheet span.sel-face[aria-disabled="true"]) { font-feature-settings: normal; font-variant: normal; }
+/* A locked dropdown cuts its words at the edge of the words' own box, not at the edge of the pill, which takes a sliver (under one
+   pixel) off the outer edge of its first and last letter. The label cuts at the same place, so it is the same to the pixel
+   (compared with the dropdown at 48 places of the sheet, for the Manager and the Application and Mock Teams). A browser that does
+   not know this cut keeps the pill's edge: the letters are then drawn whole, a difference nobody can see. */
+@supports (overflow-clip-margin: content-box) {
+  html:root body #sheet td span.sel-face[aria-disabled="true"] { overflow: clip !important; overflow-clip-margin: content-box; }
+}

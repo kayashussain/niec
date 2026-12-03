@@ -187,7 +187,7 @@ html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet td.date {
 html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray {
   color: #e8eaed;
 }
-html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) {
+html[data-theme="dark"] body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:is(:has(> option:checked[value=""]), .sel-empty) {
   color: #e8eaed;
 }
 html[data-theme="dark"] body:is(.sr360-sheet, #sheet) .sheet-tabs-list {
@@ -1835,7 +1835,7 @@ html[data-theme="dark"] body .page .count {
 html[data-theme="dark"] body .doc-sub {
   color: #e8eaed;
 }
-html[data-theme="dark"] body .doc-sub > * + *::before {
+html[data-theme="dark"] body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before {
   color: #e8eaed;
 }
 html[data-theme="dark"] body .doc .dl-band {
@@ -3583,51 +3583,51 @@ html[data-theme="dark"] dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio), htm
 html[data-theme="dark"] dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio)[aria-checked="true"], html[data-theme="dark"] .p-assign .td-tag-pick :is(.td-tag, .td-prio)[aria-checked="true"] {
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-search-input {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-search-input {
   border-color: #80868b;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-filter-pill {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.td-tasks) .tb-tile:hover {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .tb-tile:hover {
   border-color: #80868b;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-bell {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-bell {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.ov-card) .ov-kpi:hover {
+html[data-theme="dark"] body:is(.sr360-has-ov, .ov-card) .ov-kpi:hover {
   border-color: #80868b;
 }
-html[data-theme="dark"] body:has(.ov-card) .dd-switch {
+html[data-theme="dark"] body:is(.sr360-has-ov, .ov-card) .dd-switch {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.ov-card) .dd-switch > button:is(.on, [aria-pressed="true"], [aria-selected="true"]) {
+html[data-theme="dark"] body:is(.sr360-has-ov, .ov-card) .dd-switch > button:is(.on, [aria-pressed="true"], [aria-selected="true"]) {
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.ov-card) .tr-key {
+html[data-theme="dark"] body:is(.sr360-has-ov, .ov-card) .tr-key {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.ov-card) :is(select, input:not([type="checkbox"])) {
+html[data-theme="dark"] body:is(.sr360-has-ov, .ov-card) :is(select, input:not([type="checkbox"])) {
   border-color: #80868b;
   background-color: #2f3033;
 }
-html[data-theme="dark"] body:has(.table-wrap) .btn:not(.btn-primary):not(.btn-danger) {
+html[data-theme="dark"] body:is(.sr360-sheet, .table-wrap) .btn:not(.btn-primary):not(.btn-danger) {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.table-wrap) .btn.btn-danger:not(:hover) {
+html[data-theme="dark"] body:is(.sr360-sheet, .table-wrap) .btn.btn-danger:not(:hover) {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] body:has(.table-wrap) :is(#search, select.came-from) {
+html[data-theme="dark"] body:is(.sr360-sheet, .table-wrap) :is(#search, select.came-from) {
   border-color: #80868b;
   background-color: #2f3033;
 }
@@ -3659,7 +3659,7 @@ html[data-theme="dark"] body dialog.p-dialog :is(input:not([type="checkbox"]):no
   border-color: #80868b;
   background-color: #2f3033;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-search-field .td-search-input {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-search-field .td-search-input {
   border-color: #80868b;
   background: #2f3033;
 }
@@ -3678,7 +3678,7 @@ html[data-theme="dark"] dialog.p-dialog .td-answer[aria-checked="true"], html[da
   background: #525252;
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-bell[aria-expanded="true"] {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-bell[aria-expanded="true"] {
   border-color: #9e9e9e;
   background: #525252;
   color: #ffffff;
@@ -3763,12 +3763,12 @@ html[data-theme="dark"] body .td-bar-track {
 html[data-theme="dark"] body .td-bar-fill {
   background: #229f53;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
   border-color: #0d85ff;
   background: #007bf7;
   color: #ffffff;
 }
-html[data-theme="dark"] body:has(.td-tasks) .td-filter-pill[aria-selected="true"] .td-filter-n {
+html[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill[aria-selected="true"] .td-filter-n {
   background: rgba(36, 36, 36, 0.25);
   color: #ffffff;
 }
@@ -8264,7 +8264,7 @@ html[data-theme="dark"] .ff-kind.p-seg {
   border-color: #6b6e72;
   background: #2f3033;
 }
-html[data-theme="dark"] .ff-kind.p-seg > button + button {
+html[data-theme="dark"] .ff-kind.p-seg > button:is(button):where(:not(:first-of-type)) {
   border-left-color: #6b6e72;
 }
 html[data-theme="dark"] .ff-kind.p-seg > button.on {
@@ -8743,7 +8743,7 @@ html[data-theme="dark"] #editor .pu-sub-head {
 html[data-theme="dark"] .ev-band {
   background: var(--panel, #292a2d);
 }
-html[data-theme="dark"] .ev-band > div + div {
+html[data-theme="dark"] .ev-band > div:where(.ev-band-cell) + div {
   border-left-color: rgba(255, 255, 255, 0.096);
 }
 html[data-theme="dark"] .ev-band span {

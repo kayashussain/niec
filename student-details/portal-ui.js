@@ -2,6 +2,17 @@
 // the Universities' option finder). Loaded as window.Portal after session.js and ui.js.
 // Everything that comes from a student, a template or a partner is put on the page as text, never as HTML.
 (function (root) {
+  // Version 1.4 (speed): a date or time is written by one kept formatter per style. toLocaleDateString and toLocaleTimeString build
+  // a new formatter at every call, which is slow in a browser: on Admin's Today, opening one task spent 129 ms on that alone, and
+  // the Follow-up list writes a day for each of its 1,600 rows. The text is exactly the same as before, "Invalid Date" included.
+  const DATE_FORMATS = new Map();
+  function dateText(d, locale, options) {
+    if (Number.isNaN(d.getTime())) return 'Invalid Date';
+    const key = String(locale) + JSON.stringify(options || {});
+    let f = DATE_FORMATS.get(key);
+    if (!f) { f = new Intl.DateTimeFormat(locale, options); DATE_FORMATS.set(key, f); }
+    return f.format(d);
+  }
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -54,7 +65,7 @@
   function when(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${dateText(d, undefined, { hour: 'numeric', minute: '2-digit' })}`;
   }
 
   // The colour family of a stage, the same as the badges on the sheet.
@@ -162,12 +173,12 @@
   function dayLabel(iso, today) {
     if (!iso) return 'Today';
     const d = Date.parse(iso + 'T00:00:00Z');
-    if (!today) return new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    if (!today) return dateText(new Date(d), 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
     const t = Date.parse(today + 'T00:00:00Z');
     const n = Math.round((d - t) / 86400000);
     if (n <= 0) return 'Today';
     if (n === 1) return 'Tomorrow';
-    return new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return dateText(new Date(d), 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   }
   // The updates of a task. `always` (an open task anyone may write on, the owner, 15 Nov 2026): the latest two updates and the box to
   // write one sit right on the task. Otherwise they fold behind one button ("2", "Update"), and something new opens them by itself.
@@ -517,7 +528,7 @@
           const who = el('div', 'p-wide td-course');
           who.append(el('b', '', c.university), c.course ? el('span', 'td-sofar-course', c.course) : '');
           const chips = [c.intake, c.level, c.location].filter(Boolean);
-          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', '', x))); who.append(cs); }
+          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', 'td-app-chip', x))); who.append(cs); }
           form.append(who);
           const q = question('Result', [['submitted', 'Application submitted'], ['noteligible', 'Not eligible'], ['agent', 'Already applied through another agent'], ['nocourse', 'Course not available'], ['closed', 'Application closed']]);
           const dayF = field('Date', { kind: 'date', required: true });
@@ -534,7 +545,7 @@
           const who = el('div', 'p-wide td-course');
           who.append(el('b', '', c.university), c.course ? el('span', 'td-sofar-course', c.course) : '');
           const chips = [c.intake, c.applied ? `Applied ${day(c.applied)}` : ''].filter(Boolean);
-          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', '', x))); who.append(cs); }
+          if (chips.length) { const cs = el('span', 'td-app-chips'); chips.forEach((x) => cs.append(el('span', 'td-app-chip', x))); who.append(cs); }
           form.append(who);
           const q = question('Has the student received the offer letter?', [['conditional', 'Conditional offer'], ['unconditional', 'Unconditional offer'], ['refused', 'Application rejected'], ['closed', 'Application closed']]);
           const dayF = field('Date', { kind: 'date', required: true });
@@ -970,7 +981,7 @@
     const route = taskRoute(t, { fromName: o.fromName, toName: o.toName, teams: o.teams });
     // The day it was given and what followed ("15 Nov · Edited · Open 3 days"), kept together so they wrap as one on a phone.
     const dated = el('span', 'td-route-meta');
-    dated.append(el('span', 'td-when', t.at ? new Date(t.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''));
+    dated.append(el('span', 'td-when', t.at ? dateText(new Date(t.at), 'en-GB', { day: 'numeric', month: 'short' }) : ''));
     // How long an open task has waited, from the third day on, so nothing is quietly forgotten.
     const waited = Math.floor((Date.now() - Date.parse(t.at || 0)) / 86400000);
     if (!t.done && waited >= 2 && waited < 400) dated.append(el('span', `td-waiting${waited >= 7 ? ' is-long' : ''}`, `Open ${waited} days`));
@@ -1139,5 +1150,5 @@
     if (root.PhoneLink) { root.PhoneLink.openChat({ id, number, name, text }); return; }
     window.open(`https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`, '_blank', 'noopener');
   }
-  root.Portal = { requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
+  root.Portal = { dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
 })(this);

@@ -199,7 +199,8 @@ input.search { width: 260px; }
 .sheet-tabs { background: var(--bg); border-top: 1px solid var(--border); padding: 9px 22px; }
 .sheet-tab { border-radius: 999px; border: 0; background: transparent; color: var(--text-dim); }
 .sheet-tab.active { background: var(--panel); color: var(--ink); box-shadow: var(--sh-2); font-weight: 650; }
-.legend, .sheet-tabs + *, #rowCount { color: var(--text-dim); }
+/* 🔴 CSS CHANGED (2026-12-03): the grey text of the bar under the sheet | from: "whatever comes after the intake tabs" (.sheet-tabs + *), a rule the browser had to try on every part of every page, which made it check a whole list again each time a row was added to or taken from it | to: the bar is named (.footbar, the only thing that ever comes after the tabs); same colour, same weight of rule (see CSS-CHANGES.md) */
+.legend, :where(.sheet-tabs) + .footbar, #rowCount { color: var(--text-dim); }
 .badge, .status-select { font-weight: 550; font-size: 12px; padding-top: 3px; padding-bottom: 3px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
 .status-select { padding-left: 11px; min-height: 26px; transition: box-shadow .15s ease, border-color .15s ease; }
 .status-select:hover { box-shadow: var(--sh-1); border-color: color-mix(in srgb, currentColor 45%, transparent); }
@@ -983,9 +984,9 @@ body:is(.sr360-sheet, #sheet) #sheet tbody tr:not(.pad-row):hover td { backgroun
 body:is(.sr360-sheet, #sheet) #sheet .status-select { height: 28px; padding: 0 24px 0 10px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 28px; box-shadow: none; }
 /* 🔴 CSS CHANGED (2026-11-15): dropdown cells on All Students, Receiving Partner, University Partner, NOC and the other plain ones (a bug fix) | from: a click drew a second blue ring around the small dropdown inside the cell's own blue frame (a box in a box), the dropdown was only as wide as its words, had no arrow and its words were smaller than the rest of the row | to: one frame only (the cell's); the dropdown fills the cell, its words are the size of the other cells, and a small grey chevron at the right shows it is a choice; an empty one reads "Select" in grey */
 body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray { width: 100%; padding-right: 26px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%23a1a1a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center; color: #000; font-size: 14.5px; font-weight: 400; text-overflow: ellipsis; }
-body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:has(> option:checked[value=""]) { color: #333; }
+body:is(.sr360-sheet, #sheet) #sheet .status-select.badge-gray:is(:has(> option:checked[value=""]), .sel-empty) { color: #333; }
 /* 🔴 CSS CHANGED (2026-11-16): a long name in a grey dropdown on All Students (University Partner, Receiving Partner, a long course) | from: the words ran on under the small arrow and were cut off in the middle of a letter ("The Official Representati") | to: the words stop before the arrow and end with "..." ("The Official Repre..."); the whole name shows on hover and in the list */
-body:is(.sr360-sheet, #sheet) #sheet select.status-select.badge-gray { appearance: none; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body:is(.sr360-sheet, #sheet) #sheet :is(select, span).status-select.badge-gray { appearance: none; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 body:is(.sr360-sheet, #sheet) #sheet .status-select:focus, body:is(.sr360-sheet, #sheet) #sheet .status-select:focus-visible { outline: none; box-shadow: none !important; }
 body:is(.sr360-sheet, #sheet) #sheet td:has(> .status-select.badge-gray) { padding-left: 4px; padding-right: 4px; }
 body:is(.sr360-sheet, #sheet) .sheet-tabs { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); }
@@ -1227,7 +1228,7 @@ body:is(.sr360-sheet, #sheet) .sheet-tabs-list { min-height: 39px; }
 body:is(.sr360-sheet, #sheet) .footbar { min-height: 46px; }
 dialog.ui-dialog.is-closing { animation: sr360-sheet-out .16s ease-in both; }
 dialog.ui-dialog.is-closing::backdrop { animation: sr360-fade-out .16s ease-in both; }
-body:has(.niec-demo) .ui-toasts { top: 60px; }
+body:is(.sr360-has-demo, .niec-demo) .ui-toasts { top: 60px; }
 .ui-toast, .ui-toast .ui-toast-text { color: #000; }
 .td-task.is-ticking { pointer-events: none; animation: sr360-task-out .3s cubic-bezier(.32, .72, 0, 1) .22s both; }
 .td-task.is-ticking .td-check { background: #0071e3; border-color: #0071e3; color: #fff; opacity: 1; }
@@ -2420,7 +2421,8 @@ html body .doc { padding: 34px 40px 36px; }
 html body .doc-head { margin: 0 0 20px; }
 html body .doc-head h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--ink); }
 html body .doc-sub { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 6px; color: #333; font-size: 15px; }
-html body .doc-sub > * + *::before { content: "·"; margin: 0 8px; color: #333; }
+/* 🔴 CSS CHANGED (2026-12-03): the dots between the city, the website and "Apply through" under a university's name | from: "any part after any other part" (.doc-sub > * + *), which the browser cannot tie to one place, so on every page each row added to or taken from a list made it style the whole list again | to: the three parts carry a class (university-page.js) and the rule names it; the dots, their place and colour are the same (see CSS-CHANGES.md) */
+html body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before { content: "·"; margin: 0 8px; color: #333; }
 html body .doc-sub a { color: var(--link); text-decoration: none; }
 html body .doc-sub a:hover { text-decoration: underline; }
 
@@ -3822,46 +3824,46 @@ dialog.p-dialog .td-sofar-row { border: 1px solid var(--lg-soft); }
 dialog.p-dialog .p-dialog-foot { background: var(--lg-panel); }
 
 /* Today */
-body:has(.td-tasks) :is(.td-pulse, .td-tasks, .td-attn) { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; }
-body:has(.td-tasks) .td-stat { border: 1px solid var(--lg-soft); border-radius: 8px; background: var(--lg-bar); box-shadow: none; }
-body:has(.td-tasks) .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
-body:has(.td-tasks) .td-filter-pill { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; box-shadow: none; }
-body:has(.td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) { border-color: var(--lg-ink); background: var(--lg-ink); color: #fff; }
-body:has(.td-tasks) .td-filter-n, body:has(.td-tasks) .tb-col-n, body:has(.td-tasks) .td-attn-count { border-radius: 4px; }
-body:has(.td-tasks) .tb-col { border: 1px solid var(--lg-soft); border-radius: 10px; background: var(--lg-bar); box-shadow: none; }
-body:has(.td-tasks) .tb-tile { border: 1px solid var(--lg-line); border-radius: 8px; background: var(--lg-panel); box-shadow: none; transform: none; }
-body:has(.td-tasks) .tb-tile:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
-body:has(.td-tasks) :is(.tb-tag, .td-tag) { border-radius: 4px; }
-body:has(.td-tasks) .td-task { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; transform: none; }
-body:has(.td-tasks) .td-bell { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; box-shadow: none; }
-body:has(.td-tasks) .btn { border-radius: 8px; }
-body:has(.td-tasks) .p-pill { border-radius: 4px; }
+body:is(.sr360-has-tasks, .td-tasks) :is(.td-pulse, .td-tasks, .td-attn) { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; }
+body:is(.sr360-has-tasks, .td-tasks) .td-stat { border: 1px solid var(--lg-soft); border-radius: 8px; background: var(--lg-bar); box-shadow: none; }
+body:is(.sr360-has-tasks, .td-tasks) .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
+body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; box-shadow: none; }
+body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) { border-color: var(--lg-ink); background: var(--lg-ink); color: #fff; }
+body:is(.sr360-has-tasks, .td-tasks) .td-filter-n, body:is(.sr360-has-tasks, .td-tasks) .tb-col-n, body:is(.sr360-has-tasks, .td-tasks) .td-attn-count { border-radius: 4px; }
+body:is(.sr360-has-tasks, .td-tasks) .tb-col { border: 1px solid var(--lg-soft); border-radius: 10px; background: var(--lg-bar); box-shadow: none; }
+body:is(.sr360-has-tasks, .td-tasks) .tb-tile { border: 1px solid var(--lg-line); border-radius: 8px; background: var(--lg-panel); box-shadow: none; transform: none; }
+body:is(.sr360-has-tasks, .td-tasks) .tb-tile:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
+body:is(.sr360-has-tasks, .td-tasks) :is(.tb-tag, .td-tag) { border-radius: 4px; }
+body:is(.sr360-has-tasks, .td-tasks) .td-task { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; transform: none; }
+body:is(.sr360-has-tasks, .td-tasks) .td-bell { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; box-shadow: none; }
+body:is(.sr360-has-tasks, .td-tasks) .btn { border-radius: 8px; }
+body:is(.sr360-has-tasks, .td-tasks) .p-pill { border-radius: 4px; }
 
 /* Dashboard */
-body:has(.ov-card) :is(.ov-card, .ov-kpi) { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; transform: none; }
-body:has(.ov-card) .ov-kpi:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
-body:has(.ov-card) :is(.tr-story, .tr-simple) { border: 1px solid var(--lg-soft); border-radius: 8px; background: var(--lg-bar); box-shadow: none; }
-body:has(.ov-card) .dd-switch { overflow: hidden; padding: 0; border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; }
-body:has(.ov-card) .dd-switch > button { border-radius: 0; }
-body:has(.ov-card) .dd-switch > .seg-thumb { border-radius: 0; background: var(--lg-ink); box-shadow: none; }
-body:has(.ov-card) .dd-switch > button:is(.on, [aria-pressed="true"], [aria-selected="true"]) { color: #fff; }
-body:has(.ov-card) .tr-key { border: 1px solid #9a9a9a; border-radius: 6px; background: #f7f7f7; }
-body:has(.ov-card) :is(.ov-funnel-track, .ov-funnel-fill, .ov-board-bar) { border-radius: 2px; }
-body:has(.ov-card) :is(select, input:not([type="checkbox"])) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
-body:has(.ov-card) .btn { border-radius: 8px; }
-body:has(.ov-card) .p-pill { border-radius: 4px; }
+body:is(.sr360-has-ov, .ov-card) :is(.ov-card, .ov-kpi) { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; transform: none; }
+body:is(.sr360-has-ov, .ov-card) .ov-kpi:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
+body:is(.sr360-has-ov, .ov-card) :is(.tr-story, .tr-simple) { border: 1px solid var(--lg-soft); border-radius: 8px; background: var(--lg-bar); box-shadow: none; }
+body:is(.sr360-has-ov, .ov-card) .dd-switch { overflow: hidden; padding: 0; border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; }
+body:is(.sr360-has-ov, .ov-card) .dd-switch > button { border-radius: 0; }
+body:is(.sr360-has-ov, .ov-card) .dd-switch > .seg-thumb { border-radius: 0; background: var(--lg-ink); box-shadow: none; }
+body:is(.sr360-has-ov, .ov-card) .dd-switch > button:is(.on, [aria-pressed="true"], [aria-selected="true"]) { color: #fff; }
+body:is(.sr360-has-ov, .ov-card) .tr-key { border: 1px solid #9a9a9a; border-radius: 6px; background: #f7f7f7; }
+body:is(.sr360-has-ov, .ov-card) :is(.ov-funnel-track, .ov-funnel-fill, .ov-board-bar) { border-radius: 2px; }
+body:is(.sr360-has-ov, .ov-card) :is(select, input:not([type="checkbox"])) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
+body:is(.sr360-has-ov, .ov-card) .btn { border-radius: 8px; }
+body:is(.sr360-has-ov, .ov-card) .p-pill { border-radius: 4px; }
 
 /* All Students */
-body:has(.table-wrap) .table-wrap { border: 1px solid var(--lg-line); border-radius: 10px; box-shadow: none; }
-body:has(.table-wrap) .btn { border-radius: 8px; box-shadow: none; }
-body:has(.table-wrap) .btn:not(.btn-primary):not(.btn-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; }
-body:has(.table-wrap) .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: var(--lg-bar); }
-body:has(.table-wrap) .btn.btn-danger:not(:hover) { border: 1px solid #9a9a9a; background: #f7f7f7; }
-body:has(.table-wrap) :is(#search, select.came-from) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; box-shadow: none; }
-body:has(.table-wrap) .badge, body:has(.table-wrap) .save-status { border-radius: 4px; }
-body:has(.table-wrap) .sheet-tabs-list { border-radius: 8px; }
-body:has(.table-wrap) .sheet-tabs-list > .seg-thumb { border-radius: 6px; box-shadow: 0 0 0 1px var(--lg-line); }
-body:has(.table-wrap) .sheet-tab-menu-btn, body:has(.table-wrap) .help-btn { border-radius: 6px; }
+body:is(.sr360-sheet, .table-wrap) .table-wrap { border: 1px solid var(--lg-line); border-radius: 10px; box-shadow: none; }
+body:is(.sr360-sheet, .table-wrap) .btn { border-radius: 8px; box-shadow: none; }
+body:is(.sr360-sheet, .table-wrap) .btn:not(.btn-primary):not(.btn-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; }
+body:is(.sr360-sheet, .table-wrap) .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: var(--lg-bar); }
+body:is(.sr360-sheet, .table-wrap) .btn.btn-danger:not(:hover) { border: 1px solid #9a9a9a; background: #f7f7f7; }
+body:is(.sr360-sheet, .table-wrap) :is(#search, select.came-from) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; box-shadow: none; }
+body:is(.sr360-sheet, .table-wrap) .badge, body:is(.sr360-sheet, .table-wrap) .save-status { border-radius: 4px; }
+body:is(.sr360-sheet, .table-wrap) .sheet-tabs-list { border-radius: 8px; }
+body:is(.sr360-sheet, .table-wrap) .sheet-tabs-list > .seg-thumb { border-radius: 6px; box-shadow: 0 0 0 1px var(--lg-line); }
+body:is(.sr360-sheet, .table-wrap) .sheet-tab-menu-btn, body:is(.sr360-sheet, .table-wrap) .help-btn { border-radius: 6px; }
 
 /* the Universities finder */
 .fd-tile { border: 1px solid var(--lg-line); border-radius: 8px; background: var(--lg-panel); box-shadow: none; transform: none; }
@@ -3882,13 +3884,13 @@ html body:is(.sr360-sheet, #sheet) .topbar :is(.btn, .toolbar-group .btn) { bord
 html body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:not(.btn-primary):not(.btn-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; }
 html body:is(.sr360-sheet, #sheet) .topbar :is(#search, .came-from) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
 html body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), select, textarea) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
-html body:has(.td-tasks) .td-search-field .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
+html body:is(.sr360-has-tasks, .td-tasks) .td-search-field .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
 html body .fd-cover .fd-status, html body .fd-place span, html body .fd-chips span { border-radius: 4px; }
 html body .fd-courses, html body .fd-course-box .fd-courses { border-radius: 8px; }
 html body .fd-cover .fd-logo { border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 html body:is(.sr360-sheet, #sheet) #rows input.date-input, html body:is(.sr360-sheet, #sheet) #body input.date-input { border-radius: 6px; }
 html body:is(.sr360-sheet, #sheet) .table-wrap { box-shadow: none; }
-body:has(.td-tasks) :is(.td-pulse, .td-tasks, .td-attn) { border: 1px solid var(--lg-line) !important; }
+body:is(.sr360-has-tasks, .td-tasks) :is(.td-pulse, .td-tasks, .td-attn) { border: 1px solid var(--lg-line) !important; }
 html body:is(.sr360-sheet, #sheet) .topbar .btn.btn-danger:not(:hover) { border: 1px solid #9a9a9a; background: #f7f7f7; color: #000; }
 dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio)::before { background: none !important; box-shadow: none !important; }
 /* 🔴 CSS CHANGED (2026-11-21): the Mark as done window's answers | from: the answers not chosen faded to 55% (they looked switched off), an empty grey bar above an application task's university | to: every answer at full strength (the chosen one black), no empty bar */
@@ -3896,14 +3898,14 @@ dialog.p-dialog .td-answer { opacity: 1; border: 1px solid #9a9a9a; border-radiu
 dialog.p-dialog .td-answer[aria-checked="true"], dialog.p-dialog .td-answer.is-on { border-color: #111; background: #111; color: #fff; }
 dialog.p-dialog .td-done-task:empty { display: none; }
 /* 🔴 CSS CHANGED (2026-11-21): the reviewers' fixes on the pages in the solid look | from: the bell's picture invisible while its panel is open (white on white); the Tasks panel on Today with no inner space (its title, search and pills touching the border); the "Are you sure?" and Shortcuts windows with round pill buttons; the Dashboard cards and the Show numbers tiles keeping their soft 20px look; column titles on All Students running into their filter arrow; messages appearing over the search box at the top right | to: the open bell black with a white picture; the Tasks panel with 18px inside; every window's buttons 8px rectangles; the Dashboard cards and Show numbers tiles with the firm grey border and 10px corners; column titles with less letter spacing so the arrow has room; messages at the bottom right, clear of the page's controls */
-body:has(.td-tasks) .td-bell[aria-expanded="true"] { border-color: #111; background: #111; color: #fff; }
-body:has(.td-tasks) .td-tasks { padding: 16px 18px 18px; }
+body:is(.sr360-has-tasks, .td-tasks) .td-bell[aria-expanded="true"] { border-color: #111; background: #111; color: #fff; }
+body:is(.sr360-has-tasks, .td-tasks) .td-tasks { padding: 16px 18px 18px; }
 dialog.ui-dialog .ui-ok, dialog.ui-dialog button { border-radius: 8px; }
 dialog.ui-dialog button:not(.ui-ok):not(.ui-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; color: #000; }
-body:has(.ov-card) :is(.ov-card, .ov-kpi), body:is(.sr360-sheet, #sheet) .stat-card { border: 1px solid var(--lg-line) !important; border-radius: 10px; box-shadow: none; }
+body:is(.sr360-has-ov, .ov-card) :is(.ov-card, .ov-kpi), body:is(.sr360-sheet, #sheet) .stat-card { border: 1px solid var(--lg-line) !important; border-radius: 10px; box-shadow: none; }
 body:is(.sr360-sheet, #sheet) .stat-card { background: var(--lg-panel); }
 html body:is(.sr360-sheet, #sheet) #headerRow th { letter-spacing: .02em; }
-.ui-toasts, body:has(.niec-demo) .ui-toasts { top: auto; bottom: 24px; }
+.ui-toasts, body:is(.sr360-has-demo, .niec-demo) .ui-toasts { top: auto; bottom: 24px; }
 
 /* 🔴 CSS CHANGED (2026-11-21): stronger text everywhere, option H "Strong contrast" chosen by the owner ("my eyes hurt; make the text large, and use it throughout the whole system") | from: most reading text in a regular or medium weight (400 to 500), which looks thin and pale on a modest laptop screen with Night light on | to: reading text in a semi-bold weight (600) on every page, in pure black (#000), labels and grey words in dark grey (#333); titles keep their own heavier weight; the blue buttons and their white words are unchanged */
 body, body :is(p, li, td, dd, dt, label, input, select, textarea, button, .btn, a, small, span, div, option, summary, figcaption) { font-weight: 600; }
@@ -3929,8 +3931,8 @@ html:root body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, 
 
 /* 🔴 CSS CHANGED (2026-11-21): a Dashboard in colour (the owner: "the dashboard can be much more colourful than black and white") | from: chart colours blue, grey and black (Applied black, Offers grey, Paid and CAS pale grey), a small 34px colour mark on each number tile | to: the Student Recruit 360 chart colours (CLAUDE.md): Students and Applied blue #0071e3, Offers purple #6e47d1, Paid orange #d9650b, Visas green #1e8e4a, Inquiries teal #0b8a95; each number tile has its colour as a 4px band across its top and in its little chart; the numbers stay black for reading */
 html:root { --s1: #0071e3; --s2: #d9650b; --s3: #1e8e4a; --s4: #6e47d1; --s5: #0b8a95; }
-html body:has(.ov-card) .ov-kpi { overflow: hidden; }
-html body:has(.ov-card) .ov-kpi::before { left: 0; right: 0; top: 0; width: auto; height: 4px; border-radius: 0; background: var(--accent, var(--s1)); }
+html body:is(.sr360-has-ov, .ov-card) .ov-kpi { overflow: hidden; }
+html body:is(.sr360-has-ov, .ov-card) .ov-kpi::before { left: 0; right: 0; top: 0; width: auto; height: 4px; border-radius: 0; background: var(--accent, var(--s1)); }
 /* 🔴 CSS CHANGED (2026-11-21): the Universities cards line up | from: in a row of cards, a short card's "courses" bar sat in the middle with an empty grey space under it, so cards of one row looked big and small | to: the "courses" bar always at the foot of the card, so every card in a row ends on the same line */
 html body a.uni-card.uc-card .uc-foot { margin-top: auto; }
 /* 🔴 CSS CHANGED (2026-11-21): the university cards found by grade line up | from: two cards side by side ended at different heights (a card with fewer courses or no scholarship was short beside a long one), so the results looked like big and small cards | to: both cards of a row as tall as each other, the "See all courses" button at the foot of each card */
@@ -3938,7 +3940,7 @@ html body .fd-grid { align-items: stretch; }
 html body .fd-uni .fd-see-all { margin-top: auto; }
 html body .fd-uni .fd-course-box { margin-bottom: 14px; }
 /* 🔴 CSS CHANGED (2026-11-21): the independent review's fixes so every screen follows the one system | from: the Dashboard number tiles without their colour band (hidden by an older rule) and its two-card rows ending at different heights; Today's task board 36px wider than a 1366px laptop, so the last team column was cut ("5 day"); the All Students sheet box with 18px corners and a pale border; Partner cards side by side ending at different heights; a university's page in round 22 to 28px cards with soft shadows (the page, the campus film, the video tile, the logo); "Copy summary" and "Print or save as PDF" as bare words; the back-to-top button with a shadow | to: a 4px band in the stage colour across the top of every Dashboard number tile; cards in a Dashboard row and in Partners end on one line; the four team columns of Today fit the laptop screen (each at least 235px); the sheet box, the university page, its film and video tiles 10px corners, a firm #9a9a9a border where it is a panel, no shadows; the two university page actions as grey bordered buttons like everywhere else */
-html body:has(.ov-card) .ov-kpi::before { content: "" !important; }
+html body:is(.sr360-has-ov, .ov-card) .ov-kpi::before { content: "" !important; }
 html body .ov-row.ov-row-2, html body .bp-grid, html body .bp-page .bp-grid { align-items: stretch; }
 html body .td-page.is-board .tb-board, html body .tb-board { grid-auto-columns: minmax(235px, 1fr); gap: 12px; }
 html:root body:is(.sr360-sheet, #sheet) .table-wrap { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
@@ -3978,9 +3980,9 @@ html body .td-bar-track { height: 8px; overflow: hidden; border-radius: 999px; b
 html body .td-bar-fill { height: 8px; border-radius: 999px; background: #1e8e4a; }
 
 /* 🔴 CSS CHANGED (2026-11-21): Today's switches and kind buttons | from: the chosen kind button black (#000) with white words; the switches Today, Upcoming, You gave | to: the chosen kind button blue #0071e3 (where you are now, the colour table); the switches Today, Later and, for the Application Team, Missing details with an orange count */
-html body:has(.td-tasks) .td-filter-pill { min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 600; }
-html body:has(.td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) { border-color: #0071e3; background: #0071e3; color: #fff; }
-html body:has(.td-tasks) .td-filter-pill[aria-selected="true"] .td-filter-n { background: rgba(255, 255, 255, .25); color: #fff; }
+html body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill { min-height: 40px; padding: 0 16px; font-size: 15px; font-weight: 600; }
+html body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) { border-color: #0071e3; background: #0071e3; color: #fff; }
+html body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill[aria-selected="true"] .td-filter-n { background: rgba(255, 255, 255, .25); color: #fff; }
 html body .td-view-n.is-missing { background: #b85300; color: #fff; }
 
 /* 🔴 CSS CHANGED (2026-11-21): one task on Today | from: a separate box per task with an empty circle to tick, the student's name in 15px, "Owner Demo → You · 16 Nov · Open 5 days" under it and an open "Write the first update" box on every task | to: one line per task in the list: a round initial, the name in 21px bold, the task in 17px with its kind, a grey line with the course, intake and updates, and "Waiting 5 days" in orange at the right; a press opens it in place */
@@ -4131,7 +4133,8 @@ html body dialog.td-done-app .td-course b { flex: 1 0 100%; font-size: 19px; lin
 html body dialog.td-done-app .td-course .td-sofar-course { color: #333; font-size: 15px; font-weight: 600; }
 html body dialog.td-done-app .td-app-chips { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0; margin: 0; }
 html body dialog.td-done-app .td-app-chips span { padding: 0; border-radius: 0; background: none; color: #333; font-size: 15px; font-weight: 600; }
-html body dialog.td-done-app .td-app-chips span + span::before { content: "\00b7"; margin: 0 8px; }
+/* 🔴 CSS CHANGED (2026-12-03): the dots between the chips in the window after an application is sent | from: "a span after any span" (span + span) | to: the chips carry a class (portal-ui.js) and the rule names it on the left; same dots, same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+html body dialog.td-done-app .td-app-chips span:where(.td-app-chip) + span::before { content: "\00b7"; margin: 0 8px; }
 html body dialog.td-done-app .td-done-form { gap: 18px; }
 html body dialog.td-done-app .td-done-form .p-label { color: #333; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 html body dialog.td-done-app .td-done-step > .p-msg:empty { display: none; }

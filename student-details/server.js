@@ -33,7 +33,7 @@ const {
   writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
-const { makePatch, applyPatch } = require('../shared/patch');
+const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
   isAdmin, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
 } = require('../shared/teams');
@@ -654,6 +654,7 @@ function writeWorkbook(workbook, by = null) {
   current = workbook;
   served.clear();
   patches.clear();
+  viewSnaps.delete(workbook.revision); // never a record of another workbook under this number
   history.remember(workbook, json);
   authorOf.set(workbook.revision, by);
   if (authorOf.size > 60) authorOf.delete(authorOf.keys().next().value);
@@ -688,7 +689,11 @@ function servedWorkbook(user) {
   const key = viewKey(user);
   if (!served.has(key)) {
     const json = JSON.stringify(sheetViewFor(user, current));
-    served.set(key, { json, gz: zlib.gzipSync(json, { level: 6 }) });
+    // Version 1.4 (speed): compressed on Node's worker threads (Admin's sheet is megabytes), so the server keeps answering the other
+    // desks meanwhile. Everyone asking for this view before it is ready waits for the same one.
+    const entry = { json, gz: null, ready: null };
+    entry.ready = new Promise((resolve) => zlib.gzip(json, { level: 6 }, (err, gz) => { entry.gz = err ? null : gz; resolve(entry); }));
+    served.set(key, entry);
   }
   return served.get(key);
 }
@@ -697,12 +702,35 @@ function servedWorkbook(user) {
 // every open screen asks for the same thing, so each answer is made once. null if that revision is
 // no longer remembered (the screen then gets the whole workbook).
 const patches = new Map(); // "view:since" -> { json, gz }
+// Version 1.4 (speed): the record of each view that a patch is worked out from (patch.js snapshot: each row as text), kept for this
+// revision and the one before. After a save every open page asks for the changes since the revision before, and that record was
+// made as the "after" of the last round, so the older workbook is no longer read back from history and written out again for each
+// view. The patch is the very same as makePatch(view of base, view of current).
+const viewSnaps = new Map(); // revision -> Map(view -> snapshot or null)
+// Each row's JSON text, remembered per row object: a row the server holds is never changed in place (a save, a card or a task makes a
+// new row object for the student it changes, and workbook.js migrateWorkbook tidies by copy), so after a save only the students that
+// changed are written out again, once for every view that holds them. A row only some teams see in part (teams.js sheetViewFor) is a
+// new object each time and is simply written out each time.
+const rowTexts = new WeakMap();
+const rowTextOf = (row) => { let t = rowTexts.get(row); if (t === undefined) { t = JSON.stringify(row); rowTexts.set(row, t); } return t; };
+function keepViewSnap(revision, view, snap) {
+  if (!viewSnaps.has(revision)) viewSnaps.set(revision, new Map());
+  viewSnaps.get(revision).set(view, snap);
+  for (const r of viewSnaps.keys()) if (r < current.revision - 1) viewSnaps.delete(r);
+}
 function servedPatch(user, since) {
-  const key = `${viewKey(user)}:${since}`;
+  const view = viewKey(user);
+  const key = `${view}:${since}`;
   if (patches.has(key)) return patches.get(key);
-  const base = since === current.revision ? current : history.get(since);
-  if (!base) return null;
-  const patch = makePatch(sheetViewFor(user, base), sheetViewFor(user, current));
+  let baseSnap = viewSnaps.has(since) && viewSnaps.get(since).has(view) ? viewSnaps.get(since).get(view) : undefined;
+  if (baseSnap === undefined) {
+    const base = since === current.revision ? current : history.get(since);
+    if (!base) return null;
+    baseSnap = snapshotOf(sheetViewFor(user, base), rowTextOf);
+    if (since >= current.revision - 1) keepViewSnap(since, view, baseSnap);
+  }
+  const { patch, snapshot: nowSnap } = diffOf(baseSnap, sheetViewFor(user, current), rowTextOf);
+  keepViewSnap(current.revision, view, nowSnap);
   if (!patch) return null;
   const json = JSON.stringify({ revision: current.revision, patch });
   const entry = { json, gz: json.length > 1024 ? zlib.gzipSync(json) : null };
@@ -761,6 +789,7 @@ function adminCellError(stored, mine) {
   for (const sheet of mine.sheets) {
     for (const row of sheet.rows) {
       const was = (row._id && held.get(row._id)) || [];
+      if (was.includes(row)) continue; // the very row the server holds (patch.js shares unchanged rows): no cell of it changed
       const cells = Object.keys(row).filter((col) => !col.startsWith('_') && !was.some((r) => key(r[col]) === key(row[col])))
         .map((col) => ({ col, value: row[col] }));
       // Admin may set any source, a branch too, so no account is passed (that rule is for the teams).
@@ -1625,6 +1654,9 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       const info = {
         since: STARTED_AT, startMs: READY_MS, code: CODE_ID.slice(0, 8), ...(free === null ? {} : { freeDiskMb: free }),
         node: process.version, rssMb: Math.round(process.memoryUsage.rss() / 1048576), uptimeS: Math.round(process.uptime()),
+        // Version 1.4: the memory the data really holds, and how far Node lets it grow before it stops. A host stops a process that
+        // passes its own memory limit: heapLimitMb above that limit means set NODE_OPTIONS=--max-old-space-size (README, Speed).
+        heapMb: Math.round(process.memoryUsage().heapUsed / 1048576), heapLimitMb: Math.round(require('v8').getHeapStatistics().heap_size_limit / 1048576),
         lastDailyBackup: lastDailyBackupAt(), eventLoopP99Ms: loopP99Ms(),
       };
       return current ? sendJSON(res, 200, { ok: true, ...info }) : sendJSON(res, 503, { ok: false, reason: NOT_LOADED, ...info });
@@ -1932,6 +1964,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         const patch = Number.isInteger(since) && since > 0 ? servedPatch(req.user, since) : null;
         if (patch) return send(res, 200, patch.json, JSON_HEADERS, patch.gz);
         const full = servedWorkbook(req.user);
+        if (!full.gz) await full.ready;
         return send(res, 200, full.json, JSON_HEADERS, full.gz);
       }
       if (req.method === 'POST' && urlPath === '/api/data') return await handleSave(req, res);

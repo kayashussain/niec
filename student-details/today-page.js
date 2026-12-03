@@ -6,14 +6,14 @@
 //   2. for the other teams, what needs attention: one short list, a line per kind of work with how many students wait.
 // The numbers, charts and buttons live on the Dashboard and on All Students, not here.
 (function () {
-  const { el, h, api, initials, stagePill, handOn, taskPriority, tagOf, tagLabel } = window.Portal;
+  const { el, h, api, initials, stagePill, handOn, taskPriority, tagOf, tagLabel, dateText } = window.Portal;
   const view = document.getElementById('view');
   if (new URLSearchParams(location.search).get('notice') === 'admin') {
     history.replaceState(null, '', location.pathname);
     setTimeout(() => { if (window.NiecUI) window.NiecUI.toast('That page is for Admin only.', { type: 'error' }); }, 300);
   }
   const greeting = () => { const hr = new Date().getHours(); return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; };
-  const shortDay = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const shortDay = (iso) => dateText(new Date(iso), 'en-GB', { day: 'numeric', month: 'short' });
   let me = '';
 
   // Calm by design (the owner, 15 Nov 2026): the tasks can be narrowed to one kind (Payment, Application, NOC ...); each list shows
@@ -132,12 +132,19 @@
   const LATE = 3; // days: a task waiting this long is late and listed first
   const opened = new Set(); // the tasks opened on this page (kept when the list is read again every minute)
   let todayData = null; // the /api/today answer: the Missing details list for the Application Team
+  // The office day of a moment, remembered by its text (version 1.4, speed: each task's day was worked out again at every redraw).
+  const isoDays = new Map();
   const isoDay = (v) => {
     if (!v) return '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v);
+    const key = String(v);
+    if (isoDays.has(key)) return isoDays.get(key);
+    if (isoDays.size > 5000) isoDays.clear();
     const d = new Date(v);
-    if (Number.isNaN(d.getTime())) return '';
-    try { return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }); } catch (e) { return d.toISOString().slice(0, 10); }
+    let day = '';
+    if (!Number.isNaN(d.getTime())) { try { day = dateText(d, 'en-CA', { timeZone: 'Asia/Kathmandu' }); } catch (e) { day = d.toISOString().slice(0, 10); } }
+    isoDays.set(key, day);
+    return day;
   };
   // How many days a task has waited: from the day it was given, or from the day it was moved to when that is later (a task moved to
   // today is not late at once).
@@ -147,7 +154,7 @@
     return Math.max(0, Math.round((Date.parse(todayIso + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / DAY));
   };
   const isLate = (x) => waitDays(x) >= LATE;
-  const dayShort = (iso) => (iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
+  const dayShort = (iso) => (iso ? dateText(new Date(iso + 'T12:00:00Z'), 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
   // What the task asks, in a few words: "Apply to Coventry University", "Has an offer come from Coventry University?", else its words.
   function titleOf(x) {
     const c = x.course;
@@ -198,7 +205,7 @@
   // missing listed first, a copy button on every value (the team copies them into the university's portal) and the updates folded away.
   // Student source and the partner are not shown (not needed to submit). The names are those of the student card (Profile, Application details).
   const updOpen = new Set(); // the tasks whose updates are unfolded on this page
-  const longDay = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+  const longDay = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? dateText(new Date(iso + 'T12:00:00Z'), 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
   const languageShown = (v) => { const t = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? `Test date, ${longDay(t)}` : t; };
   // What an opened task shows (sections of label and value, only the details that exist) and what is still missing before it can be submitted.
   function appInfo(x) {
@@ -423,10 +430,12 @@
     } else head.append(av, main, age, chev);
     r.append(head);
     // Opened or closed, the task's own line stays in view (its close button never scrolls away).
+    // Version 1.4 (speed): only this task is drawn again. Redrawing the whole page for it made the browser work out the look of every
+    // task on Today again (0.4 to 0.6 s on an office computer for Admin). Opening or closing a task changes nothing else on the page;
+    // the task opened from the bell is the exception (its Later days group may close with it), so that one still redraws the page.
     const toggle = () => {
       if (opened.has(x.id)) opened.delete(x.id); else opened.add(x.id);
-      if (focusTask === x.id) focusTask = null;
-      refresh();
+      if (focusTask === x.id) { focusTask = null; refresh(); } else if (r.isConnected) r.replaceWith(rowFor(x, refresh)); else refresh();
       const again = document.querySelector(`.tdx[data-task-id="${x.id}"]`);
       if (again) again.scrollIntoView({ block: 'nearest' });
     };
@@ -1163,7 +1172,7 @@
   // How many of today's tasks (the person's own, or the whole team's for Admin and the Manager) were finished today, office time.
   function doneTodayOf(tasks) {
     const mine = tasks.canAssign ? tasks.tasks : tasks.tasks.filter((x) => x.forMe);
-    const day = (iso) => { try { return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }); } catch (e) { return String(iso || '').slice(0, 10); } };
+    const day = (iso) => { try { return dateText(new Date(iso), 'en-CA', { timeZone: 'Asia/Kathmandu' }); } catch (e) { return String(iso || '').slice(0, 10); } };
     return mine.filter((x) => x.done && x.doneAt && day(x.doneAt) === tasks.today).length;
   }
   let firstDraw = true; // the first drawing of the page glides in; the quiet refresh every minute does not

@@ -384,14 +384,14 @@
           dd.append(a);
         } else dd.textContent = shown;
       } else dd.append(el('span', 'lg-missing', 'Missing'));
-      dl.append(el('dt', '', f.label), dd);
+      dl.append(el('dt', 'lg-dt', f.label), dd);
     });
     // The Student source, as rows of the Profile (the owner, 22 Nov 2026: not a card of its own); changed in Edit profile.
     const p = profile();
     const s = data.student;
     const g = F.sourceGroup(s.source);
     const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').replace(/,\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}$/, '').trim();
-    const row = (label, value, empty) => { empty = empty || 'missing'; const dd = el('dd', ''); if (value) dd.textContent = value; else dd.append(el('span', empty === 'missing' ? 'lg-missing' : 'lg-none', empty === 'missing' ? 'Missing' : 'Not added')); dl.append(el('dt', '', label), dd); };
+    const row = (label, value, empty) => { empty = empty || 'missing'; const dd = el('dd', ''); if (value) dd.textContent = value; else dd.append(el('span', empty === 'missing' ? 'lg-missing' : 'lg-none', empty === 'missing' ? 'Missing' : 'Not added')); dl.append(el('dt', 'lg-dt', label), dd); };
     row('Student source', g === 'Branch' ? s.source : g, 'missing');
     if (g === 'Social Media' && (p.sourcePlatform || p.sourceWay)) {
       row('Platform', p.sourcePlatform);
@@ -452,7 +452,7 @@
       if (value instanceof Node) dd.append(value);
       else if (!value) { dd.className = 'lg-missing'; dd.textContent = 'Missing'; }
       else dd.textContent = value;
-      dl.append(el('dt', '', label), dd);
+      dl.append(el('dt', 'lg-dt', label), dd);
     });
     return dl;
   }
@@ -706,7 +706,7 @@
       const dd = el('dd', '');
       if (v) dd.textContent = isoDay(v) ? day(v) : v;
       else dd.append(el('span', 'lg-none', 'Not recorded'));
-      dl.append(el('dt', '', label), dd);
+      dl.append(el('dt', 'lg-dt', label), dd);
     });
     sec.append(dl);
     return sec;
@@ -990,8 +990,8 @@
       if (Number.isNaN(d.getTime())) return [String(at || ''), ''];
       const iso = isoOf(d);
       const ago = Math.round((Date.parse(todayIso + 'T00:00:00Z') - Date.parse(iso + 'T00:00:00Z')) / 86400000);
-      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) === todayIso.slice(0, 4) ? {} : { year: 'numeric' }) });
-      return [dayWord, d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })];
+      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : window.Portal.dateText(d, 'en-GB', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) === todayIso.slice(0, 4) ? {} : { year: 'numeric' }) });
+      return [dayWord, window.Portal.dateText(d, undefined, { hour: 'numeric', minute: '2-digit' })];
     };
     const KIND = { note: 'Note', auto: 'Automatic', update: 'Task update', done: 'Task done', stage: 'Stage', try: 'No answer' };
     const rowFor = (e) => {
@@ -1730,6 +1730,10 @@
       render();
     } catch (e) {
       view.replaceChildren(h('div', { class: 'p-card' }, el('h1', 'p-error-title', 'This student cannot be opened'), el('p', '', e.message), h('a', { class: 'btn', href: '/students' }, 'Back to All Students')));
+      // Fitted like the card itself (fitCard, above). Without this the notice was drawn at two sizes from one opening to the next:
+      // fitted when the server's answer came before the page's first fit, at its plain size when it came after (the fit had then gone
+      // to the grey placeholder the notice replaces, and nothing fitted again until the window changed size).
+      fitCard();
     }
   }
   window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (data && SECTIONS[t]) select(t); });

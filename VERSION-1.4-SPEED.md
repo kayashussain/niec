@@ -1,0 +1,192 @@
+# Student Recruit 360: speed and steadiness (3 Dec 2026)
+
+The owner: the system is slow, and the server stops many times; make it very fast. Built beside the Mock Team and Application Team
+Chrome-look work, which is in `master` now and merged into this branch. The server part touches server files only; the browser part
+(below) changes how the page is drawn and how style rules find their place, not what any page looks like. A later merge with `master`
+stops only on generated lines: the style fingerprint lines in `shared/header.js` and the newest entries at the top of CSS-CHANGES.md.
+Keep both entries, then run `node scripts/build-dark.js` and `node scripts/build-chrome.js`, so both looks are built from the new rules.
+
+**Nothing changes for anyone's work except the waiting.** No stored data changes shape. Nothing new is automatic. Every answer the server
+gives is the same as before, word for word; only how it is worked out changed. The 16 Nov rule and the stage-is-not-an-event rule are untouched.
+
+## How it was measured
+
+3,885 made-up students (the demo students copied 15 times; 5.7 MB of students, 2.8 MB of cards). One Admin saving a cell every second
+while six desks (Admin, Manager, Application, Mock, Follow-up, Chitwan) keep asking for Today, the sheet, their Dashboard and their
+tasks, as fast as the server answers. Old code and new code on the same data, the same machine.
+
+| (middle / slowest 1 in 20) | Before | After |
+|---|---|---|
+| Today | 165 / 329 ms | 13 / 118 ms |
+| All Students (the sheet and its live changes) | 168 / 399 ms | 5 / 47 ms |
+| A team's own Dashboard | 172 / 343 ms | 19 / 93 ms |
+| Tasks | 98 / 285 ms | 9 / 77 ms |
+| Insights (Dashboard) | 158 / 276 ms | 32 / 186 ms |
+| A save | 62 / 99 ms | 53 / 73 ms |
+| Answers given in 30 seconds, per desk | 191 | 445 |
+
+The live server's processor is slower than the test machine, so every figure there is larger, by the same proportion.
+
+## What was slow, and what changed
+
+Before: after every save, the server worked out each team's Today, each Dashboard and each page's "changes since" again from nothing,
+while everyone else waited. Most of that work repeated what it had just done.
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| P1 | Each person's team rules are worked out once per list, not once per student. | Building them for each of 3,885 rows was 1.9 s of every 36 s under load. | `shared/teams.js` viewFor, sheetViewFor, inView | Everyone: faster sheet and Today |
+| P2 | A date's reading is remembered by its text; a student's progress (paid, CAS, visa) by exactly the columns it reads; "Details to check" per student until that student or card changes. | The same dates and rules were read for every student, on every page, on every request. | `dashboard-stats.js` isoDate, progressOf; `portal-api.js` checksOf | Every team's Today and Dashboard, Admin's work lists |
+| P3 | The "changes since" answer after a save reuses what the last round already worked out, and each unchanged student's text. | Each save made every desk's page rebuild two whole copies of the sheet. | `server.js` servedPatch; `shared/patch.js` (an optional helper, the page itself unchanged) | Everyone with All Students open |
+| P4 | The Application and Mock teams' shortened copy of a student they only look at is kept per student. | Their sheet holds every student; each save made thousands of new copies. | `shared/teams.js` sheetViewFor (server only) | Application and Mock teams |
+| P5 | Large answers (the sheet, Follow-up, Insights, Universities) are compressed on Node's worker threads. | Compressing 4 MB stopped the whole server for everyone each time. | `shared/server-utils.js` send; `server.js` /api/data | Everyone, most at busy times |
+| P6 | Insights finds each student's event once (it looked it up again for every event). The last contact and the office day of a time are remembered. The 6 p.m. backup clock no longer builds a date formatter on every request. | Repeated work. | `insights-engine.js`, `portal-api.js`, `backups.js` | Admin, Manager, every team |
+| P7 | Tidying a save (phone numbers, renamed values) works on copies, never on the live students. | It could change a live row in place, so remembered answers (and the "before" of the Activity record) could be out of date. | `workbook.js` migrateWorkbook, ensureRowIds | Nobody; data stays exactly right |
+| P8 | `/healthz` also shows `heapMb` and `heapLimitMb`. | To tell a memory stop by the host apart from a fault in the code. | `server.js` | The owner |
+
+Guarded by `test/speed-1-4.test.js`: each remembered answer is compared with the old way of working it out (thousands of made-up students),
+and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after every pass, merged with master): 623 tests, 622 pass, 1 skipped
+(the accessibility check, which needs `axe-core`), none fail.
+
+## In the browser (the second pass, same day)
+
+Measured in Chromium with the processor slowed four times (an office computer), 3,885 students, each page opened fresh. "Style" is the
+time the browser spends working out how every part of the page looks; while it runs, the page cannot be used.
+
+| Page | Before | After |
+|---|---|---|
+| Follow-up Team, All Students (the list of 1,600 students) | 7.3 s to open (style 3.1 s, layout 2.4 s) | 2.0 s (style 0.27 s, layout 0.15 s) |
+| Admin, All Students | style 0.78 s | 0.42 s |
+| Admin, Dashboard | style 0.90 s | 0.32 s |
+| Application Team, All Students | style 0.94 s | 0.74 s |
+| Mock Team, Today | style 0.20 s | 0.16 s |
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| B1 | The Follow-up list styles and lays out only the students in sight; a row further down is drawn as it scrolls near and keeps its place meanwhile by a typical row height. | Every one of 42,000 parts was worked out before the page could be used. | `student-details/followup.html` (one style rule) | The Follow-up Team: the page opens in a quarter of the time. Ctrl+F still finds every student. |
+| B2 | 101 style rules that asked the whole page "do you hold Today's tasks / a Dashboard card / the sheet / a university's facts / the header / the demo band / a portal page?" now read a mark on the page instead. `shared/ui.js` puts each mark on while the page holds the part, looking only at what each change adds or takes away. | The browser had to ask those questions again after every change anywhere on the page (each row drawn, each menu opened), the same lesson as version 1.0's 292 sheet and card rules. | `shared/theme.css`, `apple.css`, `header.css`, `student-details/portal.css`, `student-look.css` (selectors only), `shared/ui.js` (the marks), `shared/dark.css` (rebuilt) | Everyone, most on Admin's sheet and Dashboard. |
+| B3 | Two helpers in `shared/ui.js` read every size first and then write, instead of reading and writing in turn: the reveal of new cards and the sliding marker under segmented tabs. | Reading a size right after a write makes the browser lay out the page again each time. | `shared/ui.js` | Pages with many cards or tabs (Today, Dashboard, a student's card). |
+
+Nothing looks different: the old and new code were compared element by element (every computed style of up to 4,000 elements per
+page) on 12 pages for Admin, the Manager, the Application, Mock and Follow-up Teams and a branch: no difference except the rows of the
+sheet still loading (the same between two loads of the old code) and the Follow-up page's total height, 0.5% shorter while the
+rows below are not yet drawn. Guarded by `test/speed-1-4-browser.test.js`: no whole-page `:has()` rule may come back, and in Chromium
+400 random changes (parts added, moved, removed, classes put on and off, a mark taken off by other code) must leave every mark exactly
+equal to what the old rule would have found, before the next frame is drawn.
+
+### Everyday clicks (the third pass)
+
+Measured as the time from a click to the screen answering (the browser's own Event Timing), office-computer speed. Under 0.2 s feels instant.
+
+| Click | Before | After |
+|---|---|---|
+| Admin opens a task on Today | 0.50 to 0.55 s | 0.19 to 0.22 s |
+| The Application Team opens a task | 0.39 to 0.48 s | 0.17 to 0.19 s |
+| The Mock Team opens a task | 0.30 to 0.32 s | 0.18 to 0.22 s |
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| B4 | Opening or closing a task draws that task again, not the whole of Today (the task opened from the bell still redraws the page, as its Later days group may close). | The browser worked out the look of every task on the page for one click. | `student-details/today-page.js` rowFor (toggle) | Every team on Today |
+| B5 | Dates are written by one kept formatter per style (`Portal.dateText`); the office day of a task is remembered by its text. | `toLocaleDateString` builds a new formatter at every call: 129 ms of opening one task for Admin, and one per row on the Follow-up list. The text is the same, "Invalid Date" included (checked on 24,000 dates). | `portal-ui.js`, `today-page.js`, `followup-page.js`, `student-page.js`, `my-dashboard-page.js` | Today, Follow-up, the card's record, My dashboard |
+| B6 | The sliding tab pill's watcher searches each changed part once per batch of changes. | Scrolling All Students removes each row that left the screen on its own, and each removal searched the whole table again. | `shared/ui.js` | Everyone scrolling All Students |
+
+Checked element by element, old and new code, after opening two tasks and after opening and closing one, on Today for Admin, the
+Manager, the Application and Mock Teams and a branch: no difference.
+
+### The sheet, long lists and a save nobody asked for (the fourth pass)
+
+Measured the same way (Chromium, processor slowed four times, 3,885 students). "Parts styled again" is the browser's own count of the
+parts of the page whose look it works out again after one action: fewer parts, less waiting.
+
+| Action | Before | After |
+|---|---|---|
+| All Students, scrolling down eight steps (the Application Team) | 3.5 to 4.4 s of style work; 8,100 to 8,500 parts styled again each time rows come into sight | 0.9 to 1.3 s; 1,500 to 2,900 parts |
+| The same for Admin | 1.7 to 2.2 s; 9,700 to 9,800 parts | 0.7 to 0.9 s; 2,600 to 4,700 parts |
+| The Application Team opens a task on Today | 2,040 to 2,885 parts; 0.22 to 0.57 s from the click to the screen (middle 0.33 s) | about 650 parts; 0.12 to 0.24 s (middle 0.16 s) |
+| The Mock Team opens a task | 1,256 to 2,081 parts; 0.22 to 0.40 s (middle 0.24 s) | about 470 parts; 0.10 to 0.18 s (middle 0.12 s) |
+| Admin opens a task | 2,031 to 2,397 parts; 0.19 to 0.27 s (middle 0.24 s) | about 710 parts; 0.12 to 0.29 s (middle 0.14 s; the slowest is the first click) |
+| A probe: one row put into the middle of the Follow-up Team's list of 1,607 students | 3,232 parts, 0.15 s | 4 parts, 0.02 s |
+| The Application or Mock Team opens All Students, or changes the intake tab | the page sends the order of all 885 rows by itself and shows "Unsaved changes…"; the server answers "nothing changed" | nothing is sent |
+
+Measured once more on the final code, after `master` with every branch's Chrome look was merged in (one run each, All Students scrolled
+down five steps): the Application Team, 3.1 s of style work on `master` and 0.6 s here; a branch, 1.8 s and 0.7 s.
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| B7 | A dropdown cell of All Students is a label that looks like the dropdown. The real dropdown is made at the first press or key on the cell and opens at once, so the click, the keyboard and what each account may change are as before. (Chrome, Edge and Firefox open it at once. A browser that cannot open a dropdown from a page's script, such as an older Safari, makes it at the first press and opens it at the next.) | The sheet drew a real dropdown, with every choice inside it, in each dropdown cell in sight: about 340 dropdowns holding 690 choices for 51 rows, a third to a half of the work of drawing the sheet. | `student-details/app.js` (the cell), `style.css`, `shared/apple.css`, `theme.css`, `scripts/build-chrome.js` (the label takes every dropdown rule) | Everyone on All Students, the Application Team most |
+| B8 | Twelve style rules of the kind "the part after any part" (for example "whatever comes after the intake tabs") now name a class, which the page scripts give those parts. | The browser cannot file such a rule under a class, so it tried it everywhere: each row put into, or taken out of, the middle of any list made it style the list again. The sheet does that at every step of scrolling, Today at every task opened. | Selectors in `shared/theme.css`, `apple.css`, `student-look.css`, `student-card.css`, `universities.css`, `phone.css`, `events.html`; one class added in six page scripts | Everyone: scrolling All Students, opening a task on Today |
+| B9 | A team's page no longer sends the order of the rows by itself. | The sheet groups its rows when it opens (each partner's students together). Only Admin's save stores an order: a team's save keeps the cells it changed and the students it added or deleted (`server.js` teamSave). So until Admin's own page had stored the grouped order of an intake, every Application or Mock Team page sent the whole order after each open and each change of intake tab, showed "Unsaved changes…" and was answered "nothing changed". | `student-details/app.js` (autoGroupRows, saveData), `shared/patch.js` (orderOnly); the server is unchanged | The Application and Mock Teams: no "Unsaved changes…" for nothing; the server answers one request less per open |
+
+B9 is the only change here to what a page sends. It sends less, never more: a team's change (a Status, a colour, a student added or
+deleted) is sent and stored exactly as before; the server ignored a team's order then and ignores it now. Admin's page still stores the
+grouped order, as before. Nothing is written that was not written before. The page stands exactly where the answer to the old save
+left it (it takes the grouped order as read), which matters for one safety net: when the server no longer has the version a page
+started from (a restart), the page puts its own change back on top and saves again (the owner, 28 Nov 2026). The first build of B9
+left the page one step short of that state, and the safety net would have shown "Not saved" instead; it was found in review before
+anything was pushed, is fixed, and has its own test in the browser against a real server.
+
+Nothing looks different. B7 was compared pixel by pixel with `master`, at 48 places down and across the sheet, for Admin, the Manager,
+the Application Team, the Mock Team and a branch, light and dark: no pixel differs. (The first comparison found one column of pixels a
+shade apart at the edge of a letter in cells the account cannot change: a locked dropdown cuts a sliver, under one pixel, off the
+outer edge of its first and last letter, and the label drew them whole. Nobody could have seen it, but the label now cuts at the same
+place.) B8 was compared element by element (every computed value of every part, and of its ::before and ::after) on the University
+page, the student card, Events and marketing, Find a university, Today and the phone page, for Admin, the Manager, the Application,
+Mock and Follow-up Teams and a branch, in the Apple look and the Chrome look, light and dark: no difference.
+
+After `master` was merged in (twice on 3 Dec: the Application Team's and then every branch's Chrome look), the whole branch was
+compared with `master` once more in the same way, on 48 pages: Today, the Dashboard, My dashboard, the Follow-up list, the student
+card, Universities and a University page, Events and marketing, Bookings, Users, Activity, Partners, My email and the phone page, for
+the six kinds of account, light and dark. 44 are the same in every value. Three are the Follow-up list (the Follow-up Team's Today
+and its All Students, light and dark): its total height is 0.5% shorter while rows further down are not yet drawn, which is B1 above
+and nothing else. The last is the notice "This student cannot be opened", the fault fixed below. All Students itself was compared
+pixel by pixel again: no pixel differs for Admin, the Manager, the Application Team, the Mock Team and a branch (now in the Chrome
+look), light and dark. (Users and Activity list what each test server has recorded, so they were compared with both servers freshly
+started on the same data. In the first of these comparisons Bookings differed at one opening and not at the next, between two
+openings of `master` too: the stored width of a tab highlight that the Chrome look does not draw, so nothing anyone sees.)
+
+Guarded by `test/speed-1-4-browser.test.js` (no rule of the B8 kind may come back in any style sheet or page; each rewritten rule must
+name a class its page script really gives; in Chromium a row put into a list of 150 must style fewer parts than the list holds, in
+every look; a dropdown cell must be drawn as a label, and a real dropdown and its label drawn in the same place must be equal to the pixel,
+locked or not, in every look), `test/speed-1-4-team-order.test.js` (a real server and the real page: the
+Application Team opens All Students whose stored order is not the grouped one, nothing is sent for 7 seconds, then a Status it changes
+is sent and stored without an order, and the stored order is still Admin's; and a change answered "that version is gone" is put back
+on top and saved, with no "Not saved" banner) and `test/ui.test.js` (the dropdown opens at the first press and by keyboard).
+
+**A fault found on the way, and fixed.** The notice "This student cannot be opened" (a student who is not in the person's list, or a
+link to a student who was deleted) was drawn at two sizes from one opening to the next: at its plain size at most openings, fitted to
+the window like the card itself at some, and always fitted after the window changed size. The page fits whatever is on it once as it
+opens; the notice was left out when the server's answer came after that moment. It is now fitted as it is shown
+(`student-details/student-page.js`, one line), so it has one size, the size the card has. Every account; `master` has the fault too.
+Guarded by `test/card-notice-fit.test.js` (the real page against a real server, the answer at once and late). No data is touched.
+
+Left on purpose:
+
+- **The hints under headings** (rules such as "the paragraph after a heading", about 85 headings): they make the browser look again
+  only at the paragraphs of a list, not at the list, and naming them would mean a class on every heading of every page.
+- **The colour of selected text** is one rule for every part of the page, which costs the browser about a tenth of its style work.
+  Narrowing it could change how a selection looks in browsers that do not pass that colour down, so it stays.
+- **All Students opens in one of two widths** (45 or 51 rows drawn, the whole table 8,094 or 8,331 px wide), in the old code and the
+  new alike. The columns are measured as the page opens: when the page's font (Inter) has arrived by then they get its widths, when
+  it arrives a moment later they keep the wider widths of the computer's own font. With the font already in the browser's cache it
+  was the narrower state every time. It is not a speed matter and nothing here changes it; it is written down so it is known.
+
+## The server stopping by itself
+
+The code catches its own errors and keeps running (`server.js`, since version 1.0), so a stop with nothing in the log is almost always
+the host: on cPanel an app that passes the account's memory limit (or its limit of open connections, "Entry processes") is stopped
+silently and started again at the next visit. To check, on the live server:
+
+1. cPanel › **Resource Usage**: look for "Physical memory" or "Entry processes" faults on the days of the stops.
+2. Open `/niec/healthz`: `since` changes at every restart; `heapLimitMb` above the account's memory limit means Node may grow past it.
+3. If so, set `NODE_OPTIONS=--max-old-space-size=512` in the app's environment variables (README, "When the server stops by itself").
+   The busiest test above ran within a 256 MB heap.
+
+This changes no file and no data, so it is the owner's choice on the live host. The faster answers above already mean fewer requests
+waiting at once, so less memory in use at busy times.
+
+## Proposed next (not built: each needs the owner's yes)
+
+- **Saves written to disk without stopping the server.** Each save still writes the whole students file twice and waits for the disk
+  (about 13 ms here; on a busy shared disk it can be much longer, and everyone waits). Writing in the background, one save after
+  another, keeps every safety rule, but it touches the save path that GO-LIVE-DATA-SAFETY.md protects, so it is offered, not done.
+  Productivity: up for everyone at busy times. Risk: the save path; it would get its own crash tests first.
+- **The database (SYSTEM-ROADMAP.md step 2)** removes the whole-file write for good.

@@ -61,6 +61,7 @@ const isSecureRequest = (req) => Boolean(req && ((req.socket && req.socket.encry
 // Text bigger than this is sent gzip-compressed to browsers that accept it (all do): JSON and pages
 // shrink to a fifth or less, which is most of the waiting on a slow connection.
 const COMPRESS_FROM_BYTES = 1024;
+const COMPRESS_OFF_THREAD_BYTES = 64 * 1024;
 const acceptsGzip = (res) => Boolean(res.req && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] || '')));
 
 // `gzipped`: the body already compressed (a cached copy), used when the browser accepts gzip.
@@ -72,6 +73,19 @@ function send(res, status, body, headers = {}, gzipped = null) {
       body = gzipped;
       out['Content-Encoding'] = 'gzip';
     } else if (Buffer.byteLength(body) >= COMPRESS_FROM_BYTES && /json|text|javascript|svg/.test(String(out['Content-Type']))) {
+      // Version 1.4 (speed): a large answer (Follow-up, Insights, Universities) is compressed on Node's own worker threads, so the server
+      // keeps answering everyone else meanwhile instead of stopping for each one. A small one is quicker to do at once.
+      if (Buffer.byteLength(body) >= COMPRESS_OFF_THREAD_BYTES) {
+        out['Content-Encoding'] = 'gzip';
+        out.Vary = 'Accept-Encoding';
+        zlib.gzip(body, { level: 6 }, (err, zipped) => {
+          if (res.headersSent || res.destroyed || res.writableEnded) return; // the person left, or an error was already answered
+          if (err) { delete out['Content-Encoding']; res.writeHead(status, out); res.end(body); return; }
+          res.writeHead(status, out);
+          res.end(zipped);
+        });
+        return;
+      }
       body = zlib.gzipSync(body, { level: 6 });
       out['Content-Encoding'] = 'gzip';
     }

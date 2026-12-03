@@ -466,7 +466,7 @@ html.app-chrome:not([data-theme="dark"]):root body .mt-count { background: #d3e3
 // its own look, so it never shows a second white box or a second blue ring inside its box.
 const FIELDS = `
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
-html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { border-radius: 8px; }
+html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
 html.app-chrome:not([data-theme="dark"]) :where(input, select, textarea):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #0b57d0; }
 `;
 

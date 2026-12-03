@@ -73,7 +73,9 @@ test('the sheet page lists those students and locks them', () => {
   assert.ok(page.includes('if (cardClosed(row)) {'));
   const server = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'server.js'), 'utf8');
   assert.ok(server.includes('JSON.stringify(sheetViewFor(user, current))'));
-  assert.ok(server.includes('makePatch(sheetViewFor(user, base), sheetViewFor(user, current))'));
+  // Version 1.4: the patch is made from the same two views, the older one's record kept from the last round (server.js servedPatch).
+  assert.ok(server.includes('snapshotOf(sheetViewFor(user, base), rowTextOf)'));
+  assert.ok(server.includes('diffOf(baseSnap, sheetViewFor(user, current), rowTextOf)'));
   assert.ok(server.includes('const baseView = fromSheet ? sheetViewFor(req.user, base) : viewFor(req.user, base);'), 'only the sheet\'s own saves use it; the card builds its saves on viewFor');
 });
 

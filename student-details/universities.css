@@ -20,7 +20,8 @@ html body .fd-card .btn, html body .fd-go { border-radius: 8px; }
 .ff-soon-dot { background: #f08a24; }
 .ff-kind.p-seg { padding: 0; overflow: hidden; border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; }
 .ff-kind.p-seg > button { min-height: 38px; border-radius: 0; font-size: 15px; box-shadow: none; }
-.ff-kind.p-seg > button + button { border-left: 1px solid #9a9a9a; }
+/* 🔴 CSS CHANGED (2026-12-03): the line between the buttons of the two-way switch (.ff-kind, no page makes one any more) | from: "a button after any button" (button + button) | to: "every button but the first" (:not(:first-of-type)), the same buttons with the same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
+.ff-kind.p-seg > button:is(button):where(:not(:first-of-type)) { border-left: 1px solid #9a9a9a; }
 .ff-kind.p-seg > button.on { color: #fff; }
 .ff-kind.p-seg > .seg-thumb { border-radius: 0; background: var(--uv-ink); box-shadow: none; }
 .ff-kind.p-seg > button.on .ff-n { background: rgba(255, 255, 255, .22); color: #fff; }

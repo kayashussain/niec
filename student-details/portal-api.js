@@ -1337,7 +1337,22 @@ function createPortalApi({
   // corrected: an offer with no application, an offer before its application, a payment with no offer, the visa steps out of order,
   // a Medical Report marked Received by itself, and offers recorded from a task before answers were checked. A detail someone has
   // checked and said is correct leaves the list until it changes. Each item: { key, text }.
+  // Version 1.4 (speed): the answer depends on the row and the card only, and both are new objects whenever anything in them changes
+  // (a save makes a new workbook and new rows for the students it changed; cards.js copies a card before changing it), so it is
+  // remembered per row and card and worked out again only for a student who changed. Every Today, work list and Dashboard reads it for
+  // every student. A student with no card yet (a blank card made by the caller) is remembered under one shared mark.
+  const checksKept = new WeakMap(); // row -> { card, out }
+  const NO_CARD = {};
   function checksOf(row, card) {
+    const blank = !card.checked && !(card.options || []).length && !(card.tasks || []).length && !(card.notes || []).length;
+    const key = blank ? NO_CARD : card;
+    const hit = row && typeof row === 'object' ? checksKept.get(row) : null;
+    if (hit && hit.card === key) return hit.out.slice();
+    const out = checksWorkedOut(row, card);
+    if (row && typeof row === 'object') checksKept.set(row, { card: key, out });
+    return out.slice();
+  }
+  function checksWorkedOut(row, card) {
     const d = (c) => isoDate(row[c]) || '';
     const out = [];
     const add = (key, words) => { if (!(card.checked || {})[key]) out.push({ key, text: words }); };
@@ -1675,8 +1690,8 @@ function createPortalApi({
     for (const { sheet, row } of visibleStudents(user)) {
       const stage = text(row[STATUS]);
       const card = all[row._id] || { notes: [], messages: [] };
-      const last = (contactsOf(card).pop() || {}).at;
-      const lastDay = last ? dayNo(localDate(new Date(last))) : null;
+      const last = lastContactAt(card);
+      const lastDay = last ? dayNo(officeDay(last)) : null;
       const add = (key, detail, waited) => by[key].rows.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name, detail, waited });
       // Details that do not add up, at any stage (see checksOf).
       const wrong = checksOf(row, card);
@@ -1941,8 +1956,8 @@ function createPortalApi({
       const lt = isoDate(row['LANGUAGE TEST DATE']);
       if (mineToName && lt && dayNo(lt) - now >= 0 && dayNo(lt) - now <= 7) upcoming.push({ id: row._id, name: nameOf(row), date: lt, what: 'English test', stage });
       bump('INQUIRY', isoDate(card.profile && card.profile.inquiryDate));
-      const lastAt = (contactsOf(card).pop() || {}).at;
-      const lastTouch = lastAt ? localDate(new Date(lastAt)) : '';
+      const lastAt = lastContactAt(card);
+      const lastTouch = lastAt ? officeDay(lastAt) : '';
       bump('CONTACT', lastTouch);
       if (lastTouch && now - dayNo(lastTouch) < 7) v.contactedWeek += 1;
       // The good news of the last 30 days, newest first.
@@ -1959,7 +1974,7 @@ function createPortalApi({
       const c = all[row._id];
       (c && c.tasks ? c.tasks : []).forEach((x) => {
         if (!mine.includes(x.team)) return;
-        if (!x.done) open += 1; else if (x.doneAt && now - dayNo(localDate(new Date(x.doneAt))) < 7) doneWeek += 1;
+        if (!x.done) open += 1; else if (x.doneAt && now - dayNo(officeDay(x.doneAt)) < 7) doneWeek += 1;
       });
     }
     const intake = intakeSheet;
@@ -2004,7 +2019,7 @@ function createPortalApi({
     const stage = text(row[STATUS]);
     const touches = contactsOf(card);
     const last = touches.length ? touches[touches.length - 1] : null;
-    const dayOfIso = (at) => Math.floor(Date.parse(localDate(new Date(at)) + 'T00:00:00Z') / 86400000);
+    const dayOfIso = (at) => Math.floor(Date.parse(officeDay(at) + 'T00:00:00Z') / 86400000);
     const lastDay = last ? dayOfIso(last.at) : null;
     const days = lastDay === null ? null : Math.max(0, todayNo - lastDay);
     const tries = ((card && card.notes) || []).filter((n) => n.kind === 'try' && (!last || String(n.at) > String(last.at)));
@@ -2900,6 +2915,24 @@ function createPortalApi({
   // ("Enquiry from <event>, from its enquiry list") and a message that failed or is only a preview are not a contact (the owner,
   // 17 Nov 2026: a list just uploaded showed every student as followed up). Events and marketing, Today and the dashboards all
   // use this one rule. [{ at, by, what: 'note' | 'WhatsApp' | 'email', text }], oldest first.
+  // Version 1.4 (speed): the time of a card's last contact, remembered per card (a card is a new object whenever it changes, see
+  // cards.js update), and the office day of a saved time, remembered by its text. Today and each team's Dashboard ask both for every
+  // student, and each used to sort every note and message and work out a day in the office's time zone again.
+  const lastContactKept = new WeakMap();
+  function lastContactAt(card) {
+    if (!card || typeof card !== 'object') return (contactsOf(card).pop() || {}).at;
+    if (lastContactKept.has(card)) return lastContactKept.get(card);
+    const at = (contactsOf(card).pop() || {}).at;
+    lastContactKept.set(card, at);
+    return at;
+  }
+  const officeDays = new Map();
+  function officeDay(at) {
+    if (typeof at !== 'string') return localDate(new Date(at));
+    let d = officeDays.get(at);
+    if (d === undefined) { d = localDate(new Date(at)); if (officeDays.size >= 50000) officeDays.clear(); officeDays.set(at, d); }
+    return d;
+  }
   function contactsOf(card) {
     return [
       ...((card && card.notes) || []).filter((n) => !LIST_NOTE.test(String(n.text || '')) && n.kind !== 'stage' && n.kind !== 'try').map((n) => ({ at: n.at, by: n.by, what: 'note', text: n.text })),
