@@ -793,17 +793,15 @@ function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
     || !mineView.sheets.every((s) => s && typeof s.id === 'string' && Array.isArray(s.rows)
       && s.rows.every((r) => r && typeof r === 'object' && !Array.isArray(r)))) return { status: 400, body: { error: 'invalid payload' } };
   const worked = teamChanges(req.user, baseView, mineView, CALCULATED_COLUMNS);
-  // The Mock Team only looks at the sheet (the owner, 22 Nov 2026): from the sheet only Status is kept (to move a student on to Payment);
-  // the mocks are written in the window after a mock on Bookings and corrected on the student card. No rows are added or deleted there.
-  const mockSheet = fromSheet && ownTeamMock(req.user);
-  const { errors } = worked;
-  const adds = mockSheet ? [] : worked.adds;
-  const deletes = mockSheet ? [] : worked.deletes;
+  const { errors, adds, deletes } = worked;
   // The Application Team changes a student only on the student card (the owner, 22 Nov 2026): from the sheet only a row's colour and its
   // Status (to move a student on) are kept (with rows added and deleted); any other cell, such as a value the page tidied by itself, is left as it is, never refused.
+  // The Mock Team's sheet works the same way (the owner, 3 Dec 2026: "if there are buttons, make sure they work for the Mock Team"): Colour
+  // rows and Delete rows are kept, by the same team rules (teams.js canColor, canDelete: a student at Mock Stage, one at a time); the mocks
+  // are still written in the window after a mock on Bookings and corrected on the student card.
   // The card's own saves (portal-api setColumns) come here too and are not touched (`fromSheet` is false for them).
-  const changes = mockSheet ? worked.changes.filter((c) => c.col === 'APPLICATION STATUS')
-    : fromSheet && ownTeamApplication(req.user) ? worked.changes.filter((c) => c.col === '_color' || c.col === 'APPLICATION STATUS') : worked.changes;
+  const sheetLimited = fromSheet && (ownTeamApplication(req.user) || ownTeamMock(req.user));
+  const changes = sheetLimited ? worked.changes.filter((c) => c.col === '_color' || c.col === 'APPLICATION STATUS') : worked.changes;
   if (errors.length) {
     activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: errors });
     return { status: 403, body: { error: errors.join(' ') } };
@@ -1735,9 +1733,10 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       if (ownTeamApplication(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk', '/bulk-add',
         '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       // The Mock Team works from Today, Bookings, All Students, Universities and Interview guidelines (the owner, 22 Nov 2026): no
-      // Dashboard, no Partners pages, no Follow-up.
-      if (ownTeamMock(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk', '/bulk-add',
-        '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
+      // Dashboard, no Partners pages, no Add many students. Their own email, signature and WhatsApp number (/bulk, "Your email and
+      // signature" in the account menu) are open to them (the owner, 3 Dec 2026), so the card's Email button sends from their mailbox.
+      if (ownTeamMock(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add',
+        '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       // A branch works from Today, Dashboard, All Students and Universities (the owner, 26 Nov 2026): no Add many students, no Follow-up
       // and no Partners pages, by their own file's address either.
       if (ownTeamBranch(req.user) && ['/bulk', '/bulk-add', '/partners', '/partner-universities', '/b2b-partners', '/agents',

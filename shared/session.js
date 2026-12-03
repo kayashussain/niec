@@ -28,7 +28,7 @@
 
   async function logout() {
     leaving = true;
-    try { sessionStorage.removeItem('sr360Me'); sessionStorage.removeItem('sr360Unread'); } catch (e) { /* nothing kept */ }
+    try { sessionStorage.removeItem('sr360Me'); sessionStorage.removeItem('sr360Unread'); localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     try { await realFetch('/api/logout', { method: 'POST' }); } catch (e) { /* cookie is cleared below either way */ }
     location.href = '/login';
   }

@@ -114,3 +114,10 @@ test('in the dark look the Mock Team gets Chrome\'s dark blues instead of the br
   assert.ok(/html\.app-chrome\[data-theme="dark"\] \.btn-primary,[\s\S]{0,400}?background: #a8c7fa;\s*color: #062e6f;/.test(css), 'the primary button is #a8c7fa with dark words');
   assert.ok(!/#007bf7|#0d85ff|#0281ff|#0070e0/i.test(css), 'no bright blue of dark.css is left in chrome.css');
 });
+
+test('a login never starts in the previous person\'s look: Log out and the login page forget it (the owner, 3 Dec 2026)', () => {
+  assert.ok(/async function logout\(\) \{[\s\S]{0,300}localStorage\.removeItem\('niecApple'\)/.test(read('shared/session.js')), 'Log out forgets the look');
+  const login = read('shared/login.html');
+  assert.ok(login.includes("localStorage.removeItem('niecApple')"), 'the login page forgets it too (a login ended by Admin)');
+  assert.ok(login.includes("taskTeam: me.taskTeam || ''"), 'the first page after the login is drawn from the person\'s own team');
+});

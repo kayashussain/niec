@@ -403,6 +403,17 @@ html.app-chrome[data-theme="dark"]:root body .ui-toast .ui-toast-action { border
 html.app-chrome[data-theme="dark"]:root body .ui-toast button:not(.ui-toast-action) { background: transparent; color: #444746; }
 html.app-chrome[data-theme="dark"]:root body .ui-toast button:hover { background: rgba(0, 0, 0, .08); }
 
+/* The ready / not ready mark of Your email, Your signature and Your WhatsApp: a small badge on the icon's corner, as on Bookings > Setup,
+   also on "Your email and signature" (the same rows outside Bookings, where the old look left a big circle over the icon). */
+html.app-chrome:root body .ss-ico .ss-dot { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border: 2px solid #ffffff; font-size: 10px; color: #ffffff; }
+html.app-chrome:root body .ss-ico .ss-dot.is-ok { background: #188038; }
+html.app-chrome:root body .ss-ico .ss-dot.is-bad { background: #b06000; }
+html.app-chrome:root body .ss-ico .ss-dot.is-soft { background: #747775; }
+html.app-chrome[data-theme="dark"]:root body .ss-ico .ss-dot { border-color: #292a2d; color: #1f1f1f; }
+html.app-chrome[data-theme="dark"]:root body .ss-ico .ss-dot.is-ok { background: #6dd58c; }
+html.app-chrome[data-theme="dark"]:root body .ss-ico .ss-dot.is-bad { background: #fcad70; }
+html.app-chrome[data-theme="dark"]:root body .ss-ico .ss-dot.is-soft { background: #c4c7c5; }
+
 /* Dark mode keeps Google's dark theme (dark.css); only Chrome's own pieces get their dark colours. */
 html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"], html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"]:hover { background: #004a77; color: #c2e7ff; }
 html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"] .niec-ico { color: #c2e7ff; }

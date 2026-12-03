@@ -52,8 +52,11 @@ test('the check for students already on the sheet answers, and pages closed to a
   assert.strictEqual((await admin('POST', '/api/students/check', null)).status, 200, 'an empty question is answered, never a failure');
 
   // The Mock Team has no Follow-up and no Add many students (the owner, 22 Nov 2026): not by the page, and not by its data either.
+  // Their own email and signature page (/bulk, /my-email) is open to them since 3 Dec 2026 (the owner).
   const mock = await join('bikram', ['mock']);
-  assert.strictEqual((await mock('GET', '/bulk')).location, '/today');
+  assert.strictEqual((await mock('GET', '/bulk')).status, 200);
+  assert.strictEqual((await mock('GET', '/my-email')).location, '/bulk#setup');
+  assert.strictEqual((await mock('GET', '/bulk-add')).location, '/today');
   assert.strictEqual((await mock('GET', '/api/bulk/students')).status, 410);
   assert.strictEqual((await mock('POST', '/api/bulk/preview', { ids: ['row-x'], subject: 'a', body: 'b' })).status, 410);
   assert.strictEqual((await mock('POST', '/api/bulk/send-email', { ids: ['row-x'], subject: 'a', body: 'b' })).status, 410);

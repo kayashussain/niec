@@ -28339,6 +28339,17 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ui-t
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast button:not(.ui-toast-action) { background: transparent !important; color: #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast button:hover { background: rgba(0, 0, 0, .08) !important; }
 
+/* The ready / not ready mark of Your email, Your signature and Your WhatsApp: a small badge on the icon's corner, as on Bookings > Setup,
+   also on "Your email and signature" (the same rows outside Bookings, where the old look left a big circle over the icon). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot { position: absolute !important; right: -5px !important; bottom: -5px !important; width: 18px !important; height: 18px !important; border: 2px solid #ffffff !important; font-size: 10px !important; color: #ffffff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot.is-ok { background: #188038 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot.is-bad { background: #b06000 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot.is-soft { background: #747775 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot { border-color: #292a2d !important; color: #1f1f1f !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot.is-ok { background: #6dd58c !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot.is-bad { background: #fcad70 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ss-ico .ss-dot.is-soft { background: #c4c7c5 !important; }
+
 /* Dark mode keeps Google's dark theme (dark.css); only Chrome's own pieces get their dark colours. */
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a[aria-current="page"], html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a[aria-current="page"]:hover { background: #004a77 !important; color: #c2e7ff !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a[aria-current="page"] .niec-ico { color: #c2e7ff !important; }
