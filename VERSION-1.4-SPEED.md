@@ -109,7 +109,7 @@ parts of the page whose look it works out again after one action: fewer parts, l
 
 | # | Change | Why | Code | Who notices |
 |---|---|---|---|---|
-| B7 | A dropdown cell of All Students is a label that looks like the dropdown. The real dropdown is made at the first press or key on the cell and opens at once, so the click, the keyboard and what each account may change are as before. | The sheet drew a real dropdown, with every choice inside it, in each dropdown cell in sight: about 340 dropdowns holding 690 choices for 51 rows, a third to a half of the work of drawing the sheet. | `student-details/app.js` (the cell), `style.css`, `shared/apple.css`, `theme.css`, `scripts/build-chrome.js` (the label takes every dropdown rule) | Everyone on All Students, the Application Team most |
+| B7 | A dropdown cell of All Students is a label that looks like the dropdown. The real dropdown is made at the first press or key on the cell and opens at once, so the click, the keyboard and what each account may change are as before. (Chrome, Edge and Firefox open it at once. A browser that cannot open a dropdown from a page's script, such as an older Safari, makes it at the first press and opens it at the next.) | The sheet drew a real dropdown, with every choice inside it, in each dropdown cell in sight: about 340 dropdowns holding 690 choices for 51 rows, a third to a half of the work of drawing the sheet. | `student-details/app.js` (the cell), `style.css`, `shared/apple.css`, `theme.css`, `scripts/build-chrome.js` (the label takes every dropdown rule) | Everyone on All Students, the Application Team most |
 | B8 | Twelve style rules of the kind "the part after any part" (for example "whatever comes after the intake tabs") now name a class, which the page scripts give those parts. | The browser cannot file such a rule under a class, so it tried it everywhere: each row put into, or taken out of, the middle of any list made it style the list again. The sheet does that at every step of scrolling, Today at every task opened. | Selectors in `shared/theme.css`, `apple.css`, `student-look.css`, `student-card.css`, `universities.css`, `phone.css`, `events.html`; one class added in six page scripts | Everyone: scrolling All Students, opening a task on Today |
 | B9 | A team's page no longer sends the order of the rows by itself. | The sheet groups its rows when it opens (each partner's students together). Only Admin's save stores an order: a team's save keeps the cells it changed and the students it added or deleted (`server.js` teamSave). So until Admin's own page had stored the grouped order of an intake, every Application or Mock Team page sent the whole order after each open and each change of intake tab, showed "Unsaved changes…" and was answered "nothing changed". | `student-details/app.js` (autoGroupRows, saveData), `shared/patch.js` (orderOnly); the server is unchanged | The Application and Mock Teams: no "Unsaved changes…" for nothing; the server answers one request less per open |
 
@@ -121,16 +121,26 @@ started from (a restart), the page puts its own change back on top and saves aga
 left the page one step short of that state, and the safety net would have shown "Not saved" instead; it was found in review before
 anything was pushed, is fixed, and has its own test in the browser against a real server.
 
-Nothing looks different. B7 was compared pixel by pixel, old code against new, at 48 places down and across Admin's sheet: no pixel
-differs. In the Chrome look (the Application and Mock Teams) one column of pixels at the right end of a locked label is a shade apart
-(22 levels of 255) on an ordinary screen and equal on a sharp one: not visible. B8 was compared element by element (every computed
-value of every part, and of its ::before and ::after) on the University page, the student card, Events and marketing, Find a
-university, Today and the phone page, for Admin, the Manager, the Application, Mock and Follow-up Teams and a branch, in the Apple look
-and the Chrome look, light and dark: no difference.
+Nothing looks different. B7 was compared pixel by pixel with `master`, at 48 places down and across the sheet, for Admin, the Manager,
+the Application Team, the Mock Team and a branch, light and dark: no pixel differs. (The first comparison found one column of pixels a
+shade apart at the edge of a letter in cells the account cannot change: a locked dropdown cuts a sliver, under one pixel, off the
+outer edge of its first and last letter, and the label drew them whole. Nobody could have seen it, but the label now cuts at the same
+place.) B8 was compared element by element (every computed value of every part, and of its ::before and ::after) on the University
+page, the student card, Events and marketing, Find a university, Today and the phone page, for Admin, the Manager, the Application,
+Mock and Follow-up Teams and a branch, in the Apple look and the Chrome look, light and dark: no difference.
+
+After today's `master` was merged in, the whole branch was compared with `master` once more in the same way, on 39 pages (Today, the
+Dashboard, My dashboard, the Follow-up list, the student card, Universities and a University page, Events and marketing, Bookings,
+Users, Activity, Partners, My email and the phone page; the six kinds of account; light and dark). 37 are the same in every value.
+The other two are the Follow-up list, light and dark: its total height is 0.5% shorter while rows further down are not yet drawn,
+which is B1 above and nothing else. (Users and Activity list what each test server has recorded, so they were compared with both
+servers freshly started on the same data. Bookings and a branch's notice each differed at one opening and not at the next, between
+two openings of `master` too: the last point of "Left on purpose" below.)
 
 Guarded by `test/speed-1-4-browser.test.js` (no rule of the B8 kind may come back in any style sheet or page; each rewritten rule must
 name a class its page script really gives; in Chromium a row put into a list of 150 must style fewer parts than the list holds, in
-every look; a dropdown cell must be drawn as a label), `test/speed-1-4-team-order.test.js` (a real server and the real page: the
+every look; a dropdown cell must be drawn as a label, and a real dropdown and its label drawn in the same place must be equal to the pixel,
+locked or not, in every look), `test/speed-1-4-team-order.test.js` (a real server and the real page: the
 Application Team opens All Students whose stored order is not the grouped one, nothing is sent for 7 seconds, then a Status it changes
 is sent and stored without an order, and the stored order is still Admin's; and a change answered "that version is gone" is put back
 on top and saved, with no "Not saved" banner) and `test/ui.test.js` (the dropdown opens at the first press and by keyboard).
@@ -145,6 +155,11 @@ Left on purpose:
   new alike. The columns are measured as the page opens: when the page's font (Inter) has arrived by then they get its widths, when
   it arrives a moment later they keep the wider widths of the computer's own font. With the font already in the browser's cache it
   was the narrower state every time. It is not a speed matter and nothing here changes it; it is written down so it is known.
+- **Two more things that change from one opening of a page to the next**, found by that last comparison, in `master` and here alike
+  (each was seen in both states on both): in the Chrome look the highlight of the chosen tab is often 3 to 6 px wider than its tab
+  (the Mock Team's Bookings, the intake tabs of the Application Team's All Students), because the highlight is measured as the page
+  is drawn and the Chrome look's font arrives a moment later and makes the tab narrower; and the notice "This student cannot be
+  opened" is drawn at 97% or at 100% of its size. Neither is a speed matter and nothing here changes them.
 
 ## The server stopping by itself
 

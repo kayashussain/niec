@@ -691,3 +691,10 @@ body:not([data-role="admin"]) .sheet-tab-menu-btn { display: none; }
 :where(#sheet span.sel-face[aria-disabled="true"]) { letter-spacing: normal; word-spacing: normal; text-transform: none; text-indent: 0; text-shadow: none; text-rendering: auto; }
 /* Its font features too, except in the Mock Team's Chrome look, where every dropdown takes the page's font (font: inherit). */
 :where(html:not(.app-chrome) #sheet span.sel-face[aria-disabled="true"]) { font-feature-settings: normal; font-variant: normal; }
+/* A locked dropdown cuts its words at the edge of the words' own box, not at the edge of the pill, which takes a sliver (under one
+   pixel) off the outer edge of its first and last letter. The label cuts at the same place, so it is the same to the pixel
+   (compared with the dropdown at 48 places of the sheet, for the Manager and the Application and Mock Teams). A browser that does
+   not know this cut keeps the pill's edge: the letters are then drawn whole, a difference nobody can see. */
+@supports (overflow-clip-margin: content-box) {
+  html:root body #sheet td span.sel-face[aria-disabled="true"] { overflow: clip !important; overflow-clip-margin: content-box; }
+}

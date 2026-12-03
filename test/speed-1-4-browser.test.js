@@ -343,3 +343,65 @@ test('in the browser: one row put into a long list styles a few parts again, not
     await browser.close();
   }
 });
+
+// The label of a dropdown cell must be the dropdown, to the pixel: the real dropdown is drawn in a cell, a picture is taken, the
+// dropdown is swapped for its label (built as app.js builds it) in the very same place, and a second picture is taken. The cells
+// stand at uneven places (widths with fractions, the page at 80%), since a letter's edge can differ only there. A cell this account
+// cannot change is drawn plain and cut at its words' own box (style.css, overflow-clip-margin), which is what this caught.
+test('in the browser: the label of a dropdown cell is the dropdown to the pixel, locked or not (every look)', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
+  try {
+    const sheet = (rel) => `<style>${read(rel).replace(/<\/style/g, '<\\/style')}</style>`;
+    const BASE = ['shared/header.css', 'shared/ui.css', 'student-details/style.css', 'student-details/portal.css', 'shared/theme.css', 'shared/apple.css'];
+    const LOOKS = [
+      ['the Apple look', 'class="sr360-sheet app-apple" data-size="medium"', BASE],
+      ['the Apple look, dark', 'class="sr360-sheet app-apple" data-size="medium" data-theme="dark"', [...BASE, 'shared/dark.css']],
+      ['the Chrome look', 'class="sr360-sheet app-apple app-only app-chrome" data-size="medium"', [...BASE, 'shared/chrome.css']],
+      ['the Chrome look, dark', 'class="sr360-sheet app-apple app-only app-chrome" data-size="medium" data-theme="dark"', [...BASE, 'shared/dark.css', 'shared/chrome.css']],
+    ];
+    // What a cell can say: nothing yet, each badge colour, and a name too long for a narrow column (cut with "...").
+    const VALUES = ['', 'Application Stage', 'Offer Received', 'Visa Rejected', 'Defer', 'Head Office', 'Oxford International Education Group'];
+    const WIDTHS = [150, 163.3, 171.7, 188.45, 96.5, 240.15];
+    const badge = (v) => { const x = v.toLowerCase(); return !x ? 'badge-gray' : /(reject|fail)/.test(x) ? 'badge-red' : /(issued|passed|received|done|submitted)/.test(x) ? 'badge-green' : /(lodge|requested|pending|waiting|inquiry|stage|booked)/.test(x) ? 'badge-blue' : /(not|no|fail|reject|hold|defer|withdrawn)/.test(x) ? 'badge-amber' : 'badge-gray'; };
+    assert.ok(read('student-details/app.js').includes("face.className = 'status-select sel-face ' + badgeClass(val) + (val ? '' : ' sel-empty');"), 'the label is built as this test builds it');
+    const cell = (v, locked, w) => `<td data-col="APPLICATION STATUS" class="${locked ? 'locked' : ''}" style="width:${w}px"><select class="status-select ${badge(v)}" data-v="${v}"${locked ? ' disabled' : ''}>${v ? `<option value="">Select</option><option selected>${v}</option>` : '<option value="" selected>Select</option>'}</select></td>`;
+    const rowsHtml = VALUES.flatMap((v, i) => [false, true].map((locked) => `<tr data-row-idx="${i * 2 + (locked ? 1 : 0)}" class="${i % 2 ? 'alt' : ''}"><td class="col-idx">${i + 1}</td>${WIDTHS.map((w) => cell(v, locked, w)).join('')}</tr>`)).join('');
+    for (const [name, attrs, sheets] of LOOKS) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.setContent(`<!DOCTYPE html><html ${attrs}><head>${sheets.map(sheet).join('')}</head><body class="sr360-sheet"><main class="app-main"><div class="table-wrap"><table id="sheet" style="width:${56 + WIDTHS.reduce((a, b) => a + b, 0)}px;min-width:0"><thead><tr id="headerRow"><th class="col-idx" style="width:56px">S.N</th>${WIDTHS.map((w) => `<th data-col="APPLICATION STATUS" style="width:${w}px">Status</th>`).join('')}</tr></thead><tbody id="body">${rowsHtml}</tbody></table></div></main></body></html>`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.mouse.move(2, 2);
+      const picture = () => page.locator('#sheet').screenshot();
+      const withDropdowns = await picture();
+      const swapped = await page.evaluate(() => {
+        let n = 0;
+        document.querySelectorAll('#body select.status-select').forEach((select) => {
+          const v = select.dataset.v; const face = document.createElement('span');
+          face.className = 'status-select sel-face ' + [...select.classList].find((c) => c.startsWith('badge-')) + (v ? '' : ' sel-empty');
+          face.textContent = v || 'Select';
+          if (select.disabled) face.setAttribute('aria-disabled', 'true');
+          select.replaceWith(face); n += 1;
+        });
+        return n;
+      });
+      assert.strictEqual(swapped, VALUES.length * 2 * WIDTHS.length);
+      // The narrow column really cuts the long name (so the "..." of a dropdown and of its label are compared too), locked or not.
+      const cut = await page.evaluate(() => [...document.querySelectorAll('#body td:nth-child(6) > .sel-face')].filter((face) => { const r = document.createRange(); r.selectNodeContents(face); return r.getBoundingClientRect().width > face.getBoundingClientRect().width; }).map((face) => face.textContent + (face.getAttribute('aria-disabled') ? ' (locked)' : '')));
+      assert.deepStrictEqual(cut.filter((x) => x.startsWith('Oxford')), ['Oxford International Education Group', 'Oxford International Education Group (locked)'], `${name}: the long name is cut in the narrow column`);
+      const withLabels = await picture();
+      const differ = await page.evaluate(async ([a, b]) => {
+        const load = (b64) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + b64; });
+        const [ia, ib] = await Promise.all([load(a), load(b)]);
+        if (ia.width !== ib.width || ia.height !== ib.height) return { size: [ia.width, ia.height, ib.width, ib.height] };
+        const data = (i) => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
+        const da = data(ia), db = data(ib); let n = 0; const at = [];
+        for (let j = 0; j < da.length; j += 4) if (da[j] !== db[j] || da[j + 1] !== db[j + 1] || da[j + 2] !== db[j + 2]) { n += 1; if (at.length < 5) at.push([(j / 4) % ia.width, Math.floor(j / 4 / ia.width)]); }
+        return { n, at, size: [ia.width, ia.height] };
+      }, [withDropdowns.toString('base64'), withLabels.toString('base64')]);
+      assert.ok(differ.size[0] > 800 && differ.size[1] > 300, `${name}: the sheet was drawn (${differ.size})`);
+      assert.strictEqual(differ.n, 0, `${name}: ${differ.n} pixel(s) differ between the dropdowns and their labels, first at ${JSON.stringify(differ.at)}`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
