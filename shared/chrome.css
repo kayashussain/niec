@@ -28401,6 +28401,10 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(#
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #page .ig-tabs > [aria-pressed="true"] .ig-tab-n { color: #c2e7ff !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ss-copy-ico { background: #6dd58c !important; color: #0a3818 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-row .tdx-age:not(.is-late) { color: #e3e3e3 !important; }
+/* A confirm window's button for something that cannot be undone (Remove the note, Delete) stays red in the dark look: Google's dark
+   red, #f2b8b5 with #601410 words, as the main button is #a8c7fa with #062e6f (the review of 3 Dec 2026: it had turned pale blue). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-ok.danger { border-color: #f2b8b5 !important; background: #f2b8b5 !important; color: #601410 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-ok.danger:hover { border-color: #f9dedc !important; background: #f9dedc !important; color: #601410 !important; }
 
 /* The account's round initials: Chrome's blue profile circle. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-avatar { background: #0b57d0 !important; color: #fff !important; }
