@@ -312,7 +312,8 @@
   // The menu icons of the Chrome look, drawn as on the approved Chrome design canvas (the owner, 3 Dec 2026: "in the design we have a different
   // icon"): a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines,
   // four squares for a branch's Dashboard. One menu for every team in the Chrome look (the owner, 3 Dec 2026, Branch view design): the Mock
-  // Team, the Application Team and every branch show the same icons; only the team's own page differs (Bookings, Dashboard).
+  // Team, the Application Team and every branch show the same icons; only the team's own page differs (Bookings, Dashboard). The icons
+  // follow the Chrome look itself (class app-chrome), so a team gets them on the day its Chrome look goes live.
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   const CHROME_ICONS = Object.freeze({
     today: chromeSvg('<path d="M4 11.5L12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>'),
@@ -347,7 +348,8 @@
     // Follow-up and Add many students belong to All Students in a menu that has no link of their own.
     const menuPage = ['direct', 'b2b', 'agents', 'apply-through'].includes(header.dataset.page) ? 'partners' : header.dataset.page;
     const page = links.some(([id]) => id === menuPage) || !['bulk', 'bulkadd'].includes(menuPage) ? menuPage : 'sheet';
-    const navIcon = (id) => ((mockOwn || appOwn || branchOwn) && CHROME_ICONS[id]) || ICONS[id] || '';
+    const chromeOn = document.documentElement.classList.contains('app-chrome'); // set just above by NiecApple.on(): the Mock Team, the Application Team, a branch
+    const navIcon = (id) => (chromeOn && CHROME_ICONS[id]) || ICONS[id] || '';
     header.querySelector('.niec-nav').innerHTML = links
       .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')
       // Admin's own pages are in the menu too, under their own heading (Users, Activity); Incentive is in the account menu.

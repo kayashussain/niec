@@ -149,7 +149,9 @@ test('the Manager\'s menu is in Admin\'s order: Partners before Events and marke
 
 test('one menu for every team in the Chrome look: the same design icons for the Mock Team, the Application Team and the branches', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes("const navIcon = (id) => ((mockOwn || appOwn || branchOwn) && CHROME_ICONS[id]) || ICONS[id] || '';"));
+  assert.ok(header.includes("const chromeOn = document.documentElement.classList.contains('app-chrome');"), 'the icons follow the Chrome look');
+  assert.ok(header.includes("const navIcon = (id) => (chromeOn && CHROME_ICONS[id]) || ICONS[id] || '';"));
+  assert.ok(header.indexOf("const chromeOn") > header.indexOf("if (window.NiecApple) { if (appOwn)"), 'read after NiecApple.on() has set the class');
   const icons = header.slice(header.indexOf('const CHROME_ICONS'), header.indexOf('});', header.indexOf('const CHROME_ICONS')));
   ['today', 'bookings', 'sheet', 'factfile', 'dashboard', 'guidelines'].forEach((id) => assert.ok(new RegExp(`\\n\\s+${id}: chromeSvg\\(`).test(icons), `a Chrome icon for ${id}`));
 });
