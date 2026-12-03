@@ -44,7 +44,7 @@ while everyone else waited. Most of that work repeated what it had just done.
 | P8 | `/healthz` also shows `heapMb` and `heapLimitMb`. | To tell a memory stop by the host apart from a fault in the code. | `server.js` | The owner |
 
 Guarded by `test/speed-1-4.test.js`: each remembered answer is compared with the old way of working it out (thousands of made-up students),
-and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after every pass, merged with master): 619 tests, 618 pass, 1 skipped
+and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after every pass, merged with master): 623 tests, 622 pass, 1 skipped
 (the accessibility check, which needs `axe-core`), none fail.
 
 ## In the browser (the second pass, same day)
@@ -107,6 +107,9 @@ parts of the page whose look it works out again after one action: fewer parts, l
 | A probe: one row put into the middle of the Follow-up Team's list of 1,607 students | 3,232 parts, 0.15 s | 4 parts, 0.02 s |
 | The Application or Mock Team opens All Students, or changes the intake tab | the page sends the order of all 885 rows by itself and shows "Unsaved changes…"; the server answers "nothing changed" | nothing is sent |
 
+Measured once more on the final code, after `master` with every branch's Chrome look was merged in (one run each, All Students scrolled
+down five steps): the Application Team, 3.1 s of style work on `master` and 0.6 s here; a branch, 1.8 s and 0.7 s.
+
 | # | Change | Why | Code | Who notices |
 |---|---|---|---|---|
 | B7 | A dropdown cell of All Students is a label that looks like the dropdown. The real dropdown is made at the first press or key on the cell and opens at once, so the click, the keyboard and what each account may change are as before. (Chrome, Edge and Firefox open it at once. A browser that cannot open a dropdown from a page's script, such as an older Safari, makes it at the first press and opens it at the next.) | The sheet drew a real dropdown, with every choice inside it, in each dropdown cell in sight: about 340 dropdowns holding 690 choices for 51 rows, a third to a half of the work of drawing the sheet. | `student-details/app.js` (the cell), `style.css`, `shared/apple.css`, `theme.css`, `scripts/build-chrome.js` (the label takes every dropdown rule) | Everyone on All Students, the Application Team most |
@@ -129,13 +132,16 @@ place.) B8 was compared element by element (every computed value of every part, 
 page, the student card, Events and marketing, Find a university, Today and the phone page, for Admin, the Manager, the Application,
 Mock and Follow-up Teams and a branch, in the Apple look and the Chrome look, light and dark: no difference.
 
-After today's `master` was merged in, the whole branch was compared with `master` once more in the same way, on 39 pages (Today, the
-Dashboard, My dashboard, the Follow-up list, the student card, Universities and a University page, Events and marketing, Bookings,
-Users, Activity, Partners, My email and the phone page; the six kinds of account; light and dark). 37 are the same in every value.
-The other two are the Follow-up list, light and dark: its total height is 0.5% shorter while rows further down are not yet drawn,
-which is B1 above and nothing else. (Users and Activity list what each test server has recorded, so they were compared with both
-servers freshly started on the same data. Bookings and a branch's notice each differed at one opening and not at the next, between
-two openings of `master` too: the last point of "Left on purpose" below.)
+After `master` was merged in (twice on 3 Dec: the Application Team's and then every branch's Chrome look), the whole branch was
+compared with `master` once more in the same way, on 48 pages: Today, the Dashboard, My dashboard, the Follow-up list, the student
+card, Universities and a University page, Events and marketing, Bookings, Users, Activity, Partners, My email and the phone page, for
+the six kinds of account, light and dark. 44 are the same in every value. Three are the Follow-up list (the Follow-up Team's Today
+and its All Students, light and dark): its total height is 0.5% shorter while rows further down are not yet drawn, which is B1 above
+and nothing else. The last is the notice "This student cannot be opened", the fault fixed below. All Students itself was compared
+pixel by pixel again: no pixel differs for Admin, the Manager, the Application Team, the Mock Team and a branch (now in the Chrome
+look), light and dark. (Users and Activity list what each test server has recorded, so they were compared with both servers freshly
+started on the same data. In the first of these comparisons Bookings differed at one opening and not at the next, between two
+openings of `master` too: the stored width of a tab highlight that the Chrome look does not draw, so nothing anyone sees.)
 
 Guarded by `test/speed-1-4-browser.test.js` (no rule of the B8 kind may come back in any style sheet or page; each rewritten rule must
 name a class its page script really gives; in Chromium a row put into a list of 150 must style fewer parts than the list holds, in
@@ -144,6 +150,13 @@ locked or not, in every look), `test/speed-1-4-team-order.test.js` (a real serve
 Application Team opens All Students whose stored order is not the grouped one, nothing is sent for 7 seconds, then a Status it changes
 is sent and stored without an order, and the stored order is still Admin's; and a change answered "that version is gone" is put back
 on top and saved, with no "Not saved" banner) and `test/ui.test.js` (the dropdown opens at the first press and by keyboard).
+
+**A fault found on the way, and fixed.** The notice "This student cannot be opened" (a student who is not in the person's list, or a
+link to a student who was deleted) was drawn at two sizes from one opening to the next: at its plain size at most openings, fitted to
+the window like the card itself at some, and always fitted after the window changed size. The page fits whatever is on it once as it
+opens; the notice was left out when the server's answer came after that moment. It is now fitted as it is shown
+(`student-details/student-page.js`, one line), so it has one size, the size the card has. Every account; `master` has the fault too.
+Guarded by `test/card-notice-fit.test.js` (the real page against a real server, the answer at once and late). No data is touched.
 
 Left on purpose:
 
@@ -155,11 +168,6 @@ Left on purpose:
   new alike. The columns are measured as the page opens: when the page's font (Inter) has arrived by then they get its widths, when
   it arrives a moment later they keep the wider widths of the computer's own font. With the font already in the browser's cache it
   was the narrower state every time. It is not a speed matter and nothing here changes it; it is written down so it is known.
-- **Two more things that change from one opening of a page to the next**, found by that last comparison, in `master` and here alike
-  (each was seen in both states on both): in the Chrome look the highlight of the chosen tab is often 3 to 6 px wider than its tab
-  (the Mock Team's Bookings, the intake tabs of the Application Team's All Students), because the highlight is measured as the page
-  is drawn and the Chrome look's font arrives a moment later and makes the tab narrower; and the notice "This student cannot be
-  opened" is drawn at 97% or at 100% of its size. Neither is a speed matter and nothing here changes them.
 
 ## The server stopping by itself
 

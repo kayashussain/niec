@@ -1730,6 +1730,10 @@
       render();
     } catch (e) {
       view.replaceChildren(h('div', { class: 'p-card' }, el('h1', 'p-error-title', 'This student cannot be opened'), el('p', '', e.message), h('a', { class: 'btn', href: '/students' }, 'Back to All Students')));
+      // Fitted like the card itself (fitCard, above). Without this the notice was drawn at two sizes from one opening to the next:
+      // fitted when the server's answer came before the page's first fit, at its plain size when it came after (the fit had then gone
+      // to the grey placeholder the notice replaces, and nothing fitted again until the window changed size).
+      fitCard();
     }
   }
   window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (data && SECTIONS[t]) select(t); });
