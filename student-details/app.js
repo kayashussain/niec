@@ -848,7 +848,12 @@
     // A reload opens the latest intake; for the Application and Mock Teams an earlier intake that still has their students comes first
     // (the owner, 28 Nov 2026: January stays in front until its last Application Stage student has moved on, then April-May takes its place).
     const latest = newestSheet(shownSheets());
-    const carried = ['application', 'mock', 'team'].includes(Teams.kindOf(me)) ? shownSheets().find((s) => s !== latest && s.rows.length > 0) : null;
+    // A branch opens the newest intake that holds any of its students (the owner, 3 Dec 2026): its students were on January while the
+    // empty April-May sheet opened first, and the page said "No students on this sheet yet". Every intake holds a branch's own students,
+    // so the newest one with any counts, not the first earlier one as for a team.
+    const kind = Teams.kindOf(me);
+    const carried = ['application', 'mock', 'team'].includes(kind) ? shownSheets().find((s) => s !== latest && s.rows.length > 0)
+      : kind === 'branch' && latest.rows.length === 0 ? newestSheet(shownSheets().filter((s) => s.rows.length > 0)) : null;
     activeSheetId = (carried || latest).id;
     statusEl.textContent = 'All changes saved';
     statusEl.className = 'save-status';
