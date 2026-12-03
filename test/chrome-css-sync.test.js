@@ -133,6 +133,7 @@ test('the Chrome look keeps words readable in dark mode (the review of 3 Dec 202
     ['#page .ig-tabs > [aria-pressed="true"] .ig-tab-n', 'color: #c2e7ff !important;'],
     ['.ss-copy-ico', 'background: #6dd58c !important; color: #0a3818 !important;'],
     ['.tda-row .tdx-age:not(.is-late)', 'color: #e3e3e3 !important;'],
+    ['dialog.ui-dialog .ui-ok.danger', 'border-color: #f2b8b5 !important; background: #f2b8b5 !important; color: #601410 !important;'],
   ].forEach(([sel, decls]) => {
     const line = css.split('\n').find((l) => l.startsWith('html.app-chrome[data-theme="dark"]') && l.includes(` body ${sel} { ${decls} }`));
     assert.ok(line, `${sel} in the dark Chrome look`);
