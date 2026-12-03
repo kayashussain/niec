@@ -114,7 +114,10 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
   // A branch has no Partners at all, and neither Add many students nor Follow-up (the owner, 26 Nov 2026).
   assert.strictEqual((await chitwan('GET', '/api/direct')).status, 403, 'a branch has no Partner Universities');
   assert.strictEqual((await chitwan('GET', `/api/direct/${uni.id}`)).status, 403);
-  for (const page of ['/partner-universities', '/bulk', '/bulk-add']) assert.strictEqual((await chitwan('GET', page)).location, '/today', `a branch is sent from ${page} to Today`);
+  for (const page of ['/partner-universities', '/bulk-add']) assert.strictEqual((await chitwan('GET', page)).location, '/today', `a branch is sent from ${page} to Today`);
+  // Their own email, signature and WhatsApp number are open to them ("Add email" in the account menu, the same for every team, the owner, 3 Dec 2026).
+  assert.strictEqual((await chitwan('GET', '/my-email')).status, 200, 'a branch opens its own email setup');
+  assert.strictEqual((await chitwan('GET', '/bulk')).location, '/my-email', 'the old address leads to it');
   assert.strictEqual((await chitwan('GET', '/api/bulk/students')).status, 410, 'no messages to many students: the page was removed');
   assert.strictEqual((await chitwan('POST', '/api/students/bulk', { rows: [] })).status, 403, 'no adding many students');
   assert.strictEqual((await sunita('GET', '/api/direct')).status, 403, 'the Follow-up Team has no Partner Universities');

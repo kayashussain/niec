@@ -351,7 +351,7 @@ const advisorWrite = createAdvisorWrite({
 // login. The Claude connector above does not go through any of this: it reads the same data folder with its own secret address.
 const incentiveLock = createIncentiveLock();
 const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/universities', '/admin',
-  '/student', '/bulk', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/bookings', '/interview-guidelines']);
+  '/student', '/my-email', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/bookings', '/interview-guidelines']);
 const incentive = createIncentive({ dataDir: INCENTIVE_DIR, studentDataFile: DATA_FILE, getWorkbook: () => current, activity });
 
 async function handleIncentive(req, res, urlPath) {
@@ -1749,7 +1749,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (req.method === 'GET') {
       const page = {
         '/students': 'index.html', '/dashboard': 'dashboard.html', '/users': 'users.html', '/activity': 'activity.html', '/partner-universities': 'direct.html',
-        '/student': 'student.html', '/wa': 'wa.html', '/bulk': 'bulk.html', '/bulk-add': 'bulk-add.html', '/today': 'today.html', '/my-dashboard': 'my-dashboard.html', '/b2b-partners': 'b2b.html', '/agents': 'agents.html', '/apply-through': 'apply-through.html', '/events': 'events.html', '/bookings': 'bookings.html', '/interview-guidelines': 'interview-guidelines.html',
+        '/student': 'student.html', '/wa': 'wa.html', '/my-email': 'bulk.html', '/bulk-add': 'bulk-add.html', '/today': 'today.html', '/my-dashboard': 'my-dashboard.html', '/b2b-partners': 'b2b.html', '/agents': 'agents.html', '/apply-through': 'apply-through.html', '/events': 'events.html', '/bookings': 'bookings.html', '/interview-guidelines': 'interview-guidelines.html',
       }[urlPath];
       // The Follow-up Team works from All Students (its follow-up list) and Universities only (the owner, 21 Nov 2026): no Today, no
       // Dashboard, no Follow-up page (messages to many students stay with Admin and the branches).
@@ -1772,9 +1772,10 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       if (ownTeamMock(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add',
         '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       // A branch works from Today, Dashboard, All Students and Universities (the owner, 26 Nov 2026): no Add many students, no Follow-up
-      // and no Partners pages, by their own file's address either.
-      if (ownTeamBranch(req.user) && ['/bulk', '/bulk-add', '/partners', '/partner-universities', '/b2b-partners', '/agents',
-        '/bulk.html', '/bulk-add.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
+      // and no Partners pages, by their own file's address either. Their own email, signature and WhatsApp number (/bulk, "Add email" in
+      // the account menu) are open to them (the owner, 3 Dec 2026: the same account menu for every team).
+      if (ownTeamBranch(req.user) && ['/bulk-add', '/partners', '/partner-universities', '/b2b-partners', '/agents',
+        '/bulk-add.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       // Partners: one place for Partner Universities, B2B Partners and Agents (the owner, 17 Nov 2026). It opens the first of the three
       // this account may see; a switch at the top of each moves between them (partners-switch.js).
       if (urlPath === '/partners') {
@@ -1792,8 +1793,10 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       if (urlPath === '/admin') return send(res, 302, '', { Location: isAdmin(req.user) ? '/users' : home }); // the old address
       // Message templates and the one-student compose page are gone (the owner, 17 Nov 2026: the card has Call, WhatsApp, Email and
       // Copy number); a person's email, signature and WhatsApp number are set up on Follow-up, where messages are sent from.
-      if (urlPath === '/my-email') return send(res, 302, '', { Location: isReadOnly(req.user) ? home : '/bulk#setup' });
-      if (urlPath === '/message-templates') return send(res, 302, '', { Location: isReadOnly(req.user) ? home : '/bulk#setup' });
+      // "Add email" in the account menu, for every account (the owner, 3 Dec 2026): its own page at /my-email (bulk.html), which holds
+      // only the person's own mailbox, signature and WhatsApp number, so a view-only Manager may set theirs up too. The old addresses
+      // (/bulk, where the Follow-up section was until version 1.1, and /message-templates) lead there, so nothing saved or bookmarked breaks.
+      if (['/bulk', '/bulk.html', '/message-templates'].includes(urlPath)) return send(res, 302, '', { Location: '/my-email' });
       if (urlPath === '/compose') { const sid = new URL(req.url, 'http://x').searchParams.get('id'); return send(res, 302, '', { Location: sid ? '/student?id=' + encodeURIComponent(sid) : home }); }
       // A team's Dashboard is its own page (My dashboard); Admin and the Manager keep the full one.
       const fullDashboard = isAdmin(req.user) || (isManager(req.user) && isReadOnly(req.user));
@@ -1804,7 +1807,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         // Admin and the Manager; the partner pages as partner-access.js says; the rest is Admin's.
         const access = partnerAccess(req.user);
         const shared = { '/partner-universities': access.direct, '/b2b-partners': access.b2b, '/agents': access.agents, '/apply-through': access.applyThrough, '/bookings': bookingsAccess(req.user), '/interview-guidelines': guidelinesAccess(req.user) }[urlPath];
-        const allowed = Boolean(shared) || ['/students', '/student', '/wa', '/today', '/my-dashboard'].includes(urlPath) || (['/bulk', '/bulk-add'].includes(urlPath) && !isReadOnly(req.user)) || (['/dashboard', '/events'].includes(urlPath) ? (isAdmin(req.user) || isManager(req.user)) : isAdmin(req.user));
+        const allowed = Boolean(shared) || ['/students', '/student', '/wa', '/today', '/my-dashboard', '/my-email'].includes(urlPath) || (urlPath === '/bulk-add' && !isReadOnly(req.user)) || (['/dashboard', '/events'].includes(urlPath) ? (isAdmin(req.user) || isManager(req.user)) : isAdmin(req.user));
         if (!allowed) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
         req.url = '/' + page;
         return serveStatic(req, res);

@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'ztNBrFOBJd', dark: 'LlP8C6Vx67' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'mfp3YJiOM1'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'uElFgM9ub-'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -245,6 +245,10 @@
 // Incentive (Admin only, behind its own password, moved there from the side menu, the owner, 17 Nov 2026), Connect my phone
 // (WhatsApp chats open on the person's phone, the owner, 17 Nov 2026) and Log out; a person's own email, signature and WhatsApp
 // number are set up under "Your email and signature" (version 1.1: the Follow-up section was removed, the owner, 29 Nov 2026).
+// The same four items for every account (the owner, 3 Dec 2026: "the rule will be the constant for everyone", Admin, the Application
+// Team, the Mock Team and the branches alike): Add email (its own page, /my-email), Add phone (the WhatsApp pairing, "Connect my
+// phone" until 3 Dec 2026), Dark mode, Log out.
+// A Manager with no team had no email item before; now everyone has it. Admin keeps Incentive above them.
   const MENU_LINKS = {
     admin: [['users', '/users', 'Users'], ['activity', '/activity', 'Activity']],
   };
@@ -303,6 +307,16 @@
     const deps = me.departments || [];
     return me.taskTeam ? me.taskTeam === 'mock' && deps.includes('mock') : deps.length === 1 && deps[0] === 'mock';
   };
+  // The Mock Team's menu icons, drawn as on the approved Chrome design canvas (the owner, 3 Dec 2026: "in the design we have a different
+  // icon"): a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines.
+  const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  const CHROME_ICONS = Object.freeze({
+    today: chromeSvg('<path d="M4 11.5L12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>'),
+    bookings: chromeSvg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+    sheet: chromeSvg('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.2c2.4.1 4 1.6 4.5 4.3"/>'),
+    factfile: chromeSvg('<path d="M3.5 9.5L12 5l8.5 4.5L12 14z"/><path d="M7 11.5v4.3c1.4 1.4 3 2.1 5 2.1s3.6-.7 5-2.1v-4.3"/>'),
+    guidelines: chromeSvg('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M13.5 3.5V8h4.5M9 12.5h6M9 16h6"/>'),
+  });
   function render(me) {
     const appOwn = ownTeamApplication(me);
     
@@ -328,8 +342,9 @@
     // Follow-up and Add many students belong to All Students in a menu that has no link of their own.
     const menuPage = ['direct', 'b2b', 'agents', 'apply-through'].includes(header.dataset.page) ? 'partners' : header.dataset.page;
     const page = links.some(([id]) => id === menuPage) || !['bulk', 'bulkadd'].includes(menuPage) ? menuPage : 'sheet';
+    const navIcon = (id) => (mockOwn && CHROME_ICONS[id]) || ICONS[id] || '';
     header.querySelector('.niec-nav').innerHTML = links
-      .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${ICONS[id] || ''}</span><span class="niec-lbl">${label}</span></a>`).join('')
+      .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')
       // Admin's own pages are in the menu too, under their own heading (Users, Activity); Incentive is in the account menu.
       + ((MENU_LINKS[me.role] || []).length ? `<div class="niec-sep" role="presentation"><span>Admin only</span></div>` + (MENU_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${ICONS[id] || ''}</span><span class="niec-lbl">${label}</span></a>`).join('') : '')
       ;
@@ -365,8 +380,8 @@
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
         ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}
-        ${me.role === 'student' || (me.role === 'manager' && !(me.departments || []).length) ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Your email and signature</a>'}
-        ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Connect my phone</button>'}
+        ${me.role === 'student' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
+        ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-theme">Dark mode</button>
         <button type="button" role="menuitem" class="niec-logout">Log out</button>
       </div>`;

@@ -339,11 +339,10 @@ html.app-chrome:not([data-theme="dark"]):root body .btn:not(.btn-primary):not(.b
 html.app-chrome:not([data-theme="dark"]):root body .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: rgba(11, 87, 208, .08); }
 html.app-chrome:not([data-theme="dark"]):root body .btn:disabled { background: rgba(31, 31, 31, .12); box-shadow: none; color: rgba(31, 31, 31, .38); }
 
-/* Text fields: outlined, 8px corners, a 2px blue ring when typing. */
-html.app-chrome:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
-html.app-chrome:not([data-theme="dark"]):root body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { background-color: #fff; }
-html.app-chrome:not([data-theme="dark"]):root body :is(input, select, textarea):focus { box-shadow: inset 0 0 0 2px #0b57d0; }
 html.app-chrome:root body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0b57d0; }
+/* The Universities search (What, Where, How far): no blue ring around the box when typing (the owner, 3 Dec 2026: it looked like a
+   second box around the field); the box stays as it is, only the caret shows where the typing goes. */
+html.app-chrome:root body #usSearch .us-field:focus-within { box-shadow: none; }
 
 /* Tabs: Chrome's underlined tabs (a 3px blue line under the chosen one) in place of grey segmented pills. */
 html.app-chrome:root body .p-tabs { gap: 0; padding: 0; border-radius: 0; box-shadow: none; }
@@ -460,6 +459,16 @@ html.app-chrome:not([data-theme="dark"]):root body :is(.mt-av, .tdx-av) { backgr
 html.app-chrome:not([data-theme="dark"]):root body .mt-count { background: #d3e3fd; color: #041e49; }
 `;
 
+// Text fields: outlined, 8px corners, white, a 2px blue ring when typing. Only a fallback, never boosted (the owner, 3 Dec 2026: two
+// borders in the Universities search). The generated copies of each page's own field rules already carry these values; a field drawn
+// inside a box of its own (the University search, the grey search pills, a cell being typed in on the sheet, a pill picker) keeps
+// its own look, so it never shows a second white box or a second blue ring inside its box.
+const FIELDS = `
+/* ---- text fields: a fallback only (low weight, no !important) ---- */
+html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
+html.app-chrome:not([data-theme="dark"]) :where(input, select, textarea):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #0b57d0; }
+`;
+
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
@@ -531,7 +540,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + darkLayer() + boost(HAND);
+  return HEAD + body + darkLayer() + boost(HAND) + FIELDS;
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
