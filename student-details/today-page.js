@@ -194,7 +194,7 @@
       phone.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); window.Portal.whatsapp(k.wa, x.student, '', x.studentId); });
     } else phone = k.phone ? k.phone : missingVal();
     cell('WhatsApp', phone, true).classList.add('is-contact');
-    const mail = k.email ? h('a', { href: `mailto:${k.email}`, title: 'Write a new email to the student' }, k.email) : (k.emailText ? k.emailText : missingVal());
+    const mail = k.email ? h('a', { href: `mailto:${k.email}`, title: 'Write a new email to the student' }, k.email.replace(/@/g, '@\u200b')) /* a long email may break after the @, never in the middle of a word, as on the Mock Team's task line */ : (k.emailText ? k.emailText : missingVal());
     cell('Email', mail, true).classList.add('is-contact');
     return box;
   }

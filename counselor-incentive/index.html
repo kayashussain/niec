@@ -916,7 +916,7 @@ function renderTabs() {
     const count = (state.byIntake[intake] || []).length;
     const btn = document.createElement('button');
     btn.className = 'tab' + (intake === state.activeIntake ? ' active' : '');
-    btn.innerHTML = `${esc(intake)} <span class="count">(${count})</span>`;
+    btn.innerHTML = `${esc(intake)} <span class="count"><span class="count-br">(</span>${count}<span class="count-br">)</span></span>`; // the brackets apart, so the Chrome look can show the bare number in its pill
     btn.addEventListener('click', () => switchIntake(intake));
     tabsEl.appendChild(btn);
   });

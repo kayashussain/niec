@@ -73,14 +73,14 @@
       // nothing for anyone else: Admin, the Manager and the Follow-up Team keep the Apple look.
       // 🔴 CSS CHANGED (2026-12-03): every branch's pages | from: the Apple look | to: the same Chrome look as the Mock Team and the Application Team (the owner approved the Branch view design)
       const branch = kind === 'branch' || kind === 'today'; // a branch: 'today' on its Today page (with the Application Team's touches), 'branch' everywhere else
-      const chrome = mock || !kind || branch; // !kind is the Application Team (render() calls on() for it)
+      const chrome = mock || !kind || branch || kind === 'admin'; // !kind is the Application Team (render() calls on() for it); 'admin' PREVIEW ONLY: Admin in the Chrome look
       const chromeLink = document.querySelector('link[data-chrome]');
       if (chrome && !chromeLink) {
         if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
       } else if (!chrome && chromeLink) chromeLink.remove();
       document.documentElement.classList.toggle('app-chrome', chrome);
-      try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
+      try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'admin' ? 'admin' : kind === 'follow' ? 'follow' : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
@@ -90,7 +90,7 @@
     },
   };
   let kept = null; try { kept = localStorage.getItem('niecApple'); } catch (e) { /* not remembered */ }
-  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow', 'branch'].includes(kept) ? kept : 'all');
+  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow', 'branch', 'admin'].includes(kept) ? kept : 'all');
 })();
 
 // The icons of Student Recruit 360: one set of line drawings (24 by 24, drawn in the colour of the words around them, 1em big unless a
@@ -331,7 +331,7 @@
     const mockOwn = ownTeamMock(me);
     // The Apple look for the Application Team (the owner, 24 Nov 2026) and, the same look, the Mock Team (the owner, 24 Nov 2026).
     const branchOwn = ownTeamBranch(me);
-    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
+    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
     const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
@@ -345,10 +345,10 @@
     const at = atEvents !== -1 ? atEvents : own.findIndex(([id]) => id === 'factfile');
     const links = at === -1 ? [...own, ...extra.before, ...extra.after] : [...own.slice(0, at), ...extra.before, ...own.slice(at), ...extra.after];
     paletteLinks = [...links, ...(MENU_LINKS[me.role] || []), ...(ACCOUNT_LINKS[me.role] || [])];
-    // Follow-up and Add many students belong to All Students in a menu that has no link of their own.
+    // Add many students belongs to All Students in a menu that has no link of its own.
     const menuPage = ['direct', 'b2b', 'agents', 'apply-through'].includes(header.dataset.page) ? 'partners' : header.dataset.page;
-    const page = links.some(([id]) => id === menuPage) || !['bulk', 'bulkadd'].includes(menuPage) ? menuPage : 'sheet';
-    const chromeOn = document.documentElement.classList.contains('app-chrome'); // set just above by NiecApple.on(): the Mock Team, the Application Team, a branch
+    const page = links.some(([id]) => id === menuPage) || !['bulk', 'bulkadd'].includes(menuPage) ? menuPage : menuPage === 'bulkadd' ? 'sheet' : ''; // Your email and signature (/bulk) is in the account menu: no page of the side menu is chosen there
+    const chromeOn = document.documentElement.classList.contains('app-chrome'); // set just above by NiecApple.on(): the Mock Team, the Application Team, a branch (PREVIEW: Admin too)
     const navIcon = (id) => (chromeOn && CHROME_ICONS[id]) || ICONS[id] || '';
     header.querySelector('.niec-nav').innerHTML = links
       .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')

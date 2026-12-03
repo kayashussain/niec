@@ -69,10 +69,6 @@ html.app-chrome:not([data-theme="dark"]) ::selection { background: #d3e3fd; colo
   --red-bg: #fce8e6;
   --red-fg: #b3261e;
   --s1: #0b57d0;
-  --s2: #7c5800;
-  --s3: #146c2e;
-  --s4: #0b57d0;
-  --s5: #0b57d0;
   --grid: #afb7c1;
   --axis: #8e98a6;
   --ov-track: #f8fafd;
@@ -9895,10 +9891,6 @@ html.app-chrome:not([data-theme="dark"]):root {
   --red-bg: #f8fafd;
   --red-fg: #b3261e;
   --s1: #0b57d0;
-  --s2: #8e99a7;
-  --s3: #1f1f1f;
-  --s4: #444746;
-  --s5: #c3c9d0;
   --text-dim: #444746;
   --head-ink: #444746;
 }
@@ -10530,10 +10522,6 @@ html.app-chrome:root body .fw-choice:is([aria-pressed="true"], [aria-checked="tr
 }
 html.app-chrome:not([data-theme="dark"]):root {
   --s1: #0b57d0;
-  --s2: #a04100;
-  --s3: #146c2e;
-  --s4: #0b57d0;
-  --s5: #00696f;
 }
 html.app-chrome:not([data-theme="dark"]) body:is(.sr360-has-ov, .ov-card) .ov-kpi::before {
   background: var(--accent, var(--s1));
@@ -16538,15 +16526,6 @@ html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body .fw-step:not(.
 html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body :is(.p-tabs, .tabs) > .seg-thumb, html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body .td-view[aria-selected="true"] {
   background: #ffffff;
 }
-.app-chrome :where(html:not(.app-only)) body, .app-chrome :where(html:not(.app-only)) body :is(p, li, td, dd, dt, label, input, select, textarea, a, small, span, div, option, summary, figcaption) {
-  font-weight: 400;
-}
-.app-chrome :where(html:not(.app-only)) body :is(button, .btn) {
-  font-weight: 500;
-}
-.app-chrome :where(html:not(.app-only)) body :is(h1, h2, h3, h4, b, strong, th) {
-  font-weight: 500;
-}
 html.app-chrome:not([data-theme="dark"]):root body button.dw-tile {
   border: 0;
   background: #ffffff;
@@ -18637,10 +18616,10 @@ html.app-chrome, .app-chrome body {
 .app-chrome:not([data-theme="dark"]) .table-wrap {
   background: var(--panel);
 }
-.app-chrome:not([data-theme="dark"]) thead th {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead th {
   border-right: 1px solid var(--border);
 }
-.app-chrome thead th {
+.app-chrome :where(body.sr360-sheet) thead th {
   font-size: 12px;
   font-weight: 500;
 }
@@ -18705,65 +18684,65 @@ html.app-chrome, .app-chrome body {
 .app-chrome .filter-menu-footer .btn {
   font-size: 11px;
 }
-.app-chrome:not([data-theme="dark"]) th.col-idx, .app-chrome:not([data-theme="dark"]) td.col-idx {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) th.col-idx, .app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.col-idx {
   background: var(--header-bg);
 }
-.app-chrome:not([data-theme="dark"]) td.col-idx {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.col-idx {
   background: var(--panel);
   color: var(--text-dim);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.alt td.col-idx {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.alt td.col-idx {
   background: var(--row-alt);
 }
-.app-chrome:not([data-theme="dark"]) td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td {
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.alt td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.alt td {
   background: var(--row-alt);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.pad-row td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.pad-row td {
   border: none;
   background: none;
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.pad-row:hover td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.pad-row:hover td {
   background: none;
 }
-.app-chrome:not([data-theme="dark"]) tbody tr:hover td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr:hover td {
   background: var(--row-hover);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-green td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-green td {
   background: var(--rc-green);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-yellow td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-yellow td {
   background: var(--rc-yellow);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-orange td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-orange td {
   background: var(--rc-orange);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-red td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-red td {
   background: var(--rc-red);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-blue td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-blue td {
   background: var(--rc-blue);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-purple td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-purple td {
   background: var(--rc-purple);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.rc-grey td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.rc-grey td {
   background: var(--rc-grey);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.selected td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.selected td {
   background: var(--focus-dim);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.row-picked td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.row-picked td {
   background: var(--focus-strong);
 }
-.app-chrome:not([data-theme="dark"]) tbody tr.row-picked td.col-idx {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tbody tr.row-picked td.col-idx {
   background: var(--focus);
   color: #ffffff;
 }
-.app-chrome tbody tr.row-picked td.col-idx {
+.app-chrome :where(body.sr360-sheet) tbody tr.row-picked td.col-idx {
   font-weight: 500;
 }
 .app-chrome:not([data-theme="dark"]) #body td:focus {
@@ -18778,15 +18757,15 @@ html.app-chrome, .app-chrome body {
 .app-chrome:not([data-theme="dark"]) #body td.editing {
   background: var(--panel) !important;
 }
-.app-chrome:not([data-theme="dark"]) td[contenteditable="true"]:focus {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td[contenteditable="true"]:focus {
   outline: 2px solid var(--focus);
   background: var(--panel) !important;
 }
-.app-chrome:not([data-theme="dark"]) td.calculated {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.calculated {
   background: var(--focus-dim) !important;
   color: var(--text);
 }
-.app-chrome:not([data-theme="dark"]) td.date {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.date {
   color: var(--text-dim);
 }
 .app-chrome:not([data-theme="dark"]) #body td.date {
@@ -18816,38 +18795,38 @@ html.app-chrome, .app-chrome body {
 .app-chrome:not([data-theme="dark"]) #body td.date .date-input.typing {
   background: var(--panel);
 }
-.app-chrome:not([data-theme="dark"]) td.duplicate-phone {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.duplicate-phone {
   background: #fde293 !important;
   color: #000000;
 }
-.app-chrome td.duplicate-phone {
+.app-chrome :where(body.sr360-sheet) td.duplicate-phone {
   font-weight: 500;
 }
-.app-chrome:not([data-theme="dark"]) td.date-note {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.date-note {
   color: var(--text-dim);
 }
-.app-chrome:not([data-theme="dark"]) td.lang-test .lt-date {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.lang-test .lt-date {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat right 2px center;
 }
-.app-chrome:not([data-theme="dark"]) td.lang-test .lt-date-face.is-empty {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.lang-test .lt-date-face.is-empty {
   color: var(--text-dim);
 }
-.app-chrome:not([data-theme="dark"]) td.lang-test .lt-date .date-input {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.lang-test .lt-date .date-input {
   border: 0;
   outline: none;
   background: transparent;
   color: inherit;
 }
-.app-chrome td.lang-test .lt-date .date-input {
+.app-chrome :where(body.sr360-sheet) td.lang-test .lt-date .date-input {
   border-radius: 0;
   box-shadow: none;
   font: inherit;
 }
-.app-chrome:not([data-theme="dark"]) td.lang-test .lt-date .date-input:focus {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.lang-test .lt-date .date-input:focus {
   outline: none;
   background: transparent;
 }
-.app-chrome:not([data-theme="dark"]) td.lang-test .lt-date .date-input.typing {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.lang-test .lt-date .date-input.typing {
   background: var(--panel);
 }
 .app-chrome:not([data-theme="dark"]) .date-input {
@@ -18878,7 +18857,7 @@ html.app-chrome, .app-chrome body {
   background: var(--red-bg);
   color: var(--red-fg);
 }
-.app-chrome:not([data-theme="dark"]) tr.defer-warning-row td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) tr.defer-warning-row td {
   background-color: var(--red-bg) !important;
 }
 .app-chrome:not([data-theme="dark"]) .defer-warning-flag {
@@ -19120,28 +19099,28 @@ html.app-chrome, .app-chrome body {
 .app-chrome:not([data-theme="dark"]) .stat-card.stat-total .stat-label {
   color: #ffffff;
 }
-.app-chrome:not([data-theme="dark"]) thead th {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead th {
   background: var(--niec-blue-tint);
   color: #0842a0;
   border-bottom: 2px solid var(--niec-blue);
   border-right-color: #a8c7fa;
 }
-.app-chrome:not([data-theme="dark"]) thead th:hover {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead th:hover {
   background: #d3e3fd;
   color: #0842a0;
 }
-.app-chrome:not([data-theme="dark"]) thead th.col-idx {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead th.col-idx {
   background: var(--niec-blue-tint);
   color: #0b57d0;
 }
-.app-chrome:not([data-theme="dark"]) thead .filter-btn {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead .filter-btn {
   color: #0b57d0;
 }
-.app-chrome:not([data-theme="dark"]) thead .filter-btn:hover {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead .filter-btn:hover {
   background: #d3e3fd;
   color: #0842a0;
 }
-.app-chrome:not([data-theme="dark"]) thead .filter-btn.active {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) thead .filter-btn.active {
   color: var(--niec-orange);
 }
 .app-chrome:not([data-theme="dark"]) .sheet-tab.active {
@@ -19150,7 +19129,7 @@ html.app-chrome, .app-chrome body {
 .app-chrome .sheet-tab.active {
   box-shadow: inset 0 -2px 0 var(--niec-orange);
 }
-.app-chrome:not([data-theme="dark"]) td.locked {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-sheet) td.locked {
   color: var(--text-dim);
 }
 .app-chrome:not([data-theme="dark"]) .view-only {
@@ -21280,10 +21259,10 @@ html.app-chrome body #view#view .lg-tasks > .p-card-head h2 {
   background: #ffdbcb;
   color: #a04100;
 }
-.app-chrome:not([data-theme="dark"]) tr.is-unseen .lg-kind::before {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-card) tr.is-unseen .lg-kind::before {
   background: #0b57d0;
 }
-.app-chrome tr.is-unseen .lg-kind::before {
+.app-chrome :where(body.sr360-card) tr.is-unseen .lg-kind::before {
   border-radius: 50%;
 }
 .app-chrome .lg-ref {
@@ -23056,26 +23035,26 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-warn-bar {
   font-weight: 500;
   letter-spacing: .04em;
 }
-.app-chrome table {
+.app-chrome :where(body.sr360-admin) table {
   font-size: 13px;
 }
-.app-chrome:not([data-theme="dark"]) th {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) th {
   color: var(--dim);
   border-bottom: 1px solid var(--border);
 }
-.app-chrome th {
+.app-chrome :where(body.sr360-admin) th {
   font-size: 12px;
   font-weight: 500;
   text-transform: none;
   letter-spacing: .1px;
 }
-.app-chrome:not([data-theme="dark"]) td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) td {
   border-bottom: 1px solid var(--border);
 }
-.app-chrome:not([data-theme="dark"]) tr:last-child td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) tr:last-child td {
   border-bottom: none;
 }
-.app-chrome:not([data-theme="dark"]) tr.is-disabled td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) tr.is-disabled td {
   color: var(--dim);
 }
 .app-chrome:not([data-theme="dark"]) .avatar {
@@ -23117,19 +23096,19 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-warn-bar {
   color: var(--dim);
 }
 @media (max-width: 1180px) {
-.app-chrome:not([data-theme="dark"]) tr {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) tr {
   border-bottom: 1px solid var(--border);
 }
-.app-chrome:not([data-theme="dark"]) tr:last-child {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) tr:last-child {
   border-bottom: none;
 }
-.app-chrome:not([data-theme="dark"]) td {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) td {
   border: none;
 }
-.app-chrome:not([data-theme="dark"]) td[data-label]::before {
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) td[data-label]::before {
   color: var(--dim);
 }
-.app-chrome td[data-label]::before {
+.app-chrome :where(body.sr360-admin) td[data-label]::before {
   font-size: 12px;
 }
 }
@@ -23617,10 +23596,6 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-warn-bar {
   --brand-text: #0b57d0;
   --orange: #7c5800;
   --s1: #0b57d0;
-  --s2: #a04100;
-  --s3: #146c2e;
-  --s4: #0b57d0;
-  --s5: #0b57d0;
   --ov-track: #d3e3fd;
   --ov-grid: #e1e9f3;
   --ov-muted: #5e5e5e;
@@ -27678,6 +27653,9 @@ html.app-chrome[data-theme="dark"] body:is(.sr360-card, .p-embed-bar) #view .p-c
   background: #b8d3fb;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) body:is(.sr360-card, .p-embed-bar) .p-hero .p-fact dd a {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .td-tasks::before {
   background: #004a77;
 }
@@ -27699,6 +27677,14 @@ html.app-chrome[data-theme="dark"] .topbar .btn.btn-primary:hover:not(:disabled)
   background: #b8d3fb;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .td-done-toggle,
+html.app-chrome:where([data-theme="dark"]) .pu-link,
+html.app-chrome:where([data-theme="dark"]) .bp-link,
+html.app-chrome:where([data-theme="dark"]) .p-link,
+html.app-chrome:where([data-theme="dark"]) .td-attn-more,
+html.app-chrome:where([data-theme="dark"]) .md-taskline .md-taskline-go {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] input:focus-visible,
 html.app-chrome[data-theme="dark"] select:focus-visible,
 html.app-chrome[data-theme="dark"] textarea:focus-visible,
@@ -27708,8 +27694,47 @@ html.app-chrome[data-theme="dark"] .p-field textarea:focus,
 html.app-chrome[data-theme="dark"] .p-input:focus {
   border-color: #a8c7fa !important;
 }
+html.app-chrome:where([data-theme="dark"]) body .ev-band .gold b,
+html.app-chrome:where([data-theme="dark"]) body .ev-lrow.item .num.gold {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .activity-action.cat-logins {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .doc ol li::before {
+  color: #a8c7fa !important;
+}
 html.app-chrome[data-theme="dark"] .doc h2::before {
   background: #004a77 !important;
+}
+html.app-chrome:where([data-theme="dark"]) .chips .chip {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) button.find-link {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]) .p-chosen-item a,
+html.app-chrome:where([data-theme="dark"]) .p-option a {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) button.p-link {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) button.p-link:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .md-todo-n {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-done-toggle {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .filter-menu .filter-menu-actions button {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .filter-menu-item input[type="checkbox"],
+html.app-chrome:where([data-theme="dark"]) input[type="checkbox"] {
+  accent-color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] #payAdd,
 html.app-chrome[data-theme="dark"] .pay-add {
@@ -27736,26 +27761,105 @@ html.app-chrome[data-theme="dark"] .tk-av.mine {
 html.app-chrome[data-theme="dark"] .tk-compose:focus-within {
   border-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-title span {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-title svg {
+  stroke: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-years-link {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-cell.is-today {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .sr360-cal-cell.is-on {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-nav button {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-day.is-today {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .sr360-cal-day.is-on {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .sr360-cal-foot button {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .row-menu button:hover {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .tp-chip:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) input[type="checkbox"],
+html.app-chrome:where([data-theme="dark"]) input[type="radio"] {
+  accent-color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .tr-top.ages li i {
   background: #004a77;
+}
+html.app-chrome:where([data-theme="dark"]) .tr-live {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .tk-hand {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .activity-more > summary {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-tag.tag-application {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-tag.tag-noc {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-more {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-side .tk-toggle[aria-expanded="true"] {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-sub .td-student:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-inbox-clear {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-note.kind-task .td-note-av {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .td-note.is-new .td-note-line b::before {
   background: #004a77;
 }
+html.app-chrome:where([data-theme="dark"]) .td-when-pill {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-chip.is-later {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .tk-earlier {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .tk-msg.is-schedule .tk-hand {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-who-name:hover {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .td-search-field .td-search-input:focus {
   border-color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-filter-n.is-later {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-list .td-check svg {
+  stroke: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .td-list .td-check:hover:not(:disabled) {
   border-color: #a8c7fa;
@@ -27767,12 +27871,21 @@ html.app-chrome[data-theme="dark"] .td-list .td-check[aria-pressed="true"] {
 html.app-chrome[data-theme="dark"] .td-new-dot {
   background: #004a77;
 }
+html.app-chrome:where([data-theme="dark"]) .td-list .td-side .tk-toggle[aria-expanded="true"] {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .td-list .td-last:hover {
   border-left-color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-list .tk-msg.is-new .tk-head b::after {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .bp-avatar {
   background: linear-gradient(180deg, #4d99f1, #a8c7fa);
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .bp-card .bp-name:hover {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .bp-portal {
   background: #a8c7fa;
@@ -27781,6 +27894,9 @@ html.app-chrome[data-theme="dark"] .bp-portal {
 html.app-chrome[data-theme="dark"] .bp-portal:hover {
   background: #b8d3fb;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .bp-icon.is-on {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .bp-funnel-step i {
   background: linear-gradient(90deg, #004a77 var(--w, 0%), #4a4c50 var(--w, 0%));
@@ -27791,6 +27907,27 @@ html.app-chrome[data-theme="dark"] .tb-col-dot {
 html.app-chrome[data-theme="dark"] .tb-tile.is-new {
   border-left-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) .tb-tag.tag-application {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .tb-tag.tag-noc {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .tb-age.is-later {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-tag-pick .td-answer[aria-checked="true"] {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .p-applied.is-offer {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .td-check-to {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .chip-student {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body input:focus-visible,
 html.app-chrome[data-theme="dark"] body select:focus-visible,
 html.app-chrome[data-theme="dark"] body textarea:focus-visible {
@@ -27799,6 +27936,15 @@ html.app-chrome[data-theme="dark"] body textarea:focus-visible {
 html.app-chrome[data-theme="dark"] body .p-send-list li::before {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) body .p-applied.is-sent {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .pt-switch a[aria-current="page"] .pt-n {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .bk-link {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .bk-row input[type="checkbox"]:checked {
   border-color: #a8c7fa;
@@ -27811,6 +27957,12 @@ html.app-chrome[data-theme="dark"] .bk-row.is-on .bk-av {
 html.app-chrome[data-theme="dark"] .ss-icon-main {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13'/%3E%3Cpath d='M22 2 15 22l-4-9-9-4 20-7z'/%3E%3C/svg%3E"), linear-gradient(180deg, #62acff, #004a77);
 }
+html.app-chrome:where([data-theme="dark"]) .bk .ss-more summary {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .bk .ss-steps li::before {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .fw-step.is-done + .fw-step::before,
 html.app-chrome[data-theme="dark"] .fw-step.is-done + .fw-step.is-now::before {
   background: #004a77;
@@ -27819,6 +27971,9 @@ html.app-chrome[data-theme="dark"] .fw-step.is-now .fw-dot {
   border-color: #a8c7fa;
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .fw-step.is-done .fw-dot {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .fw-choice-email .fw-choice-ico {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E"), linear-gradient(180deg, #62acff, #004a77);
@@ -27831,9 +27986,21 @@ html.app-chrome[data-theme="dark"] .fw-item.is-on .bk-av {
   background: linear-gradient(180deg, #62acff, #a8c7fa);
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .fw-bubble {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .sl-tray-list li::before {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .ub-name:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .ub-count {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .sl-pick {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .oa-list li::before,
 html.app-chrome[data-theme="dark"] .oa-assign li::before {
@@ -27851,6 +28018,14 @@ html.app-chrome[data-theme="dark"] .ff-kind.p-seg > button.on .ff-n {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) body .uc-card .uni-mono,
+html.app-chrome:where([data-theme="dark"]) body .uni-card.is-board .uni-mono {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .uc-card.is-pathway .uni-mono,
+html.app-chrome:where([data-theme="dark"]) body .uni-card.is-board.is-pathway .uni-mono {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .uc-card:hover .uni-mono {
   background: #a8c7fa;
   color: #062e6f;
@@ -27863,6 +28038,9 @@ html.app-chrome[data-theme="dark"] body nav.toc a.is-on {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .bk .tp-chip::before {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .p-drawer-nav button:hover:not(:disabled) {
   background: #a8c7fa;
   color: #062e6f;
@@ -27873,6 +28051,9 @@ html.app-chrome[data-theme="dark"] .p-drawer-nav .p-drawer-jump:focus {
 html.app-chrome[data-theme="dark"] button.ov-kpi:focus-visible {
   outline-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) button.ov-kpi .ov-kpi-hint::after {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .ov-people-search:focus {
   outline-color: #a8c7fa;
 }
@@ -27880,11 +28061,21 @@ html.app-chrome[data-theme="dark"] .pc-n {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .pc-status.is-seen {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .pc-status.is-seen .pc-dot {
   background: #004a77;
 }
+html.app-chrome:where([data-theme="dark"]) button.md-todo-more:hover,
+html.app-chrome:where([data-theme="dark"]) button.md-todo-more:focus-visible {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .p-apps select.p-priority-select:focus {
   border-color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .p-apps ol.p-chosen > li.p-chosen-item::before {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] body .p-apps ol.p-chosen.is-apps > li.p-chosen-item.is-priority::before {
   background: #a8c7fa;
@@ -27897,12 +28088,21 @@ html.app-chrome[data-theme="dark"] body .p-apps .p-applied.is-priority {
 html.app-chrome[data-theme="dark"] body .bp-page .bp-funnel-step i {
   background: linear-gradient(90deg, #004a77 var(--w, 0%), #393939 var(--w, 0%));
 }
+html.app-chrome:where([data-theme="dark"]) body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .up-hero {
   background: linear-gradient(135deg, #0d4388 0%, #a8c7fa 55%, #6ebaff 100%);
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .up-web {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .up-points li::before {
   background: #004a77 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+html.app-chrome:where([data-theme="dark"]) .up-level-link {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .up-req li::before {
   background: #004a77;
@@ -27910,6 +28110,9 @@ html.app-chrome[data-theme="dark"] .up-req li::before {
 html.app-chrome[data-theme="dark"] .up-steps li::before {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .up-contact a {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .uc-cover.is-blank {
   background: linear-gradient(135deg, #0d4388 0%, #004a77 60%, #6ebaff 100%);
@@ -27920,8 +28123,27 @@ html.app-chrome[data-theme="dark"] .up-hero.no-pic {
 html.app-chrome[data-theme="dark"] .up-level::before {
   background: var(--lv, #004a77);
 }
+html.app-chrome:where([data-theme="dark"]) .up-c-intake {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .td-task-chips span.is-uni {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .fd-cover.is-blank {
   background: linear-gradient(135deg, #0d4388 0%, #004a77 60%, #6ebaff 100%);
+}
+html.app-chrome:where([data-theme="dark"]) body .fd-cover .fd-logo i {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .fd-uni-name:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .fd-place .fd-cal,
+html.app-chrome:where([data-theme="dark"]) .fd-chips .fd-cal {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .fd-more-courses summary span {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .fd-see-all {
   background: #a8c7fa;
@@ -27939,6 +28161,7 @@ html.app-chrome[data-theme="dark"] dialog.p-dialog :is(input, select, textarea):
 }
 html.app-chrome[data-theme="dark"] .fd-out .sl-pick {
   border-color: #a8c7fa;
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) {
   border-color: #a8c7fa !important;
@@ -27948,8 +28171,17 @@ html.app-chrome[data-theme="dark"] body:is(.sr360-has-tasks, .td-tasks) .td-filt
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) body .tdx-name:hover {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .tdx-new {
   background: #004a77;
+}
+html.app-chrome:where([data-theme="dark"]) body .tdx-age.is-later {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .tdx-value a {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] body .tdx-actions .btn.btn-primary {
   border-color: #a8c7fa;
@@ -27960,6 +28192,9 @@ html.app-chrome[data-theme="dark"] body .tdx-actions .btn.btn-primary:hover:not(
   background: #b8d3fb;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) body .tdy-add {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .tda-view[aria-selected="true"] {
   background: #a8c7fa;
   color: #062e6f;
@@ -27967,15 +28202,31 @@ html.app-chrome[data-theme="dark"] body .tda-view[aria-selected="true"] {
 html.app-chrome[data-theme="dark"] body .tda-search .td-search-input:focus {
   border-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) body .tda-row .tdx-actions .tdx-profile {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .tdy-pr .tdx-fix.btn-primary {
   border-color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] body .tda-search .td-search-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus {
   border-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) body .niec-nav a[aria-current="page"],
+html.app-chrome:where([data-theme="dark"]) body .niec-nav a[aria-current="page"]:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .niec-nav a[aria-current="page"] .niec-ico {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body dialog.td-done-app .p-dialog-foot .btn.btn-primary {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) .niec-nav a[aria-current="page"] {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .niec-menu a[aria-current="page"] {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .niec-skip {
   background: #a8c7fa;
@@ -27985,6 +28236,16 @@ html.app-chrome[data-theme="dark"] .niec-skip:focus,
 html.app-chrome[data-theme="dark"] .niec-skip:focus-visible {
   outline-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]):root body .niec-nav a .niec-ico {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .niec-nav a[aria-current="page"],
+html.app-chrome:where([data-theme="dark"]):root body .niec-nav a[aria-current="page"]:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .niec-nav a[aria-current="page"] .niec-ico {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body .btn.btn-primary {
   background: #a8c7fa;
   color: #062e6f;
@@ -27993,16 +28254,41 @@ html.app-chrome[data-theme="dark"]:root body .btn.btn-primary:hover:not(:disable
   background: #b8d3fb;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]):root body .tdy-cp {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body .tdx-actions .btn.btn-primary {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]):root body .tdx-actions .tdx-profile {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .p-pill.p-pill-blue {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .up-c-intake {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .tdy-dl .tdy-add {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body :focus-visible {
   outline: var(--sr360-ring) solid #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #view .sc-next-eyebrow,
+html.app-chrome:where([data-theme="dark"]):root body #view .sc-next .sc-eyebrow {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body .topbar .btn.btn-primary {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]):root body #sheet .status-select.badge-blue {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]).app-mock:root body #page .mt-kind-add {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"].app-mock:root body dialog.p-dialog .mt-seg button:focus-visible {
   outline-color: #a8c7fa;
@@ -28014,6 +28300,12 @@ html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-tool:focus-visib
 html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-x:focus-visible,
 html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-seg button:focus-visible {
   outline-color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #sheet td select.status-select option:checked {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #sheet td select.status-select option::checkmark {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-table a.btn.btn-primary,
 html.app-chrome[data-theme="dark"].app-mock:root body #page .mt-table a.btn.btn-primary:hover {
@@ -28032,6 +28324,9 @@ html.app-chrome[data-theme="dark"].app-mock:root body dialog.p-dialog .mt-seg bu
 html.app-chrome[data-theme="dark"].app-only:root body .tda-tile-k::before {
   background: #004a77;
 }
+html.app-chrome:where([data-theme="dark"]).app-only:root body .tda-row .tdx-kind {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"].app-only:root body .tdy-add {
   background: #a8c7fa;
   color: #062e6f !important;
@@ -28039,6 +28334,34 @@ html.app-chrome[data-theme="dark"].app-only:root body .tdy-add {
 html.app-chrome[data-theme="dark"]:root body .tk-thread .tk-av.mine {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]):root body .tk-thread .tk-earlier {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .fd-clear {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .fd-uni .fd-see-all,
+html.app-chrome:where([data-theme="dark"]):root body a.fd-see-all {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]).app-mock:root body #page .mt-uni-letter {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #sheet thead th .filter-btn:hover,
+html.app-chrome:where([data-theme="dark"]):root body #sheet thead th .filter-btn.active {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .mt-who a:hover,
+html.app-chrome:where([data-theme="dark"]):root body .mt-person a:hover,
+html.app-chrome:where([data-theme="dark"]):root body .mt-who-words a:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .mt-plus {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body a:not(.btn):not([class*="niec"]):hover {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
   outline: var(--sr360-ring) solid #a8c7fa;
@@ -28050,13 +28373,46 @@ html.app-chrome[data-theme="dark"]:root body #page .ig-uni.is-on {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-count {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-tone-0 {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-uni.is-on .ig-mark {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-download {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-download:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-type {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-empty-ico {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body dialog.p-dialog .ig-win .ig-tone-0 {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body dialog.p-dialog .ig-win .ig-kind[aria-pressed="true"] {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]):root body dialog.p-dialog .ig-drop-ico {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body dialog.p-dialog .ig-pick {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body #page .ig-kind[aria-pressed="true"] {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]):root body #page .ig-page-sheet a {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body dialog.ui-dialog .ui-ok:not(.danger) {
   border-color: #a8c7fa;
@@ -28073,41 +28429,114 @@ html.app-chrome[data-theme="dark"]:root body .dw-tile-k::before {
 html.app-chrome[data-theme="dark"]:root body a.dw-row:focus-visible {
   outline-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]):root body .dw-av {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .stat-group-cards .stat-card.stat-total {
   background: #004a77 !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body .bp-page .bp-card .bp-avatar {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .bp-page .bp-card .bp-empty-line .bp-add-details {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body .ev-page .ev-band > div:first-child {
   background: #004a77 !important;
 }
+html.app-chrome:where([data-theme="dark"]):root body .ev-page .ev-note {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body .ev-page .ev-card:focus-visible {
   outline-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]):root body .ev-page .ev-leaf b {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .ev-page .ev-leaf span {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body .ev-page .ev-flow-line i::after {
   background: #004a77;
+}
+html.app-chrome:where([data-theme="dark"]):root body .ev-page .ev-open {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body main.ff-page .fd-card .fd-levels button.is-on {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]):root body main.us-page .check input,
+html.app-chrome:where([data-theme="dark"]):root body #editDialog .check input {
+  accent-color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body main.us-page .us-filter button[aria-pressed="true"] {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]):root body main.us-page .avatar.tone-application {
+  color: #a8c7fa !important;
+}
 html.app-chrome[data-theme="dark"]:root body main.ac-page .tile::before {
   background: #004a77;
+}
+html.app-chrome:where([data-theme="dark"]):root body main.ac-page .is-logins .ac-mark {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body main.ac-page .is-logins .activity-action {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body #panel-overview .tr-fold-head:focus-visible {
   outline-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]):root body #panel-overview .tr-fold-btn {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .dw-page .dt-n {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .uni-card .uc-mine b {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"]:root body .ff-page button.ff-mine[aria-pressed="true"] {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]):root body .ff-page button.ff-mine[aria-pressed="true"] .ff-n {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .up-mine .up-mine-who a {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body .up-mine .up-mine-state b.is-waiting {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body dialog.p-dialog button.bt-change {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body .ov-kpi .ov-kpi-label::before {
   background: var(--accent, #004a77);
 }
 html.app-chrome[data-theme="dark"]:root body main.ac-page .tile .tile-label::before {
   background: #004a77;
+}
+html.app-chrome:where([data-theme="dark"]) thead th {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) thead th:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) thead th.col-idx {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) thead .filter-btn {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) thead .filter-btn:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .p-wa-preview {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] #view :is(.sc-hero, .sc-side, .sc-main) .btn.btn-primary:hover:not(:disabled) {
   background: #b8d3fb;
@@ -28116,8 +28545,30 @@ html.app-chrome[data-theme="dark"] #view :is(.sc-hero, .sc-side, .sc-main) .btn.
 html.app-chrome[data-theme="dark"] .sc-steps li.is-now .sc-step-dot {
   background: #004a77;
 }
+html.app-chrome:where([data-theme="dark"]) .sc-steps li.is-now .sc-step-label {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sc-step-tip em {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sc-meta .p-pill {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) #view .sc-avatar {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .lg-dl dd a {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .lg-input:focus {
   border-color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .lg-kind.is-task,
+html.app-chrome:where([data-theme="dark"]) .lg-kind.is-update {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .lg-kind.is-stage {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] tr.is-unseen .lg-kind::before {
   background: #004a77;
@@ -28125,6 +28576,12 @@ html.app-chrome[data-theme="dark"] tr.is-unseen .lg-kind::before {
 html.app-chrome[data-theme="dark"] body .lg-timeline .lg-stage-now {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) body .lg-mock-chip.is-booked {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .p-back {
+  color: #a8c7fa !important;
 }
 html.app-chrome[data-theme="dark"]:root body.p-student .btn.btn-primary {
   background: #a8c7fa !important;
@@ -28134,11 +28591,36 @@ html.app-chrome[data-theme="dark"]:root body.p-student .btn.btn-primary:hover:no
   background: #b8d3fb !important;
   color: #062e6f !important;
 }
+html.app-chrome:where([data-theme="dark"]):root body.p-student .p-pill,
+html.app-chrome:where([data-theme="dark"]):root body.p-student .p-pill-blue {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .sc-steps li.is-now .sc-step-label {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student dl.lg-dl > dd a {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .sc-next-ico {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .sc-next-words .sc-eyebrow {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-kind.is-task {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-stage-now {
+  color: #a8c7fa !important;
+}
 html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-done::before {
   background: #004a77 !important;
 }
 html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-now::before {
   background: linear-gradient(90deg,#004a77 0 50%,#3c4043 50%) !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-chip::before {
+  color: #a8c7fa !important;
 }
 html.app-chrome[data-theme="dark"]:root body.p-student tr.lg-stage-body::before {
   background: #004a77 !important;
@@ -28151,12 +28633,21 @@ html.app-chrome[data-theme="dark"]:root body.p-student .sc-titlerow .p-pill-blue
   background: #a8c7fa !important;
   color: #062e6f !important;
 }
+html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-mock-tile.is-booked .lg-mock-state {
+  color: #a8c7fa !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-diff-tog {
+  color: #a8c7fa !important;
+}
 html.app-chrome[data-theme="dark"]:root body.p-student .sc-mini-in .p-pill {
   background: #a8c7fa !important;
   color: #062e6f !important;
 }
 html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-now:last-child::before {
   background: #004a77 !important;
+}
+html.app-chrome:where([data-theme="dark"]):root body.p-student .sc-step-tick {
+  stroke: #a8c7fa !important;
 }
 html.app-chrome[data-theme="dark"]:root body.p-student .p-pick-i.is-on {
   background: #a8c7fa;
@@ -28187,6 +28678,24 @@ html.app-chrome[data-theme="dark"] .bk-go:hover {
   background: #b8d3fb;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .prop-lbl {
+  fill: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .prop-val {
+  fill: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .dd-donut-num {
+  fill: var(--brand-navy, #a8c7fa);
+}
+html.app-chrome:where([data-theme="dark"]) .mt-table a {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .mt-person a {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .mt-check input {
+  accent-color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .mt-step-n {
   background: #a8c7fa;
   color: #062e6f;
@@ -28196,12 +28705,27 @@ html.app-chrome[data-theme="dark"] .mt-seg button[aria-checked="true"]:hover {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .wa-box .p-link {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .ph-n {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .ph-share {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .uc-card .uni-mono,
+html.app-chrome:where([data-theme="dark"]) body .uc-card.is-pathway .uni-mono {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .uc-card:hover .uni-mono,
+html.app-chrome:where([data-theme="dark"]) body .uc-card.is-pathway:hover .uni-mono {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] body .up-course .sl-pick {
   border-color: #a8c7fa;
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] body #usSearch .us-go,
 html.app-chrome[data-theme="dark"] body #usModal .us-go {
@@ -28218,9 +28742,31 @@ html.app-chrome[data-theme="dark"] #usResults .us-done {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) #usQuick .us-link,
+html.app-chrome:where([data-theme="dark"]) #usChips .us-link,
+html.app-chrome:where([data-theme="dark"]) #usModal .us-link,
+html.app-chrome:where([data-theme="dark"]) #usResults .us-link {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) #usQuick .us-row-tick,
+html.app-chrome:where([data-theme="dark"]) #usModal .us-row-tick {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] #usModal .us-use {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) #usResults .us-cover.is-t0 {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) #usResults .us-cover.is-t3 {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body #usResults .us-logo {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) #usResults .us-tag.is-mine {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .us-map .us-ring {
   background: #a8c7fa;
@@ -28237,17 +28783,47 @@ html.app-chrome[data-theme="dark"] #usModal .us-tab-n {
   background: #a8c7fa;
   color: #062e6f;
 }
+html.app-chrome:where([data-theme="dark"]) .ev-lrow.item:hover .ev-go {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .ev-back {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .ev-person .who:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .ev-psub a {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .ev-upload label.ev-drop:hover,
 html.app-chrome[data-theme="dark"] .ev-upload label.ev-drop.over {
   border-color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) .ev-drop-words span {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] .ev-count.link::before {
   background: #004a77;
+}
+html.app-chrome:where([data-theme="dark"]) .ev-rline .what.link {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .ev-missing-name:hover {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .ev-choices button.on,
 html.app-chrome[data-theme="dark"] .ev-choices button.on:hover {
   background: #a8c7fa;
   color: #062e6f;
+}
+html.app-chrome:where([data-theme="dark"]) body .fu-page .fu-name:hover {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .fu-phone {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .fu-stage.app {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] body .fu-page .fu-tg button.on {
   background: #a8c7fa;
@@ -28258,6 +28834,12 @@ html.app-chrome[data-theme="dark"] .fu-track li.d::before {
 }
 html.app-chrome[data-theme="dark"] .fu-track li.n::before {
   background: linear-gradient(90deg, #004a77 0 50%, #3c4043 50%);
+}
+html.app-chrome:where([data-theme="dark"]) .fu-track li.n {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) body .fu-page .fu-stage.app {
+  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] body .fu-page .fu-opt.on::before {
   border-color: #a8c7fa;
@@ -28315,13 +28897,13 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tda-seg > .tda-view
 
 /* Choices of one from a few (Yes or No, the kind of a guideline, the filters of a list): Material's segmented buttons, outlined,
    the chosen one pale blue. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { gap: 0 !important; padding: 0 !important; border: 1px solid #747775 !important; border-radius: 20px !important; box-shadow: none !important; overflow: hidden !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { background: transparent !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { min-height: 40px !important; margin: 0 !important; border: 0 !important; border-left: 1px solid #747775 !important; border-radius: 0 !important; box-shadow: none !important; font-weight: 500 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):first-child, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > .seg-thumb + :is(button, a, label) { border-left: 0 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { background: transparent !important; color: #1f1f1f !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):hover { background: rgba(68, 71, 70, .08) !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) { gap: 0 !important; padding: 0 !important; border: 1px solid #747775 !important; border-radius: 20px !important; box-shadow: none !important; overflow: hidden !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) { background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label) { min-height: 40px !important; margin: 0 !important; border: 0 !important; border-left: 1px solid #747775 !important; border-radius: 0 !important; box-shadow: none !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label):first-child, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > .seg-thumb + :is(button, a, label) { border-left: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label) { background: transparent !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label):hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #d3e3fd !important; color: #041e49 !important; }
 
 /* Filter chips (Today's All, Mock interview, Feedback ...): Material's filter chips, 32px, 8px corners, the chosen one pale blue. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .tda-pill { min-height: 32px !important; padding: 0 12px !important; border-radius: 8px !important; outline: 0 !important; box-shadow: none !important; font-family: var(--cr-title) !important; font-weight: 500 !important; font-size: 14px !important; }
@@ -28371,10 +28953,10 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-tabs, .tda-seg, .tabs, .sheet-tabs-list) { background: transparent !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)) { background: transparent !important; color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent !important; color: #a8c7fa !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { border-color: #8e918f !important; background: transparent !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { border-left-color: #8e918f !important; background: transparent !important; color: #e3e3e3 !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):first-child { border-left-color: transparent !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) { border-color: #8e918f !important; background: transparent !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label) { border-left-color: #8e918f !important; background: transparent !important; color: #e3e3e3 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label):first-child { border-left-color: transparent !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os, .dd-switch, .ev-pills, .ev-cur) > :is(button, a, label):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .on, .is-on, .active) { background: #004a77 !important; color: #c2e7ff !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-pill { border: 1px solid #8e918f !important; background: transparent !important; color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-pill[aria-selected="true"] { border-color: #004a77 !important; background: #004a77 !important; color: #c2e7ff !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.fly-pal-back, .p-drawer-back) { background: rgba(0, 0, 0, .6) !important; }
@@ -28412,6 +28994,501 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 /* Avatars and counts in Google's pale colours. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.mt-av, .tdx-av) { background: #d3e3fd !important; color: #041e49 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .mt-count { background: #d3e3fd !important; color: #041e49 !important; }
+
+/* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 1 of its review) ---- */
+/* Today: the bell as the Mock Team draws it (tonal, round, no shadow); open, Chrome's blue (dark: Chrome's dark blue). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body button.td-bell { border-radius: 50% !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body button.td-bell { background: #dde3ea !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body button.td-bell:hover { background: #c9ced5 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body button.td-bell[aria-expanded="true"], html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body button.td-bell[aria-expanded="true"]:hover { background: #0b57d0 !important; color: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body button.td-bell { background: #4a4c50 !important; color: #e8eaed !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body button.td-bell[aria-expanded="true"], html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body button.td-bell[aria-expanded="true"]:hover { background: #a8c7fa !important; color: #062e6f !important; }
+/* Today: "Waiting 7 days" as the Mock Team's late chip; the two task columns with the 12px corners of a card; task buttons 14px. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .dw-page .dt-col .tdx-age.is-late { padding: 3px 12px !important; border-radius: 16px !important; font-size: 13px !important; font-weight: 500 !important; line-height: 18.85px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .dw-page .dt-col .tdx-age.is-late { background: #ffdbcb !important; color: #a04100 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .dw-page .dt-col .tdx-age.is-late { background: #45311a !important; color: #fcad70 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .dw-page .dt-col { border-radius: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tdx-actions .btn { font-size: 14px !important; }
+/* The side menu: the line above "Admin only" like the menu's other lines, its heading in Google Sans; in dark the menu is the page's
+   own frame (no glass, no line), as in light. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sep { border-top-color: #e1e3e1 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sep { border-top-color: #3c4043 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sep { font-family: var(--cr-title) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { background: #202124 !important; border-right: 0 !important; box-shadow: none !important; }
+/* The account menu: every item and the name in Google Sans, like the side menu. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-menu :is(a, button), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-menu-head b { font-family: var(--cr-title) !important; }
+/* Menus (a task's "...", the Users row menu, the shortlist tray's menu): solid like the account menu, 8px corners, Google's menu shadow. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.td-menu, .row-menu) { border-color: transparent !important; border-radius: 8px !important; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.td-menu, .row-menu) { background: #fff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-menu { border-color: transparent !important; }
+/* Count badges in dark: Chrome's dark error colours (white on #ff4e44 read at 3.3:1). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.niec-badge, .td-bell-count, .td-inbox-count) { background: #f2b8b5 !important; color: #601410 !important; }
+/* The unread dot of a new notification in dark: Chrome's dark blue. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .td-note.is-new .td-note-line b::before { background: #a8c7fa !important; }
+
+/* Buttons. A danger button is outlined like the others, with Google's red words. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-danger:not(.btn-primary):not(:disabled) { background: transparent !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #b3261e !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-danger:not(.btn-primary):hover:not(:disabled) { background: rgba(179, 38, 30, .08) !important; color: #b3261e !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-danger:not(.btn-primary):not(:disabled) { background: transparent !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #f2b8b5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-danger:not(.btn-primary):hover:not(:disabled) { background: rgba(242, 184, 181, .08) !important; color: #f2b8b5 !important; }
+/* In dark the other buttons are outlined too (Chrome's dark outlined button), not grey filled; a disabled one looks disabled. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn:not(.btn-primary):not(.btn-danger):not(:disabled) { background: transparent !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: rgba(168, 199, 250, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn:disabled, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn:disabled:hover { background: rgba(227, 227, 227, .12) !important; box-shadow: none !important; color: rgba(227, 227, 227, .38) !important; }
+/* A confirm window: Cancel outlined with blue words; a red OK stays red in dark (Chrome's dark error button). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-actions button:not(.ui-ok) { border-color: transparent !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-actions button:not(.ui-ok) { background: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-actions button:not(.ui-ok):hover { background: rgba(11, 87, 208, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-actions button:not(.ui-ok) { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-actions button:not(.ui-ok):hover { background: rgba(168, 199, 250, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-ok.danger, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog .ui-ok.danger:hover { background: #f2b8b5 !important; color: #601410 !important; }
+/* "Make this change?" (Admin's changes on All Students): a Chrome window. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay { background: rgba(0, 0, 0, .32) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-box { border-radius: 28px !important; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3) !important; font-family: var(--cr-font) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-actions button { border-color: transparent !important; border-radius: 20px !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-actions button:not(.eg-ok) { background: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-actions button.eg-ok { background: #0b57d0 !important; box-shadow: none !important; color: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-actions button:not(.eg-ok) { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-actions button.eg-ok { background: #a8c7fa !important; box-shadow: none !important; color: #062e6f !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay input { accent-color: #a8c7fa !important; }
+
+/* Fields drawn with a border and an inset ring at once: the ring alone (one 1px line, as the Mock Team's fields). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(#intake, .tr-source select, .p-table select, #fPerson, #fType, #finderBox .fd-form select) { border-color: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#fPerson, #fType) { font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#fPerson, #fType) { color: #1f1f1f !important; }
+/* A chosen item in a dropdown list: Chrome's chosen colours; group headings 500. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body select option:checked { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body select option:checked { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body select optgroup { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body select optgroup { color: #444746 !important; }
+
+/* All Students: the search, Source and the sheet flat, as the Mock Team's (no shadow); the search #3c4043 in dark. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-sheet .topbar :is(input#search, select#cameFrom):not(:focus) { box-shadow: none !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #3c4043 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-sheet .table-wrap { box-shadow: none !important; }
+/* The intake tabs' menu button and + new intake: Chrome icon buttons (no fill, round, a grey state layer on hover). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs :is(.sheet-tab-menu-btn, .sheet-add-btn) { border-radius: 50% !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs .sheet-tab-menu-btn { background: transparent !important; color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs .sheet-add-btn { background: transparent !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs :is(.sheet-tab-menu-btn, .sheet-add-btn):hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs .sheet-tab-menu-btn { background: transparent !important; color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs .sheet-add-btn { background: transparent !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs :is(.sheet-tab-menu-btn, .sheet-add-btn):hover { background: rgba(227, 227, 227, .08) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tab .sheet-tab-label { font-family: var(--cr-title) !important; }
+/* The total in Show numbers: Chrome's tonal blue, not a solid blue main button. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .status-summary .stat-card.stat-total { border-radius: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .status-summary .stat-card.stat-total { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .status-summary .stat-card.stat-total * { color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .status-summary .stat-card.stat-total { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .status-summary .stat-card.stat-total * { color: #c2e7ff !important; }
+/* Your email and signature: one flat card, as the Mock Team's (no box in a box). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body #view > .p-card:has(.ss-card), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body #view .ss-card { border: 1px solid transparent !important; border-radius: 8px !important; box-shadow: none !important; }
+/* Add many students and Your email and signature: the text size of master (the student card's #view size reached these pages), and the
+   source's extra field label as big as the labels beside it. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk #view { font-size: 14px !important; line-height: 1.5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk #view div.p-field > .p-label { font-size: 14px !important; }
+
+/* The student card: the line above Priority University as the Mock Team's; the task's menu shows whole (not cut by its card);
+   "On All Students" in the tint of the pill beside it. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body #view .p-apps .p-priority { border-top-color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body #view .p-apps .p-priority { border-top-color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box.lg-tasks { overflow: visible !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { background: #f0f4f9 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { background: #303134 !important; }
+
+/* Dashboard (it stays colourful): readable axis and event words, peak labels without a grey box, visas in Google blue, a readable
+   ages bar in dark, the headline figures and table heads in Google Sans, the series chips as Chrome filter chips. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg :is(.tr-axis, .tr-mark-label) { fill: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body svg :is(.tr-axis, .tr-mark-label) { fill: #9aa0a6 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg .tr-peak-label { stroke: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body svg .tr-peak-label { stroke: #292a2d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dd-track i.visa { background: #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tr-top.ages li i { background: #a8c7fa !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ov-kpi-value, .ov-ring-num, .dd-donut-num) { font-family: var(--cr-title) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ov-board-row.head, .ov-board-row.head *, .dd-bar-row.head, .dd-bar-row.head *) { font-family: var(--cr-title) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line { min-height: 32px !important; padding: 0 12px !important; border-radius: 8px !important; box-shadow: none !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line { border: 1px solid #c4c7c5 !important; background: transparent !important; color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line:not(.off), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line:not(.off) small { border-color: #d3e3fd !important; background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line { border: 1px solid #8e918f !important; background: transparent !important; color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line:hover { background: rgba(227, 227, 227, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line:not(.off), html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tr-key.line:not(.off) small { border-color: #004a77 !important; background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn { border-color: transparent !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn { background: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn:hover { background: rgba(11, 87, 208, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn:hover { background: rgba(168, 199, 250, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .tr-live { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tr-live { background: #004a77 !important; color: #c2e7ff !important; }
+
+/* Partners: card titles in Google Sans 400, solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the
+   Mock Team's, the agreement file button outlined. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-card .bp-name { font-family: var(--cr-title) !important; font-size: 18px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-card .bp-name { color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-savebar, .bp-savebar) { box-shadow: 0 -1px 2px rgba(60, 64, 67, .3), 0 -1px 3px 1px rgba(60, 64, 67, .15) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-savebar, .bp-savebar) { background: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-savebar, .bp-savebar) { background: #292a2d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #editor :is(.pu-step, .bp-step) { border-color: transparent !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #editor :is(.p-field > .p-label, .pu-field > span) { font-family: var(--cr-title) !important; font-size: 13.5px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #editor :is(.p-field > .p-label, .pu-field > span) { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #editor :is(.p-field > .p-label, .pu-field > span) { color: #c4c7c5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pt-switch a, .sr360-apply-through #tabs [role="tab"]) { font-size: 14px !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-apply-through, .p-body.sr360-admin) .p-head #intro { font-size: 15px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-apply-through, .p-body.sr360-admin) .p-head #intro { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-apply-through, .p-body.sr360-admin) .p-head #intro { color: #c4c7c5 !important; }
+/* Apply through: the search keeps its own row under the intro and its width, as on master (the narrower Chrome type let it climb
+   onto the title row and moved the page up). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through .p-head > div:first-child { flex-basis: 100% !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through .p-head #q { width: 260px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #editor input[type="file"]::file-selector-button { border-radius: 20px !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #editor input[type="file"]::file-selector-button { border: 1px solid #747775 !important; background: transparent !important; color: #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #editor input[type="file"]::file-selector-button { border: 1px solid #8e918f !important; background: transparent !important; color: #a8c7fa !important; }
+
+/* Events and marketing: "Where it ran" as filter chips; the Applied bar purple (three steps, three colours); in dark readable bars,
+   dots and second words; the warning on an upload a tonal banner, not a card. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button { min-height: 32px !important; border-color: transparent !important; border-radius: 8px !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button { background: transparent !important; box-shadow: inset 0 0 0 1px #c4c7c5 !important; color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button.on, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button.on:hover { background: #d3e3fd !important; box-shadow: none !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button:hover { background: rgba(227, 227, 227, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button.on, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choices button.on:hover { background: #004a77 !important; box-shadow: none !important; color: #c2e7ff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow-line.is-1 i::after { background: #8430ce !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow-line i::after { background: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow-line.is-1 i::after { background: #d7aefb !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow-line.is-2 i::after { background: #6dd58c !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > div:first-child { background: #292a2d !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-sums .is-none dd { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-count.link::before { background: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-count.already::before { background: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-head .ev-lmeta, .ev-section-head p, .ev-panel-head p, .ev-upload > label:first-child, .ev-conv) { color: #c4c7c5 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-notice.warn.ev-missing { border-color: transparent !important; border-radius: 8px !important; background: #fef7e0 !important; box-shadow: none !important; }
+
+/* Universities: the shortlist tray solid; the chosen "Closing in 14 days" readable; the map in Google's colours; a course's
+   button a pill like the board's; one focus ring and one clear button in the What field; readable dimmed words in dark. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sl-tray { background: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sl-tray { background: #292a2d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg.us-map-art > circle { stroke: #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body svg.us-map-art > circle { stroke: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .us-map .us-map-land { fill: #3c4043 !important; stroke: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.us-map .us-pin, .us-near .us-near-n) { background: #b3261e !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usSearch .us-what input#search { background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usSearch .us-what input#search::-webkit-search-cancel-button { -webkit-appearance: none !important; appearance: none !important; display: none !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(input, select, textarea):focus { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #usSearch .us-field:focus-within { box-shadow: 0 0 0 2px #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ig-search input.ig-search-box:focus { box-shadow: 0 0 0 2px #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body button.us-row.is-none > span.us-row-label { color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ig-tabs button[aria-pressed="true"] .ig-tab-n { color: #c2e7ff !important; }
+
+/* Users, Activity, Incentive. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button { min-height: 32px !important; padding: 0 12px !important; border-color: transparent !important; border-radius: 8px !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button { background: transparent !important; box-shadow: inset 0 0 0 1px #c4c7c5 !important; color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button span { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button[aria-pressed="true"], html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button[aria-pressed="true"] span { background: #d3e3fd !important; box-shadow: none !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button span { color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button:hover { background: rgba(227, 227, 227, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button[aria-pressed="true"], html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #peopleFilter button[aria-pressed="true"] span { background: #004a77 !important; box-shadow: none !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog { border-color: transparent !important; border-radius: 28px !important; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog h2 { font-size: 22px !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog::backdrop { background: rgba(0, 0, 0, .32) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#addCard, #editDialog) .check { border-color: transparent !important; border-radius: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#addCard, #editDialog) .check { background: transparent !important; box-shadow: inset 0 0 0 1px #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#addCard, #editDialog) .check { background: transparent !important; box-shadow: inset 0 0 0 1px #5f6368 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#editDialog .check small, #editDialog legend, #editDialog .hint, #addCard p, #addCard .hint, #panel-devices p) { color: #c4c7c5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .summary :is(.tile-value, .tile-label) { font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .summary .tile-value { font-size: 40px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .summary .tile-label { font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search { border-color: transparent !important; font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search { background: #fff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .summary-title { font-family: var(--cr-title) !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.table-card, .summary-card) { border-color: transparent !important; border-radius: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #sheet thead th { background: #f8fafd !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pay-add, #payAdd) { border-radius: 20px !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .synced-badge { text-transform: lowercase !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .synced-badge::first-letter { text-transform: uppercase !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .gate .box .lock { background: #a8c7fa !important; color: #062e6f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #tabs .tab .count { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #tabs .tab .count { color: #9aa0a6 !important; }
+
+/* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 2 of its review) ---- */
+/* Today: the task line in the Mock Team's type sizes. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tda-row .tdx-name { font-size: 16.5px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tda-row .tdx-meta { font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tda-row .tdx-av { font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tdx-facts .tdx-label { font-size: 13px !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .tdx-facts :is(.tdx-value, .tdx-value a) { font-size: 14.5px !important; font-weight: 500 !important; }
+/* The bell in dark: a lighter state layer on hover (it went darker). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body button.td-bell:hover:not([aria-expanded="true"]) { background: #57595d !important; }
+/* A notification: Chrome's state layer on hover. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .td-note:is(:hover, :focus-visible) { background-image: linear-gradient(rgba(31, 31, 31, .08), rgba(31, 31, 31, .08)) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .td-note:is(:hover, :focus-visible) { background-image: linear-gradient(rgba(227, 227, 227, .08), rgba(227, 227, 227, .08)) !important; }
+/* The side menu in dark: icons in the words' second colour, as in light (the chosen page keeps its own). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a:not([aria-current="page"]) .niec-ico { color: #c4c7c5 !important; }
+/* Second words in dark: the account menu's "owner, Admin" line and the notification headings. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.niec-menu-head span, .td-inbox-sec) { color: #c4c7c5 !important; }
+
+/* Menus: one look for a task's "...", the Timeline's "..." and the row menus; in dark a surface lighter than the card, with a shadow
+   that shows, and one dark error red. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.td-menu, .row-menu, .lg-menu) { border-color: transparent !important; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.td-menu, .row-menu, .lg-menu) { background: #2f3033 !important; box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .15), 0 1px 3px rgba(0, 0, 0, .3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.td-menu-item.danger, .lg-menu-item.is-danger) { color: #f2b8b5 !important; }
+/* The date picker: a solid menu surface (the old glass let the form show through). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sr360-cal { background: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sr360-cal { background: #2f3033 !important; box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .15), 0 1px 3px rgba(0, 0, 0, .3) !important; }
+/* The Timeline's "More": Chrome's more icon in a round icon button, like the task's. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-more { display: inline-grid !important; place-items: center !important; width: 30px !important; height: 30px !important; padding: 0 !important; font-size: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-more::before { content: "" !important; width: 18px !important; height: 18px !important; background: currentColor !important; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.6'/%3E%3Ccircle cx='12' cy='12' r='1.6'/%3E%3Ccircle cx='19' cy='12' r='1.6'/%3E%3C/svg%3E") center / 18px no-repeat !important; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='1.6'/%3E%3Ccircle cx='12' cy='12' r='1.6'/%3E%3Ccircle cx='19' cy='12' r='1.6'/%3E%3C/svg%3E") center / 18px no-repeat !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-more { background: transparent !important; color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-more:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .lg-more { background: transparent !important; color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .lg-more:hover { background: rgba(227, 227, 227, .08) !important; }
+/* "On All Students" in Mark as done?: the same chip as the "Applied" pill beside it. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { display: inline-flex !important; align-items: center !important; padding: 0 12px !important; font-size: 12.5px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { color: #9aa0a6 !important; }
+/* A disabled main button (Post under an update): Chrome's 12% fill and 38% words, not dimmed a second time. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.btn.btn-primary, .tk-send):disabled { opacity: 1 !important; }
+/* Assign a task, the chosen kind in dark: Chrome's dark chosen colours, as the light look's blue. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .td-tag-pick .td-tag[aria-checked="true"] { background: #a8c7fa !important; color: #062e6f !important; }
+/* The card's detail lists, in dark: Chrome's dark divider between the rows. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dl.lg-dl > :is(dt, dd) { border-top-color: #444746 !important; }
+/* Call, WhatsApp and Email in dark: Chrome's dark tonal icon buttons. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body a.sc-reach-btn { background: #3c4043 !important; color: #e8eaed !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body a.sc-reach-btn:hover { background: #474a4e !important; }
+/* Ticks and choices in dark: Chrome's dark checkbox. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #a8c7fa !important; }
+/* Field outlines in dark: Chrome's dark outline. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body :is(#intake, .tr-source select, .ov-target-set input):not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-bulk #view select:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+
+/* All Students: the intake tab's menu button a round icon button like + new intake; a hover on a tab in dark. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body[data-role="admin"] .sheet-tabs .sheet-tab-menu-btn { display: inline-grid !important; place-items: center !important; width: 20px !important; height: 20px !important; padding: 0 !important; line-height: 1 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab), .p-tabs > :is(button, a)):hover:not([aria-selected="true"]):not([aria-current]):not(.on):not(.active) { background: rgba(227, 227, 227, .08) !important; }
+/* Make this change?: the title and words of the other confirm window (round 4: its question and tick line second words in dark
+   too, #c4c7c5, as #444746 in light; the Mock Team's own window keeps its main words in both modes). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-box :is(h2, h3) { font-size: 22px !important; font-weight: 400 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body .eg-overlay .eg-box :is(p, label) { color: #c4c7c5 !important; }
+/* Add many students: one outline on the selects; the file field drawn in dark as in light. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-bulk #view select { border-width: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-bulk #view input[type="file"] { border-color: #747775 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body.sr360-bulk #view input[type="file"] { border: 1px solid #747775 !important; border-radius: 8px !important; background: transparent !important; color: #c4c7c5 !important; }
+
+/* Dashboard: one set of series colours per mode. Light: the owner's colours, the blue as Google blue in the chart and the donut too.
+   Dark: lighter tints of the same hues, for the tiles, the lines, the peak labels and the donut. Words in a series colour on white
+   in its darker tone. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) { --s1: #7cacf8 !important; --s2: #f6a35f !important; --s3: #6dd58c !important; --s4: #b39dfa !important; --s5: #4fd8e0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [stroke="#0071e3"] { stroke: var(--s1) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [fill="#0071e3"] { fill: var(--s1) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tr-key.line > i, i.dd-dot)[style*="rgb(0, 113, 227)"] { background: var(--s1) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .tip-key[style*="0071e3"] { --c: var(--s1) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [stroke="#6e47d1"] { stroke: var(--s4) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [fill="#6e47d1"] { fill: var(--s4) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [stroke="#d9650b"] { stroke: var(--s2) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [fill="#d9650b"] { fill: var(--s2) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [stroke="#1e8e4a"] { stroke: var(--s3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [fill="#1e8e4a"] { fill: var(--s3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [stroke="#0b8a95"] { stroke: var(--s5) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [fill="#0b8a95"] { fill: var(--s5) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [stroke="#b7791f"] { stroke: #e9b75a !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg [fill="#b7791f"] { fill: #e9b75a !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tr-key.line > i, i.dd-dot)[style*="rgb(110, 71, 209)"] { background: var(--s4) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tr-key.line > i, i.dd-dot)[style*="rgb(217, 101, 11)"] { background: var(--s2) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tr-key.line > i, i.dd-dot)[style*="rgb(30, 142, 74)"] { background: var(--s3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tr-key.line > i, i.dd-dot)[style*="rgb(11, 138, 149)"] { background: var(--s5) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tr-key.line > i, i.dd-dot)[style*="rgb(183, 121, 31)"] { background: #e9b75a !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tip-key[style*="6e47d1"] { --c: var(--s4) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tip-key[style*="d9650b"] { --c: var(--s2) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tip-key[style*="1e8e4a"] { --c: var(--s3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tip-key[style*="0b8a95"] { --c: var(--s5) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tip-key[style*="b7791f"] { --c: #e9b75a !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg text.tr-peak-label[fill="#0b8a95"] { fill: #00696f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg text.tr-peak-label[fill="#1e8e4a"] { fill: #146c2e !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg text.tr-peak-label[fill="#d9650b"] { fill: #a04100 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body svg text.tr-peak-label[fill="#b7791f"] { fill: #7c5800 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ov-unis .ov-board-row .num.strong { color: #146c2e !important; }
+/* Dashboard bars: in dark too the students the light blue and the visas the darker blue, as the card's legend says ("Light:
+   students. Dark: visas."); a track that shows in both modes. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .dd-track { background: #f0f4f9 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .dd-track { background: #3c4043 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .dd-track i { background: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .dd-track i.visa { background: #4285f4 !important; }
+/* Dashboard table heads and hairlines in dark: one head colour, Chrome's dark divider, a track that shows. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ov-board-row.head { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body #panel-overview :is(.tr-table th, .tr-table td, .ov-board-row, .dd-bar-row) { border-bottom-color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body #panel-overview .ov-funnel-track { background: #3c4043 !important; }
+/* Show the map: the 32px outlined pill of the page's other outlined buttons. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn { display: inline-flex !important; align-items: center !important; min-height: 32px !important; padding: 0 16px !important; }
+
+/* Partners: the Partner Universities intro as the other three; the agreement file picker without a box; the funnel bars readable in
+   dark, the visa step in its own colour; one label and button size in the add windows; one dark red for Remove; a dark row hover. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .p-head p.pu-intro { font-size: 15px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-head p.pu-intro { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .p-head p.pu-intro { color: #c4c7c5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #editor input[type="file"] { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #editor input[type="file"]::file-selector-button { height: 26px !important; padding: 0 12px !important; font-size: 13px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-page .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #188038 var(--w), #c9ced5 var(--w)) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-page .bp-funnel-step i { background: linear-gradient(90deg, #a8c7fa var(--w), #393939 var(--w)) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-page .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #6dd58c var(--w), #393939 var(--w)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-admin) dialog.p-dialog .btn { font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-admin) dialog.p-dialog .p-field > .p-label { font-family: var(--cr-title) !important; font-size: 13.5px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-admin) dialog.p-dialog .p-field > .p-label { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:is([data-kind], .sr360-admin) dialog.p-dialog .p-field > .p-label { color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #editor :is(.bp-remove, .pu-remove) { color: #f2b8b5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through .p-table tbody tr:hover td { background: rgba(168, 199, 250, .08) !important; }
+
+/* Events and marketing: the warning a dark tonal banner; the count dots in Google's colours and a grey that shows; a frame on the
+   review table; the page's fields filled as the Mock Team's in dark. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .p-notice.warn.ev-missing { border-color: transparent !important; border-radius: 8px !important; background: rgba(253, 214, 99, .12) !important; box-shadow: none !important; color: #e8eaed !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .p-notice.warn.ev-missing::before { background: #fdd663 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-count.new::before { background: #81c995 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-count.other::before { background: #fcad70 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-count.problem::before { background: #f28b82 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-count:not(.new):not(.link):not(.other):not(.problem)::before { background: #8e918f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-review { box-shadow: 0 0 0 1px #e1e3e1 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-review { box-shadow: 0 0 0 1px #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#find, .ev-search, #intake, .ev-upload select) { background-color: #3c4043 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#find, .ev-search, #intake, .ev-upload select):not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+
+/* Universities: the tray's menu opens upward (the tray sits at the foot of the window); Where and How far like the What field; one
+   look for a course's Shortlist or Share; "Closing in 14 days" chosen as a solid chip in light and dark. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sl-tray .sl-tray-head .td-menu { top: auto !important; bottom: calc(100% + 6px) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usSearch .us-field :is(#usPlace, #usRadius) { background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usSearch .us-field #usPlace::-webkit-calendar-picker-indicator { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(#cards, .up-course) .sl-pick:not(.is-on) { border-color: transparent !important; border-radius: 16px !important; font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(#cards, .up-course) .sl-pick:not(.is-on) { background: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(#cards, .up-course) .sl-pick:not(.is-on):hover { background: rgba(11, 87, 208, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(#cards, .up-course) .sl-pick:not(.is-on) { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(#cards, .up-course) .sl-pick:not(.is-on):hover { background: rgba(168, 199, 250, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #usBar .us-soon.is-on { background: #a04100 !important; color: #fff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #usBar .us-soon.is-on .us-soon-dot { background: #fff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #usBar .us-soon.is-on .us-soon-n { background: #fff !important; color: #a04100 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #usBar .us-soon.is-on .us-soon-dot { background: #fff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #usBar .us-soon.is-on .us-soon-n { background: #fff !important; color: #9e4900 !important; }
+
+/* Users, Activity, Incentive in dark: a hairline under each row, a visible avatar, second words, the tile dots in their light
+   meaning; one field height on Activity; Add payment a 40px pill; the tab counts without brackets; the header row Chrome's dark tint. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) :where(body.sr360-admin) :is(td, th) { border-bottom-color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #panel-devices .avatar { background: #3c4043 !important; color: #e8eaed !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(.muted, #resultCount, #panel-restore p:not(.msg):not(#freshGo p), .form-actions .hint, #addCard legend) { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page .tile .tile-label::before { background: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page .tile:nth-child(2) .tile-label::before { background: #6dd58c !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page .tile:nth-child(4) .tile-label::before { background: #8e918f !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page .tile.alert .tile-label::before { background: #f2b8b5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#fPerson, #fType, #fFrom, #fTo, #fSearch) { box-sizing: border-box !important; height: 40px !important; min-height: 40px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pay-add, #payAdd) { min-height: 40px !important; padding: 0 24px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #tabs .tab .count .count-br { display: none !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #sheet thead th { background: #2c2d30 !important; }
+
+/* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 3 of its review) ---- */
+/* The side menu in dark: a hover keeps the words' own colour (a state layer only, as in light), not a link's blue. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a:not([aria-current="page"]):hover { color: #e8eaed !important; }
+/* Second words in dark: Chrome's #c4c7c5, as #444746 in light (the role under the name, a notification's time, the quick search's
+   second line and keys, Connect my phone's words). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.niec-account-role, .td-note-side, .fly-pal-main small, .fly-pal-foot, .pc-hero-text p, .pc-timer, .pc-steps span:not(.pc-n), .fly-pal-kind, .pc-hero-text h3, .pc-status:not(.is-seen):not(.is-bad), .td-note-text) { color: #c4c7c5 !important; }
+/* Today: a task's age that is not late, in dark as in light (words only, no grey chip). */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-row .tdx-age:not(.is-late) { border: 0 !important; background: none !important; color: #c4c7c5 !important; }
+
+/* Dashboard in dark: the tooltip a raised menu surface; the district map Chrome's dark grey with lines in the card's colour. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #tip.tip { background: #2f3033 !important; box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .15), 0 1px 3px rgba(0, 0, 0, .3) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview svg :is(.tr-district, .tr-district:hover) { fill: #3c4043 !important; stroke: #292a2d !important; }
+
+/* The student card: the step tooltip solid (Chrome's tooltip #303030; in dark its inverse surface #e3e3e3); a Mock tile's date in
+   dark in the second-word colour (it read at 4.1:1 on the green tile); "On All Students" as big as the "Applied" pill beside it. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sc-step-tip { background: #303030 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sc-step-tip { background: #e3e3e3 !important; color: #303030 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sc-step-tip span { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sc-step-tip em { color: #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sc-steps li.is-now .sc-step-tip em { color: #a04100 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-mock-when { color: #c4c7c5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { font-size: 15.5px !important; }
+
+/* Universities: a course's Shortlist or Share on the course search as tall as on a university page, in each mode (the page's own
+   32px box; no border in either mode on either page (round 4: a 1px see-through edge in light made the Mock Team's Share 2px wider
+   on the course search and rewrapped a course name, and on a university page it was drawn in light only, so the one control had two
+   heights by mode; the outline is the inset shadow). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(#cards, .up-course) .sl-pick { min-height: 32px !important; line-height: 30px !important; border-width: 0 !important; }
+
+/* Partners in dark: the chosen switch item's count in Chrome's blue tint; a window's error in Chrome's dark error red; Apply
+   through's row lines Chrome's dark divider. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .pt-switch a[aria-current="page"] .pt-n { background: rgba(168, 199, 250, .12) !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body dialog.p-dialog .p-msg.error { color: #f2b8b5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through .p-table :is(th, td) { border-bottom-color: #444746 !important; }
+
+/* Events: the Students table head in Google Sans 500, as the Mock Team's table heads; "Where it ran" as the window's other labels;
+   the two search fields with Chrome's magnifier. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-person.head, .ev-lrow.head) > div { font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choice-label { font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-choice-label { color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-choice-label { color: #9aa0a6 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444746' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 12px center !important; background-size: 15px !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4c7c5' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") !important; }
+
+/* Users, Activity, Incentive in dark: the Incentive sheet's row lines Chrome's dark divider (as on Users); the Users tab counts and
+   the field labels in the second-word colour, as in light; a role tag the same box as in light. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body:not(.sr360-sheet) #sheet :is(td, th) { border-bottom-color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .tabs .count { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(.filter-row label, .form label) { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin main.us-page .chip { border: 1px solid transparent !important; }
+
+/* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 4 of its review) ---- */
+/* Edit the task: the kind chips at full strength and the chosen one without a ring, as in Assign a task. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio) { opacity: 1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio)[aria-checked="true"]:not(:focus-visible) { box-shadow: none !important; }
+
+/* Dashboard: the Visa target ring's track as the journey bars' track, so a missed target shows how much is left. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .ov-ring { --ov-track: #f0f4f9 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .ov-ring { --ov-track: #3c4043 !important; }
+
+/* The student card's Timeline: no line above a following stage group, as on the Mock Team's card. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body table.lg-table tr.lg-stage-row { border-top: 0 !important; }
+
+/* Partners: the required star in a window in the same dark red as the window's error. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):not(.app-only) body dialog.p-dialog .p-req { color: #f2b8b5 !important; }
+
+/* Events: the subtitle under the title as on Universities, the Dashboard and Partners. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .p-head > div > p { font-size: 15px !important; font-weight: 400 !important; }
+
+/* Users, Activity, Incentive: a status line in the second colour in dark as in light, an error line Chrome's dark error red; the
+   tab counts a plain number in the tab's size, as the Mock Team's Today tabs. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .msg:not(.error) { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .msg.error { color: #f2b8b5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .tabs .count, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #tabs .tab .count { background: transparent !important; font-size: 14px !important; }
+
+/* The backup view's bar (Admin only; backup-bar.js writes its own style at run time): Chrome's type, filter chips and pills, on a
+   yellow tint that says "this is not the live data". */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { font-family: var(--cr-font) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { background: #fef7e0 !important; border-bottom-color: #f9ab00 !important; color: #3f2e00 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { background: #3f2e00 !important; border-bottom-color: #7c5800 !important; color: #e8eaed !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .title { font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .title { color: #fdd663 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar :is(b, .part .warn) { font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar :is(a.tab, button) { display: inline-flex !important; align-items: center !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { min-height: 32px !important; padding: 0 12px !important; border-radius: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { border: 1px solid #c4c7c5 !important; background: transparent !important; color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab:not([aria-current="page"]):hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab[aria-current="page"] { border-color: #d3e3fd !important; background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { border: 1px solid #8e918f !important; background: transparent !important; color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab:not([aria-current="page"]):hover { background: rgba(227, 227, 227, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab[aria-current="page"] { border-color: #004a77 !important; background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button { min-height: 40px !important; padding: 0 24px !important; border: 0 !important; border-radius: 20px !important; opacity: 1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled) { background: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled):hover { background: rgba(11, 87, 208, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled) { color: #b3261e !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled):hover { background: rgba(179, 38, 30, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:disabled { background: rgba(31, 31, 31, .12) !important; box-shadow: none !important; color: rgba(31, 31, 31, .38) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled) { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled):hover { background: rgba(168, 199, 250, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled) { color: #f2b8b5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled):hover { background: rgba(242, 184, 181, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:disabled { background: rgba(227, 227, 227, .12) !important; box-shadow: none !important; color: rgba(227, 227, 227, .38) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .panel { border-top-style: solid !important; border-top-color: rgba(63, 46, 0, .16) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .panel { border-top-style: solid !important; border-top-color: rgba(253, 214, 99, .2) !important; }
 
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
 html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
