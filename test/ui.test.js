@@ -401,6 +401,15 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     fs.mkdirSync(path.join(dir, 'incentive'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'incentive', 'exchange-rate-cache.json'), JSON.stringify({ date: localDate(), rate: 200, fetchedOn: localDate(), fetchedAt: new Date().toISOString() }));
     assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    // Closing the Incentive page locks it (the page sends /api/lock as it goes). That message can arrive after the next unlock when
+    // the machine is busy, and lock the page again; so after a close, wait until the lock has arrived (or 5 seconds), then unlock.
+    const unlockAfterClose = async () => {
+      for (let i = 0; i < 20; i++) {
+        if ((await admin.request.get(incentiveBase + '/api/advances')).status() === 403) break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    };
     const page = await open(admin, incentiveBase + '/');
     await page.waitForSelector('#rows tr');
     const heads = (await page.locator('#headRow th').allTextContents()).map((h) => h.replace(/\s*ⓘ\s*$/, '').trim());
@@ -478,7 +487,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const visa = fresh.sheets[0].rows.find((r) => r['APPLICATION STATUS'] === 'Visa Issued');
     visa['STUDENT SOURCE'] = 'Pokhara Branch';
     assert.ok((await admin.request.post('/api/data', { data: { sheets: fresh.sheets, activeSheetId: fresh.activeSheetId, baseRevision: fresh.revision } })).ok());
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const again = await open(admin, incentiveBase + '/');
     await again.waitForSelector('#rows tr');
     await again.waitForFunction(() => document.querySelector('#earnBranch').textContent.trim() === '£1,120.00', null, { timeout: 8000 });
@@ -550,7 +559,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const cacheFile = path.join(dir, 'incentive', 'exchange-rate-cache.json');
     fs.writeFileSync(cacheFile, JSON.stringify({ date: localDate(), rate: 250, fetchedOn: localDate(), fetchedAt: new Date().toISOString() }));
     await again.close();
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const fixedPage = await open(admin, incentiveBase + '/');
     await fixedPage.waitForSelector('#rows tr');
     await fixedPage.waitForFunction(() => /fixed since the first payment/.test(document.querySelector('#sumRateTime').textContent), null, { timeout: 8000 });
@@ -647,7 +656,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await fixedPage.close();
 
     // The yellow "rate has not arrived" warning must not flash while the rate is still on its way ...
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const slow = await admin.newPage();
     await slow.route('**/api/exchange-rate', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
     await slow.goto(incentiveBase + '/');
@@ -657,7 +666,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.strictEqual((await slow.innerHTML('#needsRateBanner')).trim(), '', 'and none once it has arrived');
     await slow.close();
     // ... but it does appear when the rate really cannot be had.
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const broken = await admin.newPage();
     await broken.route('**/api/exchange-rate', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'down' }) }));
     await broken.goto(incentiveBase + '/');
