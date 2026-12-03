@@ -145,3 +145,8 @@ test('the Manager\'s menu is in Admin\'s order: Partners before Events and marke
   assert.ok(header.includes("const atEvents = own.findIndex(([id]) => id === 'events');"));
   assert.ok(header.includes("const at = atEvents !== -1 ? atEvents : own.findIndex(([id]) => id === 'factfile');"));
 });
+
+test('the Mock Team and the Application Team have the same menu icons, the design canvas\'s (the owner, 3 Dec 2026)', () => {
+  const header = read('shared/header.js');
+  assert.ok(header.includes("const navIcon = (id) => ((mockOwn || appOwn) && CHROME_ICONS[id]) || ICONS[id] || '';"));
+});

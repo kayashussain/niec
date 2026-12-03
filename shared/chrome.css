@@ -28274,10 +28274,6 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: rgba(11, 87, 208, .08) !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .btn:disabled { background: rgba(31, 31, 31, .12) !important; box-shadow: none !important; color: rgba(31, 31, 31, .38) !important; }
 
-/* Text fields: outlined, 8px corners, a 2px blue ring when typing. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { border-radius: 8px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { background-color: #fff !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(input, select, textarea):focus { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0b57d0 !important; }
 
 /* Tabs: Chrome's underlined tabs (a 3px blue line under the chosen one) in place of grey segmented pills. */
@@ -28397,3 +28393,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 /* Avatars and counts in Google's pale colours. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.mt-av, .tdx-av) { background: #d3e3fd !important; color: #041e49 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .mt-count { background: #d3e3fd !important; color: #041e49 !important; }
+
+/* ---- text fields: a fallback only (low weight, no !important) ---- */
+html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, textarea) { border-radius: 8px; }
+html.app-chrome:not([data-theme="dark"]) :where(input, select, textarea):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #0b57d0; }
