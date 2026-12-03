@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'CPgBEsbmQ8', dark: 'bmq_zVU8AG' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'AO85UmnVDe'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'PKWc5D_y4p'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -67,14 +67,17 @@
       document.documentElement.classList.toggle('app-only', !kind || mock || kind === 'today'); // the Application Team's touches in apple.css hang on this class; the Mock Team shares them (the owner, 25 Nov 2026: one look, one type scale), its own pages (Bookings, Interview guidelines) have their rules under app-mock
       document.documentElement.classList.toggle('app-mock', mock); // the Mock Team's own touches in apple.css hang on this class, so the Application Team is never changed by them
       // 🔴 CSS CHANGED (2026-12-03): the Mock Team's pages | from: the Apple look | to: the Chrome look (chrome.css, class app-chrome), only for the Mock Team
-      // The Chrome look (the owner, 3 Dec 2026): the Mock Team's pages in the look of Google Chrome's own pages. chrome.css (built by
-      // scripts/build-chrome.js from every style file) holds every rule again under html.app-chrome, so it changes nothing for anyone else.
+      // 🔴 CSS CHANGED (2026-12-03): the Application Team's pages | from: the Apple look | to: the same Chrome look as the Mock Team (one menu, one student card, one Universities page)
+      // The Chrome look (the owner, 3 Dec 2026): the Mock Team's and the Application Team's pages in the look of Google Chrome's own pages.
+      // chrome.css (built by scripts/build-chrome.js from every style file) holds every rule again under html.app-chrome, so it changes
+      // nothing for anyone else: Admin, the Manager, the branches and the Follow-up Team keep the Apple look.
+      const chrome = mock || !kind; // !kind is the Application Team (render() calls on() for it)
       const chromeLink = document.querySelector('link[data-chrome]');
-      if (mock && !chromeLink) {
+      if (chrome && !chromeLink) {
         if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
-      } else if (!mock && chromeLink) chromeLink.remove();
-      document.documentElement.classList.toggle('app-chrome', mock);
+      } else if (!chrome && chromeLink) chromeLink.remove();
+      document.documentElement.classList.toggle('app-chrome', chrome);
       try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : kind === 'all' || kind === 'today' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {

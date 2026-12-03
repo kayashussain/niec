@@ -1,7 +1,7 @@
-// shared/chrome.css, the Mock Team's Chrome look (the owner, 3 Dec 2026), is written by scripts/build-chrome.js from every light
+// shared/chrome.css, the Chrome look of the Mock Team and the Application Team (the owner, 3 Dec 2026), is written by scripts/build-chrome.js from every light
 // style file, and its fingerprint is written into shared/header.js by the same run. A change to a light style without running the
-// script leaves a corner of the Mock Team's pages in the old look, so the committed files are checked here. The sheet must also
-// change nothing for anyone else: every rule in it hangs on html.app-chrome, which header.js sets only for the Mock Team.
+// script leaves a corner of those teams' pages in the old look, so the committed files are checked here. The sheet must also
+// change nothing for anyone else: every rule in it hangs on html.app-chrome, which header.js sets only for those two teams.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -72,11 +72,12 @@ test('every declaration of chrome.css is whole (a cut value would stop the brows
   assert.deepStrictEqual(broken, []);
 });
 
-test('the Chrome look is added only for the Mock Team, and taken away for everyone else', () => {
+test('the Chrome look is added only for the Mock Team and the Application Team, and taken away for everyone else', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', mock);"));
-  assert.ok(header.includes('if (mock && !chromeLink)'));
-  assert.ok(header.includes('else if (!mock && chromeLink) chromeLink.remove();'));
+  assert.ok(header.includes('const chrome = mock || !kind;'), 'mock is the Mock Team, no kind is the Application Team');
+  assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', chrome);"));
+  assert.ok(header.includes('if (chrome && !chromeLink)'));
+  assert.ok(header.includes('else if (!chrome && chromeLink) chromeLink.remove();'));
   assert.ok(/'\/chrome\.css': 'text\/css; charset=utf-8'/.test(read('shared/server-utils.js')), 'the server serves chrome.css');
   ['google-sans-latin', 'google-sans-latin-ext', 'roboto-latin', 'roboto-latin-ext'].forEach((f) => {
     assert.ok(read('shared/server-utils.js').includes(`'/fonts/${f}.woff2': 'font/woff2'`), `the server serves ${f}.woff2`);
@@ -120,4 +121,20 @@ test('a login never starts in the previous person\'s look: Log out and the login
   const login = read('shared/login.html');
   assert.ok(login.includes("localStorage.removeItem('niecApple')"), 'the login page forgets it too (a login ended by Admin)');
   assert.ok(login.includes("taskTeam: me.taskTeam || ''"), 'the first page after the login is drawn from the person\'s own team');
+});
+
+test('the Chrome look keeps words readable in dark mode (the review of 3 Dec 2026: every pair 4.5 to 1 or more)', () => {
+  const css = read('shared/chrome.css');
+  // the hand-written part is written with the build's own strength (:not(#cr..) and !important), so the selector's end and the values are checked
+  [
+    [':is(.niec-badge, .td-bell-count, .td-inbox-count)', 'background: #b3261e !important; color: #fff !important;'],
+    ['.lg-more', 'color: #c4c7c5 !important;'],
+    [':is(#usQuick, #usModal) .us-row.is-none', 'color: #9aa0a6 !important;'],
+    ['#page .ig-tabs > [aria-pressed="true"] .ig-tab-n', 'color: #c2e7ff !important;'],
+    ['.ss-copy-ico', 'background: #6dd58c !important; color: #0a3818 !important;'],
+    ['.tda-row .tdx-age:not(.is-late)', 'color: #e3e3e3 !important;'],
+  ].forEach(([sel, decls]) => {
+    const line = css.split('\n').find((l) => l.startsWith('html.app-chrome[data-theme="dark"]') && l.includes(` body ${sel} { ${decls} }`));
+    assert.ok(line, `${sel} in the dark Chrome look`);
+  });
 });
