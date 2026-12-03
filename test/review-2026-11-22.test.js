@@ -50,7 +50,8 @@ test('review fixes on the real server', { timeout: 120000 }, async (t) => {
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
   assert.strictEqual((await app('GET', '/api/bulk/students')).status, 410);
-  assert.strictEqual((await app('GET', '/bulk.html')).status, 200, 'their own email and signature page is open (the owner, 3 Dec 2026)');
+  assert.strictEqual((await app('GET', '/my-email')).status, 200, 'their own email and signature page (Add email) is open (the owner, 3 Dec 2026)');
+  assert.strictEqual((await app('GET', '/bulk.html')).status, 302, 'the old file address leads to it');
 
   // Two courses of one university that differ only in brackets are two courses: the partner follows the one chosen.
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Mira', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000091', 'STUDENT SOURCE': 'Visitor', 'UNIVERSITY NAME': 'Old University', 'COURSE NAME': 'BA Old' } })).json.id;
