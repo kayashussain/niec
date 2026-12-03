@@ -222,9 +222,11 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
 
   // The Application Team works from Today, All Students and Universities (the owner, 21 Nov 2026): Dashboard, Partners, Apply through
   // and Mock interviews send it back to Today; Apply now on a university still finds the partner.
-  for (const page of ['/my-dashboard', '/dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk']) {
+  for (const page of ['/my-dashboard', '/dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add']) {
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
+  assert.strictEqual((await app('GET', '/bulk')).status, 200, 'Your email and signature is open to them (the owner, 3 Dec 2026)');
+  assert.strictEqual((await app('GET', '/my-email')).status, 302, 'the menu link leads to it');
   assert.strictEqual((await app('GET', '/today')).status, 200);
   assert.strictEqual((await app('GET', '/api/apply-through/find?name=Nowhere')).status, 200, 'Apply now still asks for the partner');
   assert.strictEqual((await admin('GET', '/apply-through')).status, 200, 'Admin keeps Apply through');

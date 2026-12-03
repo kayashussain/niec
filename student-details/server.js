@@ -1730,8 +1730,10 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       // no Mock interviews for anyone whose own team is Application (Apply now on a university still shows the partner and its portal).
       // Nor Follow-up (the owner, 22 Nov 2026): following students up is not the Application Team's work.
       // Also by the file's own address ("/bulk.html"), so a page closed to the team cannot be opened by typing it (review, 22 Nov 2026).
-      if (ownTeamApplication(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk', '/bulk-add',
-        '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
+      // Their own email, signature and WhatsApp number (/bulk, "Your email and signature" in the account menu) are open to them (the owner,
+      // 3 Dec 2026), so the card's Email button sends from their own mailbox; Add many students stays closed.
+      if (ownTeamApplication(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add',
+        '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       // The Mock Team works from Today, Bookings, All Students, Universities and Interview guidelines (the owner, 22 Nov 2026): no
       // Dashboard, no Partners pages, no Add many students. Their own email, signature and WhatsApp number (/bulk, "Your email and
       // signature" in the account menu) are open to them (the owner, 3 Dec 2026), so the card's Email button sends from their mailbox.
