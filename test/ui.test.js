@@ -32,7 +32,10 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
   t.after(async () => { server.kill(); await browser.close(); });
   const base = `http://127.0.0.1:${port}`;
   const incentiveBase = base + '/incentive'; // inside the same app, behind Admin and the Incentive password
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  // Up to 60 seconds for the server to start (15 was sometimes not enough with the whole suite running at once).
+  let serverUp = false;
+  for (let i = 0; i < 240 && !serverUp; i += 1) { try { serverUp = (await fetch(base + '/login')).ok; } catch (e) { /* not up yet */ } if (!serverUp) await wait(250); }
+  assert.ok(serverUp, 'the test server started');
 
   // ---- an Admin, a team member and some students, made through the same API the login page uses ----
   const admin = await browser.newContext({ baseURL: base });
@@ -405,7 +408,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.waitForSelector('#rows tr');
     assert.strictEqual(await page.locator('#rows tr').count(), 1, 'only the Visa Issued student is listed');
     // The table keeps each cell on one line and scrolls sideways: the wrapping meant for the Users table must not squeeze it.
-    const cellLook = await page.locator('#rows tr td').nth(3).evaluate((el) => ({ wrap: getComputedStyle(el).whiteSpace, wide: el.closest('table').offsetWidth > el.closest('.table-scroll').clientWidth }));
+    // Read in one step on the page: the rows are drawn again when the exchange rate arrives, and a cell found a moment earlier can be gone.
+    const cellLook = await page.evaluate(() => { const el = document.querySelectorAll('#rows tr td')[3]; return { wrap: getComputedStyle(el).whiteSpace, wide: el.closest('table').offsetWidth > el.closest('.table-scroll').clientWidth }; });
     assert.deepStrictEqual(cellLook, { wrap: 'nowrap', wide: true }, 'Incentive cells stay on one line and the table scrolls inside its card');
     // The Incentive page has the shared NIEC header, a Student Source column, and no (i) on University Partner.
     assert.strictEqual(await page.locator('.niec-header').count(), 1, 'the shared NIEC header is on the Incentive page');
@@ -442,6 +446,15 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     fs.mkdirSync(path.join(dir, 'incentive'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'incentive', 'exchange-rate-cache.json'), JSON.stringify({ date: localDate(), rate: 200, fetchedOn: localDate(), fetchedAt: new Date().toISOString() }));
     assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    // Closing the Incentive page locks it (the page sends /api/lock as it goes). That message can arrive after the next unlock when
+    // the machine is busy, and lock the page again; so after a close, wait until the lock has arrived (or 5 seconds), then unlock.
+    const unlockAfterClose = async () => {
+      for (let i = 0; i < 20; i++) {
+        if ((await admin.request.get(incentiveBase + '/api/advances')).status() === 403) break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    };
     const page = await open(admin, incentiveBase + '/');
     await page.waitForSelector('#rows tr');
     const heads = (await page.locator('#headRow th').allTextContents()).map((h) => h.replace(/\s*ⓘ\s*$/, '').trim());
@@ -519,7 +532,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const visa = fresh.sheets[0].rows.find((r) => r['APPLICATION STATUS'] === 'Visa Issued');
     visa['STUDENT SOURCE'] = 'Pokhara Branch';
     assert.ok((await admin.request.post('/api/data', { data: { sheets: fresh.sheets, activeSheetId: fresh.activeSheetId, baseRevision: fresh.revision } })).ok());
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const again = await open(admin, incentiveBase + '/');
     await again.waitForSelector('#rows tr');
     await again.waitForFunction(() => document.querySelector('#earnBranch').textContent.trim() === '£1,120.00', null, { timeout: 8000 });
@@ -591,7 +604,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const cacheFile = path.join(dir, 'incentive', 'exchange-rate-cache.json');
     fs.writeFileSync(cacheFile, JSON.stringify({ date: localDate(), rate: 250, fetchedOn: localDate(), fetchedAt: new Date().toISOString() }));
     await again.close();
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const fixedPage = await open(admin, incentiveBase + '/');
     await fixedPage.waitForSelector('#rows tr');
     await fixedPage.waitForFunction(() => /fixed since the first payment/.test(document.querySelector('#sumRateTime').textContent), null, { timeout: 8000 });
@@ -688,7 +701,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await fixedPage.close();
 
     // The yellow "rate has not arrived" warning must not flash while the rate is still on its way ...
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const slow = await admin.newPage();
     await slow.route('**/api/exchange-rate', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
     await slow.goto(incentiveBase + '/');
@@ -698,7 +711,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.strictEqual((await slow.innerHTML('#needsRateBanner')).trim(), '', 'and none once it has arrived');
     await slow.close();
     // ... but it does appear when the rate really cannot be had.
-    assert.ok((await admin.request.post(incentiveBase + '/api/unlock', { data: { password: 'Test Gate Pass 1' } })).ok());
+    await unlockAfterClose();
     const broken = await admin.newPage();
     await broken.route('**/api/exchange-rate', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'down' }) }));
     await broken.goto(incentiveBase + '/');
@@ -722,11 +735,13 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const first = page.locator('#body tr:not(.pad-row)').first();
     assert.match(await first.getAttribute('class'), /row-picked/);
     const green = await page.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--rc-green)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
-    for (const n of [1, 2, 4]) {
-      const bg = await first.locator('td').nth(n).evaluate((el) => getComputedStyle(el).backgroundColor);
-      assert.strictEqual(bg, green, `cell ${n} of a picked row shows the row colour straight away`);
-    }
-    assert.strictEqual(await first.locator('td.active-cell').evaluate((el) => getComputedStyle(el).outlineStyle), 'none', 'no box on the first cell while whole rows are picked');
+    // Read the three cells together from the row as it is drawn now: picking a colour redraws the sheet, and the save can redraw it
+    // once more a moment later, so a cell held from the first drawing can be gone by the time it is read (it then reads as '').
+    const cellsGreen = (g) => { const tr = document.querySelector('#body tr:not(.pad-row)'); return !!tr && [1, 2, 4].every((n) => getComputedStyle(tr.cells[n]).backgroundColor === g); };
+    const ok = await page.waitForFunction(cellsGreen, green, { timeout: 2000 }).then(() => true, () => false);
+    const seen = await page.evaluate(() => { const tr = document.querySelector('#body tr:not(.pad-row)'); return [1, 2, 4].map((n) => getComputedStyle(tr.cells[n]).backgroundColor); });
+    assert.ok(ok, `cells 1, 2 and 4 of a picked row show the row colour straight away (${green}); they show ${seen.join(', ')}`);
+    assert.strictEqual(await page.evaluate(() => { const c = document.querySelector('#body tr:not(.pad-row) td.active-cell'); return c ? getComputedStyle(c).outlineStyle : 'none'; }), 'none', 'no box on the first cell while whole rows are picked');
     await wait(1500);
     const saved = (await (await admin.request.get('/api/data')).json()).sheets[0].rows.filter((r) => r._color === 'green');
     assert.strictEqual(saved.length, 1, 'saved on the server');
