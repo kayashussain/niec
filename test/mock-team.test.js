@@ -195,7 +195,9 @@ test('the Mock Team on the server: its pages, the booking page, the answer, the 
   const app = await person('asha', 'staff', ['application']);
 
   // Pages: the Mock Team has Bookings and Interview guidelines, and no Dashboard or Partners. Mock interview guides were taken out (28 Nov 2026).
-  for (const p of ['/dashboard', '/my-dashboard', '/partners', '/bulk']) assert.strictEqual((await mock('GET', p)).location, '/today', p);
+  for (const p of ['/dashboard', '/my-dashboard', '/partners', '/bulk-add']) assert.strictEqual((await mock('GET', p)).location, '/today', p);
+  assert.strictEqual((await mock('GET', '/bulk')).status, 200, 'their own email, signature and WhatsApp number (the owner, 3 Dec 2026)');
+  assert.strictEqual((await mock('GET', '/api/my-mail')).status, 200);
   assert.notStrictEqual((await mock('GET', '/mock-guides')).status, 200, 'no Mock interview guides page any more');
   assert.strictEqual((await mock('GET', '/bookings')).status, 200);
   assert.strictEqual((await mock('GET', '/interview-guidelines')).status, 200);
@@ -280,16 +282,28 @@ test('the Mock Team on the server: its pages, the booking page, the answer, the 
   const r2 = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === 'r2');
   assert.deepStrictEqual([r2['MOCK SCHEDULE 1'], r2['FEEDBACK 1'], r2['MOCK SCHEDULE 2']], ['2026-01-06', 'Fine', '']);
 
-  // The sheet is only to look at: a cell typed there is not kept (Status still moves a student on).
+  // The sheet: a cell typed there is not kept (the mocks are written after a mock and on the card), but Status, Colour rows and
+  // Delete rows work for the Mock Team (the owner, 3 Dec 2026), by the team rules: a student at Mock Stage, one at a time.
+  wb = (await admin('GET', '/api/data')).json;
+  wb.sheets[0].rows.push({ ...wb.sheets[0].rows[0], _id: 'rDup', 'FIRST NAME': 'Duplicate', EMAIL: 'dup@example.com', 'CONTACT NUMBER': '', _color: '' });
+  assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   const mine = (await mock('GET', '/api/data')).json;
   const edited = JSON.parse(JSON.stringify(mine));
   edited.sheets[0].rows.find((r) => r._id === 'r1')['FEEDBACK 1'] = 'Typed on the sheet';
-  edited.sheets[0].rows = edited.sheets[0].rows.filter((r) => r._id !== 'r2'); // and a deleted row
+  edited.sheets[0].rows.find((r) => r._id === 'r2')._color = 'purple';
+  edited.sheets[0].rows = edited.sheets[0].rows.filter((r) => r._id !== 'rDup'); // Delete rows
   const saved = await mock('POST', '/api/data', { sheets: edited.sheets, activeSheetId: edited.activeSheetId, baseRevision: mine.revision });
-  assert.strictEqual(saved.status, 200);
+  assert.strictEqual(saved.status, 200, JSON.stringify(saved.json));
   const after = (await admin('GET', '/api/data')).json.sheets[0].rows;
-  assert.strictEqual(after.find((r) => r._id === 'r1')['FEEDBACK 1'], 'Good answers. Practise finance.');
-  assert.ok(after.some((r) => r._id === 'r2'), 'no row deleted from the sheet');
+  assert.strictEqual(after.find((r) => r._id === 'r1')['FEEDBACK 1'], 'Good answers. Practise finance.', 'a typed cell is not kept');
+  assert.strictEqual(after.find((r) => r._id === 'r2')._color, 'purple', 'Colour rows is kept');
+  assert.ok(!after.some((r) => r._id === 'rDup'), 'Delete rows is kept');
+  // Two at once, or a student at another team's stage, is refused as for the Application Team.
+  const again = (await mock('GET', '/api/data')).json;
+  const two = JSON.parse(JSON.stringify(again));
+  two.sheets[0].rows = two.sheets[0].rows.filter((r) => r._id !== 'r1' && r._id !== 'r2');
+  assert.strictEqual((await mock('POST', '/api/data', { sheets: two.sheets, activeSheetId: two.activeSheetId, baseRevision: again.revision })).status, 403, 'one student at a time');
+  assert.ok((await admin('GET', '/api/data')).json.sheets[0].rows.some((r) => r._id === 'r2'), 'nothing deleted by the refused save');
 
   // Interview guidelines: the Mock Team uploads, anyone with access downloads; a renamed file is refused.
   const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(100, 32)]);

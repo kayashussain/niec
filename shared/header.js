@@ -28,7 +28,8 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: '1p5Orl7dtB', dark: 'Dg2T1vkHzF' }; // written by scripts/build-dark.js
-  window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark };
+  const CHROME_VERSION = '2dgcMydydN'; // written by scripts/build-chrome.js
+  window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
 // Light and dark mode (the owner, 25 Nov 2026): a choice in the account menu, remembered in this browser, applied before the first draw.
@@ -65,11 +66,21 @@
       // 🔴 CSS CHANGED (2026-11-26): a branch's Today has the same touches as the Application Team's and the Mock Team's | from: the plain look | to: kind 'today', for the branch on Today only
       document.documentElement.classList.toggle('app-only', !kind || mock || kind === 'today'); // the Application Team's touches in apple.css hang on this class; the Mock Team shares them (the owner, 25 Nov 2026: one look, one type scale), its own pages (Bookings, Interview guidelines) have their rules under app-mock
       document.documentElement.classList.toggle('app-mock', mock); // the Mock Team's own touches in apple.css hang on this class, so the Application Team is never changed by them
+      // 🔴 CSS CHANGED (2026-12-03): the Mock Team's pages | from: the Apple look | to: the Chrome look (chrome.css, class app-chrome), only for the Mock Team
+      // The Chrome look (the owner, 3 Dec 2026): the Mock Team's pages in the look of Google Chrome's own pages. chrome.css (built by
+      // scripts/build-chrome.js from every style file) holds every rule again under html.app-chrome, so it changes nothing for anyone else.
+      const chromeLink = document.querySelector('link[data-chrome]');
+      if (mock && !chromeLink) {
+        if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
+        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
+      } else if (!mock && chromeLink) chromeLink.remove();
+      document.documentElement.classList.toggle('app-chrome', mock);
       try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : kind === 'all' || kind === 'today' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
-      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only');
+      const c = document.querySelector('link[data-chrome]'); if (c) c.remove();
+      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome');
       try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     },
   };

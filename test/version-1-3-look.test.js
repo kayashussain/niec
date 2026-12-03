@@ -108,8 +108,9 @@ test('the shared files draw no icon with a text character any more', () => {
 
 test('header.js adds apple.css (every account) and dark.css with their fingerprint, and apple.css at once on every page', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes("window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark };"));
-  assert.ok(!/href="\/(apple|dark)\.css"|href = '\/(apple|dark)\.css'/.test(header), 'no address without a fingerprint');
+  // (and, since 3 Dec 2026, chrome.css for the Mock Team, with its own fingerprint: test/chrome-css-sync.test.js)
+  assert.ok(header.includes("window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };"));
+  assert.ok(!/href="\/(apple|dark|chrome)\.css"|href = '\/(apple|dark|chrome)\.css'/.test(header), 'no address without a fingerprint');
   // Nothing remembered (a new browser): the look is still added at once, not after the server has named the account.
   assert.ok(header.includes("if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow'].includes(kept) ? kept : 'all');"));
   // render() turns it on for every kind of account, so loading it early never gives it to someone who should not have it.

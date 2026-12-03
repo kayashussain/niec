@@ -186,6 +186,9 @@
   // Only the consultancy's logo above the box; "Student Recruit 360" if there is no logo. The menu remembered by this tab is forgotten here.
   (function () {
     try { sessionStorage.removeItem('sr360Me'); sessionStorage.removeItem('sr360Unread'); } catch (e) { /* nothing kept */ }
+    // The look remembered from the last person on this browser is forgotten too (the owner, 3 Dec 2026): the first page after this
+    // login is drawn in the look of whoever logs in now (header.js draws it from sr360Me, written below), never the previous person's.
+    try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     const logo = document.getElementById('brandLogo');
     logo.addEventListener('error', () => { if (/.svg$/.test(logo.getAttribute('src'))) { logo.setAttribute('src', '/brand-logo.png'); return; } logo.hidden = true; document.getElementById('brandName').hidden = false; });
   })();
@@ -232,7 +235,7 @@
     if (state.stage === 'done') {
       // Remember who logged in for this tab, so the first page draws its menu at once (header.js reads it).
       fetch('/api/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
-        if (me) sessionStorage.setItem('sr360Me', JSON.stringify({ name: me.name, username: me.username, role: me.role, roleLabel: me.roleLabel, departments: me.departments || [] }));
+        if (me) sessionStorage.setItem('sr360Me', JSON.stringify({ name: me.name, username: me.username, role: me.role, roleLabel: me.roleLabel, departments: me.departments || [], taskTeam: me.taskTeam || '' }));
       }).catch(() => { /* drawn when the page asks */ }).finally(() => location.replace(target));
       return;
     }
