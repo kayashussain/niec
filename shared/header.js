@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'ztNBrFOBJd', dark: 'DSqsYred5N' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'OzWy5Zi8ga'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'VUg1FatfgU'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -80,12 +80,13 @@
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
       } else if (!chrome && chromeLink) chromeLink.remove();
       document.documentElement.classList.toggle('app-chrome', chrome);
+      document.documentElement.classList.toggle('app-admin', kind === 'admin'); // PREVIEW ONLY: Admin's own Chrome rules hang on this class
       try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'admin' ? 'admin' : kind === 'follow' ? 'follow' : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
       const c = document.querySelector('link[data-chrome]'); if (c) c.remove();
-      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome');
+      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome', 'app-admin');
       try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     },
   };
