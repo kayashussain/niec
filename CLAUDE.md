@@ -60,6 +60,15 @@ Read this before proposing or building any change. README.md explains the system
 20. **Faults found in a review are fixed for every team** where the cause is shared (for example the grey box behind a task's waiting
     time in dark mode).
 
+## The owner's answer (3 Dec 2026, All Students)
+
+21. **All Students opens the same every time, at the full width.** The Receiving Partner and University Partner columns always have
+    room for the longest partner name (as after a refresh); they used to open as narrow as their headings, names cut, on the opens
+    where the list of partners arrived after the students. The columns are measured once more when the list of partners, the page's
+    font or a team's look arrives after the first drawing; never while a cell is being typed in or a dropdown, date, filter, menu or
+    question is open (it waits until the person has finished); the first drawing waits for nothing. See `settleSheet` in
+    `student-details/app.js` and `test/all-students-same-open.test.js`.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.

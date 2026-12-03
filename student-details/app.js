@@ -1191,6 +1191,8 @@
   // that one long entry stretches it. Short, exact things (names, email, phone numbers) are always shown in full; long
   // free text (university, course, remarks) is cut with "..." at the limit and shown in full on hover or when edited.
   // Measured once per sheet load and only ever made wider while editing, so columns never jump around under the cursor.
+  // Measured once more when something they are measured with arrives after the first drawing (the list of partners, the page's
+  // font, a team's look), and never while someone is in the middle of a cell: see settleSheet (the owner, 3 Dec 2026).
   const CELL_PAD = 40; // the cell's side padding, its border and a little room to breathe
   const HEAD_PAD = 66; // heading padding, the sort arrow and the filter button
   const SHOW_IN_FULL = new Set(['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UK CONTACT NUMBER', 'STUDENT ID', 'NOC NUMBER']);
@@ -1201,8 +1203,10 @@
   };
   let colWidths = {};
   let colWidthsFor = null;
+  let typedWider = {}; // the columns made wider for something typed since they were measured: measuring again never takes that back
   // The page's font, read once per measuring (version 1.0). Asking the browser for it once per column, with the heading row being
   // rebuilt in between, made it work out the styles of the whole page about fifty times over: seconds on an office PC.
+  // It is read again only by settleSheet, before the heading row is touched, when the font or the look may have changed.
   let fontFamily = '';
   const bodyFont = () => fontFamily || (fontFamily = getComputedStyle(document.body).fontFamily);
   const cellFont = () => `400 15px ${bodyFont()}`;
@@ -1224,9 +1228,8 @@
     return Math.min(max, Math.max(min, wanted));
   }
 
-  function columnWidth(col) {
-    if (colWidthsFor !== activeSheetId) { colWidths = {}; colWidthsFor = activeSheetId; }
-    if (colWidths[col]) return colWidths[col];
+  // The width one column needs now: worked out, not kept (columnWidth keeps it).
+  function measureColumn(col) {
     const family = bodyFont();
     const header = textWidth(columnLabel(col), `650 13px ${family}`) + HEAD_PAD;
     let cell;
@@ -1236,7 +1239,12 @@
     else if (DATE_COLS.has(col)) cell = 168;
     else if (NUM_COLS.has(col)) cell = 132;
     else cell = measuredText(col) + CELL_PAD;
-    colWidths[col] = Math.max(cell, header);
+    return Math.max(cell, header);
+  }
+
+  function columnWidth(col) {
+    if (colWidthsFor !== activeSheetId) { colWidths = {}; typedWider = {}; colWidthsFor = activeSheetId; }
+    if (!colWidths[col]) colWidths[col] = measureColumn(col);
     return colWidths[col];
   }
 
@@ -1245,7 +1253,7 @@
     if (!colWidths[col] || !value || DATE_COLS.has(col) || SELECT_COLS[col] || col === LANGUAGE_TEST_COL) return;
     const max = (TEXT_LIMITS[col] || (LONG_TEXT_COLS.has(col) ? [0, 300] : [0, 260]))[1] + CELL_PAD;
     const needed = Math.min(max, textWidth(String(value), cellFont()) + CELL_PAD);
-    if (needed > colWidths[col]) { colWidths[col] = needed; renderHeader(); }
+    if (needed > colWidths[col]) { colWidths[col] = needed; typedWider[col] = needed; renderHeader(); }
   }
 
   function renderHeader() {
@@ -1634,15 +1642,28 @@
     winStart = start;
     winEnd = end;
     if (!rowHeight && end > start) {
-      const first = rowEls.get(viewIndices[start]);
-      const last = rowEls.get(viewIndices[end - 1]);
-      const measured = (last.getBoundingClientRect().bottom - first.getBoundingClientRect().top) / (end - start);
-      if (measured > 10) rowHeight = measured;
+      const measured = drawnRowHeight();
+      if (measured) {
+        rowHeight = measured;
+        // The first rows were drawn by a guess of their height (34). Now that it is known, the rows kept drawn are worked out again,
+        // so the sheet holds the same rows whichever way it was first drawn (the owner, 3 Dec 2026).
+        if (measured !== h) { renderWindow(true); return true; }
+      }
     }
     const rh = rowHeight || h;
     topPad.firstChild.style.height = start * rh + 'px';
     bottomPad.firstChild.style.height = (n - end) * rh + 'px';
     return true;
+  }
+
+  // The height of one row, from the rows drawn now (0 when none are drawn, or before the browser has laid them out).
+  function drawnRowHeight() {
+    if (winEnd <= winStart) return 0;
+    const first = rowEls.get(viewIndices[winStart]);
+    const last = rowEls.get(viewIndices[winEnd - 1]);
+    if (!first || !last) return 0;
+    const measured = (last.getBoundingClientRect().bottom - first.getBoundingClientRect().top) / (winEnd - winStart);
+    return measured > 10 ? measured : 0;
   }
 
   // Scrolls just enough to bring a row on screen and makes sure it's drawn (for the cell cursor).
@@ -1667,6 +1688,89 @@
 
   tableWrap.addEventListener('scroll', () => { if (renderWindow()) afterWindowChange(); }, { passive: true });
   window.addEventListener('resize', () => { if (renderWindow()) afterWindowChange(); });
+
+  // ---- The sheet opens the same every time (the owner, 3 Dec 2026) ----
+  // The columns are measured when the sheet is first drawn, with what is there at that moment. Three things they are measured with
+  // can arrive later: the list of partners (the choices of Receiving Partner and University Partner size those two columns), the
+  // page's font (until it is there, the computer's own font is measured) and a team's look (its own font). Whichever came last used
+  // to decide how wide the sheet opened, by chance, until the next tab switch or the next change from another desk. Now the columns
+  // are measured once more when one of them arrives, and the heading row is redrawn only if a width really changed. The first
+  // drawing waits for nothing.
+  // Never under someone's hands (the rule above measureColumn): while a cell is being typed in, or a dropdown, a date, a filter, a
+  // menu or a question is open, it waits and looks again a moment later. The scroll position and the cell cursor stay, and the
+  // column the person is on (the cursor's when it is in view, else the first one in view) stays where it is on the screen.
+  let settleQueued = false;
+  let settleRows = false; // the rows are to be drawn again too (the list of partners: see loadPartnerChoices)
+  // Before the sheet's first drawing there is nothing to measure again: that drawing measures with whatever has arrived by then.
+  const sheetDrawn = () => sheets.length > 0 && colWidthsFor === activeSheetId;
+  function settleSoon(rowsToo = false) {
+    if (rowsToo) settleRows = true;
+    if (settleQueued) return;
+    settleQueued = true;
+    requestAnimationFrame(settleSheet); // once this step's styles are in place; several reasons in one step are one look
+  }
+
+  // Someone is in the middle of something on the sheet: nothing may move under them. A dropdown in use has the focus itself, or
+  // (in browsers that draw its open list inside the page) one of the choices inside it has.
+  function midCell() {
+    const ae = document.activeElement;
+    return busyEditing() || Boolean(ae && ae.closest && (headerRow.contains(ae) || (body.contains(ae) && ae.closest('select, input'))));
+  }
+
+  // Where a column starts inside the table, for a set of widths.
+  function columnLeft(widths, col) {
+    let x = COL_IDX_WIDTH;
+    for (const c of columns) { if (c === col) break; x += widths[c] || 0; }
+    return x;
+  }
+
+  // The column that stays where it is on the screen when widths change: the cursor's when its cell is in view, else the first in view.
+  function steadyColumn(widths) {
+    const td = activeCell && cellTd(activeCell.rowIdx, activeCell.col);
+    if (td) {
+      const cell = td.getBoundingClientRect();
+      const view = tableWrap.getBoundingClientRect();
+      if (cell.right > view.left && cell.left < view.right && cell.bottom > view.top && cell.top < view.bottom) return activeCell.col;
+    }
+    const edge = tableWrap.scrollLeft + COL_IDX_WIDTH; // the row numbers stay at the left, over the columns scrolled under them
+    return columns.find((c) => columnLeft(widths, c) + (widths[c] || 0) > edge) || null;
+  }
+
+  function settleSheet() {
+    settleQueued = false;
+    if (!sheetDrawn()) { settleRows = false; return; }
+    if (midCell()) { settleQueued = true; setTimeout(settleSheet, 250); return; }
+    const rowsToo = settleRows;
+    settleRows = false;
+    const before = colWidths;
+    const steady = steadyColumn(before);
+    fontFamily = ''; // the page's font is read again, once, before anything on the page is touched
+    measureFont = ''; // and given to the measuring again: the same names can stand for another font once its file has arrived
+    const fresh = {};
+    columns.forEach((col) => { fresh[col] = Math.max(measureColumn(col), typedWider[col] || 0); });
+    const changed = columns.some((col) => fresh[col] !== before[col]);
+    if (changed || rowsToo) {
+      const top = tableWrap.scrollTop;
+      const left = tableWrap.scrollLeft + (steady ? columnLeft(fresh, steady) - columnLeft(before, steady) : 0);
+      if (changed) { colWidths = fresh; renderHeader(); }
+      if (rowsToo) renderBody();
+      tableWrap.scrollTop = top;
+      tableWrap.scrollLeft = Math.max(0, left);
+      if (renderWindow()) afterWindowChange();
+    }
+    // The row height is taken again from the rows drawn. If it changed (another font or look can make the rows taller or lower;
+    // half a pixel or more, so one odd row among those drawn never counts), the space above and below them is worked out again
+    // and the same rows stay in view.
+    const height = drawnRowHeight();
+    if (height && rowHeight && Math.abs(height - rowHeight) >= 0.5) {
+      const top = tableWrap.scrollTop * (height / rowHeight);
+      rowHeight = height;
+      renderWindow(true);
+      tableWrap.scrollTop = top;
+      renderWindow();
+      afterWindowChange();
+    }
+  }
 
   // Redraws one student's row in place after an edit to it, far quicker than rebuilding the whole
   // table. Falls back to a full redraw when the edit can move rows or hide/show them, or affects
@@ -1836,12 +1940,18 @@
       select.disabled = true;
       select.title = 'Your team can\'t change this';
     }
-    let filled = false;
-    const fill = () => {
-      if (filled) return;
-      filled = true;
+    // The choices are filled in when the dropdown is first used, from the list as it is then. The list of partners can arrive
+    // after this dropdown was made, and while a dropdown has the focus the rows are not drawn again (settleSheet): a dropdown
+    // opened before the list arrived is filled again the next time it is used. Only at a press or key on the dropdown itself,
+    // never while a choice inside its open list is being pointed at or has the keys (that choice would be taken away).
+    let filledWith = null;
+    const fill = (e) => {
+      const list = isStatus ? choices : SELECT_COLS[col];
+      if (filledWith === list) return;
+      if (filledWith && !(e && e.target === select && document.activeElement === select)) return;
+      filledWith = list;
       const current = select.value;
-      addOptions(val && !choices.includes(val) ? [...choices, val] : choices);
+      addOptions(val && !list.includes(val) ? [...list, val] : list);
       select.value = current;
     };
     select.addEventListener('focus', fill);
@@ -1849,7 +1959,7 @@
     select.addEventListener('pointerdown', fill); // touch screens
     select.addEventListener('click', (e) => e.stopPropagation());
     select.addEventListener('mousedown', (e) => {
-      fill();
+      fill(e);
       const busy = peerOnCell(rowIdx, col, false);
       if (busy) { e.preventDefault(); warnPeerOnCell(busy); }
     });
@@ -3551,8 +3661,26 @@
       (c.offices || []).forEach((n) => recv.set(n, /branch$/i.test(n) ? 'Branches' : 'Head office'));
       (c.agents || []).forEach((n) => { if (!recv.has(n)) recv.set(n, 'Agents'); });
       SELECT_COLS['RECEIVING PARTNER'] = [...(c.offices || []), ...(c.agents || []).filter((n) => !(c.offices || []).includes(n))];
-      if (rows.length) renderBody();
+      // 🔴 CSS CHANGED (2026-12-03): the Receiving Partner and University Partner columns on All Students | from: as narrow as their headings (names cut) on the opens where this list arrived after the students, until the next tab switch or change from another desk | to: measured again when the list arrives, so they have room for the longest partner name on every open
+      // The sheet was drawn before this list arrived: the two columns are measured again and the rows drawn again, as before, but
+      // only once nobody is in the middle of a cell (settleSheet). Drawn after it, the first drawing already has the list.
+      if (sheetDrawn()) settleSoon(rows.length > 0);
     } catch (e) { /* offline for a moment: the cells keep what they hold */ }
+  }
+  // The page's font, or a team's look, arriving after the first drawing: the columns are measured again (settleSheet). A font file
+  // that could not be had counts too: the page is then drawn in another font. A team's look is its marks on the page (header.js);
+  // its style file and font arrive after them, and the font says so itself.
+  const arrivedLate = () => { if (sheetDrawn()) settleSoon(); };
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', arrivedLate);
+    document.fonts.addEventListener('loadingerror', arrivedLate);
+  }
+  const lookNow = () => ['app-apple', 'app-only', 'app-mock', 'app-chrome'].filter((c) => document.documentElement.classList.contains(c)).join(' ');
+  let look = lookNow();
+  if (window.MutationObserver) {
+    // Only the page's own marks are watched (never what is inside the page), and only a change of look asks for anything.
+    new MutationObserver(() => { const now = lookNow(); if (now !== look) { look = now; arrivedLate(); } })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
   loadData();
   loadEventTags();

@@ -164,10 +164,16 @@ Left on purpose:
   only at the paragraphs of a list, not at the list, and naming them would mean a class on every heading of every page.
 - **The colour of selected text** is one rule for every part of the page, which costs the browser about a tenth of its style work.
   Narrowing it could change how a selection looks in browsers that do not pass that colour down, so it stays.
-- **All Students opens in one of two widths** (45 or 51 rows drawn, the whole table 8,094 or 8,331 px wide), in the old code and the
-  new alike. The columns are measured as the page opens: when the page's font (Inter) has arrived by then they get its widths, when
-  it arrives a moment later they keep the wider widths of the computer's own font. With the font already in the browser's cache it
-  was the narrower state every time. It is not a speed matter and nothing here changes it; it is written down so it is known.
+- **All Students opened in one of two widths** (45 or 51 rows drawn, the whole table 8,094 or 8,331 px wide), in the old code and
+  the new alike. It is not a speed matter and nothing here changed it; it was written down so it was known. **Put right the same
+  day, in a piece of work of its own** (the owner's answer 21 in CLAUDE.md; `settleSheet` in `student-details/app.js`;
+  `test/all-students-same-open.test.js`). The cause was not the page's font but the list of partners. The page asks for the students
+  and for that list together. When the list arrived after the students, the Receiving Partner and University Partner columns had
+  been measured without it and stayed as narrow as their headings (237 px less in all, names cut); when it arrived first, they had
+  room for the longest name, and six more rows were kept drawn, counted by a guess of their height. A font that arrives late moves
+  the widths too: for Admin and the Manager only on a computer that does not have the font itself (measured there: 32 of 41 columns,
+  1 to 25 px each), for the teams in the Chrome look on every computer, as that look's font always comes as a file. Now every open
+  has the full width and the same rows.
 
 ## The server stopping by itself
 
