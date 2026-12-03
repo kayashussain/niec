@@ -300,6 +300,7 @@ const SHARED_FILES = {
   '/theme.css': 'text/css; charset=utf-8',
   '/dark.css': 'text/css; charset=utf-8', // the dark mode, built by scripts/build-dark.js
   '/apple.css': 'text/css; charset=utf-8', // the Application Team's Apple look, loaded only for that team (header.js)
+  '/chrome.css': 'text/css; charset=utf-8', // the Mock Team's Chrome look, built by scripts/build-chrome.js, loaded only for that team (header.js)
   '/login.html': 'text/html; charset=utf-8',
   // The photos that change by themselves on the sign-in page (Unsplash licence, see shared/login-slides/CREDITS.txt).
   '/login-slides/slide-1.jpg': 'image/jpeg',
@@ -311,6 +312,11 @@ const SHARED_FILES = {
   // The portal's typeface where the computer has no SF Pro (Inter, SIL Open Font License, see fonts/Inter-LICENSE.txt).
   '/fonts/inter-latin.woff2': 'font/woff2',
   '/fonts/inter-latin-ext.woff2': 'font/woff2',
+  // The Chrome look's typefaces (the Mock Team): Google Sans and Roboto, SIL Open Font License (fonts/GoogleSans-LICENSE.txt, fonts/Roboto-LICENSE.txt).
+  '/fonts/google-sans-latin.woff2': 'font/woff2',
+  '/fonts/google-sans-latin-ext.woff2': 'font/woff2',
+  '/fonts/roboto-latin.woff2': 'font/woff2',
+  '/fonts/roboto-latin-ext.woff2': 'font/woff2',
 };
 const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2']);
 

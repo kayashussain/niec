@@ -319,7 +319,7 @@ function stampHeader(headerJs, v) {
   return headerJs.replace(STAMP_RE, `const STYLE_VERSION = { apple: '${v.apple}', dark: '${v.dark}' }; // written by scripts/build-dark.js`);
 }
 
-module.exports = { buildDark, styleVersions, stampHeader, STAMP_RE };
+module.exports = { buildDark, styleVersions, stampHeader, STAMP_RE, FILES, HTML_WITH_STYLE, parseBlock, stripComments, splitTop, parseColor, toHsl, fromHsl, out, COLOR_RE };
 
 if (require.main === module) {
   const css = buildDark();

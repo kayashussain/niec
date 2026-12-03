@@ -78,6 +78,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.strictEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(245, 245, 247)', 'the Apple canvas');
   assert.deepStrictEqual((await page.locator('.tda-tile .tda-tile-k').allInnerTexts()).map((x) => x.trim()), ['Late', 'Today', 'Later', 'Missing details'], 'four numbers at the top');
   assert.strictEqual(await page.evaluate(() => document.documentElement.classList.contains('app-mock')), false, 'the Application Team never gets the Mock Team touches');
+  assert.strictEqual(await page.locator('link[data-chrome]').count(), 0, 'the Application Team never loads the Chrome stylesheet');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.classList.contains('app-chrome')), false, 'nor gets its class');
   assert.ok(await page.locator('.tda-date').innerText(), 'the day is shown');
   assert.deepStrictEqual((await page.locator('.tda-view').allInnerTexts()).map((x) => x.replace(/\s*\d+$/, '').replace(/\s+/g, ' ').trim()), ['Today', 'Later', 'Missing details'], 'the three tabs');
   assert.strictEqual(await page.locator('.tda-view[aria-selected="true"]').count(), 1);
@@ -233,7 +235,12 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.strictEqual(await mockPage.locator('link[data-apple]').count(), 1, 'the Mock Team loads the Apple stylesheet');
   assert.strictEqual(await mockPage.evaluate(() => document.documentElement.classList.contains('app-mock')), true, 'the Mock Team is marked app-mock, so its own touches never reach the Application Team');
   assert.deepStrictEqual((await mockPage.locator('.tda-tile .tda-tile-k').allInnerTexts()).map((x) => x.trim()), ['Late', 'Today', 'Later', 'Missing details'], 'the same four numbers');
-  assert.strictEqual(await mockPage.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(245, 245, 247)', 'the Mock Team has the Apple canvas');
+  // Since 3 Dec 2026 (the owner) the Mock Team's pages are in the Chrome look: chrome.css over them, the frame #f8fafd, Google Sans
+  // for titles; the Application Team above keeps the Apple canvas and never gets chrome.css.
+  assert.strictEqual(await mockPage.locator('link[data-chrome]').count(), 1, 'the Mock Team loads the Chrome stylesheet');
+  assert.strictEqual(await mockPage.evaluate(() => document.documentElement.classList.contains('app-chrome')), true, 'the Mock Team is marked app-chrome');
+  assert.strictEqual(await mockPage.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(248, 250, 253)', 'the Mock Team has the Chrome frame');
+  assert.match(await mockPage.evaluate(() => getComputedStyle(document.querySelector('.tda-top h1')).fontFamily), /Google Sans/, 'titles in Google Sans');
   assert.strictEqual(await mockPage.locator('.td-hello').count(), 0, 'no greeting card');
   assert.ok(await mockPage.locator('.tda-row').count(), 'the rows in the same look');
   assert.strictEqual(await mockPage.locator('.tdy-hint', { hasText: /No mock booked yet|not booked/i }).count(), 0, 'a mock that is not booked is not shown as holding the student up (the owner, 26 Nov 2026)');
