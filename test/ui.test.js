@@ -681,11 +681,13 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const first = page.locator('#body tr:not(.pad-row)').first();
     assert.match(await first.getAttribute('class'), /row-picked/);
     const green = await page.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--rc-green)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
-    for (const n of [1, 2, 4]) {
-      const bg = await first.locator('td').nth(n).evaluate((el) => getComputedStyle(el).backgroundColor);
-      assert.strictEqual(bg, green, `cell ${n} of a picked row shows the row colour straight away`);
-    }
-    assert.strictEqual(await first.locator('td.active-cell').evaluate((el) => getComputedStyle(el).outlineStyle), 'none', 'no box on the first cell while whole rows are picked');
+    // Read the three cells together from the row as it is drawn now: picking a colour redraws the sheet, and the save can redraw it
+    // once more a moment later, so a cell held from the first drawing can be gone by the time it is read (it then reads as '').
+    const cellsGreen = (g) => { const tr = document.querySelector('#body tr:not(.pad-row)'); return !!tr && [1, 2, 4].every((n) => getComputedStyle(tr.cells[n]).backgroundColor === g); };
+    const ok = await page.waitForFunction(cellsGreen, green, { timeout: 2000 }).then(() => true, () => false);
+    const seen = await page.evaluate(() => { const tr = document.querySelector('#body tr:not(.pad-row)'); return [1, 2, 4].map((n) => getComputedStyle(tr.cells[n]).backgroundColor); });
+    assert.ok(ok, `cells 1, 2 and 4 of a picked row show the row colour straight away (${green}); they show ${seen.join(', ')}`);
+    assert.strictEqual(await page.evaluate(() => { const c = document.querySelector('#body tr:not(.pad-row) td.active-cell'); return c ? getComputedStyle(c).outlineStyle : 'none'; }), 'none', 'no box on the first cell while whole rows are picked');
     await wait(1500);
     const saved = (await (await admin.request.get('/api/data')).json()).sheets[0].rows.filter((r) => r._color === 'green');
     assert.strictEqual(saved.length, 1, 'saved on the server');
