@@ -6,9 +6,9 @@
 // growth, and the students by application and step by step. Every number comes ready-made from branch-insights.js. A figure opens the
 // list of who it is made of (the current intake only: an earlier intake is shown in numbers).
 (function () {
-  const { el, h, api, initials, dialog } = window.Portal;
+  const { el, h, api, initials, dialog, dateText } = window.Portal;
   const view = document.getElementById('view');
-  const shortDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const shortDay = (iso) => dateText(new Date(iso + 'T12:00:00'), 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const num = (n) => Number(n || 0).toLocaleString('en-GB');
 
   // The "?" of a branch Dashboard card: what the card means, only when asked for (hover, focus or tap). The words are also the

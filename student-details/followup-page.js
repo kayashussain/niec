@@ -32,7 +32,7 @@
   // Never contacted first, then the longest waiting, and a student tried today at the bottom until tomorrow.
   const ORDER = { new: 0, due: 1, tried: 2, ok: 3, defer: 4, sent: 5, applying: 6, out: 7 };
   const dayMs = (iso) => Date.parse(String(iso).slice(0, 10) + 'T00:00:00Z');
-  const short = (iso) => new Date(dayMs(iso)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const short = (iso) => window.Portal.dateText(new Date(dayMs(iso)), 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const ago = (at) => {
     const d = new Date(at);
     const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

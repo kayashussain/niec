@@ -990,8 +990,8 @@
       if (Number.isNaN(d.getTime())) return [String(at || ''), ''];
       const iso = isoOf(d);
       const ago = Math.round((Date.parse(todayIso + 'T00:00:00Z') - Date.parse(iso + 'T00:00:00Z')) / 86400000);
-      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) === todayIso.slice(0, 4) ? {} : { year: 'numeric' }) });
-      return [dayWord, d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })];
+      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : window.Portal.dateText(d, 'en-GB', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) === todayIso.slice(0, 4) ? {} : { year: 'numeric' }) });
+      return [dayWord, window.Portal.dateText(d, undefined, { hour: 'numeric', minute: '2-digit' })];
     };
     const KIND = { note: 'Note', auto: 'Automatic', update: 'Task update', done: 'Task done', stage: 'Stage', try: 'No answer' };
     const rowFor = (e) => {

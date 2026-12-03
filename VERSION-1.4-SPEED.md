@@ -45,7 +45,7 @@ while everyone else waited. Most of that work repeated what it had just done.
 | P8 | `/healthz` also shows `heapMb` and `heapLimitMb`. | To tell a memory stop by the host apart from a fault in the code. | `server.js` | The owner |
 
 Guarded by `test/speed-1-4.test.js`: each remembered answer is compared with the old way of working it out (thousands of made-up students),
-and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after both passes): 597 tests, 596 pass, 1 skipped
+and a real server follows six saves by patches and must end with exactly the sheet sent whole. The whole suite (after every pass, merged with master): 608 tests, 607 pass, 1 skipped
 (the accessibility check, which needs `axe-core`), none fail.
 
 ## In the browser (the second pass, same day)
@@ -73,6 +73,25 @@ sheet still loading (the same between two loads of the old code) and the Follow-
 rows below are not yet drawn. Guarded by `test/speed-1-4-browser.test.js`: no whole-page `:has()` rule may come back, and in Chromium
 400 random changes (parts added, moved, removed, classes put on and off, a mark taken off by other code) must leave every mark exactly
 equal to what the old rule would have found, before the next frame is drawn.
+
+### Everyday clicks (the third pass)
+
+Measured as the time from a click to the screen answering (the browser's own Event Timing), office-computer speed. Under 0.2 s feels instant.
+
+| Click | Before | After |
+|---|---|---|
+| Admin opens a task on Today | 0.50 to 0.55 s | 0.19 to 0.22 s |
+| The Application Team opens a task | 0.39 to 0.48 s | 0.17 to 0.19 s |
+| The Mock Team opens a task | 0.30 to 0.32 s | 0.18 to 0.22 s |
+
+| # | Change | Why | Code | Who notices |
+|---|---|---|---|---|
+| B4 | Opening or closing a task draws that task again, not the whole of Today (the task opened from the bell still redraws the page, as its Later days group may close). | The browser worked out the look of every task on the page for one click. | `student-details/today-page.js` rowFor (toggle) | Every team on Today |
+| B5 | Dates are written by one kept formatter per style (`Portal.dateText`); the office day of a task is remembered by its text. | `toLocaleDateString` builds a new formatter at every call: 129 ms of opening one task for Admin, and one per row on the Follow-up list. The text is the same, "Invalid Date" included (checked on 24,000 dates). | `portal-ui.js`, `today-page.js`, `followup-page.js`, `student-page.js`, `my-dashboard-page.js` | Today, Follow-up, the card's record, My dashboard |
+| B6 | The sliding tab pill's watcher searches each changed part once per batch of changes. | Scrolling All Students removes each row that left the screen on its own, and each removal searched the whole table again. | `shared/ui.js` | Everyone scrolling All Students |
+
+Checked element by element, old and new code, after opening two tasks and after opening and closing one, on Today for Admin, the
+Manager, the Application and Mock Teams and a branch: no difference.
 
 Not changed: the Application Team's sheet still spends most of its time styling a dropdown in each cell (about 300 dropdowns, 700
 choices). Drawing a plain cell until it is clicked would halve that, but it is the sheet the Application Team view work is changing now,

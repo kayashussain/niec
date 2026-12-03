@@ -87,3 +87,43 @@ test('in the browser: each mark is on exactly while the page holds the part, aft
     await browser.close();
   }
 });
+
+test('dates on Today, Follow-up, the card and My dashboard: one kept formatter per style writes exactly what toLocaleDateString wrote', () => {
+  const vm = require('node:vm');
+  const box = { console };
+  vm.runInNewContext(read('student-details/portal-ui.js'), box);
+  const { dateText } = box.Portal;
+  const STYLES = [
+    ['en-GB', { day: 'numeric', month: 'short' }], ['en-CA', { timeZone: 'Asia/Kathmandu' }],
+    ['en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }], ['en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }],
+    ['en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }], ['en-GB', { weekday: 'short', day: 'numeric', month: 'short' }],
+    ['en-GB', { day: 'numeric', month: 'short', year: 'numeric' }], [undefined, { hour: 'numeric', minute: '2-digit' }],
+  ];
+  let checked = 0;
+  for (let i = 0; i < 3000; i++) {
+    const d = new Date(Date.UTC(2024, 0, 1) + i * 37 * 3600000 + (i % 60) * 60000);
+    for (const [locale, options] of STYLES) {
+      const before = options.hour ? d.toLocaleTimeString(locale, options) : d.toLocaleDateString(locale, options);
+      assert.strictEqual(dateText(d, locale, options), before);
+      checked++;
+    }
+  }
+  assert.strictEqual(dateText(new Date('not a date'), 'en-GB', { day: 'numeric' }), new Date('not a date').toLocaleDateString('en-GB', { day: 'numeric' }));
+  assert.ok(checked === 24000);
+  for (const file of ['student-details/portal-ui.js', 'student-details/followup-page.js', 'student-details/my-dashboard-page.js']) {
+    assert.ok(!/\.toLocale(Date|Time)String\(/.test(read(file)), `${file}: write dates with Portal.dateText (a kept formatter)`);
+  }
+  // Today writes a date per task (shortDay, isoDay, dayShort, longDay); only the page heading (once per draw) still uses toLocaleDateString.
+  const today = read('student-details/today-page.js');
+  for (const name of ['shortDay', 'dayShort', 'longDay']) assert.match(today, new RegExp(`const ${name} = \\(iso\\) => [^\\n]*dateText\\(`), `${name} uses dateText`);
+  assert.ok(today.includes("day = dateText(d, 'en-CA', { timeZone: 'Asia/Kathmandu' })"), 'isoDay uses dateText');
+  assert.strictEqual((today.match(/toLocaleDateString/g) || []).length, 2, 'only the two page headings');
+});
+
+test('opening a task on Today draws only that task again (the bell\'s task still redraws the page), and the tab pill watcher answers once per change', () => {
+  const today = read('student-details/today-page.js');
+  assert.ok(today.includes('if (focusTask === x.id) { focusTask = null; refresh(); } else if (r.isConnected) r.replaceWith(rowFor(x, refresh)); else refresh();'));
+  const ui = read('shared/ui.js');
+  assert.ok(ui.includes('if (!near.has(t)) near.set(t, Boolean(t.closest(BOXES) || t.querySelector(BOXES)));'), 'each changed part is searched once per batch');
+  assert.ok(ui.includes('new MutationObserver((list) => { const near = new Map(); if (list.some((m) => touches(m, near))) later(); })'));
+});
