@@ -364,7 +364,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.waitForSelector('#rows tr');
     assert.strictEqual(await page.locator('#rows tr').count(), 1, 'only the Visa Issued student is listed');
     // The table keeps each cell on one line and scrolls sideways: the wrapping meant for the Users table must not squeeze it.
-    const cellLook = await page.locator('#rows tr td').nth(3).evaluate((el) => ({ wrap: getComputedStyle(el).whiteSpace, wide: el.closest('table').offsetWidth > el.closest('.table-scroll').clientWidth }));
+    // Read in one step on the page: the rows are drawn again when the exchange rate arrives, and a cell found a moment earlier can be gone.
+    const cellLook = await page.evaluate(() => { const el = document.querySelectorAll('#rows tr td')[3]; return { wrap: getComputedStyle(el).whiteSpace, wide: el.closest('table').offsetWidth > el.closest('.table-scroll').clientWidth }; });
     assert.deepStrictEqual(cellLook, { wrap: 'nowrap', wide: true }, 'Incentive cells stay on one line and the table scrolls inside its card');
     // The Incentive page has the shared NIEC header, a Student Source column, and no (i) on University Partner.
     assert.strictEqual(await page.locator('.niec-header').count(), 1, 'the shared NIEC header is on the Incentive page');
