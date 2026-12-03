@@ -42,8 +42,20 @@ const has = (row, col) => text(row[col]) !== '';
 const dated = (row, col) => isoDate(row[col]) !== ''; // version 1.2: an event counts only with a real day
 
 // "2026-03-05" or "3/5/2026" (month first, as the sheet shows it) -> "2026-03-05", else ''.
+// Version 1.4 (speed): the same few thousand dates are read again for every student on every Today, Dashboard and work list, so each
+// answer is remembered by its text (the answer depends on the text only). The memory is emptied when it grows large.
+const ISO_SEEN = new Map();
 function isoDate(v) {
   const s = text(v);
+  if (s === '') return '';
+  const hit = ISO_SEEN.get(s);
+  if (hit !== undefined) return hit;
+  const out = readIsoDate(s);
+  if (ISO_SEEN.size >= 20000) ISO_SEEN.clear();
+  ISO_SEEN.set(s, out);
+  return out;
+}
+function readIsoDate(s) {
   // A real calendar day only: "2026-02-30" or "30/10/2026" read as month 30 are no date (they would count in a month chart
   // while their waiting time came out as nothing).
   const real = (y, m, d) => {
@@ -103,7 +115,24 @@ const median = (list) => {
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // What one student has reached. `direct` is the evidence typed in; the rest is carried back from later steps.
+// Version 1.4 (speed): Today, the work lists, each team's Dashboard and Insights ask this for every student on every request, so the
+// answer is remembered by exactly what it reads (the stage and these columns). An empty cell, null and a missing one read the same
+// everywhere below; a number is marked, as an amount reads it differently from its text. The answer is shared: nothing changes it.
+const PROGRESS_COLUMNS = ['MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE',
+  'PAYMENT DATE', ...INSTALLMENTS, 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'CAS REQUESTED DATE'];
+const PROGRESS_SEEN = new Map();
+const progressKeyPart = (v) => (typeof v === 'number' ? `\u0002${v}` : String(v ?? ''));
 function progressOf(row, status) {
+  let key = String(status);
+  for (const c of PROGRESS_COLUMNS) key += '\u0001' + progressKeyPart(row[c]);
+  const hit = PROGRESS_SEEN.get(key);
+  if (hit) return hit;
+  const out = progressWorkedOut(row, status);
+  if (PROGRESS_SEEN.size >= 20000) PROGRESS_SEEN.clear();
+  PROGRESS_SEEN.set(key, out);
+  return out;
+}
+function progressWorkedOut(row, status) {
   const rank = PIPELINE.indexOf(status);
   const mockEntered = [1, 2, 3, 4].some((n) => has(row, `MOCK SCHEDULE ${n}`));
   const direct = {
@@ -342,4 +371,4 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   };
 }
 
-module.exports = { buildDashboard, stageGaps, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, median, deposits, chaseRules, CHASE_LABELS };
+module.exports = { buildDashboard, stageGaps, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, progressWorkedOut, PROGRESS_COLUMNS, median, deposits, chaseRules, CHASE_LABELS };

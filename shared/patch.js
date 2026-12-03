@@ -21,13 +21,16 @@
 
   // A compact record of one version: per sheet, its meta and each row as JSON text. Comparing text is
   // what makes finding the changes quick. Returns null if some sheet can't be patched (see above).
-  function snapshot(workbook) {
+  // `textOf` (the server only, version 1.4): a row's JSON text, remembered per row there because the server never changes a row in
+  // place. The page changes its rows as people type, so it always writes each row out afresh (the default).
+  const rowJson = (row) => JSON.stringify(row);
+  function snapshot(workbook, textOf = rowJson) {
     const sheets = new Map();
     for (const sheet of workbook.sheets || []) {
       const rows = new Map();
       for (const row of sheet.rows || []) {
         if (!row || !row._id || rows.has(row._id)) return null;
-        rows.set(row._id, JSON.stringify(row));
+        rows.set(row._id, textOf(row));
       }
       sheets.set(sheet.id, { meta: JSON.stringify(metaOf(sheet)), order: [...rows.keys()].join('\u0000'), rows });
     }
@@ -36,8 +39,8 @@
 
   // The patch that turns the version `snap` was taken of into `workbook`, plus the snapshot of
   // `workbook` (to diff the next version against). { patch: null } when it can't be patched.
-  function diff(snap, workbook) {
-    const next = snapshot(workbook);
+  function diff(snap, workbook, textOf = rowJson) {
+    const next = snapshot(workbook, textOf);
     if (!snap || !next) return { patch: null, snapshot: next };
     const sheets = [];
     for (const sheet of workbook.sheets) {

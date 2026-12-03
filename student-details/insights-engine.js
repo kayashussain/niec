@@ -400,8 +400,11 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
   }).filter((u) => u.median !== null).sort((a, b) => b.median - a.median);
 
   // -- events and campaigns --
+  // Each student's event is found once (version 1.4: it was looked up again for every event, and every lookup wrote out every event's
+  // name and day), then the students are counted per event as before.
+  const eventOfStudent = new Map(all.map((s) => [s, eventFor(plan.events, s.detail)]));
   const eventRows = plan.events.map((e) => {
-    const mine = all.filter((s) => { const hit = eventFor(plan.events, s.detail); return hit && hit.id === e.id; });
+    const mine = all.filter((s) => { const hit = eventOfStudent.get(s); return hit && hit.id === e.id; });
     const g = rates(mine.reduce((acc, s) => count(acc, s), newGroup(e.name)));
     return { ...g, id: e.id, date: e.date, endDate: e.endDate || '', days: e.endDate ? Math.round((dayNumber(e.endDate) - dayNumber(e.date))) + 1 : 1, kind: e.kind || 'Event', type: e.type, place: e.place, cost: e.cost, registered: e.registered, attended: e.attended, costPerStudent: costPer(e.cost, g.students), costPerVisa: costPer(e.cost, g.visas), showUp: pct(e.attended, e.registered) };
   }).sort((a, b) => b.date.localeCompare(a.date));

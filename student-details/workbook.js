@@ -37,8 +37,8 @@ function blankWorkbook() {
 // student across renames/edits. Assigns one to any row that lacks it.
 function ensureRowIds(workbook) {
   (workbook.sheets || []).forEach((sheet) => {
-    (sheet.rows || []).forEach((row) => {
-      if (!row._id) row._id = makeRowId();
+    (sheet.rows || []).forEach((row, i) => {
+      if (!row._id) sheet.rows[i] = { ...row, _id: makeRowId() };
     });
   });
   return workbook;
@@ -57,12 +57,12 @@ const RENAMED_VALUES = {
 function cleanContactNumbers(workbook) {
   const Fields = require('./card-fields');
   (workbook.sheets || []).forEach((sheet) => {
-    (sheet.rows || []).forEach((row) => {
+    (sheet.rows || []).forEach((row, i) => {
       const v = row['CONTACT NUMBER'];
       if ((typeof v !== 'string' && typeof v !== 'number') || String(v).trim() === '') return;
       if (!Fields.phoneLooksRight(String(v))) return;
       const clean = Fields.cleanPhone(v);
-      if (clean !== v) row['CONTACT NUMBER'] = clean;
+      if (clean !== v) sheet.rows[i] = { ...row, 'CONTACT NUMBER': clean };
     });
   });
   return workbook;
@@ -70,11 +70,12 @@ function cleanContactNumbers(workbook) {
 
 function renameValues(workbook) {
   (workbook.sheets || []).forEach((sheet) => {
-    (sheet.rows || []).forEach((row) => {
+    (sheet.rows || []).forEach((row, i) => {
       Object.keys(RENAMED_VALUES).forEach((col) => {
-        if (typeof row[col] !== 'string') return;
-        const to = RENAMED_VALUES[col][row[col].trim().toLowerCase()];
-        if (to) row[col] = to;
+        const r = sheet.rows[i];
+        if (typeof r[col] !== 'string') return;
+        const to = RENAMED_VALUES[col][r[col].trim().toLowerCase()];
+        if (to) sheet.rows[i] = { ...r, [col]: to };
       });
     });
   });
@@ -86,13 +87,16 @@ function renameColumns(workbook) {
     if (Array.isArray(sheet.columns)) {
       sheet.columns = sheet.columns.map((c) => RENAMED_COLUMNS[c] || c);
     }
-    (sheet.rows || []).forEach((row) => {
+    (sheet.rows || []).forEach((original, i) => {
+      if (!Object.keys(RENAMED_COLUMNS).some((oldName) => oldName in original)) return;
+      const row = { ...original };
       Object.keys(RENAMED_COLUMNS).forEach((oldName) => {
         if (!(oldName in row)) return;
         const newName = RENAMED_COLUMNS[oldName];
         if (!(newName in row) || row[newName] === '') row[newName] = row[oldName];
         delete row[oldName];
       });
+      sheet.rows[i] = row;
     });
   });
   return workbook;
@@ -183,7 +187,10 @@ function migrateWorkbook(parsed) {
     };
   if (!Number.isInteger(workbook.revision)) workbook.revision = 0;
   // Older files may lack sheet ids, the active sheet, or hold empty row entries: make them whole instead of treating the file as damaged.
-  workbook.sheets = workbook.sheets.filter((sh) => sh && typeof sh === 'object');
+  // Version 1.4: the sheets are copied (their rows lists too, below) and a row is changed only as a changed copy, so the workbook that
+  // came in is never changed underneath its owner. A save's rows are shared with the live workbook (patch.js applyPatch): tidying one
+  // here used to change the live, already-sent row too, so the server's remembered text of that row (server.js) would be out of date.
+  workbook.sheets = workbook.sheets.filter((sh) => sh && typeof sh === 'object').map((sh) => ({ ...sh, ...(Array.isArray(sh.columns) ? { columns: [...sh.columns] } : {}) }));
   const usedSheetIds = new Set();
   workbook.sheets.forEach((sh, i) => {
     if (!Array.isArray(sh.columns)) sh.columns = [];
@@ -195,11 +202,13 @@ function migrateWorkbook(parsed) {
   if (!workbook.sheets.some((sh) => sh.id === workbook.activeSheetId)) workbook.activeSheetId = workbook.sheets[0].id;
   // A row id used twice would make one student overwrite the other on merge: repeats get a new id.
   const usedRowIds = new Set();
-  workbook.sheets.forEach((sh) => sh.rows.forEach((r) => {
+  workbook.sheets.forEach((sh) => sh.rows.forEach((original, i) => {
+    let r = original;
     // An id that is not text, or is the name of something every object has (toString, __proto__ ...), is replaced too: it would break lookups.
-    if (r._id && (typeof r._id !== 'string' || r._id in Object.prototype || r._id === '__proto__')) r._id = makeRowId();
-    if (r._id && usedRowIds.has(r._id)) r._id = makeRowId();
+    if (r._id && (typeof r._id !== 'string' || r._id in Object.prototype || r._id === '__proto__')) r = { ...r, _id: makeRowId() };
+    if (r._id && usedRowIds.has(r._id)) r = { ...r, _id: makeRowId() };
     if (r._id) usedRowIds.add(r._id);
+    if (r !== original) sh.rows[i] = r;
   }));
   return addHiddenFlags(ensureRowIds(addMissingColumns(cleanContactNumbers(renameValues(renameColumns(workbook))))));
 }

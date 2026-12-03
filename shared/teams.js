@@ -179,8 +179,9 @@
   // A student whose Student Source is one of this person's branches.
   const ownedByBranch = (team, row) => team.sources.size > 0 && team.sources.has(String((row && row[SOURCE]) || '').trim());
 
-  function seesRow(x, row) {
-    const team = teamOf(x);
+  function seesRow(x, row) { return seesRowOf(teamOf(x), row); }
+  // The same, from a team already worked out (teamOf builds its sets each time: once per list, not once per student).
+  function seesRowOf(team, row) {
     if (!team || !team.statuses || team.manager) return true; // Admin and Manager see every student
     return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row);
   }
@@ -338,8 +339,8 @@
   // own stage moves), and new students still go on the newest intake only (server.js teamSave). A branch sees its own students on
   // every intake.
   const CARRY_DEPARTMENTS = ['application', 'mock', 'followup'];
-  function seesRowOnEarlier(x, row) {
-    const team = teamOf(x);
+  function seesRowOnEarlier(x, row) { return seesRowOnEarlierOf(teamOf(x), row); }
+  function seesRowOnEarlierOf(team, row) {
     if (!team || team.manager) return true;
     if (ownedByBranch(team, row)) return true;
     const stage = String((row && row[STATUS]) || '').trim();
@@ -360,8 +361,8 @@
       sheets: workbook.sheets
         .filter((s) => !s.hidden)
         .map((s) => (s === current
-          ? { ...s, rows: s.rows.filter((r) => seesRow(x, r)) }
-          : { ...s, rows: s.rows.filter((r) => seesRowOnEarlier(x, r)) }))
+          ? { ...s, rows: s.rows.filter((r) => seesRowOf(team, r)) }
+          : { ...s, rows: s.rows.filter((r) => seesRowOnEarlierOf(team, r)) }))
         .filter((s) => s.id === (current && current.id) || s.rows.length > 0),
     };
   }
@@ -382,8 +383,8 @@
   }
   const browsesAll = (x) => Boolean(browseLastColumn(x));
   // Whether this student is one the team works on (its stage, or a branch's own), as opposed to one it only looks at on All Students.
-  function worksOn(x, row) {
-    const team = teamOf(x);
+  function worksOn(x, row) { return worksOnOf(teamOf(x), row); }
+  function worksOnOf(team, row) {
     if (!team || team.manager) return true;
     return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row);
   }
@@ -392,23 +393,37 @@
   function sheetViewFor(x, workbook) {
     const last = browseLastColumn(x);
     if (!last) return viewFor(x, workbook);
+    const team = teamOf(x);
     return {
       ...workbook,
       sheets: workbook.sheets.filter((s) => !s.hidden).map((s) => {
         const end = (s.columns || []).indexOf(last);
         const shown = new Set(end === -1 ? (s.columns || []) : s.columns.slice(0, end + 1));
         shown.add(STATUS);
+        const kept = TRIMMED ? trimmedFor(`${last}\u0000${[...shown].join('\u0001')}`) : null;
         return {
           ...s,
           rows: s.rows.map((r) => {
-            if (worksOn(x, r)) return r;
+            if (worksOnOf(team, r)) return r;
+            const hit = kept && kept.get(r);
+            if (hit) return hit;
             const out = {};
             Object.keys(r).forEach((k) => { if (k.startsWith('_') || shown.has(k)) out[k] = r[k]; });
+            if (kept) kept.set(r, out);
             return out;
           }),
         };
       }),
     };
+  }
+  // Version 1.4 (speed, the server only): a student the team only looks at is sent with the columns up to its last one. That shorter copy
+  // is kept per row and per set of columns, so the same row gives the same copy every time and the server's remembered text of it
+  // (server.js rowTextOf) is used again: the sheet of these two teams holds every student, and each save made thousands of copies.
+  // The server never changes a row in place; the page does (as people type), so the page always makes fresh copies.
+  const TRIMMED = typeof module === 'object' && module.exports && typeof WeakMap === 'function' ? new Map() : null;
+  function trimmedFor(key) {
+    if (!TRIMMED.has(key)) { if (TRIMMED.size >= 20) TRIMMED.clear(); TRIMMED.set(key, new WeakMap()); }
+    return TRIMMED.get(key);
   }
 
   // Whether this student, on this sheet, is in the part of the workbook the account gets (viewFor), without building the view.
@@ -418,7 +433,7 @@
     const sheet = ((workbook && workbook.sheets) || []).find((s) => s.id === sheetId);
     if (!sheet || sheet.hidden || !row) return false;
     const current = newestSheet(workbook.sheets.filter((s) => !s.hidden));
-    return sheet === current ? seesRow(x, row) : seesRowOnEarlier(x, row);
+    return sheet === current ? seesRowOf(team, row) : seesRowOnEarlierOf(team, row);
   }
 
   // The cell changes someone made between their view of the base version and their edited copy,
