@@ -72,9 +72,11 @@ test('every declaration of chrome.css is whole (a cut value would stop the brows
   assert.deepStrictEqual(broken, []);
 });
 
-test('the Chrome look is added only for the Mock Team and the Application Team, and taken away for everyone else', () => {
+test('the Chrome look is added only for the Mock Team, the Application Team and the branches, and taken away for everyone else', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes('const chrome = mock || !kind;'), 'mock is the Mock Team, no kind is the Application Team');
+  assert.ok(header.includes('const chrome = mock || !kind || branch;'), 'mock is the Mock Team, no kind is the Application Team, branch a branch');
+  assert.ok(header.includes("const branch = kind === 'branch' || kind === 'today';"), "a branch is 'branch', or 'today' on its Today page");
+  assert.ok(header.includes("else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }"), 'render() names a branch; Admin and the Manager stay on all');
   assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', chrome);"));
   assert.ok(header.includes('if (chrome && !chromeLink)'));
   assert.ok(header.includes('else if (!chrome && chromeLink) chromeLink.remove();'));
@@ -143,4 +145,16 @@ test('the Manager\'s menu is in Admin\'s order: Partners before Events and marke
   const header = read('shared/header.js');
   assert.ok(header.includes("const atEvents = own.findIndex(([id]) => id === 'events');"));
   assert.ok(header.includes("const at = atEvents !== -1 ? atEvents : own.findIndex(([id]) => id === 'factfile');"));
+});
+
+test('one menu for every team in the Chrome look: the same design icons for the Mock Team, the Application Team and the branches', () => {
+  const header = read('shared/header.js');
+  assert.ok(header.includes("const navIcon = (id) => ((mockOwn || appOwn || branchOwn) && CHROME_ICONS[id]) || ICONS[id] || '';"));
+  const icons = header.slice(header.indexOf('const CHROME_ICONS'), header.indexOf('});', header.indexOf('const CHROME_ICONS')));
+  ['today', 'bookings', 'sheet', 'factfile', 'dashboard', 'guidelines'].forEach((id) => assert.ok(new RegExp(`\\n\\s+${id}: chromeSvg\\(`).test(icons), `a Chrome icon for ${id}`));
+});
+
+test('dark mode: the waiting time beside a task has no box (the light look takes it away; build-dark.js does not carry background: none)', () => {
+  const dark = read('shared/dark.css');
+  assert.ok(dark.includes('html[data-theme="dark"] body .tda-row .tdx-age:not(.is-late) { background: none; }'));
 });

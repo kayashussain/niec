@@ -27,7 +27,7 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'CPgBEsbmQ8', dark: 'bmq_zVU8AG' }; // written by scripts/build-dark.js
+  const STYLE_VERSION = { apple: 'CPgBEsbmQ8', dark: 'zIEgT2h06V' }; // written by scripts/build-dark.js
   const CHROME_VERSION = '5WTyNjqeE4'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
@@ -70,15 +70,17 @@
       // 🔴 CSS CHANGED (2026-12-03): the Application Team's pages | from: the Apple look | to: the same Chrome look as the Mock Team (one menu, one student card, one Universities page)
       // The Chrome look (the owner, 3 Dec 2026): the Mock Team's and the Application Team's pages in the look of Google Chrome's own pages.
       // chrome.css (built by scripts/build-chrome.js from every style file) holds every rule again under html.app-chrome, so it changes
-      // nothing for anyone else: Admin, the Manager, the branches and the Follow-up Team keep the Apple look.
-      const chrome = mock || !kind; // !kind is the Application Team (render() calls on() for it)
+      // nothing for anyone else: Admin, the Manager and the Follow-up Team keep the Apple look.
+      // 🔴 CSS CHANGED (2026-12-03): every branch's pages | from: the Apple look | to: the same Chrome look as the Mock Team and the Application Team (the owner approved the Branch view design)
+      const branch = kind === 'branch' || kind === 'today'; // a branch: 'today' on its Today page (with the Application Team's touches), 'branch' everywhere else
+      const chrome = mock || !kind || branch; // !kind is the Application Team (render() calls on() for it)
       const chromeLink = document.querySelector('link[data-chrome]');
       if (chrome && !chromeLink) {
         if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
       } else if (!chrome && chromeLink) chromeLink.remove();
       document.documentElement.classList.toggle('app-chrome', chrome);
-      try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : kind === 'all' || kind === 'today' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
+      try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
@@ -88,7 +90,7 @@
     },
   };
   let kept = null; try { kept = localStorage.getItem('niecApple'); } catch (e) { /* not remembered */ }
-  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow'].includes(kept) ? kept : 'all');
+  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow', 'branch'].includes(kept) ? kept : 'all');
 })();
 
 // The icons of Student Recruit 360: one set of line drawings (24 by 24, drawn in the colour of the words around them, 1em big unless a
@@ -307,14 +309,17 @@
     const deps = me.departments || [];
     return me.taskTeam ? me.taskTeam === 'mock' && deps.includes('mock') : deps.length === 1 && deps[0] === 'mock';
   };
-  // The Mock Team's menu icons, drawn as on the approved Chrome design canvas (the owner, 3 Dec 2026: "in the design we have a different
-  // icon"): a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines.
+  // The menu icons of the Chrome look, drawn as on the approved Chrome design canvas (the owner, 3 Dec 2026: "in the design we have a different
+  // icon"): a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines,
+  // four squares for a branch's Dashboard. One menu for every team in the Chrome look (the owner, 3 Dec 2026, Branch view design): the Mock
+  // Team, the Application Team and every branch show the same icons; only the team's own page differs (Bookings, Dashboard).
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   const CHROME_ICONS = Object.freeze({
     today: chromeSvg('<path d="M4 11.5L12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>'),
     bookings: chromeSvg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
     sheet: chromeSvg('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.2c2.4.1 4 1.6 4.5 4.3"/>'),
     factfile: chromeSvg('<path d="M3.5 9.5L12 5l8.5 4.5L12 14z"/><path d="M7 11.5v4.3c1.4 1.4 3 2.1 5 2.1s3.6-.7 5-2.1v-4.3"/>'),
+    dashboard: chromeSvg('<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>'),
     guidelines: chromeSvg('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M13.5 3.5V8h4.5M9 12.5h6M9 16h6"/>'),
   });
   function render(me) {
@@ -325,7 +330,7 @@
     const mockOwn = ownTeamMock(me);
     // The Apple look for the Application Team (the owner, 24 Nov 2026) and, the same look, the Mock Team (the owner, 24 Nov 2026).
     const branchOwn = ownTeamBranch(me);
-    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else window.NiecApple.on(branchOwn && location.pathname === '/today' ? 'today' : 'all'); }
+    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
     const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
@@ -342,7 +347,7 @@
     // Follow-up and Add many students belong to All Students in a menu that has no link of their own.
     const menuPage = ['direct', 'b2b', 'agents', 'apply-through'].includes(header.dataset.page) ? 'partners' : header.dataset.page;
     const page = links.some(([id]) => id === menuPage) || !['bulk', 'bulkadd'].includes(menuPage) ? menuPage : 'sheet';
-    const navIcon = (id) => (mockOwn && CHROME_ICONS[id]) || ICONS[id] || '';
+    const navIcon = (id) => ((mockOwn || appOwn || branchOwn) && CHROME_ICONS[id]) || ICONS[id] || '';
     header.querySelector('.niec-nav').innerHTML = links
       .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')
       // Admin's own pages are in the menu too, under their own heading (Users, Activity); Incentive is in the account menu.
