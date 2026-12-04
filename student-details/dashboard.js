@@ -384,16 +384,21 @@
   async function load() {
     const my = ++seq;
     clearTimeout(timer);
+    // Every question is asked at once (they were asked one after another: four waits in a row). The partners and the chart need
+    // the intake: when the page already knows it (after the first load, or from the address) they are asked at once too; on the
+    // first load without one, as soon as the server has named its intake (and again if the server named another one).
+    const more = (intake) => [api('/api/applicants?intake=' + encodeURIComponent(intake)).catch(() => null), api('/api/trends?intake=' + encodeURIComponent(intake)).catch(() => null)];
+    const asked = selected;
+    const early = asked ? more(asked) : null;
+    const admin = api('/api/me').then((m) => m.role === 'admin').catch(() => false);
     try {
       const [d, i] = await Promise.all([api('/api/dashboard?intake=' + encodeURIComponent(selected)), api('/api/insights?intake=' + encodeURIComponent(selected))]);
       if (my !== seq) return;
       dash = d; ins = i; selected = i.selected || d.selected;
       // A newer load (another intake chosen meanwhile) wins: an older one stops after each answer.
-      let a = null; try { a = await api('/api/applicants?intake=' + encodeURIComponent(selected)); } catch (e) { /* none */ }
+      const [a, tr] = await Promise.all(early && selected === asked ? early : more(selected));
       if (my !== seq) return;
-      let tr = null; try { tr = await api('/api/trends?intake=' + encodeURIComponent(selected)); } catch (e) { /* none */ }
-      if (my !== seq) return;
-      let adm = false; try { adm = (await api('/api/me')).role === 'admin'; } catch (e) { /* not Admin */ }
+      const adm = await admin;
       if (my !== seq) return;
       apps = a; trends = tr; isAdmin = adm;
       picker.replaceChildren(...i.intakes.map((x) => { const o = el('option', '', x.name); o.value = x.id; return o; }));

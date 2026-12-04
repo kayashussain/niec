@@ -223,6 +223,61 @@ A row number is drawn a fraction of a pixel differently, because that row is now
 for the Mock Team `master` drew a doubled line between two rows of that column and none between the next two; the widths fix draws
 every line evenly. The Follow-up Team's list is a page of its own and is not touched.
 
+### Opening a page: the first answers are asked at once, nothing waits for anything it does not need (the sixth pass, 4 Dec 2026)
+
+The owner, 4 Dec 2026: make it as fast as it can be. Measured on the earlier passes, the server answers in a few milliseconds; what was
+left was the waiting in the browser. A page asked the server its first questions only once every script on it had been read and run (on
+an office computer, 0.1 to 0.35 s, with the server idle), several questions waited for another's answer first, and the browser stopped to
+lay out the whole page three or four times before the first picture. All of it is changed here. Nothing anyone sees changes, no stored
+data changes, nothing new is automatic, every answer is the same word for word.
+
+1. **The first questions are asked the moment the page arrives** (`shared/session.js`, `data-early` on each page's session.js line). Each
+   page names the questions its own scripts ask first (who is logged in, the badge, and Today's list and tasks; All Students' data; a
+   student's card; the Dashboard; Bookings; Universities). When the page's script then asks the same question, it is handed the answer
+   already on its way. Only a plain read is answered this way, once, within 20 seconds; anything else goes to the server as before. Checked
+   at the root and under `/niec`, as on the live host.
+2. **No question waits for another it does not need.** The badge no longer waits for the account, Today's tasks no longer wait for the
+   day's list, the Follow-up Team's tasks no longer wait for its list, and the Dashboard asks for the partners and the chart at the same
+   time as the numbers.
+3. **The browser lays the page out once before the first picture, not three or four times** (`shared/header.js`, `shared/ui.js`,
+   `student-details/student-page.js`): the window's width is asked of the media query; the menu's edge and the card reveal are measured by
+   the browser's own observers after its drawing; the student's card is measured before it is drawn, at its zoom; a page at the top is not
+   scrolled to the top.
+4. **All Students draws the rows on the screen first** and the rows just above and below it (kept ready for scrolling) one moment later
+   (`student-details/app.js`): the same rows, the same widths; a cell being typed in is always drawn at once.
+5. **Answers are sent in brotli** (`shared/server-utils.js`, `student-details/server.js`), smaller than gzip (All Students' data less than
+   half), to every browser that takes it; gzip or plain to one that does not. A cached answer (All Students, the changes since a save) is
+   compressed once per kind, off the main thread, for every desk that asks: the changes were compressed on the main thread before.
+6. `motion.js` and `phone-link.js` are named in each page with their fingerprint, so the browser keeps them and never asks again.
+
+Measured (Chromium, processor slowed four times as on an office PC, 0.2 s to the server and back, 3,885 made-up students, openings of
+`master` and of this code taken in turn, the middle of five): the time from opening the address to the page drawn with its content.
+
+| Page opened (drawn with its content) | `master` | Now |
+|---|---|---|
+| Admin: Today | 1.27 s | 0.92 s |
+| Admin: All Students | 1.81 s | 1.28 s |
+| Admin: Dashboard | 1.61 s | 1.05 s |
+| Admin: a student's card | 1.01 s | 0.79 s |
+| Admin: Universities | 1.03 s | 0.91 s |
+| The Application Team: Today | 1.37 s | 0.97 s |
+| The Application Team: All Students | 1.65 s | 1.18 s |
+| The Mock Team: Today | 1.11 s | 0.73 s |
+| The Mock Team: Bookings | 0.89 s | 0.74 s |
+| A branch: its Dashboard | 1.03 s | 0.90 s |
+| A branch: All Students | 1.56 s | 1.31 s |
+| The Follow-up Team: All Students | 1.49 s | 1.23 s |
+
+Every page above was also photographed in `master` and in this code, light and dark, for each team: the pictures are the same, pixel for
+pixel.
+
+Saving is unchanged on purpose: a save still waits until the students file is safely on the disk (the owner: saving in the background
+after go-live; GO-LIVE-DATA-SAFETY.md).
+
+Guarded by `test/speed-1-5-early.test.js` (Admin, the Application, Mock and Follow-up Teams and a branch, page by page in Chromium: each
+first question goes to the server once, is asked as the page arrives and is used; no script errors) and `test/speed-1-5-brotli.test.js`
+(brotli, gzip or plain as the browser takes it, the same answer each way; a cached answer compressed once for ten desks at once).
+
 ## The server stopping by itself
 
 The code catches its own errors and keeps running (`server.js`, since version 1.0), so a stop with nothing in the log is almost always

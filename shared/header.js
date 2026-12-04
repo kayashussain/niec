@@ -54,6 +54,7 @@
 // browser remembers only picks the team touches (app-only, app-mock); render() corrects them when the account is known.
 (function () {
   const link = () => document.querySelector('link[data-apple]');
+  let written = false; // the Chrome stylesheet written into the page while it is still being read
   window.NiecApple = {
     on(kind) {
       const mock = kind === 'mock';
@@ -74,9 +75,12 @@
       // 🔴 CSS CHANGED (2026-12-03): every branch's pages | from: the Apple look | to: the same Chrome look as the Mock Team and the Application Team (the owner approved the Branch view design)
       const branch = kind === 'branch' || kind === 'today'; // a branch: 'today' on its Today page (with the Application Team's touches), 'branch' everywhere else
       const chrome = mock || !kind || branch; // !kind is the Application Team (render() calls on() for it)
+      // A link written while the page is being read reaches the page only when this script has finished: until then it is not found, so
+      // a second call in the same script (the look kept from last time, then the account remembered) would write it twice.
       const chromeLink = document.querySelector('link[data-chrome]');
       if (chrome && !chromeLink) {
-        if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
+        if (written && document.readyState === 'loading') { /* written already: it arrives when this script has finished */ }
+        else if (document.readyState === 'loading' && document.currentScript) { written = true; document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
       } else if (!chrome && chromeLink) chromeLink.remove();
       document.documentElement.classList.toggle('app-chrome', chrome);
@@ -221,7 +225,8 @@
   // 1280px laptop sees the whole menu: the owner, 21 Nov 2026) and closed on a narrower one.
   try {
     const saved = localStorage.getItem('niecNav');
-    const closed = saved ? (saved === 'closed' || saved === 'folded') : innerWidth < 1100;
+    // The window's width is asked of the media query, not innerWidth: reading innerWidth made the browser lay the page out there and then.
+    const closed = saved ? (saved === 'closed' || saved === 'folded') : !matchMedia('(min-width: 1100px)').matches;
     document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open');
   } catch (e) { /* open */ }
   const ICONS = window.Sr360Icons;
@@ -369,10 +374,16 @@
     // On a phone the menu may not fit: its right edge fades until it is scrolled to the end, as a hint to swipe.
     const edge = () => nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
     if (firstTime) { nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); }
-    edge();
-    // The current page is scrolled into view in a menu that doesn't fit.
-    const here = nav.querySelector('[aria-current="page"]');
-    if (here) nav.scrollLeft = Math.max(0, here.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - (nav.clientWidth - here.offsetWidth) / 2);
+    // Both read sizes, so they wait until the browser has laid the menu out by itself (its resize observer answers then): read at
+    // once, they made the browser lay out the whole page as it was (the menu is drawn before the page's own content), and then once
+    // more for the content.
+    const fit = () => {
+      edge();
+      // The current page is scrolled into view in a menu that doesn't fit.
+      const here = nav.querySelector('[aria-current="page"]');
+      if (here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, here.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - (nav.clientWidth - here.offsetWidth) / 2);
+    };
+    if (window.ResizeObserver) { const once = new ResizeObserver(() => { once.disconnect(); fit(); }); once.observe(nav); } else requestAnimationFrame(fit);
     // The logo goes home: the dashboard for the Manager, All Students for everyone else.
     header.querySelector('#niecHome').setAttribute('href', fuOwn ? '/students' : '/today');
     studentLogin = me.role === 'student';
@@ -426,9 +437,10 @@
       add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
       add('meta', { name: 'apple-mobile-web-app-title', content: 'Student Recruit 360' });
     }
-    if (!window.PhoneLink && !document.querySelector('script[src^="/phone-link.js"]')) add('script', { src: '/phone-link.js', defer: '' });
+    // A page names both in its HTML (with their fingerprint, so the browser keeps them and never asks again); these are for a page that does not.
+    if (!window.PhoneLink && !document.querySelector('script[src*="phone-link.js"]')) add('script', { src: '/phone-link.js', defer: '' });
     // The motion kit (motion.js, DESIGN.md): every page moves the same way.
-    if (!window.Motion && !document.querySelector('script[src^="/motion.js"]')) add('script', { src: '/motion.js', defer: '' });
+    if (!window.Motion && !document.querySelector('script[src*="motion.js"]')) add('script', { src: '/motion.js', defer: '' });
   })();
 
   // The menu is drawn at once from what this browser tab remembers from the last page (who is logged in), so moving from page
@@ -480,9 +492,15 @@
     unread = Number(d.count) || 0;
     try { sessionStorage.setItem('sr360Unread', String(unread)); } catch (e) { /* asked again next page */ }
     showUnread();
-    if (unread > was) { const b = header.querySelector('.niec-badge'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+    if (unread > was) {
+      const b = header.querySelector('.niec-badge');
+      // The badge pops: a new badge simply gets the class; one that popped before plays its pop again (without laying the page out).
+      if (b && !b.classList.contains('pop')) b.classList.add('pop');
+      else if (b) (b.getAnimations ? b.getAnimations() : []).forEach((a) => { a.cancel(); a.play(); });
+    }
   }).catch(() => { /* asked again in a minute */ }));
   showUnread();
+  askUnread(); // asked at once, beside "who is logged in" below, not after it: the badge does not wait for the menu's answer
   window.addEventListener('sr360-tasks-read', () => setTimeout(askUnread, 300));
   setInterval(() => { if (!document.hidden) askUnread(); }, 60000);
   fetch('/api/me', { cache: 'no-store' })
@@ -493,7 +511,6 @@
       const fresh = JSON.stringify({ name: me.name, username: me.username, role: me.role, roleLabel: me.roleLabel, departments: me.departments || [], taskTeam: me.taskTeam || '' });
       try { sessionStorage.setItem(MEMORY, fresh); } catch (e) { /* not kept */ }
       if (fresh !== shown) { render(JSON.parse(fresh)); showUnread(); }
-      askUnread();
     })
     .catch(() => { /* the session helper sends a logged-out page to the login page */ });
 })();

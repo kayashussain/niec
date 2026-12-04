@@ -126,7 +126,8 @@ test('the slow patterns found on 3 Dec 2026 stay gone', () => {
   assert.ok(read('student-details/insights-engine.js').includes('const eventOfStudent = new Map(all.map((s) => [s, eventFor(plan.events, s.detail)]));'));
   const server = read('student-details/server.js');
   assert.ok(!server.includes("served.set(key, { json, gz: zlib.gzipSync("), 'the whole sheet is compressed off the main thread');
-  assert.ok(server.includes('if (!full.gz) await full.ready;'));
+  // Version 1.5: compressed once per encoding (brotli or gzip), still off the main thread (test/speed-1-5-brotli.test.js).
+  assert.ok(server.includes('return send(res, 200, full.json, JSON_HEADERS, await compressedOnce(full, req));'));
 });
 
 // ---- the real server: every page that keeps up by patches ends with exactly the students the server holds ----
