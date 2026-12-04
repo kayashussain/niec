@@ -188,6 +188,20 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await frame.locator('.lg-appdetails').waitFor();
     await frame.locator('#sc-tab-mock').dispatchEvent('click');
     await frame.locator('.lg-mocks').waitFor();
+    // Version 1.6, task J, fix round 1 (finding 11): a real pointer click at the place a person clicks. The page around the drawer is
+    // drawn smaller (80%), so the place is worked out from the frame's own place on the screen and its scale (its width on the screen
+    // over its width inside), not from Playwright's measure inside the frame.
+    const realClick = async (id) => {
+      const box = await page.locator('.p-drawer iframe').boundingBox();
+      const inside = await frame.locator(`#${id}`).evaluate((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: document.documentElement.clientWidth }; });
+      const scale = box.width / inside.w;
+      await page.mouse.click(box.x + inside.x * scale, box.y + inside.y * scale);
+    };
+    for (const tab of ['application', 'payment', 'profile']) {
+      await realClick(`sc-tab-${tab}`);
+      await page.waitForTimeout(150);
+      assert.strictEqual(await frame.locator(`#sc-tab-${tab}`).getAttribute('aria-selected'), 'true', `a pointer click opens the ${tab} tab`);
+    }
     await page.waitForTimeout(500);
     assert.strictEqual(await frame.locator('dialog.p-dialog').count(), 0, 'no pop-up when the card opens');
     assert.strictEqual(await frame.locator('.sc-main .sc-source').count(), 0, 'the source is not repeated beside the work');

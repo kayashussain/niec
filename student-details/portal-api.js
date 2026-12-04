@@ -2,8 +2,8 @@
 // student from the card form, the course search over the
 // Universities, Follow-up messages, the B2B partners and the management records of the Dashboard.
 //
-// Who may see or change a student here is decided by the very same rules as on the sheet (shared/teams.js): Admin
-// everything, the Manager every student but view only, a team its own students in the current intake. A student the
+// Who may see or change a student here is decided by the very same rules as on the sheet (shared/teams.js): Admin and the
+// Manager (Admin's rights since version 1.6) everything, a team its own students in the current intake. A student the
 // sheet would not show an account is "not found" here too.
 //
 // server.js creates this once and passes every request it does not answer itself to handle(); true means answered.
@@ -11,6 +11,8 @@
 const fs = require('fs');
 const path = require('path');
 const { sendJSON, send, readJSONBody, readRawBody: readRaw, localDate } = require('../shared/server-utils');
+
+const sendPlainJSON = sendJSON; // handleCard sends every card through cardFor (version 1.6, task J)
 const { isoDate, progressOf: reachedOf, stageGaps, chaseRules, CHASE_LABELS, LEFT: LEFT_STAGES, PIPELINE: PIPELINE_STAGES } = require('./dashboard-stats');
 // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): every figure counts a payment, CAS or visa the way the Dashboard does
 // (dashboard-stats.js progressOf): from its saved date, never from the stage alone. One rule on every page.
@@ -112,11 +114,10 @@ function createPortalApi({
   const nobodyIn = (id) => Boolean(accounts && accounts.people) && membersOf(id).length === 0;
   const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
   const teamLabel = (id) => (id === HEAD ? headLabel() : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
-  // A view-only account (a Manager with no team) only looks: it never gives, changes, retags or removes a task.
-  const canAssign = (user) => Teams.hasAdminRights(user) || (Teams.isManager(user) && !Teams.isReadOnly(user));
-  // Who sees every team's tasks (Today's board, the counts, Mark as read): Admin and every Manager, the view-only one too (looking is
-  // allowed; only giving, changing and removing a task needs canAssign).
-  const seesAllTasks = (user) => Teams.hasAdminRights(user) || Teams.isManager(user);
+  // Who gives, changes, retags and removes any task: Admin and the Manager (Admin's rights, version 1.6).
+  const canAssign = (user) => Teams.hasAdminRights(user);
+  // Who sees every team's tasks (Today's board, the counts, Mark as read): Admin and the Manager.
+  const seesAllTasks = (user) => Teams.hasAdminRights(user);
   // A branch gives tasks too, about its own students, to the Application Team and the Mock Team (the owner, 14 Nov 2026). Whoever gave
   // a task removes it; Admin and the Manager remove any.
   const isBranchUser = (user) => teamsOf(user).some((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source);
@@ -134,7 +135,7 @@ function createPortalApi({
     return TASK_TEAMS().filter((t) => !own.includes(t.id));
   };
   // Where a person may reassign a task to: Admin and the Manager anywhere; everyone else where they may give a task (the same rule).
-  const handTeamsFor = (user) => (Teams.hasAdminRights(user) || Teams.isManager(user) ? TASK_TEAMS() : assignTeamsFor(user));
+  const handTeamsFor = (user) => (Teams.hasAdminRights(user) ? TASK_TEAMS() : assignTeamsFor(user));
   // A task is for this person (their team's, or Admin's own); they gave it; and what is new on it for them (the red dots): the comments
   // the others wrote since they last read it (or since their own last comment), and a task given to them in the last 3 days not read yet.
   // The teams whose tasks this person gets: their own team (Users, "Their own team"), else every team they are in. A person in
@@ -200,6 +201,55 @@ function createPortalApi({
   // Version 1.6, task J: the card's six tabs for this account and this student (Teams.cardTabs). An account without the Payment, CAS
   // and Visa tabs (the Application, Mock and Follow-up Teams, a branch on a student not its own) is never sent their columns.
   const cardTabsOf = (user, found) => Teams.cardTabs(user, found.row, canChange(user, found));
+  // Version 1.6, task J, fix round 1 (the review of 4 Dec 2026): the card's Timeline and Tasks spoke of payment, CAS and visa too: a
+  // change saved on the card is written in the notes with its values ("1st installment paid (£): (empty) -> 3000"), and finishing a
+  // payment or visa task writes what was recorded ("Payment made on 20 Nov 2026: 2,500."). An account without those tabs is sent the
+  // card without them; nothing stored changes:
+  //   a note of card changes keeps only its lines about the other columns (one with nothing else is left out);
+  //   a note written by finishing a payment, CAS or visa task, or one Student Recruit 360 wrote naming a Payment, CAS or Visa detail
+  //   with its value (a task reopened and put back), is left out;
+  //   a payment, CAS or visa task is left out unless it is for the person's own team, or they gave it or had it (the work stays with
+  //   whoever has it), and what any task wrote is kept on it without those columns;
+  //   the Remark written by such a task is shown as what happened only (Teams.maskRemark).
+  // The labels are the card's own (Fields.columnLabel), the column names themselves, and the plain labels used before version 1.6.
+  const STAGE_LABELS = new Set(Teams.STAGE_TAB_COLUMNS.flatMap((c) => [Fields.columnLabel(c), c, c.charAt(0) + c.slice(1).toLowerCase()]));
+  const STAGE_TASK_TAGS = ['payment', 'visa']; // Payment; Visa and CAS
+  const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const STAGE_VALUE = new RegExp(`(^|[\\s(;:."])(${[...STAGE_LABELS].sort((a, b) => b.length - a.length).map(escapeRe).join('|')})(: | was changed since| stays| is \\d)`);
+  const stageTask = (t, stage) => STAGE_TASK_TAGS.includes(Fields.taskTag(t, stage));
+  // What a finished task wrote (kept on it for Reopen) without its Payment, CAS and Visa columns.
+  // A Remark it wrote is shown as what happened only (Teams.maskRemark), as on the sheet.
+  const bareWrote = (t) => (t && t.wrote && t.wrote.columns && typeof t.wrote.columns === 'object'
+    ? { ...t, wrote: { ...t.wrote, columns: Object.fromEntries(Object.entries(t.wrote.columns).filter(([c]) => !Teams.STAGE_TAB_COLUMNS.includes(c)).map(([c, v]) => [c, c === 'REMARKS' && Array.isArray(v) ? v.map(Teams.maskRemark) : v])) } } : t);
+  function cardFor(user, found, card) {
+    if (!card || typeof card !== 'object' || !found || Teams.seesStageTabs(user, found.row)) return card;
+    const stage = text(found.row[STATUS]);
+    const tasks = Array.isArray(card.tasks) ? card.tasks : [];
+    const fromStageTask = new Set(tasks.filter((t) => stageTask(t, stage) && t.wrote && t.wrote.note).map((t) => t.wrote.note));
+    const notes = (Array.isArray(card.notes) ? card.notes : []).flatMap((n) => {
+      if (!n || typeof n !== 'object') return [n];
+      if (fromStageTask.has(n.id) || Teams.STAGE_NOTE.test(String(n.text || ''))) return [];
+      if (Array.isArray(n.changes) && n.changes.length) {
+        const kept = n.changes.filter((c) => !STAGE_LABELS.has(String((c && c.label) || '')));
+        if (kept.length === n.changes.length) return [n];
+        if (!kept.length) return [];
+        const said = (v) => { const t = text(v); return t ? `"${t.length > 160 ? t.slice(0, 157) + '...' : t}"` : '(empty)'; };
+        return [{ ...n, changes: kept, text: `${n.undo ? 'Undone on the student card' : 'Changed on the student card'}: ${kept.map((c) => `${c.label}: ${said(c.from)} \u2192 ${said(c.to)}`).join('; ')}.` }];
+      }
+      // An older note of card changes, or one Student Recruit 360 wrote about a task (reopened, removed), that names such a value.
+      const words = String(n.text || '');
+      return /^((Changed|Undone) on the student card|Task )/.test(words) && STAGE_VALUE.test(words) ? [] : [n];
+    });
+    const keepTask = (t) => !stageTask(t, stage) || forMe(user, t) || gaveIt(user, t) || hadIt(user, t);
+    const out = { ...card, notes, tasks: tasks.filter(keepTask).map(bareWrote) };
+    if (typeof out.autoRemark === 'string') out.autoRemark = Teams.maskRemark(out.autoRemark);
+    return out;
+  }
+  // The student's Remarks for this account (the same as on its sheet).
+  const remarksFor = (user, row) => text(Teams.stageRowFor(user, row).REMARKS);
+  // The checks of a student's details for this account: the ones about payment, CAS and visa only with those tabs (checksWorkedOut
+  // marks them).
+  const checksFor = (user, found, card) => (reachOnly(user, found) ? [] : checksOf(found.row, card).filter((c) => !c.stageTab || Teams.seesStageTabs(user, found.row)));
   const cardColumns = (user, found) => {
     const all = found.sheet.columns || [];
     const cols = Teams.seesStageTabs(user, found.row) ? all : all.filter((c) => !Teams.STAGE_TAB_COLUMNS.includes(c));
@@ -222,6 +272,8 @@ function createPortalApi({
       remaining: C.remainingTuitionFee({ ...row, 'FEE AFTER SCHOLARSHIP': after }), unclear: C.unclearFees(row), hasFee: text(row['GROSS FEE']) !== '',
     };
   }
+  // The installments not recorded yet (no day and no amount), in order: the one Add Payment and a payment task offer first is the first.
+  const openInstallments = (row) => Teams.INSTALLMENTS.filter((n) => !text(row[Teams.INSTALLMENT_DATE(n)]) && !(require('./calc').parseNum(row[Teams.INSTALLMENT_AMOUNT(n)]) > 0));
   // The two worked-out fee cells, as All Students writes them (app.js formatNum), after a card save changed a fee or an installment.
   const MONEY = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const FEE_INPUTS = ['GROSS FEE', 'SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', ...Teams.INSTALLMENTS.map(Teams.INSTALLMENT_AMOUNT)];
@@ -239,13 +291,13 @@ function createPortalApi({
     && (['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || Boolean(cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via)) && !found.sheet.hidden;
   // Seen only because the student is Stopped (never sent on or withdrawn by this team, no task for it, not otherwise theirs): view only.
   const stoppedViewOnly = (user, found) => {
-    if (!found || Teams.hasAdminRights(user) || Teams.isManager(user) || !['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || !followReach(user, found)) return false;
+    if (!found || Teams.hasAdminRights(user) || !['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || !followReach(user, found)) return false;
     if ((cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via) || appReach(user, found) || teamReach(user, found) || hasTaskFor(user, found.row._id)) return false;
     return !Teams.inView(user, getWorkbook(), found.sheet.id, found.row);
   };
   function canSee(user, found) {
     if (!found) return false;
-    if (Teams.hasAdminRights(user) || Teams.isManager(user)) return true;
+    if (Teams.hasAdminRights(user)) return true;
     if (appReach(user, found) || teamReach(user, found)) return true;
     if (followReach(user, found)) return true;
     // A team given a task about a student sees that student while the task is open and for 7 days after it is done (to undo a
@@ -268,12 +320,19 @@ function createPortalApi({
     university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), email: text(row.EMAIL), phone: text(row['CONTACT NUMBER']),
     source: text(row['STUDENT SOURCE']),
   });
-  // Every student this account sees, as the sheet would send them.
+  // Every student this account sees, as the sheet would send them. Version 1.6, task J: the sheet sends a team its students without
+  // the Payment, CAS and Visa columns; the lists worked out here (Today, the team's Dashboard) are worked out on the whole student as
+  // before, and what they send is held to the same rule where it is sent (checksFor, myDashboard).
   function visibleStudents(user) {
     const wb = getWorkbook();
     if (!wb) return [];
     const out = [];
-    Teams.viewFor(user, wb).sheets.forEach((sheet) => sheet.rows.forEach((row) => { if (row && row._id && isStudent(row)) out.push({ sheet, row }); }));
+    const whole = rowIndex();
+    Teams.viewFor(user, wb).sheets.forEach((sheet) => sheet.rows.forEach((row) => {
+      if (!row || !row._id || !isStudent(row)) return;
+      const f = whole.get(row._id);
+      out.push({ sheet, row: f && f.row._id === row._id ? f.row : row });
+    }));
     return out;
   }
 
@@ -288,7 +347,7 @@ function createPortalApi({
     return false;
   };
   const managers = (req, res, what) => {
-    if (Teams.hasAdminRights(req.user) || Teams.isManager(req.user)) return true;
+    if (Teams.hasAdminRights(req.user)) return true;
     sendJSON(res, 403, { error: `${what} is for Admin and the Manager.` });
     return false;
   };
@@ -510,7 +569,7 @@ function createPortalApi({
       const logged = cards.logMessage(found.row._id, { channel, template: 'Follow-up', subject: '', to: number, status: 'opened', text: whatsapp.text, options: usesOptions ? ctx.options.length : 0 }, by(req));
       if (logged.error) return sendJSON(res, 400, { error: logged.error });
       note(req, [`Opened WhatsApp for ${who} with the message "${'Follow-up'}"`], 'Sent message');
-      return sendJSON(res, 200, { status: 'opened', message: logged.message, card: logged.card });
+      return sendJSON(res, 200, { status: 'opened', message: logged.message, card: cardFor(req.user, found, logged.card) });
     }
     if (!email.subject || !emailBody.trim()) return sendJSON(res, 400, { error: 'The email needs a subject and a message.' });
     if (!mailer.isAddress(to)) return sendJSON(res, 400, { error: to ? 'That email address does not look right.' : 'This student has no email address on the sheet.' });
@@ -535,7 +594,7 @@ function createPortalApi({
       // Email is not set up on this server (always the case on a test computer): nothing leaves, and the card keeps the
       // message as a preview so the whole step can still be checked.
       const logged = cards.logMessage(found.row._id, { ...entry, status: 'preview' }, by(req));
-      return sendJSON(res, 200, { status: 'not-configured', ownMailNeeded: !Teams.isAdmin(req.user), message: logged.message, card: logged.card });
+      return sendJSON(res, 200, { status: 'not-configured', ownMailNeeded: !Teams.isAdmin(req.user), message: logged.message, card: cardFor(req.user, found, logged.card) });
     }
     try {
       await mailer.sendMail({ ...cfg, fromName: cfg.personal && !Teams.isAdmin(req.user) ? `${req.user.name}, ${signature.short || signature.company || Messages.COMPANY}` : (signature.company || Messages.COMPANY) }, {
@@ -544,11 +603,11 @@ function createPortalApi({
     } catch (e) {
       const logged = cards.logMessage(found.row._id, { ...entry, status: 'failed', error: e.message }, by(req));
       note(req, [`An email to ${who} could not be sent: ${e.message}`], 'Sent message');
-      return sendJSON(res, 502, { error: `The email could not be sent. ${e.message}`, status: 'failed', card: logged.card });
+      return sendJSON(res, 502, { error: `The email could not be sent. ${e.message}`, status: 'failed', card: cardFor(req.user, found, logged.card) });
     }
     const logged = cards.logMessage(found.row._id, { ...entry, status: 'sent' }, by(req));
     note(req, [`Emailed "${email.subject}" to ${who} (${to})`], 'Sent message');
-    return sendJSON(res, 200, { status: 'sent', message: logged.message, card: logged.card, from: cfg.from });
+    return sendJSON(res, 200, { status: 'sent', message: logged.message, card: cardFor(req.user, found, logged.card), from: cfg.from });
   }
 
   // Every change saved on the student card is written in the student's notes (the owner, 22 Nov 2026), for everyone: what changed, from
@@ -618,6 +677,11 @@ function createPortalApi({
     ...Object.fromEntries(Teams.INSTALLMENTS.flatMap((n) => [[Teams.INSTALLMENT_AMOUNT(n), (v) => amountOk(v, false)], [Teams.PAID_THROUGH(n), choiceOk(Teams.PAID_THROUGH(n))]])),
     'UKVI INTERVIEW': choiceOk('UKVI INTERVIEW'), 'UKVI INTERVIEW RESULT': choiceOk('UKVI INTERVIEW RESULT'),
   };
+  // What is said when an amount is not one (fix round 1: it said "... is not a real date"): a percentage only where the fee maths reads one.
+  const PERCENT_OK = ['SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT'];
+  const AMOUNT_NAMES = { 'GROSS FEE': 'Tuition Fee', SCHOLARSHIP: 'Scholarship', 'EARLY BIRD DISCOUNT': 'Early Bird Discount', 'ADDITIONAL DISCOUNT': 'Additional Discount',
+    ...Object.fromEntries(Teams.INSTALLMENTS.map((n) => [Teams.INSTALLMENT_AMOUNT(n), `${Teams.ORDINALS[n - 1]} Installment amount`])) };
+  const amountWords = (col) => (FEE_INPUTS.includes(col) ? `${AMOUNT_NAMES[col]}: type an amount in numbers${PERCENT_OK.includes(col) ? ' (or a percentage, for example 10%)' : ''}.` : '');
   // Everything the card itself may change.
   const CARD_COLUMNS = { ...CARD_EDITABLE, ...EVENT_DAYS, ...STAGE_TAB_EDITABLE };
   // What a card save shows first and writes only once confirmed: every day of payment, CAS and visa, and every other Payment and Visa detail.
@@ -779,7 +843,7 @@ function createPortalApi({
   // What the "Mark as done?" window shows before asking: the task's tag, the student's applications and the sheet's values it touches.
   const FINISH_COLUMNS = ['APPLICATION STATUS', 'UNIVERSITY NAME', 'COURSE NAME', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'NOC', 'NOC NUMBER',
     'MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4', 'FEEDBACK 1', 'FEEDBACK 2', 'FEEDBACK 3', 'FEEDBACK 4', 'PRE CAS INTERVIEW',
-    'MEDICAL REPORT', 'PAYMENT DATE', 'TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)',
+    'MEDICAL REPORT', ...Teams.INSTALLMENTS.flatMap((n) => [Teams.INSTALLMENT_DATE(n), Teams.INSTALLMENT_AMOUNT(n), Teams.PAID_THROUGH(n)]),
     'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'];
   // What must be said when a task is marked done (the owner, 17 Nov 2026: only what the system needs to track the student, so no
   // student is left without a next step, and nothing more):
@@ -881,13 +945,16 @@ function createPortalApi({
       kind, today: cards.today(), applications: applicationsOf(row, card), universities: unis,
       // The student's other applications and offers are listed only for Admin and the Manager (the owner, 21 Nov 2026): a team finishing a
       // task records what that task is about, and is not shown what the student holds elsewhere.
-      showSoFar: Boolean(user && (Teams.hasAdminRights(user) || Teams.isManager(user))),
+      showSoFar: Boolean(user && (Teams.hasAdminRights(user))),
       // The courses given to the Application Team and not answered yet: the "Mark as done?" window starts with one line for each.
       // Only for an Apply task of before 18 Nov 2026 (one task for several courses): any other Application task (a Documents task moved to
       // Application, a task typed by hand) starts with no university line, so nothing is recorded as applied by mistake.
       assigned: kind === 'offer' || own || task.app || !/^apply\b/i.test(text(task.text)) ? [] : assignedOf(card).sort((a, b) => Number(a.rank || 99) - Number(b.rank || 99)).map((o) => ({ university: o.university, course: o.course })),
-      sheet: Object.fromEntries(FINISH_COLUMNS.map((c) => [c, text(row[c])])),
-      labels: Object.fromEntries(FINISH_COLUMNS.map((c) => [c, Fields.columnLabel(c)])),
+      // The student's details as this account sees them (version 1.6, task J: no Payment, CAS or Visa value without those tabs).
+      sheet: (() => { const seen = user ? Teams.stageRowFor(user, row) : row; return Object.fromEntries(FINISH_COLUMNS.filter((c) => c in seen || !Teams.STAGE_TAB_COLUMNS.includes(c)).map((c) => [c, text(seen[c])])); })(),
+      labels: Object.fromEntries(FINISH_COLUMNS.filter((c) => !user || Teams.seesStageTabs(user, row) || !Teams.STAGE_TAB_COLUMNS.includes(c)).map((c) => [c, Fields.columnLabel(c)])),
+      // Whether this account answers a payment, CAS or visa task's own question (finishPlan); without those tabs it writes what was done.
+      recordsStage: !user || Teams.seesStageTabs(user, row),
       // The Mock Team's Mark as done (the owner, 25 Nov 2026): the last mock booked that has no feedback yet is known from All Students, so Feedback asks only for the words.
       feedbackDue: (() => {
         for (const n of [4, 3, 2, 1]) { const d = realDay(row[`MOCK SCHEDULE ${n}`]); if (d && !text(row[`FEEDBACK ${n}`])) return { n, day: d }; }
@@ -907,6 +974,8 @@ function createPortalApi({
       // A task for one course, and an Offer request, have simple windows with no follow-up question: the Offer request is made by itself.
       courseTask: own ? { id: own.id, university: own.university, course: own.course, partner: own.partner || '', answered: !assignedOf(card).some((a) => a.id === own.id) } : null,
       offerTask: offerFor,
+      // A payment task asks which installment (the first not recorded is offered), the day, how it was paid and the amount (version 1.6).
+      ...(kind === 'payment' && (!user || Teams.seesStageTabs(user, row)) ? { payment: { open: openInstallments(row), through: Teams.PAID_THROUGH_CHOICES } } : {}),
       // The "Mark as done?" window is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026).
       appTeam: Boolean(user && Teams.ownTeamApplication(user)),
       // The Mock Team's window is drawn in the same look, in one step with Save (the owner, 23 Nov 2026).
@@ -932,6 +1001,11 @@ function createPortalApi({
     const day = (v) => { const d = realDay(v); return d === null ? null : d; };
     const plan = { kind, columns: {}, kept: [], warnings: [], options: [], note: '', medical: undefined, remind: null, offerRequests: [] };
     if (!f || typeof f !== 'object') return plan;
+    // Version 1.6, task J, fix round 1: a payment, CAS or visa answer writes the Payment, CAS and Visa columns, so only an account that
+    // sees those tabs gives one (Admin, the Manager, the student's branch); another team closes such a task with a few words.
+    if (user && STAGE_TASK_TAGS.includes(kind) && !Teams.seesStageTabs(user, row) && ((kind === 'payment' && f.paid) || (kind === 'visa' && f.step && f.step !== 'none'))) {
+      return { error: 'Payment, CAS and visa are recorded by Admin on the student card. Close this task with a few words, or hand it to Admin.' };
+    }
     const label = (c) => Fields.columnLabel(c);
     // A column is filled only when empty; a different value already there stays, and the team is told.
     const fill = (col, value, why) => {
@@ -1208,15 +1282,28 @@ function createPortalApi({
       if (strict && !offer && !applicationsOf(row, card).some((a) => a.offer && !a.refused && !a.withdrawn)) return { error: 'A payment is recorded once an offer is recorded: the deposit is for a university that gave an offer. Record the offer first.' };
       if (!offer) plan.warnings.push('No offer is recorded on All Students.');
       else if (d < offer) plan.warnings.push(`The offer on All Students is from ${niceDay(offer)}, after this payment.`);
-      fill('PAYMENT DATE', d, 'for the first payment');
-      const slot = ['1st', '2nd', '3rd'].map((k) => `TUITION FEE DEPOSIT(${k} Installment)`).find((c) => !text(row[c]));
-      if (amount && slot) plan.columns[slot] = amount;
-      if (amount && !slot) plan.warnings.push('All three deposit columns are already used: the amount is kept in the note only.');
-      plan.note = `Payment made on ${niceDay(d)}${amount ? `: ${Number(amount).toLocaleString('en-GB')}` : ''}. ${sentence(note)}`.trim();
+      // Version 1.6, task J, fix round 1 (the review of 4 Dec 2026): the payment is one installment, the first one not recorded yet unless
+      // another one not recorded is chosen, with its own day (the Payment Date for the 1st), how it was paid and the amount, as Add
+      // Payment on the Payment tab writes them. Before, a later payment wrote only its amount and its day was lost, and there was no 4th.
+      const open = openInstallments(row);
+      const n = f.installment !== undefined && f.installment !== '' ? Number(f.installment) : open[0];
+      if (!open.length) return { error: 'All four installments are already recorded. Correct them with Edit on the Payment tab, or close the task with a few words.' };
+      if (!open.includes(n)) return { error: Teams.INSTALLMENTS.includes(n) ? `The ${Teams.ORDINALS[n - 1]} Installment is already recorded. Choose another one.` : 'Choose the installment.' };
+      const through = text(f.through);
+      if (!Teams.PAID_THROUGH_CHOICES.includes(through)) return { error: 'Choose how it was paid (Paid Through).' };
+      plan.columns[Teams.INSTALLMENT_DATE(n)] = d;
+      plan.columns[Teams.PAID_THROUGH(n)] = through;
+      plan.columns[Teams.INSTALLMENT_AMOUNT(n)] = amount;
+      // The two worked-out fee cells follow, as a card save works them out (the sheet's own maths, calc.js).
+      const worked = workedOutFees({ ...row, ...plan.columns });
+      Object.keys(worked).forEach((c) => { if ((found.sheet.columns || []).includes(c) && worked[c] !== text(row[c])) plan.columns[c] = worked[c]; });
+      plan.note = `Payment made on ${niceDay(d)}: ${Teams.ORDINALS[n - 1]} Installment, ${Number(amount).toLocaleString('en-GB')}, ${through}. ${sentence(note)}`.trim();
     } else if (kind === 'visa' && f.step) {
       // Visa and CAS: the step reached, its day, and the stage moved on with it (never back). The steps come in this order, so a day
       // before an earlier step's day is refused, and a step whose earlier one is not recorded is pointed out.
-      const STEPS = { casRequested: ['CAS REQUESTED DATE', 'CAS requested', 'CAS Stage'], casReceived: ['CAS RECEIVED DATE', 'CAS received', 'CAS Issued'], lodged: ['VISA LODGE DATE', 'Visa lodged', 'Visa Lodge'], vfs: ['VFS ATTENDED DATE', 'VFS attended', ''], visa: ['VISA RECEIVED DATE', 'Visa received', 'Visa Issued'], refused: ['', 'Visa refused', 'Visa Rejected'] };
+      // Version 1.6, task J, fix round 1: a refusal writes its own day as the Visa Refused Date (Visa Rejected needs it, teams.js
+      // stageNeeds); before, the student moved to Visa Rejected with no day of the refusal.
+      const STEPS = { casRequested: ['CAS REQUESTED DATE', 'CAS requested', 'CAS Stage'], casReceived: ['CAS RECEIVED DATE', 'CAS received', 'CAS Issued'], lodged: ['VISA LODGE DATE', 'Visa lodged', 'Visa Lodge'], vfs: ['VFS ATTENDED DATE', 'VFS attended', ''], visa: ['VISA RECEIVED DATE', 'Visa received', 'Visa Issued'], refused: ['VISA REFUSED DATE', 'Visa refused', 'Visa Rejected'] };
       const st = STEPS[f.step];
       if (!st) return { error: 'Choose the step.' };
       if (strict && stageAt < 0 && f.step !== 'refused') return { error: `This student is ${stageNow}: visa steps are not recorded now.` };
@@ -1226,7 +1313,7 @@ function createPortalApi({
       if (!d) return { error: 'Choose the day.' };
       if (d > today) return { error: 'Choose a day that has come.' };
       const order = ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'];
-      const mine = st[0] ? order.indexOf(st[0]) : order.length;
+      const mine = order.includes(st[0]) ? order.indexOf(st[0]) : order.length; // a refusal comes after every step
       for (const c of order.slice(0, mine)) {
         const v = isoDate(row[c]);
         if (v && v > d) return { error: `${label(c)} is ${niceDay(v)}: ${st[1].toLowerCase()} comes after that. Check the day.` };
@@ -1430,7 +1517,8 @@ function createPortalApi({
   function checksWorkedOut(row, card) {
     const d = (c) => isoDate(row[c]) || '';
     const out = [];
-    const add = (key, words) => { if (!(card.checked || {})[key]) out.push({ key, text: words }); };
+    // `stageTab`: the check speaks of payment, CAS or visa, so it goes only to an account with those tabs (checksFor).
+    const add = (key, words, stageTab = false) => { if (!(card.checked || {})[key]) out.push({ key, text: words, ...(stageTab ? { stageTab: true } : {}) }); };
     const applied = d('APPLICATION SUBMISSION DATE'); const offer = d('OFFER RECEIVED DATE');
     if (offer && !applied) add(`offer-no-app:${offer}`, `Offer received ${niceDay(offer)}, but no application date is recorded.`);
     if (offer && applied && offer < applied) add(`offer-before-app:${offer}:${applied}`, `Offer received ${niceDay(offer)} is before the application (${niceDay(applied)}).`);
@@ -1441,21 +1529,21 @@ function createPortalApi({
     const openTasks = (card.tasks || []).filter((t) => !t.done).length;
     if ([...Teams.ENDED_STAGES, 'Visa Issued'].includes(ended) && openTasks) add(`ended-tasks:${ended}:${openTasks}`, `${openTasks} task${openTasks === 1 ? ' is' : 's are'} still open on a student who is ${ended}: finish or remove ${openTasks === 1 ? 'it' : 'them'}.`);
     const paid = d('PAYMENT DATE');
-    if (paid && !offer) add(`pay-no-offer:${paid}`, `Payment made ${niceDay(paid)}, but no offer is recorded.`);
+    if (paid && !offer) add(`pay-no-offer:${paid}`, `Payment made ${niceDay(paid)}, but no offer is recorded.`, true);
     const steps = [['APPLICATION SUBMISSION DATE', 'Application'], ['OFFER RECEIVED DATE', 'Offer'], ['CAS REQUESTED DATE', 'CAS requested'], ['CAS RECEIVED DATE', 'CAS received'], ['VISA LODGE DATE', 'Visa lodged'], ['VISA RECEIVED DATE', 'Visa received']];
     for (let i = 1; i < steps.length; i += 1) {
       const b = d(steps[i][0]); if (!b) continue;
       const earlier = steps.slice(0, i).map(([c, n]) => [d(c), n]).filter(([v]) => v && v > b).pop();
-      if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} (${niceDay(earlier[0])}).`);
+      if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} (${niceDay(earlier[0])}).`, true);
     }
-    if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.');
+    if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.', true);
     // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): a stage past a step whose day is missing. Only reported; nothing is
     // filled in. Until the day is saved, the Dashboard and Incentive do not count the step.
     {
       const st = text(row[STATUS]);
       const gaps = stageGaps(st, reachedOf(row, st));
       const WORDS = { paid: 'no Payment Date', cas: 'no CAS Received Date', lodged: 'no Visa Lodge Date', visa: 'no Visa Received Date' };
-      Object.keys(WORDS).filter((k) => gaps[k]).forEach((k) => add(`stage-no-date:${k}:${st}`, `At ${st}, but ${WORDS[k]} is recorded: fill in the day it really happened.`));
+      Object.keys(WORDS).filter((k) => gaps[k]).forEach((k) => add(`stage-no-date:${k}:${st}`, `At ${st}, but ${WORDS[k]} is recorded: fill in the day it really happened.`, true));
     }
     // What Student Recruit 360 used to fill in by itself or from unchecked answers, before 16 Nov 2026.
     const notes = card.notes || [];
@@ -1775,7 +1863,7 @@ function createPortalApi({
       const lastDay = last ? dayNo(officeDay(last)) : null;
       const add = (key, detail, waited) => by[key].rows.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name, detail, waited });
       // Details that do not add up, at any stage (see checksOf).
-      const wrong = checksOf(row, card);
+      const wrong = checksFor(user, { sheet, row }, card);
       if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length);
       if (stage === 'Defer') {
         totals.deferred += 1;
@@ -1875,7 +1963,7 @@ function createPortalApi({
       appTeam: Teams.ownTeamApplication(user), // the Missing details tab is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026)
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
       tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
-      ...(Teams.hasAdminRights(user) || Teams.isManager(user) ? { work: workListsOf(all, today) } : {}),
+      ...(Teams.hasAdminRights(user) ? { work: workListsOf(all, today) } : {}),
       missing: missing ? [...missing.values()].sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
       // How many different students wait in these lists: a student in two lists (no passport details and not applied yet) counts once.
       waiting: new Set(space.sections.flatMap((k) => by[k].rows.map((r) => r.id))).size,
@@ -1992,6 +2080,7 @@ function createPortalApi({
     return branchInsights(list, today, [...new Set(sheets.map((sh) => text(sh.name)))]);
   }
 
+  const WINS = [['VISA RECEIVED DATE', 'Visa received'], ['CAS RECEIVED DATE', 'CAS received'], ['OFFER RECEIVED DATE', 'Offer received'], ['PAYMENT DATE', 'Deposit paid']];
   function myDashboard(user) {
     const kind = homeKind(user);
     const plan = kind === 'team' ? teamsPlan(user) : (MY_DASH[kind] || MY_DASH.team);
@@ -2041,8 +2130,10 @@ function createPortalApi({
       const lastTouch = lastAt ? officeDay(lastAt) : '';
       bump('CONTACT', lastTouch);
       if (lastTouch && now - dayNo(lastTouch) < 7) v.contactedWeek += 1;
-      // The good news of the last 30 days, newest first.
-      [['VISA RECEIVED DATE', 'Visa received'], ['CAS RECEIVED DATE', 'CAS received'], ['OFFER RECEIVED DATE', 'Offer received'], ['PAYMENT DATE', 'Deposit paid']].some(([c, what]) => {
+      // The good news of the last 30 days, newest first. A payment, CAS or visa with its day only for an account with those tabs
+      // (version 1.6, task J): the Application, Mock and Follow-up Teams see their offers here.
+      const goodNews = Teams.seesStageTabs(user, row) ? WINS : WINS.filter(([c]) => !Teams.STAGE_TAB_COLUMNS.includes(c));
+      goodNews.some(([c, what]) => {
         const d = isoDate(row[c]);
         if (mineToName && d && now - dayNo(d) >= 0 && now - dayNo(d) < 30) { wins.push({ id: row._id, name: nameOf(row), date: d, what, intake: sheet.name }); return true; }
         return false;
@@ -2216,9 +2307,14 @@ function createPortalApi({
     return true;
   }
   const studentFilesMax = () => require('./student-files').MAX_BYTES;
+  // What an option holds about an application (not a shortlisted course): the Follow-up Team never writes these.
+  const APPLICATION_KEYS = ['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'sent', 'rank', 'taskId'];
 
   async function handleCard(req, res, urlPath) {
     if (await handleCardFile(req, res, urlPath)) return true;
+    // Version 1.6, task J, fix round 1: every answer here that holds the card holds it as this account may see it (cardFor: no note or
+    // task of payment, CAS or visa for an account without those tabs), whichever save sent it.
+    const sendJSON = (to, status, body) => sendPlainJSON(to, status, body && typeof body === 'object' && body.card && found ? { ...body, card: cardFor(req.user, found, body.card) } : body);
     const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
     if (!m) return false;
     const [, rowId, part, sub, del] = m;
@@ -2240,10 +2336,10 @@ function createPortalApi({
     if (req.method === 'GET') {
       if (!part) {
         sendJSON(res, 200, {
-          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: text(found.row.REMARKS), columns: cardColumns(req.user, found), row: Object.fromEntries(cardColumns(req.user, found).map((c) => [c, found.row[c] ?? ''])) },
+          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: remarksFor(req.user, found.row), columns: cardColumns(req.user, found), row: (() => { const seen = Teams.stageRowFor(req.user, found.row); return Object.fromEntries(cardColumns(req.user, found).map((c) => [c, seen[c] ?? ''])); })() },
           // Each option with its fee, scholarship, deposit and course page from Universities when the option has none of its own.
           card: { ...card, options: (card.options || []).map(withFacts) },
-          checks: reachOnly(req.user, found) ? [] : checksOf(found.row, card), // its checks speak of payment, CAS and visa too
+          checks: checksFor(req.user, found, card), // those of payment, CAS and visa only with those tabs
           // The mock bookings of this student (day, time, who takes it, the answer), for the Mock interviews box: read only.
           mockInfo: (() => { try { const mt = mockTeam(); return mt && mt.forRow ? mt.forRow(found.row._id) : []; } catch (e) { return []; } })(),
           // Version 1.6, task J: the tabs this account sees, what it may edit and upload on each, the documents of those tabs only,
@@ -2359,7 +2455,7 @@ function createPortalApi({
           if (!out.error) cards.markSeen(req.user.username, [task.id]);
           if (!out.error) note(req, [`${who2}: commented on the task for ${teamLabel(task.team)}: ${String(body.comment).slice(0, 120)}`], 'Task comment');
         } else {
-          // A view-only account (a Manager with no team) cannot finish a task: finishing writes the student's columns.
+          // A view-only account cannot finish a task: finishing writes the student's columns.
           if (Teams.isReadOnly(req.user)) { sendJSON(res, 403, { error: 'Your account can only view students.' }); return true; }
           if (!canAssign(req.user) && !forMe(req.user, task)) { sendJSON(res, 403, { error: 'This task is for another team.' }); return true; }
           const f = body.finish && typeof body.finish === 'object' ? body.finish : null;
@@ -2438,9 +2534,13 @@ function createPortalApi({
     if (!body) return true;
     if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
     if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
-    // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only (the
-    // Follow-up Team keeps the Shortlist it makes from Universities, version 1.6 C4).
-    if (part === 'options' && !cardTabsOf(req.user, found).edit.application && !teamsOf(req.user).includes('followup')) { sendJSON(res, 403, { error: 'Your team can view the applications, not change them.' }); return true; }
+    // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only. The Follow-up
+    // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer; fix round 1):
+    // adding a course, taking one off and giving them to the Application Team; it never records an application, an offer or a refusal.
+    if (part === 'options' && !cardTabsOf(req.user, found).edit.application) {
+      const shortlistOnly = cardTabsOf(req.user, found).shortlist && (sub === 'send' || Boolean(del) || (!sub && !APPLICATION_KEYS.some((k) => text(body[k]))));
+      if (!shortlistOnly) { sendJSON(res, 403, { error: cardTabsOf(req.user, found).shortlist ? 'Your team shortlists courses; the Application Team records applications and offers.' : 'Your team can view the applications, not change them.' }); return true; }
+    }
     let out;
     if (part === 'checks') {
       // A detail on "Details to check" someone has looked at and says is correct (see checksOf).
@@ -2483,7 +2583,7 @@ function createPortalApi({
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
           // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
-          if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || `${col} is not a real date.` }); return true; }
+          if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${col} is not a real date.` }); return true; }
           if (v !== text(found.row[col])) changes[col] = v;
         }
       }
@@ -3296,7 +3396,9 @@ function createPortalApi({
   const STOPPED = ['Hold', 'Withdrawn'];
   // Where each stage stands on the five steps shown for a student who moved on: Apply, Mock, Payment, CAS, Visa (5: all done).
   const STEP_OF = { 'Application Stage': 0, 'Mock Stage': 1, 'PCI Failed': 1, 'Payment Stage': 2, 'CAS Stage': 3, 'CAS Issued': 3, 'Visa Lodge': 4, 'Visa Rejected': 4, 'Visa Issued': 5 };
-  function progressOf(row, card, stage) {
+  // `bare` (version 1.6, task J): for an account without the Payment, CAS and Visa tabs (the Follow-up Team): what happened, never its
+  // day ("Payment made", "CAS received", "Visa issued").
+  function progressOf(row, card, stage, bare = false) {
     const opts = (card.options || []).filter((o) => !o.skipped);
     const live = opts.filter((o) => !o.refused && !o.withdrawn);
     const pick = live.find((o) => o.offer) || live.find((o) => o.applied) || live.find((o) => o.sent);
@@ -3308,15 +3410,16 @@ function createPortalApi({
     const course = named ? text(row['COURSE NAME']) : (pick ? text(pick.course) : text(row['COURSE NAME']));
     const on = (v) => { const d = isoDate(v); return d ? niceDay(d) : ''; };
     const dated = (v, extra) => [on(v), extra].filter(Boolean).join(' · ');
+    const stageDay = (v) => (bare ? '' : dated(v));
     let latest;
-    if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: dated(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
+    if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: stageDay(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Rejected') latest = { text: 'Visa refused', sub: '', tone: 'bad' };
     else if (stage === 'PCI Failed') latest = { text: 'Pre-CAS interview failed', sub: '', tone: 'bad' }; // version 1.6
     // Version 1.2: a stage with its date missing is said as a stage ("At CAS Stage"), never as the event ("CAS requested").
-    else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: dated(row['VISA LODGE DATE']), tone: '' };
-    else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: dated(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
-    else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: dated(row['CAS REQUESTED DATE']), tone: '' };
-    else if (stage === 'Payment Stage') latest = { text: isoDate(row['PAYMENT DATE']) ? 'Payment made' : 'Waiting for payment', sub: dated(row['PAYMENT DATE']), tone: '' };
+    else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: stageDay(row['VISA LODGE DATE']), tone: '' };
+    else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: stageDay(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
+    else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: stageDay(row['CAS REQUESTED DATE']), tone: '' };
+    else if (stage === 'Payment Stage') latest = { text: isoDate(row['PAYMENT DATE']) ? 'Payment made' : 'Waiting for payment', sub: stageDay(row['PAYMENT DATE']), tone: '' };
     else if (stage === 'Mock Stage') {
       const done = [1, 2, 3, 4].filter((n) => text(row[`FEEDBACK ${n}`])).length;
       const mt = (() => { try { return mockTeam(); } catch (e) { return null; } })();
@@ -3370,7 +3473,8 @@ function createPortalApi({
       seen.add(row._id);
       const found = { sheet, row };
       const stage = text(row[STATUS]);
-      const card = all[row._id] || { notes: [], messages: [], options: [], profile: {}, follow: {} };
+      // The card as this account is sent it (version 1.6, task J: no note of payment, CAS or visa for the Follow-up Team).
+      const card = cardFor(user, found, all[row._id] || { notes: [], messages: [], options: [], profile: {}, follow: {} });
       const fo = card.follow || {};
       const ours = ['Inquiry', 'Defer'].includes(stage) && (Teams.hasAdminRights(user) || Teams.inView(user, wb, sheet.id, row));
       const stopped = STOPPED.includes(stage);
@@ -3390,13 +3494,13 @@ function createPortalApi({
       if (stop) words = stop.why;
       const live = ['new', 'due', 'tried', 'ok', 'defer'].includes(state);
       out.push({
-        no: i + 1, id: row._id, intake: sheet.name, current: sheet === intake, name: nameOf(row), phone: text(row['CONTACT NUMBER']), stage, remarks: text(row.REMARKS).slice(0, 300),
+        no: i + 1, id: row._id, intake: sheet.name, current: sheet === intake, name: nameOf(row), phone: text(row['CONTACT NUMBER']), stage, remarks: remarksFor(user, row).slice(0, 300),
         tag: fo.tag || '', from: fo.from || '', state, tries: f.tries,
         last: f.last ? { at: f.last.at, by: text(f.last.by), what: f.last.what } : null, words: String(words).slice(0, 300),
         next: f.next ? { date: f.next.date, by: f.next.by } : null,
         canNote: live ? canChange(user, found) : state === 'out' && followTeam(user), canTag: live && canChange(user, found),
         ...(stop ? { stopped: stop, canReturn: Teams.hasAdminRights(user) } : {}),
-        ...(['sent', 'applying'].includes(state) ? { progress: progressOf(row, card, stage) } : {}),
+        ...(['sent', 'applying'].includes(state) ? { progress: progressOf(row, card, stage, !Teams.seesStageTabs(user, row)) } : {}),
       });
     }));
     return { intake: intake.name, today: cards.today(), students: out, tags: Fields.FOLLOW_TAGS, reasons: Fields.LOST_REASONS };
@@ -4149,7 +4253,7 @@ function createPortalApi({
       return true;
     }
     if (urlPath === '/api/my-dashboard' && req.method === 'GET') {
-      if (Teams.hasAdminRights(req.user) || (Teams.isManager(req.user) && Teams.isReadOnly(req.user))) { sendJSON(res, 403, { error: 'Admin and the Manager have the full Dashboard.' }); return true; }
+      if (Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: 'Admin and the Manager have the full Dashboard.' }); return true; }
       sendJSON(res, 200, myDashboard(req.user));
       return true;
     }
@@ -4157,7 +4261,7 @@ function createPortalApi({
     // current intake, so a student who passed and went on to Payment Stage is still counted.
     if (urlPath === '/api/mock-numbers' && req.method === 'GET') {
       // Only for the people who see them: Admin, the Manager and the Mock Team (council review, 29 Nov 2026).
-      if (!(Teams.hasAdminRights(req.user) || Teams.isManager(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'These numbers are for the Mock Team.' }); return true; }
+      if (!(Teams.hasAdminRights(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'These numbers are for the Mock Team.' }); return true; }
       const sheet = currentIntake();
       const live = (sheet ? sheet.rows : []).filter((r) => text(r['FIRST NAME']) || text(r['LAST NAME']));
       const inMock = live.filter((r) => text(r[STATUS]) === 'Mock Stage').length;
@@ -4166,7 +4270,7 @@ function createPortalApi({
       sendJSON(res, 200, { inMock, passed, failed, ratio: passed + failed ? Math.round((passed / (passed + failed)) * 1000) / 10 : null });
       return true;
     }
-    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.hasAdminRights(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.hasAdminRights(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
+    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.hasAdminRights(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.hasAdminRights(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
     if (urlPath === '/api/activities' && req.method === 'GET') {
       if (!managers(req, res, 'Events and marketing')) return true;
       const { list, unlinkedSocial, unlinkedByIntake } = activities(req.user);
@@ -4245,7 +4349,7 @@ function createPortalApi({
           // only if it is handed back. It stays on the student card.
           if (!everyone && !mine && !gaveIt(req.user, t)) return;
           const tag = Fields.taskTag(t, text(row[STATUS]));
-          out.push({ ...t, tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
+          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
         });
       }
       // Open first, then the one with the newest word (a comment, or the task itself) first.

@@ -4,7 +4,7 @@
 //   A file up to 5 MB is sent as it is.
 //   A picture (JPG, PNG) over 5 MB is drawn again smaller: its longest side and its quality are stepped down until it is 5 MB or less
 //   (saved as a JPG).
-//   A PDF over 5 MB has its pages drawn as pictures by the PDF reader (vendor/pdf.min.js, loaded only now, never when a page opens) and
+//   A PDF over 5 MB has its pages drawn as pictures by the PDF reader (vendor/pdf.min.mjs, loaded only now, never when a page opens) and
 //   saved again as a new PDF of those pictures, each page given its share of the 5 MB.
 //   A Word file over 5 MB, or anything that cannot get under 5 MB, is not sent: the person is told what to do.
 //   Anything over 200 MB is refused before it is read (the owner chose 200 MB as the largest file that can be chosen).
@@ -49,18 +49,18 @@
     return null;
   }
 
-  // The PDF reader, loaded once, only when it is needed.
+  // The PDF reader, loaded once, only when it is needed. Fix round 1 (the review of 4 Dec 2026): pdf.js 4.10.38, its legacy build (a
+  // module, loaded with import()), in place of 3.11.174, which had a known flaw (CVE-2024-4367); it is still asked never to run code
+  // from a PDF's fonts (isEvalSupported: false, below). The address is the page's own folder, so it works under /niec too.
   let reader = null;
+  const vendorUrl = (name) => new URL(`vendor/${name}`, document.baseURI).href;
   function loadReader() {
-    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
     if (!reader) {
-      reader = new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'vendor/pdf.min.js';
-        s.onload = () => { if (!window.pdfjsLib) { reject(new Error('The PDF reader did not load.')); return; } window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; resolve(window.pdfjsLib); };
-        s.onerror = () => { reader = null; reject(new Error('The PDF reader did not load. Check the connection and try again.')); };
-        document.head.append(s);
-      });
+      reader = import(vendorUrl('pdf.min.mjs')).then((lib) => {
+        if (!lib || !lib.getDocument) throw new Error('The PDF reader did not load.');
+        lib.GlobalWorkerOptions.workerSrc = vendorUrl('pdf.worker.min.mjs');
+        return lib;
+      }, () => { reader = null; throw new Error('The PDF reader did not load. Check the connection and try again.'); });
     }
     return reader;
   }

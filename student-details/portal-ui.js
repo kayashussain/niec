@@ -385,7 +385,7 @@
     let answer = null;
     const url = `/api/cards/${encodeURIComponent(o.rowId)}/tasks/${t.id}`;
     const tag = tagOf(t, o.stage);
-    const asks = ['application', 'offer', 'noc', 'mock', 'mock-feedback', 'mock-booking', 'mock-precas', 'medical', 'payment', 'visa'].includes(tag);
+    let asks = ['application', 'offer', 'noc', 'mock', 'mock-feedback', 'mock-booking', 'mock-precas', 'medical', 'payment', 'visa'].includes(tag);
     return dialog('Mark as done?', (body, close) => {
       // An application task names its university and course below, so only the student is named here.
       // An application task and an Offer request show only the student's name here (their university and course follow): no long sentence.
@@ -442,6 +442,7 @@
         let check = () => '';
         let noNotes = false; // the Offer request window has no notes box (the owner, 20 Nov 2026)
         let notesOptional = false; // the application window has an optional notes box, as in F5 (the owner, 23 Nov 2026)
+        let stageByAdmin = false; // a payment, CAS or visa task for a team without those tabs (fix round 1): words only
         // The Application Team's window follows the approved design F5 for every kind of task (the owner, 23-24 Nov 2026): the student's
         // name in the header, What happened, the day it happened and Notes (optional), then Check before saving. Other teams keep theirs.
         const F5 = Boolean(dlg && dlg.classList.contains('td-done-app'));
@@ -745,16 +746,36 @@
           show(date.wrap, false);
           read = () => (q.value() === 'booked' ? { medical: 'booked', date: date.input.value } : q.value() === 'received' ? (F5 ? { medical: 'received', date: date.input.value } : { medical: 'received' }) : q.value() === 'pending' ? { medical: isCheck ? 'waiting' : 'pending' } : {});
           check = () => (!q.value() ? (F5 ? 'Choose what happened.' : 'Choose Pending, Booked or Received.') : q.value() === 'booked' && !date.input.value ? 'Choose the day the medical is booked for.' : F5 && q.value() === 'received' && !date.input.value ? 'Choose the day the report was received.' : '');
+        } else if ((tag === 'payment' || tag === 'visa') && state && state.recordsStage === false) {
+          // Version 1.6, task J, fix round 1: payment, CAS and visa are recorded by Admin (and the student's branch) on the student card; a
+          // team that does not see those tabs closes such a task with a few words of what it did, and is not asked for days or amounts.
+          asks = false;
+          stageByAdmin = true;
+          // (Its own class: td-done-now, the "Now on All Students" line, is hidden in the Application Team's window.)
+          form.append(el('p', 'p-muted p-small p-wide td-done-byadmin', 'Payment, CAS and visa are recorded by Admin on the student card. Say in a few words what you did, or hand the task to Admin.'));
         } else if (tag === 'payment') {
-          nowLine(['PAYMENT DATE', 'TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)']);
-          const q = question('Was a payment made?', [['yes', 'Yes, paid'], ['no', 'No']], (v) => show([date.wrap, amount.wrap], v === 'yes'));
+          // Version 1.6, task J, fix round 1: one installment, as Add Payment on the Payment tab: which one (the first not recorded is
+          // offered), the day it was paid (empty until typed), how it was paid and the amount. The check shows it all before it is saved.
+          const ORD = ['1st', '2nd', '3rd', '4th'];
+          const pay = (state && state.payment) || { open: [], through: [] };
+          nowLine([1, 2, 3, 4].flatMap((n) => [n === 1 ? 'PAYMENT DATE' : `${ORD[n - 1].toUpperCase()} INSTALLMENT DATE`, `TUITION FEE DEPOSIT(${ORD[n - 1]} Installment)`, `PAID THROUGH (${ORD[n - 1].toUpperCase()} INSTALLMENT)`]));
+          const paidParts = () => [inst.wrap, date.wrap, through.wrap, amount.wrap];
+          const q = question('Was a payment made?', [['yes', 'Yes, paid'], ['no', 'No']], (v) => show(paidParts(), v === 'yes'));
+          const inst = field('Installment', { kind: 'select', choices: pay.open.map((n) => [String(n), `${ORD[n - 1]} Installment`]), value: pay.open.length ? String(pay.open[0]) : '', required: true });
+          form.append(inst.wrap);
           const date = dateField('Paid on', today);
-          const amount = field('Amount paid', { max: 20, placeholder: 'e.g. 5000' });
+          { const l = date.wrap.querySelector('.p-label'); if (l) l.append(requiredMark()); } // (required, as the installment and Paid Through)
+          const through = field('Paid Through', { kind: 'select', choices: pay.through, required: true });
+          form.append(through.wrap);
+          const amount = field('Amount paid', { max: 20, placeholder: 'e.g. 5000', required: true });
           amount.input.inputMode = 'decimal';
           form.append(amount.wrap);
-          show([date.wrap, amount.wrap], false);
-          read = () => (q.value() === 'yes' ? { paid: true, date: date.input.value, amount: amount.input.value.trim() } : {});
-          check = () => (!q.value() ? 'Choose Yes or No.' : q.value() === 'yes' && !date.input.value ? 'Choose the day it was paid.' : q.value() === 'yes' && !(Number(amount.input.value.replace(/[^\d.]/g, '')) > 0) ? 'Write the amount paid, in numbers.' : '');
+          show(paidParts(), false);
+          read = () => (q.value() === 'yes' ? { paid: true, installment: inst.input.value, date: date.input.value, through: through.input.value, amount: amount.input.value.trim() } : {});
+          check = () => (!q.value() ? 'Choose Yes or No.' : q.value() !== 'yes' ? ''
+            : !pay.open.length ? 'All four installments are already recorded: correct them with Edit on the Payment tab, or answer No and write what was done.'
+              : !inst.input.value ? 'Choose the installment.' : !date.input.value ? 'Choose the day it was paid.' : !through.input.value ? 'Choose how it was paid (Paid Through).'
+                : !(Number(amount.input.value.replace(/[^\d.]/g, '')) > 0) ? 'Write the amount paid, in numbers.' : '');
         } else if (tag === 'visa') {
           nowLine(['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']);
           const q = question('Which step is done?', [['casRequested', 'CAS requested'], ['casReceived', 'CAS received'], ['lodged', 'Visa lodged'], ['vfs', 'VFS attended'], ['visa', 'Visa received'], ['refused', 'Visa refused'], ['none', 'Nothing to record']], (v) => show(date.wrap, v !== 'none'));
@@ -775,6 +796,7 @@
         form.append(words.wrap);
         if ((simple && (!oneStep || asks)) || notesOptional) { const l = words.wrap.querySelector('.p-label'); l.replaceChildren(!F5 && (tag === 'noc' || tag === 'medical') ? 'Comments (optional)' : 'Notes (optional)'); words.input.placeholder = 'Anything the next person should know.'; }
         if (noNotes) words.wrap.hidden = true;
+        if (stageByAdmin) { const l = words.wrap.querySelector('.p-label'); if (l) l.textContent = 'What was done?'; words.input.placeholder = 'e.g. Reminded the student; Admin will record it.'; notesOptional = false; }
         // Version 1.1: a student who has ended (Withdrawn, Visa Rejected, PCI Failed (version 1.6), Visa Issued) has no application or offer to record; the task is
         // closed with a few words instead (the server accepts it). Before, such a task could not be closed at all.
         const endedNow = ['Withdrawn', 'Visa Rejected', 'PCI Failed', 'Visa Issued'].includes(String(sheet['APPLICATION STATUS'] || '').trim());

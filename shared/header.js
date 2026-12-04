@@ -310,12 +310,11 @@
     const after = [['guidelines', '/interview-guidelines', 'Interview guidelines']];
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
     if (me.role === 'admin' || me.role === 'manager') return { before: [], after }; // Partners is in their own menu
-    const manager = false;
     const appMock = deps.some((d) => d === 'application' || d === 'mock');
     const branch = deps.some((d) => !['application', 'mock', 'followup'].includes(d));
     const before = [];
     // One "Partners" link for all three lists (the owner, 17 Nov 2026); the page itself shows only the lists this person may open.
-    if (manager || appMock || branch) before.push(['partners', '/partners', 'Partners']);
+    if (appMock || branch) before.push(['partners', '/partners', 'Partners']);
     return { before, after };
   }
 

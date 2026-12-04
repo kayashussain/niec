@@ -1386,7 +1386,7 @@
       label.className = 'th-label';
       label.textContent = columnLabel(col);
       if (CALC_COLS[col]) th.title = 'Worked out automatically: ' + (col === 'REMAINING TUITION FEE'
-        ? 'Fee After Scholarship − Early Bird − Additional Discount − 1st − 2nd − 3rd Installment'
+        ? 'Fee After Scholarship − Early Bird − Additional Discount − 1st − 2nd − 3rd − 4th Installment'
         : 'Gross Fee − Scholarship');
       // (A heading is not clicked to sort: the order is the system's own, and the filter is on every column: the owner, 25 Nov 2026.)
       th.appendChild(label);
@@ -1964,7 +1964,7 @@
         td.textContent = formatted;
         td.className = 'num calculated';
         td.title = col === 'REMAINING TUITION FEE'
-          ? 'Auto-calculated: Fee After Scholarship − Early Bird Discount − Additional Discount − 1st Installment − 2nd Installment − 3rd Installment'
+          ? 'Auto-calculated: Fee After Scholarship − Early Bird Discount − Additional Discount − 1st Installment − 2nd Installment − 3rd Installment − 4th Installment'
           : 'Gross Fee minus Scholarship';
       } else if (col === LANGUAGE_TEST_COL) {
         renderLanguageTestCell(td, rowIdx);

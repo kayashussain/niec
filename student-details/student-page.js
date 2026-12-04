@@ -43,8 +43,9 @@
   // back exactly that, never this page's older copy.
   const tookOver = (was, r) => { if (r && r.replaced) Object.keys(was.sheet || {}).forEach((k) => { if (k in r.replaced) was.sheet[k] = r.replaced[k]; }); };
   // `before` and `after`: { sheet: { COLUMN: value }, prof: { key: value } }, only what changed.
-  function savedWithUndo(message, before, after) {
-    lastChange = { before, after, at: Date.now(), undone: false };
+  // `undoneText`: what Undo says when it has put the change back (Add Payment with a receipt: the receipt itself stays, fix round 1).
+  function savedWithUndo(message, before, after, undoneText = '') {
+    lastChange = { before, after, at: Date.now(), undone: false, undoneText };
     stepSay(message, 'Undo', undoLast);
   }
   const fresh = () => lastChange && Date.now() - lastChange.at <= UNDO_MS;
@@ -55,7 +56,7 @@
     try {
       await putState(lastChange.before, true);
       lastChange.undone = true; lastChange.at = Date.now();
-      stepSay('Change undone', 'Redo', redoLast);
+      stepSay(lastChange.undoneText || 'Change undone', 'Redo', redoLast);
     } catch (e) { say(e.message, true); } finally { stepping = false; }
     return true;
   }
@@ -1153,7 +1154,8 @@
             // The receipt is sent once the payment is saved; if it fails, the payment stays and the receipt can be uploaded again.
             if (ready) { try { await sendDocument(i.receipt, ready); receipt = ' with its receipt'; } catch (err) { say(`The payment is saved, but the receipt was not: ${err.message} Upload it again under Documents.`, true); } }
             data = await api('/api/cards/' + encodeURIComponent(id));
-            close(true); render(); savedWithUndo(`${i.label} added${receipt}`, was, { sheet: fields });
+            // Undo takes the payment back, not the file: the receipt stays under Documents, where Upload replaces it (the toast says so).
+            close(true); render(); savedWithUndo(`${i.label} added${receipt}`, was, { sheet: fields }, receipt ? `${i.label} taken back. Its receipt stays under Documents; Upload there replaces it.` : '');
           }, lead);
         } catch (err) { say(err.message, true); }
         next.disabled = false;
@@ -1533,9 +1535,10 @@
     return sendOrder.map((x) => waiting.find((o) => o.id === x));
   }
   // Version 1.6, task J (the owner, 4 Dec 2026): the applications are changed by those who may change the Application tab (Admin, the
-  // Manager, a branch on its own students, the Application Team); the shortlist also by the Follow-up Team, who shortlist from Universities.
+  // Manager, a branch on its own students, the Application Team); the shortlist also by the Follow-up Team on the students it works on
+  // (Inquiry, Defer: fix round 1), who shortlist from Universities. The server gives the answer (shared/teams.js cardTabs `shortlist`).
   const canApp = () => tabEdit('application');
-  const canShort = () => tabEdit('application') || (can() && (data.can.myTeams || []).includes('followup'));
+  const canShort = () => can() && Boolean(tabsOf().shortlist);
   // One shortlisted or applied course: its name, university, partner and what Universities says.
   function optionItem(o, waiting) {
     const item = el('li', 'p-chosen-item');
