@@ -705,8 +705,8 @@ ${K} body #peopleFilter button[aria-pressed="true"], ${K} body #peopleFilter but
 ${A} body dialog#editDialog { border-color: transparent; border-radius: 28px; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3); }
 ${A} body dialog#editDialog h2 { font-size: 22px; font-weight: 400; }
 ${A} body dialog#editDialog::backdrop { background: rgba(0, 0, 0, .32); }
-${L} body main.us-page #peopleFind:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
-${K} body main.us-page #peopleFind:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
+${L} body main.us-page #peopleFind:not(:focus) { box-shadow: none; } /* 🔴 round 7: no frame, as the Mock Team's search */
+${K} body main.us-page #peopleFind:not(:focus) { box-shadow: none; } /* 🔴 round 7: no frame, as the Mock Team's search */
 ${A} body.sr360-admin :is(#addCard, #editDialog) .check { border-color: transparent; border-radius: 8px; }
 ${L} body.sr360-admin :is(#addCard, #editDialog) .check { background: transparent; box-shadow: inset 0 0 0 1px #c4c7c5; }
 ${K} body.sr360-admin :is(#addCard, #editDialog) .check { background: transparent; box-shadow: inset 0 0 0 1px #5f6368; }
@@ -716,8 +716,8 @@ ${A} body.sr360-admin .summary .tile-value { font-size: 40px; }
 ${A} body.sr360-admin .summary .tile-label { font-size: 14px; }
 ${A} body:not(.sr360-sheet) .toolbar #search { border-color: transparent; font-size: 14px; }
 ${L} body:not(.sr360-sheet) .toolbar #search { background: #fff; }
-${L} body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
-${K} body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
+${L} body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: none; } /* 🔴 round 7: no frame, as the Mock Team's search */
+${K} body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: none; } /* 🔴 round 7: no frame, as the Mock Team's search */
 ${A} body .summary-title { font-family: var(--cr-title); font-weight: 400; }
 ${A} body :is(.table-card, .summary-card) { border-color: transparent; border-radius: 12px; }
 ${L} body:not(.sr360-sheet) #sheet thead th { background: #f8fafd; }
@@ -1212,14 +1212,14 @@ ${K} body .pt-eyebrow { color: #9aa0a6; }
 ${A}.app-admin body.sr360-apply-through #q { border-radius: 8px; }
 ${L}.app-admin body.sr360-apply-through #q { background-color: #e9eef6; }
 ${K}.app-admin body.sr360-apply-through #q { background-color: #3c4043; }
-${A}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { padding: 1px 8px; font-size: 13px; line-height: 16px; }
+${A}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { display: inline-block; vertical-align: middle; padding: 1px 8px; font-size: 13px; line-height: 19.5px; }
 ${L}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(68, 71, 70, .06); color: #444746; }
-${K}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(227, 227, 227, .08); color: #9aa0a6; }
+${K}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count, ${K}.app-admin body .pt-switch a:not([aria-current="page"]) .pt-n { background: rgba(227, 227, 227, .08); color: #9aa0a6; }
 /* Events: second words in dark (the review's why, the segment counts, the no-match line); the chosen segment's count its own words. */
-${K} body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty small) { color: #9aa0a6; }
+${K} body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty.small) { color: #9aa0a6; }
 ${K} body .ev-page .ev-pills button.on i { color: #c2e7ff; }
-${A} body .ev-page .ev-empty small { font-weight: 400; }
-${L} body .ev-page .ev-empty small { color: #444746; }
+${A} body .ev-page .ev-empty.small { font-weight: 400; }
+${L} body .ev-page .ev-empty.small { color: #444746; }
 /* Universities: All filters' section labels in sentence case (the Apple look keeps its capitals in universities.css); a town field in the
    window shows the 2px blue ring on its box while typing. */
 ${A} body #usModal .us-pane-label { text-transform: none; }
@@ -1227,12 +1227,19 @@ ${L} body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #0b57d0;
 ${K} body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #a8c7fa; }
 /* Users and Incentive: typing in the search draws the Mock Team's 2px ring, no halo; Users' Edit window as every other window; the
    card labels second words in dark. */
-${A} body main.us-page #peopleFind:focus, ${A} body:not(.sr360-sheet) .toolbar #search:focus { box-shadow: none; outline: 2px solid #0b57d0; outline-offset: -2px; }
-${K} body main.us-page #peopleFind:focus, ${K} body:not(.sr360-sheet) .toolbar #search:focus { outline-color: #a8c7fa; }
+/* 🔴 round 7: the searches as the Mock Team's All Students search: no frame at rest, a 3px outline while typing (2 screen pixels at
+   the 80% page size, as the Mock Team's; 2px would be drawn as one). */
+${A} body main.us-page #peopleFind:not(:focus), ${A} body:not(.sr360-sheet) .toolbar #search:not(:focus), ${A}.app-admin body.sr360-apply-through #q { box-shadow: none; }
+${A} body main.us-page #peopleFind:focus, ${A} body:not(.sr360-sheet) .toolbar #search:focus, ${A}.app-admin body.sr360-apply-through #q:focus { box-shadow: none; outline: 3px solid #0b57d0; outline-offset: -3px; }
+${K} body main.us-page #peopleFind:focus, ${K} body:not(.sr360-sheet) .toolbar #search:focus, ${K}.app-admin body.sr360-apply-through #q:focus { outline-color: #a8c7fa; }
 ${A} body dialog#editDialog > form > h2 { font-family: var(--cr-title); font-size: 20px; font-weight: 400; line-height: 26px; }
 ${L} body dialog#editDialog :is(input, select):focus { outline: none; box-shadow: inset 0 0 0 2px #0b57d0; }
 ${K} body dialog#editDialog :is(input, select):focus { outline: none; box-shadow: inset 0 0 0 2px #a8c7fa; }
 ${K} body main.us-page .us-list tbody tr[data-groups] > :is(td[data-label="Last login"], td[data-label="Devices"])::before { color: #9aa0a6; }
+/* 🔴 round 7: Users' Edit window fields at 400 as every window's; Activity's filters at 400 as the dates beside them; Partner
+   Universities' date in Roboto as its neighbours. */
+${A} body dialog#editDialog input, ${A}.app-admin body :is(#fPerson, #fType, #fSearch) { font-weight: 400; }
+${A}.app-admin body #editor .p-date-text { font-family: var(--cr-font); }
 `;
 
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):

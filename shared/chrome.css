@@ -29193,8 +29193,8 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #peop
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog { border-color: transparent !important; border-radius: 28px !important; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog h2 { font-size: 22px !important; font-weight: 400 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog::backdrop { background: rgba(0, 0, 0, .32) !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus) { box-shadow: none !important; } /* 🔴 round 7: no frame, as the Mock Team's search */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus) { box-shadow: none !important; } /* 🔴 round 7: no frame, as the Mock Team's search */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#addCard, #editDialog) .check { border-color: transparent !important; border-radius: 8px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#addCard, #editDialog) .check { background: transparent !important; box-shadow: inset 0 0 0 1px #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#addCard, #editDialog) .check { background: transparent !important; box-shadow: inset 0 0 0 1px #5f6368 !important; }
@@ -29204,8 +29204,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .summary .ti
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .summary .tile-label { font-size: 14px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search { border-color: transparent !important; font-size: 14px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search { background: #fff !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: none !important; } /* 🔴 round 7: no frame, as the Mock Team's search */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus) { box-shadow: none !important; } /* 🔴 round 7: no frame, as the Mock Team's search */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .summary-title { font-family: var(--cr-title) !important; font-weight: 400 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.table-card, .summary-card) { border-color: transparent !important; border-radius: 12px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #sheet thead th { background: #f8fafd !important; }
@@ -29642,14 +29642,14 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .pt-e
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { border-radius: 8px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { background-color: #e9eef6 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { background-color: #3c4043 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { padding: 1px 8px !important; font-size: 13px !important; line-height: 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { display: inline-block !important; vertical-align: middle !important; padding: 1px 8px !important; font-size: 13px !important; line-height: 19.5px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(68, 71, 70, .06) !important; color: #444746 !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(227, 227, 227, .08) !important; color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body .pt-switch a:not([aria-current="page"]) .pt-n { background: rgba(227, 227, 227, .08) !important; color: #9aa0a6 !important; }
 /* Events: second words in dark (the review's why, the segment counts, the no-match line); the chosen segment's count its own words. */
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty small) { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty.small) { color: #9aa0a6 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-pills button.on i { color: #c2e7ff !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty small { font-weight: 400 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty small { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty.small { font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty.small { color: #444746 !important; }
 /* Universities: All filters' section labels in sentence case (the Apple look keeps its capitals in universities.css); a town field in the
    window shows the 2px blue ring on its box while typing. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usModal .us-pane-label { text-transform: none !important; }
@@ -29657,12 +29657,19 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 /* Users and Incentive: typing in the search draws the Mock Team's 2px ring, no halo; Users' Edit window as every other window; the
    card labels second words in dark. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus { box-shadow: none !important; outline: 2px solid #0b57d0 !important; outline-offset: -2px !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus { outline-color: #a8c7fa !important; }
+/* 🔴 round 7: the searches as the Mock Team's All Students search: no frame at rest, a 3px outline while typing (2 screen pixels at
+   the 80% page size, as the Mock Team's; 2px would be drawn as one). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q:focus { box-shadow: none !important; outline: 3px solid #0b57d0 !important; outline-offset: -3px !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q:focus { outline-color: #a8c7fa !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog > form > h2 { font-family: var(--cr-title) !important; font-size: 20px !important; font-weight: 400 !important; line-height: 26px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #0b57d0 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page .us-list tbody tr[data-groups] > :is(td[data-label="Last login"], td[data-label="Devices"])::before { color: #9aa0a6 !important; }
+/* 🔴 round 7: Users' Edit window fields at 400 as every window's; Activity's filters at 400 as the dates beside them; Partner
+   Universities' date in Roboto as its neighbours. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog input, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body :is(#fPerson, #fType, #fSearch) { font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body #editor .p-date-text { font-family: var(--cr-font) !important; }
 
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
 html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }

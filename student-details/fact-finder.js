@@ -228,14 +228,19 @@
           const b = m.querySelector('button'); const mm = m.querySelector('.td-menu');
           b.addEventListener('click', () => {
             if (mm.hidden) { mm.removeAttribute('style'); return; }
+            if (!document.documentElement.classList.contains('app-chrome')) return; // the Apple look keeps its menu as it was
             const P = root.sr360Pos || { rect: (e) => e.getBoundingClientRect() };
-            Object.assign(mm.style, { position: 'fixed', top: '0px', left: '0px', right: 'auto', bottom: 'auto' });
+            Object.assign(mm.style, { position: 'fixed', top: '0px', left: '0px', right: 'auto', bottom: 'auto', animation: 'none' }); // measured at rest, not mid-animation
             const o0 = P.rect(mm); const r = P.rect(b);
             const up = r.top - 6 - o0.height >= 8;
             mm.style.top = `${(up ? r.top - 6 - o0.height : r.bottom + 6) - o0.top}px`;
             mm.style.left = `${Math.max(8, r.right - o0.width) - o0.left}px`;
+            const o1 = P.rect(mm); // a margin of the menu's own moves it: set it exactly 6px from the button
+            mm.style.top = `${parseFloat(mm.style.top) + (up ? r.top - 6 - o1.bottom : r.bottom + 6 - o1.top)}px`;
+            mm.style.animation = ''; // the opening animation plays from its place
+            root.addEventListener('resize', () => { if (!mm.hidden) b.click(); }, { once: true }); // a resized window closes it, as a scrolled list
           });
-          ol.addEventListener('wheel', () => { if (!mm.hidden) b.click(); }, { passive: true }); // a scrolled list closes it
+          ol.addEventListener('wheel', () => { if (!mm.hidden && mm.style.position === 'fixed') b.click(); }, { passive: true }); // a scrolled list closes it (the Chrome look's placed menu)
         }
         li.append(t, m || '');
         ol.append(li);
