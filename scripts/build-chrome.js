@@ -1541,6 +1541,16 @@ ${L} body .td-note.kind-reading.is-failing .td-note-av { background: #fce8e6; co
 ${K} body .td-note.kind-reading.is-failing .td-note-av { background: #410e0b; color: #f2b8b5; }
 ${L} body .td-note.kind-reading.is-working .td-note-av { background: #e6f4ea; color: #146c2e; }
 ${K} body .td-note.kind-reading.is-working .td-note-av { background: #0f5223; color: #6dd58c; }
+/* 🔴 CSS CHANGED (2026-12-04): the student card's tab strip on paper (the full check of version 1.6, finding 5) | from: Chrome's 20px
+   tab padding, so on A4 the strip ran out after CAS | to: 8px on paper only, so every tab and the open one fit; the screen is unchanged */
+@media print {
+${A} body.p-student #view .p-tabs.sc-tabs > button.sc-tab { min-height: 40px; padding: 0 8px; }
+}
+/* 🔴 CSS CHANGED (2026-12-04): the student card's tabs on a phone (the full check of version 1.6, teams 6) | from: Chrome's 20px tab
+   padding under 600px too, so the teams' three tabs did not fit 390 wide | to: 8px there, so three to five tabs fit */
+@media (max-width: 600px) {
+${A} body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 8px; }
+}
 `;
 
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):

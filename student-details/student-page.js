@@ -250,6 +250,7 @@
     alert: '<path d="M12 4l9 15.5H3z"/><path d="M12 10v4M12 17v.01"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     keys: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>',
     // The six tabs (version 1.6, task J): a person, the cap, a speech bubble, a card, a page and the passport; and Upload.
     person: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
@@ -291,12 +292,18 @@
   // What each step means, shown in a small card when the mouse is on it (or it has the keyboard).
   const STEP_HELP = ['The student first asked about studying', 'Applications to universities', 'The mock interview before the CAS', 'Deposit or tuition paid',
     'The CAS is asked for', 'The CAS is in hand', 'The visa application is lodged', 'The visa is granted'];
+  // The steps that are events (CLAUDE.md answer 2: a stage is not an event). Such a step is ticked only when its day is recorded
+  // (data.steps, sent by the server for every account, without the day); a stage past it alone does not tick it (the full check of
+  // version 1.6). The step the student is at is named by the stage, so "CAS Stage" never reads as "CAS requested" before it was.
+  const STEP_EVENT = { 3: 'paid', 4: 'casAsked', 5: 'cas', 6: 'lodged', 7: 'visa' };
+  const STEP_NOW = { 3: 'Payment Stage', 4: 'CAS Stage' };
   function journey(stage) {
     const box = el('div', 'sc-steps-box');
     const at = JOURNEY.findIndex(([name]) => name === stage);
     const lost = F.LOST_STAGES.includes(stage);
     const head = el('div', 'sc-steps-head');
-    if (at !== -1) head.append(el('span', 'sc-eyebrow', 'Progress'), el('span', 'sc-steps-now', `Step ${at + 1} of ${JOURNEY.length}: `), el('b', '', JOURNEY[at][1]));
+    const recorded = (i) => !(i in STEP_EVENT) || Boolean((data.steps || {})[STEP_EVENT[i]]);
+    if (at !== -1) head.append(el('span', 'sc-eyebrow', 'Progress'), el('span', 'sc-steps-now', `Step ${at + 1} of ${JOURNEY.length}: `), el('b', '', recorded(at) ? JOURNEY[at][1] : STEP_NOW[at] || JOURNEY[at][1]));
     // Version 1.6: PCI Failed ends the way at the mock interview (the pre-CAS interview failed), said in plain words.
     else if (stage === 'PCI Failed') { box.classList.add('is-lost'); head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', 'Ended at the mock interview: the pre-CAS interview failed (PCI Failed)')); }
     else if (lost) { box.classList.add('is-lost'); head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', `Not moving at the moment: ${stage}`)); }
@@ -305,17 +312,20 @@
     /* 🔴 CSS CHANGED (2026-11-21): --sc-done set here | from: none | to: how far the progress line reaches (0 to 1), drawn from the start when the card appears */
     ol.style.setProperty('--sc-done', at <= 0 ? '0' : String(at / (JOURNEY.length - 1)));
     JOURNEY.forEach(([, label], i) => {
-      const state = at === -1 ? '' : i < at ? 'is-done' : i === at ? 'is-now' : '';
+      // A step before the stage whose day is not recorded is not ticked: "Day not recorded" (is-gap).
+      const gap = at !== -1 && i < at && !recorded(i);
+      const state = at === -1 ? '' : i < at ? (gap ? 'is-gap' : 'is-done') : i === at ? 'is-now' : '';
+      const shown = i === at && !recorded(i) && STEP_NOW[i] ? STEP_NOW[i] : label;
       const li = el('li', state);
       li.tabIndex = 0;
       const dot = el('span', 'sc-step-dot');
-      if (at !== -1 && i < at) dot.append(icon('check'));
+      if (state === 'is-done') dot.append(icon('check'));
       const tip = el('span', 'sc-step-tip');
-      tip.append(el('b', '', label), el('span', '', STEP_HELP[i]), el('em', '', state === 'is-done' ? 'Done' : state === 'is-now' ? 'Here now' : at !== -1 && i === at + 1 ? 'Next' : 'Still to come'));
-      const words = el('span', 'sc-step-label', label);
+      tip.append(el('b', '', shown), el('span', '', STEP_HELP[i]), el('em', '', state === 'is-done' ? 'Done' : gap ? 'Day not recorded' : state === 'is-now' ? 'Here now' : at !== -1 && i === at + 1 ? 'Next' : 'Still to come'));
+      const words = el('span', 'sc-step-label', shown);
       if (state === 'is-done') words.prepend(icon('check', 'sc-step-tick')); // a finished step has a tick, not only a colour
       li.append(dot, words, tip);
-      li.setAttribute('aria-label', `${label}: ${state === 'is-done' ? 'done' : state === 'is-now' ? 'here now' : 'still to come'}`);
+      li.setAttribute('aria-label', `${shown}: ${state === 'is-done' ? 'done' : gap ? 'day not recorded' : state === 'is-now' ? 'here now' : 'still to come'}`);
       if (i === at) li.setAttribute('aria-current', 'step');
       /* 🔴 CSS CHANGED (2026-11-21): --i set here | from: none | to: the step's number, so the dots light up one after another */
       li.style.setProperty('--i', String(i));
@@ -377,6 +387,19 @@
     return wrap;
   }
 
+  // The Student source rows of the Profile table ({ label, value }): the source, then where exactly (or the platform). An empty one is
+  // marked "Missing" and counted in the Profile tab's badge (the full check of version 1.6, finding 8: the badge and the marks agree).
+  function sourceRows() {
+    const p = profile();
+    const s = data.student;
+    const g = F.sourceGroup(s.source);
+    const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').replace(/,\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}$/, '').trim();
+    const out = [{ label: 'Student source', value: g === 'Branch' ? s.source : g }];
+    if (g === 'Social Media' && (p.sourcePlatform || p.sourceWay)) out.push({ label: 'Platform', value: p.sourcePlatform });
+    else if (g && g !== 'Branch') out.push({ label: F.SOURCE_DETAIL_LABEL[g] || 'Where exactly', value: g === 'Events' && data.event ? plain(data.event.name) : plain(p.sourceDetail) });
+    return out;
+  }
+
   // ---- the Profile tab: the profile as a table (two to a line) with one Edit profile, and the student source ----
   function profileBox() {
     const { sec, head } = box('Profile', 'lg-profile');
@@ -393,19 +416,14 @@
           if (f.wa && wa) a.addEventListener('click', (e) => { e.preventDefault(); window.Portal.whatsapp(wa, data.student.name, '', id); });
           dd.append(a);
         } else dd.textContent = shown;
-      } else dd.append(el('span', 'lg-missing', 'Missing'));
+      } else if (f.optional) dd.append(el('span', 'lg-none', 'Not added'));
+      else dd.append(el('span', 'lg-missing', 'Missing'));
       dl.append(el('dt', 'lg-dt', f.label), dd);
     });
     // The Student source, as rows of the Profile (the owner, 22 Nov 2026: not a card of its own); changed in Edit profile.
-    const p = profile();
-    const s = data.student;
-    const g = F.sourceGroup(s.source);
-    const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').replace(/,\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}$/, '').trim();
     const row = (label, value, empty) => { empty = empty || 'missing'; const dd = el('dd', ''); if (value) dd.textContent = value; else dd.append(el('span', empty === 'missing' ? 'lg-missing' : 'lg-none', empty === 'missing' ? 'Missing' : 'Not added')); dl.append(el('dt', 'lg-dt', label), dd); };
-    row('Student source', g === 'Branch' ? s.source : g, 'missing');
-    if (g === 'Social Media' && (p.sourcePlatform || p.sourceWay)) {
-      row('Platform', p.sourcePlatform);
-    } else if (g && g !== 'Branch') row(F.SOURCE_DETAIL_LABEL[g] || 'Where exactly', (g === 'Events' && data.event ? plain(data.event.name) : plain(p.sourceDetail)));
+    sourceRows().forEach((r) => row(r.label, r.value, 'missing'));
+    const p = profile();
     if (p.inquiryDate) row('First inquiry', `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`);
     sec.append(dl);
     if (p.savedAt) sec.append(el('div', 'lg-foot', `Last saved ${when(p.savedAt)} by ${p.savedBy || 'someone'}`));
@@ -703,6 +721,7 @@
   // The "Now" chip: the tab of the student's stage. Inquiry, Defer, Hold and Withdrawn have none (they are no tab's work).
   const NOW_TAB = { 'Application Stage': 'application', 'Mock Stage': 'mock', 'PCI Failed': 'mock', 'Payment Stage': 'payment', 'CAS Stage': 'cas', 'CAS Issued': 'cas', 'Visa Lodge': 'visa', 'Visa Issued': 'visa', 'Visa Rejected': 'visa' };
   let currentTab = 'profile';
+  let tabEdgesWatched = false;
   const tabsOf = () => data.tabs || { tabs: ['profile', 'application', 'mock'], edit: {}, upload: {} };
   const shownTabs = () => TAB_LIST.filter(([t]) => tabsOf().tabs.includes(t));
   const tabEdit = (t) => can() && Boolean(tabsOf().edit[t]);
@@ -710,7 +729,7 @@
   const cell = (c) => String(rowOf()[c] || '').trim();
   const amountOf = (v) => { const n = parseFloat(String(v || '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
   const instPaid = (i) => Boolean(cell(i.date)) || amountOf(cell(i.amount)) > 0;
-  const pounds = (n) => `£${(Number(n) || 0).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const pounds = (n) => F.pounds(n); // two decimals, the minus before the pound sign (card-fields.js)
   const sizeOf = (n) => (window.DocShrink ? window.DocShrink.mb(n) : `${Math.max(1, Math.round(n / 1024))} KB`);
   const docOf = (key) => (data.documents || []).find((d) => d.key === key) || null;
   // When a required document counts as missing (the tab's badge, and "Missing" on its line): the application documents always; the
@@ -728,7 +747,8 @@
   }
   // What the tab's badge counts: the details missing on Profile, the documents missing on the others.
   function missingOn(tab) {
-    if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + (F.sourceGroup(data.student.source) ? 0 : 1);
+    // (Every detail the Profile table marks "Missing": an optional one, Gender, is shown as "Not added" and not counted.)
+    if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + sourceRows().filter((r) => !r.value).length;
     return F.DOCUMENT_TYPES.filter((t) => t.tab === tab && docDue(t) && !docOf(t.key)).length;
   }
 
@@ -1414,7 +1434,9 @@
       // one clear line with the names of what changed and a quiet Show changes; anything that does not read exactly so stays as written.
       // A note saved after 25 Nov 2026 carries the changes as data (note.changes, set only by the server). Text is never read back for them: an older note, or one a person typed, stays exactly as written.
       const nc = e.kind === 'note' && e.note && Array.isArray(e.note.changes) && e.note.changes.length ? e.note.changes : null;
-      const diff = nc ? { undone: Boolean(e.note.undo), rows: nc.map((c) => ({ label: String(c.label || ''), from: String(c.from || ''), to: String(c.to || '') })) } : null;
+      // A day is shown as the rest of the card shows it ("1 Dec 2026", the full check of version 1.6, finding 11); other values as written.
+      const shownVal = (v) => { const t = String(v || ''); return isoDay(t) ? day(t) : t; };
+      const diff = nc ? { undone: Boolean(e.note.undo), rows: nc.map((c) => ({ label: String(c.label || ''), from: shownVal(c.from), to: shownVal(c.to) })) } : null;
       const tdK = el('td', 'is-kind'); tdK.append(el('span', `lg-kind is-${e.kind}`, diff ? (diff.undone ? 'Change undone' : 'Details changed') : KIND[e.kind] || e.label || ''));
       if (tlLastSeen && String(e.at) > tlLastSeen && e.by !== meName) { tr.classList.add('is-unseen'); tdK.title = 'New since you last opened this student'; }
       const tdT = el('td', 'is-what');
@@ -1923,7 +1945,10 @@
       }
       list.append(li);
     });
-    box.append(head, list, el('p', 'sc-checks-foot', 'Wrong? Correct it with Edit details above, or on All Students.'));
+    // (The full check of version 1.6, finding 13: the card has Edit profile and each tab's Edit, no "Edit details". The open-tasks check
+    // is put right by finishing the tasks, so it gets no "correct it" line.)
+    if (data.checks.some((c) => !/^ended-tasks:/.test(c.key))) box.append(head, list, el('p', 'sc-checks-foot', 'Wrong? Correct it with Edit on the tab it belongs to, or on All Students.'));
+    else box.append(head, list);
     return box;
   }
   // ---- fewer clicks (the owner, 17 Nov 2026) ----
@@ -2102,7 +2127,8 @@
     panel.id = 'sc-panel';
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `sc-tab-${currentTab}`);
-    if (!can()) panel.append(el('div', 'p-notice', 'View only.'));
+    // (The full check of version 1.6: a clear notice with its own space under the tabs, not stray grey words against them.)
+    if (!can()) { const vo = el('div', 'p-notice sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
     const tc = tasksCard();
     if (tc) { tc.classList.add('lg-box', 'lg-tasks'); panel.append(tc); }
     panel.append(...tabCards(currentTab), notes(), tabFoot());
@@ -2111,7 +2137,14 @@
     fitCard(fitWidth);
     // On a narrow screen the tabs scroll sideways: the tab open is brought into view in the strip (only sideways, the page stays put).
     { const strip = view.querySelector('.sc-tabs'); const on = strip && strip.querySelector('[aria-selected="true"]');
-      if (on && strip.scrollWidth > strip.clientWidth) { const a = strip.getBoundingClientRect(); const b = on.getBoundingClientRect(); strip.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2); } }
+      if (on && strip.scrollWidth > strip.clientWidth) { const a = strip.getBoundingClientRect(); const b = on.getBoundingClientRect(); strip.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2); }
+      // When the strip scrolls, the side with more tabs fades out, so it is seen that there are more (the full check of version 1.6).
+      if (strip) {
+        strip.sr360Edges = () => { const more = strip.scrollWidth > strip.clientWidth + 1; strip.classList.toggle('has-more-left', more && strip.scrollLeft > 2); strip.classList.toggle('has-more-right', more && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2); };
+        strip.addEventListener('scroll', strip.sr360Edges, { passive: true });
+        strip.sr360Edges();
+        if (!tabEdgesWatched) { tabEdgesWatched = true; window.addEventListener('resize', () => { const s2 = view.querySelector('.sc-tabs'); if (s2 && s2.sr360Edges) s2.sr360Edges(); }); }
+      } }
     if (typeof IntersectionObserver === 'function') {
       miniWatch = new IntersectionObserver(([en]) => { miniOn = !en.isIntersecting && en.boundingClientRect.top < 0; mini.classList.toggle('is-on', miniOn); }, { threshold: 0 });
       miniWatch.observe(heroEl);

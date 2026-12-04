@@ -81,7 +81,8 @@ body.p-embed { padding-left: 0 !important; }
   .niec-account-btn { width: auto; padding: 3px; }
   .niec-menu { left: auto; right: 0; bottom: auto; top: calc(100% + 6px); min-width: 220px; }
 }
-@media print { .niec-header { display: none !important; } body:is(.sr360-has-header, .niec-header) { padding-left: 0; } }
+/* 🔴 CSS CHANGED (2026-12-04): "Skip to content" on paper | from: a blue "Skip to content" pill printed at the lower left of every page (it is fixed to the window and only moved out of sight) | to: never printed | why: the full check of version 1.6, finding 4 */
+@media print { .niec-header, .niec-skip { display: none !important; } body:is(.sr360-has-header, .niec-header) { padding-left: 0; } }
 
 .fly-pal-back { position: fixed; inset: 0; z-index: 200; display: grid; align-items: start; justify-items: center; padding-top: 14vh; background: rgba(8, 18, 45, .45); backdrop-filter: blur(4px); }
 .fly-pal { width: min(640px, calc(100vw - 24px)); background: #f3f3f3; color: #000; border-radius: 20px; box-shadow: 0 30px 80px -20px rgba(8, 18, 45, .6); overflow: hidden; font: 14px/1.4 var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }

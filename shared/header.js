@@ -27,8 +27,8 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'PsxemIWIu1', dark: '4IxbDKG9es' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'YIwatSufEk'; // written by scripts/build-chrome.js
+  const STYLE_VERSION = { apple: 'PsxemIWIu1', dark: 'luBuIfcw44' }; // written by scripts/build-dark.js
+  const CHROME_VERSION = 'KBCpOuxhok'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -46,6 +46,12 @@
   document.documentElement.setAttribute('data-theme', t);
   ensure(t);
   window.Sr360Theme = { get: () => document.documentElement.getAttribute('data-theme'), set(v) { document.documentElement.setAttribute('data-theme', v); ensure(v); try { localStorage.setItem('sr360Theme', v); } catch (e) { /* only this visit */ } } };
+  // Paper is always printed in the light look on white, whatever look is on the screen (the full check of version 1.6, finding 6: a
+  // card printed in Dark mode came out pale grey on white). Dark mode is set aside while the page is printed and comes back after; the
+  // choice kept in this browser is not touched.
+  const root = document.documentElement;
+  window.addEventListener('beforeprint', () => { if (root.getAttribute('data-theme') === 'dark') { root.setAttribute('data-theme', 'light'); root.setAttribute('data-print-dark', '1'); } });
+  window.addEventListener('afterprint', () => { if (root.hasAttribute('data-print-dark')) { root.removeAttribute('data-print-dark'); root.setAttribute('data-theme', 'dark'); } });
 })();
 
 // The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css,

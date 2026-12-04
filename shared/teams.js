@@ -262,6 +262,12 @@
     if ((asked('VISA RECEIVED DATE') || asked('VISA REFUSED DATE')) && isoDay(after['VISA RECEIVED DATE']) && isoDay(after['VISA REFUSED DATE'])) {
       return 'A visa is received or refused, not both: clear the Visa Received Date or the Visa Refused Date.';
     }
+    // The full check of version 1.6 (finding 12): what the card's Visa window never allows is refused on All Students too. Pass is
+    // followed by the visa received, Fail by the visa refused (answer 37); nothing here moves a stage or fills in a day.
+    if (['UKVI INTERVIEW', 'UKVI INTERVIEW RESULT', 'VISA RECEIVED DATE', 'VISA REFUSED DATE'].some(asked) && now('UKVI INTERVIEW') === 'Yes') {
+      if (now('UKVI INTERVIEW RESULT') === 'Pass' && isoDay(after['VISA REFUSED DATE'])) return 'The UKVI Interview Result is Pass, so the visa cannot have a Visa Refused Date: clear the Visa Refused Date, or change the result to Fail.';
+      if (now('UKVI INTERVIEW RESULT') === 'Fail' && isoDay(after['VISA RECEIVED DATE'])) return 'The UKVI Interview Result is Fail, so the visa cannot have a Visa Received Date: clear the Visa Received Date, or change the result to Pass.';
+    }
     return '';
   }
 
@@ -783,7 +789,7 @@
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
 
   return {
-    CARD_TABS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
+    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,

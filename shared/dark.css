@@ -7202,6 +7202,28 @@ html[data-theme="dark"]:root body.p-student .lg-pay-block + .lg-pay-block {
   border-top-color: #282828 !important;
 }
 }
+html[data-theme="dark"]:root body.p-student .sc-steps li.is-gap::before {
+  background: repeating-linear-gradient(90deg, #007bf7 0 8px, #3c4043 8px 12px) !important;
+}
+html[data-theme="dark"]:root body.p-student .sc-steps li.is-gap .sc-step-label {
+  color: #fcad70 !important;
+}
+html[data-theme="dark"]:root body.p-student .p-notice.sc-viewonly {
+  border-color: #505256 !important;
+  background: #303134 !important;
+  color: #9aa0a6 !important;
+}
+@media print {
+html[data-theme="dark"]:root body.p-student, html[data-theme="dark"]:root body.p-student .p-page {
+  background: #292a2d !important;
+}
+html[data-theme="dark"]:root body.p-student #view :is(.lg-box, .sc-hero, .sc-next, .sc-checks) {
+  border-color: #505256 !important;
+}
+html[data-theme="dark"]:root body.p-student #view .lg-pay-block + .lg-pay-block {
+  border-top-color: #282828 !important;
+}
+}
 /* ---- student-details/admin.css ---- */
 :root[data-theme="dark"] {
   --blue: #669df6;
