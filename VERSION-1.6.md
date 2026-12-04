@@ -267,6 +267,34 @@ own student, Admin and the Manager filled in), the withheld messages, the checks
 of every `/api` route the code names (read from the code at test time, so a new route is walked too) as the Application, Mock and
 Follow-up Teams and a branch, searching every answer for the seeded Payment, CAS and Visa values.
 
+### Full check, the student card (findings 1 to 14 of the card check, and teams 5, 6, 7)
+
+1. The Application Team (and every account given the Mock tab) is sent the Mock columns it shows (mock 1 to 4 and the Pre-CAS result),
+   view only; still no Payment, CAS or Visa column (`portal-api.js` cardColumns; `Teams.MOCK_COLUMNS` exported).
+2. Printing from the All Students side panel prints the whole card, as the card page does: on beforeprint the card's own page is copied
+   into the panel's page with its sheets and put back on afterprint (`card-drawer.js`).
+3. "Check before saving" warns (it does not block) when the payments add up to more than the Net Fee, and by how much; on the card's
+   Edit and on a payment task. Nothing is written before Yes.
+4. On paper: no buttons, no note box, no Back / Next bar, and "Skip to content" never prints on any page (`header.css`).
+5. The tab strip wraps on A4 and is not cut; the Fee is printed above the Installments so neither is pushed to the next page.
+6. The card always prints in the light look on white (`header.js` sets dark mode aside while printing; the saved choice is untouched).
+7. A document's line on a phone keeps its name readable beside View, Download and Upload.
+8. The Profile badge counts the same fields the Profile box shows; an optional empty field (Gender) says "Not added".
+9. "Additional discount (£ or %)", as the other three fee parts.
+10. Money always has two decimals, the minus before the £ ("-£95,249.50"), from one function (`card-fields.js` pounds).
+11. Timeline changes show dates as "1 Dec 2026".
+12. All Students refuses, on the server and in the cell, in plain words: Pass with a Visa Refused Date, Fail with a Visa Received Date
+    (`Teams.rowProblem`; a result without UKVI Interview Yes was already refused). No stage moves, no date is filled in.
+13. "Details to check" ends with "Wrong? Correct it with Edit on the tab it belongs to, or on All Students."
+14. Find course from the card: a student whose intake has passed is no longer shown "Their intake" on another season; the page says
+    their intake has passed and suggests the next one.
+- Teams 5: the card's journey marks Payment, CAS requested, CAS issued, Visa lodged and Visa issued done only by their recorded date
+  (answer 2); a step the stage has passed without its date shows "Day not recorded", with no tick (the card answer's `steps`).
+- Teams 6: at 390 wide every tab is readable; when the strip scrolls, its edge fades on the side with more tabs.
+- Teams 7: "View only" is a clear note with an eye, spaced from the tab strip, in the Chrome look, light and dark.
+
+Tests: `test/v16-check-card.test.js`.
+
 ## Order of work
 
 A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,

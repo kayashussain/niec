@@ -21505,6 +21505,46 @@ html.app-chrome:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab {
   font-size: 15px !important;
 }
 }
+html.app-chrome:not([data-theme="dark"]):root body.p-student .sc-steps li.is-gap::before {
+  background: repeating-linear-gradient(90deg, #0b57d0 0 8px, #e9eef6 8px 12px) !important;
+}
+html.app-chrome:not([data-theme="dark"]):root body.p-student .sc-steps li.is-gap .sc-step-label {
+  color: #a04100 !important;
+}
+html.app-chrome:not([data-theme="dark"]):root body.p-student .p-notice.sc-viewonly {
+  border: 1px solid #c4c7c5 !important;
+  background: #f0f4f9 !important;
+  color: #444746 !important;
+}
+html.app-chrome:root body.p-student .p-notice.sc-viewonly {
+  border-radius: 8px !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+}
+html.app-chrome:not([data-theme="dark"]):root body.p-student .sc-viewonly-ico {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+@media (max-width: 600px) {
+html.app-chrome:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab {
+  font-size: 14px !important;
+}
+}
+@media print {
+html.app-chrome:not([data-theme="dark"]):root body.p-student, html.app-chrome:not([data-theme="dark"]):root body.p-student .p-page {
+  background: #ffffff !important;
+}
+html.app-chrome:not([data-theme="dark"]):root body.p-student #view :is(.lg-box, .sc-hero, .sc-next, .sc-checks) {
+  border: 1px solid #c4c7c5 !important;
+}
+html.app-chrome:root body.p-student #view :is(.lg-box, .sc-hero, .sc-next, .sc-checks) {
+  box-shadow: none !important;
+}
+html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block + .lg-pay-block {
+  border-left: 0 !important;
+  border-top: 1px solid #e1e3e1 !important;
+}
+}
 /* ---- student-details/admin.css ---- */
 :root.app-chrome:not([data-theme="dark"]) {
   --blue: #0b57d0;
@@ -27523,6 +27563,9 @@ html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-will {
 html.app-chrome:where([data-theme="dark"]):root body.p-student .lg-mock-chip.is-booked {
   color: #a8c7fa !important;
 }
+html.app-chrome[data-theme="dark"]:root body.p-student .sc-steps li.is-gap::before {
+  background: repeating-linear-gradient(90deg, #004a77 0 8px, #3c4043 8px 12px) !important;
+}
 html.app-chrome[data-theme="dark"] .bk-day.is-on,
 html.app-chrome[data-theme="dark"] .bk-day.is-on:hover {
   background: #a8c7fa;
@@ -28848,6 +28891,16 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .td-note.kind-reading.is-failing .td-note-av { background: #410e0b !important; color: #f2b8b5 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .td-note.kind-reading.is-working .td-note-av { background: #e6f4ea !important; color: #146c2e !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .td-note.kind-reading.is-working .td-note-av { background: #0f5223 !important; color: #6dd58c !important; }
+/* 🔴 CSS CHANGED (2026-12-04): the student card's tab strip on paper (the full check of version 1.6, finding 5) | from: Chrome's 20px
+   tab padding, so on A4 the strip ran out after CAS | to: 8px on paper only, so every tab and the open one fit; the screen is unchanged */
+@media print {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #view .p-tabs.sc-tabs > button.sc-tab { min-height: 40px !important; padding: 0 8px !important; }
+}
+/* 🔴 CSS CHANGED (2026-12-04): the student card's tabs on a phone (the full check of version 1.6, teams 6) | from: Chrome's 20px tab
+   padding under 600px too, so the teams' three tabs did not fit 390 wide | to: 8px there, so three to five tabs fit */
+@media (max-width: 600px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 8px !important; }
+}
 
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
 html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }

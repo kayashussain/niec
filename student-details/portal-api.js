@@ -328,12 +328,17 @@ function createPortalApi({
   // The checks of a student's details for this account: the ones about payment, CAS and visa only with those tabs (checksWorkedOut
   // marks them).
   const checksFor = (user, found, card) => (reachOnly(user, found) ? [] : checksOf(found.row, card).filter((c) => !c.stageTab || Teams.seesStageTabs(user, found.row)));
+  // The full check of version 1.6 (finding 1): the Mock tab is shown to every account that opens the card (Teams.cardTabs, view only
+  // for the Application and Follow-up Teams), so its columns (Mock 1 to 4 with their feedback and the Pre-CAS Interview) are sent with it,
+  // also on a student the team only looks at; otherwise the tab drew a student's mocks as "Not yet". Still no Payment, CAS or Visa column.
   const cardColumns = (user, found) => {
     const all = found.sheet.columns || [];
     const cols = Teams.seesStageTabs(user, found.row) ? all : all.filter((c) => !Teams.STAGE_TAB_COLUMNS.includes(c));
     if (!reachOnly(user, found)) return cols;
     const end = cols.indexOf(Teams.browseLastColumn(user));
-    return end === -1 ? cols : [...new Set([...cols.slice(0, end + 1), STATUS])].filter((c) => cols.includes(c));
+    if (end === -1) return cols;
+    const mock = cardTabsOf(user, found).tabs.includes('mock') ? Teams.MOCK_COLUMNS : [];
+    return [...new Set([...cols.slice(0, end + 1), ...mock, STATUS])].filter((c) => cols.includes(c));
   };
   // The fee block of the Payment tab, worked out by the fee maths of All Students (calc.js, its order unchanged): each discount as an
   // amount or a percentage, the Net Fee, what was paid in the four installments and the Remaining Balance. Only for the six tabs.
@@ -1387,6 +1392,8 @@ function createPortalApi({
       // The two worked-out fee cells follow, as a card save works them out (the sheet's own maths, calc.js).
       const worked = workedOutFees({ ...row, ...plan.columns });
       Object.keys(worked).forEach((c) => { if ((found.sheet.columns || []).includes(c) && worked[c] !== text(row[c])) plan.columns[c] = worked[c]; });
+      // The same warning as Add Payment's "Check before saving" (the full check of version 1.6, finding 3): a warning, not a refusal.
+      { const fa = feesOf({ ...row, ...plan.columns }); if (fa.hasFee && fa.paid - fa.net > 0.004) plan.warnings.push(`The payments add up to ${Fields.pounds(fa.paid)}, more than the Net Fee (${Fields.pounds(fa.net)}) by ${Fields.pounds(fa.paid - fa.net)}. Check the amount; you can still save if it is right.`); }
       plan.note = `Payment made on ${niceDay(d)}: ${Teams.ORDINALS[n - 1]} Installment, ${Number(amount).toLocaleString('en-GB')}, ${through}. ${sentence(note)}`.trim();
     } else if (kind === 'visa' && f.step) {
       // Visa and CAS: the step reached, its day, and the stage moved on with it (never back). The steps come in this order, so a day
@@ -2432,6 +2439,10 @@ function createPortalApi({
           checks: checksFor(req.user, found, card), // those of payment, CAS and visa only with those tabs
           // The mock bookings of this student (day, time, who takes it, the answer), for the Mock interviews box: read only.
           mockInfo: (() => { try { const mt = mockTeam(); return mt && mt.forRow ? mt.forRow(found.row._id) : []; } catch (e) { return []; } })(),
+          // The steps of the progress line that are events, each true only when its day is recorded (CLAUDE.md answer 2: a stage is
+          // not an event; the full check of version 1.6). Only whether it happened, never the day or the amount, so every account
+          // that opens the card is sent it, as the Follow-up list says "Payment made" or "CAS issued".
+          steps: (() => { const r = reachedOf(found.row, text(found.row[STATUS])).reached; return { paid: Boolean(r.paid), casAsked: Boolean(isoDate(found.row['CAS REQUESTED DATE'])) || Boolean(r.cas), cas: Boolean(r.cas), lodged: Boolean(r.lodged), visa: Boolean(r.visa) }; })(),
           // Version 1.6, task J: the tabs this account sees, what it may edit and upload on each, the documents of those tabs only,
           // and the fee block when it sees the Payment tab.
           tabs: cardTabsOf(req.user, found),
@@ -2725,6 +2736,12 @@ function createPortalApi({
         const tabbed = Object.keys(changes).some((c) => STAGE_TAB_CONFIRM.has(c));
         // The fee block as it will be (Add Payment says "Paid becomes ..., Remaining ..."): only when a fee or an installment changes.
         const money = FEE_INPUTS.some((c) => c in changes) ? (() => { const a = feesOf({ ...found.row, ...changes }); const b = feesOf(found.row); return { before: { paid: b.paid, remaining: b.remaining, net: b.net }, after: { paid: a.paid, remaining: a.remaining, net: a.net }, hasFee: a.hasFee }; })() : null;
+        // The full check of version 1.6 (finding 3): payments that add up to more than the Net Fee are named, with by how much (a typo
+        // of one digit), as a warning only: the fee may be corrected later, and "Yes, this is correct" still decides. Nothing is written here.
+        if (money && money.hasFee && money.after.paid - money.after.net > 0.004) {
+          const over = money.after.paid - money.after.net;
+          evWarnings = [...evWarnings, `The payments add up to ${Fields.pounds(money.after.paid)}, more than the Net Fee (${Fields.pounds(money.after.net)}) by ${Fields.pounds(over)}. Check the amount; you can still save if it is right.`];
+        }
         sendJSON(res, 200, { preview: { changes: list, warnings: evWarnings, ...(money ? { money } : {}), kept: evCols.length || tabbed ? [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving never moves the stage.`] : [] } });
         return true;
       }

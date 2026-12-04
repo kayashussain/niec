@@ -147,7 +147,7 @@
   const COLUMN_LABELS = {
     'APPLICATION STATUS': 'Stage', 'APPLICATION SUBMISSION DATE': 'Application submitted', 'OFFER RECEIVED DATE': 'Offer received',
     'CONTACT NUMBER': 'Contact number (WhatsApp)', 'LANGUAGE TEST DATE': 'Language test', 'GROSS FEE': 'Gross fee (£)', SCHOLARSHIP: 'Scholarship (£ or %)',
-    'FEE AFTER SCHOLARSHIP': 'Fee after scholarship (£)', 'EARLY BIRD DISCOUNT': 'Early bird discount (£ or %)', 'ADDITIONAL DISCOUNT': 'Additional discount (£)',
+    'FEE AFTER SCHOLARSHIP': 'Fee after scholarship (£)', 'EARLY BIRD DISCOUNT': 'Early bird discount (£ or %)', 'ADDITIONAL DISCOUNT': 'Additional discount (£ or %)',
     'TUITION FEE DEPOSIT(1st Installment)': '1st installment paid (£)', 'TUITION FEE DEPOSIT(2nd Installment)': '2nd installment paid (£)',
     'TUITION FEE DEPOSIT(3rd Installment)': '3rd installment paid (£)', 'TUITION FEE DEPOSIT(4th Installment)': '4th installment paid (£)',
     'REMAINING TUITION FEE': 'Remaining tuition fee (£)', 'PRE CAS INTERVIEW': 'Pre-CAS interview', 'E-VISA': 'E-Visa',
@@ -281,8 +281,15 @@
     return `${clean(t)}_${clean(studentName) || 'Student'}${String(ext || '').toLowerCase()}`;
   }
 
+  // Money on the student card (the full check of version 1.6, finding 10): always two decimals, the minus before the pound sign
+  // ("£11,750.00", "-£95,249.50"). One function for the card page and for the server's "Check before saving" words.
+  function pounds(n) {
+    const v = Math.round((Number(n) || 0) * 100) / 100;
+    return `${v < 0 ? '-' : ''}£${Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
   return {
-    TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
+    pounds, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
     DOCUMENT_TYPES, documentType, documentName,
     OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,

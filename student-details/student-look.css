@@ -474,8 +474,32 @@ html:root body.p-student .lg-mock-seq .lg-mock-who { margin-top: 4px !important;
   html:root body.p-student .lg-pay-block + .lg-pay-block { border-left: 0 !important; border-top: 1px solid #efeff2 !important; padding-top: 8px !important; }
   html:root body.p-student li.lg-doc { flex-wrap: wrap !important; padding: 12px 16px !important; }
   html:root body.p-student .lg-doc-acts { flex: 1 1 100% !important; padding-left: 52px !important; flex-wrap: wrap !important; }
+  /* 🔴 CSS CHANGED (2026-12-04): an uploaded document's line on a phone (the full check of version 1.6, finding 7) | from: the words box sized to its longest line ("file · size · who, day"), so it did not fit beside the icon and wrapped under it, the icon alone on a line | to: the words share the line with the icon and wrap inside it; only the buttons go under | why: every document line the same shape */
+  html:root body.p-student .lg-doc-words { flex: 1 1 0 !important; }
   html:root body.p-student li.lg-inst-row { grid-template-columns: minmax(0, 1fr) auto !important; padding: 10px 16px !important; }
   html:root body.p-student .lg-inst-when { grid-column: 1 / -1 !important; grid-row: 2 !important; }
   html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 12px !important; font-size: 15px !important; }
   html:root body.p-student .sc-tabfoot .btn { padding: 0 12px !important; }
+}
+/* 🔴 CSS CHANGED (2026-12-04): the student card's progress steps, tabs on a phone and the View only notice, for every account (the full check of version 1.6, teams 5, 6 and 7) | from: a payment, CAS or visa step ticked by the stage alone; on a phone 390 wide the three tabs of the teams did not fit ("Mo", "Profile" cut) and a strip that scrolls gave no sign of it; "View only." small grey words right against the tabs | to: a step the stage is past whose day is not recorded keeps a dashed bar and orange words ("Day not recorded" on hover), never a tick; under 600px the tabs share the width at 14px (three to five fit), and when they still scroll the side with more tabs fades; View only is a tinted, outlined note with an eye in the card's reading size, 16px below the tabs */
+html:root body.p-student .sc-steps li.is-gap::before { background: repeating-linear-gradient(90deg, #0071e3 0 8px, #e3e3e8 8px 12px) !important; }
+html:root body.p-student .sc-steps li.is-gap .sc-step-label { color: #b25000 !important; }
+html:root body.p-student .p-notice.sc-viewonly { display: inline-flex !important; align-self: flex-start !important; align-items: center !important; gap: 10px !important; margin: 16px 0 2px !important; padding: 10px 16px !important; border: 1px solid #d2d2d7 !important; border-radius: 12px !important; background: #f0f0f2 !important; color: #3a3a3c !important; font-size: 16px !important; font-weight: 500 !important; }
+html:root body.p-student .sc-viewonly-ico { flex: 0 0 18px !important; width: 18px !important; height: 18px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html:root body.p-student #view .p-tabs.sc-tabs.has-more-right { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent) !important; }
+html:root body.p-student #view .p-tabs.sc-tabs.has-more-left { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px) !important; mask-image: linear-gradient(90deg, transparent, #000 44px) !important; }
+html:root body.p-student #view .p-tabs.sc-tabs.has-more-left.has-more-right { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent) !important; mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent) !important; }
+@media (max-width: 600px) {
+  html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab { flex: 1 0 auto !important; justify-content: center !important; gap: 5px !important; padding: 0 8px !important; font-size: 14px !important; }
+}
+/* 🔴 CSS CHANGED (2026-12-04): the student card on paper, for every account, from the card page and from the side panel (the full check of version 1.6, findings 2, 4, 5 and 6) | from: the buttons (Assign a task, Edit, Upload, Add Payment, call, WhatsApp, email), "Add a note" and the Back / Next bar printed, the tab strip cut after CAS on A4, the boxes with their shadows on a tinted page | to: no buttons, note box or Back / Next bar; the tab strip fits (or wraps) so every tab and the open one show; the Fee above the Installments (side by side, Chrome pushed the whole Fee to the next page); plain white paper with lines; a line or a row (a fee, an installment, a document) is never split over two pages. Dark mode is set aside while printing (header.js), so paper is always in the light look. */
+@media print {
+  html:root body.p-student, html:root body.p-student .p-page { background: #fff !important; }
+  html:root body.p-student #page :is(.p-back, .p-embed-bar), html:root body.p-student #view :is(.btn, .sc-reach, .sc-mini, .lg-compose, .sc-tabfoot, .lg-more, .lg-doc-acts, .sc-checks-foot), html:root body.p-student :is(.sc-skel-steps, .sc-skel-tiles, .sc-skel-src) { display: none !important; }
+  html:root body.p-student #view .p-tabs.sc-tabs { flex-wrap: wrap !important; overflow: visible !important; }
+  html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab { gap: 6px !important; min-height: 40px !important; padding: 0 8px !important; }
+  html:root body.p-student #view :is(.lg-box, .sc-hero, .sc-next, .sc-checks) { box-shadow: none !important; border: 1px solid #d2d2d7 !important; }
+  html:root body.p-student #view :is(li, tr, .lg-mock-row) { break-inside: avoid !important; }
+  html:root body.p-student #view .lg-pay { display: block !important; }
+  html:root body.p-student #view .lg-pay-block + .lg-pay-block { border-left: 0 !important; border-top: 1px solid #efeff2 !important; padding-top: 8px !important; }
 }

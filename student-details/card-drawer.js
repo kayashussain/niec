@@ -55,8 +55,78 @@
     if (before && before.blur) before.blur();
     frame.tabIndex = -1;
     frame.focus({ preventScroll: true });
-    current = { back, drawer, onKey, onMessage, before, onClose };
+    current = { back, drawer, frame, onKey, onMessage, before, onClose };
   }
+
+  // Printing while a card is open in the side panel (the full check of version 1.6, finding 2): the panel is a window of one screen's
+  // height over the page, so the browser printed that one screen of the card and the page under it, and the fees below were lost.
+  // Now the page prints the whole card, as printing the card page itself does: just before printing, the card (as it is drawn in the
+  // panel, the tab that is open) is put in the page in place of everything else, with the card page's own style sheets in their order,
+  // and just after printing the page is put back exactly as it was. Nothing is saved or sent; the card in the panel is not touched.
+  const sheetKey = (s) => { const n = s.ownerNode; if (n && n.tagName === 'LINK' && n.href) { try { return new URL(n.href).pathname; } catch (e) { return n.href; } } return ''; };
+  const usable = (s) => !s.disabled && !(s.ownerNode && s.ownerNode.hasAttribute && s.ownerNode.hasAttribute('data-dark'));
+  const sheetText = (s) => {
+    let text = '';
+    try { text = Array.from(s.cssRules, (r) => r.cssText).join('\n'); } catch (e) { return ''; }
+    const media = s.media && s.media.mediaText;
+    return media && media !== 'all' ? `@media ${media} {\n${text}\n}` : text;
+  };
+  let printed = null;
+  function putBack() {
+    if (!printed) return;
+    const p = printed;
+    printed = null;
+    p.copy.remove();
+    p.added.forEach((n) => n.remove());
+    p.off.forEach((s) => { s.disabled = false; });
+    document.documentElement.className = p.htmlClass;
+    document.body.className = p.bodyClass;
+    if (p.bodyStyle === null) document.body.removeAttribute('style'); else document.body.setAttribute('style', p.bodyStyle);
+  }
+  function beforePrint() {
+    putBack();
+    if (!current) return;
+    let doc = null;
+    try { doc = current.frame.contentDocument; } catch (e) { return; }
+    const main = doc && doc.body && doc.querySelector('main');
+    if (!main) return;
+    const theirs = [...doc.styleSheets].filter(usable);
+    const keys = new Set(theirs.map(sheetKey).filter(Boolean));
+    const mine = [...document.styleSheets].filter(usable);
+    const byKey = new Map(mine.map((s) => [sheetKey(s), s]).filter(([k]) => k));
+    // The page's own sheets the card page does not have are set aside; the card page's sheets the page does not have are written in
+    // after the sheet they follow on the card page, so every rule wins as it does there. (The sheets both have, and their fonts, stay.)
+    const off = mine.filter((s) => !keys.has(sheetKey(s)));
+    off.forEach((s) => { s.disabled = true; });
+    const added = [];
+    let after = null;
+    theirs.forEach((s) => {
+      const own = byKey.get(sheetKey(s));
+      if (own && !own.disabled) { after = own.ownerNode; return; }
+      const style = document.createElement('style');
+      style.setAttribute('data-card-print', '1');
+      style.textContent = sheetText(s);
+      if (after && after.parentNode) after.after(style); else document.head.prepend(style);
+      after = style;
+      added.push(style);
+    });
+    const only = document.createElement('style');
+    only.setAttribute('data-card-print', '1');
+    only.textContent = 'body > :not(.p-drawer-print) { display: none !important; }';
+    document.head.append(only);
+    added.push(only);
+    printed = { off, added, htmlClass: document.documentElement.className, bodyClass: document.body.className, bodyStyle: document.body.getAttribute('style') };
+    document.documentElement.className = doc.documentElement.className;
+    document.body.className = doc.body.className;
+    document.body.removeAttribute('style');
+    const copy = document.createElement('div');
+    copy.className = 'p-drawer-print';
+    copy.append(document.importNode(main, true));
+    document.body.append(copy);
+    printed.copy = copy;
+  }
+  window.addEventListener('beforeprint', beforePrint);
+  window.addEventListener('afterprint', putBack);
   // Loaded in its own stylesheet-less pages too (Universities): make sure the drawer's look is there.
   if (!document.querySelector('link[href^="portal.css"]')) {
     const link = document.createElement('link');

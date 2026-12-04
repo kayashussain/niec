@@ -51,15 +51,21 @@
   function ask(host, { highlight = '', student = null } = {}) {
     return new Promise((resolve) => {
       const seasons = W.choices();
-      const pick = valid(highlight) || W.suggested();
+      // The student's own intake is marked "Their intake" only when it is one of the tiles; an intake that has passed is named in
+      // the help line and the next intake is suggested (the full check of version 1.6, finding 14).
+      const own = student && student.sheet ? W.fromSheet(student.sheet) : '';
+      const theirs = own && seasons.some((s) => s.code === own) ? own : '';
+      const pick = (valid(highlight) && seasons.some((s) => s.code === valid(highlight)) ? valid(highlight) : '') || theirs || W.suggested();
       const auto = W.suggested();
       const box = el('section', 'ic-ask');
       box.setAttribute('aria-labelledby', 'icAskTitle');
       const title = el('h2', 'ic-title', 'Which intake are you looking for?');
       title.id = 'icAskTitle';
-      box.append(title, el('p', 'ic-help', student
+      box.append(title, el('p', 'ic-help', student && theirs
         ? `For ${student.name}: their intake${student.sheet ? ` (${student.sheet})` : ''} is marked. Universities then shows that intake only.`
-        : 'Universities then shows that intake only: its courses, its deadlines, open or closed.'));
+        : student && student.sheet
+          ? `For ${student.name}: their intake${student.sheet ? ` (${student.sheet})` : ''} has passed: the next intake is suggested. Universities then shows that intake only.`
+          : 'Universities then shows that intake only: its courses, its deadlines, open or closed.'));
       const tiles = el('div', 'ic-tiles');
       tiles.setAttribute('role', 'group');
       tiles.setAttribute('aria-label', 'Intakes');
@@ -71,7 +77,7 @@
         const top = el('span', 'ic-tile-top');
         top.append(icon());
         if (s.code === auto) top.append(el('span', 'ic-tag', 'Suggested now'));
-        if (student && s.code === pick) top.append(el('span', 'ic-tag is-student', 'Their intake'));
+        if (student && theirs && s.code === theirs) top.append(el('span', 'ic-tag is-student', 'Their intake'));
         const note = el('span', 'ic-tile-note', ' ');
         b.append(top, el('span', 'ic-tile-name', s.title), el('span', 'ic-tile-range', s.range), note);
         b.setAttribute('aria-label', `${s.title}. ${s.range}`);
