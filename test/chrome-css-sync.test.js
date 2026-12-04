@@ -1,7 +1,8 @@
-// shared/chrome.css, the Chrome look of the Mock Team and the Application Team (the owner, 3 Dec 2026), is written by scripts/build-chrome.js from every light
-// style file, and its fingerprint is written into shared/header.js by the same run. A change to a light style without running the
-// script leaves a corner of those teams' pages in the old look, so the committed files are checked here. The sheet must also
-// change nothing for anyone else: every rule in it hangs on html.app-chrome, which header.js sets only for those two teams.
+// shared/chrome.css, the Chrome look of every team (the Mock Team and the Application Team from 3 Dec 2026, every team from 4 Dec), is
+// written by scripts/build-chrome.js from every light style file, and its fingerprint is written into shared/header.js by the same
+// run. A change to a light style without running the script leaves a corner of the pages in the old look, so the committed files are
+// checked here. Every rule in it hangs on html.app-chrome, which header.js sets for every account, so the login page and the student's
+// booking page (which do not load header.js) keep their own look.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -72,15 +73,27 @@ test('every declaration of chrome.css is whole (a cut value would stop the brows
   assert.deepStrictEqual(broken, []);
 });
 
-test('the Chrome look is added only for the Mock Team, the Application Team, the branches and Admin, and taken away for everyone else', () => {
+test('the Chrome look is added for every account (the owner, 4 Dec 2026, answers 22 and 23), with a class for each kind without team touches', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes("const chrome = mock || !kind || branch || kind === 'admin';"), 'mock is the Mock Team, no kind is the Application Team, branch a branch, admin Admin');
-  assert.ok(header.includes("document.documentElement.classList.toggle('app-admin', kind === 'admin');"), "Admin's own rules hang on app-admin");
+  // on() adds the sheet and the class for every kind, with no kind left out and no branch that takes the sheet away again (only off() does).
+  const on = header.slice(header.indexOf('    on(kind) {'), header.indexOf('    off() {'));
+  assert.ok(on.length > 0, 'on() is found');
+  assert.ok(on.includes("if (!has('chrome')) {"), 'the sheet is added whenever it is not there yet');
+  assert.ok(on.includes("document.documentElement.classList.add('app-chrome');"), 'the class is set for every kind');
+  assert.ok(!/const chrome\b|!chrome|chromeLink\.remove\(\)|classList\.toggle\('app-chrome'/.test(on), 'no kind decides against the Chrome look');
+  for (const k of ['admin', 'manager', 'follow', 'all']) {
+    assert.ok(header.includes(`document.documentElement.classList.toggle('app-${k}', kind === '${k}');`), `app-${k} marks the kind '${k}'`);
+  }
   assert.ok(header.includes("const branch = kind === 'branch' || kind === 'today';"), "a branch is 'branch', or 'today' on its Today page");
-  assert.ok(header.includes("else if (me.role === 'admin') window.NiecApple.on('admin'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }"), 'render() names Admin and a branch; the Manager stays on all');
-  assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', chrome);"));
-  assert.ok(header.includes('if (chrome && !chromeLink)'));
-  assert.ok(header.includes('else if (!chrome && chromeLink) chromeLink.remove();'));
+  assert.ok(header.includes("else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }"), 'render() names Admin, the Manager and a branch; a person in more than one team is all');
+  // Every kind is remembered, so the next page draws in its own look (and its own class) from the first picture. One list of kinds is
+  // used both to remember and to read back, so the two cannot drift apart.
+  assert.ok(header.includes("const KINDS = ['mock', 'follow', 'branch', 'admin', 'manager', 'all'];"));
+  assert.ok(header.includes("localStorage.setItem('niecApple', branch ? 'branch' : KINDS.includes(kind) ? kind : '1')"));
+  assert.ok(header.includes("window.NiecApple.on(KINDS.includes(kept) ? kept : 'all')"));
+  assert.strictEqual((header.match(/\['mock', 'follow', 'branch', 'admin', 'manager'/g) || []).length, 1, 'the kinds are listed once');
+  assert.ok(header.includes("classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome', 'app-admin', 'app-manager', 'app-follow', 'app-all')"), 'off() takes every mark away');
+  assert.ok(/off\(\) \{[\s\S]{0,200}link\[data-chrome\][\s\S]{0,40}c\.remove\(\)/.test(header), 'only off() takes the sheet away');
   assert.ok(/'\/chrome\.css': 'text\/css; charset=utf-8'/.test(read('shared/server-utils.js')), 'the server serves chrome.css');
   ['google-sans-latin', 'google-sans-latin-ext', 'roboto-latin', 'roboto-latin-ext'].forEach((f) => {
     assert.ok(read('shared/server-utils.js').includes(`'/fonts/${f}.woff2': 'font/woff2'`), `the server serves ${f}.woff2`);

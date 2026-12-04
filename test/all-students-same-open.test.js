@@ -224,14 +224,16 @@ test('in the browser: All Students opens at the same widths and with the same ro
     assert.notDeepStrictEqual(before.columns, wanted.columns, 'the first drawing was measured without the font, or this part looked at nothing');
   });
 
-  await t.test("a team's look that arrives after the first drawing: the first open in a new browser is as wide as the next", async () => {
-    // A new browser does not know the account's team yet: the Application Team's look (its own style file and font) is added once
-    // the server has named the account. Held back here until the sheet is on the screen, it used to leave the columns measured for
-    // the other look's font until the next open.
-    const team = await opened(ASHA, ['*/chrome.css*']);
+  await t.test("a team's look in a new browser: there before the first drawing, and the first open is as wide as the next", async () => {
+    // A new browser does not know the account's team yet. Until 4 Dec 2026 the Chrome look (its own style file and font) was added
+    // only once the server had named the account, and a sheet drawn before it arrived was measured for the other look's font until
+    // the next open. Since every account is in the Chrome look (the owner, 4 Dec 2026, answers 22 and 23), header.js writes the
+    // Chrome style file into the page before its first picture in a browser that knows nothing yet (kind 'all'): the sheet is never
+    // drawn without it. Only the team's own touches (app-only) follow once the account is named, and are measured again if late.
+    const team = await opened(ASHA);
     await drawn(team.page);
-    assert.ok(await holding(team.hold), 'the sheet is drawn while the look is still on its way');
-    team.hold.release();
+    assert.strictEqual(await team.page.locator('link[data-chrome]').count(), 1, 'the Chrome look is in the page at the first drawing');
+    assert.ok(await team.page.evaluate(() => document.documentElement.classList.contains('app-chrome')), 'and its class');
     await team.page.waitForFunction(() => getComputedStyle(document.body).fontFamily.startsWith('Roboto') && [...document.fonts].some((f) => f.family.includes('Roboto') && f.status === 'loaded'));
     const firstOpen = await atRest(team.page);
     // The next open in the same browser: the look is remembered and there from the start.

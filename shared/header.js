@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'ug9GsgbEdw', dark: 'uNKSQjiqun' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = '5QDk3JYyVr'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = '1NA9oWPaS2'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -51,7 +51,11 @@
 // The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css,
 // over the pages as they are. Every account now gets it (render() below calls on() for each kind), so it is added at once on every
 // page, also the first one in a new browser, which used to draw in the plain look until the server named the account. What this
-// browser remembers only picks the team touches (app-only, app-mock); render() corrects them when the account is known.
+// browser remembers (the kind of account, one of KINDS below) picks the team touches (app-only, app-mock) and the office marks
+// (app-admin, app-manager, app-follow, app-all), on which Admin's review rules and the rules for a person in more than one team hang
+// in chrome.css; render() corrects them when the account is known.
+// Since 4 Dec 2026 every account also gets the Chrome look over it (chrome.css, class app-chrome): the Mock Team, the Application
+// Team and the branches from 3 Dec, Admin, the Manager and the Follow-up Team from 4 Dec (the owner, answers 22 and 23).
 (function () {
   const link = () => document.querySelector('link[data-apple]');
   // A stylesheet written into the page while it is still being read reaches the page only when the browser reads on, and an answer
@@ -74,6 +78,9 @@
     const a = has('apple');
     if (a === 'pending') { pending.add('chrome'); whenRead('apple', (al) => { al.after(l); pending.delete('chrome'); }); } else if (a) a.after(l); else document.head.append(l);
   };
+  // The kinds of account this browser remembers, by name (the Application Team is remembered as '1'; a branch's 'today' as 'branch').
+  // One list for both the remembering in on() and the reading at the end, so the two stay in step.
+  const KINDS = ['mock', 'follow', 'branch', 'admin', 'manager', 'all'];
   window.NiecApple = {
     on(kind) {
       const mock = kind === 'mock';
@@ -89,30 +96,39 @@
       // 🔴 CSS CHANGED (2026-12-03): the Mock Team's pages | from: the Apple look | to: the Chrome look (chrome.css, class app-chrome), only for the Mock Team
       // 🔴 CSS CHANGED (2026-12-03): the Application Team's pages | from: the Apple look | to: the same Chrome look as the Mock Team (one menu, one student card, one Universities page)
       // The Chrome look (the owner, 3 Dec 2026): the Mock Team's and the Application Team's pages in the look of Google Chrome's own pages.
-      // chrome.css (built by scripts/build-chrome.js from every style file) holds every rule again under html.app-chrome, so it changes
-      // nothing for anyone else: Admin, the Manager and the Follow-up Team keep the Apple look.
+      // chrome.css (built by scripts/build-chrome.js from every style file) holds every rule again under html.app-chrome.
       // 🔴 CSS CHANGED (2026-12-03): every branch's pages | from: the Apple look | to: the same Chrome look as the Mock Team and the Application Team (the owner approved the Branch view design)
+      // 🔴 CSS CHANGED (2026-12-04): Admin's pages | from: the Apple look | to: the same Chrome look (the owner approved the Admin view design, answer 22)
+      // 🔴 CSS CHANGED (2026-12-04): the Manager's and the Follow-up Team's pages, and a person in more than one team ('all') | from: the
+      // Apple look | to: the same Chrome look (the owner, 4 Dec 2026, answer 23: one look for every team) | why: one look and one menu for everyone
       const branch = kind === 'branch' || kind === 'today'; // a branch: 'today' on its Today page (with the Application Team's touches), 'branch' everywhere else
-      const chrome = mock || !kind || branch || kind === 'admin'; // !kind is the Application Team (render() calls on() for it); 'admin' is Admin
-      const chromeLink = has('chrome');
-      if (chrome && !chromeLink) {
+      // Every kind of account is in the Chrome look (since 4 Dec 2026): no kind is the Application Team (render() calls on() for it),
+      // 'mock' the Mock Team, 'branch' and 'today' a branch, 'admin' Admin, 'manager' the Manager, 'follow' the Follow-up Team, 'all' a
+      // person in more than one team (and the first page in a new browser, before the server has named the account). So the sheet is
+      // always added and never taken away here; only off() takes it away.
+      if (!has('chrome')) {
         if (document.readyState === 'loading' && document.currentScript) { pending.add('chrome'); document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); afterApple(l); }
-      } else if (!chrome && chromeLink === 'pending') whenRead('chrome', (l) => { if (!document.documentElement.classList.contains('app-chrome')) l.remove(); });
-      else if (!chrome && chromeLink) chromeLink.remove();
-      document.documentElement.classList.toggle('app-chrome', chrome);
-      document.documentElement.classList.toggle('app-admin', kind === 'admin'); // PREVIEW ONLY: Admin's own Chrome rules hang on this class
-      try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'admin' ? 'admin' : kind === 'follow' ? 'follow' : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
+      }
+      document.documentElement.classList.add('app-chrome');
+      // The accounts with no team touches of their own (Admin, the Manager, the Follow-up Team, a person in more than one team) see the
+      // Apple look's touches for html:not(.app-only); the Chrome rules that put those right hang on these classes (scripts/build-chrome.js).
+      document.documentElement.classList.toggle('app-admin', kind === 'admin');
+      document.documentElement.classList.toggle('app-manager', kind === 'manager');
+      document.documentElement.classList.toggle('app-follow', kind === 'follow');
+      document.documentElement.classList.toggle('app-all', kind === 'all');
+      // Remembered, so the next page draws in the right look from its first picture, before the server has named the account.
+      try { localStorage.setItem('niecApple', branch ? 'branch' : KINDS.includes(kind) ? kind : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
       const c = document.querySelector('link[data-chrome]'); if (c) c.remove();
-      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome', 'app-admin');
+      document.documentElement.classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome', 'app-admin', 'app-manager', 'app-follow', 'app-all');
       try { localStorage.removeItem('niecApple'); } catch (e) { /* nothing kept */ }
     },
   };
   let kept = null; try { kept = localStorage.getItem('niecApple'); } catch (e) { /* not remembered */ }
-  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow', 'branch', 'admin'].includes(kept) ? kept : 'all');
+  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(KINDS.includes(kept) ? kept : 'all');
 })();
 
 // The icons of Student Recruit 360: one set of line drawings (24 by 24, drawn in the colour of the words around them, 1em big unless a
@@ -334,9 +350,9 @@
   };
   // The menu icons of the Chrome look, drawn as on the approved Chrome design canvas (the owner, 3 Dec 2026: "in the design we have a different
   // icon"): a house for Today, a calendar for Bookings, two people for All Students, a cap for Universities, a page for Interview guidelines,
-  // four squares for a branch's Dashboard. One menu for every team in the Chrome look (the owner, 3 Dec 2026, Branch view design): the Mock
-  // Team, the Application Team and every branch show the same icons; only the team's own page differs (Bookings, Dashboard). The icons
-  // follow the Chrome look itself (class app-chrome), so a team gets them on the day its Chrome look goes live.
+  // four squares for a Dashboard. One menu for every team in the Chrome look (the owner, 3 Dec 2026, Branch view design; 4 Dec 2026, every
+  // team): the Mock Team, the Application Team, every branch, Admin, the Manager and the Follow-up Team show the same icons; only the team's
+  // own pages differ (Bookings, Dashboard, Partners, Events and marketing). The icons follow the Chrome look itself (class app-chrome).
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   const CHROME_ICONS = Object.freeze({
     today: chromeSvg('<path d="M4 11.5L12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>'),
@@ -352,9 +368,10 @@
     // All Students for the Application Team is a student list (the owner, 24 Nov 2026); the sheet is one switch away.
     const fuOwn = ownTeamFollowup(me);
     const mockOwn = ownTeamMock(me);
-    // The Apple look for the Application Team (the owner, 24 Nov 2026) and, the same look, the Mock Team (the owner, 24 Nov 2026).
+    // The look of each kind of account (NiecApple.on above): the Application Team, the Mock Team, the Follow-up Team, Admin, the Manager,
+    // a branch, and anyone else ('all', a person in more than one team). Every kind is in the Chrome look; the kind picks the touches.
     const branchOwn = ownTeamBranch(me);
-    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
+    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
     const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
@@ -371,7 +388,7 @@
     // Add many students belongs to All Students in a menu that has no link of its own.
     const menuPage = ['direct', 'b2b', 'agents', 'apply-through'].includes(header.dataset.page) ? 'partners' : header.dataset.page;
     const page = links.some(([id]) => id === menuPage) || !['bulk', 'bulkadd'].includes(menuPage) ? menuPage : menuPage === 'bulkadd' ? 'sheet' : ''; // Your email and signature (/bulk) is in the account menu: no page of the side menu is chosen there
-    const chromeOn = document.documentElement.classList.contains('app-chrome'); // set just above by NiecApple.on(): the Mock Team, the Application Team, a branch (PREVIEW: Admin too)
+    const chromeOn = document.documentElement.classList.contains('app-chrome'); // set just above by NiecApple.on(): every account since 4 Dec 2026
     const navIcon = (id) => (chromeOn && CHROME_ICONS[id]) || ICONS[id] || '';
     header.querySelector('.niec-nav').innerHTML = links
       .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')
