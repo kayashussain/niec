@@ -157,6 +157,8 @@
       return;
     }
     const make = { live: liveRow, moved: movedRow, stop: stopRow, all: allRow }[kind];
+    // No. counts the list as it is shown, 1, 2, 3 ... across every intake (full check, teams 8: it started again at each intake).
+    shown.forEach((s, i) => { s.shownNo = i + 1; });
     box.replaceChildren(head, ...shown.map(make));
   }
 
@@ -240,7 +242,7 @@
         act.append(na);
       }
     } else act.append(el('span', 'fu-view', 'View only'));
-    r.append(el('div', 'fu-num', String(s.no)), whoOf(s), stageCell(s), last, next, tg, act);
+    r.append(el('div', 'fu-num', String(s.shownNo || s.no)), whoOf(s), stageCell(s), last, next, tg, act);
     item.append(r);
     if (open === s.id && s.canNote) item.append(strip(s));
     return item;
@@ -259,7 +261,7 @@
     const upd = el('div', 'fu-upd');
     upd.append(el('b', p.latest.tone || '', p.latest.text));
     if (p.latest.sub) upd.append(el('span', 'fu-small', p.latest.sub));
-    r.append(el('div', 'fu-num', String(s.no)), whoOf(s), uni, track, upd, el('span', 'fu-view', 'View only'));
+    r.append(el('div', 'fu-num', String(s.shownNo || s.no)), whoOf(s), uni, track, upd, el('span', 'fu-view', 'View only'));
     return r;
   }
 
@@ -276,7 +278,7 @@
       back.addEventListener('click', () => { if (open === s.id && returning) close(); else openRow(s.id, true); draw(); focusStrip(); });
       act.append(noteButton(s), back);
     } else act.append(el('span', 'fu-view', 'View only'));
-    r.append(el('div', 'fu-num', String(s.no)), whoOf(s), stageCell(s), why, by, act);
+    r.append(el('div', 'fu-num', String(s.shownNo || s.no)), whoOf(s), stageCell(s), why, by, act);
     item.append(r);
     if (open === s.id && s.canNote) item.append(returning ? returnStrip(s) : strip(s));
     return item;
@@ -288,7 +290,7 @@
     const where = el('div', 'fu-last');
     const w = el('div', 'fu-words', p ? [p.university, p.latest.text].filter(Boolean).join(' · ') : s.state === 'out' && s.stopped ? s.stopped.why : s.words || 'Nothing written yet');
     w.title = w.textContent; where.append(w);
-    r.append(el('div', 'fu-num', String(s.no)), whoOf(s), stageCell(s), where, el('div', 'fu-small', VIEWS.find((v) => v[0] !== 'all' && v[2](s))?.[1] || ''));
+    r.append(el('div', 'fu-num', String(s.shownNo || s.no)), whoOf(s), stageCell(s), where, el('div', 'fu-small', VIEWS.find((v) => v[0] !== 'all' && v[2](s))?.[1] || ''));
     return r;
   }
 

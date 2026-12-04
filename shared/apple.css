@@ -385,7 +385,9 @@ html:root body #sheet .status-select { min-height: 28px; height: 28px !important
 html:root body #sheet .status-select.badge-gray { background-color: var(--apple-chip) !important; color: #1d1d1f !important; width: auto !important; }
 html:root body #sheet td { font-size: 14.5px; padding-left: 16px; }
 html:root body #sheet td.col-idx { color: #86868b; }
-html:root body #sheet thead th { position: sticky; top: 0; z-index: 4; background: rgba(250, 250, 252, .92) !important; -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); letter-spacing: -.005em; }
+html:root body #sheet thead th { position: sticky; top: 0; z-index: 4; background: #fafafc !important; -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); letter-spacing: -.005em; }
+/* 🔴 CSS CHANGED (2026-12-04): the S.N corner heading of All Students, every team (full check of version 1.6, admin 1, branches 3) | from: the same layer as the other headings (z-index 4) and see-through (.92), so the headings slid over it when the list was scrolled sideways | to: one layer above them (5) and solid */
+html:root body #sheet thead th.col-idx { z-index: 5; }
 html:root body #sheet tbody tr:not([class*="rc-"]):not(.selected):hover td { background-color: #f2f7ff !important; }
 html:root body #sheet tbody tr { transition: background-color .12s ease; }
 html:root body #sheet .status-select.badge-blue { background-color: #e8f1fd !important; color: #0058b8 !important; }
@@ -1357,6 +1359,8 @@ html:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(
 html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 10px; margin-bottom: 12px; overflow-x: auto; }
 html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group { flex: 1 1 auto; gap: 4px; margin: 0; min-width: 0; }
 html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group:first-child { flex: 0 0 auto; }
+/* 🔴 CSS CHANGED (2026-12-04): Show numbers on a phone, every team (full check of version 1.6, admin 4) | from: the groups Working, Head office and Outcome squeezed to 1px, their numbers on top of each other | to: every group keeps its own width and the row scrolls sideways */
+@media (max-width: 900px) { html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group { flex: 0 0 auto; min-width: max-content; } }
 html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-title { display: block; position: static; width: auto; height: auto; overflow: visible; clip-path: none; padding: 0 6px; color: #6e6e73; font-size: 11px !important; line-height: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; gap: 2px; overflow: visible; padding: 4px; border-radius: 14px; background: #fff; box-shadow: var(--apple-card); }
 html:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card { display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; min-width: 66px; min-height: 0; margin: 0; padding: 6px 8px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: #1d1d1f; font: inherit; text-align: left; cursor: pointer; transform: none; }

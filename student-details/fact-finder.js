@@ -433,7 +433,8 @@
   const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   // The course's details: what the page gave with the button, then the university's own data for the rest.
   async function detailsOf(o) {
-    const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '', link: o.link || '' };
+    // Version 1.6 (full check, admin 12): a course the row shows as Closed is shared as closed, never "Apply by: Not given".
+    const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '', link: o.link || '', closed: Boolean(o.closed) };
     const P = root.FactPresent;
     if (!P || !o.universityId) return out;
     let uni = null;
@@ -468,6 +469,7 @@
       scholarship: P.plainMoney(out.scholarship || c.scholarship || L.scholarship),
       deadline: out.deadline || c.deadline || (next && next.when) || '',
       link: out.link,
+      closed: out.closed,
     };
   }
   // Version 1.6 (answer 28): the course's own page on the university's website goes with the details when the system has found it.
@@ -487,13 +489,13 @@
         const tb = el('tbody');
         SHARE_ROWS.forEach(([label, k]) => {
           const tr = el('tr');
-          const td = el('td', '', k === 'link' && d[k] ? '' : d[k] || (k === 'link' ? 'Not found yet' : 'Not given'));
+          const td = el('td', '', k === 'deadline' && d.closed ? 'Closed' : k === 'link' && d[k] ? '' : d[k] || (k === 'link' ? 'Not found yet' : 'Not given'));
           if (k === 'link' && d[k]) td.append(h('a', { href: d[k], target: '_blank', rel: 'noopener' }, d[k].replace(/^https?:\/\/(www\.)?/, '')));
           tr.append(el('th', '', label), td); tb.append(tr);
         });
         table.append(tb);
         // What is copied: only the details that are given, one per line, ready to paste in a message.
-        const text = SHARE_ROWS.filter(([, k]) => d[k]).map(([label, k]) => `${label}: ${d[k]}`).join('\n');
+        const text = SHARE_ROWS.filter(([, k]) => d[k] && !(k === 'deadline' && d.closed)).map(([label, k]) => `${label}: ${d[k]}`).join('\n');
         const foot = el('div', 'p-dialog-foot');
         const copy = h('button', { class: 'btn btn-primary', type: 'button' }, 'Copy details');
         copy.addEventListener('click', async () => {

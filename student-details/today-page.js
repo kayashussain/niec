@@ -50,13 +50,41 @@
       onTick: async (done, folded, finish) => {
         try {
           await api(`/api/cards/${encodeURIComponent(t.studentId)}/tasks/${t.id}`, { done, ...(finish ? { finish } : {}) });
-          window.NiecUI.toast(done ? window.Portal.cheer() : 'Marked as not done', { type: 'success' });
+          if (done) doneToast(t, finish, () => refresh(true)); else window.NiecUI.toast('Marked as not done', { type: 'success' });
           await folded;
           refresh(true);
         } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); throw e; }
       },
       onChanged: () => refresh(true),
     });
+  }
+  // Version 1.6 (full check, branches 1; answer 8): a task answer that wrote something on the student (a payment, a CAS or visa day)
+  // can be undone for 5 seconds, as a change saved on the card can: Undo reopens the task and puts back what it wrote (the same as the
+  // card's "Reopen and put it back"). A task closed with words only has nothing to put back.
+  function doneToast(t, finish, after) {
+    const tag = window.Portal.tagOf ? window.Portal.tagOf(t, t.stage) : t.tag;
+    const wrote = (tag === 'payment' || tag === 'visa') && finish && Object.keys(finish).some((k) => !['note', 'confirmed'].includes(k));
+    if (!wrote) { window.NiecUI.toast(window.Portal.cheer(), { type: 'success' }); return; }
+    window.NiecUI.toast('Saved. The task is done.', { type: 'success', duration: 5000, action: { label: 'Undo', onClick: async () => {
+      try {
+        await api(`/api/cards/${encodeURIComponent(t.studentId)}/tasks/${t.id}`, { done: false, finish: { revert: true } });
+        window.NiecUI.toast('Undone: the task is open again and what it wrote was put back.', { type: 'success' });
+      } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); }
+      after();
+    } } });
+  }
+  // How many interview guideline files a University has (asked once a page, when a mock task first opens). If the list cannot be
+  // read, the link is offered as before (the guidelines page says itself when there is none).
+  let guideCounts = null;
+  function guidesFor(university) {
+    if (!guideCounts) {
+      guideCounts = api('/api/guidelines').then((d) => {
+        const m = new Map();
+        (d.files || []).forEach((f) => { const k = String(f.university || '').toLowerCase(); m.set(k, (m.get(k) || 0) + 1); });
+        return m;
+      }).catch(() => null);
+    }
+    return guideCounts.then((m) => (m ? m.get(String(university || '').toLowerCase()) || 0 : 1));
   }
   let canAssignAll = false; // may give, change and remove any task (Admin and a Manager who is not view-only)
   let seesAll = false; // sees every team's tasks on the Board (Admin and every Manager)
@@ -364,8 +392,13 @@
     [['University', mk.m.university], ['Course', mk.m.course], ['Intake', x.intake]].forEach(([l, v]) => { if (v) app.append(appLine(l, v)); });
     if (mk.m.university) {
       const g = el('div', 'tdy-dl');
-      const v = el('span', 'tdy-v');
-      v.append(h('a', { class: 'tdy-add', href: '/interview-guidelines?university=' + encodeURIComponent(mk.m.university) }, `${mk.m.university} guide`));
+      const v = el('span', 'tdy-v tdy-quiet', 'Looking…');
+      // Version 1.6 (full check, teams 10): the link is offered only when Interview guidelines holds a file for the University;
+      // otherwise "No guideline yet", as that page says.
+      guidesFor(mk.m.university).then((n) => {
+        if (n) { v.classList.remove('tdy-quiet'); v.replaceChildren(h('a', { class: 'tdy-add', href: '/interview-guidelines?university=' + encodeURIComponent(mk.m.university) }, `${mk.m.university} guide`)); }
+        else v.textContent = 'No guideline yet';
+      });
       g.append(el('span', 'tdy-l', 'Interview guide'), v);
       app.append(g);
     }
@@ -505,7 +538,7 @@
         if (!finish) { done.disabled = false; done.focus(); return; } // closed without saving: the keyboard is back on the button
         try {
           await api(`/api/cards/${encodeURIComponent(x.studentId)}/tasks/${x.id}`, { done: true, finish });
-          window.NiecUI.toast(window.Portal.cheer(), { type: 'success' });
+          doneToast(x, finish, () => refresh(true));
           opened.delete(x.id);
           refresh(true);
         } catch (e) { done.disabled = false; window.NiecUI.toast(e.message, { type: 'error' }); }
@@ -609,7 +642,7 @@
     if (t.tasks.length || missingAll.length) {
       const field = el('label', 'tda-search');
       const q = el('input', 'td-search-input');
-      q.type = 'search'; q.placeholder = view[0] === 'missing' ? 'Search a student' : 'Search a student or a task'; q.value = searchQ;
+      q.type = 'search'; q.placeholder = view[0] === 'missing' || (window.matchMedia && window.matchMedia('(max-width: 480px)').matches) ? 'Search a student' : 'Search a student or a task'; // a phone: the short words (full check, branches 7) q.value = searchQ;
       q.setAttribute('aria-label', 'Search a student or a task');
       let timer = null;
       q.addEventListener('input', () => {

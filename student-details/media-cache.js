@@ -126,6 +126,10 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
     if (!busy.has(key)) busy.set(key, fetchOne(u, key).finally(() => busy.delete(key)));
     return busy.get(key);
   }
+  // Whether the last try got an answer that is not a picture at all ("200 text/html"): see fetchOne's fail().
+  const notAPicture = (key) => {
+    try { return /^2\d\d (?!image\/)\S/.test(fs.readFileSync(path.join(folder, `${key}.fail`), 'utf8')); } catch (e) { return false; }
+  };
   // GET /api/media?u=<address>
   async function serve(req, res) {
     const u = new URL(req.url, 'http://x').searchParams.get('u') || '';
@@ -133,6 +137,9 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
     if (!got) {
       // Not kept: an address that is not on a page is refused; a picture the server could not fetch is left to the browser at its own
       // address (some sites answer browsers but not servers), and the page drops the slide if that fails too.
+      // Version 1.6 (full check, admin 14): a site that answered with something that is not a picture (a web page where the logo was)
+      // is not sent on: the browser would refuse it too, with an error in the console (ERR_BLOCKED_BY_ORB). The page shows the initials.
+      if (u && notAPicture(keyOf(u))) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('Not a picture'); return; }
       if (/^https:\/\/[^\s"'<>]+$/.test(u) && isAllowed(u) && publicHttps(u)) { res.writeHead(302, { Location: u, 'Cache-Control': 'no-store' }); res.end(); return; }
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('No such picture'); return;
     }

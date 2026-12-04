@@ -95,7 +95,7 @@
 
   // The snapshot after the server's patch is applied to the version `snap` was taken of (so it records
   // what the server has, even where this page's copy has since changed).
-  function advance(snap, patch) {
+  function advance(snap, patch, textOf = rowJson) {
     const sheets = new Map();
     const changes = new Map(patch.sheets.map((p) => [p.id, p]));
     for (const id of patch.sheetOrder) {
@@ -108,7 +108,7 @@
       }
       const rows = new Map();
       const order = p.rowOrder || (before ? [...before.rows.keys()] : []);
-      const changed = new Map((p.rows || []).map((r) => [r._id, JSON.stringify(r)]));
+      const changed = new Map((p.rows || []).map((r) => [r._id, textOf(r)]));
       for (const rowId of order) {
         const json = changed.get(rowId) || (before && before.rows.get(rowId));
         if (!json) return null;

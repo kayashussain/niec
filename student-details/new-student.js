@@ -67,6 +67,7 @@
         });
         if (wrong.length) {
           wrong.forEach(([k, text]) => window.NiecUI.fieldError(inputs[k], text));
+          if (picker) picker.check(); // the source's own needed box (Which platform, the event, the branch) is marked in the same go
           msg.textContent = wrong[0][1]; msg.className = 'p-msg error'; inputs[wrong[0][0]].focus();
           return;
         }

@@ -92,6 +92,9 @@
   .fu-track li.d { color: #1d1d1f; }
   .fu-track li.n::before { background: linear-gradient(90deg, #0071e3 0 50%, #e3e3e8 50%); }
   .fu-track li.n { color: #0058b8; font-weight: 600; }
+  /* 🔴 CSS CHANGED (2026-12-04): the progress track's steps, the Follow-up Team (full check of version 1.6, teams 9) | from: "✓ Payment" broken over two lines on a phone | to: each step on one line, 11px on a phone */
+  .fu-track li { white-space: nowrap; min-width: 0; }
+  @media (max-width: 600px) { html body .fu-page .fu-track li { font-size: 11px; letter-spacing: -.01em; } }
   .fu-upd b { display: block; font-size: 14px; font-weight: 500; }
   .fu-upd b.good, .fu-upd b.warn, .fu-upd b.bad { display: inline-block; padding: 2px 10px; border-radius: 980px; font-size: 13px; font-weight: 600; }
   .fu-upd b.good { background: #e3f5e8; color: #1a7f37; }

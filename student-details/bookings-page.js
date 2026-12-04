@@ -122,7 +122,9 @@
         body.append(h('tr', {},
           h('td', { class: 'mt-time' }, niceTime(b.time)),
           h('td', { class: 'mt-who' }, monogram(b.name), h('div', { class: 'mt-who-words' }, b.rowId ? h('a', { href: `/student?id=${encodeURIComponent(b.rowId)}` }, b.name) : el('span', '', b.name),
-            b.rowId ? el('small', 'mt-sub', [b.university, b.course].filter(Boolean).join(' | ') || 'No University yet') : el('small', 'mt-unmatched', 'Not matched to a student yet'))),
+            b.rowId ? el('small', 'mt-sub', [b.university, b.course].filter(Boolean).join(' | ') || 'No University yet') : el('small', 'mt-unmatched', 'Not matched to a student yet'),
+            // The student's stage when it is no longer Mock Stage (full check, teams 11): the team decides whether to keep the mock.
+            b.stage ? h('span', { class: 'mt-stage', title: `This student is now at ${b.stage}. Nothing was cancelled.` }, b.stage) : '')),
           h('td', { class: 'mt-nowrap' }, b.mock ? `Mock ${b.mock} of 4` : '-'),
           ...(withOwner ? [h('td', {}, b.owner || '-')] : []),
           actions));

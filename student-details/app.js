@@ -81,6 +81,10 @@
     'FEE AFTER SCHOLARSHIP': feeAfterScholarship,
     'REMAINING TUITION FEE': remainingTuitionFee,
   };
+  // Version 1.6 (full check, admin 6; rule of 16 Nov): the page works the fee columns out for the eye (and for sorting, search and
+  // Excel), so they never count as a change of the page: a row is saved only when a person changed one of its cells, and opening All
+  // Students sends nothing. Every snapshot of the page (synced) is taken with this text of a row.
+  const rowText = (row) => JSON.stringify(row, (k, v) => (k && Object.prototype.hasOwnProperty.call(CALC_COLS, k) ? undefined : v));
   let sheets = [];
   let activeSheetId = null;
   // Every sheet the account was sent is shown as a tab (the server decides which: teams get only the newest
@@ -874,7 +878,7 @@
       regroupTimer = null;
       if (dirty || saving || conflicted || isViewOnly()) return; // a save on its way carries the order anyway
       try {
-        const { patch, snapshot: grouped } = Patch.diff(synced, { sheets, activeSheetId });
+        const { patch, snapshot: grouped } = Patch.diff(synced, { sheets, activeSheetId }, rowText);
         if (patch && Patch.isEmpty(patch, { sheets })) return;
         // Version 1.4 (speed): a team's save keeps the cells it changed and the students it added or deleted, never the order of the rows
         // (server.js teamSave; only Admin's save stores an order). Until Admin's own page had stored the grouped order of an intake, every
@@ -882,7 +886,9 @@
         // changed", on every open. An order alone is no longer sent by a team; anything else (a cell, a new student) saves as before.
         // The page takes the order as read, which is exactly where the answer to that save left it (synced = what was sent): its next
         // saves carry no order, and a change is still put back on top after a restart (putMyChangesOnTop stops on an order of its own).
-        if (patch && isTeam() && Patch.orderOnly(synced, patch)) { synced = grouped; return; }
+        // Version 1.6 (full check, admin 6): Admin's page too. Opening All Students writes nothing; every page groups the rows the same
+        // way when it draws them, so an order alone is nothing to keep.
+        if (patch && Patch.orderOnly(synced, patch)) { synced = grouped; return; }
       } catch (e) { /* save, as before */ }
       markDirty();
     }, 1500 + Math.random() * 4000);
@@ -930,7 +936,7 @@
     sheets = json.sheets;
     colWidthsFor = null; // measure the columns again on the new data
     revision = json.revision || 0;
-    synced = Patch.snapshot({ sheets });
+    synced = Patch.snapshot({ sheets }, rowText);
     // A reload opens the latest intake; for the Application and Mock Teams an earlier intake that still has their students comes first
     // (the owner, 28 Nov 2026: January stays in front until its last Application Stage student has moved on, then April-May takes its place).
     const latest = newestSheet(shownSheets());
@@ -938,7 +944,9 @@
     // empty April-May sheet opened first, and the page said "No students on this sheet yet". Every intake holds a branch's own students,
     // so the newest one with any counts, not the first earlier one as for a team.
     const kind = Teams.kindOf(me);
-    const carried = ['application', 'mock', 'team'].includes(kind) ? shownSheets().find((s) => s !== latest && s.rows.length > 0)
+    // Version 1.6 (full check, teams 1): since the teams browse every student of every intake (Teams.sheetViewFor), every earlier intake
+    // has rows; only one that holds a student the team still works on (Teams.seesRowOnEarlier, the same rule as viewFor) comes first.
+    const carried = ['application', 'mock', 'team'].includes(kind) ? shownSheets().find((s) => s !== latest && s.rows.some((r) => Teams.seesRowOnEarlier(me, r)))
       : kind === 'branch' && latest.rows.length === 0 ? newestSheet(shownSheets().filter((s) => s.rows.length > 0)) : null;
     activeSheetId = (carried || latest).id;
     statusEl.textContent = 'All changes saved';
@@ -2876,10 +2884,11 @@
     try {
       // Just the rows that changed since the server's copy (a few hundred bytes for one cell), or the
       // whole workbook when the server asked for it.
-      const { patch, snapshot: sentSnap } = Patch.diff(sendFull ? null : synced, { sheets, activeSheetId });
+      const { patch, snapshot: sentSnap } = Patch.diff(sendFull ? null : synced, { sheets, activeSheetId }, rowText);
       // Version 1.4 (speed): for a team, a patch that only holds an order of the rows is nothing to send either (see autoGroupRows): it
-      // went out on every change of intake tab too, and the server answered "nothing changed" (teamSave keeps no order).
-      const orderAlone = Boolean(patch && synced && isTeam() && !Patch.isEmpty(patch, { sheets }) && Patch.orderOnly(synced, patch));
+      // went out on every change of intake tab too, and the server answered "nothing changed" (teamSave keeps no order). Version 1.6 (full
+      // check, admin 6): for Admin too, so opening or switching an intake never writes.
+      const orderAlone = Boolean(patch && synced && !Patch.isEmpty(patch, { sheets }) && Patch.orderOnly(synced, patch));
       if (patch && synced && (orderAlone || Patch.isEmpty(patch, { sheets }))) {
         if (orderAlone) synced = sentSnap; // the order is taken as read, as the answer to the old save left it
         if (changeCount === savedChange) {
@@ -2992,7 +3001,7 @@
     for (const sheet of sheets) {
       const was = synced.sheets.get(sheet.id);
       if (!was) return false;
-      const now = Patch.snapshot({ sheets: [sheet] });
+      const now = Patch.snapshot({ sheets: [sheet] }, rowText);
       if (!now) return false;
       const meNow = now.sheets.get(sheet.id);
       if (meNow.meta !== was.meta || meNow.order !== was.order) return false;
@@ -3002,7 +3011,7 @@
         if (before === meNow.rows.get(row._id)) continue;
         const b = JSON.parse(before);
         new Set([...Object.keys(b), ...Object.keys(row)]).forEach((col) => {
-          if (col.startsWith('_') && col !== '_color') return;
+          if ((col.startsWith('_') && col !== '_color') || CALC_COLS[col]) return; // the worked-out fees are not a change (rowText)
           if (String(b[col] ?? '') !== String(row[col] ?? '')) mine.push({ sheetId: sheet.id, rowId: row._id, col, base: b[col] ?? '', value: row[col] ?? '', name: [row['FIRST NAME'], row['LAST NAME']].filter(Boolean).join(' ') });
         });
       }
@@ -3018,7 +3027,7 @@
     // Swapping the sheet now would drop a cell being typed in and the changes made while the sheet was fetched.
     if (busyNow()) return 'later';
     if (!json || !Array.isArray(json.sheets) || !json.sheets.length) return false;
-    const fresh = Patch.snapshot({ sheets: json.sheets });
+    const fresh = Patch.snapshot({ sheets: json.sheets }, rowText);
     if (!fresh) return false;
     const skipped = [];
     let put = 0;
@@ -3074,7 +3083,7 @@
     sheets = json.sheets;
     colWidthsFor = null;
     revision = json.revision || 0;
-    synced = syncedOverride || Patch.snapshot({ sheets });
+    synced = syncedOverride || Patch.snapshot({ sheets }, rowText);
     const sameSheet = shownSheets().some((s) => s.id === keep.sheetId);
     activeSheetId = sameSheet ? keep.sheetId : shownSheets()[0].id;
     syncActiveSheet();
@@ -3168,7 +3177,7 @@
           revision = -1; // our copy doesn't fit: fetch the whole workbook next time
           return;
         }
-        applyRemoteWorkbook({ sheets: next.sheets, revision: json.revision }, Patch.advance(synced, json.patch));
+        applyRemoteWorkbook({ sheets: next.sheets, revision: json.revision }, Patch.advance(synced, json.patch, rowText));
         return;
       }
       if (!Array.isArray(json.sheets) || !json.sheets.length) return;
@@ -3802,7 +3811,7 @@
     // is designed to survive that, so use it to flush any pending debounced save.
     if (!conflicted) {
       try {
-        const { patch } = Patch.diff(sendFull ? null : synced, { sheets, activeSheetId });
+        const { patch } = Patch.diff(sendFull ? null : synced, { sheets, activeSheetId }, rowText);
         const body = patch ? { patch, baseRevision: revision } : { sheets, activeSheetId, baseRevision: revision };
         const blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
         navigator.sendBeacon('/api/data', blob);

@@ -252,7 +252,7 @@
       ['mocks', m.mocked, 'Mock interviews conducted', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
       ['payments', m.paid, 'Payments received', 'Deposits paid'],
-      ['cas', m.cas, 'CAS received', `${P(pctOf(m.cas, m.students))} of students`],
+      ['cas', m.cas, 'CAS received', m.students ? `${P(pctOf(m.cas, m.students))} of students` : 'No students yet'], // never "- of students" (full check, branches 9)
       ['visas', m.visas, 'Visas received', m.visaNo ? `${num(m.visaNo)} refused` : 'None refused'],
     ];
     const KEY = { students: 'students', applications: 'applications', offers: 'offers', mocks: 'mocked', passed: 'passed', payments: 'paid', cas: 'cas', visas: 'visas' };

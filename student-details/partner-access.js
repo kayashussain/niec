@@ -38,14 +38,13 @@ function partnerAccess(user) {
   const w = Teams.who(user);
   // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so the partners in full too.
   if (w.role === 'admin' || w.role === 'manager') return { direct: 'full', b2b: 'full', agents: 'full', applyThrough: 'full' };
-  const manager = w.role === 'manager';
   const appMock = w.departments.some((d) => d === 'application' || d === 'mock');
   const team = appMock ? 'team' : null;
   const application = appTeam(user);
   return {
-    direct: manager ? 'commission' : team,
-    b2b: manager ? 'commission' : application ? 'setup' : team,
-    agents: manager ? 'commission' : team,
+    direct: team,
+    b2b: application ? 'setup' : team,
+    agents: team,
     // The Mock Team's own people have Universities as the Application Team has it (the owner, 22 Nov 2026): Apply now shows where to
     // apply (the partner, the portal link, the contacts), never a portal login (seesLogins stays the Application Team's).
     applyThrough: application || Teams.ownTeamMock(user) ? 'view' : null,

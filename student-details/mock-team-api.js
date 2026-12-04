@@ -184,6 +184,10 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       name: b.name, email: b.email, phone: b.phone, rowId: b.rowId || '', mock: numbers.get(b.id) || b.mock || 0, university: (live && text(live.row['UNIVERSITY NAME'])) || b.university || '', course: (live && text(live.row['COURSE NAME'])) || b.course || '',
       teams: p.teams || '', status: b.status, answer: b.answer || null,
     };
+    // Version 1.6 (full check, teams 11): a student who has moved on from Mock Stage (PCI Failed, Withdrawn, Payment Stage ...) is named
+    // by the stage, so the Mock Team can decide whether the mock is still wanted. Nothing is cancelled by itself (decision 3).
+    const stageNow = live ? text(live.row['APPLICATION STATUS']) : '';
+    if (stageNow && stageNow !== 'Mock Stage') out.stage = stageNow;
     if (withOwner) out.owner = p.shown || '';
     return out;
   }

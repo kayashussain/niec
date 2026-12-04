@@ -277,8 +277,9 @@ test('a team\'s save never carries only an order of the rows (the server keeps n
   // Each time it also takes the order as read (synced), which is where the answer to the old save left the page: its next saves carry
   // no order, and putMyChangesOnTop (the rescue after a restart, which stops when the page has an order of its own) works as before.
   // In the browser, with a real server: test/speed-1-4-team-order.test.js.
-  assert.ok(app.includes('if (patch && isTeam() && Patch.orderOnly(synced, patch)) { synced = grouped; return; }'), 'the regroup after opening does not mark a team\'s page unsaved');
-  assert.ok(app.includes('const orderAlone = Boolean(patch && synced && isTeam() && !Patch.isEmpty(patch, { sheets }) && Patch.orderOnly(synced, patch));'));
+  // Since the full check of version 1.6 (admin 6) the same holds for Admin: opening All Students writes nothing for anyone.
+  assert.ok(app.includes('if (patch && Patch.orderOnly(synced, patch)) { synced = grouped; return; }'), 'the regroup after opening does not mark a page unsaved');
+  assert.ok(app.includes('const orderAlone = Boolean(patch && synced && !Patch.isEmpty(patch, { sheets }) && Patch.orderOnly(synced, patch));'));
   assert.ok(app.includes('if (patch && synced && (orderAlone || Patch.isEmpty(patch, { sheets }))) {\n        if (orderAlone) synced = sentSnap;'), 'saveData sends nothing for it');
   assert.ok(app.includes('if (meNow.meta !== was.meta || meNow.order !== was.order) return false;'), 'the rescue is as it was: plain cell changes only');
   // The server is as it was: a team's save goes through teamSave, which works out cells, new and deleted students and no order.

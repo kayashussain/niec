@@ -785,7 +785,10 @@
         }
         // Few questions, then Save. The Application Team's window has no Check before saving step (the owner, 24 Nov 2026: "no need");
         // its answers are still checked by the server before the window closes, so a problem shows here and nothing is saved.
-        const simple = F5 || Boolean(t.app || (state && (state.courseTask || state.offerTask))) || tag === 'noc' || tag === 'medical';
+        // Version 1.6 (full check, branches 1; answer 8): a payment, CAS or visa answer writes the day of an event, so it always gets the
+        // Check before saving step, from Today as from the card (a branch's task on its own student came here in F5's one step).
+        const recordsEvent = (tag === 'payment' || tag === 'visa') && !stageByAdmin; // words only (a team without those tabs): as before
+        const simple = (F5 && !recordsEvent) || Boolean(t.app || (state && (state.courseTask || state.offerTask))) || tag === 'noc' || tag === 'medical';
         if (/^mock-/.test(tag) || tag === 'mock') notesOptional = true; // the Mock Team's notes are optional: the answer above says what happened
         if (F5 && asks) notesOptional = true;
         if (F5 && !simple && dlgHead && !stepNo) { stepNo = el('span', 'td-done-stepno', 'Step 1 of 2'); dlgHead.insertBefore(stepNo, dlgHead.querySelector('.p-x')); }
@@ -827,7 +830,7 @@
           // Version 1.1: the quick windows (F5 and the simple ones) still save in one step, but when the server's check finds something to
           // say ("Offer received already says ...: it stays as it is", "no application recorded"), the check screen shows it first.
           // Before, those lines were thrown away and the window closed as if all was well.
-          if (F5 || simple) {
+          if (simple) {
             next.disabled = true;
             try {
               const r = await api(url, { done: true, finish: answers, preview: true });

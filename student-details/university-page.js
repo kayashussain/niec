@@ -818,7 +818,7 @@
         // Share said "Not given"). The course goes by its name, never the line it was written on ("BSc ...: £19,000"): that is what
         // the student's card keeps and what the server finds the course's fee by.
         const applyBy = c.deadline ? c.deadline : (uniApply ? uniApply.when : '');
-        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.name, full: c.full || '', intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: applyBy, link }) : null;
+        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.name, full: c.full || '', intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: applyBy, link, closed: state === 'closed' }) : null;
         const routeRow = !c.duration && programme(g) && c.progression;
         const length = c.duration || (routeRow ? Lv.rowLength(g, durationOf(g)) : '');
         const r = R.row({ name: c.name, link, level: programme(g) ? Lv.rowLabel(g, c.name) : levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length, lengthFull: routeRow ? (g === Lv.EITHER ? Lv.route(g) : Lv.route(g, durationOf(g))) : '', campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy, state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
@@ -923,9 +923,12 @@
         const clear = el('button', 'btn', words.length ? 'Clear the search' : 'Show every level');
         clear.type = 'button';
         clear.addEventListener('click', () => { courseQuery2 = ''; box.value = ''; courseLevel = 'all'; apply(); });
-        const msg = !words.length && !showClosed && allClosedN && closedN ? `Every course here is closed for ${intakeName}.` : 'No course matches.';
+        // Version 1.6 (full check, admin 11): a search that only closed courses match says so, with Show closed, never "No course matches.".
+        const closedHit = !showClosed && closedN > 0;
+        const msg = !words.length && closedHit && allClosedN ? `Every course here is closed for ${intakeName}.`
+          : words.length && closedHit ? `No open course matches. ${closedN} closed course${closedN === 1 ? ' matches' : 's match'}.` : 'No course matches.';
         none.replaceChildren(el('p', '', msg), ...(msg.startsWith('Every') ? [] : [clear]));
-        if (msg.startsWith('Every')) { const b = el('button', 'btn', `Show closed (${closedN})`); b.type = 'button'; b.addEventListener('click', () => { showClosed = true; apply(); }); none.append(b); }
+        if (closedHit && (words.length || allClosedN)) { const b = el('button', 'btn', `Show closed (${closedN})`); b.type = 'button'; b.addEventListener('click', () => { showClosed = true; apply(); }); none.append(b); }
       }
     }
     box.addEventListener('input', () => { courseQuery2 = box.value; apply(); });

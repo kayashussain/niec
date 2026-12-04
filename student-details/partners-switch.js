@@ -31,6 +31,14 @@
   nav.setAttribute('aria-label', 'Partners');
   bar.append(nav);
 
+  // Version 1.6 (full check, admin 7): the count of this page's own tab follows its list. Each page calls PartnersSwitch.update(list)
+  // whenever it has loaded its list again (after Add, Stop working with, Start again, Delete), so the tab no longer keeps the count of
+  // when the page opened.
+  let ownBadge = null;
+  let ownCount = null;
+  const show = (b, n) => { if (!b || n === null) return; b.textContent = n; b.hidden = false; };
+  window.PartnersSwitch = { update(list) { const n = count(list); if (n === null) return; ownCount = n; show(ownBadge, n); } };
+
   get('/api/partner-access').then((access) => {
     const open = TABS.filter((t) => access && access[t.id]);
     if (open.length < 2) return;
@@ -41,7 +49,9 @@
       if ((t.page || t.id) === here) a.setAttribute('aria-current', 'page');
       a.innerHTML = `<span>${t.label}</span><span class="pt-n" hidden></span>`;
       nav.append(a);
-      get(t.api, (t.page || t.id) === here).then((d) => { const n = count(d); if (n === null) return; const b = a.querySelector('.pt-n'); b.textContent = n; b.hidden = false; });
+      const own = (t.page || t.id) === here;
+      if (own) ownBadge = a.querySelector('.pt-n');
+      get(t.api, own).then((d) => show(a.querySelector('.pt-n'), own && ownCount !== null ? ownCount : count(d)));
     }
     main.prepend(bar);
   });
