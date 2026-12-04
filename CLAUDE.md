@@ -107,6 +107,12 @@ Read this before proposing or building any change. README.md explains the system
 39. **Visa tab, UKVI Interview No:** the card offers the Visa Received Date or the Visa Refused Date, whichever happened (a visa can be
     refused without an interview).
 
+## The owner's answer (4 Dec 2026, the full check of version 1.6)
+
+40. **The Follow-up Team's own students are those at Inquiry, Hold, Withdrawn and Defer,** and it gives tasks only on them. On a
+    student past Inquiry (Application Stage and later) it sees how far the student has got, but gives no task (offer, CAS, payment,
+    mock): the Application Team, the Mock Team, the branch, the main counsellor or Admin handle those.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
