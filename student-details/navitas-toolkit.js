@@ -408,7 +408,9 @@ function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
 
 // ---- the twice-a-week reading ----
 
-function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImpl = (...a) => fetch(...a), now = () => new Date(), enabled = true, clean } = {}) {
+// `record(changes)`: a line in Activity (version 1.6, D4: a failed reading is written there, as the Thursday partner refresh does).
+// `onRun(result)`: told after every reading, with its result ({ colleges, before, ... } or { error }), for readings-health.js.
+function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImpl = (...a) => fetch(...a), now = () => new Date(), enabled = true, clean, record = () => {}, onRun = () => {} } = {}) {
   const file = path.join(dir, 'navitas-toolkit.json');
   let cache = null; // the file, read once (only this server writes it)
   const read = () => { if (!cache) { try { cache = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { cache = {}; } } return cache; };
@@ -423,29 +425,36 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
   function run(by = 'schedule') {
     if (running) return running;
     running = (async () => {
-      const started = now().toISOString();
-      const d = read();
-      try {
-        const tabs = tabsFromHtml(await get(`${base}/htmlview`));
-        if (!tabs.length) throw new Error('No tabs found in the toolkit sheet.');
-        const grids = {};
-        for (const t of tabs) grids[t.name] = gridFromHtml(await get(`${base}/htmlview/sheet?headers=false&gid=${t.gid}`));
-        const kit = readToolkit(grids);
-        if (!kit.colleges.length) throw new Error('No UK college found in the toolkit sheet (has its layout changed?).');
-        const pages = kit.colleges.map((c) => pageFrom(c, kit));
-        const fetchedAt = now().toISOString();
-        if (!facts) throw new Error('No Universities to write into.');
-        const synced = syncToolkit(facts, { pages, fetchedAt }, { clean });
-        write({ fetchedAt, colleges: pages.map((p) => p.name), runs: [{ at: fetchedAt, started, by, ok: true, colleges: pages.length, updated: synced.updated, added: synced.added }, ...(d.runs || [])].slice(0, 20) });
-        console.log(`[navitas toolkit] ${pages.length} UK colleges read; Universities: ${synced.updated} updated, ${synced.added} added, ${synced.unchanged} unchanged`);
-        return { colleges: pages.length, updated: synced.updated, added: synced.added, unchanged: synced.unchanged };
-      } catch (e) {
-        write({ ...d, runs: [{ at: now().toISOString(), started, by, ok: false, error: e.message }, ...(d.runs || [])].slice(0, 20) });
-        console.log(`[navitas toolkit] reading failed: ${e.message}`);
-        return { error: e.message };
-      } finally { running = null; }
-    })();
+      const result = await readOnce(by);
+      try { await onRun(result); } catch (e) { /* telling Admin never stops the reading */ }
+      return result;
+    })().finally(() => { running = null; });
     return running;
+  }
+  // One reading of the sheet into Universities: { colleges, before, updated, added, unchanged } or { error }.
+  async function readOnce(by) {
+    const started = now().toISOString();
+    const d = read();
+    try {
+      const tabs = tabsFromHtml(await get(`${base}/htmlview`));
+      if (!tabs.length) throw new Error('No tabs found in the toolkit sheet.');
+      const grids = {};
+      for (const t of tabs) grids[t.name] = gridFromHtml(await get(`${base}/htmlview/sheet?headers=false&gid=${t.gid}`));
+      const kit = readToolkit(grids);
+      if (!kit.colleges.length) throw new Error('No UK college found in the toolkit sheet (has its layout changed?).');
+      const pages = kit.colleges.map((c) => pageFrom(c, kit));
+      const fetchedAt = now().toISOString();
+      if (!facts) throw new Error('No Universities to write into.');
+      const synced = syncToolkit(facts, { pages, fetchedAt }, { clean });
+      write({ fetchedAt, colleges: pages.map((p) => p.name), runs: [{ at: fetchedAt, started, by, ok: true, colleges: pages.length, updated: synced.updated, added: synced.added }, ...(d.runs || [])].slice(0, 20) });
+      console.log(`[navitas toolkit] ${pages.length} UK colleges read; Universities: ${synced.updated} updated, ${synced.added} added, ${synced.unchanged} unchanged`);
+      return { colleges: pages.length, before: (d.colleges || []).length, updated: synced.updated, added: synced.added, unchanged: synced.unchanged };
+    } catch (e) {
+      write({ ...d, runs: [{ at: now().toISOString(), started, by, ok: false, error: e.message }, ...(d.runs || [])].slice(0, 20) });
+      console.log(`[navitas toolkit] reading failed: ${e.message}`);
+      try { record([`Could not read the Navitas toolkit: ${e.message}`, 'The Navitas colleges in Universities stay as they were read last.']); } catch (err) { /* Activity is not essential here */ }
+      return { error: e.message };
+    }
   }
 
   // Twice a week: Monday and Thursday from 2 a.m. office time (see twiceAWeekDue in shared/server-utils.js).
@@ -453,7 +462,7 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
   const tick = () => { if (due()) run('schedule').catch(() => {}); };
   return {
     enabled: () => enabled, run, due, tick, isRunning: () => Boolean(running),
-    summary() { const d = read(); return { enabled, running: Boolean(running), fetchedAt: d.fetchedAt || '', colleges: (d.colleges || []).length, lastRun: (d.runs || [])[0] || null }; },
+    summary() { const d = read(); return { enabled, running: Boolean(running), fetchedAt: d.fetchedAt || '', colleges: (d.colleges || []).length, lastRun: (d.runs || [])[0] || null, lastGood: ((d.runs || []).find((r) => r.ok) || {}).at || '' }; },
   };
 }
 

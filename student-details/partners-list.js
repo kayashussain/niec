@@ -1,0 +1,237 @@
+// The Partners pages as a compact list (version 1.6, E1; the owner, 4 Dec 2026, answer 32): Partner Universities, B2B Partners and
+// Agents show each partner as one row of a Material table (name, status, city or country, agreement, main contact, students sent,
+// actions) instead of a large card. Above it a search and a status filter; the partners NIEC stopped working with (Ended) sit under a
+// closed "Past partners (n)" part below. A row opens the partner's full details (the same steps, windows and buttons as before) in a
+// side panel over the list, so the list stays where it was. The pages (direct-page.js, b2b-page.js) give the rows; this file draws
+// them, the filters and the side panel, the same for Admin and the Manager (who looks only), in light and dark.
+(function () {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; };
+  const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>';
+  const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  // ---- the side panel ----
+  // One panel per page: the page's own #editor, moved into a frame over the list with a scrim behind it. Escape, the scrim and the X
+  // close it (never while a window over it is open: that window takes Escape first).
+  let wrap = null; let onClose = null; let lastFocus = null;
+  function frame() {
+    if (wrap) return wrap;
+    const ed = document.getElementById('editor');
+    wrap = el('div', 'bp-sheet-wrap');
+    wrap.hidden = true;
+    const scrim = el('div', 'bp-scrim');
+    scrim.addEventListener('click', () => close());
+    const panel = el('aside', 'bp-sheet');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.tabIndex = -1; // the panel itself takes the focus on open, so Tab goes on into it and no ring shows on the close button
+    const bar = el('div', 'bp-sheet-bar');
+    const title = el('span', 'bp-sheet-title');
+    const x = el('button', 'bp-sheet-x');
+    x.type = 'button'; x.innerHTML = X_ICON; x.title = 'Close'; x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', () => close());
+    bar.append(title, x);
+    panel.append(bar);
+    if (ed) { ed.hidden = false; ed.classList.add('bp-sheet-body'); panel.append(ed); }
+    wrap.append(scrim, panel);
+    document.body.append(wrap);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || wrap.hidden || document.querySelector('dialog[open], .eg-overlay')) return;
+      e.preventDefault(); close();
+    });
+    return wrap;
+  }
+  // Opens the panel with what the page has put in #editor. `title`: the small heading of its top bar (the partner's name is the
+  // panel's own big heading). `closed`: told when the panel closes, however it is closed.
+  function open({ title = '', closed = null } = {}) {
+    const w = frame();
+    w.querySelector('.bp-sheet-title').textContent = title;
+    w.querySelector('.bp-sheet').setAttribute('aria-label', title || 'Details');
+    if (w.hidden) lastFocus = document.activeElement;
+    onClose = closed;
+    w.hidden = false;
+    document.documentElement.classList.add('bp-sheet-open');
+    const body = w.querySelector('.bp-sheet-body');
+    if (body) body.scrollTop = 0;
+    setTimeout(() => { const s = w.querySelector('.bp-sheet'); if (s) s.focus({ preventScroll: true }); }, 0);
+  }
+  function close() {
+    if (!wrap || wrap.hidden) return;
+    wrap.hidden = true;
+    document.documentElement.classList.remove('bp-sheet-open');
+    const done = onClose; onClose = null;
+    if (done) done();
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  }
+  const isOpen = () => Boolean(wrap && !wrap.hidden);
+
+  // ---- the list ----
+  // `columns`: [{ key, label, cls }] after the name and the status; `what`: 'partners', 'agents' or 'universities' (the words used).
+  // draw(items): each item { id, name, avatar (a node), sub, status, pill ('green', 'red', 'amber' ...), ended, cells: { key: text or
+  // node }, actions: [nodes], open() (a row press), search (extra words to search) }.
+  function create({ host, tools, columns, what = 'partners', none = 'Nothing yet.' }) {
+    const S = { q: '', status: 'All' };
+    let items = [];
+    const searchBox = el('label', 'bp-search');
+    searchBox.innerHTML = SEARCH_ICON;
+    const input = el('input');
+    input.type = 'search'; input.placeholder = `Search ${what}`; input.setAttribute('aria-label', `Search ${what}`); input.autocomplete = 'off';
+    searchBox.append(input);
+    const chips = el('div', 'bp-chips');
+    chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Status');
+    const count = el('span', 'bp-count');
+    count.setAttribute('aria-live', 'polite');
+    const bar = el('div', 'bp-filter');
+    bar.append(searchBox, chips, count);
+    if (tools) tools.prepend(bar);
+    input.addEventListener('input', () => { S.q = input.value.trim().toLowerCase(); paint(); });
+    let pastOpen = false;
+
+    const words = (it) => [it.name, it.sub, it.search, ...Object.values(it.cells || {}).map((v) => (v instanceof Node ? v.textContent : v))].join(' ').toLowerCase();
+    const matches = (it) => !S.q || S.q.split(/\s+/).every((w) => words(it).includes(w));
+
+    function table(list) {
+      const t = el('table', 'bp-table');
+      const head = el('thead');
+      const hr = el('tr');
+      [['Name', 'bp-c-name'], ['Status', 'bp-c-status'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']].forEach(([label, cls]) => { const th = el('th', cls.trim(), label); th.scope = 'col'; hr.append(th); });
+      head.append(hr);
+      const body = el('tbody');
+      list.forEach((it) => {
+        const tr = el('tr', `bp-tr${it.ended ? ' is-ended' : ''}${it.glow ? ' is-saved' : ''}`);
+        tr.dataset.id = it.id || '';
+        const name = el('td', 'bp-c-name');
+        const who = el('div', 'bp-row-who');
+        if (it.avatar) who.append(it.avatar);
+        const w = el('div', 'bp-row-words');
+        const nameBtn = el(it.open ? 'button' : 'span', 'bp-row-name', it.name);
+        if (it.open) { nameBtn.type = 'button'; nameBtn.addEventListener('click', (e) => { e.stopPropagation(); it.open(); }); }
+        w.append(nameBtn);
+        if (it.sub) w.append(el('span', 'bp-row-sub', it.sub));
+        who.append(w);
+        name.append(who);
+        const st = el('td', 'bp-c-status');
+        st.append(el('span', `bp-status ${it.pill || 'amber'}`, it.status));
+        tr.append(name, st);
+        columns.forEach((c) => {
+          const td = el('td', `bp-c-${c.key} ${c.cls || ''}`.trim());
+          const v = (it.cells || {})[c.key];
+          if (v instanceof Node) td.append(v); else if (v) td.textContent = v; // nothing entered: the cell stays empty (no dash: the owner asked for none)
+          tr.append(td);
+        });
+        const act = el('td', 'bp-c-actions');
+        const box = el('div', 'bp-row-actions');
+        (it.actions || []).forEach((a) => { if (a) { a.addEventListener('click', (e) => e.stopPropagation()); box.append(a); } });
+        act.append(box);
+        tr.append(act);
+        // The whole row opens the partner (a press on a link or a button in it does what that one says).
+        if (it.open) { tr.classList.add('is-link'); tr.addEventListener('click', (e) => { if (e.target.closest('a, button, input, select, textarea')) return; it.open(); }); }
+        body.append(tr);
+      });
+      t.append(head, body);
+      const box = el('div', 'bp-table-wrap');
+      box.append(t);
+      return box;
+    }
+
+    function paint() {
+      const working = items.filter((it) => !it.ended);
+      const past = items.filter((it) => it.ended);
+      // The status chips: All, then each status the working list holds, with how many.
+      const statuses = [...new Set(working.map((it) => it.status))];
+      if (S.status !== 'All' && !statuses.includes(S.status)) S.status = 'All';
+      const chip = (label, n) => {
+        const b = el('button', `bp-chip${S.status === label ? ' is-on' : ''}`);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(S.status === label));
+        b.append(el('span', '', label), el('span', 'bp-chip-n', String(n)));
+        b.addEventListener('click', () => { S.status = label; paint(); });
+        return b;
+      };
+      chips.replaceChildren(chip('All', working.length), ...(statuses.length > 1 ? statuses.map((s) => chip(s, working.filter((it) => it.status === s).length)) : []));
+      const shown = working.filter((it) => (S.status === 'All' || it.status === S.status) && matches(it));
+      const pastShown = past.filter(matches);
+      count.textContent = S.q || S.status !== 'All' ? `${shown.length} of ${working.length}` : '';
+      const parts = [];
+      if (!items.length) parts.push(el('div', 'bp-empty', none));
+      else if (shown.length) parts.push(table(shown));
+      else if (working.length || S.q) parts.push(el('div', 'bp-empty', S.q ? 'Nothing matches that search.' : `No ${what} in this list.`));
+      if (past.length) {
+        const d = el('details', 'bp-past');
+        d.open = pastOpen || Boolean(S.q && pastShown.length && !shown.length);
+        d.addEventListener('toggle', () => { pastOpen = d.open; });
+        const sum = el('summary', 'bp-past-head');
+        sum.append(el('span', '', `Past ${what}`), el('span', 'bp-chip-n', String(S.q ? pastShown.length : past.length)));
+        d.append(sum, el('p', 'bp-past-note', `${what === 'universities' ? 'Universities' : what === 'agents' ? 'Agents' : 'Partners'} NIEC stopped working with. They are kept with everything they hold, and the students who went through them keep them on their row and card.`));
+        if (pastShown.length) d.append(table(pastShown)); else d.append(el('div', 'bp-empty', 'Nothing matches that search.'));
+        parts.push(d);
+      }
+      host.replaceChildren(...parts);
+    }
+    return {
+      draw(list) { items = list; paint(); },
+      // The row of a partner just saved glows once and comes into view.
+      reveal(id) {
+        const tr = host.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        if (!tr) return;
+        tr.classList.add('is-saved');
+        tr.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      },
+    };
+  }
+
+  // A small text button for a row or the panel.
+  const button = (cls, label, onClick) => { const b = el('button', cls, label); b.type = 'button'; if (onClick) b.addEventListener('click', onClick); return b; };
+  // The day a partner was stopped, and by whom, for its row and its panel ("Ended on 4 Dec 2026 by Owner").
+  const endedLine = (p) => {
+    if (!p || p.status !== 'Ended') return '';
+    const day = p.endedAt ? new Date(p.endedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return ['Ended', day ? `on ${day}` : '', p.endedBy ? `by ${p.endedBy}` : ''].filter(Boolean).join(' ');
+  };
+
+  // "Stop working with", "Start again" and "Delete" for Admin, the same on the three pages. `api` is the page's list address
+  // ('/api/b2b' ...), `p` the partner, `done` what to do after (draw the list again).
+  const pastOf = (word) => `Past ${word === 'university' ? 'universities' : `${word}s`}`;
+  async function stop(api, p, done, word = 'partner') {
+    const ok = await window.NiecUI.confirm(`Stop working with ${p.name}? It leaves the working list and is kept under ${pastOf(word)} with everything it holds. The students who went through it keep it on their row and card, and earlier intakes do not change. You can start again at any time.`, { confirmText: 'Stop working with' });
+    if (!ok) return false;
+    const res = await fetch(`${api}/${p.id}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { window.NiecUI.toast(j.error || 'Could not change it. Try again.', { type: 'error' }); return false; }
+    window.NiecUI.toast(`Stopped working with ${p.name}. It is under ${pastOf(word)}.`, { type: 'success' });
+    if (done) await done(j);
+    return true;
+  }
+  async function again(api, p, done) {
+    const ok = await window.NiecUI.confirm(`Start working with ${p.name} again? It goes back to the working list as Active.`, { confirmText: 'Start again' });
+    if (!ok) return false;
+    const res = await fetch(`${api}/${p.id}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ again: true }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { window.NiecUI.toast(j.error || 'Could not change it. Try again.', { type: 'error' }); return false; }
+    window.NiecUI.toast(`${p.name} is Active again.`, { type: 'success' });
+    if (done) await done(j);
+    return true;
+  }
+  async function remove(api, p, done) {
+    const ok = await window.NiecUI.confirm(`Delete ${p.name}? Only for a partner added by mistake: it is removed for good.`, { danger: true, confirmText: 'Delete' });
+    if (!ok) return false;
+    const res = await fetch(`${api}/${p.id}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { window.NiecUI.toast(j.error || 'Could not delete it.', { type: 'error' }); return false; }
+    window.NiecUI.toast(`${p.name} deleted`, { type: 'success' });
+    if (done) await done(j);
+    return true;
+  }
+  // The panel's buttons for Admin: Stop working with or Start again, and Delete only when nothing refers to the partner (else a note
+  // that says why, from the server's `inUse`).
+  function adminButtons(api, p, { after, word = 'partner' } = {}) {
+    const out = [];
+    if (p.status === 'Ended') out.push(button('btn', 'Start again', () => again(api, p, after)));
+    else out.push(button('btn bp-stop', 'Stop working with', () => stop(api, p, after, word)));
+    if (!p.inUse) out.push(button('btn btn-danger', 'Delete', () => remove(api, p, after)));
+    const why = p.inUse ? p.inUse.replace(/^.*? cannot be deleted: /, '').replace(/ Use Stop working with.*$/, '') : '';
+    const note = p.inUse ? el('p', 'bp-inuse', `Delete is only for a ${word} added by mistake. ${why.charAt(0).toUpperCase()}${why.slice(1)}`) : null;
+    return { buttons: out, note };
+  }
+
+  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons };
+})();

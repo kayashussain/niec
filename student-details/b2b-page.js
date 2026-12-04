@@ -2,8 +2,10 @@
 // commission) and the Mock Team (without the commission and the portal login) look at them; the Application Team sets B2B partners
 // up without the commission (the owner, 15 Nov 2026): the server sends each account only what partner-access.js allows, and
 // `data.access` says which ('full', 'setup', 'commission' or 'team').
-//   B2B Partners: the businesses you send applications to (they hold the direct agreement with a university). Each card shows how to
-//   submit (the portal and its login, or the email) so it can be used without opening the partner.
+//   B2B Partners: the businesses you send applications to (they hold the direct agreement with a university). Each row has its portal
+//   link, and the partner's panel shows how to submit (the portal and its login, or the email) ready to copy.
+// Version 1.6 (the owner, answer 32): a compact list, one row per partner, that opens the partner in a side panel (partners-list.js);
+// Admin stops working with a partner (Ended, kept under Past partners, nothing lost) or starts again, and deletes only one added by mistake.
 //   Agents: the businesses that send you their students.
 // Each has its contacts, the day its agreement started (chosen on a calendar), the commission list of each intake (a link or a PDF)
 // and the visas it has brought. No agreement files are uploaded here (the owner, 15 Nov 2026).
@@ -41,7 +43,6 @@
   const copy = (value, what) => iconBtn('copy', `Copy the ${what.toLowerCase()}`, async () => { try { await navigator.clipboard.writeText(value); say(`${what} copied`); } catch (e) { say(`Could not copy the ${what.toLowerCase()}`, true); } });
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const avatar = (name, big) => el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
-  const visasLine = (st) => `${number(st.visas)} visa${st.visas === 1 ? '' : 's'} · ${number(st.students)} student${st.students === 1 ? '' : 's'}`;
   const PILL = { Active: 'green', Ended: 'red' };
   // The agreement start as the calendar needs it (2026-01-01). Older records were typed by hand ("1 Jan 2026", "1/31/2026"): they
   // are read when they can be, so they open on the right day; anything else is kept as it was until a day is chosen.
@@ -55,22 +56,27 @@
     return Number.isNaN(t.getTime()) ? '' : `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   }
   const started = (p) => (p.agreementStart ? 'Started ' + window.Portal.day(isoDay(p.agreementStart) || p.agreementStart) : '');
-  // The partner just saved: its card glows once when the list comes back.
+  // The partner just saved: its row glows once when the list comes back.
   let justSaved = '';
 
   // ---- the list ----
-  // The busiest first (the most visas, then the most students, then by name), the ended ones last. No Sort menu (the owner, 17 Nov 2026).
-  // Each entry is a partner set up ({ p }) or a name on the sheet not set up yet ({ x }).
+  // Version 1.6 (E1, the owner, answer 32): one row per partner in a compact list (partners-list.js) instead of a large card each, with
+  // a search and a status filter at the top; the ones NIEC stopped working with (Ended) under "Past partners". The busiest first (the
+  // most visas, then the most students, then by name). Each entry is a partner set up ({ p }) or a name on the sheet not set up yet ({ x }).
   const nameOf = (it) => (it.p || it.x).name;
-  const isEnded = (it) => Boolean(it.p && it.p.status === 'Ended');
   const studentsOf = (it) => (it.x ? it.x.students : stats(nameOf(it)).students);
-  const busiest = (a, b) => isEnded(a) - isEnded(b) || stats(nameOf(b)).visas - stats(nameOf(a)).visas || studentsOf(b) - studentsOf(a) || nameOf(a).localeCompare(nameOf(b));
+  const busiest = (a, b) => stats(nameOf(b)).visas - stats(nameOf(a)).visas || studentsOf(b) - studentsOf(a) || nameOf(a).localeCompare(nameOf(b));
+  const PL = window.PartnersList;
+  let list = null;
+  const COLUMNS = [
+    { key: 'place', label: 'City or country' },
+    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
+    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
+    { key: 'students', label: KIND === 'agents' ? 'Students sent' : 'Students', cls: 'bp-num-col' },
+  ];
   function draw() {
     const all = data.partners;
     const sheet = data.onSheet || []; // named in the University Partner column, not set up yet
-    const shown = all; // no search box (the owner, 17 Nov 2026)
-    const shownSheet = sheet;
-    const total = all.length + sheet.length;
     // Names marked "Not a partner" stay out of the list (the owner, 15 Nov 2026); a small "N hidden" above the list brings one back.
     const hidden = (data.notPartners || []);
     const hiddenBtn = $('hiddenBtn') || (() => { const b = btn('bp-hidden-btn', '', showHidden); b.id = 'hiddenBtn'; document.querySelector('.bp-tools').append(b); return b; })();
@@ -78,13 +84,11 @@
     hiddenBtn.hidden = !hidden.length || viewer();
     // Admin adds a partner or an agent with the button beside the title (the owner, 26 Nov 2026).
     addButton(data.access === 'full');
-    if (!total) { $('list').replaceChildren(el('div', 'bp-empty', `No ${WORD.one}s yet.`)); return; }
-    const lead = [];
-    const items = [...shown.map((p) => ({ p })), ...shownSheet.map((x) => ({ x }))];
-    const ordered = items.sort(busiest);
-    $('list').replaceChildren(...lead, ...ordered.map((it) => (it.p ? card(it.p) : sheetCard(it.x))));
+    if (!list) list = PL.create({ host: $('list'), tools: document.querySelector('.bp-tools'), columns: COLUMNS, what: KIND === 'agents' ? 'agents' : 'partners', none: `No ${WORD.one}s yet.` });
+    const items = [...all.map((p) => ({ p })), ...sheet.map((x) => ({ x }))].sort(busiest);
+    list.draw(items.map((it) => (it.p ? row(it.p) : sheetRow(it.x))));
   }
-  // "Add partner" / "Add agent" (Admin only): the name first, then the new card opens so the rest can be filled in.
+  // "Add partner" / "Add agent" (Admin only): the name first, then the new partner opens so the rest can be filled in.
   function addButton(show) {
     let b = $('addBtn');
     if (!b) { b = btn('btn btn-primary bp-add', KIND === 'agents' ? '+ Add agent' : '+ Add partner', addOne); b.id = 'addBtn'; document.querySelector('#listView .p-head').append(b); }
@@ -122,90 +126,49 @@
   }
 
   // A partner named in the University Partner column but not set up yet: it can be marked as not a B2B partner (it is then hidden here
-  // and in the dropdown, and can be shown again). It is no longer set up from here (the owner, 20 Nov 2026: no adding by hand).
-  function sheetCard(x) {
+  // and in the dropdown, and can be shown again), and Admin sets it up in one press (the owner, 26 Nov 2026).
+  function sheetRow(x) {
     const st = stats(x.name);
-    const c = el('article', 'bp-card bp-card-new');
-    const head = el('div', 'bp-card-head');
-    const who = el('div', 'bp-who');
-    const words = el('div');
-    words.append(el('div', 'bp-name', x.name), el('div', 'bp-sub', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'} from ${number(x.students)} student${x.students === 1 ? '' : 's'} on the sheet`));
-    who.append(avatar(x.name), words);
-    head.append(who, el('span', 'bp-status amber', 'Not set up'));
-    const foot = el('div', 'bp-foot');
     const notWord = KIND === 'agents' ? 'Not an agent' : 'Not a partner';
-    foot.append(btn('btn', notWord, async () => {
+    const actions = [btn('btn btn-sm', notWord, async () => {
       if (!(await window.NiecUI.confirm(`${x.name} is not ${KIND === 'agents' ? 'an agent' : 'a B2B partner'}? It is hidden from the list. You can show it again.`, { confirmText: notWord }))) return;
       await api(`${API}/not-partner`, { name: x.name }); say(`${x.name} hidden`); load();
-    }));
-    // Admin sets a name from the sheet up in one press, and its card opens to be filled in (the owner, 26 Nov 2026).
+    })];
     if (data.access === 'full') {
-      const add = btn('btn btn-primary', KIND === 'agents' ? 'Add as agent' : 'Add as partner', async () => {
+      const add = btn('btn btn-sm btn-primary', KIND === 'agents' ? 'Add as agent' : 'Add as partner', async () => {
         add.disabled = true;
         try { const made = await api(API, { name: x.name }); say(`${x.name} added`); justSaved = made && made.id; await load(); if (made && made.id) open(made.id); } catch (e) { say(e.message, true); add.disabled = false; }
       });
-      foot.append(add);
+      actions.push(add);
     }
-    c.append(head, foot);
-    return c;
+    const students = el('div', 'bp-num-cell');
+    students.append(el('b', '', number(x.students)), el('small', '', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'}`));
+    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', pill: 'amber', cells: { students }, actions };
   }
 
-  function card(p) {
+  function row(p) {
     const st = stats(p.name);
-    const c = el('article', `bp-card${p.id === justSaved ? ' is-saved' : ''}`);
-    c.dataset.id = p.id;
-    const head = el('div', 'bp-card-head');
-    const who = el('div', 'bp-who');
-    const words = el('div');
-    words.append(btn('bp-name', p.name, () => open(p.id)), el('div', 'bp-sub', [p.city, visasLine(st)].filter(Boolean).join(' · ')));
-    who.append(avatar(p.name), words);
-    head.append(who, el('span', `bp-status ${PILL[p.status] || 'amber'}`, p.status));
-    c.append(head);
-    // What is not entered yet is gathered into one quiet line at the end of the card ("Not entered yet: Contact, Agreement") with
-    // one "Add details" link to the usual edit, instead of a grey box and a "Not entered yet" in every row.
-    const missing = [];
-    if (KIND === 'b2b') { if (p.applyPortal || p.applyEmail) c.append(submitBox(p)); else missing.push('How to apply'); }
-    // The partner's results at a glance, as on Partner Universities: students sent, visas, and how many of them got their visa.
-    if (st.students) {
-      const f = el('div', 'bp-funnel is-three');
-      const rate = Math.round((st.visas / st.students) * 100);
-      [['Students', number(st.students), 100], ['Visas', number(st.visas), rate], ['Visa rate', rate + '%', rate]].forEach(([k, n, w], i) => {
-        const d = el('div', 'bp-funnel-step'); const bar = el('i'); bar.style.setProperty('--w', `${Math.max(6, w)}%`);
-        if (i > 0) d.classList.add('is-visa');
-        d.append(el('b', '', n), el('small', '', k), bar); f.append(d);
-      });
-      c.append(f);
-    }
-    const facts = el('dl', 'bp-facts');
-    const row = (label, value) => { if (!value) { missing.push(label); return; } const dd = el('dd'); if (value instanceof Node) dd.append(value); else dd.textContent = value; const pair = el('div', 'bp-fact'); pair.append(el('dt', '', label), dd); facts.append(pair); };
-    // The commission of the intake that is running: open it, or a calm note that it is missing.
-    const cur = data.currentIntake;
-    const found = (p.commissions || []).find((x) => same(x.intake, cur) && (x.fileId || x.link));
-    const withIntake = (node) => { const d = el('div', 'bp-lines'); d.append(node, el('small', 'bp-muted', cur || 'This intake')); return d; };
-    if (data.access === 'team' || settingUp()) { /* a team does not see the commission */ } else if (found) row('Commission', withIntake(found.fileId ? openLink('Open the PDF \u2197', `${API}/${p.id}/files/${found.fileId}?open=1`) : openLink('Open the link \u2197', found.link)));
-    else if (p.status === 'Ended') row('Commission', 'Ended');
-    else row('Commission', null);
     const k = p.contact || {};
+    let contact = null;
     if (k.name || k.phone || k.email) {
-      const d = el('div', 'bp-lines');
-      if (k.name) d.append(el('span', 'bp-strong', k.name + (p.contactCount > 1 ? `  +${p.contactCount - 1}` : '')));
-      if (k.phone) { const a = el('a', 'bp-link', k.phone); a.href = 'tel:' + k.phone.replace(/[^\d+]/g, ''); d.append(a); }
-      if (k.email) { const a = el('a', 'bp-link', k.email); a.href = 'mailto:' + k.email; d.append(a); }
-      row('Contact', d);
-    } else row('Contact', null);
-    row('Agreement', started(p));
-    if (facts.children.length) c.append(facts);
-    if (missing.length) {
-      const line = el('p', 'bp-empty-line');
-      // The commission is for the intake that is running, so its name is said with it.
-      const what = missing.map((m) => (m === 'Commission' ? `Commission (${cur || 'this intake'})` : m)).join(', ');
-      line.append(el('span', '', `Not entered yet: ${what}`));
-      if (!viewer() && !settingUp()) line.append(btn('bp-add-details', 'Add details', () => edit(p.id)));
-      c.append(line);
+      contact = el('div', 'bp-lines');
+      contact.append(el('span', 'bp-strong', (k.name || k.email || k.phone) + (p.contactCount > 1 ? `  +${p.contactCount - 1}` : '')));
+      const second = k.name ? (k.phone || k.email) : '';
+      if (second) contact.append(el('small', 'bp-muted', second));
     }
-    const foot = el('div', 'bp-foot'); foot.append(btn('btn', settingUp() ? 'Open' : viewer() ? 'Open' : 'Edit', () => open(p.id)));
-    c.append(foot);
-    return c;
+    const students = el('div', 'bp-num-cell');
+    students.append(el('b', '', number(st.students)), el('small', '', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'}`));
+    const actions = [];
+    if (KIND === 'b2b' && p.applyPortal) actions.push(openLink('Portal ↗', p.applyPortal, 'bp-row-link'));
+    if (p.status === 'Ended' && data.access === 'full') actions.push(btn('btn btn-sm', 'Start again', () => PL.again(API, p, async () => { justSaved = p.id; await load(); })));
+    actions.push(btn('btn btn-sm bp-open', viewer() || settingUp() ? 'Open' : 'Edit', () => open(p.id)));
+    return {
+      id: p.id, name: p.name, avatar: avatar(p.name), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
+      sub: p.status === 'Ended' ? PL.endedLine(p) : '',
+      cells: { place: p.city, agreement: started(p), contact, students },
+      search: [k.name, k.email, k.phone].filter(Boolean).join(' '),
+      actions, open: () => open(p.id),
+    };
   }
 
   // How to submit an application through the partner, ready to use from the list: one "Open portal" button, then the username and
@@ -310,13 +273,13 @@
     const p = whole(await api(`${API}/${id}`));
     const st = stats(p.name);
     const page = el('div', 'bp-detail');
-    page.append(btn('bp-back', `← ${WORD.title}`, closeEditor));
     // The partner at a glance: its initials, name, status, where it is and what it has brought.
     const hero = el('header', 'bp-hero');
     const words = el('div');
     const title = el('div', 'bp-hero-title');
     title.append(el('h2', '', p.name), el('span', `bp-status ${PILL[p.status] || 'amber'}`, p.status));
     words.append(title, el('p', 'bp-hero-sub', [p.city, started(p)].filter(Boolean).join(' · ')));
+    if (p.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(p)));
     const nums = el('div', 'bp-hero-nums');
     [[st.visas, st.visas === 1 ? 'visa' : 'visas'], [st.students, st.students === 1 ? 'student' : 'students']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
     hero.append(avatar(p.name, true), words, nums);
@@ -390,8 +353,7 @@
       if (p.notes) section('Notes', el('p', 'bp-notes', p.notes));
     }
     $('editor').replaceChildren(page);
-    $('listView').hidden = true; $('editor').hidden = false;
-    window.scrollTo({ top: 0 });
+    PL.open({ title: WORD.title });
   }
 
   async function edit(id) {
@@ -399,9 +361,11 @@
     const st = stats(p.name);
     const ed = $('editor');
     const form = el('div');
-    form.append(btn('bp-back', `← ${WORD.title}`, closeEditor));
     const head = el('div', 'bp-ed-head'); head.append(el('h2', '', p.name), el('span', `bp-status ${PILL[p.status] || 'amber'}`, p.status));
     form.append(head, el('p', 'bp-saved', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'} from ${number(st.students)} student${st.students === 1 ? '' : 's'}.`));
+    if (p.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(p)}. The students who went through it keep it on their row and card.`));
+    // How to apply, ready to use as on the list before (Open portal, the login with copy buttons), above the steps that change it.
+    if (KIND === 'b2b' && (p.applyPortal || p.applyEmail)) form.append(submitBox(p));
     let n = 0;
     const name = field('Name', { value: p.name, max: 120 });
     const status = field('Status', { kind: 'select', choices: data.statuses, value: p.status });
@@ -476,16 +440,22 @@
         closeEditor(); await load();
       } catch (e) { say(e.message, true); }
     });
-    const del = btn('btn btn-danger', 'Remove from list', async () => { if (!(await window.NiecUI.confirm(`Remove ${p.name} from ${WORD.title}?`, { danger: true, confirmText: 'Remove' }))) return; await api(`${API}/${id}/delete`, {}); say('Removed'); closeEditor(); load(); });
     bar.append(save, btn('btn', 'Cancel', closeEditor), el('span', 'grow'));
-    if (full) bar.append(del);
-    else bar.append(el('span', 'p-muted p-small', 'The commission list and notes are kept by Admin.'));
+    // Version 1.6 (E2, the owner, answer 32): Stop working with (kept under Past partners, nothing lost) or Start again, and Delete only
+    // for a partner added by mistake that nothing refers to (the server says what does, and refuses otherwise).
+    let inUseNote = null;
+    if (full) {
+      const after = async () => { justSaved = id; closeEditor(); await load(); };
+      const { buttons, note } = PL.adminButtons(API, p, { after, word: WORD.one });
+      bar.append(...buttons);
+      inUseNote = note;
+    } else bar.append(el('span', 'p-muted p-small', 'The commission list and notes are kept by Admin.'));
     form.append(bar);
+    if (inUseNote) form.append(inUseNote);
     ed.replaceChildren(form);
-    $('listView').hidden = true; ed.hidden = false;
-    window.scrollTo({ top: 0 });
+    PL.open({ title: WORD.title });
   }
-  function closeEditor() { $('editor').hidden = true; $('editor').replaceChildren(); $('listView').hidden = false; window.scrollTo({ top: 0 }); }
+  function closeEditor() { PL.close(); }
 
   async function load() {
     data = await api(API);
@@ -498,11 +468,7 @@
         : `View only.`;
     }
     draw();
-    if (justSaved) {
-      const c = document.querySelector(`.bp-card[data-id="${CSS.escape(justSaved)}"]`);
-      if (c) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      justSaved = '';
-    }
+    if (justSaved) { list.reveal(justSaved); justSaved = ''; }
   }
   load().catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
 })();

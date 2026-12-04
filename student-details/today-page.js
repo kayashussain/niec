@@ -1010,7 +1010,8 @@
   // Notifications (the owner, 15 Nov 2026): every task given, update, change, reassignment and completion of the last 30 days, kept
   // after they are read. The new ones come first under "New" with a blue dot; the rest under "Earlier". Always on Today.
   function inbox(t, refresh) {
-    const items = t.tasks.flatMap((x) => (x.history || []).map((n) => ({ ...n, task: x }))).sort((a, b) => (b.isNew - a.isNew) || String(b.at).localeCompare(String(a.at)));
+    // Admin's Data readings notifications (version 1.6, D4) sit among the task notifications, newest first.
+    const items = [...t.tasks.flatMap((x) => (x.history || []).map((n) => ({ ...n, task: x }))), ...(t.notices || []).map((n) => ({ ...n, notice: n }))].sort((a, b) => (b.isNew - a.isNew) || String(b.at).localeCompare(String(a.at)));
     const fresh = items.filter((n) => n.isNew);
     const box = el('section', 'td-inbox');
     box.setAttribute('aria-label', 'Notifications');
@@ -1022,9 +1023,11 @@
       const clear = h('button', { class: 'td-inbox-clear', type: 'button' }, 'Mark all as read');
       clear.addEventListener('click', async () => {
         clear.disabled = true;
-        const ids = [...new Set(fresh.map((n) => n.task))];
-        try { await api('/api/tasks/seen', { ids: ids.map((x) => x.id) }); } catch (e) { clear.disabled = false; window.NiecUI.toast(e.message || 'Could not mark them as read. Try again.', { type: 'error' }); return; }
+        const ids = [...new Set(fresh.filter((n) => n.task).map((n) => n.task))];
+        const noticeIds = fresh.filter((n) => n.notice).map((n) => n.notice.id);
+        try { await api('/api/tasks/seen', { ids: ids.map((x) => x.id), ...(noticeIds.length ? { notices: noticeIds } : {}) }); } catch (e) { clear.disabled = false; window.NiecUI.toast(e.message || 'Could not mark them as read. Try again.', { type: 'error' }); return; }
         ids.forEach((x) => { x.news = []; x.unread = 0; (x.history || []).forEach((n) => { n.isNew = false; }); });
+        (t.notices || []).forEach((n) => { n.isNew = false; });
         window.dispatchEvent(new Event('sr360-tasks-read'));
         refresh();
       });
@@ -1042,6 +1045,7 @@
     if (fresh.length) list.append(el('div', 'td-inbox-sec', 'New'));
     shown.forEach((n) => {
       if (!n.isNew && !earlier) { earlier = true; list.append(el('div', 'td-inbox-sec', 'Earlier')); }
+      if (n.notice) { list.append(readingNote(n.notice)); return; }
       const x = n.task;
       const b = h('button', { class: `td-note kind-${n.kind}${n.isNew ? ' is-new' : ''}`, type: 'button' });
       const av = el('span', 'td-note-av', initials(n.by));
@@ -1067,6 +1071,27 @@
       box.append(more);
     }
     return box;
+  }
+  // A Data readings notification (Admin, version 1.6): a reading that stopped working, or works again. A press marks it read and opens
+  // Universities with the Data readings details.
+  function readingNote(n) {
+    const b = h('button', { class: `td-note kind-reading${n.kind === 'working' ? ' is-working' : ' is-failing'}${n.isNew ? ' is-new' : ''}`, type: 'button' });
+    const av = el('span', 'td-note-av td-note-sys', n.kind === 'working' ? '\u2713' : '!');
+    av.setAttribute('aria-hidden', 'true');
+    const words = el('div', 'td-note-words');
+    const line = el('div', 'td-note-line');
+    line.append(el('b', '', 'Data readings'), document.createTextNode(` ${n.title}`));
+    words.append(line);
+    if (n.text) words.append(el('div', 'td-note-text', n.text));
+    if (n.todo) words.append(el('div', 'td-note-task', `What to do: ${n.todo}`));
+    const side = el('div', 'td-note-side');
+    side.append(el('span', 'td-note-when', ago(n.at)));
+    b.append(av, words, side);
+    b.addEventListener('click', async () => {
+      if (n.isNew) { try { await api('/api/tasks/seen', { ids: [], notices: [n.id] }); } catch (e) { /* opened all the same */ } }
+      location.href = '/universities?readings=1';
+    });
+    return b;
   }
   // Go to one task: every kind shown, then glide to it, open its updates and mark
   // it read.
@@ -1284,7 +1309,7 @@
     closeInbox = () => setPop(false);
     // The bell's number: everything new on the tasks for this person (the same count as the menu's red number).
     const paintBell = () => {
-      const fresh = tasks.tasks.reduce((n, x) => n + (x.history || []).filter((m) => m.isNew).length, 0);
+      const fresh = tasks.tasks.reduce((n, x) => n + (x.history || []).filter((m) => m.isNew).length, 0) + (tasks.notices || []).filter((m) => m.isNew).length;
       bellCount.textContent = fresh > 99 ? '99+' : String(fresh);
       bellCount.hidden = !fresh;
       bell.setAttribute('aria-label', fresh ? `Notifications, ${fresh > 99 ? '99+' : fresh} new` : 'Notifications');

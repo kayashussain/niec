@@ -1405,6 +1405,130 @@ ${K}.app-all body .tdx-facts { background: #202124; }
 ${K}.app-all body .tdx-facts .tdx-label { color: #9aa0a6; }
 `;
 
+// Version 1.6 (E1, E2, D4): the Partners pages' compact list and side panel, and the Data readings line on Universities, in light and dark.
+const HAND8 = `
+/* ---- the Partners pages (Partner Universities, B2B Partners, Agents): the compact list, its filter and the side panel ---- */
+/* The search: Chrome's pill search (tint, no box inside), a blue ring while typing. */
+${A} body .bp-search { border: 0; border-radius: 20px; box-shadow: none; }
+${A} body .bp-search input, ${A} body .bp-search input:focus { height: 38px; padding: 0; border: 0; border-radius: 0; box-shadow: none; outline: 0; background: transparent; font-family: var(--cr-font); font-size: 14px; }
+${L} body .bp-search { background: #e9eef6; color: #444746; }
+${L} body .bp-search input { color: #1f1f1f; }
+${L} body .bp-search:focus-within { box-shadow: 0 0 0 2px #0b57d0; }
+${K} body .bp-search { background: #3c4043; color: #c4c7c5; }
+${K} body .bp-search input { color: #e8eaed; }
+${K} body .bp-search:focus-within { box-shadow: 0 0 0 2px #a8c7fa; }
+/* The status chips: the Today filter chips. */
+${A} body .bp-chip { min-height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: none; font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${L} body .bp-chip { border: 1px solid #c4c7c5; background: transparent; color: #444746; }
+${L} body .bp-chip:hover { background: rgba(68, 71, 70, .08); }
+${L} body .bp-chip.is-on, ${L} body .bp-chip.is-on:hover { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
+${K} body .bp-chip { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
+${K} body .bp-chip:hover { background: rgba(227, 227, 227, .08); }
+${K} body .bp-chip.is-on, ${K} body .bp-chip.is-on:hover { border-color: #004a77; background: #004a77; color: #c2e7ff; }
+${L} body .bp-count { color: #444746; }
+${K} body .bp-count { color: #c4c7c5; }
+/* The table: one white card (the dark card in dark), hairlines between rows, a soft tint under the pointer. */
+${A} body .bp-table-wrap { border: 0; border-radius: 12px; }
+${L} body .bp-table-wrap { background: #fff; box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15); }
+${K} body .bp-table-wrap { background: #292a2d; box-shadow: none; }
+${A} body .bp-table th { font-family: var(--cr-title); font-size: 13px; font-weight: 500; background: transparent; }
+${L} body .bp-table :is(th, td) { border-bottom: 1px solid #e1e3e1; }
+${K} body .bp-table :is(th, td) { border-bottom: 1px solid #3c4043; }
+${A} body .bp-table tbody tr:last-child td { border-bottom: 0; }
+${L} body .bp-table th { color: #444746; }
+${K} body .bp-table th { color: #c4c7c5; }
+${L} body .bp-table td { background: transparent; color: #1f1f1f; }
+${K} body .bp-table td { background: transparent; color: #e8eaed; }
+${L} body .bp-table tbody tr.is-link:hover td { background: #f0f4f9; }
+${K} body .bp-table tbody tr.is-link:hover td { background: #303134; }
+/* The mark before each name: the Mock Team's round avatar (a logo keeps its own white tile). */
+${A} body .bp-table .bp-avatar { width: 36px; height: 36px; border: 0; border-radius: 50%; font-family: var(--cr-title); font-size: 13px; font-weight: 500; }
+${L} body .bp-table .bp-avatar { background: #d3e3fd; color: #041e49; }
+${K} body .bp-table .bp-avatar { background: #004a77; color: #c2e7ff; }
+${A} body .bp-table .bp-avatar.has-logo { padding: 2px; border-radius: 8px; }
+${L} body .bp-table .bp-avatar.has-logo { border: 1px solid #e1e3e1; background: #fff; }
+${K} body .bp-table .bp-avatar.has-logo { border: 1px solid #5f6368; background: #fff; }
+/* Names and words in a row: one line each, the long ones cut with dots. */
+${A} body .bp-row-name { font-family: var(--cr-title); font-size: 14.5px; font-weight: 500; background: transparent; box-shadow: none; }
+${L} body .bp-row-name { color: #1f1f1f; }
+${K} body .bp-row-name { color: #e8eaed; }
+${L} body .bp-row-name:hover { color: #0b57d0; }
+${K} body .bp-row-name:hover { color: #a8c7fa; }
+${A} body .bp-table .bp-lines { max-width: 220px; }
+${A} body .bp-table .bp-lines > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${A} body .bp-table td:is(.bp-c-agreement, .bp-c-place) { white-space: nowrap; }
+${L} body :is(.bp-row-sub, .bp-table .bp-muted, .bp-num-cell small, .bp-past-note, .bp-inuse) { color: #444746; }
+${K} body :is(.bp-row-sub, .bp-table .bp-muted, .bp-num-cell small, .bp-past-note, .bp-inuse) { color: #c4c7c5; }
+${L} body .bp-row-link { color: #0b57d0; }
+${K} body .bp-row-link { color: #a8c7fa; }
+${L} body .bp-table tr.is-ended .bp-row-name { color: #444746; }
+${K} body .bp-table tr.is-ended .bp-row-name { color: #c4c7c5; }
+/* Past partners: a quiet heading that opens the Ended ones. */
+${A} body .bp-past-head { font-family: var(--cr-title); font-size: 15px; font-weight: 500; }
+${L} body .bp-past-head { color: #444746; }
+${K} body .bp-past-head { color: #c4c7c5; }
+${L} body .bp-ended { color: #a04100; }
+${K} body .bp-ended { color: #fcad70; }
+/* The side panel: Material's modal side sheet (the frame colour, 16px corners on the open side, a dark scrim behind). */
+${L} body .bp-sheet { background: #f8fafd; }
+${K} body .bp-sheet { background: #202124; box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .5); }
+${L} body .bp-sheet-bar { border-bottom: 1px solid #e1e3e1; }
+${K} body .bp-sheet-bar { border-bottom: 1px solid #3c4043; }
+${A} body .bp-sheet-title { font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${L} body .bp-sheet-title { color: #444746; }
+${K} body .bp-sheet-title { color: #c4c7c5; }
+${A} body .bp-sheet-x { border: 0; border-radius: 50%; box-shadow: none; outline: 0; background: transparent; }
+${L} body .bp-sheet-x { color: #444746; }
+${K} body .bp-sheet-x { color: #c4c7c5; }
+${L} body .bp-sheet-x:hover { background: rgba(68, 71, 70, .08); }
+${K} body .bp-sheet-x:hover { background: rgba(227, 227, 227, .08); }
+${L} body .bp-sheet-x:focus-visible { box-shadow: 0 0 0 2px #0b57d0; }
+${K} body .bp-sheet-x:focus-visible { box-shadow: 0 0 0 2px #a8c7fa; }
+${A} body .bp-sheet:focus { outline: 0; }
+/* In the panel the editor is the page itself: no card in a card. */
+${A} body .bp-sheet .bp-sheet-body { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+/* The funnel at the top of the panel: a tinted box. */
+${A} body .bp-sheet .bp-funnel { padding: 14px 16px; border: 0; border-radius: 12px; }
+${L} body .bp-sheet .bp-funnel { background: #fff; box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15); }
+${K} body .bp-sheet .bp-funnel { background: #292a2d; box-shadow: none; }
+
+/* ---- Data readings on Universities (Admin) and its notification on the bell ---- */
+${A} body .rd-line { border: 0; border-radius: 16px; box-shadow: none; background: transparent; font-family: var(--cr-font); font-size: 13.5px; }
+${L} body .rd-line { color: #444746; }
+${K} body .rd-line { color: #c4c7c5; }
+${L} body .rd-line:hover { background: rgba(68, 71, 70, .08); }
+${K} body .rd-line:hover { background: rgba(227, 227, 227, .08); }
+${L} body .rd-dot { background: #188038; }
+${K} body .rd-dot { background: #6dd58c; }
+${L} body .rd-line.is-bad { color: #b3261e; }
+${K} body .rd-line.is-bad { color: #f2b8b5; }
+${L} body .rd-line.is-bad .rd-dot { background: #b3261e; }
+${K} body .rd-line.is-bad .rd-dot { background: #f2b8b5; }
+${L} body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #444746; }
+${K} body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #c4c7c5; }
+${L} body .rd-nomail { color: #a04100; }
+${K} body .rd-nomail { color: #fcad70; }
+${A} body .rd-row { border-radius: 12px; }
+${L} body .rd-row { border: 1px solid #e1e3e1; background: transparent; }
+${K} body .rd-row { border: 1px solid #444746; background: transparent; }
+${L} body .rd-row.is-failing { border-color: #f2b8b5; background: #fce8e6; }
+${K} body .rd-row.is-failing { border-color: #8c1d18; background: #410e0b; }
+${A} body .rd-name { font-family: var(--cr-title); font-size: 15px; font-weight: 500; }
+${L} body :is(.rd-name, .rd-facts dd, .rd-text, .rd-todo) { color: #1f1f1f; }
+${K} body :is(.rd-name, .rd-facts dd, .rd-text, .rd-todo) { color: #e8eaed; }
+${A} body .rd-state { border-radius: 12px; font-family: var(--cr-title); font-size: 12.5px; font-weight: 500; }
+${L} body .rd-state { background: #e6f4ea; color: #146c2e; }
+${K} body .rd-state { background: #0f5223; color: #6dd58c; }
+${L} body .rd-state.is-failing { background: #b3261e; color: #fff; }
+${K} body .rd-state.is-failing { background: #f2b8b5; color: #601410; }
+${L} body .rd-state:is(.is-waiting, .is-off) { background: #e9eef6; color: #444746; }
+${K} body .rd-state:is(.is-waiting, .is-off) { background: #3c4043; color: #c4c7c5; }
+${L} body .td-note.kind-reading.is-failing .td-note-av { background: #fce8e6; color: #b3261e; }
+${K} body .td-note.kind-reading.is-failing .td-note-av { background: #410e0b; color: #f2b8b5; }
+${L} body .td-note.kind-reading.is-working .td-note-av { background: #e6f4ea; color: #146c2e; }
+${K} body .td-note.kind-reading.is-working .td-note-av { background: #0f5223; color: #6dd58c; }
+`;
+
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
@@ -1523,7 +1647,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + FIELDS;
+  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + FIELDS;
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

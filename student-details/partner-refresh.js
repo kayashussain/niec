@@ -229,7 +229,8 @@ function thursdayDue(runs, date = new Date()) {
   return p.weekday === 'Thu' && Number(p.hour) >= 2 && localDate(new Date(lastGood)) !== localDate(date);
 }
 
-function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date() }) {
+// `onRun(out)`: told after every run, with what it found (version 1.6, D4: readings-health.js tells Admin when it stops working).
+function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date() }) {
   const file = path.join(dir, 'partner-refresh.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { runs: [] }; } };
   const write = (d) => writeFileAtomic(file, JSON.stringify(d, null, 1));
@@ -241,7 +242,9 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
     running = (async () => {
       const started = now().toISOString();
       const pages = facts.refreshable();
-      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false };
+      // Version 1.6 (D4): which partners could not be opened at all (a refused login, or the website not reached) and which have no
+      // login saved, so readings-health.js can tell Admin in plain words which card to check.
+      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false, sessionFailed: [], noLogin: [] };
       // One session per partner, opened the first time it is needed; a partner without a login or that refuses it is not asked again.
       const sessions = {};
       const OPEN = {
@@ -257,8 +260,15 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
         if (!src || !READ[src.partner]) return null; // Apply Board cannot be read (its sign-in asks a person to prove they are not a robot)
         if (!(src.partner in sessions)) {
           const l = login(src.partner);
-          if (!l) { sessions[src.partner] = null; notes.add(`${src.partner}: no login saved on its B2B card`); }
-          else { try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) { sessions[src.partner] = null; out.failed.push(e.message); if (!/fetch failed|timeout|abort|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(e.message))) out.loginFailed = true; } }
+          if (!l) { sessions[src.partner] = null; notes.add(`${src.partner}: no login saved on its B2B card`); out.noLogin.push(src.partner); }
+          else {
+            try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) {
+              sessions[src.partner] = null; out.failed.push(e.message);
+              const refused = !/fetch failed|timeout|abort|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(e.message));
+              if (refused) out.loginFailed = true;
+              out.sessionFailed.push({ partner: src.partner, message: String(e.message || ''), login: refused });
+            }
+          }
         }
         if (!sessions[src.partner]) return null;
         return READ[src.partner](sessions[src.partner], src);
@@ -301,18 +311,20 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
       const r2uPages = pages.filter((p) => p.source.partner === 'Real Dreams');
       const advPages = pages.filter((p) => p.source.partner === 'Adventus');
       const ok = out.read > 0 || out.filled > 0 || (!out.failed.length && !r2uPages.length && !advPages.length);
+      out.ok = ok;
       const d = read();
       write({ runs: [{ at: now().toISOString(), started, by, ok, read: out.read, kept: out.kept, failed: out.failed.slice(0, 20), ...(out.loginFailed ? { loginFailed: true } : {}), ...(out.shrunk.length ? { shrunk: out.shrunk.slice(0, 20) } : {}) }, ...(d.runs || [])].slice(0, 20) });
       if (out.shrunk.length) record([`Kept as they were, because the partner now lists far fewer courses (please check): ${out.shrunk.slice(0, 10).join('; ')}`]);
       record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped]);
       console.log(`[partner refresh] ${out.read} updated, ${out.kept} kept, ${out.failed.length} failed`);
+      try { await onRun(out); } catch (e) { /* telling Admin never stops the refresh */ }
       return out;
     })().finally(() => { running = null; });
     return running;
   }
   const due = (date = now()) => enabled && !running && thursdayDue(read().runs, date);
   const tick = () => { if (due()) run('schedule').catch(() => {}); };
-  return { run, due, tick, enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null };
+  return { run, due, tick, enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
 }
 
 module.exports = { adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, courseKey };

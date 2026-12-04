@@ -198,17 +198,35 @@ test('Admin changes the list; the Application Team and the Manager look; the Fol
     assert.strictEqual((await them('POST', '/api/direct', { name: 'Y University' })).status, 403);
     assert.strictEqual((await them('POST', `/api/direct/${id}`, { name: 'Bangor University', notes: 'hacked' })).status, 403);
     assert.strictEqual((await them('POST', `/api/direct/${id}/delete`, {})).status, 403);
+    assert.strictEqual((await them('POST', `/api/direct/${id}/end`, {})).status, 403, `${username} cannot stop working with it`);
     assert.strictEqual((await fetch(`${base}/api/direct/${id}/files?name=x.pdf`, { method: 'POST', headers: { cookie: them.cookie() }, body: Buffer.from('x') })).status, 403, `${username} cannot upload`);
     assert.strictEqual((await them('POST', `/api/direct/${id}/files/${fileId}/delete`, {})).status, 403, `${username} cannot remove the agreement`);
   }
   assert.strictEqual((await admin('GET', `/api/direct/${id}`)).json.notes, '', 'nothing was changed by the others');
 
-  // Admin removes it.
-  assert.strictEqual((await admin('POST', `/api/direct/${id}/delete`, {})).status, 200);
-  assert.strictEqual((await admin('GET', '/api/direct')).json.length, 5);
+  // Version 1.6 (E2): a university with a commission or files is never deleted; Admin stops working with it instead, and starts again.
+  const refused = await admin('POST', `/api/direct/${id}/delete`, {});
+  assert.strictEqual(refused.status, 409, 'its commission refers to it');
+  assert.strictEqual(refused.json.inUse, true);
+  assert.match(refused.json.error, /Use Stop working with/);
+  assert.match((await admin('GET', `/api/direct/${id}`)).json.inUse, /cannot be deleted/, 'its panel is told why before anyone presses Delete');
+  const ended = await admin('POST', `/api/direct/${id}/end`, {});
+  assert.strictEqual(ended.status, 200);
+  const one = (await admin('GET', `/api/direct/${id}`)).json;
+  assert.deepStrictEqual([one.status, one.endedBy], ['Ended', 'Owner (Admin)'], 'the date and who are noted');
+  assert.ok(!Number.isNaN(Date.parse(one.endedAt)));
+  assert.strictEqual(one.slabs[0].commission, '12%', 'nothing it holds is lost');
+  assert.strictEqual((await admin('GET', '/api/direct')).json.length, 6, 'still in the list, under Past');
+  assert.strictEqual((await admin('POST', `/api/direct/${id}/end`, { again: true })).status, 200);
+  const back = (await admin('GET', `/api/direct/${id}`)).json;
+  assert.deepStrictEqual([back.status, back.endedAt, back.endedBy], ['Active', undefined, undefined], 'Start again: Active, the note goes');
+  // One added by mistake (nothing refers to it) is deleted.
+  const mistake = (await admin('POST', '/api/direct', { name: 'Typo Universty' })).json.id;
+  assert.strictEqual((await admin('POST', `/api/direct/${mistake}/delete`, {})).status, 200);
+  assert.strictEqual((await admin('GET', '/api/direct')).json.length, 6);
 });
 
-test('agreement files: only PDF, Word or image, kept under their own id, downloadable, removed with the university', () => {
+test('agreement files: only PDF, Word or image, kept under their own id, downloadable, and a university with files is never deleted', () => {
   const dir = tmp();
   const direct = createDirect(dir, { starters: [] });
   const id = direct.create('Bangor University', 'Kayas').university.id;
@@ -232,8 +250,16 @@ test('agreement files: only PDF, Word or image, kept under their own id, downloa
   assert.strictEqual(direct.removeAgreement(id, added.agreement.id, 'Kayas').university.agreements.length, 1);
   assert.strictEqual(direct.agreementFile(id, added.agreement.id), null);
   assert.ok(direct.removeAgreement(id, added.agreement.id, 'Kayas').error);
-  direct.remove(id);
-  assert.ok(!fs.existsSync(path.join(dir, 'direct-files', id)), 'the files go with the university');
+  // Version 1.6 (E2): a university that keeps a file is never deleted, so its files folder is never removed.
+  const refused = direct.remove(id);
+  assert.strictEqual(refused.inUse, true);
+  assert.match(refused.error, /Use Stop working with/);
+  assert.ok(fs.existsSync(path.join(dir, 'direct-files', id)), 'the files stay');
+  assert.ok(direct.get(id), 'and so does the university');
+  // with its last file removed (by Admin, one by one), one added by mistake is deleted, folder and all
+  direct.get(id).agreements.forEach((a) => direct.removeAgreement(id, a.id, 'Kayas'));
+  assert.ok(!direct.remove(id).error);
+  assert.ok(!fs.existsSync(path.join(dir, 'direct-files', id)));
 });
 
 test('B2B partners keep an application route like the Partner Universities: a portal with its login, or an email', () => {

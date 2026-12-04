@@ -1,9 +1,10 @@
 // The Partner Universities page (direct.html). Admin edits it; the Manager, the Application and Mock Teams and the branches look at it
 // (see partner-access.js: the server sends a team no commission and no portal login);
 // everything shown is put on the page as text, never as HTML.
-// The list is a set of calm cards with each university's logo; a click opens the university as its own view, in numbered steps,
-// with a Save bar that stays at the bottom of the screen. Admin adds one with "+ Add university" beside the title, and the page
-// holds the partners only: no summary tiles above the list (the owner, 26 Nov 2026).
+// Version 1.6 (the owner, answer 32): a compact list, one row per university with its logo (partners-list.js); a click opens the
+// university in a side panel, in numbered steps, with a Save bar that stays at the bottom of the panel. Admin adds one with
+// "+ Add university" beside the title, stops working with one (Ended, kept under Past universities with its files) or starts again,
+// and deletes only one added by mistake. No summary tiles above the list (the owner, 26 Nov 2026).
 (function () {
   const $ = (id) => document.getElementById(id);
   let uni = null; // the university open in the editor
@@ -87,15 +88,65 @@
   const PILL = { Active: 'green', Ended: 'red' };
   const openOne = (id) => (viewer() ? openView(id) : openEditor(id));
 
+  // Version 1.6 (E1, the owner, answer 32): one row per university in a compact list (partners-list.js), with a search and a status
+  // filter at the top; the ones NIEC stopped working with under "Past universities". The busiest first (the most students, then by
+  // name). No Sort menu (the owner, 17 Nov 2026).
+  const PL = window.PartnersList;
+  let list = null;
+  const COLUMNS = [
+    { key: 'place', label: 'Campuses' },
+    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
+    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
+    { key: 'students', label: 'Students', cls: 'bp-num-col' },
+  ];
   function drawList() {
-    const shown = all; // no search box (the owner, 17 Nov 2026)
     addButton(level === 'full' && !BACKUP);
-    if (!all.length) { $('list').replaceChildren(el('div', 'bp-empty', 'No partner universities yet.')); return; }
-    // The busiest first (the most students, then by name). No Sort menu (the owner, 17 Nov 2026).
-    const ordered = shown.slice().sort((x, y) => (x.status === 'Ended') - (y.status === 'Ended') || statOf(y).students - statOf(x).students || x.name.localeCompare(y.name));
-    $('list').replaceChildren(...ordered.map(card));
-    if (justSaved) { const hit = $('list').querySelector(`[data-id="${justSaved}"]`); if (hit) hit.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (!list) list = PL.create({ host: $('list'), tools: document.querySelector('.bp-tools'), columns: COLUMNS, what: 'universities', none: 'No partner universities yet.' });
+    const ordered = all.slice().sort((x, y) => statOf(y).students - statOf(x).students || x.name.localeCompare(y.name));
+    list.draw(ordered.map(row));
+    if (justSaved) list.reveal(justSaved);
     justSaved = '';
+  }
+  function row(u) {
+    const st = statOf(u);
+    const p = u.contact || {};
+    let contact = null;
+    if (p.name || p.phone || p.email) {
+      contact = el('div', 'bp-lines');
+      contact.append(el('span', 'bp-strong', (p.name || p.email || p.phone) + (u.contactCount > 1 ? `  +${u.contactCount - 1}` : '')));
+      const second = p.name ? (p.phone || p.email) : '';
+      if (second) contact.append(el('small', 'bp-muted', second));
+    }
+    const campuses = u.campuses || [];
+    const students = el('div', 'bp-num-cell');
+    students.append(el('b', '', num(st.students)), el('small', '', plural(st.visas, 'visa')));
+    const actions = [];
+    if (u.applyPortal) actions.push(openLink('Portal ↗', u.applyPortal, 'bp-row-link'));
+    if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(btn('btn btn-sm', 'Start again', () => PL.again(API, u, async () => { justSaved = u.id; await loadList(); })));
+    actions.push(btn('btn btn-sm bp-open', viewer() ? 'Open' : BACKUP ? 'Open' : 'Edit', () => openOne(u.id)));
+    return {
+      id: u.id, name: u.name, avatar: logoMark(u), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
+      sub: u.status === 'Ended' ? PL.endedLine(u) : u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : '',
+      cells: {
+        place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
+        agreement: [u.agreementStart ? 'Started ' + dayOf(u.agreementStart) : '', u.agreementEnd ? 'ends ' + dayOf(u.agreementEnd) : ''].filter(Boolean).join(', '),
+        contact, students,
+      },
+      search: [p.name, p.email, p.phone, ...campuses].filter(Boolean).join(' '),
+      actions, open: () => openOne(u.id),
+    };
+  }
+  // A small funnel of a university's students (applied, offers, visas), at the top of its panel as it was on its card.
+  function funnel(u) {
+    const st = statOf(u);
+    if (!st.students) return null;
+    const f = el('div', 'bp-funnel');
+    [['Students', st.students], ['Applied', st.applied], ['Offers', st.offers], ['Visas', st.visas]].forEach(([k, n], i) => {
+      const d = el('div', 'bp-funnel-step'); const bar = el('i'); bar.style.setProperty('--w', `${Math.max(6, Math.round((n / st.students) * 100))}%`);
+      if (i === 3) d.classList.add('is-visa');
+      d.append(el('b', '', num(n)), el('small', '', k), bar); f.append(d);
+    });
+    return f;
   }
 
   // "+ Add university" (Admin only): the name first (suggested from Universities, which brings the logo), then its card opens.
@@ -130,49 +181,6 @@
       const form = el('div', 'p-form'); form.append(name.wrap, names);
       body.append(form, msg, foot);
     });
-  }
-
-  function card(u) {
-    const st = statOf(u);
-    const c = el('article', `bp-card${u.id === justSaved ? ' is-saved' : ''}`);
-    c.dataset.id = u.id;
-    const head = el('div', 'bp-card-head');
-    const who = el('div', 'bp-who');
-    const words = el('div');
-    const sub = [u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : '', st.students ? `${plural(st.visas, 'visa')} · ${plural(st.students, 'student')}` : 'No students yet'].filter(Boolean).join(' · ');
-    words.append(btn('bp-name', u.name, () => openOne(u.id)), el('div', 'bp-sub', sub));
-    who.append(logoMark(u), words);
-    head.append(who, el('span', `bp-status ${PILL[u.status] || 'amber'}`, u.status || 'Active'));
-    c.append(head);
-    // The campuses as soft tags under the name.
-    if ((u.campuses || []).length) { const t = el('div', 'bp-tags'); u.campuses.forEach((x) => t.append(el('span', 'bp-tag', x))); c.append(t); }
-    c.append(submitBox(u));
-    // A small funnel of this university's students: applied, offers, visas.
-    if (st.students) {
-      const f = el('div', 'bp-funnel');
-      [['Students', st.students], ['Applied', st.applied], ['Offers', st.offers], ['Visas', st.visas]].forEach(([k, n], i) => {
-        const d = el('div', 'bp-funnel-step'); const bar = el('i'); bar.style.setProperty('--w', `${Math.max(6, Math.round((n / st.students) * 100))}%`);
-        if (i === 3) d.classList.add('is-visa');
-        d.append(el('b', '', num(n)), el('small', '', k), bar); f.append(d);
-      });
-      c.append(f);
-    }
-    const facts = el('dl', 'bp-facts');
-    const row = (label, value) => { const dd = el('dd'); if (value instanceof Node) dd.append(value); else if (value) dd.textContent = value; else dd.append(el('span', 'bp-none', 'Not entered yet')); const pair = el('div', 'bp-fact'); pair.append(el('dt', '', label), dd); facts.append(pair); };
-    if (level !== 'team') row('Commission', u.slabs && u.slabs.length ? (() => { const d = el('div', 'bp-lines'); u.slabs.forEach((x) => d.append(el('span', '', x))); return d; })() : null);
-    const p = u.contact || {};
-    if (p.name || p.phone || p.email) {
-      const d = el('div', 'bp-lines');
-      if (p.name) d.append(el('span', 'bp-strong', p.name + (u.contactCount > 1 ? `  +${u.contactCount - 1}` : '')));
-      if (p.phone) { const a = el('a', 'bp-link', p.phone); a.href = 'tel:' + p.phone.replace(/[^\d+]/g, ''); d.append(a); }
-      if (p.email) { const a = el('a', 'bp-link', p.email); a.href = 'mailto:' + p.email; d.append(a); }
-      row('Contact', d);
-    } else row('Contact', null);
-    row('Agreement', [u.agreementStart ? 'Started ' + dayOf(u.agreementStart) : '', u.agreementEnd ? 'ends ' + dayOf(u.agreementEnd) : '', u.agreementCount ? plural(u.agreementCount, 'file') : ''].filter(Boolean).join(' · '));
-    c.append(facts);
-    const foot = el('div', 'bp-foot'); foot.append(btn('btn', viewer() ? 'Open' : 'Edit', () => openOne(u.id)));
-    c.append(foot);
-    return c;
   }
 
   // How to apply, ready to use from the list (as on B2B Partners): Open portal, then the username and the password each with a copy
@@ -250,8 +258,9 @@
     api(API + '/' + id).then((u) => {
       const ed = $('editor');
       const page = el('div', 'pu-view');
-      page.append(btn('pu-back', '← Partner Universities', closeEditor));
-      const head = el('div', 'pu-ed-head'); head.append(el('h2', '', u.name)); page.append(head);
+      const head = el('div', 'pu-ed-head'); head.append(el('h2', '', u.name), el('span', `bp-status ${PILL[u.status] || 'green'}`, u.status || 'Active')); page.append(head);
+      if (u.status === 'Ended') page.append(el('p', 'bp-ended', PL.endedLine(u)));
+      const fun = funnel(u); if (fun) page.append(fun);
       const box = (title, ...nodes) => { const s = el('section', 'pu-step'); const hd = el('div', 'pu-step-head'); const w = el('div'); w.append(el('h3', '', title)); hd.append(w); s.append(hd, ...nodes); page.append(s); };
       const lines = (items) => { const d = el('div', 'pu-lines'); items.forEach((x) => d.append(x instanceof Node ? x : el('span', '', x))); return d; };
       const none = (t = 'Not entered yet') => el('span', 'pu-none', t);
@@ -270,32 +279,30 @@
         if (u.notes) box('Notes', el('p', '', u.notes));
       }
       ed.replaceChildren(page);
-      $('listView').hidden = true; ed.hidden = false;
-      window.scrollTo({ top: 0 });
+      PL.open({ title: 'Partner Universities' });
     }).catch((e) => say('listMsg', e.message, true));
   }
 
   function openEditor(id) {
     api(API + '/' + id).then((u) => { uni = u; buildEditor(); }).catch((e) => say('listMsg', e.message, true));
   }
-  function closeEditor() {
-    $('editor').hidden = true; $('editor').replaceChildren(); uni = null;
-    $('listView').hidden = false;
-    window.scrollTo({ top: 0 });
-  }
+  function closeEditor() { PL.close(); }
 
   function buildEditor() {
     const ed = $('editor');
     const f = {};
     const form = el('form');
     form.autocomplete = 'off';
-    form.append(btn('pu-back', '← Partner Universities', closeEditor));
     const head = el('div', 'pu-ed-head');
-    head.append(el('h2', '', uni.name));
+    head.append(el('h2', '', uni.name), el('span', `bp-status ${PILL[uni.status] || 'green'}`, uni.status || 'Active'));
     // As on B2B Partners: the students and visas under the name, and when it was last saved, in the office's date style.
     const st = statOf(uni);
     const saved = uni.updatedAt ? `Saved ${new Date(uni.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${uni.updatedBy ? ' by ' + uni.updatedBy : ''}` : '';
     form.append(head, el('p', 'pu-saved', [st.students ? `${plural(st.visas, 'visa')} from ${plural(st.students, 'student')}` : '', saved].filter(Boolean).join(' · ')));
+    if (uni.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(uni)}. The students who went through it keep it on their row and card.`));
+    // How to apply and the students at a glance, as on its card before (Open portal, the login with copy buttons; applied, offers, visas).
+    if (uni.applyPortal || uni.applyEmail) form.append(submitBox(uni));
+    { const fun = funnel(uni); if (fun) form.append(fun); }
 
     // 1. The university: its name, its campuses and when the agreement started. (Status, how it is held, when it ends
     // and notes are no longer asked: a partner is always active. Anything stored in them is kept as it is.)
@@ -400,12 +407,18 @@
     const save = el('button', 'btn btn-primary', 'Save'); save.type = 'submit';
     const close = btn('btn', 'Cancel', closeEditor);
     const msg = el('div', 'msg grow'); msg.id = 'editMsg'; msg.setAttribute('role', 'status');
-    const del = btn('btn btn-danger', 'Remove from list', async () => {
-      if (!(await window.NiecUI.confirm(`Remove ${uni.name} from Partner Universities?`, { danger: true }))) return;
-      try { await api(`/api/direct/${uni.id}/delete`, {}); window.NiecUI.toast('Removed', { type: 'success' }); closeEditor(); loadList(); } catch (e) { say('editMsg', e.message, true); }
-    });
-    bar.append(save, close, msg, del);
+    bar.append(save, close, msg);
+    // Version 1.6 (E2, the owner, answer 32): Stop working with (kept under Past universities with its files, nothing lost) or Start
+    // again, and Delete only for a university added by mistake that nothing refers to (the server says what does, and refuses otherwise).
+    let inUseNote = null;
+    if (!BACKUP) {
+      const after = async () => { justSaved = uni.id; closeEditor(); await loadList(); };
+      const { buttons, note } = PL.adminButtons(API, uni, { after, word: 'university' });
+      bar.append(...buttons);
+      inUseNote = note;
+    }
     form.append(bar);
+    if (inUseNote) form.append(inUseNote);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -413,7 +426,8 @@
       Object.assign(body, { campuses: campuses.values(), slabs: slabs.values(), contacts: contacts.values() });
       // An older day typed by hand that the calendar cannot read is kept until a day is chosen.
       if (!body.agreementStart && uni.agreementStart && !isoDay(uni.agreementStart)) body.agreementStart = uni.agreementStart;
-      // What the page no longer asks is sent back as it was, so nothing stored is lost; a partner is always Active.
+      // What the page no longer asks is sent back as it was, so nothing stored is lost; the status changes only with Stop working with
+      // and Start again (version 1.6).
       Object.assign(body, { status: uni.status || 'Active', type: uni.type || 'Direct', via: uni.via || '', agreementEnd: uni.agreementEnd || '', notes: uni.notes || '' });
       say('editMsg', 'Saving...');
       try {
@@ -435,10 +449,8 @@
       picker.hidden = true;
     }
     ed.replaceChildren(form);
-    $('listView').hidden = true;
-    ed.hidden = false;
+    PL.open({ title: 'Partner Universities' });
     if (BACKUP) say('editMsg', 'As in the backup (agreement files are not kept in backups).');
-    window.scrollTo({ top: 0 });
   }
 
   // Everyone but Admin looks only, and the heading says so.

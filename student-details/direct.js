@@ -112,7 +112,18 @@ function clean(input, old = {}) {
     // applyPortal or applyEmail. A portal can have the login the team uses on it. All optional; older records have none.
     ...applyRoute(input),
     notes: str(input.notes, LIMITS.text),
+    ...endedNote(input, old, status),
   };
+}
+
+// Version 1.6 (the owner, answer 32): a partner NIEC stopped working with is kept, set to Ended, with a note of the day and who
+// ("Stop working with"). The note is kept only while the partner is Ended, so a partner that never ended keeps the shape it had;
+// "Start again" sets it back to Active and the note goes. A note that came with the record (a stored one) is kept as it was.
+function endedNote(input, old, status) {
+  if (status !== 'Ended') return {};
+  const at = str(old.endedAt, 40).trim() || str(input.endedAt, 40).trim();
+  const by = str(old.endedBy, 120).trim() || str(input.endedBy, 120).trim();
+  return { ...(at ? { endedAt: at } : {}), ...(by ? { endedBy: by } : {}) };
 }
 
 // The list starts with NIEC's direct universities (names and campuses only; Admin fills in the commission). They are
@@ -148,6 +159,7 @@ const summary = (u) => ({
   applyPortal: u.applyPortal || '', applyEmail: u.applyEmail || '', applyCc: u.applyCc || '', applyLogin: Boolean(u.applyUser || u.applyPassword),
   // The portal login is in the list for Admin, to copy without opening the university; partner-access.js removes it for everyone else.
   applyUser: u.applyUser || '', applyPassword: u.applyPassword || '', agreementStart: u.agreementStart || '',
+  ...(u.endedAt ? { endedAt: u.endedAt, endedBy: u.endedBy || '' } : {}),
 });
 
 
@@ -232,15 +244,36 @@ function createDirect(dir, {
       if (i === -1) return { error: `No such ${what}.` };
       const cleaned = cleanOne(input, data.universities[i]);
       if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `Another ${what} already has that name.` };
+      // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does.
+      if (cleaned.status === 'Ended' && !cleaned.endedAt) Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
       universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
+    // Version 1.6 (the owner, answer 32): "Stop working with" and "Start again". Only the status changes (Ended, or back to Active),
+    // with a note of the day and who while it is Ended; everything else the partner holds (contacts, commission, files, notes) stays.
+    setStatus(id, ended, by) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      const old = data.universities[i];
+      const { endedAt, endedBy, ...rest } = old;
+      const next = ended
+        ? { ...old, status: 'Ended', endedAt: old.status === 'Ended' && endedAt ? endedAt : now().toISOString(), endedBy: old.status === 'Ended' && endedBy ? endedBy : str(by, 120) }
+        : { ...rest, status: 'Active' };
+      const universities = [...data.universities];
+      universities[i] = { ...next, updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
+    // Delete is for a partner added by mistake (the server first checks that no student, Apply through place or commission refers
+    // to it). One that holds agreement or commission files is never deleted here, so its files folder is never removed with it.
     remove(id) {
       const data = load();
       const uni = data.universities.find((u) => u.id === id);
       if (!uni) return { error: `No such ${what}.` };
+      if (agreementsOf(uni).length) return { error: `${uni.name} has files kept with it. Use Stop working with instead: nothing is lost.`, inUse: true };
       write({ ...data, universities: data.universities.filter((u) => u.id !== id) });
       try { fs.rmSync(filesDir(id), { recursive: true, force: true }); } catch (e) { /* nothing to remove */ }
       return { removed: uni };
@@ -303,4 +336,4 @@ function createDirect(dir, {
   };
 }
 
-module.exports = { createDirect, viewDirect, clean, applyRoute, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };
+module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };

@@ -209,3 +209,108 @@ body.p-embed .p-embed-bar { display: flex; }
 .t-title h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .t-title p { margin: 2px 0 0; color: var(--text-dim); font-size: 12.5px; }
 
+/* 🔴 CSS CHANGED (2026-12-04): version 1.6, E1 and E2: the Partners pages as a compact list (Partner Universities, B2B Partners, Agents;
+   Admin and the Manager) | from: a grid of large cards (.bp-grid, minmax(440px)), each with its funnel, facts and buttons; a click
+   opened the partner as a page of its own in place of the list | to: one row per partner in a table (name, status, city or campuses,
+   agreement, main contact, students, actions) with a search and status filter chips above it, the Ended partners under a closed
+   "Past partners (n)" part, and the partner's full details in a side panel over the list (partners-list.js). The Chrome look's exact
+   light and dark values are in scripts/build-chrome.js (HAND8). */
+.bp-list { display: grid; gap: 18px; }
+.bp-list > .sr360-skel { grid-column: 1 / -1; }
+.bp-filter { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.bp-search { display: flex; align-items: center; gap: 8px; flex: 0 1 340px; min-width: 220px; height: 40px; padding: 0 16px; border-radius: 20px; background: #e9eef6; color: #444746; }
+.bp-search svg { flex: 0 0 18px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bp-search input { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0; border: 0; outline: 0; background: transparent; color: #1f1f1f; font: inherit; font-size: 14px; box-shadow: none; }
+.bp-search:focus-within { box-shadow: 0 0 0 2px #0b57d0; }
+.bp-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bp-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid #c4c7c5; border-radius: 8px; background: transparent; color: #444746; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.bp-chip:hover { background: rgba(68, 71, 70, .08); }
+.bp-chip.is-on { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
+.bp-chip-n { font-variant-numeric: tabular-nums; opacity: .8; }
+.bp-count { color: #444746; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bp-count:empty { display: none; }
+.bp-table-wrap { overflow-x: auto; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15); }
+.bp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bp-table th { height: 44px; padding: 0 14px; border-bottom: 1px solid #e1e3e1; color: #444746; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; }
+.bp-table td { height: 60px; padding: 8px 14px; border-bottom: 1px solid #e1e3e1; color: #1f1f1f; vertical-align: middle; }
+.bp-table tbody tr:last-child td { border-bottom: 0; }
+.bp-table tr.is-link { cursor: pointer; }
+.bp-table tbody tr.is-link:hover td { background: #f0f4f9; }
+.bp-table tr.is-saved td { animation: bp-row-glow 2.4s ease-out 1; }
+@keyframes bp-row-glow { from { background: #d3e3fd; } to { background: transparent; } }
+.bp-table .bp-c-name { min-width: 240px; }
+.bp-table .bp-c-status { width: 1%; white-space: nowrap; }
+.bp-table .bp-num-col { text-align: right; width: 1%; white-space: nowrap; }
+.bp-table .bp-c-actions { width: 1%; text-align: right; white-space: nowrap; }
+.bp-row-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bp-table .bp-avatar { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #d3e3fd; color: #041e49; font-size: 13px; font-weight: 500; }
+.bp-table .bp-avatar.has-logo { overflow: hidden; padding: 2px; border-radius: 8px; border: 1px solid #e1e3e1; background: #fff; }
+.bp-table .bp-avatar img { width: 100%; height: 100%; object-fit: contain; }
+.bp-row-words { display: grid; gap: 2px; min-width: 0; }
+.bp-row-name { padding: 0; border: 0; background: none; color: #1f1f1f; font: inherit; font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.bp-row-name:hover { color: #0b57d0; text-decoration: underline; text-underline-offset: 3px; }
+.bp-row-sub { color: #444746; font-size: 12.5px; }
+.bp-table .bp-status { padding: 2px 10px; font-size: 12.5px; font-weight: 500; }
+.bp-table .bp-lines { display: grid; gap: 1px; }
+.bp-table .bp-strong { font-weight: 500; }
+.bp-table .bp-muted { color: #444746; font-size: 12.5px; }
+.bp-num-cell { display: grid; justify-items: end; gap: 1px; }
+.bp-num-cell b { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.bp-num-cell small { color: #444746; font-size: 12.5px; }
+.bp-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.bp-row-link { color: #0b57d0; font-size: 13.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.bp-row-link:hover { text-decoration: underline; }
+.bp-table tr.is-ended .bp-row-name { color: #444746; }
+.bp-past { border-radius: 12px; }
+.bp-past-head { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; color: #444746; font-size: 15px; font-weight: 500; cursor: pointer; list-style: none; }
+.bp-past-head::-webkit-details-marker { display: none; }
+.bp-past-head::before { content: ""; width: 8px; height: 8px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.bp-past[open] > .bp-past-head::before { transform: rotate(45deg); }
+.bp-past-note { margin: 0 0 12px 6px; color: #444746; font-size: 13.5px; }
+.bp-ended { margin: 4px 0 14px; color: #a04100; font-size: 14px; }
+.bp-inuse { margin: 10px 2px 0; color: #444746; font-size: 13px; }
+@media (max-width: 1100px) { .bp-table .bp-narrow-hide { display: none; } }
+/* The side panel: the partner's full details over the list, from the right, with a scrim behind (Material's modal side sheet). */
+.bp-sheet-wrap { position: fixed; inset: 0; z-index: 900; }
+.bp-sheet-wrap[hidden] { display: none; }
+.bp-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .32); }
+.bp-sheet { position: absolute; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; width: min(860px, calc(100vw - 40px)); border-radius: 16px 0 0 16px; background: #f8fafd; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3); overflow: hidden; animation: bp-sheet-in .2s ease-out; }
+@keyframes bp-sheet-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bp-sheet { animation: none; } }
+.bp-sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; min-height: 56px; padding: 4px 12px 4px 24px; border-bottom: 1px solid #e1e3e1; }
+.bp-sheet-title { color: #444746; font-size: 14px; font-weight: 500; }
+.bp-sheet-x { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #444746; cursor: pointer; }
+.bp-sheet-x:hover { background: rgba(68, 71, 70, .08); }
+.bp-sheet-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bp-sheet .bp-sheet-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 20px 24px 0; overflow-y: auto; overscroll-behavior: contain; }
+html.bp-sheet-open, html.bp-sheet-open body { overflow: hidden; }
+.bp-sheet .bp-submit, .bp-sheet .bp-funnel { margin: 0 0 18px; }
+
+/* 🔴 CSS CHANGED (2026-12-04): version 1.6, D4: Data readings on Universities (Admin only) | from: nothing; a live reading that stopped
+   working was only in the server's log | to: a small line under the page title, "Data readings: all fine" with a green dot or
+   "1 needs attention" with a red one, that opens a window with each reading (readings-line.js). */
+.rd-line { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 4px 12px; border: 0; border-radius: 16px; background: transparent; color: #444746; font: inherit; font-size: 13.5px; cursor: pointer; }
+.rd-line:hover { background: rgba(68, 71, 70, .08); }
+.rd-dot { width: 8px; height: 8px; border-radius: 50%; background: #188038; }
+.rd-line.is-bad { color: #b3261e; font-weight: 500; }
+.rd-line.is-bad .rd-dot { background: #b3261e; }
+.rd-intro { margin: 0 0 12px; color: #444746; font-size: 14px; }
+.rd-nomail { color: #a04100; }
+.rd-list { display: grid; gap: 12px; margin: 0 0 16px; }
+.rd-row { padding: 14px 16px; border: 1px solid #e1e3e1; border-radius: 12px; }
+.rd-row.is-failing { border-color: #f2b8b5; background: #fce8e6; }
+.rd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rd-name { margin: 0; font-size: 15px; font-weight: 500; }
+.rd-state { padding: 2px 10px; border-radius: 12px; background: #e6f4ea; color: #146c2e; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.rd-state.is-failing { background: #b3261e; color: #fff; }
+.rd-state.is-waiting, .rd-state.is-off { background: #e9eef6; color: #444746; }
+.rd-what { margin: 4px 0 8px; color: #444746; font-size: 13.5px; }
+.rd-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
+.rd-facts div { display: flex; gap: 6px; font-size: 13px; }
+.rd-facts dt { color: #444746; }
+.rd-facts dd { margin: 0; color: #1f1f1f; font-variant-numeric: tabular-nums; }
+.rd-problem { margin-top: 10px; }
+.rd-text, .rd-todo { margin: 6px 0 0; font-size: 13.5px; }
+/* The Data readings notification on Admin's bell (Today): a round mark in place of a person's initials. */
+.td-note.kind-reading.is-failing .td-note-av { background: #fce8e6; color: #b3261e; font-weight: 700; }
+.td-note.kind-reading.is-working .td-note-av { background: #e6f4ea; color: #146c2e; }

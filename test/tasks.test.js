@@ -16,7 +16,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 test('tasks: given by Admin, seen and ticked by that team only, listed for Admin with who did it', { timeout: 120000 }, async (t) => {
   const dir = tempDir('niec-tasks-');
   const port = await freePort();
-  const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir };
+  // The live readings stay off here: with no internet a reading that fails puts a Data readings notification on Admin's bell
+  // (version 1.6, D4), which would count with the task dots this test counts.
+  const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, NAVITAS_TOOLKIT: 'off', PARTNER_REFRESH: 'off', COURSE_WATCH: 'off' };
   delete env.ANTHROPIC_API_KEY;
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env, stdio: 'ignore' });
   t.after(() => server.kill());

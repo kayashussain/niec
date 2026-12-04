@@ -37,7 +37,7 @@ const MAX_CELL_CHARS = 5000;
 const NEW_STUDENT_COLUMNS = ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'STUDENT SOURCE'];
 
 function createPortalApi({
-  getWorkbook, writeWorkbook, recordChanges, teamSave, cellValueError = () => null, applyThrough = null, cards, messages, courseLinks, sourceOptions, courseLinker = null, courseWatch = () => null, facts, direct, b2b, agents, planning, accounts, activity, rates = null,
+  getWorkbook, writeWorkbook, recordChanges, teamSave, cellValueError = () => null, applyThrough = null, readings = null, cards, messages, courseLinks, sourceOptions, courseLinker = null, courseWatch = () => null, facts, direct, b2b, agents, planning, accounts, activity, rates = null,
   insights = null, calculated = [], userMail = null, push = null, courseSitemaps = null, officeMailSettings = () => ({}), safetyCopy = () => null,
   mockTeam = () => null, // Bookings (mock-team-api.js), for the Mock Team's Missing details
   offsiteOn = () => true, // whether the off-site backup is switched on (offsite.js): Admin's Today says so while it is not
@@ -3519,6 +3519,60 @@ function createPortalApi({
     }));
     return [...found.values()].sort((x, y) => y.students - x.students || x.name.localeCompare(y.name));
   }
+  // Version 1.6 (the owner, answer 32): what still refers to a partner, so Delete is only for one added by mistake. `kind` is 'b2b',
+  // 'agents' or 'direct' (Partner Universities); `p` the partner's record. Counted: the students on the sheet who went through it (a B2B
+  // partner by the University Partner column, an agent by the Receiving Partner column or the agent named on the card, a Partner
+  // University by the University Name or University Partner column), the University options on the cards that name it, the Apply
+  // through places that use or list it, and its own commission (lists, bands, payment terms) and files. Names match whatever their
+  // capitals, spaces or short spelling (partner-names.js).
+  function partnerReferences(kind, p) {
+    const PN = require('./partner-names');
+    const key = (v) => squash(PN.partnerName(partnerNamed(v)));
+    const me = squash(p && p.name);
+    const out = { students: 0, options: 0, applyThrough: 0, commission: 0, files: 0 };
+    if (!me) return out;
+    const same = (v) => { const k = squash(v); return Boolean(k) && (k === me || key(v) === me || key(v) === key(p.name)); };
+    const all = cards.all();
+    const wb = getWorkbook();
+    (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
+      if (!isStudent(row)) return;
+      const card = all[row._id];
+      let hit = false;
+      if (kind === 'b2b') hit = same(row['UNIVERSITY PARTNER']);
+      else if (kind === 'agents') hit = same(row['RECEIVING PARTNER']) || (text(row['STUDENT SOURCE']) === 'Agent' && Boolean(card && card.profile && same(card.profile.sourceDetail)));
+      else hit = same(row['UNIVERSITY NAME']) || same(row['UNIVERSITY PARTNER']);
+      if (hit) out.students += 1;
+    }));
+    Object.values(all || {}).forEach((c) => (c && Array.isArray(c.options) ? c.options : []).forEach((o) => {
+      if (kind === 'b2b' ? same(o.partner) : kind === 'direct' ? same(o.university) || same(o.partner) : false) out.options += 1;
+    }));
+    if (kind !== 'agents' && applyThrough && applyThrough.all) {
+      (applyThrough.all() || []).forEach((e) => {
+        const names = [e.partner, e.directPartner, ...(e.options || []), ...(kind === 'direct' ? [e.name] : [])];
+        if (names.some(same)) out.applyThrough += 1;
+      });
+    }
+    out.commission = kind === 'direct' ? (p.slabs || []).length + (String(p.paymentTerms || '').trim() ? 1 : 0) : (p.commissions || []).length;
+    out.files = (p.agreements || []).length;
+    return out;
+  }
+  // The reason a partner cannot be deleted, in plain words, or '' when nothing refers to it.
+  function inUseReason(kind, p) {
+    const r = partnerReferences(kind, p);
+    const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+    const parts = [
+      r.students ? n(r.students, 'student', 'students') : '',
+      r.options ? n(r.options, 'University option on a card', 'University options on cards') : '',
+      r.applyThrough ? n(r.applyThrough, 'Apply through place', 'Apply through places') : '',
+      r.commission ? 'its commission' : '',
+      r.files ? n(r.files, 'file', 'files') : '',
+    ].filter(Boolean);
+    if (!parts.length) return '';
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+    // "1 student refers to it", "its commission refers to it"; two things or more "refer".
+    const one = parts.length === 1 && (/^1 /.test(parts[0]) || parts[0] === 'its commission');
+    return `${p.name} cannot be deleted: ${list} refer${one ? 's' : ''} to it. Use Stop working with: it leaves the working list and nothing is lost.`;
+  }
   async function handleB2b(req, res, urlPath) {
     // The Application Team's own people have no Partners pages (the owner, 21 Nov 2026), so nothing on B2B Partners is changed by a
     // request of theirs either (the owner, 27 Nov 2026). Reading stays: Apply now on a university shows the partner and its portal.
@@ -3601,6 +3655,8 @@ function createPortalApi({
       if (!id && level !== 'full') { sendJSON(res, 200, { access: level, partners: (kind === 'b2b' ? b2bCards() : b2b.list()).map((p) => shapePartner(p, level, seesLogins(req.user))), ...(level === 'setup' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : {}), statuses: PARTNER_STATUSES, performance: partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '' }); return true; }
       if (!id) { sendJSON(res, 200, { access: level, partners: kind === 'b2b' ? b2bCards() : b2b.list(), ...(kind === 'b2b' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : { onSheet: sheetAgents(), notPartners: planning.all().settings.notAgents || [] }), statuses: PARTNER_STATUSES, performance: partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '', intakes: (() => { const wb = getWorkbook(); return wb ? wb.sheets.filter((x) => !x.hidden || true).map((x) => x.name) : []; })() }); return true; }
       const one = shapePartner(b2b.get(id), level, seesLogins(req.user));
+      // Admin is told what refers to the partner, so Delete is offered only for one added by mistake.
+      if (one && level === 'full') one.inUse = inUseReason(kind, b2b.get(id));
       if (one) sendJSON(res, 200, one); else sendJSON(res, 404, { error: 'No such partner.' });
       return true;
     }
@@ -3615,10 +3671,26 @@ function createPortalApi({
       return true;
     }
     if (urlPath.endsWith('/delete')) {
+      // Version 1.6: only a partner added by mistake is deleted; one that students, Apply through or a commission refer to is
+      // refused with the reason, and Stop working with is offered instead (the owner, answer 32).
+      const one = b2b.get(id);
+      if (!one) { sendJSON(res, 404, { error: `No such ${kind === 'agents' ? 'agent' : 'partner'}.` }); return true; }
+      const why = inUseReason(kind, one);
+      if (why) { sendJSON(res, 409, { error: why, inUse: true }); return true; }
       const gone = b2b.remove(id);
-      if (gone.error) { sendJSON(res, 404, { error: gone.error }); return true; }
-      record(`Removed ${gone.removed.name} from ${label}`);
+      if (gone.error) { sendJSON(res, gone.inUse ? 409 : 404, { error: gone.error, ...(gone.inUse ? { inUse: true } : {}) }); return true; }
+      record(`Deleted ${gone.removed.name} from ${label} (added by mistake)`);
       sendJSON(res, 200, { ok: true });
+      return true;
+    }
+    // Stop working with (Ended, with the day and who) and Start again (Active), version 1.6. Nothing else of the partner changes, and
+    // the students who went through it keep it on their row and card.
+    if (urlPath.endsWith('/end')) {
+      const again = body.again === true;
+      const done = b2b.setStatus(id, !again, req.user.label);
+      if (done.error) { sendJSON(res, 404, { error: done.error }); return true; }
+      record(again ? `Started working with ${done.university.name} again (${label})` : `Stopped working with ${done.university.name} (${label}); kept under Past ${kind === 'agents' ? 'agents' : 'partners'}`);
+      sendJSON(res, 200, shapePartner(done.university, level, seesLogins(req.user)));
       return true;
     }
     // The Application Team changes only how applications are submitted: the portal link (or email), its username and its password
@@ -4057,7 +4129,9 @@ function createPortalApi({
       const rest = out.filter((t) => !kept.has(t)); // a Set: thousands of tasks stay fast
       const shown = keep.length >= 500 ? keep : [...keep, ...rest.slice(0, 500 - keep.length)];
       shown.sort((a, b) => (a.done - b.done) || lastWord(b).localeCompare(lastWord(a)));
-      sendJSON(res, 200, { tasks: shown, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.isAdmin(req.user), teams: TASK_TEAMS(), handTeams: handTeamsFor(req.user) });
+      // Version 1.6 (D4): Admin's bell also holds the Data readings notifications (a reading that stopped working, or works again).
+      const notices = readings && Teams.isAdmin(req.user) ? readings.notices(req.user.username) : [];
+      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.isAdmin(req.user), teams: TASK_TEAMS(), handTeams: handTeamsFor(req.user) });
       return true;
     }
     // How much is new on the tasks for this person (the red dot on Today in the menu): new comments, and tasks just given to them.
@@ -4074,7 +4148,9 @@ function createPortalApi({
         (c && Array.isArray(c.tasks) ? c.tasks : []).forEach((t) => { if (want.has(t.id) && (everyoneS || forMe(req.user, t) || gaveIt(req.user, t))) ids.push(t.id); });
       }
       if (ids.length) cards.markSeen(req.user.username, ids);
-      sendJSON(res, 200, { ok: true, marked: ids.length });
+      // The Data readings notifications read on the bell (Admin only): `notices` is a list of their ids.
+      const noticesMarked = readings && Teams.isAdmin(req.user) && Array.isArray(body.notices) ? readings.markSeen(req.user.username, body.notices.slice(0, 100)) : 0;
+      sendJSON(res, 200, { ok: true, marked: ids.length + noticesMarked });
       return true;
     }
     if (urlPath === '/api/tasks/unread' && req.method === 'GET') {
@@ -4088,6 +4164,8 @@ function createPortalApi({
         const everyoneU = seesAllTasks(req.user);
         (c && Array.isArray(c.tasks) ? c.tasks : []).forEach((t) => { if (everyoneU || forMe(req.user, t) || gaveIt(req.user, t)) count += unreadOf(req.user, t, seen); });
       }
+      // Admin's Data readings notifications (version 1.6, D4) count too, so the menu's number is the bell's.
+      if (readings && Teams.isAdmin(req.user)) count += readings.unseen(req.user.username);
       sendJSON(res, 200, { count });
       return true;
     }
@@ -4340,7 +4418,7 @@ function createPortalApi({
     return { ok: true };
   }
 
-  return { handle, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent };
+  return { handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };
