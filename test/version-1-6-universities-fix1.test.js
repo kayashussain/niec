@@ -38,25 +38,8 @@ test('fix 1 and 3: the intake a course was shown for is read back from its intak
   assert.deepStrictEqual(FP.liveDeadlines(UNI, new Date(), may), ['May 2027: Apply by 20 March 2027'], 'May\'s apply-by date, not January\'s');
 }));
 
-test('fix 1: Share reads the row\'s own intake (a May row says May)', () => {
-  const ff = read('student-details/fact-finder.js');
-  assert.ok(ff.includes('const season = P.seasonOf(o.intake);') && ff.includes('const data = P.pageData(uni, season);'), 'the course of the row\'s intake');
-  assert.ok(ff.includes('P.nextApplyBy(P.liveDeadlines(uni, new Date(), season))'), 'the apply-by date of that intake');
-  assert.ok(ff.includes("intake: (startsHere.length ? P.intakeLabel(startsHere) : '') || out.intake"), 'the row\'s intake wins over another season\'s start');
-  assert.ok(!/intake: c\.start \|\| out\.intake/.test(ff));
-});
-
-test('fix 3: a course shortlisted from April/May gets May\'s fee (the option\'s own intake is read)', () => {
-  const api = read('student-details/portal-api.js');
-  assert.ok(api.includes('FactPresent.pageData(uni, FactPresent.seasonOf(o.intake))'));
-  assert.ok(api.includes('factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) })'), 'the Shortlist POST passes its intake on');
-});
-
-test('fix 2: a direct route\'s page opened for an intake with no date of its own shows no other intake\'s Apply by', () => {
-  const uni = read('student-details/university-page.js');
-  assert.ok(uni.includes("view.deadlines.find((d) => d.applyBy && Q1.test(d.name)) || (season ? null : view.deadlines.find((d) => d.applyBy))"), 'any intake\'s date only with no intake chosen');
-  assert.ok(uni.includes('view.deadlines.some((d) => d.applyBy && (!season || Q1.test(d.name)))'), '"Closed" only from the chosen intake\'s own dates');
-});
+// Fixes 1, 2 and 3 checked the source text here; fix round 2 tests what they do instead (Share, the shortlisted course and a direct
+// route's dates run on made-up universities): test/version-1-6-universities-fix2.test.js.
 
 test('fix 6: when every course of the intake is closed, the level chips count them (never "All 0" beside "Show closed 97")', () => {
   const uni = read('student-details/university-page.js');

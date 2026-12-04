@@ -408,6 +408,8 @@
   //   courseYears("36 months") -> "3 years", "42 months" -> "3 years 6 months"
   //   cleanCourseName("BSc Nursing (NN41)") -> "BSc Nursing" (the partner's code at the end left out)
   //   plainMoney("Gross Fee £16,020") -> "£16,020" (the first line only, without "Gross fee", "Scholarship of" or a slash and dash at the end)
+  //   plainMoney("- Scholarship session: £4,000") -> "Scholarship session: £4,000" (a list dash before it left out, and the word
+  //   "Scholarship" kept when it names something, not the amount; fix round 2)
   const courseYears = (d) => {
     const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim());
     if (!m || +m[1] < 12) return String(d || '');
@@ -415,7 +417,47 @@
     return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`;
   };
   const cleanCourseName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
-  const plainMoney = (v) => (String(v || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(of|:|-)?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
+  const plainMoney = (v) => (String(v || '').split('\n').map((x) => x.trim().replace(/^[-*\u2022](?:\s+|$)/, '').trim()).filter(Boolean)[0] || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(?:(?:of\b|:|-)\s*|(?=[£$€\d]|up to\b))/i, '').replace(/\s{2,}/g, ' ').trim();
+  // The general card of a level (its fee, scholarship and requirements) for a course of that level, the same on a university's page,
+  // in its course search rows, in Share and in a shortlisted course (version 1.6, fix round 2: each read it its own way, so the same
+  // course could show a scholarship in one place and none in another). By the level's own name, else by what its name says.
+  function levelCard(levels, level) {
+    const list = Array.isArray(levels) ? levels : [];
+    const want = String(level || '').trim();
+    if (!want) return null;
+    return list.find((l) => l.level === want) || list.find((l) => (levelOf(l.level) || '') === want)
+      || list.find((l) => levelOf(l.level) && levelOf(l.level) === levelOf(want)) || null;
+  }
+  // A direct route's "apply by" for an intake, from its own page's dates (present(u).deadlines), the same on its page, in its rows and
+  // in Share (version 1.6, fix round 2: Share read a partner's dates, which a direct route has none of, and said "Not given").
+  //   open:   the first date of the season chosen still to come ({ when, days }, months written short), else null
+  //   any:    some date is written for that season (so "Closed" can be said when none is still open)
+  //   closed: the season has dates and every one has passed
+  // With no season chosen the automatic window's intakes are read, and any intake's date stands in when none of them has one.
+  const shortMonths = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
+  function ownApplyBy(view, season = null) {
+    const w = season || focus();
+    const all = ((view && view.deadlines) || []).filter((d) => d && d.applyBy);
+    const mine = all.filter((d) => w.test(d.name));
+    const first = mine[0] || (season ? null : all[0]) || null;
+    const stillOpen = (d) => !d.applyBy.closed && (d.applyBy.days === null || d.applyBy.days >= 0);
+    const open = first && !first.applyBy.closed && typeof first.applyBy.days === 'number' && first.applyBy.days >= 0 ? first : mine.find(stillOpen) || null;
+    return {
+      open: open ? { when: shortMonths(open.applyBy.when), days: open.applyBy.days, intake: open.name } : null,
+      any: season ? mine.length > 0 : all.length > 0,
+      closed: mine.length > 0 && !open,
+    };
+  }
+  // The intake a course search row's Share and Shortlist carry (version 1.6, fix round 2): the course's own first start month, else the
+  // university's start months of the intake chosen ("January and February 2027"), else the intake chosen itself. Never empty while an
+  // intake is chosen, so Share and the student's card read that intake's course, fee and dates, not the automatic window's.
+  function rowIntake(courseIntakes, uniIntakes, season = null) {
+    const own = (courseIntakes || []).find((x) => String(x || '').trim());
+    if (own) return own;
+    const starts = (uniIntakes || []).filter((x) => String(x || '').trim() && (!season || season.test(x)));
+    if (season) return starts.length ? intakeLabel(starts) : season.label;
+    return starts.length === 1 ? starts[0] : '';
+  }
   // The season of a course's intake ("May 2027", "January and February 2027") among the seasons read, else null: Share and the
   // shortlisted course read the course of that intake, not the automatic window's (version 1.6, fix round 1).
   const seasonOf = (intake) => (String(intake || '').trim() ? Window().readParts().find((p) => p.test(intake)) || null : null);
@@ -573,5 +615,5 @@
     ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
   const subjectsOf = (text) => SUBJECT_RULES.filter(([, re]) => re.test(String(text || ''))).map(([name]) => name);
 
-  return { CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

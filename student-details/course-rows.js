@@ -88,11 +88,14 @@
     if (sub.children.length) words.append(sub);
     r.append(cell('course', words));
     r.append(cell('starts', c.starts), cell('length', years(c.length)), cell('campus', c.campus));
-    r.append(cell('fee', plain(c.fee), c.fee && plain(c.fee) !== c.fee ? c.fee : ''));
+    // A long fee or scholarship is shown by its amount ("£6,000..."), the whole of it when the pointer rests on it. Version 1.6, fix
+    // round 2: the fee too, now that a course with no fee of its own shows its level's ("£21,000 (the flyer figure). £19,000 to ...").
+    const shortOf = (t) => { const lead = t.split(/\s*\(|\.\s|;\s/)[0].trim(); return t.length <= 30 ? t : lead && lead.length <= 30 ? `${lead}...` : `${t.slice(0, 28).trim()}...`; };
+    const fee = plain(c.fee);
+    const feeShort = shortOf(fee);
+    r.append(cell('fee', feeShort, feeShort !== fee ? fee : (c.fee && fee !== c.fee ? c.fee : '')));
     const sch = plain(c.scholarship);
-    // A long scholarship is shown by its amount ("£6,000"), the whole of it when the pointer rests on it.
-    const lead = sch.split(/\s*\(|\.\s|;\s/)[0].trim();
-    const short = sch.length <= 30 ? sch : lead && lead.length <= 30 ? `${lead}...` : `${sch.slice(0, 28).trim()}...`;
+    const short = shortOf(sch);
     r.append(cell('sch', short, c.scholarshipFull || (short !== sch ? sch : '')));
     const by = el('div', 'cr-by');
     if (c.applyBy) by.append(el('span', 'cr-date', c.applyBy));

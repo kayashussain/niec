@@ -347,10 +347,12 @@ function createPortalApi({
     const group = FactPresent.levelGroup(o.level || '');
     const programs = uni.programs || [];
     const row = programs.find((p) => FactPresent.levelGroup(p.name) === group) || (programs.length === 1 ? programs[0] : null);
-    const firstOf = (v) => String(v || '').split('\n').map((l) => l.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
+    // Money read as the rows and Share read it (FactPresent.plainMoney: the first line, without a list dash or "Gross fee").
+    const firstOf = FactPresent.plainMoney;
     const first = (k) => firstOf(row && row[k]);
     const links = courseLinks.all(facts.all());
-    const link = links[linkKey(uni.id, o.course)] || links[linkKey(uni.id, String(o.course || '').replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+    const linkOf = (name) => links[linkKey(uni.id, name)] || links[linkKey(uni.id, String(name || '').replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+    let link = linkOf(o.course);
     // Version 1.1: the fee and scholarship are what the university's page shows now (the course's own fee, else its level's), as the
     // team saw them when they shortlisted; the old table of the page is used only when the page shows none. Before, only the old table
     // was read, so most partner pages gave no fee, and some gave another level's.
@@ -360,9 +362,15 @@ function createPortalApi({
       // as its row showed), not the automatic window's course of the same name. An intake not read gives the automatic window.
       const d = FactPresent.pageData(uni, FactPresent.seasonOf(o.intake));
       const squashName = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const course = (d.courses || []).find((c) => squashName(c.name) === squashName(o.course));
-      const lvl = (d.levels || []).find((l) => FactPresent.levelGroup(l.level || '') === FactPresent.levelGroup((course && course.level) || o.level || ''));
-      shown = { fee: firstOf(course && course.fee) || firstOf(lvl && lvl.tuition), scholarship: firstOf(lvl && lvl.scholarship) };
+      // By its name; an option shortlisted before fix round 2 kept a direct route's course by its written line, and is found by it.
+      const course = (d.courses || []).find((c) => squashName(c.name) === squashName(o.course)) || (d.courses || []).find((c) => c.full && squashName(c.full) === squashName(o.course));
+      // A direct route's course page is kept under the line the course was written on ("BSc ...: £19,000").
+      if (!link && course && course.full && course.full !== course.name) link = linkOf(course.full);
+      // The level's card as the page and Share find it (FactPresent.levelCard), else by its heading as before; the course's own
+      // scholarship first, as its row shows it (version 1.6, fix round 2).
+      const want = (course && course.level) || o.level || '';
+      const lvl = FactPresent.levelCard(d.levels, want) || (d.levels || []).find((l) => FactPresent.levelGroup(l.level || '') === FactPresent.levelGroup(want));
+      shown = { fee: firstOf(course && course.fee) || firstOf(lvl && lvl.tuition), scholarship: firstOf(course && course.scholarship) || firstOf(lvl && lvl.scholarship) };
     } catch (e) { shown = {}; }
     return { fee: shown.fee || first('tuition'), scholarship: shown.scholarship || first('scholarship'), deposit: first('deposit'), link };
   }
@@ -4347,7 +4355,8 @@ function createPortalApi({
     return { ok: true };
   }
 
-  return { handle, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent };
+  // factsForOption: what a shortlisted course carries by itself (read only; also run by the tests).
+  return { handle, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };

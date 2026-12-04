@@ -133,7 +133,10 @@
 
   // Shortlist / Shortlisted beside a course. The fee, scholarship, deposit and course page are added by the server from Universities.
   // The button changes the moment it is pressed and the server is told behind it; if the server refuses, the button goes back.
-  const found = (o) => state.options.find((x) => optKey(x.universityId, x.course, x.intake) === optKey(o.universityId, o.course, o.intake));
+  // `full` (not kept) is the line a direct route's course was written on ("BSc ...: £19,000"): a course shortlisted before version 1.6's
+  // fix round 2 kept that line as its name, and is still found by it (never shortlisted twice).
+  const found = (o) => state.options.find((x) => optKey(x.universityId, x.course, x.intake) === optKey(o.universityId, o.course, o.intake)
+    || Boolean(o.full && o.full !== o.course && optKey(x.universityId, x.course, x.intake) === optKey(o.universityId, o.full, o.intake)));
   function paint(b) {
     const on = found(b.slOption);
     b.classList.toggle('is-on', Boolean(on));
@@ -428,7 +431,6 @@
   // university, the course and what the university page says about it (the fee, the scholarship, the intake, the length, where it is
   // taught and the deadline, when given), with Copy to send them to whoever asked. ----
   const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const firstOf = (v) => String(v || '').split('\n').map((x) => x.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
   // The course's details: what the page gave with the button, then the university's own data for the rest.
   async function detailsOf(o) {
     const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '', link: o.link || '' };
@@ -447,9 +449,12 @@
     const near = exact ? [] : data.courses.filter((x) => want.length > 5 && norm(x.name).length > 5 && (norm(x.full).startsWith(want) || want.startsWith(norm(x.name))));
     const c = exact || (near.length === 1 ? near[0] : {});
     const lvl = c.level || o.level || '';
-    const L = data.levels.find((l) => l.level === lvl) || data.levels.find((l) => P.levelOf(l.level) === lvl) || data.levels.find((l) => P.levelOf(l.level) === P.levelOf(lvl)) || {};
+    const L = P.levelCard(data.levels, lvl) || {};
     const fromExtra = (k) => (Array.isArray(L.extra) ? L.extra : []).map(String).find((x) => x.toLowerCase().startsWith(k.toLowerCase() + ':'));
-    const next = P.nextApplyBy ? P.nextApplyBy(P.liveDeadlines(uni, new Date(), season)) : null;
+    // The intake's own date: a partner's dates of that season, or a direct route's own dates of it (version 1.6, fix round 2: a direct
+    // route has no partner dates, so Share said "Not given" beside a row that showed its date).
+    const own = uni.profile && uni.profile.own ? P.ownApplyBy(P.present(uni), season) : null;
+    const next = own ? own.open : P.nextApplyBy(P.liveDeadlines(uni, new Date(), season));
     // The course's start months of that intake ("January and February 2027"), else the intake the row named.
     const startsHere = String(c.start || '').split(/,\s*/).filter((x) => x.trim() && (!season || season.test(x)));
     return {
@@ -459,8 +464,8 @@
       intake: (startsHere.length ? P.intakeLabel(startsHere) : '') || out.intake || data.intake || '',
       duration: P.courseYears(out.duration || c.duration || (fromExtra('Duration') || '').replace(/^duration:\s*/i, '')),
       location: out.location || c.campus || (P.campusesOf(uni, data.courses)[0]) || uni.city || '',
-      fee: P.plainMoney(out.fee || c.fee || firstOf(L.tuition)),
-      scholarship: P.plainMoney(out.scholarship || c.scholarship || firstOf(L.scholarship)),
+      fee: P.plainMoney(out.fee || c.fee || L.tuition),
+      scholarship: P.plainMoney(out.scholarship || c.scholarship || L.scholarship),
       deadline: out.deadline || c.deadline || (next && next.when) || '',
       link: out.link,
     };
@@ -499,7 +504,8 @@
       });
     });
   }
-  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student };
+  // `details` is what Share shows for a course (also run by the tests, test/version-1-6-universities-fix2.test.js).
+  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student, details: detailsOf };
   root.OptionActions = { email: emailOptions, assign };
 
   // Looks the course page up on the university's website (the server does the search); resolves to a link or ''.

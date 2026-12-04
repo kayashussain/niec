@@ -1291,7 +1291,8 @@ async function handleFacts(req, res, urlPath) {
       // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
       const links = courseLinks.all(facts.all());
       const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, c.replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
-      return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) })) } : u)));
+      // A direct route's course is found by the line it was written on as well (`full`, version 1.6, fix round 2).
+      return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u)));
     }
     const uni = facts.get(id);
     return uni ? sendJSON(res, 200, uni) : sendJSON(res, 404, { error: 'No such university.' });

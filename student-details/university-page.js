@@ -413,22 +413,21 @@
     const city = P0.city || uni.city;
     const campuses = P.campusesOf(uni, data.courses);
     // The general requirement card of a level (by its category), for the course cards.
-    const levelFor = (g) => data.levels.find((l) => l.level === g) || data.levels.find((l) => (levelOf(l.level) || '') === g) || {};
+    const levelFor = (g) => P.levelCard(data.levels, g) || {};
     const fees = [...data.courses.flatMap((c) => money(c.fee)), ...data.levels.flatMap((l) => money(l.tuition))];
-    // Version 1.6, fix round 1: with an intake chosen, a direct route's page reads that intake's dates only; another intake's date
-    // never stands in for it (Bangor opened for April/May showed January's "Apply by"). Any intake's date only without a choice.
-    const deadline = P0.own ? (view.deadlines.find((d) => d.applyBy && Q1.test(d.name)) || (season ? null : view.deadlines.find((d) => d.applyBy)) || null) : null;
+    // A direct route's own dates for the intake chosen (FactPresent.ownApplyBy, the same in Share): another intake's date never stands
+    // in for it (version 1.6, fix round 1: Bangor opened for April/May showed January's "Apply by"); any intake's only without a choice.
+    const ownApply = P0.own ? P.ownApplyBy(view, season) : null;
     // The next date still open (a date that has passed is never shown as "Apply by"), else "Closed".
     // The first application deadline still to come (a deposit or CAS date never stands in for it once the deadline has passed).
     const liveLines = P0.own ? [] : P.liveDeadlines(uni, new Date(), season);
     const nextPartner = P.nextApplyBy(liveLines);
-    const openOwn = deadline && deadline.applyBy && !deadline.applyBy.closed && typeof deadline.applyBy.days === 'number' && deadline.applyBy.days >= 0 ? deadline : (P0.own ? view.deadlines.find((d) => Q1.test(d.name) && d.applyBy && !d.applyBy.closed && d.applyBy.days >= 0) : null);
-    const shortDate = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
-    const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy && (!season || Q1.test(d.name))) : liveLines.length > 0;
+    const openOwn = ownApply && ownApply.open;
+    const anyDate = P0.own ? ownApply.any : liveLines.length > 0;
     // Version 1.1: an intake whose last CAS deadline has passed is closed for this university (the owner, 29 Nov 2026).
     const deadlineText = data.casClosed && !nextPartner ? `${season ? season.title : data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
-      : openOwn ? shortDate(openOwn.applyBy.when) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
-    const daysText = openOwn ? openOwn.applyBy.days : nextPartner ? nextPartner.days : null;
+      : openOwn ? openOwn.when : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
+    const daysText = openOwn ? openOwn.days : nextPartner ? nextPartner.days : null;
 
     // the top: picture, logo, name, place, Apply now
     const hero = el('header', 'up-hero' + (P0.banner ? '' : ' no-pic'));
@@ -668,9 +667,8 @@
     const intakeName = season ? season.title : data.intake;
     // The intake closed for this university: its CAS date or every apply-by date of it has passed (partner pages), or every intake of
     // the season on the page's own dates has (direct routes). Every course of it is then closed.
-    const ownSeason = P0.own ? view.deadlines.filter((d) => Q1.test(d.name) && d.applyBy) : [];
-    const allClosed = Boolean(data.casClosed && !nextPartner) || (P0.own ? ownSeason.length > 0 && !openOwn : liveLines.length > 0 && !nextPartner);
-    const uniApply = openOwn ? { when: shortDate(openOwn.applyBy.when), days: openOwn.applyBy.days } : nextPartner ? { when: nextPartner.when, days: nextPartner.days } : null;
+    const allClosed = Boolean(data.casClosed && !nextPartner) || (P0.own ? ownApply.closed : liveLines.length > 0 && !nextPartner);
+    const uniApply = openOwn ? { when: openOwn.when, days: openOwn.days } : nextPartner ? { when: nextPartner.when, days: nextPartner.days } : null;
     doc.append(coursesSection({ data, P0, campuses, levelFor, catOf, intakeName, allClosed, uniApply }));
 
     // the deadlines for the intake (the partner's, or the page's own; read automatically, nobody changes them)
@@ -759,8 +757,12 @@
         if (w) tags.push({ text: { inactive: 'Course page gone', unclear: 'Course page no longer matches', changed: 'Course page changed' }[w.status] || 'Course page to check', cls: 'is-warn', title: w.note || '' });
         const starts = String(c.start || '').split(/,\s*/).filter((x) => x && (!season || season.test(x)));
         const location = c.campus || campuses[0] || uni.city || '';
-        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.name, intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: c.deadline || '', link }) : null;
-        const r = R.row({ name: c.name, link, level: levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length: c.duration, campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy: c.deadline ? c.deadline : (uniApply ? uniApply.when : ''), state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
+        // The date the row shows is the date Share gives (version 1.6, fix round 2: a direct route's row showed its intake's date and
+        // Share said "Not given"). The course goes by its name, never the line it was written on ("BSc ...: £19,000"): that is what
+        // the student's card keeps and what the server finds the course's fee by.
+        const applyBy = c.deadline ? c.deadline : (uniApply ? uniApply.when : '');
+        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.name, full: c.full || '', intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: applyBy, link }) : null;
+        const r = R.row({ name: c.name, link, level: levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length: c.duration, campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy, state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
         r.dataset.level = g;
         r.dataset.closed = state === 'closed' ? '1' : '';
         if (w && watch.admin) {

@@ -279,7 +279,8 @@ function glanceOf(u, season) {
       const view = FactPresent.present(u);
       const mine = view.deadlines.filter((d) => season.test(d.name) && d.applyBy);
       const open = mine.filter((d) => !d.applyBy.closed && typeof d.applyBy.days === 'number' && d.applyBy.days >= 0).sort((a, b) => a.applyBy.days - b.applyBy.days)[0];
-      next = open ? { intake: open.name, when: open.applyBy.when, days: open.applyBy.days } : null;
+      // The date written short, as a direct route's page, its rows and Share write it ("4 Dec 2026"; version 1.6, fix round 2).
+      next = open ? { intake: open.name, when: FactPresent.shortMonths(open.applyBy.when), days: open.applyBy.days } : null;
       closed = mine.length > 0 && !open;
     }
     value = { next, closed, courseCount: data.courses.length, ...searchFacts(data.courses.map((c) => ({ name: c.name, level: c.level }))) };
@@ -358,6 +359,24 @@ const courseLines = (u, season = null) => (u.profile && !u.profile.own ? u.profi
 function matchingCourses(u, words, season = null) {
   const out = [];
   const seen = new Set();
+  // A direct route's course as its own page shows it (FactPresent.pageData): its name without the fee written after it, its level,
+  // its fee and its level's scholarship (version 1.6, fix round 2: the search row read "Accounting and Finance BSc (Hons): £19,000"
+  // as the name, with no fee, where the page and Share read the name and £19,000). `full` keeps the line as written (its course page
+  // is found by it).
+  let shown = null;
+  const asShown = (line) => {
+    if (!shown) {
+      let d = null;
+      try { d = FactPresent.pageData(u, season); } catch (e) { d = { courses: [], levels: [] }; }
+      shown = { levels: d.levels || [], byLine: new Map((d.courses || []).map((c) => [String(c.full || c.name).toLowerCase(), c])) };
+    }
+    const c = shown.byLine.get(line.toLowerCase());
+    const m = /^(.*?):\s*(£[\d,]+.*)$/.exec(line);
+    const name = c ? c.name : m ? m[1].trim() : line;
+    const L = (c && FactPresent.levelCard(shown.levels, c.level)) || {};
+    const starts = c ? String(c.start || '').split(/,\s*/).filter(Boolean) : [];
+    return { course: name, ...(name !== line ? { full: line } : {}), ...(c ? { level: c.level } : {}), fee: (c && c.fee) || (m ? m[2] : '') || L.tuition || '', scholarship: L.scholarship || '', campus: (c && c.campus) || '', starts };
+  };
   const read = (text, intake) => {
     let level = '';
     String(text || '').split('\n').forEach((raw) => {
@@ -369,9 +388,11 @@ function matchingCourses(u, words, season = null) {
       const t = l.toLowerCase();
       if (!words.every((w) => t.includes(w))) return;
       const key = t;
-      if (seen.has(key)) { if (intake) { const was = out.find((c) => c.course.toLowerCase() === key); if (was && !was.intakes.includes(intake)) was.intakes.push(intake); } return; }
+      if (seen.has(key)) { if (intake) { const was = out.find((c) => (c.full || c.course).toLowerCase() === key); if (was && !was.intakes.includes(intake)) was.intakes.push(intake); } return; }
       seen.add(key);
-      out.push({ course: l, level, intakes: intake ? [intake] : [] });
+      // A course of the page's general list starts in the page's intakes of the season, as its page row says.
+      const { starts, ...shownRow } = asShown(l);
+      out.push({ level, ...shownRow, intakes: intake ? [intake] : starts });
     });
   };
   // A page with the partner's details lists only those courses (the owner, 20 Nov 2026). Each course says its own start months (version
@@ -383,7 +404,10 @@ function matchingCourses(u, words, season = null) {
       if (!words.every((w) => t.includes(w)) || seen.has(t)) return;
       seen.add(t);
       const starts = String(c.start || '').split(/,\s*/).map((x) => x.trim()).filter((x) => x && (!season || season.test(x)));
-      out.push({ course: c.name, level: c.level, intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || '', scholarship: c.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: c.deadline || '' });
+      // A course with no fee or scholarship of its own shows its level's, as on the university's page and in Share (version 1.6, fix
+      // round 2: the search row said no scholarship where the page said £6,000 for the same course).
+      const L = FactPresent.levelCard(u.profile.levels, c.level) || {};
+      out.push({ course: c.name, level: c.level, intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: c.deadline || '' });
     });
     return out;
   }

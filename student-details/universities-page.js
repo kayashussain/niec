@@ -390,9 +390,13 @@
       const extra = [];
       const st = elig && elig.status[u.id];
       if (st && wanted.includes(cat)) extra.push({ text: STATUS[st][0], cls: `us-elig-tag ${STATUS[st][1]}`, title: elig.why[u.id] || '' });
-      const intake = (co.intakes || [])[0] || (u.intakes.length === 1 ? u.intakes[0] : '');
-      const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, intake, level: level || '', fee: window.FactPresent.plainMoney(co.fee), scholarship: window.FactPresent.plainMoney(co.scholarship), duration: window.FactPresent.courseYears(co.duration), location: co.campus || '', deadline: co.deadline || '', link: co.link || '' }) : null;
-      const r = R.row({ name: co.course, link: co.link || '', level, starts: window.IntakeWindow.short((co.intakes || []).join(', ')), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: co.scholarship, applyBy: co.deadline || (u.next ? u.next.when : ''), state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
+      const intake = window.FactPresent.rowIntake(co.intakes, u.intakes, season);
+      // The date the row shows is the date Share gives (version 1.6, fix round 2).
+      const applyBy = co.deadline || (u.next ? u.next.when : '');
+      const P = window.FactPresent;
+      const sch = P.plainMoney(co.scholarship);
+      const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, full: co.full || '', intake, level: level || '', fee: P.plainMoney(co.fee), scholarship: sch, duration: P.courseYears(co.duration), location: co.campus || '', deadline: applyBy, link: co.link || '' }) : null;
+      const r = R.row({ name: co.course, link: co.link || '', level, starts: window.IntakeWindow.short((co.intakes || []).join(', ')) || window.IntakeWindow.short(intake), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: sch, scholarshipFull: sch && sch !== String(co.scholarship || '').trim() ? co.scholarship : '', applyBy, state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
       return r;
     });
     // Closed courses last.
