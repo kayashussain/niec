@@ -101,7 +101,11 @@ Read this before proposing or building any change. README.md explains the system
     percentage. There is no separate Full Fee Payment Discount (it is entered as the Additional Discount).
 37. **Visa tab:** UKVI Interview Yes or No; with Yes, Interview Result Pass or Fail. Pass asks the Visa Received Date; Fail asks the
     Visa Refused Date (a new date column). Nothing moves the stage by itself.
-38. **The Follow-up Team sees Profile, Application and Mock on the card, view only.**
+38. **The Follow-up Team sees Profile, Application and Mock on the card, view only,** except its own inquiry work: on the students it
+    works on (Inquiry, Defer) it edits the profile, adds notes, uses Find course and shortlists, as before (owner, 4 Dec). Its own list
+    shows how far the students it sent on have got by the step only ("Payment made", "CAS issued", "Visa issued"), with no day or amount.
+39. **Visa tab, UKVI Interview No:** the card offers the Visa Received Date or the Visa Refused Date, whichever happened (a visa can be
+    refused without an interview).
 
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
