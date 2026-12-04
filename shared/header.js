@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'ztNBrFOBJd', dark: 'DSqsYred5N' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'rMv5igCn7p'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'QJn34u78nI'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -51,7 +51,9 @@
 // The Apple look (the owner, 24 Nov 2026; Mock Team the same day; Follow-up Team 25 Nov 2026, design F1): one stylesheet, apple.css,
 // over the pages as they are. Every account now gets it (render() below calls on() for each kind), so it is added at once on every
 // page, also the first one in a new browser, which used to draw in the plain look until the server named the account. What this
-// browser remembers only picks the team touches (app-only, app-mock); render() corrects them when the account is known.
+// browser remembers (the kind of account, one of KINDS below) picks the team touches (app-only, app-mock) and the office marks
+// (app-admin, app-manager, app-follow, app-all), on which Admin's review rules and the rules for a person in more than one team hang
+// in chrome.css; render() corrects them when the account is known.
 // Since 4 Dec 2026 every account also gets the Chrome look over it (chrome.css, class app-chrome): the Mock Team, the Application
 // Team and the branches from 3 Dec, Admin, the Manager and the Follow-up Team from 4 Dec (the owner, answers 22 and 23).
 (function () {
@@ -76,6 +78,9 @@
     const a = has('apple');
     if (a === 'pending') { pending.add('chrome'); whenRead('apple', (al) => { al.after(l); pending.delete('chrome'); }); } else if (a) a.after(l); else document.head.append(l);
   };
+  // The kinds of account this browser remembers, by name (the Application Team is remembered as '1'; a branch's 'today' as 'branch').
+  // One list for both the remembering in on() and the reading at the end, so the two stay in step.
+  const KINDS = ['mock', 'follow', 'branch', 'admin', 'manager', 'all'];
   window.NiecApple = {
     on(kind) {
       const mock = kind === 'mock';
@@ -97,17 +102,15 @@
       // 🔴 CSS CHANGED (2026-12-04): the Manager's and the Follow-up Team's pages, and a person in more than one team ('all') | from: the
       // Apple look | to: the same Chrome look (the owner, 4 Dec 2026, answer 23: one look for every team) | why: one look and one menu for everyone
       const branch = kind === 'branch' || kind === 'today'; // a branch: 'today' on its Today page (with the Application Team's touches), 'branch' everywhere else
-      // Every kind of account is in the Chrome look now: !kind is the Application Team (render() calls on() for it), 'mock' the Mock Team,
-      // 'branch' and 'today' a branch, 'admin' Admin, 'manager' the Manager, 'follow' the Follow-up Team, 'all' a person in more than
-      // one team (and the first page in a new browser, before the server has named the account).
-      const chrome = mock || !kind || branch || ['admin', 'manager', 'follow', 'all'].includes(kind);
-      const chromeLink = has('chrome');
-      if (chrome && !chromeLink) {
+      // Every kind of account is in the Chrome look (since 4 Dec 2026): no kind is the Application Team (render() calls on() for it),
+      // 'mock' the Mock Team, 'branch' and 'today' a branch, 'admin' Admin, 'manager' the Manager, 'follow' the Follow-up Team, 'all' a
+      // person in more than one team (and the first page in a new browser, before the server has named the account). So the sheet is
+      // always added and never taken away here; only off() takes it away.
+      if (!has('chrome')) {
         if (document.readyState === 'loading' && document.currentScript) { pending.add('chrome'); document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); afterApple(l); }
-      } else if (!chrome && chromeLink === 'pending') whenRead('chrome', (l) => { if (!document.documentElement.classList.contains('app-chrome')) l.remove(); });
-      else if (!chrome && chromeLink) chromeLink.remove();
-      document.documentElement.classList.toggle('app-chrome', chrome);
+      }
+      document.documentElement.classList.add('app-chrome');
       // The accounts with no team touches of their own (Admin, the Manager, the Follow-up Team, a person in more than one team) see the
       // Apple look's touches for html:not(.app-only); the Chrome rules that put those right hang on these classes (scripts/build-chrome.js).
       document.documentElement.classList.toggle('app-admin', kind === 'admin');
@@ -115,7 +118,7 @@
       document.documentElement.classList.toggle('app-follow', kind === 'follow');
       document.documentElement.classList.toggle('app-all', kind === 'all');
       // Remembered, so the next page draws in the right look from its first picture, before the server has named the account.
-      try { localStorage.setItem('niecApple', mock ? 'mock' : ['admin', 'manager', 'follow'].includes(kind) ? kind : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
+      try { localStorage.setItem('niecApple', branch ? 'branch' : KINDS.includes(kind) ? kind : '1'); } catch (e) { /* only the first draw may flash */ }
     },
     off() {
       const l = link(); if (l) l.remove();
@@ -125,7 +128,7 @@
     },
   };
   let kept = null; try { kept = localStorage.getItem('niecApple'); } catch (e) { /* not remembered */ }
-  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow', 'branch', 'admin', 'manager'].includes(kept) ? kept : 'all');
+  if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(KINDS.includes(kept) ? kept : 'all');
 })();
 
 // The icons of Student Recruit 360: one set of line drawings (24 by 24, drawn in the colour of the words around them, 1em big unless a

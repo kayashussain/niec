@@ -69,11 +69,14 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
     return ctx;
   };
   // A student to follow up, so the Follow-up list has a row.
-  assert.ok((await admin.request.post('/api/students/new', { data: { stage: 'Inquiry', fields: { 'FIRST NAME': 'Gita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000555', EMAIL: 'gita.demo@example.com', 'STUDENT SOURCE': 'Walk-in' } } })).ok());
+  const made = await admin.request.post('/api/students/new', { data: { stage: 'Inquiry', fields: { 'FIRST NAME': 'Gita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000555', EMAIL: 'gita.demo@example.com', 'STUDENT SOURCE': 'Walk-in' } } });
+  assert.ok(made.ok());
   const chief = await person('chief', { role: 'manager' });
   const sunita = await person('sunita', { departments: ['followup'] });
   const sunitaDark = await person('sunita2', { departments: ['followup'] }, true);
   const duo = await person('duo', { departments: ['application', 'mock'] });
+  // A task given to the Application Team, so a person in that team and another one has a task to open on Today.
+  assert.ok((await admin.request.post(`/api/cards/${(await made.json()).id}/tasks`, { data: { team: 'application', text: 'Book the medical test', tag: 'medical' } })).ok());
 
   const look = async (ctx, p, kind) => {
     const page = await ctx.newPage();
@@ -135,4 +138,25 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
 
   // A person in more than one team: the Chrome look too ('all').
   await (await look(duo, '/students', 'all')).close();
+  // Their Today (review of 4 Dec 2026): the count and its "something new" dot sit as on the Application Team's Today tabs, the
+  // open and close arrow is dark grey on no tint (it was pale grey on a pale tint), and the opened task's details are one flat tinted
+  // part with no frame and no hairlines, as the teams' opened task. Light and dark.
+  const duoDark = await person('duo2', { departments: ['application', 'mock'] }, true);
+  for (const [ctx, dark] of [[duo, false], [duoDark, true]]) {
+    const td = await look(ctx, '/today', 'all');
+    await td.waitForSelector('.tdx .tdx-chev');
+    const tab = await td.locator('.td-views .td-view').first().evaluate((e) => { const n = e.querySelector('.td-view-n'); const c = getComputedStyle(n); return [c.paddingLeft, c.paddingRight, c.backgroundColor]; });
+    assert.deepStrictEqual(tab, ['0px', '0px', 'rgba(0, 0, 0, 0)'], `${dark ? 'dark' : 'light'}: the count plain, as the teams' Today tabs`);
+    const dotRule = await td.locator('.td-views .td-view').first().evaluate((e) => { const d = document.createElement('span'); d.className = 'td-view-dot'; e.append(d); const c = getComputedStyle(d); const r = [c.top, c.right].map((v) => Math.round(parseFloat(v))); d.remove(); return r; });
+    assert.deepStrictEqual(dotRule, [6, 8], 'the dot just after the count (top 6px, right 8px), as on the teams\' Today tabs');
+    const chev = () => td.locator('.tdx .tdx-chev').first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e, '::before').borderRightColor]);
+    const [chevBg, arrow] = await chev();
+    assert.strictEqual(chevBg, 'rgba(0, 0, 0, 0)', 'the arrow on no tint');
+    assert.strictEqual(arrow, dark ? 'rgb(196, 199, 197)' : 'rgb(68, 71, 70)', 'the arrow dark grey in light, light grey in dark');
+    await td.locator('.tdx .tdx-head').first().click();
+    await td.waitForSelector('.tdx.is-open .tdx-facts');
+    const facts = await td.locator('.tdx.is-open .tdx-facts').evaluate((f) => { const c = getComputedStyle(f); return { bg: c.backgroundColor, frame: c.borderTopStyle, radius: c.borderRadius, lines: [...f.querySelectorAll('.tdx-fact')].map((x) => getComputedStyle(x).borderTopStyle).filter((v) => v !== 'none').length }; });
+    assert.deepStrictEqual(facts, { bg: dark ? 'rgb(32, 33, 36)' : 'rgb(248, 250, 253)', frame: 'none', radius: '12px', lines: 0 }, 'the opened task\'s details one flat tinted part');
+    await td.close();
+  }
 });

@@ -113,7 +113,7 @@ test('header.js adds apple.css (every account) and dark.css with their fingerpri
   assert.ok(!/href="\/(apple|dark|chrome)\.css"|href = '\/(apple|dark|chrome)\.css'/.test(header), 'no address without a fingerprint');
   // Nothing remembered (a new browser): the look is still added at once, not after the server has named the account (since 4 Dec
   // 2026 the Chrome look too: 'all' is in it, as every kind; the Manager's own kind is remembered as the others).
-  assert.ok(header.includes("if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(['mock', 'follow', 'branch', 'admin', 'manager'].includes(kept) ? kept : 'all');"));
+  assert.ok(header.includes("if (kept === '1') window.NiecApple.on(); else window.NiecApple.on(KINDS.includes(kept) ? kept : 'all');"));
   // render() turns it on for every kind of account, so loading it early never gives it to someone who should not have it (since 4
   // Dec 2026 the Manager has a kind of its own, 'manager').
   assert.ok(header.includes("if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on("));

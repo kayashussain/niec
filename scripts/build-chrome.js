@@ -321,7 +321,7 @@ function chromeNodes(nodes) {
   return s;
 }
 
-const HEAD = `/* The Chrome look of the Mock Team: written by scripts/build-chrome.js from the light style files. Do not edit by hand: change the
+const HEAD = `/* The Chrome look of every account: written by scripts/build-chrome.js from the light style files. Do not edit by hand: change the
    light look (or the hand-written part in scripts/build-chrome.js) and run "node scripts/build-chrome.js" again. Loaded by
    shared/header.js for every account (since 4 Dec 2026). */
 @font-face { font-family: "Google Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/google-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -1351,6 +1351,24 @@ ${K}.app-all body .td-filter .td-filter-pill:hover { background: rgba(227, 227, 
 ${K}.app-all body .td-filter .td-filter-pill[aria-selected="true"] { border-color: #004a77; background: #004a77; color: #c2e7ff; }
 ${L}.app-all body .td-search .td-search-input { background-color: #e9eef6; }
 ${K}.app-all body .td-search .td-search-input { background-color: #3c4043; }
+/* 🔴 CSS CHANGED (2026-12-04): the Today of a person in more than one team (review of 4 Dec 2026) | from: the count of Today and Later
+   in a padded pill with the red "something new" dot in the tab's corner, far right of the count; the open and close arrow of each
+   task pale grey on a pale tint (hard to see in light); the opened task's details in a framed grey box with two hairlines at different
+   places | to: the count plain and the dot just after it, as on the Application Team's Today tabs; the arrow dark grey (light grey in
+   dark) on no tint, with a soft tint under the pointer, as Chrome's icon buttons; the details one flat tinted part with no frame and no
+   hairlines, its labels in the softer grey of dark, as the Application Team's opened task | why: the same parts look the same for every team */
+${A}.app-all body .td-views .td-view .td-view-n { min-width: 0; padding: 0; }
+${A}.app-all body .td-views .td-view .td-view-dot { top: 6px; right: 8px; }
+${A}.app-all body .tdx-chev { background: transparent; }
+${L}.app-all body .tdx-chev::before { border-color: #444746; }
+${L}.app-all body .tdx-head:hover .tdx-chev, ${L}.app-all body .tdx-chev:hover { background: rgba(68, 71, 70, .08); }
+${K}.app-all body .tdx-chev::before { border-color: #c4c7c5; }
+${K}.app-all body .tdx-head:hover .tdx-chev, ${K}.app-all body .tdx-chev:hover { background: rgba(227, 227, 227, .08); }
+${A}.app-all body .tdx-facts { padding: 16px 20px; border: 0; border-radius: 12px; }
+${A}.app-all body .tdx-facts .tdx-fact.is-contact { padding-top: 0; border-top: 0; }
+${L}.app-all body .tdx-facts { background: #f8fafd; }
+${K}.app-all body .tdx-facts { background: #202124; }
+${K}.app-all body .tdx-facts .tdx-label { color: #9aa0a6; }
 `;
 
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):

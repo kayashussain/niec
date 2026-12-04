@@ -49,7 +49,11 @@ touches there), Admin (`'admin'`), the Manager (`'manager'`), the Follow-up Team
 them; the rules written in Admin's review that put those right hang on `html:is(.app-admin, .app-manager, .app-follow, .app-all)`
 (the `OFFICE` selector in the script), so the Manager's Today, Dashboard, All Students, Partners and Events are drawn exactly as
 Admin's. The Follow-up Team's own All Students (`followup.html`, its own style block) has its own hand-written part (`HAND7`): its
-panels, view tabs, interest chips, search and initials drawn as the same parts of the Application and Mock Teams' Today.
+panels, view tabs, interest chips, search and initials drawn as the same parts of the Application and Mock Teams' Today. The
+same part has the Today of a person in more than one team (`app-all`): its Today and Later tabs (the count plain, the red dot just
+after it), its filter chips and search, the open and close arrow of each task (dark grey on no tint, a soft tint under the pointer)
+and the opened task's details (one flat tinted part, no frame and no hairlines), as the teams' Today. In `header.js` the sheet and
+`app-chrome` are added for every kind with no exception, and the kinds the browser remembers are one list (`KINDS`).
 **After every change to a style file run `node scripts/build-dark.js` and `node scripts/build-chrome.js`**;
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not a
 team's own view and keep their look.
