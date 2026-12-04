@@ -216,6 +216,7 @@ const accounts = createAccounts({ dir: DATA_DIR, activity, studentName: (rowId) 
   return '';
 }, companyName: () => messages.signature().company });
 const { requireAuth } = accounts;
+const earlyAnswers = require('./early-answers');
 const facts = createFacts(DATA_DIR);
 // Partner Universities: Admin only, kept out of the Advisor connector and every other account's reach.
 const direct = createDirect(DATA_DIR);
@@ -1629,7 +1630,7 @@ function lastDailyBackupAt() {
   return lastDaily.value;
 }
 
-const server = http.createServer(require('./base-path').wrap(async (req, res) => {
+const handle = async (req, res) => {
   try {
     const urlPath = req.url.split('?')[0];
     dailyBackup(); // the day's 6 p.m. copy, if it is due and missing (the host may have put the server to sleep)
@@ -1752,7 +1753,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       if (urlPath === '/') return send(res, 302, '', { Location: fuOwn ? '/students' : '/today' });
       if (fuOwn && ['/my-email', '/message-templates'].includes(urlPath)) return send(res, 302, '', { Location: '/students#setup' });
       if (fuOwn && ['/today', '/dashboard', '/my-dashboard', '/bulk', '/bulk-add', '/today.html', '/dashboard.html', '/my-dashboard.html', '/bulk.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: '/students' });
-      if (fuOwn && urlPath === '/students') { req.url = '/followup.html'; return serveStatic(req, res); }
+      if (fuOwn && urlPath === '/students') return servePage(req, res, '/followup.html');
       // The Application Team works from Today, All Students and Universities (the owner, 21 Nov 2026): no Dashboard, no Partners pages,
       // no Mock interviews for anyone whose own team is Application (Apply now on a university still shows the partner and its portal).
       // Nor Follow-up (the owner, 22 Nov 2026): following students up is not the Application Team's work.
@@ -1782,8 +1783,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
       // bookmarks and in links already sent, moves there for good with whatever it asked for (?u=..., ?for=..., ?backup=...).
       if (urlPath === '/fact-file') return send(res, 301, '', { Location: '/universities' + new URL(req.url, 'http://x').search });
       if (urlPath === '/universities') { // the list, or one university's page (?u=...); every account may read
-        req.url = new URL(req.url, 'http://x').searchParams.get('u') ? '/university.html' : '/universities.html';
-        return serveStatic(req, res);
+        return servePage(req, res, new URL(req.url, 'http://x').searchParams.get('u') ? '/university.html' : '/universities.html');
       }
       if (urlPath === '/admin') return send(res, 302, '', { Location: isAdmin(req.user) ? '/users' : home }); // the old address
       // Message templates and the one-student compose page are gone (the owner, 17 Nov 2026: the card has Call, WhatsApp, Email and
@@ -1804,8 +1804,7 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         const shared = { '/partner-universities': access.direct, '/b2b-partners': access.b2b, '/agents': access.agents, '/apply-through': access.applyThrough, '/bookings': bookingsAccess(req.user), '/interview-guidelines': guidelinesAccess(req.user) }[urlPath];
         const allowed = Boolean(shared) || ['/students', '/student', '/wa', '/today', '/my-dashboard', '/my-email'].includes(urlPath) || (urlPath === '/bulk-add' && !isReadOnly(req.user)) || (['/dashboard', '/events'].includes(urlPath) ? (isAdmin(req.user) || isManager(req.user)) : isAdmin(req.user));
         if (!allowed) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
-        req.url = '/' + page;
-        return serveStatic(req, res);
+        return servePage(req, res, '/' + page);
       }
     }
     if (urlPath === '/api/demo' && req.method === 'GET') return sendJSON(res, 200, { demo: process.env.SR360_DEMO === '1' });
@@ -1983,7 +1982,25 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
     if (String(req.url || '').split('?')[0].startsWith('/api/')) sendJSON(res, 500, { error: 'Server error' });
     else send(res, 500, 'Server error');
   }
-}, process.env.NIEC_BASE_PATH));
+};
+const server = http.createServer(require('./base-path').wrap(handle, process.env.NIEC_BASE_PATH));
+
+// Version 1.5 (speed): a page is sent with the answers to its first questions in it (early-answers.js), so it does not wait for a second
+// trip across the internet before it can draw. Anything that goes wrong there sends the page as it is, and the page asks as before.
+async function servePage(req, res, file) {
+  const search = String(req.url || '').split('?')[1] || '';
+  req.url = file;
+  const html = serveStatic.page(file);
+  if (html && req.method === 'GET') {
+    try {
+      // The Mock Team's All Students shows its four numbers from the server (app.js, mockOwn).
+      const more = (page) => (page === 'sheet' && ownTeamMock(req.user) ? ['/api/mock-numbers'] : []);
+      const filled = await earlyAnswers.pageWithAnswers(handle, req, html, search, file, more);
+      if (filled != null && !res.headersSent) return send(res, 200, filled, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    } catch (e) { console.error('[early answers]', e); }
+  }
+  return serveStatic(req, res);
+}
 
 // One bad request must never stop the app for everyone: a failure nobody caught is written to the log and the
 // server keeps running (a request that failed this way is answered with a server error by the handler above).
