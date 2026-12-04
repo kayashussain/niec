@@ -35,7 +35,7 @@ const {
 const { createAccounts } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
-  isAdmin, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
+  isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
   rowProblem, addProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
@@ -203,6 +203,11 @@ const STATIC_FILES = {
   '/book-page.js': 'text/javascript; charset=utf-8',
   '/book.css': 'text/css; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
+  // Version 1.6, task J: the card's documents. doc-shrink.js makes a picture or a PDF 5 MB or smaller in the browser; the PDF reader
+  // (pdf.js, Apache License 2.0, pinned, see vendor/README.md) is loaded only when a PDF over 5 MB is chosen, never when a page opens.
+  '/doc-shrink.js': 'text/javascript; charset=utf-8',
+  '/vendor/pdf.min.js': 'text/javascript; charset=utf-8',
+  '/vendor/pdf.worker.min.js': 'text/javascript; charset=utf-8',
   '/favicon.png': 'image/png',
   '/apple-touch-icon.png': 'image/png',
 };
@@ -374,7 +379,7 @@ async function handleIncentive(req, res, urlPath) {
     incentiveLock.lock(req.sessionId);
     return sendJSON(res, 200, { ok: true });
   }
-  if (!isAdmin(req.user)) {
+  if (!hasAdminRights(req.user)) {
     if (api) return sendJSON(res, 403, { error: 'Only Admin can see the Incentive page.' });
     return send(res, 302, '', { Location: '/' });
   }
@@ -690,7 +695,7 @@ function scheduleHistorySave() {
   historyTimer.unref();
 }
 
-// What each account sees: Admin the whole workbook, the Manager every sheet (view only), staff the current intake and
+// What each account sees: Admin and the Manager the whole workbook (version 1.6: the Manager has Admin's rights), staff the current intake and
 // only their departments' students in it (shared/teams.js). Accounts with the same access share one view.
 
 // What GET /api/data sends, made once per revision and view (as text, and compressed once per encoding), not per request.
@@ -780,7 +785,7 @@ function cellValueError(cells, sheet, user) {
   return null;
 }
 const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']);
+  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']); // version 1.6, task J: the new days
 
 // Admin's save of the whole sheet gets the same cell checks as a team's save (cellValueError), but only on the cells it changes: a
 // value the server already holds (in the revision the page started from, or now) is never checked again, so an older cell never
@@ -1182,7 +1187,7 @@ function visibleTo(user) {
 // Everyone else's tabs. Someone who doesn't see a student isn't told who is looking at that student, or where.
 function othersThan(key, user) {
   const out = [];
-  const seeAll = !user || isAdmin(user);
+  const seeAll = !user || hasAdminRights(user);
   const seen = seeAll ? null : visibleTo(user);
   peers.forEach((p, k) => {
     if (k === key) return;
@@ -1304,7 +1309,7 @@ async function handleFacts(req, res, urlPath) {
   if (req.method !== 'POST' || !id || !urlPath.endsWith('/deadlines')) return sendJSON(res, 405, { error: 'Universities is kept up to date by itself. Only the dates of an intake can be changed.' });
   // The dates are read automatically and nobody changes them on the page (the owner, 20 Nov 2026); Admin only, with no button, to put a
   // date right in an emergency.
-  if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'The dates are read automatically.' });
+  if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'The dates are read automatically.' });
   let body;
   try { body = await readJSONBody(req, 64 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
   const saved = facts.setDeadlines(id, body && body.intakes, req.user.label);
@@ -1411,7 +1416,7 @@ function num(v) {
 // most 30 seconds old, as the partner lists are read fresh). Admin's version also holds the partner agreements.
 const insightsCache = new Map();
 function servedInsights(user, intake) {
-  const admin = isAdmin(user);
+  const admin = hasAdminRights(user);
   const key = `${admin ? 'admin' : 'manager'}:${intake}`;
   const hit = insightsCache.get(key);
   const cardsNow = cards.all();
@@ -1470,6 +1475,8 @@ const portal = createPortalApi({
   safetyCopy: () => backups.create('manual'),
   mockTeam: () => portalBookings,
   offsiteOn: () => offsite.enabled(),
+  // Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json and its daily copies.
+  studentFiles: require('./student-files').createStudentFiles({ dir: DATA_DIR }),
 });
 // The student's own portal was removed in version 1.1 (the owner, 29 Nov 2026: no student access for now).
 // Bookings and Interview guidelines (mock-team-api.js). The emails go from the consultancy's own mailbox (Users, email settings).
@@ -1610,7 +1617,7 @@ function startFresh(by) {
 // Admin's restore: the backups on the server, a copy made right now, and putting one back (students, Universities and
 // Partner Universities, each on its own). The data as it is now is saved first, so a restore can be undone.
 async function handleRestore(req, res, urlPath) {
-  if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can restore data.' });
+  if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can restore data.' });
   if (urlPath === '/api/restore/backups' && req.method === 'GET') {
     return sendJSON(res, 200, {
       backups: backups.list(), keepDays: KEEP_DAYS, hour: BACKUP_HOUR, nextDue: backups.dueDay(),
@@ -1908,24 +1915,24 @@ const handle = async (req, res) => {
       if (urlPath === '/universities') { // the list, or one university's page (?u=...); every account may read
         return servePage(req, res, new URL(req.url, 'http://x').searchParams.get('u') ? '/university.html' : '/universities.html');
       }
-      if (urlPath === '/admin') return send(res, 302, '', { Location: isAdmin(req.user) ? '/users' : home }); // the old address
+      if (urlPath === '/admin') return send(res, 302, '', { Location: hasAdminRights(req.user) ? '/users' : home }); // the old address
       // Message templates and the one-student compose page are gone (the owner, 17 Nov 2026: the card has Call, WhatsApp, Email and
       // Copy number); a person's email, signature and WhatsApp number are set up on Follow-up, where messages are sent from.
       // "Add email" in the account menu, for every account (the owner, 3 Dec 2026): its own page at /my-email (bulk.html), which holds
-      // only the person's own mailbox, signature and WhatsApp number, so a view-only Manager may set theirs up too. The old addresses
+      // only the person's own mailbox, signature and WhatsApp number, so every account may set theirs up. The old addresses
       // (/bulk, where the Follow-up section was until version 1.1, and /message-templates) lead there, so nothing saved or bookmarked breaks.
       if (['/bulk', '/bulk.html', '/message-templates'].includes(urlPath)) return send(res, 302, '', { Location: '/my-email' });
       if (urlPath === '/compose') { const sid = new URL(req.url, 'http://x').searchParams.get('id'); return send(res, 302, '', { Location: sid ? '/student?id=' + encodeURIComponent(sid) : home }); }
       // A team's Dashboard is its own page (My dashboard); Admin and the Manager keep the full one.
-      const fullDashboard = isAdmin(req.user) || (isManager(req.user) && isReadOnly(req.user));
-      if (urlPath === '/dashboard' && !fullDashboard && !isManager(req.user)) return send(res, 302, '', { Location: '/my-dashboard' });
+      const fullDashboard = hasAdminRights(req.user);
+      if (urlPath === '/dashboard' && !fullDashboard) return send(res, 302, '', { Location: '/my-dashboard' });
       if (urlPath === '/my-dashboard' && fullDashboard) return send(res, 302, '', { Location: '/dashboard' });
       if (page) {
         // Every account opens the sheet and a student card (each shows only the students the account sees); the Dashboard is for
         // Admin and the Manager; the partner pages as partner-access.js says; the rest is Admin's.
         const access = partnerAccess(req.user);
         const shared = { '/partner-universities': access.direct, '/b2b-partners': access.b2b, '/agents': access.agents, '/apply-through': access.applyThrough, '/bookings': bookingsAccess(req.user), '/interview-guidelines': guidelinesAccess(req.user) }[urlPath];
-        const allowed = Boolean(shared) || ['/students', '/student', '/wa', '/today', '/my-dashboard', '/my-email'].includes(urlPath) || (urlPath === '/bulk-add' && !isReadOnly(req.user)) || (['/dashboard', '/events'].includes(urlPath) ? (isAdmin(req.user) || isManager(req.user)) : isAdmin(req.user));
+        const allowed = Boolean(shared) || ['/students', '/student', '/wa', '/today', '/my-dashboard', '/my-email'].includes(urlPath) || (urlPath === '/bulk-add' && !isReadOnly(req.user)) || hasAdminRights(req.user);
         if (!allowed) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
         return servePage(req, res, '/' + page);
       }
@@ -1933,7 +1940,7 @@ const handle = async (req, res) => {
     if (urlPath === '/api/demo' && req.method === 'GET') return sendJSON(res, 200, { demo: process.env.SR360_DEMO === '1' });
     // Data readings (version 1.6, D4): each live reading, its state, last runs and problem, for Admin (Universities, Data readings).
     if (urlPath === '/api/readings' && req.method === 'GET') {
-      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Data readings are for Admin.' });
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Data readings are for Admin.' });
       return sendJSON(res, 200, { readings: readingsHealth.list(), mail: Boolean(accounts.emailConfig()) });
     }
     // What this account sees of the partner pages (the pages hide what is not theirs to change).
@@ -1976,13 +1983,13 @@ const handle = async (req, res) => {
       return sendJSON(res, 404, { error: 'Not found' });
     }
     if (urlPath === '/api/dashboard' && req.method === 'GET') {
-      if (!isAdmin(req.user) && !isManager(req.user)) return sendJSON(res, 403, { error: 'The dashboard is for Admin and the Manager.' });
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'The dashboard is for Admin and the Manager.' });
       if (!current) return notLoaded(res);
       const intake = new URL(req.url, 'http://x').searchParams.get('intake') || '';
       return send(res, 200, servedDashboard(req.user, intake), JSON_HEADERS);
     }
     if (urlPath === '/api/activity' && req.method === 'GET') {
-      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can see the activity.' });
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can see the activity.' });
       const q = new URL(req.url, 'http://x').searchParams;
       const num = (name, fallback) => (Number.isInteger(Number(q.get(name))) && q.get(name) !== null ? Number(q.get(name)) : fallback);
       return sendJSON(res, 200, activity.query({
@@ -1991,7 +1998,7 @@ const handle = async (req, res) => {
       }));
     }
     if (urlPath === '/api/activity/clear' && req.method === 'POST') {
-      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can clear the activity.' });
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can clear the activity.' });
       activity.clear();
       activity.record(req, req.user, 'Cleared activity', { changes: ['Deleted the saved activity; the record starts again from here'] });
       return sendJSON(res, 200, { ok: true });
@@ -1999,7 +2006,7 @@ const handle = async (req, res) => {
     // Admin's backups: a copy of all students or of Universities to keep, and what the server has copied by itself.
     const backupMatch = urlPath.match(/^\/api\/backup\/(students|fact-file)\.json$/);
     if (backupMatch && req.method === 'GET') {
-      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can make backups.' });
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can make backups.' });
       const which = backupMatch[1];
       if (which === 'students' && !current) return notLoaded(res);
       const data = which === 'students' ? current : { universities: facts.all() };
@@ -2101,10 +2108,9 @@ const handle = async (req, res) => {
     const pageAccess = partnerAccess(req.user);
     const sharedPage = { '/direct.html': pageAccess.direct, '/b2b.html': pageAccess.b2b, '/agents.html': pageAccess.agents }[urlPath];
     // Follow-up and Bookings by their file's own address: the same people who get their data (the owner, 27 Nov 2026).
-    const followUp = isAdmin(req.user) || (who(req.user).departments.includes('followup') && !isReadOnly(req.user));
+    const followUp = hasAdminRights(req.user) || (who(req.user).departments.includes('followup') && !isReadOnly(req.user));
     if ((urlPath === '/followup.html' && !followUp) || (urlPath === '/bookings.html' && !bookingsAccess(req.user))) return send(res, 302, '', { Location: home });
-    if (['/users.html', '/activity.html', '/direct.html', '/dashboard.html', '/b2b.html', '/agents.html', '/events.html'].includes(urlPath) && !isAdmin(req.user) && !sharedPage
-      && !(['/dashboard.html', '/events.html'].includes(urlPath) && isManager(req.user))) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
+    if (['/users.html', '/activity.html', '/direct.html', '/dashboard.html', '/b2b.html', '/agents.html', '/events.html'].includes(urlPath) && !hasAdminRights(req.user) && !sharedPage) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
     serveStatic(req, res);
   } catch (e) {
     console.error(e);

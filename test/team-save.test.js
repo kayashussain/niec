@@ -56,21 +56,23 @@ test('team saves from an old page are checked against the students as they are n
   sheet.rows = [{ ...blank, _id: 'r1', 'FIRST NAME': 'Asha', [S]: 'Application Stage', 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'BSc Test', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-10-01' }];
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
 
+  // Version 1.6 (answer 35): the Manager saves as Admin does (a three-way merge, test/workbook.test.js), so a team's page is used here.
   const manager = await person('chief', 'manager', ['application']);
-  const old = (await manager('GET', '/api/data')).json; // the Manager's page, while the student is at Application Stage
+  const team = await person('ravi', 'staff', ['application', 'mock']);
+  const old = (await team('GET', '/api/data')).json; // the team's page, while the student is at Application Stage
 
   // Admin moves the student on to Visa Lodge (version 1.6: a real stage, with the CAS received day it needs; "Visa Stage" is no stage).
   wb = (await admin('GET', '/api/data')).json;
   Object.assign(wb.sheets[0].rows[0], atStage('Visa Lodge', wb.sheets[0].rows[0]));
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
 
-  // The Manager's old page sends the student back to Mock Stage and renames the university: neither is saved, and both are named
+  // The team's old page sends the student back to Mock Stage and renames the university: neither is saved, and both are named
   // (the owner, 28 Nov 2026: what cannot be saved is said cell by cell; the rest of a save is kept).
   const edited = JSON.parse(JSON.stringify(old));
   Object.assign(edited.sheets[0].rows[0], { [S]: 'Mock Stage', 'UNIVERSITY NAME': 'Hacked' });
-  const r = await manager('POST', '/api/data', { sheets: edited.sheets, activeSheetId: edited.activeSheetId, baseRevision: old.revision });
+  const r = await team('POST', '/api/data', { sheets: edited.sheets, activeSheetId: edited.activeSheetId, baseRevision: old.revision });
   assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-  assert.ok(r.json.reload);
+  assert.ok(r.json.reload, JSON.stringify(r.json));
   assert.deepStrictEqual(r.json.notSaved.map((x) => x.col).sort(), [S, 'UNIVERSITY NAME']);
   let now = (await admin('GET', '/api/data')).json.sheets[0].rows[0];
   assert.strictEqual(now[S], 'Visa Lodge');

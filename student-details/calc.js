@@ -90,7 +90,9 @@
     const dep1 = parseNum(row['TUITION FEE DEPOSIT(1st Installment)']);
     const dep2 = parseNum(row['TUITION FEE DEPOSIT(2nd Installment)']);
     const dep3 = parseNum(row['TUITION FEE DEPOSIT(3rd Installment)']);
-    return base - earlyBird - additional - dep1 - dep2 - dep3;
+    // Version 1.6, task J: the 4th installment is paid off the fee as the others are (an empty cell, as on every older sheet, is 0).
+    const dep4 = parseNum(row['TUITION FEE DEPOSIT(4th Installment)']);
+    return base - earlyBird - additional - dep1 - dep2 - dep3 - dep4;
   }
 
   // Reduces a phone number to its digits so "+977 981-2345678" and "9812345678" count as the same

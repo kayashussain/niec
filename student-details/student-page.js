@@ -1,5 +1,6 @@
-// One student's card (student.html): the main card (who the student is, Call, WhatsApp and Email, the progress, the details and
-// where the student came from), then two tabs, Timeline (tasks, notes and history) and Applications. Call, WhatsApp and Email are one tap under the name; messages to many students go from Follow-up. The sheet's own details are changed on the sheet; the card never changes them except the Student Source,
+// One student's card (student.html): the header (who the student is, Call, WhatsApp and Email, the progress), then six tabs, Profile,
+// Application, Mock, Payment, CAS and Visa (version 1.6, task J, the owner, 4 Dec 2026), each with Tasks, its own card and documents, and
+// the Timeline (tasks, notes and history). Call, WhatsApp and Email are one tap under the name; messages to many students go from Follow-up. The sheet's own details are changed on the sheet; the card never changes them except the Student Source,
 // which is chosen here (it is no longer a column of the sheet).
 (function () {
   const { el, h, api, day, when, stagePill, initials, field, dialog } = window.Portal;
@@ -14,6 +15,8 @@
   // Named for what they hold (the owner, 17 Nov 2026): Timeline (every step, day by day) and Applications (shortlist and applications).
   // No tabs any more (the owner, 21 Nov 2026, the Ledger design): Applications, the tasks and the Timeline are panels one under
   // another. "#options" in a link still goes straight to Applications, "#details" to the Timeline.
+  // Version 1.6, task J: the card is in six tabs; "#options" opens the Application tab at Applications, "#details" the Timeline of the
+  // tab open, and a tab's own name ("#payment") opens that tab.
   const SECTIONS = { details: 'lg-timeline', options: 'lg-apps' };
   const view = document.getElementById('view');
   const say = (text, error) => window.NiecUI.toast(text, { type: error ? 'error' : 'success' });
@@ -247,6 +250,12 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
     keys: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>',
+    // The six tabs (version 1.6, task J): a person, the cap, a speech bubble, a card, a page and the passport; and Upload.
+    person: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+    chat: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-8l-4.5 3.5V16H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z"/>',
+    card: '<rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10.5h18M7 15h3"/>',
+    doc: '<path d="M7 3.5h7l4.5 4.5v11.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M13.5 3.5v5h5M8.5 13h7M8.5 16.5h5"/>',
+    upload: '<path d="M12 15.5v-11M7.5 9L12 4.5 16.5 9M5 15.5v3A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-3"/>',
   };
   // ---- small moments of feedback (the owner, 20 Nov 2026: every action answers) ----
   const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -271,7 +280,7 @@
   }
   // The light that follows the mouse is the shared motion kit's (motion.js), on the tiles, contact buttons and Timeline bubbles too.
   let openChecks = false; // Details to check is folded behind its count on the Next step line until it is pressed
-  let firstDraw = true; // the first drawing: a link to #options goes straight to Applications
+  let firstDraw = true; // the first drawing: a link to #options goes straight to Applications (on the Application tab)
   const icon = (name, cls) => { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true'); if (cls) sv.setAttribute('class', cls); sv.innerHTML = ICONS[name] || ''; return sv; };
 
   // ---- where the student is on the way from first inquiry to visa: eight named steps under the name ----
@@ -367,13 +376,11 @@
     return wrap;
   }
 
-  // ---- the left column: the profile as a table with one Edit profile, and the student source ----
-  function profileColumn() {
-    const side = el('aside', 'sc-side');
+  // ---- the Profile tab: the profile as a table (two to a line) with one Edit profile, and the student source ----
+  function profileBox() {
     const { sec, head } = box('Profile', 'lg-profile');
     if (can()) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editProfile }, 'Edit profile'));
-    const dl = el('dl', 'lg-dl');
-    const empties = [];
+    const dl = el('dl', 'lg-dl lg-dl-two');
     FIELDS.forEach((f) => {
       const v = f.get();
       const dd = el('dd', '');
@@ -401,9 +408,7 @@
     if (p.inquiryDate) row('First inquiry', `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`);
     sec.append(dl);
     if (p.savedAt) sec.append(el('div', 'lg-foot', `Last saved ${when(p.savedAt)} by ${p.savedBy || 'someone'}`));
-    side.append(sec, applicationDetails(), mockInterviews());
-    const pv = paymentVisa(); if (pv) side.append(pv);
-    return side;
+    return sec;
   }
 
   // ---- Application details and Mock interviews (the owner, 22 Nov 2026): every detail of the application on the card ----
@@ -428,7 +433,7 @@
     const g = F.sourceGroup(source);
     return g === 'Agent' ? 'an agent' + (agent ? ' (' + agent + ')' : '') : g === 'Branch' ? 'the ' + String(source).trim() : g ? g + ', a Head Office student' : 'no source';
   };
-  const isAdminUser = () => ((data && data.me) || {}).role === 'admin';
+  const isAdminUser = () => ['admin', 'manager'].includes(((data && data.me) || {}).role); // Admin's rights: Admin and the Manager (version 1.6)
   // A warning card that stays for ten seconds with a thin timer, then closes by itself (the owner, 25 Nov 2026). While it shows, saving is held.
   function tenSecondWarning(host, text, { seconds = 10, onEnd } = {}) {
     host.querySelectorAll('.lg-warn').forEach((n) => { if (n.stop) n.stop(); });
@@ -461,13 +466,13 @@
   function applicationDetails() {
     const r = rowOf();
     const { sec, head } = box('Application details', 'lg-appdetails');
-    if (can() && APP_EDIT.some(mayEdit)) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editApplicationDetails }, 'Edit'));
+    if (tabEdit('application') && APP_EDIT.some(mayEdit)) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editApplicationDetails }, 'Edit'));
     const med = (data.card.medical && data.card.medical.date) || '';
     sec.append(detailsList([
       ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ['University partner', r['UNIVERSITY PARTNER']],
       ['Receiving partner', r['RECEIVING PARTNER']], ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
       ['NOC', r.NOC], ['NOC number', r['NOC NUMBER']], ['Medical report', r['MEDICAL REPORT']], ['Medical booking date', med ? day(med) : ''],
-    ], can() && APP_EDIT.some(mayEdit) ? editApplicationDetails : null));
+    ], tabEdit('application') && APP_EDIT.some(mayEdit) ? editApplicationDetails : null));
     return sec;
   }
   async function editApplicationDetails() {
@@ -559,7 +564,7 @@
   function mockInterviews() {
     const r = rowOf();
     const { sec, head } = box('Mock interviews', 'lg-mocks');
-    if (can() && mayEdit('MOCK SCHEDULE 1')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editMockInterviews }, 'Edit'));
+    if (tabEdit('mock') && mayEdit('MOCK SCHEDULE 1')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editMockInterviews }, 'Edit'));
     // As the system works (the owner, 24 Nov 2026), in the words of Today for the Mock Team: each mock says whether it is Done, held with
     // no feedback written yet, Booked for a day to come, Not booked (the next one, at Mock Stage) or Not yet; the feedback is plain text,
     // and the Pre-CAS result is Passed, Fail or No result yet. Only the display changes: what is edited and saved is the same.
@@ -577,10 +582,26 @@
     const title = head.querySelector('h2');
     const extraDone = ((data.card && data.card.extraMocks) || []).length;
     if (title) title.append(el('span', 'lg-head-sub', extraDone ? `${done + extraDone} done` : `${done} of 4 done`));
-    // Student Card G2 (the owner, 24 Nov 2026): the four mocks are four small tiles (status and day) in two rows; what was written about a
-    // mock (feedback, who took it, the answer) stays as a line under the tiles, so nothing that was shown before is lost.
-    const tiles = el('div', 'lg-mock-tiles');
-    const wrap = el('div', 'lg-mock-list');
+    // Version 1.6, task J (the owner, 4 Dec 2026): each mock with its own feedback right under it, Mock 1 and Feedback 1 to Mock 4 and
+    // Feedback 4 (then Mock 5 to 7 when they were held), and the Pre-CAS Interview line with its result. What was shown before (the
+    // state, the day and time, who took it, the answer after it) stays on each mock's line.
+    const list = el('div', 'lg-mock-list lg-mock-seq');
+    const mockLine = (n, chip, when, fb, bits) => {
+      const row = el('div', `lg-mock-row lg-mock-item ${chip[1]}`.trim());
+      row.append(el('b', 'lg-mock-n', `Mock ${n}`));
+      const body = el('div', 'lg-mock-body');
+      const top = el('div', 'lg-mock-top');
+      top.append(el('span', `lg-mock-chip ${chip[1]}`.trim(), chip[0]));
+      if (when) top.append(el('span', 'lg-mock-when', when));
+      body.append(top);
+      const fbLine = el('div', 'lg-mock-fb');
+      fbLine.append(el('span', 'lg-mock-fb-k', `Feedback ${n}: `));
+      if (fb) fbLine.append(fb); else fbLine.append(el('span', 'lg-none', 'Not written yet'));
+      body.append(fbLine);
+      if (bits.length) body.append(el('div', 'lg-mock-who', bits.join(' · ')));
+      row.append(body);
+      list.append(row);
+    };
     rows.forEach((m) => {
       let chip = ['Not yet', ''];
       if (m.fb) chip = ['Done', 'is-done'];
@@ -588,10 +609,6 @@
       else if (m.d) chip = ['Booked', 'is-booked'];
       else if (m.raw) chip = ['Day noted', ''];
       else if (inMock && nextOpen && nextOpen.n === m.n) chip = ['Not booked', 'is-late'];
-      const tile = el('div', `lg-mock-tile ${chip[1]}`.trim());
-      tile.append(el('b', '', `Mock ${m.n}`), el('span', 'lg-mock-state', chip[0]));
-      if (m.d || m.raw) tile.append(el('span', 'lg-mock-when', `${m.d ? day(m.d) : m.raw}${m.b && m.b.time ? `, ${m.b.time}` : ''}`));
-      tiles.append(tile);
       const bits = [];
       if (m.b) {
         const a = m.b.answer;
@@ -599,39 +616,23 @@
         else if (a) { if (a.by || m.b.by) bits.push(`Taken by ${a.by || m.b.by}`); if (/^ready/i.test(a.result)) bits.push('Ready for the final interview'); else if (/^again/i.test(a.result)) bits.push('Needs another mock'); }
         else if (m.b.by) bits.push(`With ${m.b.by}`);
       }
-      if (!m.fb && !bits.length) return;
-      const row = el('div', 'lg-mock-row');
-      row.append(el('b', 'lg-mock-n', `Mock ${m.n}`));
-      const body = el('div', 'lg-mock-body');
-      if (m.fb) body.append(el('div', 'lg-mock-fb', m.fb));
-      if (bits.length) body.append(el('div', 'lg-mock-who', bits.join(' · ')));
-      row.append(body);
-      wrap.append(row);
+      mockLine(m.n, chip, m.d || m.raw ? `${m.d ? day(m.d) : m.raw}${m.b && m.b.time ? `, ${m.b.time}` : ''}` : '', m.fb, bits);
     });
     // Mock 5, 6 and 7 (the owner, 26 Nov 2026): kept on the card, not on All Students; each shows its day and what was written.
-    ((data.card && data.card.extraMocks) || []).forEach((m) => {
-      const tile = el('div', 'lg-mock-tile is-done');
-      tile.append(el('b', '', `Mock ${m.n}`), el('span', 'lg-mock-state', 'Done'));
-      if (m.day) tile.append(el('span', 'lg-mock-when', day(m.day)));
-      tiles.append(tile);
-      const row = el('div', 'lg-mock-row');
-      row.append(el('b', 'lg-mock-n', `Mock ${m.n}`));
-      const body = el('div', 'lg-mock-body');
-      if (m.feedback) body.append(el('div', 'lg-mock-fb', m.feedback));
-      if (m.by) body.append(el('div', 'lg-mock-who', `Taken by ${m.by}`));
-      row.append(body);
-      wrap.append(row);
-    });
-    sec.append(tiles);
+    ((data.card && data.card.extraMocks) || []).forEach((m) => mockLine(m.n, ['Done', 'is-done'], m.day ? day(m.day) : '', m.feedback, m.by ? [`Taken by ${m.by}`] : []));
     const pre = String(r['PRE CAS INTERVIEW'] || '').trim();
+    const pciFailed = String((data.student && data.student.stage) || '') === 'PCI Failed';
     const preRow = el('div', 'lg-mock-row lg-mock-pre');
-    preRow.append(el('b', 'lg-mock-n', 'Pre-CAS'));
+    preRow.append(el('b', 'lg-mock-n', 'Pre-CAS Interview'));
     const preBody = el('div', 'lg-mock-body');
-    preBody.append(el('span', `lg-mock-chip ${/^pass/i.test(pre) ? 'is-done' : /^fail/i.test(pre) ? 'is-fail' : ''}`.trim(), pre || 'No result yet'));
+    const failed = /^fail/i.test(pre) || pciFailed;
+    preBody.append(el('span', `lg-mock-chip ${/^pass/i.test(pre) ? 'is-done' : failed ? 'is-fail' : ''}`.trim(), pre || (pciFailed ? 'Fail' : 'No result yet')));
+    // PCI Failed (version 1.6): the stage says the pre-CAS interview failed; shown here in plain words. Nothing moves by itself.
+    if (pciFailed) preBody.append(el('div', 'lg-mock-who', 'The student is at PCI Failed: the pre-CAS interview failed.'));
     preRow.append(preBody);
-    wrap.append(preRow);
-    sec.append(wrap);
-    if (!(can() && mayEdit('MOCK SCHEDULE 1'))) sec.append(el('div', 'lg-foot', 'Written by the Mock Team.'));
+    list.append(preRow);
+    sec.append(list);
+    if (!(tabEdit('mock') && mayEdit('MOCK SCHEDULE 1'))) sec.append(el('div', 'lg-foot', 'Written by the Mock Team.'));
     return sec;
   }
   function editMockInterviews() {
@@ -688,55 +689,313 @@
     }, { wide: true });
   }
 
-  // ---- Payment, CAS and visa: the day each really happened, recorded by Admin, and by a branch for its own students ----
-  // A date box for each day, then "Check before saving": the server lists exactly what changes and anything that does not add up,
-  // and only "Yes, this is correct" saves it. Only the day is saved: a day never moves the stage (that stays on All Students).
-  const EVENT_COLS = [['PAYMENT DATE', 'Payment date'], ['CAS REQUESTED DATE', 'CAS requested'], ['CAS RECEIVED DATE', 'CAS received'],
-    ['VISA LODGE DATE', 'Visa lodged'], ['VFS ATTENDED DATE', 'VFS attended'], ['VISA RECEIVED DATE', 'Visa received']];
-  const mayEditEvents = () => can() && EVENT_COLS.some(([c]) => mayEdit(c));
-  function paymentVisa() {
-    const r = rowOf();
-    // A team that is not sent these columns (the Application and Mock teams) sees nothing here rather than six empty lines.
-    if (!EVENT_COLS.some(([c]) => (data.student.columns || []).includes(c))) return null;
-    const filled = EVENT_COLS.some(([c]) => String(r[c] || '').trim());
-    if (!mayEditEvents() && !filled) return null;
-    const { sec, head } = box('Payment, CAS and visa', 'lg-payvisa');
-    if (mayEditEvents()) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editPaymentVisa }, 'Edit'));
-    const dl = el('dl', 'lg-dl');
-    EVENT_COLS.forEach(([c, label]) => {
-      const v = String(r[c] || '').trim();
-      const dd = el('dd', '');
-      if (v) dd.textContent = isoDay(v) ? day(v) : v;
-      else dd.append(el('span', 'lg-none', 'Not recorded'));
-      dl.append(el('dt', 'lg-dt', label), dd);
+  // ---- the card in six tabs (version 1.6, task J; the owner, 4 Dec 2026, answers 34 to 38) ----
+  // Profile, Application, Mock, Payment, CAS and Visa, in that order. Every tab shows the student's header first, then Tasks, then the
+  // tab's own card, then the Timeline, and Back / "n of 6" / Next at the foot. Which tabs an account sees, and on which it may change
+  // and upload, comes from the server (data.tabs, shared/teams.js cardTabs): the Payment, CAS and Visa tabs only for Admin, the Manager
+  // and a branch on its own students. Every card opens on Profile. Nothing here moves a stage or writes a day by itself: every change
+  // is typed by the person, shown at "Check before saving" and written only once confirmed (the rule of 16 Nov 2026).
+  const ORD = ['1st', '2nd', '3rd', '4th'];
+  const INSTALLMENTS = ORD.map((o, i) => ({ n: i + 1, label: `${o} Installment`, date: i === 0 ? 'PAYMENT DATE' : `${o.toUpperCase()} INSTALLMENT DATE`, via: `PAID THROUGH (${o.toUpperCase()} INSTALLMENT)`, amount: `TUITION FEE DEPOSIT(${o} Installment)`, receipt: `payment-receipt-${o}-installment` }));
+  const PAID_THROUGH = ['Flywire', 'Convera', 'Direct Bank Transfer'];
+  const TAB_LIST = [['profile', 'Profile', 'person'], ['application', 'Application', 'cap'], ['mock', 'Mock', 'chat'], ['payment', 'Payment', 'card'], ['cas', 'CAS', 'doc'], ['visa', 'Visa', 'passport']];
+  // The "Now" chip: the tab of the student's stage. Inquiry, Defer, Hold and Withdrawn have none (they are no tab's work).
+  const NOW_TAB = { 'Application Stage': 'application', 'Mock Stage': 'mock', 'PCI Failed': 'mock', 'Payment Stage': 'payment', 'CAS Stage': 'cas', 'CAS Issued': 'cas', 'Visa Lodge': 'visa', 'Visa Issued': 'visa', 'Visa Rejected': 'visa' };
+  let currentTab = 'profile';
+  const tabsOf = () => data.tabs || { tabs: ['profile', 'application', 'mock'], edit: {}, upload: {} };
+  const shownTabs = () => TAB_LIST.filter(([t]) => tabsOf().tabs.includes(t));
+  const tabEdit = (t) => can() && Boolean(tabsOf().edit[t]);
+  const tabUpload = (t) => can() && Boolean(tabsOf().upload[t]);
+  const cell = (c) => String(rowOf()[c] || '').trim();
+  const amountOf = (v) => { const n = parseFloat(String(v || '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+  const instPaid = (i) => Boolean(cell(i.date)) || amountOf(cell(i.amount)) > 0;
+  const pounds = (n) => `£${(Number(n) || 0).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const sizeOf = (n) => (window.DocShrink ? window.DocShrink.mb(n) : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const docOf = (key) => (data.documents || []).find((d) => d.key === key) || null;
+  // When a required document counts as missing (the tab's badge, and "Missing" on its line): the application documents always; the
+  // Pre-CAS Interview Result once the interview has a result; a payment receipt once its installment is recorded; the CAS Letter once
+  // the CAS is received; the E-Visa and Share Code once the visa is received. Additional / Supporting Document is never required.
+  function docDue(t) {
+    if (!t.required) return false;
+    if (t.tab === 'application') return true;
+    if (t.tab === 'mock') return Boolean(cell('PRE CAS INTERVIEW'));
+    const inst = INSTALLMENTS.find((i) => i.receipt === t.key);
+    if (inst) return instPaid(inst);
+    if (t.tab === 'cas') return Boolean(cell('CAS RECEIVED DATE'));
+    if (t.tab === 'visa') return Boolean(cell('VISA RECEIVED DATE'));
+    return true;
+  }
+  // What the tab's badge counts: the details missing on Profile, the documents missing on the others.
+  function missingOn(tab) {
+    if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + (F.sourceGroup(data.student.source) ? 0 : 1);
+    return F.DOCUMENT_TYPES.filter((t) => t.tab === tab && docDue(t) && !docOf(t.key)).length;
+  }
+
+  function tabStrip() {
+    const list = shownTabs();
+    const nav = el('div', 'p-tabs sc-tabs');
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', 'The student, stage by stage');
+    const now = NOW_TAB[data.student.stage] || '';
+    list.forEach(([t, label, ico]) => {
+      const on = t === currentTab;
+      const b = h('button', { class: `sc-tab${on ? ' is-on' : ''}`, type: 'button', role: 'tab', id: `sc-tab-${t}`, 'aria-controls': 'sc-panel', 'aria-selected': String(on), tabindex: on ? '0' : '-1' });
+      b.append(icon(ico, 'sc-tab-ico'), el('span', 'sc-tab-label', label));
+      const words = [label];
+      const miss = missingOn(t);
+      if (miss) {
+        const said = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`;
+        const bd = el('span', 'sc-tab-badge', String(miss)); bd.title = said; b.append(bd); words.push(said);
+      }
+      if (now === t) { b.append(el('span', 'sc-tab-now', 'Now')); words.push('the student is here now'); }
+      if (words.length > 1) b.setAttribute('aria-label', words.join(', '));
+      b.addEventListener('click', () => selectTab(t));
+      nav.append(b);
     });
-    sec.append(dl);
+    // ← and → (and Home, End) move between the tabs while the tab strip has the keyboard; elsewhere they still go to the student before
+    // or after (the card drawer's keys above).
+    nav.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1, Home: 'first', End: 'last' }[e.key];
+      if (step === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); e.stopPropagation();
+      const ids = list.map(([t]) => t);
+      const at = Math.max(0, ids.indexOf(currentTab));
+      const to = step === 'first' ? 0 : step === 'last' ? ids.length - 1 : (at + step + ids.length) % ids.length;
+      selectTab(ids[to], { focus: true });
+    });
+    return nav;
+  }
+  function selectTab(t, { focus = false, top = false } = {}) {
+    if (!tabsOf().tabs.includes(t) || !data) return;
+    currentTab = t;
+    render();
+    const strip = view.querySelector('.sc-tabs');
+    if (top && strip && strip.getBoundingClientRect().top < 0) strip.scrollIntoView({ block: 'start' });
+    const b = view.querySelector(`#sc-tab-${t}`);
+    if (b && (focus || top)) b.focus({ preventScroll: true });
+  }
+  // Back / "n of 6" / Next at the foot of the card.
+  function tabFoot() {
+    const list = shownTabs();
+    const at = list.findIndex(([t]) => t === currentTab);
+    const foot = el('nav', 'sc-tabfoot');
+    foot.setAttribute('aria-label', 'The tabs of this card');
+    const go = (i) => selectTab(list[i][0], { top: true });
+    foot.append(
+      h('button', { class: 'btn', type: 'button', disabled: at <= 0, onclick: () => go(at - 1) }, at > 0 ? `‹ Back: ${list[at - 1][1]}` : '‹ Back'),
+      el('span', 'sc-tabfoot-where', `${at + 1} of ${list.length}`),
+      h('button', { class: 'btn btn-primary', type: 'button', disabled: at >= list.length - 1, onclick: () => go(at + 1) }, at < list.length - 1 ? `Next: ${list[at + 1][1]} ›` : 'Next ›'),
+    );
+    return foot;
+  }
+  function tabCards(t) {
+    if (t === 'application') {
+      const ap = appStats();
+      const apps = box('Applications', 'lg-apps', ap.submitted || ap.offers ? `${ap.submitted} submitted, ${ap.offers} ${ap.offers === 1 ? 'offer' : 'offers'}` : '');
+      apps.sec.append(optionsTab());
+      return [apps.sec, applicationDetails(), documentsBox('application')];
+    }
+    if (t === 'mock') return [mockInterviews(), documentsBox('mock')];
+    if (t === 'payment') return [paymentBox(), documentsBox('payment')];
+    if (t === 'cas') return [casBox(), documentsBox('cas')];
+    if (t === 'visa') return [visaBox(), documentsBox('visa')];
+    return [profileBox()];
+  }
+
+  // ---- the documents of a tab: one line per document type, each with View, Download and Upload (no Remove: a new upload replaces) ----
+  function documentsBox(tab) {
+    const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
+    const up = tabUpload(tab);
+    const have = types.filter((t) => docOf(t.key)).length;
+    const { sec, head } = box('Documents', 'lg-docs', `${have} of ${types.length} uploaded`);
+    if (up) { const b = h('button', { class: 'btn lg-edit', type: 'button', onclick: () => uploadWindow(tab) }); b.append(icon('upload', 'sc-btn-ico'), 'Upload'); head.append(b); }
+    else head.append(el('span', 'lg-docs-ro', 'View and download only'));
+    const list = el('ul', 'lg-doc-list');
+    types.forEach((t) => {
+      const d = docOf(t.key);
+      const li = el('li', `lg-doc${d ? ' is-up' : ''}`);
+      const ic = el('span', 'lg-doc-ico'); ic.append(icon('doc'));
+      const words = el('div', 'lg-doc-words');
+      words.append(el('b', 'lg-doc-type', t.name));
+      if (d) words.append(el('span', 'lg-doc-meta', `${d.name} · ${sizeOf(d.size)} · ${d.uploadedBy || 'someone'}, ${day(String(d.uploadedAt || '').slice(0, 10))}`));
+      else words.append(el('span', `lg-doc-meta${docDue(t) ? ' is-missing' : ''}`, docDue(t) ? 'Missing: not uploaded yet' : t.required ? 'Not uploaded yet' : 'Not uploaded yet (not required)'));
+      const acts = el('div', 'lg-doc-acts');
+      if (d) {
+        const url = `/api/cards/${encodeURIComponent(id)}/files/${t.key}`;
+        // View opens a PDF or a picture in a new tab of the browser; a Word document can only be downloaded.
+        if (['.pdf', '.jpg', '.png'].includes(d.ext)) acts.append(h('a', { class: 'btn btn-sm', href: `${url}?open=1`, target: '_blank', rel: 'noopener' }, 'View'));
+        acts.append(h('a', { class: 'btn btn-sm', href: url, download: d.name }, 'Download'));
+      }
+      if (up) acts.append(h('button', { class: 'btn btn-sm', type: 'button', title: d ? `Upload a new ${t.name} in place of ${d.name}` : `Upload the ${t.name}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
+      li.append(ic, words, acts);
+      list.append(li);
+    });
+    sec.append(list);
     return sec;
   }
-  function editPaymentVisa() {
-    const r = rowOf();
-    const before = Object.fromEntries(EVENT_COLS.map(([c]) => [c, String(r[c] || '').trim()]));
-    const LABEL = Object.fromEntries(EVENT_COLS);
-    const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
-    dialog('Payment, CAS and visa', (body, close) => {
+  const ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png';
+  // A file box that makes the chosen file 5 MB or smaller on this computer (doc-shrink.js) and says its size before and after.
+  // `onReady(prepared or null)` is told each time the choice changes.
+  function filePicker(onReady) {
+    const input = h('input', { type: 'file', accept: ACCEPT });
+    const sizes = el('p', 'lg-form-note lg-file-size');
+    sizes.setAttribute('aria-live', 'polite');
+    let turn = 0;
+    input.addEventListener('change', async () => {
+      const f = input.files && input.files[0];
+      const mine = ++turn;
+      onReady(null);
+      sizes.classList.remove('is-error');
+      if (!f) { sizes.textContent = ''; return; }
+      if (!window.DocShrink) { sizes.textContent = 'The page did not load fully: refresh it and choose the file again.'; sizes.classList.add('is-error'); return; }
+      sizes.textContent = f.size > window.DocShrink.MAX && f.size <= window.DocShrink.HARD_MAX ? `${sizeOf(f.size)}: making it 5 MB or smaller...` : '';
+      const r = await window.DocShrink.prepare(f, { onStep: (i, n) => { if (mine === turn && n) sizes.textContent = `${sizeOf(f.size)}: making it smaller, page ${i} of ${n}...`; } });
+      if (mine !== turn) return;
+      if (!r.ok) { sizes.textContent = r.error; sizes.classList.add('is-error'); onReady(null); return; }
+      sizes.textContent = r.shrunk ? `Size before: ${sizeOf(r.before)}. After: ${sizeOf(r.after)} (made smaller to fit 5 MB).` : `Size: ${sizeOf(r.after)}, under 5 MB: sent as it is.`;
+      onReady(r);
+    });
+    return { input, sizes };
+  }
+  async function sendDocument(key, ready) {
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'The file was not saved. Please try again.');
+    if (Array.isArray(json.documents)) data.documents = json.documents;
+    return json;
+  }
+  // The upload window: the document type (the fixed list of this tab), the file, the name it is saved as (read only), its size before
+  // and after, and, when a file of that type is already kept, a warning naming it, who uploaded it and when ("Upload and replace").
+  function uploadWindow(tab, key) {
+    const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
+    if (!types.length || !tabUpload(tab)) return;
+    dialog('Upload a document', (body, close) => {
       const form = el('form', 'lg-form');
       form.noValidate = true;
-      const inputs = {};
-      const todayIso = today();
-      EVENT_COLS.forEach(([c, label]) => {
-        const w = el('div', 'lg-form-field');
-        // A day kept in an older form ("3/12/2026") is shown as it is, so saving another day never empties it.
-        const kept = before[c];
-        const input = kept && !isoDay(kept) ? h('input', { type: 'text', value: kept, maxlength: '40' }) : h('input', { type: 'date', value: kept, max: todayIso });
-        input.id = 'pv-' + c.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
-        if (!mayEdit(c)) input.disabled = true;
-        const l = el('label', 'lg-form-label', label); l.htmlFor = input.id;
-        w.append(l, input); form.append(w); inputs[c] = input;
+      const fieldOf = (label, input, wide) => { const w = el('div', `lg-form-field${wide ? ' is-wide' : ''}`); input.id = input.id || `up-${label.replace(/\W+/g, '-').toLowerCase()}`; if (input.tagName !== 'DIV') input.classList.add('lg-input'); const l = el('label', 'lg-form-label', label); l.htmlFor = input.id; w.append(l, input); form.append(w); return w; };
+      const sel = document.createElement('select');
+      types.forEach((t) => { const o = document.createElement('option'); o.value = t.key; o.textContent = t.name; sel.append(o); });
+      sel.value = key || (types.find((t) => !docOf(t.key)) || types[0]).key;
+      fieldOf('Document type', sel, true);
+      let ready = null;
+      const pick = filePicker((r) => { ready = r; refresh(); });
+      const fw = fieldOf('File', pick.input, true);
+      fw.append(pick.sizes);
+      const savedAs = h('input', { type: 'text', readonly: true, tabindex: '-1' });
+      fieldOf('Saved as', savedAs, true);
+      const warn = el('div', 'lg-doc-warn');
+      warn.setAttribute('role', 'note');
+      form.append(warn);
+      const foot = el('div', 'p-dialog-foot');
+      const ok = h('button', { class: 'btn btn-primary', type: 'submit', disabled: true }, 'Upload');
+      foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), ok);
+      form.append(foot);
+      function refresh() {
+        const t = F.documentType(sel.value);
+        const d = docOf(t.key);
+        const f = pick.input.files && pick.input.files[0];
+        const ext = ready ? ready.ext : f ? window.DocShrink.extOf(f.name) : '';
+        savedAs.value = F.documentName(t.name, data.student.name, ext || '') + (ext ? '' : '.<the file\'s own kind>');
+        warn.hidden = !d;
+        if (d) warn.textContent = `Already kept for ${t.name}: ${d.name}, uploaded by ${d.uploadedBy || 'someone'} on ${day(String(d.uploadedAt || '').slice(0, 10))}. Uploading replaces it: the old file is deleted once the new one is saved.`;
+        ok.textContent = d ? 'Upload and replace' : 'Upload';
+        ok.disabled = !ready;
+      }
+      sel.addEventListener('change', refresh);
+      refresh();
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!ready) return;
+        const t = F.documentType(sel.value);
+        ok.disabled = true; ok.textContent = 'Uploading...';
+        try {
+          const r = await sendDocument(t.key, ready);
+          close(true); render();
+          say(r.replaced ? `${t.name} replaced` : `${t.name} uploaded`);
+        } catch (err) { say(err.message, true); refresh(); }
       });
-      const now = () => Object.fromEntries(EVENT_COLS.map(([c]) => [c, String(inputs[c].value || '').trim()]));
-      const changed = () => { const v = now(); return EVENT_COLS.map(([c]) => c).filter((c) => v[c] !== before[c]); };
+      body.append(form);
+      setTimeout(() => pick.input.focus(), 0);
+    }, { wide: true });
+  }
+
+  // ---- "Check before saving", shared by every window of the Payment, CAS and Visa tabs: what the server will write, as it worked it
+  // out (with what does not add up, and the money after it), and only "Yes, this is correct" writes it. ----
+  const moneyWords = (m) => `Paid becomes ${pounds(m.after.paid)}${m.hasFee ? ` and Remaining Balance ${pounds(m.after.remaining)}` : ' (no Tuition Fee is recorded yet, so there is no Remaining Balance)'}.`;
+  function reviewStep(sure, form, p, onYes, lead) {
+    sure.replaceChildren(el('h3', 'td-check-title', 'Check before saving'));
+    const block = (title, items, cls) => {
+      if (!items.length) return;
+      const b = el('div', `td-check-block ${cls || ''}`.trim());
+      b.append(el('span', 'p-label', title));
+      const ul = el('ul', 'td-check-list');
+      items.forEach((x) => ul.append(x.nodeType ? x : el('li', '', x)));
+      b.append(ul);
+      sure.append(b);
+    };
+    if (lead) sure.append(el('p', 'lg-will', lead));
+    block('Please look at this first', p.warnings || [], 'is-warn');
+    block('Changes on All Students', (p.changes || []).map((c) => {
+      const li = el('li', 'td-check-change');
+      li.append(el('b', '', c.label), el('span', c.from === '(empty)' ? 'td-check-from is-empty' : 'td-check-from', c.from), el('span', 'td-check-arrow', '→'), el('span', 'td-check-to', c.to));
+      return li;
+    }));
+    if (p.money) block('Money', [moneyWords(p.money)]);
+    block('Stays as it is', p.kept || [], 'is-quiet');
+    const f2 = el('div', 'p-dialog-foot');
+    const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, this is correct');
+    yes.addEventListener('click', async () => {
+      yes.disabled = true; yes.textContent = 'Saving...';
+      try { await onYes(); } catch (err) { yes.disabled = false; yes.textContent = 'Yes, this is correct'; say(err.message, true); }
+    });
+    f2.append(h('button', { class: 'btn', type: 'button', onclick: () => { sure.hidden = true; form.hidden = false; } }, 'Back'), yes);
+    sure.append(f2);
+    form.hidden = true; sure.hidden = false;
+    yes.focus();
+  }
+
+  // ---- one window to change the details of a tab, with "Check before saving" (Payment, CAS, Visa) ----
+  // `specs`: [{ group }] or [{ col, label, kind: 'date' | 'select' | 'amount', choices, when(values) }]. A field whose `when` says no is
+  // hidden and emptied (shown in "Will change" and at "Check before saving", so nothing is emptied without the person seeing it).
+  function checkedEdit(title, specs, { savedText, help } = {}) {
+    const items = specs.filter((s) => s.col);
+    const before = Object.fromEntries(items.map((s) => [s.col, cell(s.col)]));
+    const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
+    dialog(title, (body, close) => {
+      const form = el('form', 'lg-form');
+      form.noValidate = true;
+      const inputs = {}; const wraps = {};
+      specs.forEach((s) => {
+        if (s.group) { form.append(el('div', 'lg-form-group', s.group)); return; }
+        const kept = before[s.col];
+        let input;
+        // A day kept in an older form ("3/12/2026") is shown as it is, so saving another detail never empties it.
+        if (s.kind === 'date') input = kept && !isoDay(kept) ? h('input', { type: 'text', value: kept, maxlength: '40' }) : h('input', { type: 'date', value: kept, max: today() });
+        else if (s.kind === 'select') {
+          input = document.createElement('select');
+          [['', 'Not set'], ...s.choices.map((v) => [v, v]), ...(kept && !s.choices.includes(kept) ? [[kept, kept]] : [])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; input.append(o); });
+          input.value = kept;
+        } else input = h('input', { type: 'text', value: kept, maxlength: '40', inputmode: 'decimal', placeholder: s.hint || '' });
+        input.id = 'te-' + s.col.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
+        if (!mayEdit(s.col)) input.disabled = true;
+        const w = el('div', 'lg-form-field');
+        const l = el('label', 'lg-form-label', s.label); l.htmlFor = input.id;
+        w.append(l, input); form.append(w); inputs[s.col] = input; wraps[s.col] = w;
+      });
+      if (help) form.append(el('p', 'lg-form-note', help));
+      const typed = () => Object.fromEntries(items.map((s) => [s.col, String(inputs[s.col].value || '').trim()]));
+      const shownNow = (v) => items.filter((s) => !s.when || s.when(v)).map((s) => s.col);
+      const now = () => { const v = typed(); const vis = shownNow(v); items.forEach((s) => { if (!vis.includes(s.col)) v[s.col] = ''; }); return v; };
+      const changed = () => { const v = now(); return items.map((s) => s.col).filter((c) => v[c] !== before[c]); };
+      // The column's own name in the note (as on Check before saving): "Payment date (1st installment)", never a bare "Payment Date".
+      const LABEL = Object.fromEntries(items.map((s) => [s.col, F.columnLabel(s.col)]));
       const note = el('p', 'lg-form-note');
-      const showChanges = () => { const c = changed(); note.textContent = c.length ? `Will change: ${c.map((k) => LABEL[k]).join(', ')}. The stage stays as it is.` : 'Nothing changed yet.'; };
+      const showChanges = () => {
+        const vis = shownNow(typed());
+        items.forEach((s) => { wraps[s.col].hidden = !vis.includes(s.col); });
+        const c = changed();
+        note.textContent = c.length ? `Will change: ${c.map((k) => LABEL[k] + (now()[k] ? '' : ' (emptied)')).join(', ')}. The stage stays as it is.` : 'Nothing changed yet.';
+      };
       form.addEventListener('input', showChanges); form.addEventListener('change', showChanges); showChanges();
       form.append(note);
       const foot = el('div', 'p-dialog-foot');
@@ -745,55 +1004,204 @@
       form.append(foot);
       const sure = el('div', 'td-done-step');
       sure.hidden = true;
-      let fields = {};
-      // Step 2: what the server will save, as it worked it out, to be confirmed.
-      function review(p) {
-        sure.replaceChildren(el('h3', 'td-check-title', 'Check before saving'));
-        const block = (title, items, cls) => {
-          if (!items.length) return;
-          const b = el('div', `td-check-block ${cls || ''}`.trim());
-          b.append(el('span', 'p-label', title));
-          const ul = el('ul', 'td-check-list');
-          items.forEach((x) => ul.append(x.nodeType ? x : el('li', '', x)));
-          b.append(ul);
-          sure.append(b);
-        };
-        block('Please look at this first', p.warnings || [], 'is-warn');
-        block('Changes on All Students', (p.changes || []).map((c) => {
-          const li = el('li', 'td-check-change');
-          li.append(el('b', '', c.label), el('span', c.from === '(empty)' ? 'td-check-from is-empty' : 'td-check-from', c.from), el('span', 'td-check-arrow', '→'), el('span', 'td-check-to', c.to));
-          return li;
-        }));
-        block('Stays as it is', p.kept || [], 'is-quiet');
-        const f2 = el('div', 'p-dialog-foot');
-        const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, this is correct');
-        yes.addEventListener('click', async () => {
-          yes.disabled = true; yes.textContent = 'Saving...';
-          try {
-            const was = { sheet: {} }; const now2 = { sheet: {} };
-            Object.keys(fields).forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = fields[k]; });
-            tookOver(was, await api(url, { fields, confirmed: true }));
-            data = await api('/api/cards/' + encodeURIComponent(id));
-            close(); render(); savedWithUndo('Payment, CAS and visa saved', was, now2);
-          } catch (err) { yes.disabled = false; yes.textContent = 'Yes, this is correct'; say(err.message, true); }
-        });
-        f2.append(h('button', { class: 'btn', type: 'button', onclick: () => { sure.hidden = true; form.hidden = false; } }, 'Back'), yes);
-        sure.append(f2);
-        form.hidden = true; sure.hidden = false;
-        yes.focus();
-      }
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const v = now(); const c = changed();
         if (!c.length) { close(); return; }
-        fields = Object.fromEntries(c.map((k) => [k, v[k]]));
+        const fields = Object.fromEntries(c.map((k) => [k, v[k]]));
         next.disabled = true;
-        try { const res = await api(url, { fields, preview: true }); review(res.preview || {}); } catch (err) { say(err.message, true); }
+        try {
+          const res = await api(url, { fields, preview: true });
+          reviewStep(sure, form, res.preview || {}, async () => {
+            const was = { sheet: {} }; const now2 = { sheet: {} };
+            Object.keys(fields).forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = fields[k]; });
+            tookOver(was, await api(url, { fields, confirmed: true }));
+            data = await api('/api/cards/' + encodeURIComponent(id));
+            close(true); render(); savedWithUndo(savedText || `${title} saved`, was, now2);
+          });
+        } catch (err) { say(err.message, true); }
         next.disabled = false;
       });
       body.append(form, sure);
+      setTimeout(() => { const f = form.querySelector('input:not([disabled]), select:not([disabled])'); if (f) f.focus(); }, 0);
     }, { wide: true });
   }
+  const DATE_LIST = (rows) => {
+    const dl = el('dl', 'lg-dl');
+    rows.forEach(([label, value, chip]) => {
+      const dd = el('dd', '');
+      if (chip && value) dd.append(el('span', `lg-mock-chip ${chip}`.trim(), value));
+      else if (value) dd.textContent = isoDay(value) ? day(value) : value;
+      else dd.append(el('span', 'lg-none', 'Not recorded'));
+      dl.append(el('dt', 'lg-dt', label), dd);
+    });
+    return dl;
+  };
+
+  // ---- Payment: the fee (worked out by the fee maths of All Students, calc.js, its order unchanged) and the four installments ----
+  const PAYMENT_FIELDS = () => [
+    { group: 'Fee' },
+    { col: 'GROSS FEE', label: 'Tuition Fee (£)', kind: 'amount', hint: 'For example 14000' },
+    { col: 'SCHOLARSHIP', label: 'Scholarship (£ or %)', kind: 'amount', hint: 'For example 3000 or 20%' },
+    { col: 'EARLY BIRD DISCOUNT', label: 'Early Bird Discount (£ or %)', kind: 'amount', hint: 'For example 500 or 5%' },
+    { col: 'ADDITIONAL DISCOUNT', label: 'Additional Discount (£ or %)', kind: 'amount', hint: 'For example 500 or 5%' },
+    ...INSTALLMENTS.flatMap((i) => [{ group: i.label }, { col: i.date, label: 'Payment Date', kind: 'date' }, { col: i.via, label: 'Paid Through', kind: 'select', choices: PAID_THROUGH }, { col: i.amount, label: 'Amount (£)', kind: 'amount', hint: 'For example 2500' }]),
+  ];
+  const editPayment = () => checkedEdit('Payment', PAYMENT_FIELDS(), { savedText: 'Payment saved' });
+  function paymentBox() {
+    const f = data.fees || {};
+    const paidN = INSTALLMENTS.filter(instPaid).length;
+    const { sec, head } = box('Payment', 'lg-payment', paidN ? `${paidN} ${paidN === 1 ? 'installment' : 'installments'} paid` : 'Nothing paid yet');
+    if (tabEdit('payment')) {
+      const acts = el('div', 'lg-head-acts');
+      const add = h('button', { class: 'btn lg-edit', type: 'button', disabled: INSTALLMENTS.every(instPaid), title: INSTALLMENTS.every(instPaid) ? 'All four installments are recorded: use Edit to correct one' : 'Record a payment the student made' }); add.append(icon('plus', 'sc-btn-ico'), 'Add Payment');
+      add.addEventListener('click', addPayment);
+      acts.append(add, h('button', { class: 'btn lg-edit', type: 'button', onclick: editPayment }, 'Edit'));
+      head.append(acts);
+    }
+    const grid = el('div', 'lg-pay');
+    const fee = el('div', 'lg-pay-block');
+    fee.append(el('h3', 'lg-pay-title', 'Fee'));
+    const dl = el('dl', 'lg-dl lg-money');
+    const line = (label, value, cls) => { const dd = el('dd', cls || ''); if (value === null) dd.append(el('span', 'lg-none', 'Not added')); else dd.textContent = value; dl.append(el('dt', `lg-dt ${cls || ''}`.trim(), label), dd); };
+    const minus = (col, n) => (cell(col) ? `− ${pounds(n)}${/%$/.test(cell(col)) ? ` (${cell(col)})` : ''}` : null);
+    line('Tuition Fee', f.hasFee ? pounds(f.tuition) : null);
+    line('Scholarship', minus('SCHOLARSHIP', f.scholarship));
+    line('Early Bird Discount', minus('EARLY BIRD DISCOUNT', f.earlyBird));
+    line('Additional Discount', minus('ADDITIONAL DISCOUNT', f.additional));
+    line('Net Fee', f.hasFee ? pounds(f.net) : null, 'is-total');
+    line('Paid', pounds(f.paid));
+    line('Remaining Balance', f.hasFee ? pounds(f.remaining) : null, 'is-total');
+    fee.append(dl);
+    if ((f.unclear || []).length) fee.append(el('p', 'lg-form-note is-warn', `Not clear: ${f.unclear.map((c) => F.columnLabel ? F.columnLabel(c) : c).join(', ')}. Correct it with Edit, so the Net Fee can be worked out.`));
+    const inst = el('div', 'lg-pay-block');
+    inst.append(el('h3', 'lg-pay-title', 'Installments'));
+    const ul = el('ul', 'lg-inst');
+    INSTALLMENTS.forEach((i, k) => {
+      const paid = instPaid(i);
+      const li = el('li', `lg-inst-row${paid ? ' is-paid' : ''}`);
+      li.append(el('b', 'lg-inst-n', i.label));
+      const d = cell(i.date); const via = cell(i.via); const amt = (f.paidEach || [])[k] || amountOf(cell(i.amount));
+      if (paid) li.append(el('span', 'lg-inst-when', [d ? `Paid ${isoDay(d) ? day(d) : d}` : 'Paid, day not recorded', via].filter(Boolean).join(' · ')), el('span', 'lg-inst-amt', amt ? pounds(amt) : 'Amount not recorded'));
+      else li.append(el('span', 'lg-inst-when is-none', 'Not paid yet'), el('span', 'lg-inst-amt', ''));
+      ul.append(li);
+    });
+    inst.append(ul);
+    grid.append(fee, inst);
+    sec.append(grid);
+    return sec;
+  }
+  // Add Payment (the owner, 4 Dec 2026): the next installment not paid yet is offered (it can be changed), the Payment Date is empty
+  // until the person types it (never today by itself), Paid Through and the Amount are chosen and typed, and the Payment Receipt may be
+  // chosen too. "Check before saving" shows "Will add: ..." and the money after it; the stage never moves.
+  function addPayment() {
+    const open = INSTALLMENTS.filter((i) => !instPaid(i));
+    if (!open.length) { say('All four installments are recorded. Use Edit to correct one.', true); return; }
+    const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
+    dialog('Add Payment', (body, close) => {
+      const form = el('form', 'lg-form');
+      form.noValidate = true;
+      const fieldOf = (label, input, wide) => { const w = el('div', `lg-form-field${wide ? ' is-wide' : ''}`); input.id = `ap-${label.replace(/\W+/g, '-').toLowerCase()}`; input.classList.add('lg-input'); const l = el('label', 'lg-form-label', label); l.htmlFor = input.id; w.append(l, input); form.append(w); return w; };
+      const inst = document.createElement('select');
+      open.forEach((i) => { const o = document.createElement('option'); o.value = String(i.n); o.textContent = i.label; inst.append(o); });
+      fieldOf('Installment', inst);
+      const date = h('input', { type: 'date', max: today() });
+      fieldOf('Payment Date', date);
+      const via = document.createElement('select');
+      [['', 'Choose'], ...PAID_THROUGH.map((v) => [v, v])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; via.append(o); });
+      fieldOf('Paid Through', via);
+      const amount = h('input', { type: 'text', inputmode: 'decimal', maxlength: '20', placeholder: 'For example 2500' });
+      fieldOf('Amount (£)', amount);
+      let ready = null;
+      const pick = filePicker((r) => { ready = r; words(); });
+      const fw = fieldOf('Payment Receipt (if you have it)', pick.input, true);
+      const named = el('p', 'lg-form-note lg-saved-as');
+      fw.append(pick.sizes, named);
+      const note = el('p', 'lg-will');
+      form.append(note);
+      const chosen = () => INSTALLMENTS.find((i) => String(i.n) === inst.value);
+      function words() {
+        const i = chosen();
+        const bits = [i.label, date.value ? day(date.value) : 'no day yet', via.value || 'Paid Through not chosen', amount.value.trim() ? pounds(amountOf(amount.value)) : 'no amount yet'];
+        note.textContent = `Will add: ${bits.join(', ')}. The stage does not change.`;
+        const d = docOf(i.receipt);
+        named.textContent = ready ? `Saved as ${F.documentName(`Payment Receipt ${i.label}`, data.student.name, ready.ext)}${d ? ` (replaces ${d.name})` : ''}.` : '';
+      }
+      [inst, date, via, amount].forEach((x) => { x.addEventListener('input', words); x.addEventListener('change', words); });
+      words();
+      const foot = el('div', 'p-dialog-foot');
+      const next = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check before saving');
+      foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), next);
+      form.append(foot);
+      const sure = el('div', 'td-done-step');
+      sure.hidden = true;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const i = chosen();
+        if (!date.value) { say('Type the Payment Date.', true); date.focus(); return; }
+        if (!via.value) { say('Choose how it was paid (Paid Through).', true); via.focus(); return; }
+        if (!(amountOf(amount.value) > 0)) { say('Type the amount paid.', true); amount.focus(); return; }
+        const fields = { [i.date]: date.value, [i.via]: via.value, [i.amount]: amount.value.trim() };
+        next.disabled = true;
+        try {
+          const res = await api(url, { fields, addPayment: i.n, preview: true });
+          const lead = `Will add: ${i.label}, ${day(date.value)}, ${via.value}, ${pounds(amountOf(amount.value))}.${ready ? ` With the Payment Receipt (${sizeOf(ready.after)}).` : ''}`;
+          reviewStep(sure, form, res.preview || {}, async () => {
+            const was = { sheet: Object.fromEntries(Object.keys(fields).map((k) => [k, cell(k)])) };
+            tookOver(was, await api(url, { fields, addPayment: i.n, confirmed: true }));
+            let receipt = '';
+            // The receipt is sent once the payment is saved; if it fails, the payment stays and the receipt can be uploaded again.
+            if (ready) { try { await sendDocument(i.receipt, ready); receipt = ' with its receipt'; } catch (err) { say(`The payment is saved, but the receipt was not: ${err.message} Upload it again under Documents.`, true); } }
+            data = await api('/api/cards/' + encodeURIComponent(id));
+            close(true); render(); savedWithUndo(`${i.label} added${receipt}`, was, { sheet: fields });
+          }, lead);
+        } catch (err) { say(err.message, true); }
+        next.disabled = false;
+      });
+      body.append(form, sure);
+      setTimeout(() => inst.focus(), 0);
+    }, { wide: true });
+  }
+
+  // ---- CAS: the two days; the CAS Letter is under Documents (uploading it writes no day) ----
+  const editCas = () => checkedEdit('CAS', [{ col: 'CAS REQUESTED DATE', label: 'CAS Requested', kind: 'date' }, { col: 'CAS RECEIVED DATE', label: 'CAS Received', kind: 'date' }], { savedText: 'CAS saved' });
+  function casBox() {
+    const { sec, head } = box('CAS', 'lg-cas');
+    if (tabEdit('cas')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editCas }, 'Edit'));
+    sec.append(DATE_LIST([['CAS Requested', cell('CAS REQUESTED DATE')], ['CAS Received', cell('CAS RECEIVED DATE')]]));
+    return sec;
+  }
+  // ---- Visa: Visa Lodged, VFS Attended, UKVI Interview (Yes or No); Yes asks the Interview Result; Pass (or No) the Visa Received Date,
+  // Fail the Visa Refused Date. A visa refused without an interview: No, then the Visa Refused Date. A result of Fail moves nothing. ----
+  const VISA_FIELDS = () => [
+    { col: 'VISA LODGE DATE', label: 'Visa Lodged', kind: 'date' },
+    { col: 'VFS ATTENDED DATE', label: 'VFS Attended', kind: 'date' },
+    { col: 'UKVI INTERVIEW', label: 'UKVI Interview', kind: 'select', choices: ['Yes', 'No'] },
+    { col: 'UKVI INTERVIEW RESULT', label: 'Interview Result', kind: 'select', choices: ['Pass', 'Fail'], when: (v) => v['UKVI INTERVIEW'] === 'Yes' },
+    { col: 'VISA RECEIVED DATE', label: 'Visa Received Date', kind: 'date', when: (v) => !(v['UKVI INTERVIEW'] === 'Yes' && v['UKVI INTERVIEW RESULT'] !== 'Pass') },
+    { col: 'VISA REFUSED DATE', label: 'Visa Refused Date', kind: 'date', when: (v) => !(v['UKVI INTERVIEW'] === 'Yes' && v['UKVI INTERVIEW RESULT'] !== 'Fail') },
+  ];
+  const editVisa = () => checkedEdit('Visa', VISA_FIELDS(), { savedText: 'Visa saved', help: 'UKVI Interview Yes asks the Interview Result: Pass, then the Visa Received Date; Fail, then the Visa Refused Date. No: the Visa Received Date (or the Visa Refused Date, for a visa refused without an interview). Saving never moves the stage.' });
+  function visaBox() {
+    const { sec, head } = box('Visa', 'lg-visa');
+    if (tabEdit('visa')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editVisa }, 'Edit'));
+    const ukvi = cell('UKVI INTERVIEW'); const res = cell('UKVI INTERVIEW RESULT');
+    const rows = [['Visa Lodged', cell('VISA LODGE DATE')], ['VFS Attended', cell('VFS ATTENDED DATE')], ['UKVI Interview', ukvi, ukvi === 'Yes' ? 'is-booked' : ' ']];
+    if (ukvi === 'Yes') rows.push(['Interview Result', res, res === 'Pass' ? 'is-done' : res === 'Fail' ? 'is-fail' : ' ']);
+    if (!(ukvi === 'Yes' && res === 'Fail') || cell('VISA RECEIVED DATE')) rows.push(['Visa Received', cell('VISA RECEIVED DATE')]);
+    if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa Refused', cell('VISA REFUSED DATE')]);
+    // What All Students keeps about the visa besides (typed there): shown when there is something.
+    if (cell('E-VISA')) rows.push(['E-Visa (All Students)', cell('E-VISA')]);
+    if (cell('UK CONTACT NUMBER')) rows.push(['UK contact number', cell('UK CONTACT NUMBER')]);
+    sec.append(DATE_LIST(rows));
+    return sec;
+  }
+  // "Fill in the day" from Details to check opens the window of the tab the day belongs to.
+  const fillDay = (key) => {
+    const k = String(key || '').split(':')[1];
+    const [tab, open] = k === 'paid' ? ['payment', editPayment] : k === 'cas' ? ['cas', editCas] : ['visa', editVisa];
+    selectTab(tab); open();
+  };
 
   // ---- tasks given to a team about this student ----
   // The window itself is shared with a branch's Today (assign-task.js).
@@ -1124,10 +1532,16 @@
     ids.forEach((x) => { if (!sendOrder.includes(x)) sendOrder.push(x); });
     return sendOrder.map((x) => waiting.find((o) => o.id === x));
   }
+  // Version 1.6, task J (the owner, 4 Dec 2026): the applications are changed by those who may change the Application tab (Admin, the
+  // Manager, a branch on its own students, the Application Team); the shortlist also by the Follow-up Team, who shortlist from Universities.
+  const canApp = () => tabEdit('application');
+  const canShort = () => tabEdit('application') || (can() && (data.can.myTeams || []).includes('followup'));
   // One shortlisted or applied course: its name, university, partner and what Universities says.
   function optionItem(o, waiting) {
     const item = el('li', 'p-chosen-item');
     const i = waiting.indexOf(o);
+    // Version 1.6, task J: the shortlist by those who shortlist, the applications by those who may change the Application tab.
+    const mayHere = () => (waiting.length ? canShort() : canApp());
     // The university first, the course under it (the owner, 17 Nov 2026: long course names looked packed). An application shows the
     // university's initials in its round badge; the shortlist keeps 1, 2, 3, the order to apply.
     item.dataset.mono = String(o.university || '').replace(/\b(of|the|and|for|at|in)\b/gi, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -1139,23 +1553,23 @@
     if (courseLine) title.append(el('p', 'p-chosen-course', courseLine));
     header.append(title);
     const tools = el('div', 'p-chosen-tools');
-    if (can() && i >= 0 && waiting.length > 1) {
+    if (mayHere() && i >= 0 && waiting.length > 1) {
       const move = (d) => () => { const j = i + d; if (j < 0 || j >= sendOrder.length) return; [sendOrder[i], sendOrder[j]] = [sendOrder[j], sendOrder[i]]; render(); };
       tools.append(h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Move up', disabled: i === 0, onclick: move(-1) }, '↑'), h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Move down', disabled: i === waiting.length - 1, onclick: move(1) }, '↓'));
     }
     // Taken off the shortlist right here (the owner, 17 Nov 2026: no going back to Universities), until an application is recorded.
     const answered = o.applied || o.offer || o.refused || o.withdrawn || o.skipped;
     // A course already given to the team is answered, not removed; only Admin may still take it off (as the server allows).
-    if (can() && o.id && !answered && (!o.sent || (data.me || {}).role === 'admin')) {
+    if (mayHere() && o.id && !answered && (!o.sent || isAdminUser())) {
       tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
         if (o.sent && !(await window.NiecUI.confirm(`Take ${o.university}${o.course ? ` (${o.course})` : ''} off? It was given to the Application Team on ${day(o.sent)}; tell them too.`, { danger: true, confirmText: 'Take it off' }))) return;
         try { await save('options/' + o.id + '/delete', {}, 'Taken off the shortlist'); render(); } catch (e) { /* the message is shown */ }
       } }, 'Remove from shortlist'));
     }
-    if (can() && i < 0) tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
+    if (mayHere() && i < 0) tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
     // Remove an application typed wrongly (the owner, 2 Dec 2026): a university or course put in by mistake. Admin may remove any;
     // a team only one with no day or answer and not given to the Application Team (the server holds the same rule and says why).
-    if (can() && i < 0 && (o.fromSheet || o.id) && ((data.me || {}).role === 'admin' || (!o.applied && !o.offer && !o.sent))) {
+    if (mayHere() && i < 0 && (o.fromSheet || o.id) && (isAdminUser() || (!o.applied && !o.offer && !o.sent))) {
       tools.append(h('button', { class: 'btn btn-sm btn-danger lg-remove-app', type: 'button', onclick: () => removeApplication(o) }, 'Remove'));
     }
     header.append(tools);
@@ -1381,17 +1795,17 @@
     const acts = el('div', 'p-card-acts');
     // Straight to Universities with this student already chosen, so the team shortlists without searching for the student again.
     // target _top: from the half card (an iframe on All Students) Universities opens as the whole page, not inside the card.
-    if (can()) acts.append(h('a', { class: 'btn btn-sm', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
+    if (canShort()) acts.append(h('a', { class: 'btn btn-sm', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
     // Share options: only for those who may change the student, and only the options still open (never a refused, withdrawn or not
     // submitted university under "the options we have shortlisted for you").
     const openOpts = data.card.options.filter((o) => !o.refused && !o.withdrawn && !o.skipped);
-    if (can() && openOpts.length) {
+    if (canShort() && openOpts.length) {
       acts.append(h('button', { class: 'btn btn-sm', type: 'button', title: 'Email these options to the student', onclick: () => window.OptionActions.email(studentRef(), waiting.length ? waiting : openOpts).then((r) => { if (r) refreshCard(); }) }, 'Share options'));
-      if (waiting.length && can()) acts.append(h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => window.OptionActions.assign(studentRef(), waitingOptions()).then((r) => { if (r) { sendOrder = null; refreshCard(); } }) }, 'Assign to the Application Team'));
+      if (waiting.length && canShort()) acts.append(h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => window.OptionActions.assign(studentRef(), waitingOptions()).then((r) => { if (r) { sendOrder = null; refreshCard(); } }) }, 'Assign to the Application Team'));
     }
     if (acts.children.length) head.append(acts);
     box.append(head);
-    if (!waiting.length) box.append(el('p', 'p-muted', can() ? 'No course waiting to be assigned. Press "Find course" to open Universities with this student chosen.' : 'No course waiting to be assigned.'));
+    if (!waiting.length) box.append(el('p', 'p-muted', canShort() ? 'No course waiting to be assigned. Press "Find course" to open Universities with this student chosen.' : 'No course waiting to be assigned.'));
     else { const list = el('ol', 'p-chosen'); waiting.forEach((o) => list.append(optionItem(o, waiting))); box.append(list); }
     return box;
   }
@@ -1414,7 +1828,7 @@
     const offers = apps.filter((o) => o.offer).length;
     const submitted = apps.filter((o) => o.applied).length;
     { const head = el('div', 'p-card-head'); const t = el('h2', '', 'Universities applied to'); t.append(el('span', 'sc-tl-count', String(apps.length))); head.append(t);
-      if (can()) head.append(h('button', { class: 'btn btn-sm lg-add-app', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, '+ Add application'));
+      if (canApp()) head.append(h('button', { class: 'btn btn-sm lg-add-app', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, '+ Add application'));
       box.append(head); }
     if (!apps.length) { box.append(el('p', 'p-muted', 'Nothing assigned yet. Find courses in the Shortlist and press "Assign to the Application Team", or press + Add application for one made outside the portal.')); return box; }
     const waitingTeam = apps.filter((o) => o.sent && !o.applied && !o.skipped && !o.withdrawn).length;
@@ -1422,7 +1836,7 @@
     // The priority university (the owner, 17 Nov 2026): chosen here from the applications; it writes the university and course
     // on All Students by itself, and can be changed at any time.
     const live = liveApps();
-    if (can() && live.length) {
+    if (canApp() && live.length) {
       const cur = live.find(isGoingAhead);
       // One quiet row: the words on the left, the choice on the right (long names end in "..." instead of crowding the row).
       const row = el('label', 'p-priority');
@@ -1465,6 +1879,8 @@
   }
 
   function select(name) {
+    if (name === 'options' && currentTab !== 'application') selectTab('application');
+    else if (TAB_LIST.some(([t]) => t === name)) { selectTab(name, { top: true }); return; }
     const sec = view.querySelector('.' + (SECTIONS[name] || SECTIONS.details));
     if (sec) sec.scrollIntoView({ block: 'start' });
     history.replaceState(null, '', location.pathname + location.search + '#' + name);
@@ -1484,7 +1900,7 @@
       const li = el('li');
       li.append(el('span', 'sc-checks-text', c.text));
       // A stage past a step whose day is missing: the day is filled in right here, in the Payment, CAS and visa window.
-      if (/^stage-no-date:/.test(c.key) && mayEditEvents()) li.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: editPaymentVisa }, 'Fill in the day'));
+      if (/^stage-no-date:/.test(c.key) && tabEdit(({ paid: 'payment', cas: 'cas' })[c.key.split(':')[1]] || 'visa')) li.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => fillDay(c.key) }, 'Fill in the day'));
       if (can()) {
         const b = h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
           try {
@@ -1660,10 +2076,9 @@
       });
       mini.append(inner); }
     frag.append(mini);
-    // The Ledger design (the owner, 21 Nov 2026): solid panels and tables, as Route2Uni. The profile and the source on the left;
-    // Next step, Applications, the open tasks and the whole Timeline on the right, one under another.
-    const layout = el('div', 'sc-layout');
-    const main = el('div', 'sc-main');
+    // Version 1.6, task J (the owner, 4 Dec 2026): under the header (and Next step, Details to check), the six tabs; inside the tab
+    // open: Tasks, then the tab's own card, then the Timeline, then Back / "n of 6" / Next.
+    if (!tabsOf().tabs.includes(currentTab)) currentTab = 'profile';
     let top = []; // Next step and Details to check sit full width under the header (G1)
     // Next step and Details to check share one line (G1): the count on the line opens the list under it.
     { const n = nextBox; const cb = (data.checks || []).length ? checksBox() : null;
@@ -1675,18 +2090,20 @@
         const act = n.querySelector('.sc-next-act'); if (act) act.prepend(chip); else n.append(chip);
       }
       top = [n, cb].filter(Boolean); }
-    if (!can()) main.append(el('div', 'p-notice', 'View only.'));
-    const ap = appStats();
-    const apps = box('Applications', 'lg-apps', ap.submitted || ap.offers ? `${ap.submitted} submitted, ${ap.offers} ${ap.offers === 1 ? 'offer' : 'offers'}` : '');
-    apps.sec.append(optionsTab());
-    main.append(apps.sec);
+    const panel = el('div', 'sc-main sc-panel'); // sc-main: the panels, buttons and Tasks keep the look they had in the right column
+    panel.id = 'sc-panel';
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', `sc-tab-${currentTab}`);
+    if (!can()) panel.append(el('div', 'p-notice', 'View only.'));
     const tc = tasksCard();
-    if (tc) { tc.classList.add('lg-box', 'lg-tasks'); main.append(tc); }
-    main.append(notes());
-    layout.append(profileColumn(), main);
-    frag.append(...top, layout);
+    if (tc) { tc.classList.add('lg-box', 'lg-tasks'); panel.append(tc); }
+    panel.append(...tabCards(currentTab), notes(), tabFoot());
+    frag.append(...top, tabStrip(), panel);
     view.replaceChildren(frag);
     fitCard(fitWidth);
+    // On a narrow screen the tabs scroll sideways: the tab open is brought into view in the strip (only sideways, the page stays put).
+    { const strip = view.querySelector('.sc-tabs'); const on = strip && strip.querySelector('[aria-selected="true"]');
+      if (on && strip.scrollWidth > strip.clientWidth) { const a = strip.getBoundingClientRect(); const b = on.getBoundingClientRect(); strip.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2); } }
     if (typeof IntersectionObserver === 'function') {
       miniWatch = new IntersectionObserver(([en]) => { miniOn = !en.isIntersecting && en.boundingClientRect.top < 0; mini.classList.toggle('is-on', miniOn); }, { threshold: 0 });
       miniWatch.observe(heroEl);
@@ -1694,12 +2111,13 @@
     if (keepY) window.scrollTo(0, keepY); // at the top it stays at the top (scrolling there made the browser lay the new card out at once)
     focusForm();
     interactions();
-    if (firstDraw) { firstDraw = false; const want = location.hash.slice(1); if (SECTIONS[want] && want !== 'details') select(want); }
+    if (firstDraw) { firstDraw = false; const want = location.hash.slice(1); if ((SECTIONS[want] && want !== 'details') || TAB_LIST.some(([t]) => t === want && t !== 'profile')) select(want); }
   }
 
   // Keys for the card (the owner, 20 Nov 2026), when nothing is being typed and no window is open: N a note (above), E Edit details,
   // A Assign a task, 1 and 2 the tabs, ? the list of keys. Ctrl+K (quick search) and the arrow keys (the next student) are kept.
-  const KEYS = [['N', 'Write a note'], ['E', 'Edit profile'], ['A', 'Assign a task'], ['1', 'Go to the Timeline'], ['2', 'Go to Applications'], ['← →', 'Previous or next student (from All Students)'], ['Ctrl K', 'Quick search'], ['?', 'These shortcuts']];
+  // Version 1.6, task J: 1 to 6 open the tabs (Profile to Visa, as many as the account sees); ← and → on the tabs move between them.
+  const KEYS = [['N', 'Write a note'], ['E', 'Edit profile'], ['A', 'Assign a task'], ['1 … 6', 'Open a tab: Profile, Application, Mock, Payment, CAS, Visa'], ['← →', 'On the tabs: the tab before or after; elsewhere: the student before or after (from All Students)'], ['Ctrl K', 'Quick search'], ['?', 'These shortcuts']];
   document.addEventListener('keydown', (e) => {
     if (!data || e.ctrlKey || e.metaKey || e.altKey) return;
     const a = document.activeElement;
@@ -1708,7 +2126,7 @@
     const k = e.key.toLowerCase();
     if (k === 'e' && can()) { e.preventDefault(); editProfile(); }
     else if (k === 'a' && data.can.assign) { e.preventDefault(); assignTask(); }
-    else if (k === '1' || k === '2') { e.preventDefault(); select(k === '1' ? 'details' : 'options'); }
+    else if (/^[1-6]$/.test(k)) { const t = shownTabs()[Number(k) - 1]; if (t) { e.preventDefault(); selectTab(t[0], { top: true }); } }
     else if (e.key === '?') {
       e.preventDefault();
       dialog('Shortcuts for this card', (body, close) => {
@@ -1748,6 +2166,6 @@
       fitCard();
     }
   }
-  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (data && SECTIONS[t]) select(t); });
+  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (data && (SECTIONS[t] || TAB_LIST.some(([x]) => x === t))) select(t); });
   start();
 })();

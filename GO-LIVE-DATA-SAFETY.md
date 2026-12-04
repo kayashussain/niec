@@ -78,6 +78,13 @@ folder as it is now. Putting a whole file back loses everything entered in it si
    - In cPanel: compress the whole data folder **and** the Incentive data folder into a dated ZIP kept outside
      the code folder and outside the public web folder. The portal's backup leaves out accounts and uploaded files.
      The ZIP holds private data: never put it in git or in the project folder.
+   - **Students' documents (version 1.6, task J).** From version 1.6 each student's uploaded documents are kept in
+     `student-files/<student id>/` inside the data folder (one file per document type, an `index.json` beside them). The data folder
+     ZIP above holds them; check with `unzip -l` that `student-files/` is in it once the first document has been uploaded. The
+     portal's own backup and the daily copies hold the student data only, never these files, so the ZIP is their only copy.
+   - **Disk space (version 1.6).** Each document is at most 5 MB, so a student with every document can hold about 80 MB. Before the
+     first upload of version 1.6, check the free space in cPanel (Disk Usage) and the size of the data folder; tell the owner if
+     the account has less than a few GB free.
 3. See whether the new code changes saved data at start (`LIVE` is the commit now on the server):
 
    ```powershell

@@ -98,7 +98,8 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
 
   // The Manager: Admin's order in the menu, Admin's Today.
   const mToday = await look(chief, '/today', 'manager');
-  assert.deepStrictEqual(await mToday.locator('.niec-nav a .niec-lbl').allInnerTexts(), ['Today', 'Dashboard', 'All Students', 'Partners', 'Events and marketing', 'Universities', 'Interview guidelines']);
+  // Version 1.6 (answer 35): the Manager has Admin's rights, so its menu is Admin's, Users and Activity included.
+  assert.deepStrictEqual(await mToday.locator('.niec-nav a .niec-lbl').allInnerTexts(), ['Today', 'Dashboard', 'All Students', 'Partners', 'Events and marketing', 'Universities', 'Interview guidelines', 'Users', 'Activity']);
   assert.strictEqual(await mToday.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(248, 250, 253)', 'the Chrome frame');
   const aToday = await admin.newPage();
   await aToday.goto('/today'); await aToday.waitForSelector('.dw-page .dt-col');

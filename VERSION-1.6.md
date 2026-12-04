@@ -84,6 +84,18 @@ kept with the session notes (documents-spec.md).
 | J4 | **CAS and Visa tabs:** CAS Requested, CAS Received, CAS Letter; Visa Lodged, VFS Attended, UKVI Interview (Yes / No), Interview Result (Pass / Fail, asked with Yes), Visa Received Date (with Pass, or with No) or **Visa Refused Date** (with Fail). Nothing moves the stage; Visa Rejected needs the Visa Refused Date, as Visa Issued needs the Visa Received Date. | Owner (answer 37). | `shared/teams.js` (DATE_ORDER, stage needs), `student-page.js` | New columns (approved): UKVI Interview, Interview Result, Visa Refused Date. Up. |
 | J5 | **Who sees what, enforced by the server:** Admin, the Manager (Admin's rights everywhere, answer 35) and each branch for its own students: all six tabs, edit and upload. Application Team: Profile, Application (edit, upload), Mock (view). Mock Team: Profile, Application (view), Mock (edit mocks, upload only the Pre-CAS Interview Result). Follow-up Team: Profile, Application, Mock, view only (answer 38). Payment, CAS and Visa data are never sent to the teams that do not see those tabs. | Owner. | `shared/teams.js` teamOf / canEdit, `portal-api.js` cardColumns, `header.js` (the Manager's menu) | The Manager can change data from now on. Up. |
 
+**Status of J (built 4 Dec 2026, branch `v16-card`, not live):** J1 to J5 built and checked on the demo (every account, light and
+dark, 1440 and 390 wide, the card in the All Students side panel too) and in `test/v16-card.test.js`. What was decided where the
+spec left it open: a tab's badge counts the documents due by the events already recorded (Application's always; the Pre-CAS
+Interview Result once the Pre-CAS Interview is recorded; an installment's receipt once it is paid; the CAS Letter once the CAS is
+received; E-Visa and Share Code once the visa is received), and Profile's badge counts its missing details; with UKVI Interview No
+or empty both the Visa Received and Visa Refused dates are offered (a visa can be refused without an interview), never both kept;
+a field hidden by the UKVI answers is emptied only as part of the confirmed change ("(emptied)" on Check before saving); Undo after
+Add Payment takes the payment back but keeps an uploaded receipt (it can be replaced); the 4th installment counts in the Remaining
+Balance; the Manager may not change, lock or remove an Admin account or Admin's password; the notifications of the live readings
+stay for Admin. A library kept as it came (`student-details/vendor/`, pdf.js, used only to make a big PDF smaller) is served
+unchanged under the `/niec` folder.
+
 ## Order of work
 
 A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,

@@ -707,7 +707,10 @@ function createAccounts({
     // -- everything below needs a full login --
     if (!requireAuth(req, res)) return true;
     if (urlPath === '/api/me' && method === 'GET') { sendJSON(res, 200, req.user); return true; }
-    if (req.user.role !== 'admin') { bad(res, 403, 'Only Admin can do this.'); return true; }
+    // Users and the devices logged in: Admin, and the Manager (version 1.6, the owner, 4 Dec 2026, answer 35: Admin's rights everywhere).
+    // One limit for the Manager: an Admin account (its access, its password, its lock and its devices) stays Admin's own.
+    if (req.user.role !== 'admin' && req.user.role !== 'manager') { bad(res, 403, 'Only Admin can do this.'); return true; }
+    const managerOnAdmin = (target) => req.user.role !== 'admin' && Boolean(target) && target.role === 'admin';
 
     if (urlPath === '/api/users' && method === 'GET') {
       sendJSON(res, 200, users().map(adminView));
@@ -748,6 +751,7 @@ function createAccounts({
       const who = `${target.name} (${target.username})`;
       const action = String(body.action || '');
       const endAll = () => endSessions((s) => s.userId === target.id);
+      if (managerOnAdmin(target)) { bad(res, 403, 'Only Admin changes, locks or removes an Admin account or its password.'); return true; }
 
       if (action === 'disable') {
         if (self) { bad(res, 400, "You can't disable your own account."); return true; }
@@ -841,6 +845,8 @@ function createAccounts({
 
     const sessionMatch = urlPath.match(/^\/api\/sessions\/([a-f0-9]{16})\/end$/);
     if (sessionMatch && method === 'POST') {
+      const owner = (Object.values(sessionsMap()).find((s) => s.id === sessionMatch[1]) || {}).userId;
+      if (managerOnAdmin(findUser(owner))) { bad(res, 403, 'Only Admin logs an Admin account out.'); return true; }
       const n = endSessions((s) => s.id === sessionMatch[1]);
       if (n) record(req, req.user, 'Ended sessions', { changes: ['Logged one device out'] });
       ok(res);
@@ -848,7 +854,8 @@ function createAccounts({
     }
 
     if (urlPath === '/api/sessions/end-others' && method === 'POST') {
-      const n = endSessions((s) => s.id !== req.sessionId);
+      // The Manager logs everyone else out but Admin (an Admin account stays Admin's own).
+      const n = endSessions((s) => s.id !== req.sessionId && !managerOnAdmin(findUser(s.userId)));
       record(req, req.user, 'Ended sessions', { changes: [`Logged everyone else out (${n} device${n === 1 ? '' : 's'})`] });
       ok(res);
       return true;

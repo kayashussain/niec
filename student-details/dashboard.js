@@ -390,7 +390,7 @@
     const more = (intake) => [api('/api/applicants?intake=' + encodeURIComponent(intake)).catch(() => null), api('/api/trends?intake=' + encodeURIComponent(intake)).catch(() => null)];
     const asked = selected;
     const early = asked ? more(asked) : null;
-    const admin = api('/api/me').then((m) => m.role === 'admin').catch(() => false);
+    const admin = api('/api/me').then((m) => m.role === 'admin' || m.role === 'manager').catch(() => false);
     try {
       const [d, i] = await Promise.all([api('/api/dashboard?intake=' + encodeURIComponent(selected)), api('/api/insights?intake=' + encodeURIComponent(selected))]);
       if (my !== seq) return;

@@ -233,17 +233,20 @@ test('someone in two teams sees both teams students and may use both teams moves
   assert.strictEqual(Teams.viewKey({ role: 'staff', departments: ['mock', 'application'] }), Teams.viewKey(both));
 });
 
-test('the Manager sees every student on every sheet, hidden or earlier, and can change nothing', () => {
+// Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights everywhere. Before, the Manager could only view.
+test('the Manager sees every student on every sheet, as Admin does, and changes what Admin changes', () => {
   const manager = { role: 'manager', departments: [] };
+  const admin = { role: 'admin', departments: [] };
   assert.deepStrictEqual(ids(Teams.viewFor(manager, book())), ['1', '2', '3', '4', '5']);
-  assert.ok(Teams.viewFor(manager, book()).sheets.every((s) => !s.hidden), 'no sheet is hidden from the Manager');
-  assert.ok(!Teams.canEdit(manager, 'REMARKS'));
-  assert.deepStrictEqual(Teams.statusChoices(manager, 'Mock Stage', []), ['Mock Stage']);
-  assert.ok(!Teams.checkMove(manager, { [S]: 'Mock Stage' }, 'Payment Stage').ok);
+  assert.deepStrictEqual(Teams.viewFor(manager, book()), Teams.viewFor(admin, book()), 'the same view as Admin');
+  assert.ok(Teams.canEdit(manager, 'REMARKS') && Teams.canEdit(manager, 'GROSS FEE'));
+  assert.deepStrictEqual(Teams.statusChoices(manager, 'Mock Stage', []), Teams.statusChoices(admin, 'Mock Stage', []));
+  assert.strictEqual(Teams.checkMove(manager, { [S]: 'Mock Stage' }, 'Payment Stage').ok, Teams.checkMove(admin, { [S]: 'Mock Stage' }, 'Payment Stage').ok);
   const view = Teams.viewFor(manager, book());
   const edited = JSON.parse(JSON.stringify(view));
   edited.sheets[0].rows[0].REMARKS = 'x';
-  assert.match(Teams.teamChanges(manager, view, edited).errors[0], /only view/);
+  assert.deepStrictEqual(Teams.teamChanges(manager, view, edited).errors || [], []);
+  assert.ok(!Teams.isReadOnly(manager) && Teams.hasAdminRights(manager) && !Teams.isAdmin(manager));
 });
 
 test('a person in several teams says which team a new student is for', () => {
@@ -377,7 +380,7 @@ test('an account saved with the older CEO role is a Manager now', async () => {
   const b = browser(fresh);
   await b.call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' }); // reads the file anew
   assert.strictEqual(made.json.user.roleLabel, 'Manager');
-  assert.strictEqual(Teams.teamOf({ role: 'ceo' }).role, 'manager');
+  assert.strictEqual(Teams.who({ role: 'ceo' }).role, 'manager');
 });
 
 test('clearing the activity empties the record, and failed logins by unknown names are not a person to filter by', () => {
@@ -432,12 +435,16 @@ test('the 3rd installment is taken off the remaining tuition fee, and old sheets
   assert.strictEqual(remainingTuitionFee(row), 3500);
   const { migrateWorkbook } = require('../student-details/workbook');
   const wb = migrateWorkbook({ revision: 1, activeSheetId: 's', sheets: [{ id: 's', name: 'Old', columns: ['FIRST NAME', 'TUITION FEE DEPOSIT(2nd Installment)', 'REMAINING TUITION FEE'], rows: [] }] });
-  assert.deepStrictEqual(wb.sheets[0].columns.slice(-3), ['TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'REMAINING TUITION FEE']);
+  // Version 1.6, task J adds more columns at the end of such a short sheet; the 3rd installment still sits between the 2nd and the remaining fee.
+  const cols = wb.sheets[0].columns;
+  const at = (c) => cols.indexOf(c);
+  assert.ok(at('TUITION FEE DEPOSIT(2nd Installment)') < at('TUITION FEE DEPOSIT(3rd Installment)') && at('TUITION FEE DEPOSIT(3rd Installment)') < at('REMAINING TUITION FEE'));
 });
 
 // ---- Manager together with teams ----
 
-test('a Manager can also be ticked for teams, and then changes only those teams students in the current intake', async () => {
+// Version 1.6 (answer 35): a Manager ticked for teams still has Admin's rights; the teams only give them those teams' tasks.
+test('a Manager can also be ticked for teams, and still changes what Admin changes', async () => {
   const { admin } = await setUp();
   const r = await admin.call('POST', '/api/users', { name: 'Boss', username: 'boss', manager: true, departments: ['application'] });
   assert.strictEqual(r.status, 200, r.body);
@@ -459,9 +466,9 @@ test('a Manager can also be ticked for teams, and then changes only those teams 
   const base = Teams.viewFor(both, wb());
   const edit = (sheet, id, col, value) => { const m = JSON.parse(JSON.stringify(base)); m.sheets[sheet].rows.find((x) => x._id === id)[col] = value; return Teams.teamChanges(both, base, m); };
   assert.deepStrictEqual(edit(1, 'a', 'REMARKS', 'ok').errors, []);                      // their team's student, current intake
-  assert.ok(edit(1, 'm', 'REMARKS', 'no').errors.length);                                 // a Mock Stage student: view only
-  assert.match(edit(0, 'o', 'REMARKS', 'no').errors.join(' '), /current intake/);       // an earlier intake: view only
-  assert.ok(Teams.isReadOnly({ role: 'manager', departments: [] }));
+  assert.deepStrictEqual(edit(1, 'm', 'REMARKS', 'yes').errors, []);                    // a Mock Stage student too
+  assert.deepStrictEqual(edit(0, 'o', 'REMARKS', 'yes').errors, []);                    // and an earlier intake
+  assert.ok(!Teams.isReadOnly({ role: 'manager', departments: [] }));
 });
 
 test('the dashboard says how many paying students have paid in full and how many part', () => {
@@ -576,14 +583,14 @@ test('too many wrong passwords lock the account', async () => {
   assert.strictEqual((await other.call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' })).status, 429);
 });
 
-test('only Admin can change an existing student source', () => {
+test('only Admin (and the Manager, with Admin\'s rights since version 1.6) can change an existing student source', () => {
   const src = 'STUDENT SOURCE';
   const row = { _id: 'a', [src]: 'Chitwan Branch', [S]: 'Application Stage', _addedByTeam: 'application' };
   assert.ok(Teams.canEdit({ role: 'admin', departments: [] }, src, row));
   ['application', 'mock', 'followup', 'chitwan', 'pokhara'].forEach((d) => {
     assert.ok(!Teams.canEdit({ role: 'staff', departments: [d] }, src, row), d);
   });
-  assert.ok(!Teams.canEdit({ role: 'manager', departments: ['application'] }, src, row));
+  assert.ok(Teams.canEdit({ role: 'manager', departments: ['application'] }, src, row));
   // the Application Team changes a Source that is not a branch (the owner, 22 Nov 2026); a branch student's Source stays Admin's (above)
   assert.ok(Teams.canEdit({ role: 'staff', departments: ['application'] }, src, { ...row, [src]: 'Social Media' }));
   assert.ok(!Teams.canEdit({ role: 'staff', departments: ['mock'] }, src, { ...row, [src]: 'Social Media' }));
@@ -602,7 +609,7 @@ test('application and mock staff delete one student at a time and can send Mock 
   assert.ok(Teams.teamChanges(both, base, two).errors.some((e) => /one student at a time/.test(e)));
   ['application', 'mock'].forEach((d) => assert.ok(Teams.canDelete({ role: 'staff', departments: [d] }), d));
   assert.ok(!Teams.canDelete({ role: 'staff', departments: ['followup'] }));
-  assert.ok(!Teams.canDelete({ role: 'manager', departments: [] }));
+  assert.ok(Teams.canDelete({ role: 'manager', departments: [] }), 'the Manager deletes, as Admin (version 1.6)');
   ['application', 'mock'].forEach((d) => {
     const w = { role: 'staff', departments: [d] };
     assert.ok(!Teams.statusChoices(w, 'Mock Stage', ['x']).includes('Application Stage'), `${d}: no move back (the owner, 25 Nov 2026)`);
@@ -632,7 +639,7 @@ test('Chitwan Branch deletes only its own student still at Inquiry with nothing 
     assert.ok(!Teams.canDelete({ role: 'staff', departments: [d] }), d);
     assert.ok(!Teams.canDelete({ role: 'staff', departments: [d] }, mine('x', { [src]: `${Teams.DEPARTMENTS[d].source}` })), d);
   });
-  assert.ok(!Teams.canDelete({ role: 'manager', departments: [] }, mine('x')));
+  assert.ok(Teams.canDelete({ role: 'manager', departments: [] }, mine('x')), 'the Manager, as Admin (version 1.6)');
 });
 
 test('a student on Hold is counted on the dashboard as not moving forward, not as an active application', () => {
@@ -660,7 +667,8 @@ test('the dashboard counts active head office applicants: a head office source a
   assert.strictEqual(d.kpis.activeHeadOffice, 3, 'Visitor (Application), Language Classes (Visa Issued) and Social Media (CAS Stage)');
 });
 
-test('a Manager who works in a team deletes only that team\'s students, not ones at other stages', () => {
+// Version 1.6 (answer 35): the Manager deletes as Admin does, whichever teams they are ticked for.
+test('a Manager who works in a team deletes as Admin does', () => {
   const wb = { revision: 1, sheets: [{ id: 'sheet-mjzzzzzzaaaaa', name: 'Jan', columns: ['FIRST NAME', S], rows: [
     { _id: 'm', [S]: 'Mock Stage', 'FIRST NAME': 'M' }, { _id: 'v', [S]: 'Visa Issued', 'FIRST NAME': 'V' }] }] };
   const mgr = { role: 'manager', departments: ['mock'] };
@@ -668,8 +676,8 @@ test('a Manager who works in a team deletes only that team\'s students, not ones
   assert.strictEqual(base.sheets[0].rows.length, 2, 'the Manager sees every student');
   const noVisa = JSON.parse(JSON.stringify(base)); noVisa.sheets[0].rows = noVisa.sheets[0].rows.filter((r) => r._id !== 'v');
   const out = Teams.teamChanges(mgr, base, noVisa);
-  assert.deepStrictEqual(out.deletes, []);
-  assert.ok(out.errors.some((e) => /can't delete a student at Visa Issued/.test(e)));
+  assert.deepStrictEqual(out.deletes, [{ sheetId: 'sheet-mjzzzzzzaaaaa', rowId: 'v' }]);
+  assert.deepStrictEqual(out.errors, []);
   const noMock = JSON.parse(JSON.stringify(base)); noMock.sheets[0].rows = noMock.sheets[0].rows.filter((r) => r._id !== 'm');
   assert.deepStrictEqual(Teams.teamChanges(mgr, base, noMock), { changes: [], adds: [], deletes: [{ sheetId: 'sheet-mjzzzzzzaaaaa', rowId: 'm' }], errors: [] });
   assert.ok(!Teams.canDelete({ role: 'staff', departments: ['mock'] }, { [S]: 'Payment Stage' }));

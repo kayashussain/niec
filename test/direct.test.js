@@ -112,7 +112,7 @@ test('a damaged list file is set aside, not overwritten', () => {
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('Admin changes the list; the Application Team and the Manager look; the Follow-up Team is sent away (real server)', { timeout: 120000 }, async (t) => {
+test('Admin (and the Manager, version 1.6) changes the list; the Application Team looks; the Follow-up Team is sent away (real server)', { timeout: 120000 }, async (t) => {
   const dir = tmp();
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
@@ -173,7 +173,7 @@ test('Admin changes the list; the Application Team and the Manager look; the Fol
   assert.notStrictEqual((await nobody('POST', '/api/direct', { name: 'X University' })).status, 200);
   assert.notStrictEqual((await nobody('GET', `/api/direct/${id}/files/${fileId}`)).status, 200, 'a logged-out visitor cannot download the agreement');
 
-  // The Application Team and the Manager look at the page (the team without the commission, the Manager with it) and change
+  // The Application Team and the Manager look at the page (the team without the commission, the Manager with it); the team changes
   // nothing; the Follow-up Team is sent away (who sees what: partner-access.js and partner-access.test.js).
   for (const [username, role, extra, look] of [['sita', 'staff', { departments: ['application'] }, 'team'], ['chief', 'manager', {}, 'commission'], ['sunita', 'staff', { departments: ['followup'] }, null]]) {
     const made2 = await admin('POST', '/api/users', { name: username, username, role, ...extra });
@@ -195,6 +195,9 @@ test('Admin changes the list; the Application Team and the Manager look; the Fol
       assert.strictEqual(Boolean(one.slabs), look === 'commission', `${username}: the commission only for the Manager`);
       assert.strictEqual((await them('GET', `/api/direct/${id}/files/${fileId}`)).status, look === 'commission' ? 200 : 403, `${username}: the agreement file only for the Manager`);
     }
+    // The Manager has Admin's rights since version 1.6 (the owner, 4 Dec 2026, answer 35): it looks here and changes nothing in this
+    // test, so that the checks below still see the list as Admin left it.
+    if (look === 'commission') continue;
     assert.strictEqual((await them('POST', '/api/direct', { name: 'Y University' })).status, 403);
     assert.strictEqual((await them('POST', `/api/direct/${id}`, { name: 'Bangor University', notes: 'hacked' })).status, 403);
     assert.strictEqual((await them('POST', `/api/direct/${id}/delete`, {})).status, 403);

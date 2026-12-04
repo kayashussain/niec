@@ -165,10 +165,10 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const frame = page.frameLocator('.p-drawer iframe');
     await frame.locator('.sc-hero h1').waitFor();
     assert.match(await frame.locator('.sc-hero h1').textContent(), /Student/);
-    // The Ledger design (the owner, 21 Nov 2026): no tabs; Applications and the Timeline are panels one under another, the profile is a
-    // table with one Edit profile button, and the Timeline is a table that shows every event.
-    assert.strictEqual(await frame.locator('.p-tabs button').count(), 0, 'no tabs');
-    await frame.locator('.lg-apps').waitFor();
+    // Version 1.6, task J (the owner, 4 Dec 2026, answer 34): the card is in six tabs and always opens on Profile; the profile is a
+    // table with one Edit profile button, and the Timeline is a table that shows every event (under every tab).
+    assert.deepStrictEqual(await frame.locator('.sc-tabs [role=tab]').evaluateAll((bs) => bs.map((b) => b.id.replace('sc-tab-', ''))), ['profile', 'application', 'mock', 'payment', 'cas', 'visa']);
+    assert.strictEqual(await frame.locator('#sc-tab-profile').getAttribute('aria-selected'), 'true', 'opens on Profile');
     await frame.locator('.lg-timeline table').waitFor();
     assert.strictEqual(await frame.getByRole('button', { name: 'Edit profile' }).count(), 1, 'one Edit profile for every detail');
     assert.strictEqual(await frame.locator('.sc-row-pen, .sc-name.is-editable').count(), 0, 'no pencil on each line, the name is changed in Edit profile');
@@ -178,10 +178,16 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     // The card never opens a window asking where the student came from or for missing details (the owner, 20 Nov 2026). The source is
     // rows of the Profile, changed in Edit profile, not a card of its own; under it Application details and Mock interviews (the
     // owner, 22 Nov 2026).
-    await frame.locator('.sc-side .lg-profile dt', { hasText: 'Student source' }).waitFor();
+    await frame.locator('.lg-profile dt', { hasText: 'Student source' }).waitFor();
     assert.strictEqual(await frame.locator('.lg-source').count(), 0, 'no Student source card of its own');
-    await frame.locator('.sc-side .lg-appdetails').waitFor();
-    await frame.locator('.sc-side .lg-mocks').waitFor();
+    // The applications and their details on the Application tab, the mock interviews on the Mock tab.
+    // (A click event, not a pointer at a place: the page around the drawer is drawn at 80%, and Playwright measures a place inside the
+    // drawer's frame without that zoom; a person's click lands on the tab, checked by hand on the demo.)
+    await frame.locator('#sc-tab-application').dispatchEvent('click');
+    await frame.locator('.lg-apps').waitFor();
+    await frame.locator('.lg-appdetails').waitFor();
+    await frame.locator('#sc-tab-mock').dispatchEvent('click');
+    await frame.locator('.lg-mocks').waitFor();
     await page.waitForTimeout(500);
     assert.strictEqual(await frame.locator('dialog.p-dialog').count(), 0, 'no pop-up when the card opens');
     assert.strictEqual(await frame.locator('.sc-main .sc-source').count(), 0, 'the source is not repeated beside the work');
@@ -776,7 +782,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.close();
   });
 
-  await t.test('the Manager sees every student but can change nothing, and lands on Today', async () => {
+  // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights everywhere (before, the Manager could only view).
+  await t.test('the Manager sees every student, works as Admin, and lands on Today', async () => {
     const made = await admin.request.post('/api/users', { data: { username: 'mgr', name: 'Manager Test', email: '', manager: true, departments: [] } });
     const manager = await browser.newContext({ baseURL: base });
     assert.ok((await manager.request.post('/api/login', { data: { username: 'mgr', password: (await made.json()).temporaryPassword } })).ok());
@@ -787,18 +794,9 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await landing.close();
     const page = await open(manager, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
-    assert.ok(await page.isVisible('#viewOnly'), 'marked as view only');
-    assert.ok(!(await page.isVisible('#addRow')), 'no Add student');
-    assert.ok(!(await page.isVisible('#delRow')), 'no Delete rows');
+    assert.ok(!(await page.isVisible('#viewOnly')), 'not view only');
+    assert.ok(await page.isVisible('#addRow'), 'Add student, as Admin');
     assert.match(await page.textContent('#rowCount'), /^\d+ of \d+ rows/);
-    const cell = page.locator('#body tr:not(.pad-row)').first().locator('td').nth(1);
-    const before = await cell.textContent();
-    await cell.click();
-    await page.keyboard.type('should not stick');
-    await page.keyboard.press('Enter');
-    await wait(900);
-    assert.strictEqual(await cell.textContent(), before, 'the cell did not change');
-    assert.strictEqual((await manager.request.post('/api/data', { data: { sheets: [], activeSheetId: 'x', baseRevision: 0 } })).status(), 403, 'the server refuses a save');
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });

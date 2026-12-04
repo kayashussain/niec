@@ -399,3 +399,83 @@ html:root body.p-student .lg-warn-text { margin: 0 44px 0 0; font-size: 14px; li
 html:root body.p-student .lg-warn-time { position: absolute; top: 12px; right: 16px; color: #b25000; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 html:root body.p-student .lg-warn-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #d9650b; transform-origin: left; animation: lg-warn-run linear forwards; }
 @keyframes lg-warn-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* 🔴 CSS CHANGED (2026-12-04): the student card in six tabs (version 1.6, task J; the owner, 4 Dec 2026, answers 34 to 38) | from: two columns (the Profile, Application details, Mock interviews and Payment, CAS and visa on the left; Applications, Tasks and the Timeline on the right) | to: the header, then the tabs Profile, Application, Mock, Payment, CAS and Visa (each with its icon, a badge for what is missing and the "Now" chip), then in the tab open: Tasks, the tab's card, its Documents, the Timeline and Back / "n of 6" / Next; the documents as lines with View, Download and Upload; the Payment tab's Fee and Installments side by side; each mock with its feedback under it. Light colours only: the Chrome look and dark mode are generated from them (scripts/build-chrome.js, scripts/build-dark.js). */
+html:root body.p-student .p-tabs.sc-tabs { display: flex !important; flex-wrap: nowrap !important; gap: 2px !important; width: 100% !important; max-width: 100% !important; margin: 20px 0 0 !important; padding: 0 !important; overflow-x: auto !important; border: 0 !important; border-bottom: 1px solid #d2d2d7 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; scrollbar-width: none !important; }
+html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab { position: relative !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; flex: 0 0 auto !important; min-height: 50px !important; padding: 0 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #515154 !important; font-size: 16px !important; font-weight: 500 !important; white-space: nowrap !important; cursor: pointer !important; }
+html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab:hover { background: #f0f0f2 !important; color: #1d1d1f !important; }
+html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab[aria-selected="true"] { color: #0058b8 !important; font-weight: 600 !important; }
+html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab[aria-selected="true"]::after { content: "" !important; position: absolute !important; left: 12px !important; right: 12px !important; bottom: 0 !important; height: 3px !important; border-radius: 3px 3px 0 0 !important; background: currentColor !important; }
+html:root body.p-student #view .p-tabs.sc-tabs > .seg-thumb { display: none !important; }
+html:root body.p-student .sc-tab-ico { flex: 0 0 20px !important; width: 20px !important; height: 20px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.7 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html:root body.p-student .sc-tab-badge { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 980px !important; background: #fff1e5 !important; color: #a24800 !important; font-size: 12.5px !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
+html:root body.p-student .sc-tab-now { display: inline-flex !important; align-items: center !important; height: 20px !important; padding: 0 8px !important; border-radius: 980px !important; background: #e8f1fd !important; color: #0058b8 !important; font-size: 12.5px !important; font-weight: 600 !important; }
+html:root body.p-student .sc-panel { margin-top: 20px !important; }
+html:root body.p-student .sc-tabfoot { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; padding: 4px 0 0 !important; }
+html:root body.p-student .sc-tabfoot-where { color: #636366 !important; font-size: 15px !important; font-weight: 500 !important; font-variant-numeric: tabular-nums !important; }
+/* the Profile, two to a line */
+html:root body.p-student dl.lg-dl.lg-dl-two { grid-template-columns: fit-content(22%) minmax(0, 1fr) fit-content(22%) minmax(0, 1fr) !important; column-gap: 0 !important; }
+html:root body.p-student dl.lg-dl.lg-dl-two > dd:nth-of-type(odd) { padding-right: 36px !important; }
+html:root body.p-student dl.lg-dl.lg-dl-two > dt:has(+ dd a[href^="mailto:"]) { grid-column: auto !important; padding-bottom: 11px !important; text-align: left !important; }
+html:root body.p-student dl.lg-dl.lg-dl-two > dd:has(a[href^="mailto:"]) { grid-column: auto !important; padding-top: 11px !important; text-align: right !important; }
+/* a box head with two buttons */
+html:root body.p-student .lg-head-acts { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
+html:root body.p-student .lg-head .btn .sc-btn-ico { width: 17px !important; height: 17px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+/* the documents of a tab */
+html:root body.p-student .lg-docs-ro { color: #636366 !important; font-size: 14px !important; font-weight: 500 !important; }
+html:root body.p-student ul.lg-doc-list { margin: 0 !important; padding: 0 0 8px !important; list-style: none !important; }
+html:root body.p-student li.lg-doc { display: flex !important; align-items: center !important; gap: 14px !important; padding: 12px 24px !important; border-top: 1px solid #efeff2 !important; }
+html:root body.p-student li.lg-doc:first-child { border-top: 0 !important; }
+html:root body.p-student .lg-doc-ico { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: 0 0 38px !important; width: 38px !important; height: 38px !important; border-radius: 10px !important; background: #f0f0f2 !important; color: #636366 !important; }
+html:root body.p-student li.lg-doc.is-up .lg-doc-ico { background: #e8f1fd !important; color: #0058b8 !important; }
+html:root body.p-student .lg-doc-ico svg { width: 20px !important; height: 20px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.7 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html:root body.p-student .lg-doc-words { display: flex !important; flex-direction: column !important; gap: 2px !important; flex: 1 1 auto !important; min-width: 0 !important; }
+html:root body.p-student .lg-doc-type { color: #1d1d1f !important; font-size: 16px !important; font-weight: 600 !important; }
+html:root body.p-student .lg-doc-meta { color: #636366 !important; font-size: 14px !important; font-weight: 400 !important; overflow-wrap: anywhere !important; }
+html:root body.p-student .lg-doc-meta.is-missing { color: #b25000 !important; font-weight: 500 !important; }
+html:root body.p-student .lg-doc-acts { display: flex !important; align-items: center !important; gap: 8px !important; flex: 0 0 auto !important; }
+html:root body.p-student .lg-doc-acts a.btn { text-decoration: none !important; }
+/* the upload and Add Payment windows */
+html:root body.p-student .lg-form-field[hidden], html:root body.p-student .lg-doc-warn[hidden] { display: none !important; }
+html:root body.p-student .lg-doc-warn { grid-column: 1 / -1 !important; margin: 0 !important; padding: 12px 14px !important; border-radius: 12px !important; background: #fff4e5 !important; color: #8a3b00 !important; font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; }
+html:root body.p-student .lg-file-size { margin: 8px 0 0 !important; padding: 8px 12px !important; background: #f0f0f2 !important; color: #1d1d1f !important; font-size: 13.5px !important; font-weight: 400 !important; }
+html:root body.p-student .lg-file-size:empty, html:root body.p-student .lg-saved-as:empty { display: none !important; }
+html:root body.p-student .lg-file-size.is-error { background: #fdeceb !important; color: #b42318 !important; font-weight: 500 !important; }
+html:root body.p-student .lg-saved-as { margin: 6px 0 0 !important; padding: 0 !important; background: transparent !important; color: #515154 !important; font-size: 13.5px !important; font-weight: 400 !important; }
+html:root body.p-student input.lg-input[readonly] { background: #f5f5f7 !important; color: #515154 !important; }
+html:root body.p-student .lg-will { grid-column: 1 / -1 !important; margin: 4px 0 0 !important; padding: 12px 14px !important; border-radius: 12px !important; background: #e8f1fd !important; color: #003f8a !important; font-size: 14.5px !important; line-height: 21px !important; font-weight: 500 !important; }
+html:root body.p-student .lg-form-note.is-warn { margin: 0 24px 14px !important; background: #fff4e5 !important; color: #8a3b00 !important; }
+/* the Payment tab: the Fee and the Installments side by side */
+html:root body.p-student .lg-pay { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html:root body.p-student .lg-pay-block { min-width: 0 !important; padding: 0 0 8px !important; }
+html:root body.p-student .lg-pay-block + .lg-pay-block { border-left: 1px solid #efeff2 !important; }
+html:root body.p-student .lg-pay-title { margin: 0 !important; padding: 6px 24px 4px !important; color: #636366 !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+html:root body.p-student dl.lg-money > :is(dt, dd).is-total { color: #1d1d1f !important; font-weight: 600 !important; }
+html:root body.p-student ul.lg-inst { margin: 0 !important; padding: 0 !important; list-style: none !important; }
+html:root body.p-student li.lg-inst-row { display: grid !important; grid-template-columns: minmax(8.5em, auto) minmax(0, 1fr) auto !important; align-items: baseline !important; gap: 4px 14px !important; padding: 11px 24px !important; }
+html:root body.p-student .lg-inst-n { color: #1d1d1f !important; font-size: 16px !important; font-weight: 500 !important; }
+html:root body.p-student .lg-inst-when { color: #515154 !important; font-size: 15px !important; }
+html:root body.p-student .lg-inst-when.is-none { color: #8e8e93 !important; }
+html:root body.p-student .lg-inst-amt { color: #1d1d1f !important; font-size: 16px !important; font-weight: 600 !important; text-align: right !important; font-variant-numeric: tabular-nums !important; }
+/* the Mock tab: each mock with its feedback under it */
+html:root body.p-student .lg-mock-seq .lg-mock-n { flex: 0 0 150px !important; min-width: 150px !important; white-space: nowrap !important; }
+html:root body.p-student .lg-mock-top { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 6px 12px !important; }
+html:root body.p-student .lg-mock-seq .lg-mock-when { color: #515154 !important; font-size: 15px !important; }
+html:root body.p-student .lg-mock-seq .lg-mock-fb { margin-top: 6px !important; color: #1d1d1f !important; font-size: 16px !important; }
+html:root body.p-student .lg-mock-fb-k { color: #636366 !important; font-weight: 500 !important; }
+html:root body.p-student .lg-mock-chip.is-booked { background: #e8f1fd !important; color: #0058b8 !important; }
+html:root body.p-student .lg-mock-chip.is-late { background: #fff1e5 !important; color: #a24800 !important; }
+html:root body.p-student .lg-mock-seq .lg-mock-who { margin-top: 4px !important; color: #636366 !important; }
+@media (max-width: 760px) {
+  html:root body.p-student dl.lg-dl.lg-dl-two { grid-template-columns: fit-content(45%) minmax(0, 1fr) !important; }
+  html:root body.p-student dl.lg-dl.lg-dl-two > dd:nth-of-type(odd) { padding-right: 0 !important; }
+  html:root body.p-student .lg-pay { grid-template-columns: minmax(0, 1fr) !important; }
+  html:root body.p-student .lg-mock-seq .lg-mock-n { flex-basis: 84px !important; min-width: 84px !important; white-space: normal !important; }
+  html:root body.p-student .lg-pay-block + .lg-pay-block { border-left: 0 !important; border-top: 1px solid #efeff2 !important; padding-top: 8px !important; }
+  html:root body.p-student li.lg-doc { flex-wrap: wrap !important; padding: 12px 16px !important; }
+  html:root body.p-student .lg-doc-acts { flex: 1 1 100% !important; padding-left: 52px !important; flex-wrap: wrap !important; }
+  html:root body.p-student li.lg-inst-row { grid-template-columns: minmax(0, 1fr) auto !important; padding: 10px 16px !important; }
+  html:root body.p-student .lg-inst-when { grid-column: 1 / -1 !important; grid-row: 2 !important; }
+  html:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 12px !important; font-size: 15px !important; }
+  html:root body.p-student .sc-tabfoot .btn { padding: 0 12px !important; }
+}

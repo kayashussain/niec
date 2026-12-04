@@ -76,14 +76,14 @@ test('Universities finds a university by its name, the university before its col
   assert.strictEqual(store.find('Nowhere University'), null);
 });
 
-test('only Admin changes Apply through; the Application Team and the Mock Team look; nobody else sees it', () => {
+test('only Admin (and the Manager, with Admin\'s rights since version 1.6) changes Apply through; the Application Team and the Mock Team look; nobody else sees it', () => {
   assert.strictEqual(partnerAccess({ role: 'admin' }).applyThrough, 'full');
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['application'] }).applyThrough, 'view');
   // Universities for the Mock Team as for the Application Team (the owner, 22 Nov 2026): Apply now shows where to apply, never a login.
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['mock'] }).applyThrough, 'view');
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['mock', 'application'], taskTeam: 'application' }).applyThrough, 'view');
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['followup'] }).applyThrough, null);
-  assert.strictEqual(partnerAccess({ role: 'manager' }).applyThrough, null);
+  assert.strictEqual(partnerAccess({ role: 'manager' }).applyThrough, 'full'); // the owner, 4 Dec 2026, answer 35
 });
 
 test('the partner step of 20 Nov 2026: Leeds Beckett removed from B2B, OIEG no longer hidden, Nisus added, once', () => {

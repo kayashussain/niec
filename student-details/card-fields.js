@@ -140,18 +140,24 @@
   const SHEET_SECTIONS = [
     { title: 'Application', columns: ['APPLICATION STATUS', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'UNIVERSITY NAME', 'COURSE NAME', 'RECEIVING PARTNER', 'UNIVERSITY PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID'] },
     { title: 'Interviews and documents', columns: ['NOC', 'NOC NUMBER', 'MOCK SCHEDULE 1', 'FEEDBACK 1', 'MOCK SCHEDULE 2', 'FEEDBACK 2', 'MOCK SCHEDULE 3', 'FEEDBACK 3', 'MOCK SCHEDULE 4', 'FEEDBACK 4', 'PRE CAS INTERVIEW', 'MEDICAL REPORT'] },
-    { title: 'Fees and payment', columns: ['GROSS FEE', 'SCHOLARSHIP', 'FEE AFTER SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', 'TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'REMAINING TUITION FEE', 'PAYMENT DATE'] },
-    { title: 'CAS and visa', columns: ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'E-VISA', 'UK CONTACT NUMBER'] },
+    // Version 1.6, task J: four installments, each with its day and how it was paid; the UKVI interview and the visa refused day.
+    { title: 'Fees and payment', columns: ['GROSS FEE', 'SCHOLARSHIP', 'FEE AFTER SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', 'TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)', 'REMAINING TUITION FEE', 'PAYMENT DATE', 'PAID THROUGH (1ST INSTALLMENT)', '2ND INSTALLMENT DATE', 'PAID THROUGH (2ND INSTALLMENT)', '3RD INSTALLMENT DATE', 'PAID THROUGH (3RD INSTALLMENT)', '4TH INSTALLMENT DATE', 'PAID THROUGH (4TH INSTALLMENT)'] },
+    { title: 'CAS and visa', columns: ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'UKVI INTERVIEW', 'UKVI INTERVIEW RESULT', 'VISA RECEIVED DATE', 'VISA REFUSED DATE', 'E-VISA', 'UK CONTACT NUMBER'] },
   ];
   const COLUMN_LABELS = {
     'APPLICATION STATUS': 'Stage', 'APPLICATION SUBMISSION DATE': 'Application submitted', 'OFFER RECEIVED DATE': 'Offer received',
     'CONTACT NUMBER': 'Contact number (WhatsApp)', 'LANGUAGE TEST DATE': 'Language test', 'GROSS FEE': 'Gross fee (£)', SCHOLARSHIP: 'Scholarship (£ or %)',
     'FEE AFTER SCHOLARSHIP': 'Fee after scholarship (£)', 'EARLY BIRD DISCOUNT': 'Early bird discount (£ or %)', 'ADDITIONAL DISCOUNT': 'Additional discount (£)',
     'TUITION FEE DEPOSIT(1st Installment)': '1st installment paid (£)', 'TUITION FEE DEPOSIT(2nd Installment)': '2nd installment paid (£)',
-    'TUITION FEE DEPOSIT(3rd Installment)': '3rd installment paid (£)', 'REMAINING TUITION FEE': 'Remaining tuition fee (£)',
-    'PRE CAS INTERVIEW': 'Pre-CAS interview', 'E-VISA': 'E-Visa',
+    'TUITION FEE DEPOSIT(3rd Installment)': '3rd installment paid (£)', 'TUITION FEE DEPOSIT(4th Installment)': '4th installment paid (£)',
+    'REMAINING TUITION FEE': 'Remaining tuition fee (£)', 'PRE CAS INTERVIEW': 'Pre-CAS interview', 'E-VISA': 'E-Visa',
+    'PAYMENT DATE': 'Payment date (1st installment)', '2ND INSTALLMENT DATE': '2nd installment date', '3RD INSTALLMENT DATE': '3rd installment date',
+    '4TH INSTALLMENT DATE': '4th installment date', 'PAID THROUGH (1ST INSTALLMENT)': 'Paid through (1st installment)',
+    'PAID THROUGH (2ND INSTALLMENT)': 'Paid through (2nd installment)', 'PAID THROUGH (3RD INSTALLMENT)': 'Paid through (3rd installment)',
+    'PAID THROUGH (4TH INSTALLMENT)': 'Paid through (4th installment)', 'UKVI INTERVIEW': 'UKVI interview', 'UKVI INTERVIEW RESULT': 'UKVI interview result',
+    'VISA REFUSED DATE': 'Visa refused date',
   };
-  const KEEP_CAPS = new Set(['CAS', 'NOC', 'UK', 'VFS', 'ID']);
+  const KEEP_CAPS = new Set(['CAS', 'NOC', 'UK', 'VFS', 'ID', 'UKVI']);
   const columnLabel = (col) => COLUMN_LABELS[col] || String(col).split(' ')
     .map((w, i) => (KEEP_CAPS.has(w) ? w : (i === 0 ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase()))).join(' ');
 
@@ -254,9 +260,31 @@
   const TASK_PRIORITY_IDS = TASK_PRIORITIES.map(([k]) => k);
   const taskPriorityOf = (task) => (TASK_PRIORITY_IDS.includes(task && task.priority) ? task.priority : 'high');
 
+  // ---- Each student's documents (version 1.6, task J; the owner, 4 Dec 2026, answer 34) ----
+  // A fixed list of types per tab of the student card, in the owner's words and capitals; nothing is typed. Each type holds one
+  // file; a new upload replaces it (View, Download, Upload; no Remove). Every type but Additional / Supporting Document counts as
+  // needed, so a tab's badge shows how many of its documents are still missing.
+  const DOCUMENT_TYPES = Object.freeze([
+    ...['Academics', 'Passport', 'English Test Report', 'Curriculum Vitae', 'Letter Of Recommendation', 'Medium Of Instruction', 'Statement Of Purpose', 'Additional / Supporting Document']
+      .map((name) => ({ name, tab: 'application' })),
+    { name: 'Pre-CAS Interview Result', tab: 'mock' },
+    ...['1st', '2nd', '3rd', '4th'].map((n) => ({ name: `Payment Receipt ${n} Installment`, tab: 'payment' })),
+    { name: 'CAS Letter', tab: 'cas' },
+    { name: 'E-Visa', tab: 'visa' }, { name: 'Share Code', tab: 'visa' },
+  ].map((d) => Object.freeze({ ...d, key: d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), required: d.name !== 'Additional / Supporting Document' })));
+  const documentType = (key) => DOCUMENT_TYPES.find((d) => d.key === key || d.name === key) || null;
+  // The name a document is saved under: "<Document Type>_<Student Name>.<ext>" (the owner: "Academics_Sarita Adhikari.pdf"), the
+  // student's name with its own spaces and no underscore in it. A character no file name may hold (a slash, a colon ...) becomes a dash.
+  function documentName(type, studentName, ext) {
+    const clean = (v) => String(v || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' - ').replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/(\s-\s)+/g, ' - ').trim();
+    const t = String(type || '').replace(/\s*\/\s*/g, '-');
+    return `${clean(t)}_${clean(studentName) || 'Student'}${String(ext || '').toLowerCase()}`;
+  }
+
   return {
     TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
+    DOCUMENT_TYPES, documentType, documentName,
     OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,
   };
 });

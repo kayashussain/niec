@@ -61,7 +61,8 @@ function browserFiles() {
   const from = server.indexOf('const STATIC_FILES = {');
   const mine = [...server.slice(from, server.indexOf('};', from)).matchAll(/^\s*'\/([^']+)'\s*:/gm)].map((m) => 'student-details/' + m[1]);
   return [...mine, ...Object.keys(SHARED_FILES).map((k) => 'shared' + k), 'shared/login.html', 'counselor-incentive/index.html', 'counselor-incentive/unlock.html']
-    .filter((f) => /\.(js|html|css)$/.test(f) && fs.existsSync(path.join(root, f))).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n')]);
+    // vendor/: libraries kept as they came, sent unchanged under the folder (base-path.js), so not looked at here.
+    .filter((f) => /\.(js|html|css)$/.test(f) && !f.startsWith('student-details/vendor/') && fs.existsSync(path.join(root, f))).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n')]);
 }
 const scripts = (f, text) => (f.endsWith('.js') ? [text] : f.endsWith('.html') ? [...text.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]) : []);
 

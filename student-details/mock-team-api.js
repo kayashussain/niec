@@ -25,13 +25,13 @@ const htmlEsc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt
 
 const bookingsAccess = (user) => {
   if (!user || Teams.isStudent(user)) return null;
-  if (Teams.isAdmin(user)) return 'all';
-  if (Teams.isManager(user) && !(user.departments || []).includes('mock')) return 'view';
-  return (user.departments || []).includes('mock') ? 'own' : (Teams.isManager(user) ? 'view' : null);
+  // Version 1.6 (answer 35): the Manager has Admin's rights, so Admin's Bookings.
+  if (Teams.hasAdminRights(user)) return 'all';
+  return (user.departments || []).includes('mock') ? 'own' : null;
 };
 const guidelinesAccess = (user) => {
   if (!user || Teams.isStudent(user)) return null;
-  if (Teams.isAdmin(user) || (user.departments || []).includes('mock')) return 'edit';
+  if (Teams.hasAdminRights(user) || (user.departments || []).includes('mock')) return 'edit';
   // A branch adds guidelines for a University (the owner, 28 Nov 2026) but removes none; every other team only reads.
   return Teams.kindOf(user) === 'branch' ? 'add' : 'view';
 };
@@ -321,7 +321,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     const feedback = String(body.feedback || '').trim();
     if (!feedback) return { status: 400, error: 'Write the feedback.' };
     if (!RESULTS.includes(body.result)) return { status: 400, error: 'Choose the result.' };
-    const sees = (id) => Teams.isAdmin(req.user) || portal.visibleStudents(req.user).some(({ row }) => row._id === id);
+    const sees = (id) => Teams.hasAdminRights(req.user) || portal.visibleStudents(req.user).some(({ row }) => row._id === id);
     // A booking matched to a student this person cannot see (moved on, another intake) is given to the student chosen in the window.
     // The person's own booking keeps its student even when that student has since left their list (moved back, or on to Payment): the
     // interview happened, so it can be written. Only that booking's own student, never another one chosen from outside the list.

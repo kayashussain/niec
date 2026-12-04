@@ -41,6 +41,7 @@ function createPortalApi({
   insights = null, calculated = [], userMail = null, push = null, courseSitemaps = null, officeMailSettings = () => ({}), safetyCopy = () => null,
   mockTeam = () => null, // Bookings (mock-team-api.js), for the Mock Team's Missing details
   offsiteOn = () => true, // whether the off-site backup is switched on (offsite.js): Admin's Today says so while it is not
+  studentFiles = null, // each student's documents (student-files.js, version 1.6 task J)
 }) {
   // ---- where to send a student's application: the portal link and email saved on Partner Universities ----
   // Names compared ignoring case, spaces, punctuation and a part in brackets ("Ulster University (QA)" is "Ulster University").
@@ -112,10 +113,10 @@ function createPortalApi({
   const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
   const teamLabel = (id) => (id === HEAD ? headLabel() : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
   // A view-only account (a Manager with no team) only looks: it never gives, changes, retags or removes a task.
-  const canAssign = (user) => Teams.isAdmin(user) || (Teams.isManager(user) && !Teams.isReadOnly(user));
+  const canAssign = (user) => Teams.hasAdminRights(user) || (Teams.isManager(user) && !Teams.isReadOnly(user));
   // Who sees every team's tasks (Today's board, the counts, Mark as read): Admin and every Manager, the view-only one too (looking is
   // allowed; only giving, changing and removing a task needs canAssign).
-  const seesAllTasks = (user) => Teams.isAdmin(user) || Teams.isManager(user);
+  const seesAllTasks = (user) => Teams.hasAdminRights(user) || Teams.isManager(user);
   // A branch gives tasks too, about its own students, to the Application Team and the Mock Team (the owner, 14 Nov 2026). Whoever gave
   // a task removes it; Admin and the Manager remove any.
   const isBranchUser = (user) => teamsOf(user).some((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source);
@@ -133,7 +134,7 @@ function createPortalApi({
     return TASK_TEAMS().filter((t) => !own.includes(t.id));
   };
   // Where a person may reassign a task to: Admin and the Manager anywhere; everyone else where they may give a task (the same rule).
-  const handTeamsFor = (user) => (Teams.isAdmin(user) || Teams.isManager(user) ? TASK_TEAMS() : assignTeamsFor(user));
+  const handTeamsFor = (user) => (Teams.hasAdminRights(user) || Teams.isManager(user) ? TASK_TEAMS() : assignTeamsFor(user));
   // A task is for this person (their team's, or Admin's own); they gave it; and what is new on it for them (the red dots): the comments
   // the others wrote since they last read it (or since their own last comment), and a task given to them in the last 3 days not read yet.
   // The teams whose tasks this person gets: their own team (Users, "Their own team"), else every team they are in. A person in
@@ -196,12 +197,41 @@ function createPortalApi({
   const teamReach = (user, found) => Boolean(found) && Teams.browsesAll(user) && !Teams.isReadOnly(user) && !Teams.isManager(user) && !found.sheet.hidden;
   // Such a student's card holds nothing past the team's last column (no fees, payment, CAS or visa), as on their All Students.
   const reachOnly = (user, found) => teamReach(user, found) && !appReach(user, found) && !Teams.worksOn(user, found.row);
+  // Version 1.6, task J: the card's six tabs for this account and this student (Teams.cardTabs). An account without the Payment, CAS
+  // and Visa tabs (the Application, Mock and Follow-up Teams, a branch on a student not its own) is never sent their columns.
+  const cardTabsOf = (user, found) => Teams.cardTabs(user, found.row, canChange(user, found));
   const cardColumns = (user, found) => {
-    const cols = found.sheet.columns || [];
+    const all = found.sheet.columns || [];
+    const cols = Teams.seesStageTabs(user, found.row) ? all : all.filter((c) => !Teams.STAGE_TAB_COLUMNS.includes(c));
     if (!reachOnly(user, found)) return cols;
     const end = cols.indexOf(Teams.browseLastColumn(user));
     return end === -1 ? cols : [...new Set([...cols.slice(0, end + 1), STATUS])].filter((c) => cols.includes(c));
   };
+  // The fee block of the Payment tab, worked out by the fee maths of All Students (calc.js, its order unchanged): each discount as an
+  // amount or a percentage, the Net Fee, what was paid in the four installments and the Remaining Balance. Only for the six tabs.
+  function feesOf(row) {
+    const C = require('./calc');
+    const gross = C.parseNum(row['GROSS FEE']);
+    const after = C.feeAfterScholarship(row);
+    const net = C.netTuitionFee(row);
+    const paidEach = Teams.INSTALLMENTS.map((n) => C.parseNum(row[Teams.INSTALLMENT_AMOUNT(n)]));
+    const paid = paidEach.reduce((a, b) => a + b, 0);
+    return {
+      tuition: gross, scholarship: C.resolveDiscount(row.SCHOLARSHIP, gross), earlyBird: C.resolveDiscount(row['EARLY BIRD DISCOUNT'], after),
+      additional: C.resolveDiscount(row['ADDITIONAL DISCOUNT'], after), net, paid, paidEach,
+      remaining: C.remainingTuitionFee({ ...row, 'FEE AFTER SCHOLARSHIP': after }), unclear: C.unclearFees(row), hasFee: text(row['GROSS FEE']) !== '',
+    };
+  }
+  // The two worked-out fee cells, as All Students writes them (app.js formatNum), after a card save changed a fee or an installment.
+  const MONEY = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const FEE_INPUTS = ['GROSS FEE', 'SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', ...Teams.INSTALLMENTS.map(Teams.INSTALLMENT_AMOUNT)];
+  function workedOutFees(row) {
+    const C = require('./calc');
+    if (!text(row['GROSS FEE'])) return { 'FEE AFTER SCHOLARSHIP': '', 'REMAINING TUITION FEE': '' };
+    const after = C.feeAfterScholarship(row);
+    const fmt = (n) => (n === 0 ? '0.00' : MONEY.format(n));
+    return { 'FEE AFTER SCHOLARSHIP': fmt(after), 'REMAINING TUITION FEE': fmt(C.remainingTuitionFee({ ...row, 'FEE AFTER SCHOLARSHIP': after })) };
+  }
   // The Follow-up Team keeps seeing, view only, the students it sent on or withdrew (the owner, 21 Nov 2026: "they can open the student
   // card and see the student details"); card.follow.via marks them (server.js, stageTimeline). On every visible intake, as its
   // follow-up list (followList) shows them.
@@ -209,13 +239,13 @@ function createPortalApi({
     && (['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || Boolean(cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via)) && !found.sheet.hidden;
   // Seen only because the student is Stopped (never sent on or withdrawn by this team, no task for it, not otherwise theirs): view only.
   const stoppedViewOnly = (user, found) => {
-    if (!found || Teams.isAdmin(user) || Teams.isManager(user) || !['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || !followReach(user, found)) return false;
+    if (!found || Teams.hasAdminRights(user) || Teams.isManager(user) || !['Hold', 'Withdrawn'].includes(text(found.row[STATUS])) || !followReach(user, found)) return false;
     if ((cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via) || appReach(user, found) || teamReach(user, found) || hasTaskFor(user, found.row._id)) return false;
     return !Teams.inView(user, getWorkbook(), found.sheet.id, found.row);
   };
   function canSee(user, found) {
     if (!found) return false;
-    if (Teams.isAdmin(user) || Teams.isManager(user)) return true;
+    if (Teams.hasAdminRights(user) || Teams.isManager(user)) return true;
     if (appReach(user, found) || teamReach(user, found)) return true;
     if (followReach(user, found)) return true;
     // A team given a task about a student sees that student while the task is open and for 7 days after it is done (to undo a
@@ -226,7 +256,7 @@ function createPortalApi({
   }
   function canChange(user, found) {
     if (!found) return false;
-    if (Teams.isAdmin(user)) return true;
+    if (Teams.hasAdminRights(user)) return true;
     if (Teams.isReadOnly(user)) return false;
     if (appReach(user, found) || teamReach(user, found)) return true;
     return Teams.inView(user, getWorkbook(), found.sheet.id, found.row) && Teams.canColor(user, found.row);
@@ -253,12 +283,12 @@ function createPortalApi({
     try { return await readJSONBody(req, max); } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return null; }
   }
   const adminOnly = (req, res, what) => {
-    if (Teams.isAdmin(req.user)) return true;
+    if (Teams.hasAdminRights(req.user)) return true;
     sendJSON(res, 403, { error: `${what} is for Admin only.` });
     return false;
   };
   const managers = (req, res, what) => {
-    if (Teams.isAdmin(req.user) || Teams.isManager(req.user)) return true;
+    if (Teams.hasAdminRights(req.user) || Teams.isManager(req.user)) return true;
     sendJSON(res, 403, { error: `${what} is for Admin and the Manager.` });
     return false;
   };
@@ -458,7 +488,7 @@ function createPortalApi({
     const whatsapp = Messages.renderWhatsApp({ body: whatsappBody, ...ctx });
     const ownTo = text(found.row.EMAIL).toLowerCase();
     const to = text(body.to) || ownTo;
-    if (to !== ownTo && /^[^\s@]+@[^\s@]+$/.test(to) && !Teams.isAdmin(req.user)) { sendJSON(res, 403, { error: 'Only the student\'s own address can be used from your account.' }); return true; }
+    if (to !== ownTo && /^[^\s@]+@[^\s@]+$/.test(to) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: 'Only the student\'s own address can be used from your account.' }); return true; }
     const number = Fields.whatsappNumber(found.row['CONTACT NUMBER']);
 
     if (action === 'preview') {
@@ -538,7 +568,7 @@ function createPortalApi({
   function setSource(req, found, value) {
     if (value && !Fields.STORED_SOURCES.includes(value) && !Fields.isBranchValue(value)) return { error: 'That is not one of the sources.', status: 400 };
     // The Application Team never moves a student to a branch (Admin does; the branch would then find the student by it).
-    if (value && Fields.isBranchValue(value) && !Teams.isAdmin(req.user) && Teams.ownTeamApplication(req.user)) return { error: 'Only Admin sets a branch as the source.', status: 403 };
+    if (value && Fields.isBranchValue(value) && !Teams.hasAdminRights(req.user) && Teams.ownTeamApplication(req.user)) return { error: 'Only Admin sets a branch as the source.', status: 403 };
     const done = setColumns(req, found, { 'STUDENT SOURCE': value });
     return done.error ? done : { source: value };
   }
@@ -574,10 +604,24 @@ function createPortalApi({
   // The days of payment, CAS and visa, recorded on the card by whoever may change them on the sheet (Admin; a branch for its own
   // students: Teams.canEdit). Kept apart from CARD_EDITABLE so the admin door (ADVISOR_COLUMNS) never gains them. Each is saved only
   // after the person has seen what will change and confirmed it, and only the day is written: the stage stays where it is.
-  const EVENT_DAYS = Object.fromEntries(['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']
+  const EVENT_DAYS = Object.fromEntries(['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE',
+    // Version 1.6, task J: the day of the 2nd to 4th installments and the day a visa was refused.
+    '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']
     .map((c) => [c, (v) => realDay(v)]));
+  // Version 1.6, task J: the rest of the Payment and Visa tabs: the fee and its discounts (an amount, or a percentage where the fee maths
+  // reads one), each installment's amount and how it was paid, the UKVI interview and its result. Like the days, saved only once the
+  // person has seen what will change and confirmed it (STAGE_TAB_CONFIRM).
+  const amountOk = (v, pct) => { const t = text(v).slice(0, 40); if (!t) return ''; const C = require('./calc'); if (pct && /^\d+(\.\d+)?\s*%$/.test(t)) return t.replace(/\s+/g, ''); return C.readAmount(t).unclear || C.parseNum(t) < 0 || !/\d/.test(t) ? null : t; };
+  const choiceOk = (col) => (v) => (['', ...Teams.CHOICES[col]].includes(text(v)) ? text(v) : null);
+  const STAGE_TAB_EDITABLE = {
+    'GROSS FEE': (v) => amountOk(v, false), SCHOLARSHIP: (v) => amountOk(v, true), 'EARLY BIRD DISCOUNT': (v) => amountOk(v, true), 'ADDITIONAL DISCOUNT': (v) => amountOk(v, true),
+    ...Object.fromEntries(Teams.INSTALLMENTS.flatMap((n) => [[Teams.INSTALLMENT_AMOUNT(n), (v) => amountOk(v, false)], [Teams.PAID_THROUGH(n), choiceOk(Teams.PAID_THROUGH(n))]])),
+    'UKVI INTERVIEW': choiceOk('UKVI INTERVIEW'), 'UKVI INTERVIEW RESULT': choiceOk('UKVI INTERVIEW RESULT'),
+  };
   // Everything the card itself may change.
-  const CARD_COLUMNS = { ...CARD_EDITABLE, ...EVENT_DAYS };
+  const CARD_COLUMNS = { ...CARD_EDITABLE, ...EVENT_DAYS, ...STAGE_TAB_EDITABLE };
+  // What a card save shows first and writes only once confirmed: every day of payment, CAS and visa, and every other Payment and Visa detail.
+  const STAGE_TAB_CONFIRM = new Set([...Object.keys(EVENT_DAYS), ...Object.keys(STAGE_TAB_EDITABLE)]);
   // What each card save replaced, kept for 10 minutes in memory only, so Undo can put back an older value the checks would refuse.
   const replacedOn = new Map(); // rowId -> { col: { value, at } }
   const remember = (rowId, before) => {
@@ -837,7 +881,7 @@ function createPortalApi({
       kind, today: cards.today(), applications: applicationsOf(row, card), universities: unis,
       // The student's other applications and offers are listed only for Admin and the Manager (the owner, 21 Nov 2026): a team finishing a
       // task records what that task is about, and is not shown what the student holds elsewhere.
-      showSoFar: Boolean(user && (Teams.isAdmin(user) || Teams.isManager(user))),
+      showSoFar: Boolean(user && (Teams.hasAdminRights(user) || Teams.isManager(user))),
       // The courses given to the Application Team and not answered yet: the "Mark as done?" window starts with one line for each.
       // Only for an Apply task of before 18 Nov 2026 (one task for several courses): any other Application task (a Documents task moved to
       // Application, a task typed by hand) starts with no university line, so nothing is recorded as applied by mistake.
@@ -877,7 +921,7 @@ function createPortalApi({
   function finishPlan(found, task, f, user = null) {
     const row = found.row;
     // Admin may record anything; a team is held to the order of the student's journey (the owner, 18 Nov 2026).
-    const strict = !(user && Teams.isAdmin(user));
+    const strict = !(user && Teams.hasAdminRights(user));
     const JOURNEY_ORDER = Teams.LINE_STAGES; // version 1.6: the one list of the stages (shared/teams.js)
     const stageNow = text(row[STATUS]);
     const stageAt = JOURNEY_ORDER.indexOf(stageNow);
@@ -1448,7 +1492,7 @@ function createPortalApi({
     if (set.length) {
       const offer = d('OFFER RECEIVED DATE');
       const anyOffer = Boolean(offer) || applicationsOf(row, card).some((a) => a.offer && !a.refused && !a.withdrawn);
-      if (!anyOffer && !Teams.isAdmin(user)) return { error: 'A payment, CAS or visa day is recorded once an offer is recorded. Record the offer first.', status: 400 };
+      if (!anyOffer && !Teams.hasAdminRights(user)) return { error: 'A payment, CAS or visa day is recorded once an offer is recorded. Record the offer first.', status: 400 };
       if (!anyOffer) warnings.push('No offer is recorded for this student.');
       set.filter((c) => offer && changes[c] < offer).forEach((c) => warnings.push(`${label(c)} ${niceDay(changes[c])} is before the offer on All Students (${niceDay(offer)}).`));
       if (set.some((c) => ['VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'].includes(c)) && !d('CAS RECEIVED DATE')) warnings.push('No CAS received date is recorded.');
@@ -1462,7 +1506,7 @@ function createPortalApi({
   function setColumns(req, found, changes, { restored = [] } = {}) {
     const wb = getWorkbook();
     for (const col of Object.keys(changes)) {
-      if (col !== 'STUDENT SOURCE' && col !== 'UNIVERSITY PARTNER' && !CARD_COLUMNS[col]) return { error: 'That detail cannot be changed here.', status: 400 }; // University partner: only by itself (withPartner)
+      if (col !== 'STUDENT SOURCE' && col !== 'UNIVERSITY PARTNER' && !CARD_COLUMNS[col] && !calculated.includes(col)) return { error: 'That detail cannot be changed here.', status: 400 }; // University partner: only by itself (withPartner); the worked-out fees only with a fee
       if (!Teams.canEdit(req.user, col, found.row)) return { error: col === 'STUDENT SOURCE' ? "This student's source cannot be changed from your account." : `${col} cannot be changed from your account.`, status: 403 };
     }
     // Version 1.6 (strict data, every account, Admin included): the lists' choices, what the student's stage needs (a CAS or visa day
@@ -1470,7 +1514,7 @@ function createPortalApi({
     const refused = Teams.rowProblem(found.row, { ...found.row, ...changes }, { kept: restored });
     if (refused) return { error: refused, status: 400 };
     const apply = (rows) => rows.map((r) => (r._id === found.row._id ? { ...r, ...changes } : r));
-    if (Teams.isAdmin(req.user)) {
+    if (Teams.hasAdminRights(req.user)) {
       const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => (sh.id !== found.sheet.id ? sh : { ...sh, rows: apply(sh.rows) })) };
       writeWorkbook(next, req.user && req.user.id);
       recordChanges(req, wb, next);
@@ -1554,7 +1598,7 @@ function createPortalApi({
   }
 
   function advisorRemoveTask(req, { id, taskId, apply = false }) {
-    if (!Teams.isAdmin(req.user)) return { error: 'This account is not Admin, so it cannot remove tasks.' };
+    if (!Teams.hasAdminRights(req.user)) return { error: 'This account is not Admin, so it cannot remove tasks.' };
     const card = typeof id === 'string' && id ? cards.get(id) : null;
     const task = card && (card.tasks || []).find((t) => t.id === taskId);
     if (!task) return { error: 'No such task on that card.' };
@@ -1569,7 +1613,7 @@ function createPortalApi({
   }
 
   function advisorDeleteStudent(req, { id, apply = false }) {
-    if (!Teams.isAdmin(req.user)) return { error: 'This account is not Admin, so it cannot delete a student.' };
+    if (!Teams.hasAdminRights(req.user)) return { error: 'This account is not Admin, so it cannot delete a student.' };
     const found = typeof id === 'string' && id ? rowIndex().get(id) : null;
     if (!found) return { error: 'No student with that id.' };
     const student = `${text(found.row['FIRST NAME'])} ${text(found.row['LAST NAME'])}`.trim();
@@ -1831,7 +1875,7 @@ function createPortalApi({
       appTeam: Teams.ownTeamApplication(user), // the Missing details tab is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026)
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
       tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
-      ...(Teams.isAdmin(user) || Teams.isManager(user) ? { work: workListsOf(all, today) } : {}),
+      ...(Teams.hasAdminRights(user) || Teams.isManager(user) ? { work: workListsOf(all, today) } : {}),
       missing: missing ? [...missing.values()].sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
       // How many different students wait in these lists: a student in two lists (no passport details and not applied yet) counts once.
       waiting: new Set(space.sections.flatMap((k) => by[k].rows.map((r) => r.id))).size,
@@ -2127,7 +2171,54 @@ function createPortalApi({
   }
 
   // ---- one student's card ----
+  // ---- each student's documents (version 1.6, task J): GET the file of one type (?open=1 to view a PDF or picture), POST a new one ----
+  // Only the tabs this account sees (Teams.cardTabs); upload only where it may upload. An upload writes the file and Activity, nothing
+  // else: no stage moves and no day is written.
+  async function handleCardFile(req, res, urlPath) {
+    const m = /^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})$/.exec(urlPath);
+    if (!m) return false;
+    const [, rowId, key] = m;
+    const found = rowIndex().get(rowId);
+    if (!canSee(req.user, found)) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+    const type = Fields.documentType(key);
+    if (!type || type.key !== key) { sendJSON(res, 404, { error: 'No such document type.' }); return true; }
+    const tabs = cardTabsOf(req.user, found);
+    if (!tabs.tabs.includes(type.tab)) { sendJSON(res, 403, { error: 'This document is not open to your account.' }); return true; }
+    if (!studentFiles) { sendJSON(res, 503, { error: 'Documents are not kept on this server.' }); return true; }
+    const who = nameOf(found.row) || 'a student';
+    const record = (action, line) => activity.record(req, req.user, action, { app: 'Student documents', changes: [line] });
+    if (req.method === 'GET') {
+      const file = studentFiles.file(rowId, key);
+      if (!file) { sendJSON(res, 404, { error: 'No file of this type yet.' }); return true; }
+      const inline = new URL(req.url, 'http://x').searchParams.get('open') === '1' && /^(application\/pdf|image\/(png|jpeg))$/.test(file.type);
+      const ascii = file.name.replace(/[^\x20-\x7e]+/g, '').replace(/["\\]/g, '') || `document${path.extname(file.path)}`;
+      send(res, 200, fs.readFileSync(file.path), {
+        'Content-Type': file.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        // The browser's own PDF reader needs no limit on what it loads (as the Mock Team's guidelines, mock-team-api.js); a picture gets none.
+        'Content-Security-Policy': inline ? (file.type === 'application/pdf' ? "frame-ancestors 'self'; base-uri 'none'; form-action 'none'" : "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:") : "sandbox; default-src 'none'",
+        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      });
+      return true;
+    }
+    if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
+    if (!tabs.upload[type.tab]) { sendJSON(res, 403, { error: 'Your account can view and download this document, not upload it.' }); return true; }
+    const ext = text(new URL(req.url, 'http://x').searchParams.get('ext')).toLowerCase();
+    let bytes;
+    try { bytes = await readRaw(req, studentFilesMax()); } catch (e) {
+      sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
+      return true;
+    }
+    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req));
+    if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
+    const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}`);
+    sendJSON(res, 200, { ok: true, document: out.entry, replaced: out.replaced, documents: studentFiles.listFor(rowId, tabs.tabs) });
+    return true;
+  }
+  const studentFilesMax = () => require('./student-files').MAX_BYTES;
+
   async function handleCard(req, res, urlPath) {
+    if (await handleCardFile(req, res, urlPath)) return true;
     const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
     if (!m) return false;
     const [, rowId, part, sub, del] = m;
@@ -2155,7 +2246,12 @@ function createPortalApi({
           checks: reachOnly(req.user, found) ? [] : checksOf(found.row, card), // its checks speak of payment, CAS and visa too
           // The mock bookings of this student (day, time, who takes it, the answer), for the Mock interviews box: read only.
           mockInfo: (() => { try { const mt = mockTeam(); return mt && mt.forRow ? mt.forRow(found.row._id) : []; } catch (e) { return []; } })(),
-          can: { edit: editable, removeAnyNote: Teams.isAdmin(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row)) : [], assign: !stoppedViewOnly(req.user, found) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          // Version 1.6, task J: the tabs this account sees, what it may edit and upload on each, the documents of those tabs only,
+          // and the fee block when it sees the Payment tab.
+          tabs: cardTabsOf(req.user, found),
+          documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
+          ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -2342,6 +2438,9 @@ function createPortalApi({
     if (!body) return true;
     if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
     if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
+    // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only (the
+    // Follow-up Team keeps the Shortlist it makes from Universities, version 1.6 C4).
+    if (part === 'options' && !cardTabsOf(req.user, found).edit.application && !teamsOf(req.user).includes('followup')) { sendJSON(res, 403, { error: 'Your team can view the applications, not change them.' }); return true; }
     let out;
     if (part === 'checks') {
       // A detail on "Details to check" someone has looked at and says is correct (see checksOf).
@@ -2365,7 +2464,7 @@ function createPortalApi({
         noteCardChanges(req, rowId, Fields.PROFILE_FIELDS.filter((f) => !['savedAt', 'savedBy', 'leadContact', 'fromList'].includes(f.key)).map((f) => [f.label, card.profile[f.key], out.card.profile[f.key]]), body.undo === true);
       }
     } else if (part === 'notes' && sub && del) {
-      out = cards.removeNote(rowId, sub, by(req), Teams.isAdmin(req.user));
+      out = cards.removeNote(rowId, sub, by(req), Teams.hasAdminRights(req.user));
       if (!out.error) note(req, [`${who}: removed a note`]);
     } else if (part === 'notes' && !sub) {
       // A note may carry the next follow-up date (Events and marketing asks for it, the same rule as the follow-up list).
@@ -2396,6 +2495,23 @@ function createPortalApi({
       if (changes.EMAIL && !mailer.isAddress(changes.EMAIL)) { sendJSON(res, 400, { error: 'That email address does not look right.' }); return true; }
       // Payment, CAS and visa days: checked (eventDayCheck), shown first with `preview`, and written only with `confirmed`: as with a
       // task's answers, what will be saved is seen before it is saved. Undo puts back what this server replaced a moment ago unchecked.
+      // Version 1.6, task J: Add Payment (the Payment tab): one installment that is not paid yet, with its day, how it was paid and the
+      // amount, all three typed by the person; nothing else is written and the stage stays.
+      const payN = Number(body.addPayment);
+      if (body.addPayment !== undefined) {
+        if (!Teams.INSTALLMENTS.includes(payN)) { sendJSON(res, 400, { error: 'Choose the installment.' }); return true; }
+        const own = [Teams.INSTALLMENT_DATE(payN), Teams.PAID_THROUGH(payN), Teams.INSTALLMENT_AMOUNT(payN)];
+        if (Object.keys(changes).some((c) => !own.includes(c))) { sendJSON(res, 400, { error: 'Add Payment saves one installment only.' }); return true; }
+        if (text(found.row[own[0]]) || require('./calc').parseNum(found.row[own[2]]) > 0) { sendJSON(res, 400, { error: `The ${Teams.ORDINALS[payN - 1]} Installment is already recorded. Use Edit to correct it.` }); return true; }
+        if (!changes[own[0]]) { sendJSON(res, 400, { error: 'Type the Payment Date.' }); return true; }
+        if (!changes[own[1]]) { sendJSON(res, 400, { error: 'Choose how it was paid (Paid Through).' }); return true; }
+        if (!(require('./calc').parseNum(changes[own[2]]) > 0)) { sendJSON(res, 400, { error: 'Type the amount paid.' }); return true; }
+      }
+      // The worked-out fee cells follow a changed fee or installment, as All Students works them out.
+      if (FEE_INPUTS.some((c) => c in changes)) {
+        const worked = workedOutFees({ ...found.row, ...changes });
+        Object.keys(worked).forEach((c) => { if ((found.sheet.columns || []).includes(c) && worked[c] !== text(found.row[c])) changes[c] = worked[c]; });
+      }
       const evCols = Object.keys(changes).filter((c) => EVENT_DAYS[c] && !(body.undo === true && wasReplaced(rowId, c, changes[c])));
       let evWarnings = [];
       if (evCols.length) {
@@ -2412,10 +2528,13 @@ function createPortalApi({
       }
       if (body.preview === true) {
         const list = Object.keys(changes).map((c) => ({ column: c, label: Fields.columnLabel(c), from: shown(found.row[c]), to: shown(changes[c]) }));
-        sendJSON(res, 200, { preview: { changes: list, warnings: evWarnings, kept: evCols.length ? [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving a day never moves the stage.`] : [] } });
+        const tabbed = Object.keys(changes).some((c) => STAGE_TAB_CONFIRM.has(c));
+        // The fee block as it will be (Add Payment says "Paid becomes ..., Remaining ..."): only when a fee or an installment changes.
+        const money = FEE_INPUTS.some((c) => c in changes) ? (() => { const a = feesOf({ ...found.row, ...changes }); const b = feesOf(found.row); return { before: { paid: b.paid, remaining: b.remaining, net: b.net }, after: { paid: a.paid, remaining: a.remaining, net: a.net }, hasFee: a.hasFee }; })() : null;
+        sendJSON(res, 200, { preview: { changes: list, warnings: evWarnings, ...(money ? { money } : {}), kept: evCols.length || tabbed ? [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving never moves the stage.`] : [] } });
         return true;
       }
-      if (Object.keys(changes).some((c) => EVENT_DAYS[c]) && body.undo !== true && body.confirmed !== true) { sendJSON(res, 400, { error: 'Check the days before saving: open the window again and confirm what will be saved.' }); return true; }
+      if (Object.keys(changes).some((c) => STAGE_TAB_CONFIRM.has(c)) && body.undo !== true && body.confirmed !== true) { sendJSON(res, 400, { error: 'Check the days before saving: open the window again and confirm what will be saved.' }); return true; }
       // A new Priority University: the university named before keeps its own application and offer days, so they never move to the
       // new one (the owner, 21 Nov 2026).
       if ('UNIVERSITY NAME' in changes) {
@@ -2516,8 +2635,8 @@ function createPortalApi({
       return true;
     } else if (part === 'options' && sub && del) {
       const gone = (card.options || []).find((o) => o.id === sub);
-      if (gone && (gone.applied || gone.offer) && !Teams.isAdmin(req.user)) { sendJSON(res, 400, { error: 'This university has an application or offer recorded: change it with Update (for example refused or withdrawn) instead of removing it.' }); return true; }
-      if (gone && assignedOf(card).some((a) => a.id === sub) && !Teams.isAdmin(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it (applied, offer, refused, withdrawn or not submitted) instead of removing it.' }); return true; }
+      if (gone && (gone.applied || gone.offer) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 400, { error: 'This university has an application or offer recorded: change it with Update (for example refused or withdrawn) instead of removing it.' }); return true; }
+      if (gone && assignedOf(card).some((a) => a.id === sub) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it (applied, offer, refused, withdrawn or not submitted) instead of removing it.' }); return true; }
       out = cards.removeOption(rowId, sub, by(req));
       if (!out.error && gone) {
         note(req, [`${who}: removed the option ${[gone.university, gone.course].filter(Boolean).join(', ')}`]);
@@ -2530,7 +2649,7 @@ function createPortalApi({
       if (before) {
         const newly = ['refused', 'withdrawn', 'skipped'].find((k) => text(body[k]) && !before[k]);
         if (newly && text(body.reason || before.reason).length < MIN_NOTE) { sendJSON(res, 400, { error: 'Say why, in a few words, for a refusal, a withdrawal or a course not submitted.' }); return true; }
-        if (before.sent && body.sent !== undefined && !text(body.sent) && assignedOf(card).some((a) => a.id === sub) && !Teams.isAdmin(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it instead of taking it back.' }); return true; }
+        if (before.sent && body.sent !== undefined && !text(body.sent) && assignedOf(card).some((a) => a.id === sub) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it instead of taking it back.' }); return true; }
       }
       // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
       // the offer never before the application (cards.js optionProblem, on what this save changes).
@@ -2607,7 +2726,7 @@ function createPortalApi({
     }
     const rowId = 'row-' + Date.now().toString(36) + require('crypto').randomBytes(4).toString('hex');
     let sheet;
-    if (Teams.isAdmin(req.user)) {
+    if (Teams.hasAdminRights(req.user)) {
       // The sheet the person is on: the student goes into that intake.
       sheet = wb.sheets.find((s) => s.id === body.sheetId) || currentIntake() || wb.sheets[0];
       const stage = Teams.ALL_STATUSES.includes(text(body.stage)) ? text(body.stage) : 'Inquiry';
@@ -2705,7 +2824,7 @@ function createPortalApi({
     // The Add student form (strict) also needs a WhatsApp number and where the student came from (a branch account is tagged with its branch).
     if (body.strict === true) {
       const given = body.fields && typeof body.fields === 'object' ? body.fields : {};
-      const branchOnly = !Teams.isAdmin(req.user) && Teams.addableDepartments(req.user).length > 0 && Teams.addableDepartments(req.user).every((d) => Teams.DEPARTMENTS[d].source);
+      const branchOnly = !Teams.hasAdminRights(req.user) && Teams.addableDepartments(req.user).length > 0 && Teams.addableDepartments(req.user).every((d) => Teams.DEPARTMENTS[d].source);
       if (!text(given['CONTACT NUMBER'])) { sendJSON(res, 400, { error: "Please enter the student's WhatsApp number." }); return true; }
       if (!branchOnly && !text(given['STUDENT SOURCE'])) { sendJSON(res, 400, { error: 'Choose where the student came from.' }); return true; }
     }
@@ -3169,7 +3288,7 @@ function createPortalApi({
   // The students the team works on (Inquiry and Defer), and the ones it sent on to the Application Team or withdrew (view only), each
   // with where it stands (followOf), the last thing said, the next follow-up date and the tag. Every visible intake is listed, not only
   // the newest: a lead of an earlier intake is still a lead when Admin starts the next intake sheet. Each row names its intake.
-  const followTeam = (user) => Teams.isAdmin(user) || (teamsOf(user).includes('followup') && !Teams.isReadOnly(user));
+  const followTeam = (user) => Teams.hasAdminRights(user) || (teamsOf(user).includes('followup') && !Teams.isReadOnly(user));
   // The stages after the Application Team's: the way on from Mock Stage, and the two ends met on it (shared/teams.js, version 1.6).
   const LATER = [...Teams.LINE_STAGES.slice(Teams.LINE_STAGES.indexOf('Mock Stage')), 'PCI Failed', 'Visa Rejected'];
   // Stopped (design F1, the owner, 25 Nov 2026): a student any team put on Hold or Withdrawn. The Follow-up Team sees them all, with why
@@ -3253,7 +3372,7 @@ function createPortalApi({
       const stage = text(row[STATUS]);
       const card = all[row._id] || { notes: [], messages: [], options: [], profile: {}, follow: {} };
       const fo = card.follow || {};
-      const ours = ['Inquiry', 'Defer'].includes(stage) && (Teams.isAdmin(user) || Teams.inView(user, wb, sheet.id, row));
+      const ours = ['Inquiry', 'Defer'].includes(stage) && (Teams.hasAdminRights(user) || Teams.inView(user, wb, sheet.id, row));
       const stopped = STOPPED.includes(stage);
       if (!ours && !fo.via && !stopped) return;
       const f = followOf(row, card, todayNo);
@@ -3276,7 +3395,7 @@ function createPortalApi({
         last: f.last ? { at: f.last.at, by: text(f.last.by), what: f.last.what } : null, words: String(words).slice(0, 300),
         next: f.next ? { date: f.next.date, by: f.next.by } : null,
         canNote: live ? canChange(user, found) : state === 'out' && followTeam(user), canTag: live && canChange(user, found),
-        ...(stop ? { stopped: stop, canReturn: Teams.isAdmin(user) } : {}),
+        ...(stop ? { stopped: stop, canReturn: Teams.hasAdminRights(user) } : {}),
         ...(['sent', 'applying'].includes(state) ? { progress: progressOf(row, card, stage) } : {}),
       });
     }));
@@ -3315,7 +3434,7 @@ function createPortalApi({
     // 2026). What changed is required, and the next follow-up date for Inquiry; it is written on the card, where the team that stopped
     // the student reads it.
     if (action === 'return') {
-      if (!Teams.isAdmin(user)) return { status: 403, json: { error: 'Only Admin brings a student back.' } };
+      if (!Teams.hasAdminRights(user)) return { status: 403, json: { error: 'Only Admin brings a student back.' } };
       if (body.from && text(body.from) !== item.stage) return { status: 409, json: { error: `${name} is now at ${item.stage}. The list is up to date again.` } };
       if (!item.canReturn) return { status: 403, json: { error: 'Only a student on Hold or Withdrawn can be brought back.' } };
       const to = text(body.to);
@@ -3725,7 +3844,7 @@ function createPortalApi({
   // ---- the management records of the Dashboard ----
   async function handlePlanning(req, res, urlPath) {
     if (!managers(req, res, 'Planning')) return true;
-    const admin = Teams.isAdmin(req.user);
+    const admin = Teams.hasAdminRights(req.user);
     if (req.method === 'GET' && urlPath === '/api/planning') {
       const p = planning.all();
       // What a student with a visa is worth is an assumption about money: Admin only.
@@ -3803,7 +3922,7 @@ function createPortalApi({
   // office settings (the consultancy's name), kept at the same address as before.
   async function handleTemplates(req, res, urlPath) {
     if (req.method === 'GET' && urlPath === '/api/templates') {
-      sendJSON(res, 200, { fields: Messages.FIELDS, signature: messages.signature(), canEdit: Teams.isAdmin(req.user), mail: mailInfo(req.user) });
+      sendJSON(res, 200, { fields: Messages.FIELDS, signature: messages.signature(), canEdit: Teams.hasAdminRights(req.user), mail: mailInfo(req.user) });
       return true;
     }
     if (req.method !== 'POST' || urlPath !== '/api/templates/signature') { send(res, 404, 'Not found'); return true; }
@@ -4030,7 +4149,7 @@ function createPortalApi({
       return true;
     }
     if (urlPath === '/api/my-dashboard' && req.method === 'GET') {
-      if (Teams.isAdmin(req.user) || (Teams.isManager(req.user) && Teams.isReadOnly(req.user))) { sendJSON(res, 403, { error: 'Admin and the Manager have the full Dashboard.' }); return true; }
+      if (Teams.hasAdminRights(req.user) || (Teams.isManager(req.user) && Teams.isReadOnly(req.user))) { sendJSON(res, 403, { error: 'Admin and the Manager have the full Dashboard.' }); return true; }
       sendJSON(res, 200, myDashboard(req.user));
       return true;
     }
@@ -4038,7 +4157,7 @@ function createPortalApi({
     // current intake, so a student who passed and went on to Payment Stage is still counted.
     if (urlPath === '/api/mock-numbers' && req.method === 'GET') {
       // Only for the people who see them: Admin, the Manager and the Mock Team (council review, 29 Nov 2026).
-      if (!(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'These numbers are for the Mock Team.' }); return true; }
+      if (!(Teams.hasAdminRights(req.user) || Teams.isManager(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'These numbers are for the Mock Team.' }); return true; }
       const sheet = currentIntake();
       const live = (sheet ? sheet.rows : []).filter((r) => text(r['FIRST NAME']) || text(r['LAST NAME']));
       const inMock = live.filter((r) => text(r[STATUS]) === 'Mock Stage').length;
@@ -4047,14 +4166,14 @@ function createPortalApi({
       sendJSON(res, 200, { inMock, passed, failed, ratio: passed + failed ? Math.round((passed / (passed + failed)) * 1000) / 10 : null });
       return true;
     }
-    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.isAdmin(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.isAdmin(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
+    if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.hasAdminRights(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.hasAdminRights(req.user) || Teams.isManager(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
     if (urlPath === '/api/activities' && req.method === 'GET') {
       if (!managers(req, res, 'Events and marketing')) return true;
       const { list, unlinkedSocial, unlinkedByIntake } = activities(req.user);
       // The intakes new students from an uploaded list can go into: the current one first.
       const wbNow = getWorkbook(); const cur = currentIntake();
       const intakes = wbNow ? Teams.viewFor(req.user, wbNow).sheets.map((sh) => ({ id: sh.id, name: sh.name })).sort((x, y) => (cur && x.id === cur.id ? -1 : cur && y.id === cur.id ? 1 : 0)) : [];
-      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.isAdmin(req.user) });
+      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
       return true;
     }
     // The choices of the University Partner column: the Partner Universities and the B2B Partners (names only, no terms), for every
@@ -4145,7 +4264,7 @@ function createPortalApi({
       shown.sort((a, b) => (a.done - b.done) || lastWord(b).localeCompare(lastWord(a)));
       // Version 1.6 (D4): Admin's bell also holds the Data readings notifications (a reading that stopped working, or works again).
       const notices = readings && Teams.isAdmin(req.user) ? readings.notices(req.user.username) : [];
-      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.isAdmin(req.user), teams: TASK_TEAMS(), handTeams: handTeamsFor(req.user) });
+      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: TASK_TEAMS(), handTeams: handTeamsFor(req.user) });
       return true;
     }
     // How much is new on the tasks for this person (the red dot on Today in the menu): new comments, and tasks just given to them.
@@ -4201,7 +4320,7 @@ function createPortalApi({
     }
     { const m = /^\/api\/activities\/([a-f0-9]{12})\/students\/remove$/.exec(urlPath);
       if (m && req.method === 'POST') {
-        if (!Teams.isAdmin(req.user)) { sendJSON(res, 403, { error: 'Only Admin can remove the students of a list.' }); return true; }
+        if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: 'Only Admin can remove the students of a list.' }); return true; }
         const ev = planning.all().events.find((e) => e.id === m[1]);
         if (!ev) { sendJSON(res, 404, { error: 'No such event or marketing.' }); return true; }
         const body = await bodyOf(req, res);
@@ -4219,7 +4338,7 @@ function createPortalApi({
         return true;
       }
       if (m && req.method === 'POST') {
-        if (!Teams.isAdmin(req.user)) { sendJSON(res, 403, { error: 'Only Admin can upload the students of an event.' }); return true; }
+        if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: 'Only Admin can upload the students of an event.' }); return true; }
         const ev = planning.all().events.find((e) => e.id === m[1]);
         if (!ev) { sendJSON(res, 404, { error: 'No such event or marketing.' }); return true; }
         const body = await bodyOf(req, res, 2 * 1024 * 1024);
@@ -4251,7 +4370,7 @@ function createPortalApi({
       const adding = Math.min(200, Array.isArray(body.rows) ? body.rows.length : 0);
       if (asked.reduce((n, x) => n + x.n, 0) + adding > 5000) { sendJSON(res, 429, { error: 'Too many checks in an hour. Wait a little and try again.' }); return true; }
       asked.push({ at: Date.now(), n: adding }); checkAsks.set(who, asked);
-      const list = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((r) => { const d = r && typeof r === 'object' ? existingStudent(r.email, r.phone) : null; return d ? { exists: true, name: Teams.isAdmin(req.user) ? [d['FIRST NAME'], d['LAST NAME']].filter(Boolean).join(' ') : ' ' } : { exists: false }; });
+      const list = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((r) => { const d = r && typeof r === 'object' ? existingStudent(r.email, r.phone) : null; return d ? { exists: true, name: Teams.hasAdminRights(req.user) ? [d['FIRST NAME'], d['LAST NAME']].filter(Boolean).join(' ') : ' ' } : { exists: false }; });
       sendJSON(res, 200, { results: list });
       return true;
     }
@@ -4363,7 +4482,7 @@ function createPortalApi({
     // The weekly check of the course pages: the warnings, and a person confirming one.
     if (urlPath === '/api/course-watch' && req.method === 'GET') {
       const w = courseWatch();
-      sendJSON(res, 200, w ? { warnings: w.warnings(text(new URL(req.url, 'http://x').searchParams.get('university'))), summary: w.summary(), running: w.isRunning(), admin: Teams.isAdmin(req.user) } : { warnings: [], summary: {}, running: false });
+      sendJSON(res, 200, w ? { warnings: w.warnings(text(new URL(req.url, 'http://x').searchParams.get('university'))), summary: w.summary(), running: w.isRunning(), admin: Teams.hasAdminRights(req.user) } : { warnings: [], summary: {}, running: false });
       return true;
     }
     if (urlPath === '/api/course-watch/confirm' && req.method === 'POST') {

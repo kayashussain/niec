@@ -7776,6 +7776,126 @@ html[data-theme="dark"]:root body.p-student .lg-warn-time {
 html[data-theme="dark"]:root body.p-student .lg-warn-bar {
   background: #ec6e0c;
 }
+html[data-theme="dark"]:root body.p-student .p-tabs.sc-tabs {
+  border-bottom-color: #505256 !important;
+}
+html[data-theme="dark"]:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab:hover {
+  background: #303134 !important;
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student #view .p-tabs.sc-tabs > button.sc-tab[aria-selected="true"] {
+  color: #8ab4f8 !important;
+}
+html[data-theme="dark"]:root body.p-student .sc-tab-badge {
+  background: #442d1a !important;
+  color: #fcad70 !important;
+}
+html[data-theme="dark"]:root body.p-student .sc-tab-now {
+  background: #1a2b43 !important;
+  color: #8ab4f8 !important;
+}
+html[data-theme="dark"]:root body.p-student .sc-tabfoot-where {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-docs-ro {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student li.lg-doc {
+  border-top-color: #282828 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-doc-ico {
+  background: #303134 !important;
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student li.lg-doc.is-up .lg-doc-ico {
+  background: #1a2b43 !important;
+  color: #8ab4f8 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-doc-type {
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-doc-meta {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-doc-meta.is-missing {
+  color: #fcad70 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-doc-warn {
+  background: #44321a !important;
+  color: #fcad70 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-file-size {
+  background: #303134 !important;
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-file-size.is-error {
+  background: #431c19 !important;
+  color: #f28b82 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-saved-as {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student input.lg-input[readonly] {
+  background: #202124 !important;
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-will {
+  background: #1a2b43 !important;
+  color: #8ab4f8 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-form-note.is-warn {
+  background: #44321a !important;
+  color: #fcad70 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-pay-block + .lg-pay-block {
+  border-left-color: #282828 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-pay-title {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student dl.lg-money > :is(dt, dd).is-total {
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-inst-n {
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-inst-when {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-inst-when.is-none {
+  color: #80868b !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-inst-amt {
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-mock-seq .lg-mock-when {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-mock-seq .lg-mock-fb {
+  color: #e8eaed !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-mock-fb-k {
+  color: #9aa0a6 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-mock-chip.is-booked {
+  background: #1a2b43 !important;
+  color: #8ab4f8 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-mock-chip.is-late {
+  background: #442d1a !important;
+  color: #fcad70 !important;
+}
+html[data-theme="dark"]:root body.p-student .lg-mock-seq .lg-mock-who {
+  color: #9aa0a6 !important;
+}
+@media (max-width: 760px) {
+html[data-theme="dark"]:root body.p-student .lg-pay-block + .lg-pay-block {
+  border-top-color: #282828 !important;
+}
+}
 /* ---- student-details/admin.css ---- */
 :root[data-theme="dark"] {
   --blue: #669df6;

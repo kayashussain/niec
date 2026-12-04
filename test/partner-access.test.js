@@ -132,9 +132,9 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
   assert.ok(!String((await sunita('GET', '/partners')).location).startsWith('/partner'), 'the Follow-up Team is sent home');
   assert.strictEqual((await sunita('GET', '/message-templates')).status, 302);
   const mgr = (await chief('GET', `/api/direct/${uni.id}`)).json;
-  assert.deepStrictEqual([mgr.slabs[0].commission, mgr.paymentTerms, mgr.applyPassword], ['15%', 'Paid in March', undefined], 'the Manager sees the commission, not the login');
+  // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights everywhere, the partner's login included.
+  assert.deepStrictEqual([mgr.slabs[0].commission, mgr.paymentTerms, mgr.applyPassword], ['15%', 'Paid in March', 'secret-pass'], 'the Manager sees what Admin sees');
   assert.strictEqual((await chief('GET', `/api/b2b/${partner.id}`)).json.commissions[0].intake, 'Jan Intake 2027');
-  assert.strictEqual((await chief('POST', `/api/direct/${uni.id}`, { name: 'Changed' })).status, 403, 'the Manager only looks');
   assert.strictEqual((await admin('GET', `/api/direct/${uni.id}`)).json.applyPassword, 'secret-pass', 'Admin sees everything');
 
   // A partner address that is not one partner's id is "not found" (it used to answer with the whole list, and the page broke).
