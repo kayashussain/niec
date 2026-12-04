@@ -1220,6 +1220,18 @@
       sheetTabsList.appendChild(tab);
     });
     updateSheetCounts();
+    // The chosen intake in sight (version 1.6, the owner's screenshots): on a phone the switch scrolls sideways and opened on the oldest
+    // intake, the chosen one off screen. Only the switch's own row moves, never the page.
+    const chosen = sheetTabsList.querySelector('.sheet-tab.active');
+    if (chosen) requestAnimationFrame(() => {
+      for (let box = chosen.parentElement; box && box !== document.body; box = box.parentElement) {
+        if (box.scrollWidth > box.clientWidth + 1 && /(auto|scroll|hidden)/.test(getComputedStyle(box).overflowX)) {
+          const b = box.getBoundingClientRect(); const c = chosen.getBoundingClientRect();
+          if (c.left < b.left || c.right > b.right) box.scrollLeft += c.left - b.left - (b.width - c.width) / 2;
+          break;
+        }
+      }
+    });
   }
 
   function startInlineRename(sheet, tab) {
