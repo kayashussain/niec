@@ -71,7 +71,7 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's answers (4 Dec 2026, version 1.6; see VERSION-1.6.md)
 
-22. **The Admin view is in the same Chrome look** (approved from the design canvas "Admin view – Chrome style design"). The shared
+22. **The Admin view is in the same Chrome look** (approved from the design canvas "Admin view, Chrome style design"). The shared
     fixes of its review stay for every Chrome team.
 23. **The Manager and the Follow-up Team are in the same Chrome look too.** The owner trusts the review method and lets Claude approve
     that design by the same method (every page, window, side panel, light and dark, layout unchanged). Answers 16 and 18's "keep the
