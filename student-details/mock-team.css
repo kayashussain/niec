@@ -54,6 +54,8 @@
 .mt-join { min-height: 36px; }
 .mt-cancel { margin-left: 12px; font-size: 14px; color: #333; }
 .mt-unmatched { display: block; color: #b85300; font-size: 13px; }
+/* 🔴 CSS CHANGED (2026-12-04): Bookings, a student no longer at Mock Stage (full check of version 1.6, teams 11) | from: nothing said | to: the stage in a small amber chip under the university */
+.mt-stage { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 10px; background: #fef7e0; color: #8a4b00; font-size: 12px; font-weight: 500; line-height: 18px; }
 .mt-person { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid #b8b8b8; }
 .mt-person:first-of-type { margin-top: 8px; }
 .mt-person a { color: #0050aa; text-decoration: none; font-size: 16px; }

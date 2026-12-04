@@ -837,6 +837,8 @@ function createAccounts({
           id: s.id, user: publicUser(byId.get(s.userId)).label, device: s.device, ip: s.ip,
           created: new Date(s.created).toISOString(), lastSeen: new Date(s.lastSeen).toISOString(),
           expires: new Date(s.expires).toISOString(), current: s.id === req.sessionId,
+          // Version 1.6 (full check, admin 8): the Manager is not offered Log out on an Admin account's device (refused below).
+          ...(managerOnAdmin(byId.get(s.userId)) ? { adminOwn: true } : {}),
         }))
         .sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
       sendJSON(res, 200, list);

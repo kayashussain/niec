@@ -676,6 +676,9 @@ ${K} body #panel-overview .tr-fold-btn { background: transparent; box-shadow: in
 ${K} body #panel-overview .tr-fold-btn:hover { background: rgba(168, 199, 250, .08); }
 ${L} body .tr-live { background: #d3e3fd; color: #041e49; }
 ${K} body .tr-live { background: #004a77; color: #c2e7ff; }
+/* Today, the dot by "Assigned to you" / "Assigned by you" in dark (full check of version 1.6, branches 6): Chrome's dark primary, not
+   the dark blue of a chosen tab (#004a77 on the #292a2d tile was about 1.9:1). Every Chrome team that shows the dots. */
+${K} body .tda-tile:not(.is-late):not(.is-miss):not(:nth-child(3)) .tda-tile-k::before { background: #a8c7fa; }
 
 /* Partners: solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the Mock Team's, the agreement file
    button outlined. (The old partner cards' title rules went with the cards, version 1.6 fix round 1.) */
@@ -828,7 +831,7 @@ ${K}${OFFICE} body :is(#intake, .tr-source select, .ov-target-set input):not(:fo
 ${K}${OFFICE} body.sr360-bulk #view select:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
 
 /* All Students: the intake tab's menu button a round icon button like + new intake; a hover on a tab in dark. */
-${A} body[data-role="admin"] .sheet-tabs .sheet-tab-menu-btn { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; line-height: 1; }
+${A} body:is([data-role="admin"], [data-role="manager"]) .sheet-tabs .sheet-tab-menu-btn { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; line-height: 1; }
 ${K} body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab), .p-tabs > :is(button, a)):hover:not([aria-selected="true"]):not([aria-current]):not(.on):not(.active) { background: rgba(227, 227, 227, .08); }
 /* Make this change?: the title and words of the other confirm window (round 4: its question and tick line second words in dark
    too, #c4c7c5, as #444746 in light; the Mock Team's own window keeps its main words in both modes). */

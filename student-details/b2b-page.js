@@ -448,6 +448,7 @@
 
   async function load() {
     data = await api(API);
+    if (window.PartnersSwitch) window.PartnersSwitch.update(data); // the tab's count follows the list (full check, admin 7)
     if (!viewer()) { const c = document.querySelector('#pageTitle .p-chip'); if (c) c.hidden = true; } // others look at it too now
     if (settingUp()) $('intro').textContent = 'How to apply and who to contact.';
     if (viewer()) {

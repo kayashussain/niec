@@ -190,12 +190,16 @@ test('the Follow-up list says what happened, without its day; the Follow-up Team
   r = await sunita('POST', '/api/cards/inq2/options', { university: 'South Made-up University', course: 'BSc Nursing', applied: '2026-11-01' });
   assert.strictEqual(r.status, 403);
   assert.match(r.json.error, /Your team shortlists courses; the Application Team records applications and offers\./);
-  // On a student it does not work on, the card is view only.
-  const card = (await sunita('GET', '/api/cards/hold1')).json;
+  // On a student it does not work on (inq1, now at Application Stage: it sent the student on), the card is view only.
+  const card = (await sunita('GET', '/api/cards/inq1')).json;
   assert.strictEqual(card.tabs.shortlist, false);
   assert.strictEqual(card.tabs.edit.profile, false);
-  r = await sunita('POST', '/api/cards/hold1/options', { university: 'South Made-up University', course: 'BSc Nursing' });
+  r = await sunita('POST', '/api/cards/inq1/options', { university: 'South Made-up University', course: 'BSc Nursing' });
   assert.ok(r.status === 403, `${r.status} ${r.text}`);
+  // A student on Hold is its own student since answer 40 (the owner, 4 Dec 2026): it edits the profile and shortlists there.
+  const held = (await sunita('GET', '/api/cards/hold1')).json;
+  assert.strictEqual(held.tabs.shortlist, true);
+  assert.strictEqual(held.tabs.edit.profile, true);
   // The student goes on to Payment Stage with the payment made (Admin, on All Students).
   const wb = (await owner('GET', '/api/data')).json;
   wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === 'inq1') Object.assign(x, SEEN_TOO, { 'PAYMENT DATE': '2026-11-22', 'TUITION FEE DEPOSIT(1st Installment)': '2500' }, proofFor('Payment Stage', { ...x, ...SEEN_TOO }), { [S]: 'Payment Stage' }); }));

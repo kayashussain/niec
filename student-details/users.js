@@ -5,7 +5,7 @@
   const DEPARTMENTS = {
     application: { label: 'Application Team', help: 'Application Stage students, up to NOC Number and the Medical Report.' },
     mock: { label: 'Mock Team', help: 'Mock Stage students: mock interviews and Pre-CAS.' },
-    followup: { label: 'Follow-up Team', help: 'Inquiry and Defer students: remarks and moving them on.' },
+    followup: { label: 'Follow-up Team', help: 'Inquiry, Defer, Hold and Withdrawn students: remarks, notes, shortlists and tasks; moving Inquiry and Defer students on.' },
   };
   // A branch team for each branch in the one list (card-fields.js).
   window.CardFields.BRANCHES.forEach((name) => {
@@ -46,7 +46,7 @@
         <legend>Access (tick all that apply)</legend>
         <div class="check-group">
           ${boxes}
-          <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Sees every student and the Dashboard, exports to Excel. View only unless a team is ticked.</small></span></label>
+          <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except changing, locking or deleting an Admin account.</small></span></label>
           <label class="check check-student" hidden><input type="checkbox" name="${name}-student"><span><b>Student (own portal)</b><small>For a student: their own portal only (their applications, where they are, mock interviews and the interview guides). Sees nothing else, no other student.</small></span></label>
         </div>
         <div class="student-pick" hidden>
@@ -415,7 +415,7 @@
       <td data-label="IP address">${esc(s.ip)}</td>
       <td data-label="Logged in">${when(s.created)}</td>
       <td data-label="Last active">${when(s.lastSeen)}</td>
-      <td>${s.current ? '' : `<div class="actions"><button class="btn btn-sm" data-end="${s.id}">Log out</button></div>`}</td>
+      <td>${s.current ? '' : s.adminOwn ? '<span class="muted" title="Only Admin logs an Admin account out.">Admin\'s own</span>' : `<div class="actions"><button class="btn btn-sm" data-end="${s.id}">Log out</button></div>`}</td>
     </tr>`).join('') || '<tr><td class="muted" colspan="6">No one is logged in.</td></tr>';
   }
 
@@ -431,7 +431,9 @@
   });
 
   $('endOthers').addEventListener('click', async () => {
-    const yes = await NiecUI.confirm('They will need to log in again.', { title: 'Log out everyone except you?', confirmText: 'Log them out', danger: true });
+    // The Manager's "log out everyone" leaves Admin's devices logged in (accounts.js end-others), so the question says so.
+    const manager = Boolean(me && me.role === 'manager');
+    const yes = await NiecUI.confirm(manager ? 'They will need to log in again. Admin accounts stay logged in.' : 'They will need to log in again.', { title: manager ? 'Log out everyone except you and Admin?' : 'Log out everyone except you?', confirmText: 'Log them out', danger: true });
     if (!yes) return;
     try {
       await api('/api/sessions/end-others', {});

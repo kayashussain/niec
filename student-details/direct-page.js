@@ -57,6 +57,7 @@
     try {
       const [list, st] = await Promise.all([api(API), BACKUP ? Promise.resolve({ stats: {} }) : api('/api/direct-stats').catch(() => ({ stats: {} }))]);
       all = list;
+      if (window.PartnersSwitch) window.PartnersSwitch.update(list); // the tab's count follows the list (full check, admin 7)
       stats = st.stats || {};
       currentIntake = st.currentIntake || '';
       drawList();

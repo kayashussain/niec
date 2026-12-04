@@ -771,6 +771,41 @@ function servedDashboard(user, intake) {
 }
 
 const CALCULATED_COLUMNS = ['FEE AFTER SCHOLARSHIP', 'REMAINING TUITION FEE'];
+// The cells the two worked-out fee columns come from (calc.js feeAfterScholarship and remainingTuitionFee).
+const FEE_INPUT_COLUMNS = ['GROSS FEE', 'SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', 'TUITION FEE DEPOSIT(1st Installment)',
+  'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)'];
+// Version 1.6 (full check, admin 6; rule of 16 Nov): the worked-out fee columns of Admin's save are kept only on a row where a person
+// changed a fee cell in that save. On every other row they stay as stored: opening All Students works them out for the eye, and a
+// save of another cell (or of the order) no longer writes them for rows no one touched, nor lists them in Activity as "Changed".
+function keepStoredCalculated(stored, mine) {
+  if (!stored || !mine) return;
+  const held = new Map();
+  (stored.sheets || []).forEach((s) => (s.rows || []).forEach((r) => { if (r && r._id) held.set(r._id, r); }));
+  const same = (a, b) => String(a ?? '').trim() === String(b ?? '').trim();
+  mine.sheets = mine.sheets.map((sheet) => ({ ...sheet, rows: sheet.rows.map((row) => {
+    const was = row && row._id ? held.get(row._id) : null;
+    if (!was || was === row) return row;
+    if (CALCULATED_COLUMNS.every((c) => same(was[c], row[c]))) return row;
+    if (FEE_INPUT_COLUMNS.some((c) => !same(was[c], row[c]))) return row; // a fee cell was changed: its worked-out fees go with it
+    const out = { ...row };
+    CALCULATED_COLUMNS.forEach((c) => { if (c in was) out[c] = was[c]; else delete out[c]; });
+    return out;
+  }) }));
+}
+// Nothing in Admin's save differs from what is stored (the order of the rows aside): nothing is written.
+function sameStudents(stored, mine) {
+  if (!stored || !mine || stored.sheets.length !== mine.sheets.length) return false;
+  const text = (x) => JSON.stringify(x);
+  return mine.sheets.every((sheet, i) => {
+    const was = stored.sheets[i];
+    if (!was || was.id !== sheet.id || was.rows.length !== sheet.rows.length) return false;
+    const { rows: a, ...metaA } = was;
+    const { rows: b, ...metaB } = sheet;
+    if (text(metaA) !== text(metaB)) return false;
+    const held = new Map(a.map((r) => [r._id, r]));
+    return b.every((r) => { const h = held.get(r._id); return h === r || (h && text(h) === text(r)); });
+  });
+}
 const MAX_CELL_CHARS = 5000;
 
 // A team's cells are plain text (or a number or yes/no), not too long, and in a column the sheet has.
@@ -1054,8 +1089,27 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   recordChanges(req, before, next);
   // A student moved to another stage leaves this team's view, and a new one is stored as the server
   // checked it: either way the page fetches its fresh view.
-  const reload = behind || dropped || notSaved.length > 0 || adds.length > 0 || deletes.length > 0 || changes.some((c) => c.col === 'APPLICATION STATUS');
+  // Version 1.6 (full check, branches 5): a move that leaves the student in this account's view exactly as the page holds them (a
+  // branch's own student, at any stage) needs no fresh view, so the page keeps its Undo; a student who leaves the view, or whose
+  // row reads differently at the new stage, still makes the page fetch its fresh view.
+  const reload = behind || dropped || notSaved.length > 0 || adds.length > 0 || deletes.length > 0
+    || (changes.some((c) => c.col === 'APPLICATION STATUS') && !movesStayAsSent(req.user, next, mineView, changes, fromSheet));
   return { status: 200, body: { ok: true, revision: next.revision, reload, ...(notSaved.length ? { notSaved: notSaved.slice(0, 20) } : {}) } };
+}
+
+// True when every student this save moved to another stage is still in the account's view of `next`, with each cell as the page
+// sent it (the worked-out fee columns aside: the page works them out itself).
+function movesStayAsSent(user, next, mineView, changes, fromSheet) {
+  try {
+    const view = fromSheet ? sheetViewFor(user, next) : viewFor(user, next);
+    const rowIn = (wb, sheetId, rowId) => { const sh = (wb.sheets || []).find((x) => x.id === sheetId); return sh ? sh.rows.find((r) => r && r._id === rowId) : null; };
+    const plain = (r) => Object.keys(r).filter((k) => !CALCULATED_COLUMNS.includes(k)).sort().map((k) => [k, String(r[k] ?? '')]).filter(([, v]) => v !== '');
+    return changes.filter((c) => c.col === 'APPLICATION STATUS').every((c) => {
+      const there = rowIn(view, c.sheetId, c.rowId);
+      const sent = rowIn(mineView, c.sheetId, c.rowId);
+      return Boolean(there && sent) && JSON.stringify(plain(there)) === JSON.stringify(plain(sent));
+    });
+  } catch (e) { return false; }
 }
 
 // Answers a team's save (see teamSave, which does the work and is also used when a team adds a student from the card form).
@@ -1100,6 +1154,8 @@ async function handleSave(req, res) {
   const mine = migrateWorkbook({ sheets: parsed.sheets, activeSheetId: parsed.activeSheetId });
   try {
     if (!current || parsed.baseRevision === current.revision) {
+      keepStoredCalculated(current, mine);
+      if (current && sameStudents(current, mine)) return sendJSON(res, 200, { ok: true, revision: current.revision });
       const bad = adminCellError([current], mine) || adminRuleError(current, mine);
       if (bad) return sendJSON(res, 400, bad);
       const before = current;
@@ -1111,6 +1167,7 @@ async function handleSave(req, res) {
     }
     const base = history.get(parsed.baseRevision);
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
+    keepStoredCalculated(base, mine);
     const bad = adminCellError([base, current], mine);
     if (bad) return sendJSON(res, 400, bad);
     // A cell someone else changed meanwhile to another value is never overwritten without a word: the page says so and reloads.
@@ -1142,6 +1199,7 @@ async function handleSave(req, res) {
     // What will really be written, against the students as saved now (fix round 2): nothing is written when it is refused.
     const refused = adminRuleError(current, merged);
     if (refused) return sendJSON(res, 400, refused);
+    if (!notSaved.length && sameStudents(current, merged)) return sendJSON(res, 200, { ok: true, revision: current.revision, merged: true, workbook: current });
     if (notSaved.length) activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: notSaved.slice(0, 20).map((x) => `${x.name}, ${x.col}: not saved, ${x.why}`) });
     writeWorkbook(merged, req.user && req.user.id);
     recordChanges(req, before, merged);

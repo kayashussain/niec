@@ -64,7 +64,10 @@
     followup: {
       label: 'Follow-up Team',
       start: 'Inquiry',
-      statuses: ['Inquiry', 'Defer'],
+      // Its own students (the owner, 4 Dec 2026, answer 40): Inquiry, Defer, Hold and Withdrawn. It moves only Inquiry and Defer students
+      // (MOVES below); only Admin brings a student back from Hold or Withdrawn (portal-api.js followAction "return"). It gives tasks only
+      // on its own students (followupGivesTask below).
+      statuses: ['Inquiry', 'Defer', 'Hold', 'Withdrawn'],
       editable: new Set(['REMARKS']),
     },
     // A branch works on its own students, whatever their stage: the ones whose Student Source is the branch.
@@ -498,7 +501,7 @@
   // An earlier intake stays open to the Application Team and the Mock Team while it still has students at their stage (the owner,
   // 28 Nov 2026): with January students still at Application Stage and an April-May sheet started, the Application Team sees both
   // sheets, the January one with only its Application Stage students; once the last of them has moved on to Mock Stage, only the
-  // April-May sheet is left. The Follow-up Team keeps its Inquiry and Defer students of earlier intakes the same way, so a new intake
+  // April-May sheet is left. The Follow-up Team keeps its Inquiry, Defer and Hold students of earlier intakes the same way (answer 40; Withdrawn has ended), so a new intake
   // sheet never takes warm leads off its list; on them it has exactly what it has on the newest intake (Remarks, the row colour, its
   // own stage moves), and new students still go on the newest intake only (server.js teamSave). A branch sees its own students on
   // every intake.
@@ -720,7 +723,7 @@
   //   Admin, the Manager, and a branch for its own students: all six, edit and upload.
   //   The Application Team: Profile, Application (edit, upload) and Mock (view and download only).
   //   The Mock Team: Profile, Application (view and download only) and Mock (edit the mocks, upload the Pre-CAS Interview Result).
-  //   The Follow-up Team: Profile, Application and Mock, view only (answer 38), but on the students it works on (Inquiry and Defer, its
+  //   The Follow-up Team: Profile, Application and Mock, view only (answer 38), but on the students it works on (Inquiry, Defer, Hold and Withdrawn since answer 40, its
   //   own list) it keeps its own work: Edit profile, notes, Find course and the Shortlist (fix round 1, the owner's default chosen with
   //   the main session; the owner may still change it). It never records an application or an offer (portal-api.js, the options route).
   // An account that does not see Payment, CAS and Visa is never sent their columns or documents (portal-api.js), and the page's own
@@ -742,13 +745,23 @@
     if (!team || (row && ownedByBranch(team, row) && !team.readOnly)) return { tabs: CARD_TABS.slice(), edit: all(Boolean(changes)), upload: all(Boolean(changes)), shortlist: Boolean(changes) };
     const tabs = ['profile', 'application', 'mock'];
     const may = (dept) => Boolean(changes) && !team.readOnly && team.departments.includes(dept);
-    // A person only in the Follow-up Team changes only the students it works on (Inquiry, Defer); every other student is view only.
+    // A person only in the Follow-up Team changes only the students it works on (Inquiry, Defer, Hold, Withdrawn); every other student is view only.
     const followOnly = team.departments.length > 0 && team.departments.every((d) => d === 'followup');
     const edit = { profile: Boolean(changes) && !team.readOnly && (!followOnly || worksOnOf(team, row)), application: may('application'), mock: may('mock') };
     const shortlist = edit.application || (team.departments.includes('followup') && edit.profile && worksOnOf(team, row));
     return { tabs, edit, upload: { profile: false, application: edit.application, mock: edit.mock }, shortlist };
   }
   const seesStageTabs = (x, row) => cardTabs(x, row).tabs.includes('payment');
+  // Whether this account may give a task on this student (the owner, 4 Dec 2026, answer 40): a person only in the Follow-up Team gives
+  // tasks only on its own students (Inquiry, Defer, Hold, Withdrawn); on a student past Inquiry the Application Team, the Mock Team, the
+  // branch or Admin give them. Everyone else as before (portal-api.js: the card's Assign a task and the task route).
+  function followupGivesTask(x, row) {
+    const team = teamOf(x);
+    if (!team || team.readOnly) return true;
+    const followOnly = team.departments.length > 0 && team.departments.every((d) => d === 'followup');
+    return !followOnly || DEPARTMENTS.followup.statuses.includes(String((row && row[STATUS]) || '').trim());
+  }
+  const FOLLOWUP_TASK_REFUSAL = 'The Application Team, the Mock Team, the branch or Admin give tasks on a student past Inquiry.';
   // Whether an account sees the Payment, CAS and Visa tabs of any student at all: Admin, the Manager and a branch (on its own students).
   // The Application, Mock and Follow-up Teams never do (version 1.6, task J, fix round 2: the message words list, /api/templates).
   const seesStageTabsSomewhere = (x) => { const team = teamOf(x); return !team || (team.sources.size > 0 && !team.readOnly); };
@@ -789,9 +802,9 @@
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
 
   return {
-    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
+    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
-    statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,
+    statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
   };
 });

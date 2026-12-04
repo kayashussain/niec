@@ -2113,7 +2113,7 @@ function createPortalApi({
       title: 'Follow-up Team', lead: 'Inquiries kept warm and deferred students brought back.',
       kpis: ['inquiries', 'toFollow', 'contactedWeek', 'deferred'],
       week: [['CONTACT', 'Students contacted'], ['INQUIRY', 'New inquiries']],
-      stages: ['Inquiry', 'Defer', 'Application Stage', 'Withdrawn'],
+      stages: ['Inquiry', 'Defer', 'Hold', 'Withdrawn', 'Application Stage'], // its own students (answer 40), then the way on
     },
     branch: {
       title: 'Your branch', lead: 'Your branch students, from the first inquiry to the visa.',
@@ -2448,7 +2448,7 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -2482,6 +2482,8 @@ function createPortalApi({
       let out;
       if (!sub) {
         if (stoppedViewOnly(req.user, found)) { sendJSON(res, 403, { error: 'This student is stopped and view only for your team. Only Admin can bring the student back.' }); return true; }
+        // The Follow-up Team gives tasks only on its own students (answer 40, 4 Dec 2026).
+        if (!Teams.followupGivesTask(req.user, found.row)) { sendJSON(res, 403, { error: Teams.FOLLOWUP_TASK_REFUSAL }); return true; }
         const allowedTeams = assignTeamsFor(req.user).map((t) => t.id);
         if (!allowedTeams.length) { sendJSON(res, 403, { error: 'Your account cannot give tasks.' }); return true; }
         if (!allowedTeams.includes(text(body.team))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
@@ -2638,7 +2640,7 @@ function createPortalApi({
     if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
     if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
     // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only. The Follow-up
-    // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer; fix round 1):
+    // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer, Hold, Withdrawn: answer 40):
     // adding a course, taking one off and giving them to the Application Team; it never records an application, an offer or a refusal.
     if (part === 'options' && !cardTabsOf(req.user, found).edit.application) {
       const shortlistOnly = cardTabsOf(req.user, found).shortlist && (sub === 'send' || Boolean(del) || (!sub && !APPLICATION_KEYS.some((k) => text(body[k]))));
@@ -3496,7 +3498,7 @@ function createPortalApi({
     };
   }
   // ---- the follow-up list (the owner, 21 Nov 2026): the Follow-up Team's All Students ----
-  // The students the team works on (Inquiry and Defer), and the ones it sent on to the Application Team or withdrew (view only), each
+  // The students the team follows up (Inquiry and Defer), its stopped ones (Hold, Withdrawn: its own students too, answer 40), and the ones it sent on to the Application Team or withdrew (view only), each
   // with where it stands (followOf), the last thing said, the next follow-up date and the tag. Every visible intake is listed, not only
   // the newest: a lead of an earlier intake is still a lead when Admin starts the next intake sheet. Each row names its intake.
   const followTeam = (user) => Teams.hasAdminRights(user) || (teamsOf(user).includes('followup') && !Teams.isReadOnly(user));
@@ -3523,13 +3525,18 @@ function createPortalApi({
     const dated = (v, extra) => [on(v), extra].filter(Boolean).join(' · ');
     const stageDay = (v) => (bare ? '' : dated(v));
     let latest;
-    if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: stageDay(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
+    // Version 1.6 (full check, teams 4; answer 38): the Follow-up Team's list says only the steps "Payment made", "CAS issued" and
+    // "Visa issued", each by its saved day (decision 2), never "CAS requested" or "At CAS Stage"; before the payment, "Waiting for payment".
+    const bareStep = () => (isoDate(row['VISA RECEIVED DATE']) ? { text: 'Visa issued', sub: '', tone: 'good' }
+      : isoDate(row['CAS RECEIVED DATE']) ? { text: 'CAS issued', sub: '', tone: 'good' }
+        : isoDate(row['PAYMENT DATE']) ? { text: 'Payment made', sub: '', tone: '' } : { text: 'Waiting for payment', sub: '', tone: '' });
+    if (bare && Teams.LINE_STAGES.slice(Teams.LINE_STAGES.indexOf('Payment Stage')).includes(stage)) latest = bareStep();
+    else if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: stageDay(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Rejected') latest = { text: 'Visa refused', sub: '', tone: 'bad' };
     else if (stage === 'PCI Failed') latest = { text: 'Pre-CAS interview failed', sub: '', tone: 'bad' }; // version 1.6
     // Version 1.2: a stage with its date missing is said as a stage ("At CAS Stage"), never as the event ("CAS requested").
     // Fix round 2: the Follow-up Team's list (`bare`) says the steps of answer 38 ("Payment made", "CAS issued", "Visa issued"): "CAS
     // issued" for CAS Issued and for Visa Lodge (the CAS is issued; the lodging is Admin's work). Admin's own words stay.
-    else if (bare && (stage === 'Visa Lodge' || stage === 'CAS Issued')) latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS issued' : `At ${stage}`, sub: '', tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: stageDay(row['VISA LODGE DATE']), tone: '' };
     else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: stageDay(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: stageDay(row['CAS REQUESTED DATE']), tone: '' };
@@ -3558,7 +3565,11 @@ function createPortalApi({
       else if (opts.some((o) => o.refused || o.withdrawn) && !sent) latest = { text: opts.some((o) => o.refused) ? 'Refused by the university' : 'Application withdrawn', sub: 'No other application is waiting', tone: 'warn' };
       else latest = { text: sent ? `${sent} ${sent === 1 ? 'course' : 'courses'} with the Application Team` : 'With the Application Team', sub: 'Not submitted yet', tone: '' };
     }
-    return { university, course, step: STEP_OF[stage] === undefined ? 0 : STEP_OF[stage], latest };
+    // Version 1.6 (full check, teams 5; decision 2): a step from Payment on is ticked by its saved day (Payment Date, CAS Received
+    // Date, Visa Received Date), never by the stage alone: a student moved to CAS Stage without a payment shows Payment still to come.
+    const byStage = STEP_OF[stage] === undefined ? 0 : STEP_OF[stage];
+    const byDays = !isoDate(row['PAYMENT DATE']) ? 2 : !isoDate(row['CAS RECEIVED DATE']) ? 3 : !isoDate(row['VISA RECEIVED DATE']) ? 4 : 5;
+    return { university, course, step: Math.min(byStage, byDays), latest };
   }
   // Who stopped a student, when and why: the line Student Recruit 360 wrote on the timeline when the stage moved, and the reason chosen or written.
   function stoppedOf(card, stage) {
@@ -3617,6 +3628,7 @@ function createPortalApi({
         ...(['sent', 'applying'].includes(state) ? { progress: progressOf(row, card, stage, !Teams.seesStageTabs(user, row)) } : {}),
       });
     }));
+    out.forEach((x, n) => { x.no = n + 1; }); // one counter for the whole list, never again from 1 at each intake (full check, teams 8)
     return { intake: intake.name, today: cards.today(), students: out, tags: Fields.FOLLOW_TAGS, reasons: Fields.LOST_REASONS };
   }
 

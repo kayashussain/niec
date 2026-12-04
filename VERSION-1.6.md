@@ -295,6 +295,64 @@ Follow-up Teams and a branch, searching every answer for the seeded Payment, CAS
 
 Tests: `test/v16-check-card.test.js`.
 
+## Full check, the pages (every page but the student card; 4 Dec 2026)
+
+The full check of version 1.6 (three lists: Admin and the Manager, the branches, the teams) found these faults; each was fixed for every
+team where the cause is shared (answer 20) and checked on the demo at 1440 and 390, light and dark.
+
+**Admin and the Manager**
+- admin 6 (major, data): opening All Students as Admin wrote the worked-out fee columns (Fee After Scholarship, Remaining Tuition Fee)
+  and the grouped row order back to the server, and Activity named them as "Changed". Now opening All Students writes nothing for anyone:
+  the page leaves the worked-out columns out of its own copy of a row (`app.js` rowText), an order alone is never sent (Admin too), and
+  the server (`server.js` keepStoredCalculated, sameStudents) keeps the stored worked-out fees of a row on which no person changed a fee
+  cell and writes nothing when nothing differs. A fee cell a person changes still takes its worked-out fees with it.
+- admin 1 (and branches 3): the S.N corner of All Students sits above the other headings and is solid, light and dark.
+- admin 2, 3 (answer 35): the Manager gets the intake + and the intake menu on All Students, and Export Excel on Incentive.
+- admin 4, 5: the numbers of All Students scroll sideways as groups on a phone; the page frame clips (overflow-x: clip) instead of hiding,
+  so nothing scrolls sideways at 390 and sticky parts keep sticking.
+- admin 7: the Partners tab counts follow the list at once after Stop working with.
+- admin 8: the Manager is not offered Log out on an Admin account's device ("Admin's own"); "Log everyone else out" says Admin stays.
+- admin 9: Users says what the Manager is: Admin's rights everywhere, except changing, locking or deleting an Admin account.
+- admin 10: Social Media without a platform marks "Which platform" in red with the other needed boxes, in the same press.
+- admin 11, 12: a search only closed courses match says so ("No open course matches. 1 closed course matches.", Show closed); Share of a
+  closed course says "Closed" for Apply by and leaves the day out of the copied details.
+- admin 14: a logo address that answers with a web page is answered 404 by `/api/media` (the page shows the initials), so the browser
+  no longer logs ERR_BLOCKED_BY_ORB; a site that only failed to answer the server is still tried by the browser.
+- admin 15: Interview guidelines draws in about 60 ms; the 2 s before the network is quiet are the logos fetched once from the partner
+  sites through `/api/media` (kept after that: 0.6 s). Its pictures now load lazily.
+- admin 16, 17: back to the top is smaller and pale on a phone until touched; the trends chart scrolls sideways at 390 instead of shrinking.
+
+**The branches**
+- branches 1 (major, answer 8): a payment, CAS or visa answer from Today now has the same "Check before saving" step as on the card (it
+  was saved in one step for a branch's own student), and the saved toast offers Undo (the task reopens and what it wrote is put back).
+- branches 2: Edit profile locks the source's detail with the source.
+- branches 5: a branch moving its own student keeps its Undo (the page is not reloaded when the student stays in its view as sent).
+- branches 6: the tile dots of Today in dark, for every Chrome team. branches 7: the search on a phone says "Search a student".
+- branches 9: a branch Dashboard with no students says "No students yet" under CAS received. branches 10: Find course keeps the
+  student's level. branches 11: dead Manager code removed; a branch has no Partners link. branches 12: an error toast goes with its window.
+- branches 4 and 8 (the Upload window) are the card's and were left to the card session.
+
+**The teams**
+- teams 1 (major): All Students opens on an earlier intake only when it holds students the account works on (every team; Admin
+  unchanged), not for students it only browses.
+- teams 3: a printed course row shows the whole fee and scholarship. teams 4, 5: the Follow-up list names only "Payment made", "CAS
+  issued", "Visa issued" (or "Waiting for payment"), and ticks a step only by its saved day, never by the stage alone. teams 8: the list
+  is numbered once, across intakes. teams 9: the steps stay on one line. teams 10: a mock task links to a University's guidelines only
+  when it has some ("No guideline yet"). teams 11: Bookings shows the student's stage when it is no longer Mock Stage (nothing cancelled).
+- teams 2, 6 and 7 are the card's and were left to the card session.
+- teams 12, decided by the owner (answer 40, 4 Dec 2026): **the Follow-up Team's own students are Inquiry, Defer, Hold and Withdrawn**
+  (`shared/teams.js` DEPARTMENTS.followup.statuses). On them it edits the profile, adds notes, uses Find course and shortlists (answer
+  38's rules) and gives tasks. On every other student (Application Stage and later, PCI Failed, Visa Rejected) it does not give tasks:
+  the card shows no Assign a task, and the server refuses one (403, "The Application Team, the Mock Team, the branch or Admin give tasks
+  on a student past Inquiry."; `teams.js` followupGivesTask). Its list still shows how far the students it sent on have got, by the step
+  only. Unchanged: it moves only Inquiry and Defer students, and only Admin brings a student back from Hold or Withdrawn. A Withdrawn
+  student of an earlier intake stays view only for it (an ended stage does not keep an old intake open, as PCI Failed for the Mock Team).
+
+Tests: `test/v16-full-check-pages.test.js` (Admin's save of a page that only worked out the fees or grouped the rows writes nothing and
+adds no "Changed"; a branch's move keeps its Undo; the Follow-up steps and numbering; the Manager's sessions; the payment answer from a
+branch's Today in a browser, with its check step and Undo; the media answer; answer 40), and the old tests brought to the new rules
+(`speed-1-4-browser`, `patch-teams`, `v16-card-fix1`).
+
 ## Order of work
 
 A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,

@@ -4188,7 +4188,7 @@ html[data-theme="dark"]:root body #sheet td.col-idx {
   color: #80868b;
 }
 html[data-theme="dark"]:root body #sheet thead th {
-  background: rgba(37, 37, 37, 0.92) !important;
+  background: #2c2d30 !important;
 }
 html[data-theme="dark"]:root body #sheet tbody tr:not([class*="rc-"]):not(.selected):hover td {
   background-color: #192841 !important;
@@ -7616,6 +7616,10 @@ html[data-theme="dark"] .mt-cancel {
   color: #e8eaed;
 }
 html[data-theme="dark"] .mt-unmatched {
+  color: #fcad70;
+}
+html[data-theme="dark"] .mt-stage {
+  background: #453b1a;
   color: #fcad70;
 }
 html[data-theme="dark"] .mt-person {

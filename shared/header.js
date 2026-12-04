@@ -27,8 +27,8 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'PsxemIWIu1', dark: 'luBuIfcw44' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'KBCpOuxhok'; // written by scripts/build-chrome.js
+  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'DSBEQ6ALum' }; // written by scripts/build-dark.js
+  const CHROME_VERSION = 'QH4H7qcBxQ'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -306,9 +306,9 @@
     manager: [['incentive', '/incentive/', 'Incentive']], // still behind its own password
   };
 
-  // The partner pages a person may open besides their own (the same rules as student-details/partner-access.js): the Manager all of
-  // them; the Application and Mock Teams Partner Universities, B2B Partners and Agents; a branch Partner Universities. Admin has them.
-  // All three are one menu entry, Partners.
+  // The partner pages a person may open besides their own (the same rules as student-details/partner-access.js): Admin and the Manager
+  // all of them (in their own menu); the Application and Mock Teams Partner Universities, B2B Partners and Agents. A branch has no
+  // Partners (version 1.6, full check: /partners sends a branch to Today). All three are one menu entry, Partners.
   function sharedLinks(me) {
     if (me.role === 'student') return { before: [], after: [] };
     const deps = me.departments || [];
@@ -317,10 +317,9 @@
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
     if (me.role === 'admin' || me.role === 'manager') return { before: [], after }; // Partners is in their own menu
     const appMock = deps.some((d) => d === 'application' || d === 'mock');
-    const branch = deps.some((d) => !['application', 'mock', 'followup'].includes(d));
     const before = [];
     // One "Partners" link for all three lists (the owner, 17 Nov 2026); the page itself shows only the lists this person may open.
-    if (appMock || branch) before.push(['partners', '/partners', 'Partners']);
+    if (appMock) before.push(['partners', '/partners', 'Partners']);
     return { before, after };
   }
 

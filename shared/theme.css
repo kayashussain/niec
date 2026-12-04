@@ -338,7 +338,8 @@ a { transition: color .15s ease; }
 
 /* ---------- 9. Small screens: nothing scrolls sideways, wide tables scroll inside their card ---------- */
 @media (max-width: 900px) {
-  html:not(.sr360-sheet, #sheet), body:not(.sr360-sheet, #sheet) { overflow-x: hidden; }
+  /* 🔴 CSS CHANGED (2026-12-04): clip, not hidden (full check of version 1.6, admin 5) | from: hidden, which made body a scroll box so the course search and level filter of a university page did not stay at the top on a phone | to: clip: nothing scrolls sideways and position: sticky keeps working */
+  html:not(.sr360-sheet, #sheet), body:not(.sr360-sheet, #sheet) { overflow-x: clip; }
   .niec-nav { min-width: 0; max-width: calc(100vw - 110px); }
   .page .card, .p-card, .table-card { overflow-x: auto; }
 }
@@ -1447,6 +1448,12 @@ select option { color: #000; }
 .sr360-top:hover { background: #f7f7f7; }
 .sr360-top:focus-visible { outline: 3px solid rgba(0, 113, 227, .5); outline-offset: 2px; }
 @media (max-width: 900px) { .sr360-top { right: 16px; bottom: 16px; } }
+/* 🔴 CSS CHANGED (2026-12-04): Back to the top on a phone, every team (full check of version 1.6, admin 16) | from: a 48px button 16px in from the right, over the times of Activity and the words of the Dashboard | to: 36px, 8px from the edge and see-through (55%) until it is touched */
+@media (max-width: 600px) {
+  html:root body .sr360-top { right: 8px; bottom: 10px; width: 36px; height: 36px; font-size: 18px; }
+  html:root body .sr360-top.is-on { opacity: .55; }
+  html:root body .sr360-top.is-on:is(:hover, :active, :focus-visible) { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) { .sr360-top { transition: none; } }
 /* 🔴 CSS CHANGED (2026-11-14): printing and saving as PDF | from: cards that rise in as they are scrolled to could print blank, the title bar could print | to: everything prints fully shown, without the back to the top button */
 @media print { .sr360-reveal { opacity: 1 !important; transform: none !important; } .sr360-top, .sr360-cal { display: none !important; } }
@@ -1469,6 +1476,8 @@ select option { color: #000; }
 .tr-key i.line.offer { background: #a1a1a6; }
 .tr-chart { margin-top: 6px; }
 .tr-svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* 🔴 CSS CHANGED (2026-12-04): Ups and downs over time on a phone (Admin, the Manager, a branch; full check of version 1.6, admin 17) | from: the chart shrunk to the phone's width, its labels and flags about 3px high | to: the chart keeps 680px and its box scrolls sideways */
+@media (max-width: 700px) { .tr-chart { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; } .tr-chart .tr-svg { width: 680px; max-width: none; } }
 .tr-grid { stroke: rgba(0, 0, 0, .07); stroke-width: 1; }
 .tr-axis { fill: #86868b; font: 11px var(--font); }
 .tr-axis.strong { fill: #424245; font-weight: 600; }

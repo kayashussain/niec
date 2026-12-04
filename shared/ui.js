@@ -70,6 +70,12 @@
     close.addEventListener('click', remove);
     // Errors stay a little longer than good news.
     timer = setTimeout(remove, duration || (type === 'error' ? 7000 : 3500));
+    // Version 1.6 (full check, branches 12): an error about a window (a refused save) goes when that window closes, so it is never left
+    // beside the "saved" of the corrected save.
+    if (type === 'error' && typeof document.querySelectorAll === 'function') {
+      const open = [...document.querySelectorAll('dialog[open]')].pop();
+      if (open) open.addEventListener('close', remove, { once: true });
+    }
     return remove;
   }
 

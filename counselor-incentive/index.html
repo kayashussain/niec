@@ -384,9 +384,10 @@
 <script src="header.js"></script>
 <script src="ui.js"></script>
 <script>
-// Exporting everything is for Admin only. /api/me is answered by Student Details (at the site's root).
+// Exporting everything is for Admin and the Manager (answer 35: the Manager has Admin's rights everywhere). /api/me is answered by
+// Student Details (at the site's root).
 fetch('/api/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
-  if (me && me.role === 'admin') document.getElementById('exportExcelBtn').hidden = false;
+  if (me && (me.role === 'admin' || me.role === 'manager')) document.getElementById('exportExcelBtn').hidden = false;
 }).catch(() => {});
 </script>
 <script>

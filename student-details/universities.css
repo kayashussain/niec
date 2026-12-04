@@ -387,6 +387,8 @@ html body .cr-more:hover { background: #e4dcf2; }
 .cr-row .cr-acts { display: flex; justify-content: flex-end; }
 .sl-acts { display: inline-flex; align-items: center; gap: 6px; }
 html body .sl-acts .sl-pick { margin: 0; }
+/* 🔴 CSS CHANGED (2026-12-04): Shortlist beside Share, everyone who shortlists (full check of version 1.6, branches 10) | from: "✓ Shortlisted" wider than "Shortlist", so that row's Share moved out of line | to: Shortlist always as wide as "✓ Shortlisted", its words centred, so every row's Share stays in one line */
+html body .sl-acts .sl-pick:not(.sl-share) { min-width: 8.4em; text-align: center; justify-content: center; }
 
 /* ---- a university's courses: the toolbar that stays at the top while scrolling ---- */
 /* The page's paper clips its corners without becoming a box that scrolls by itself, so the toolbar can stay at the top. */
@@ -480,4 +482,7 @@ html body .up-level-head h3 { margin-right: auto; }
   .up-ctool, .cr-acts, .cr-more, .ic-bar, .us-for { display: none !important; }
   .cr-head, .cr-row { grid-template-columns: minmax(0, 3fr) repeat(6, minmax(0, 1fr)); }
   .cr-row { break-inside: avoid; }
+  /* 🔴 CSS CHANGED (2026-12-04): a printed course row, every team (full check of version 1.6, teams 3) | from: a long fee or scholarship printed cut ("£21,000..."), the whole of it only on hover, which a page does not print | to: the whole fee and scholarship printed (the cell's own words, kept for hover on screen) */
+  .cr-row .cr-c:is(.cr-fee, .cr-sch)[title]:not([title=""]) { font-size: 0 !important; }
+  .cr-row .cr-c:is(.cr-fee, .cr-sch)[title]:not([title=""])::after { content: attr(title); font-size: 11px; line-height: 1.35; }
 }

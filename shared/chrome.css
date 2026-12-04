@@ -3722,6 +3722,11 @@ html.app-chrome:not([data-theme="dark"]).sr360-cal-on input[type="date"]:hover::
 .app-chrome:not([data-theme="dark"]) .sr360-top:focus-visible {
   outline: 3px solid rgba(11, 87, 208, 0.5);
 }
+@media (max-width: 600px) {
+html.app-chrome:root body .sr360-top {
+  font-size: 18px;
+}
+}
 .app-chrome:not([data-theme="dark"]) .tr-story {
   background: rgba(68, 71, 70, 0.03);
 }
@@ -11676,7 +11681,7 @@ html.app-chrome:not([data-theme="dark"]):root body #sheet td.col-idx {
   color: #5e5e5e;
 }
 html.app-chrome:not([data-theme="dark"]):root body #sheet thead th {
-  background: rgba(250, 250, 252, 0.92) !important;
+  background: #f8fafd !important;
 }
 html.app-chrome:root body #sheet thead th {
   -webkit-backdrop-filter: none;
@@ -23361,6 +23366,16 @@ html.app-chrome:not([data-theme="dark"]), .app-chrome:not([data-theme="dark"]) b
 .app-chrome .mt-unmatched {
   font-size: 13px;
 }
+.app-chrome:not([data-theme="dark"]) .mt-stage {
+  background: #feefc3;
+  color: #a04100;
+}
+.app-chrome .mt-stage {
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
 .app-chrome:not([data-theme="dark"]) .mt-person {
   border-top: 1px solid #c4c7c5;
 }
@@ -25331,6 +25346,15 @@ html.app-chrome body .ic-ask .ic-title {
   font-size: 26px;
 }
 }
+@media print {
+.app-chrome .cr-row .cr-c:is(.cr-fee, .cr-sch)[title]:not([title=""]) {
+  font-size: 0 !important;
+}
+.app-chrome .cr-row .cr-c:is(.cr-fee, .cr-sch)[title]:not([title=""])::after {
+  font-size: 11px;
+  line-height: 1.35;
+}
+}
 /* ---- student-details/direct.html (its own style block) ---- */
 .app-chrome:not([data-theme="dark"]) .pu-search {
   border: 1px solid var(--border);
@@ -26394,6 +26418,12 @@ html.app-chrome:not([data-theme="dark"]) body .fu-page .fu-tg button.on {
 }
 .app-chrome .fu-track li.n {
   font-weight: 500;
+}
+@media (max-width: 600px) {
+html.app-chrome body .fu-page .fu-track li {
+  font-size: 11px;
+  letter-spacing: 0;
+}
 }
 .app-chrome .fu-upd b {
   font-size: 14px;
@@ -28101,6 +28131,9 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #pane
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #panel-overview .tr-fold-btn:hover { background: rgba(168, 199, 250, .08) !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .tr-live { background: #d3e3fd !important; color: #041e49 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tr-live { background: #004a77 !important; color: #c2e7ff !important; }
+/* Today, the dot by "Assigned to you" / "Assigned by you" in dark (full check of version 1.6, branches 6): Chrome's dark primary, not
+   the dark blue of a chosen tab (#004a77 on the #292a2d tile was about 1.9:1). Every Chrome team that shows the dots. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tda-tile:not(.is-late):not(.is-miss):not(:nth-child(3)) .tda-tile-k::before { background: #a8c7fa !important; }
 
 /* Partners: solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the Mock Team's, the agreement file
    button outlined. (The old partner cards' title rules went with the cards, version 1.6 fix round 1.) */
@@ -28244,7 +28277,7 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):is(.app-ad
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-bulk #view select:not(:focus) { box-shadow: inset 0 0 0 1px #747775 !important; }
 
 /* All Students: the intake tab's menu button a round icon button like + new intake; a hover on a tab in dark. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body[data-role="admin"] .sheet-tabs .sheet-tab-menu-btn { display: inline-grid !important; place-items: center !important; width: 20px !important; height: 20px !important; padding: 0 !important; line-height: 1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:is([data-role="admin"], [data-role="manager"]) .sheet-tabs .sheet-tab-menu-btn { display: inline-grid !important; place-items: center !important; width: 20px !important; height: 20px !important; padding: 0 !important; line-height: 1 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab), .p-tabs > :is(button, a)):hover:not([aria-selected="true"]):not([aria-current]):not(.on):not(.active) { background: rgba(227, 227, 227, .08) !important; }
 /* Make this change?: the title and words of the other confirm window (round 4: its question and tick line second words in dark
    too, #c4c7c5, as #444746 in light; the Mock Team's own window keeps its main words in both modes). */

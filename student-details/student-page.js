@@ -1558,7 +1558,7 @@
   }
   // Version 1.6, task J (the owner, 4 Dec 2026): the applications are changed by those who may change the Application tab (Admin, the
   // Manager, a branch on its own students, the Application Team); the shortlist also by the Follow-up Team on the students it works on
-  // (Inquiry, Defer: fix round 1), who shortlist from Universities. The server gives the answer (shared/teams.js cardTabs `shortlist`).
+  // (Inquiry, Defer, Hold and Withdrawn: answer 40), who shortlist from Universities. The server gives the answer (shared/teams.js cardTabs `shortlist`).
   const canApp = () => tabEdit('application');
   const canShort = () => can() && Boolean(tabsOf().shortlist);
   // One shortlisted or applied course: its name, university, partner and what Universities says.

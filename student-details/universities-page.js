@@ -20,7 +20,9 @@
   const media = (u) => (/^https:\/\//.test(String(u || '')) ? `/api/media?u=${encodeURIComponent(u)}` : u); // the server's kept copy (media-cache.js)
   // A picture is made lazy before its address is given (version 1.6, G), so a browser never starts it before it knows it may wait
   // until the card comes near the screen.
-  const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '') + (season ? '&intake=' + encodeURIComponent(season.code) : '');
+  // Find course from a card carries the student's level to the university's page too (full check, branches 10), as it carries the intake.
+  const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '') + (season ? '&intake=' + encodeURIComponent(season.code) : '')
+    + (forStudent && forStudent.level ? '&level=' + encodeURIComponent(forStudent.level) : '');
   const kindOf = (u) => (u.kind === 'pathway' ? 'Pathway colleges' : 'Universities');
   const LEVELS = window.Levels.FILTERS; // one vocabulary of course levels (levels.js, version 1.6, D1)
   const SUBJECTS = ['Nursing', 'Health', 'Business', 'Accounting and finance', 'Computing', 'Data science and AI', 'Engineering', 'Law', 'Psychology', 'Art, design and media', 'Education', 'Pharmacy', 'Science'];

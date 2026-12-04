@@ -35,7 +35,8 @@
       const legacy = LEGACY[String(start.detail || '').toLowerCase()];
       const isCampaign = campaigns.includes(start.detail);
       const platforms = options('Social Media');
-      const platform = field('Which platform', { kind: 'select', choices: platforms, value: start.platform || (legacy && legacy[0]) || (platforms.includes(start.detail) ? start.detail : (isCampaign ? 'Facebook' : start.detail || '')) });
+      // Version 1.6 (full check, admin 10 and branches 2): marked as needed where the source is (check() refuses it empty), and locked with it.
+      const platform = field('Which platform', { kind: 'select', choices: platforms, value: start.platform || (legacy && legacy[0]) || (platforms.includes(start.detail) ? start.detail : (isCampaign ? 'Facebook' : start.detail || '')), required, disabled });
       let way = start.way || (legacy && legacy[1]) || (isCampaign ? 'Advert' : (start.detail ? 'Organic' : ''));
       const wayBox = el('div', 'p-field'); wayBox.hidden = true; // (the owner, 25 Nov 2026: no "How they came"; campaigns are kept on Events and marketing)
       const seg = el('div', 'p-seg');
@@ -86,17 +87,19 @@
       // What the form already holds is kept the first time round (a branch is held as "Chitwan Branch", the rest as the detail).
       const start = firstDraw ? (g === 'Branch' ? F.branchName(initial.source) : initial.detail) : '';
       // A reference is typed: who referred the student (the owner, 14 Nov 2026); the rest are chosen from their list.
-      const f = g === 'Reference' ? field('Who referred the student', { value: start || '', max: 120, placeholder: 'e.g. Sita Sharma, a student of ours' }) : field(label, { kind: 'select', choices, value: start || '' });
+      // Version 1.6 (full check, branches 2): a locked source locks what belongs to it too (its change was dropped without a word); an
+      // event or a branch is marked as needed where the source is (check() refuses it empty).
+      const f = g === 'Reference' ? field('Who referred the student', { value: start || '', max: 120, placeholder: 'e.g. Sita Sharma, a student of ours', disabled }) : field(label, { kind: 'select', choices, value: start || '', disabled, required: required && (g === 'Events' || g === 'Branch') });
       detailInput = f.input;
       wrap.append(f.wrap);
-      if (g !== 'Reference' && (lists.sourceCanAdd || F.SOURCE_CAN_ADD).includes(g)) {
+      if (!disabled && g !== 'Reference' && (lists.sourceCanAdd || F.SOURCE_CAN_ADD).includes(g)) {
         const add = h('button', { class: 'p-link p-small', type: 'button', style: 'margin-top:4px' }, g === 'Events' ? '+ Add an event that was held' : '+ Add a missing choice');
         add.addEventListener('click', () => addChoice(g));
         wrap.append(add);
       }
       detailBox.replaceChildren(...wrap.childNodes);
       if (WITH_REMARKS[g]) {
-        const r = field(WITH_REMARKS[g], { max: 160, placeholder: REMARK_HELP[g], value: firstDraw ? initial.remarks || '' : '' });
+        const r = field(WITH_REMARKS[g], { max: 160, placeholder: REMARK_HELP[g], value: firstDraw ? initial.remarks || '' : '', disabled });
         remarksInput = r.input;
         remarkBox.replaceChildren(...r.wrap.childNodes);
       } else { remarkBox.replaceChildren(); remarksInput = null; }
@@ -131,10 +134,12 @@
         const g = source.input.value;
         const detail = detailInput ? detailInput.value : '';
         if (disabled || !g) return '';
-        if (g === 'Events' && !detail) return 'Choose the event or campaign.';
-        if (g === 'Branch' && !detail) return 'Choose which branch.';
+        // The box that is missing is marked as the form's other needed boxes are (a red line and the words under it).
+        const mark = (input, text) => { if (input && root.NiecUI && root.NiecUI.fieldError) root.NiecUI.fieldError(input, text); return text; };
+        if (g === 'Events' && !detail) return mark(detailInput, 'Choose the event or campaign.');
+        if (g === 'Branch' && !detail) return mark(detailInput, 'Choose which branch.');
         if (g === 'Social Media' && social) {
-          if (!social.platform.value) return 'Choose the platform.';
+          if (!social.platform.value) return mark(social.platform, 'Which platform is needed.');
         }
         return '';
       },

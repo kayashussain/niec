@@ -227,7 +227,7 @@
         api(src).then((doc) => { words.set(f.id, doc); if (box.isConnected) paint(doc); }).catch((e) => { if (box.isConnected) note('Cannot be shown here', e.message, get()); });
       }
     } else {
-      const img = h('img', { class: 'ig-picture', src, alt: f.title });
+      const img = h('img', { class: 'ig-picture', loading: 'lazy', decoding: 'async', src, alt: f.title }); // lazy before src (full check, admin 15)
       img.addEventListener('error', () => note('Cannot be shown here', 'Download it to see it.', get()));
       body.append(img);
     }
@@ -238,7 +238,7 @@
   function page(doc) {
     const sheet = el('article', 'ig-page-sheet');
     const runs = (into, list) => list.forEach((r) => {
-      if (r.img) { if (/^data:image\/(png|jpeg|gif);base64,/.test(r.img)) into.append(h('img', { src: r.img, alt: r.alt || 'Picture' })); return; }
+      if (r.img) { if (/^data:image\/(png|jpeg|gif);base64,/.test(r.img)) into.append(h('img', { loading: 'lazy', src: r.img, alt: r.alt || 'Picture' })); return; }
       let node = document.createTextNode(String(r.s));
       [['u', 'u'], ['i', 'em'], ['b', 'strong']].forEach(([k, tag]) => { if (r[k]) { const w = document.createElement(tag); w.append(node); node = w; } });
       if (r.href && /^(https?:\/\/|mailto:)/i.test(r.href)) { const a = h('a', { href: r.href, target: '_blank', rel: 'noopener noreferrer' }); a.append(node); node = a; }

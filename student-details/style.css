@@ -256,7 +256,7 @@ th.col-idx, td.col-idx {
 }
 td.col-idx { background: var(--panel); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 tbody tr.alt td.col-idx { background: var(--row-alt); }
-thead th.col-idx { z-index: 4; }
+thead th.col-idx { z-index: 5; } /* above the other sticky headings (z-index 4), so they never slide over it (version 1.6, full check) */
 
 td {
   border-right: 1px solid var(--border);
@@ -627,8 +627,9 @@ body[data-viewonly] #addRow,
 body[data-viewonly] #undoBtn,
 body[data-viewonly] #redoBtn,
 body:not([data-role="admin"]):not([data-candelete]) #delRow,
-body:not([data-role="admin"]) #addSheet,
-body:not([data-role="admin"]) .sheet-tab-menu-btn { display: none; }
+/* Version 1.6 (full check, admin 2; answer 35): the Manager adds, renames and deletes an intake as Admin does. */
+body:not([data-role="admin"]):not([data-role="manager"]) #addSheet,
+body:not([data-role="admin"]):not([data-role="manager"]) .sheet-tab-menu-btn { display: none; }
 
 /* Phones: a compact toolbar (search on its own line, short buttons). */
 @media (max-width: 760px) {
