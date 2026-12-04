@@ -353,6 +353,19 @@ adds no "Changed"; a branch's move keeps its Undo; the Follow-up steps and numbe
 branch's Today in a browser, with its check step and Undo; the media answer; answer 40), and the old tests brought to the new rules
 (`speed-1-4-browser`, `patch-teams`, `v16-card-fix1`).
 
+### Answer 41 (the owner, 4 Dec 2026, after the full check)
+
+- Withdrawn students of every intake are the Follow-up Team's own, as Hold: an earlier intake stays open to the Follow-up Team for its
+  Inquiry, Defer, Hold and Withdrawn students (`seesRowOnEarlierOf` in shared/teams.js). The Mock Team's PCI Failed rule is unchanged.
+- On a Hold or Withdrawn student the Follow-up Team shortlists, but "Assign to the Application Team" waits until Admin brings the student
+  back to Inquiry or Defer: the card shows the button greyed with "(bring back first)", and the server refuses the send with plain words
+  (`followupSends`, `FOLLOWUP_SEND_REFUSAL`; `can.sendCourses` on the card). Sending courses still moves only an Inquiry or Defer
+  student to Application Stage, as before. Admin, the Manager, the branches and the other teams are as before.
+- Effect: no Apply task the Application Team cannot work; the Follow-up Team keeps its old leads. Tests: test/v16-full-check-pages.test.js.
+- Before going live (found by the go-live check): the first start of version 1.6 adds the card's new columns to data.json; the recent
+  revisions kept by the code before it are now brought to the same shape at start, so a page a few saves behind at that upload still
+  saves (`upgradedText` in server.js, test/v16-upload-columns.test.js).
+
 ## Order of work
 
 A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,

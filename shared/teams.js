@@ -501,7 +501,7 @@
   // An earlier intake stays open to the Application Team and the Mock Team while it still has students at their stage (the owner,
   // 28 Nov 2026): with January students still at Application Stage and an April-May sheet started, the Application Team sees both
   // sheets, the January one with only its Application Stage students; once the last of them has moved on to Mock Stage, only the
-  // April-May sheet is left. The Follow-up Team keeps its Inquiry, Defer and Hold students of earlier intakes the same way (answer 40; Withdrawn has ended), so a new intake
+  // April-May sheet is left. The Follow-up Team keeps its Inquiry, Defer, Hold and Withdrawn students of earlier intakes the same way (answer 40), so a new intake
   // sheet never takes warm leads off its list; on them it has exactly what it has on the newest intake (Remarks, the row colour, its
   // own stage moves), and new students still go on the newest intake only (server.js teamSave). A branch sees its own students on
   // every intake.
@@ -512,7 +512,8 @@
     if (ownedByBranch(team, row)) return true;
     const stage = String((row && row[STATUS]) || '').trim();
     // Only a stage with work keeps an earlier intake open (version 1.6: a PCI Failed student has ended, and would keep it open for ever).
-    return team.departments.some((d) => CARRY_DEPARTMENTS.includes(d) && WORK_STATUSES(d).includes(stage));
+    // The Follow-up Team keeps all its own students of earlier intakes, Withdrawn too (the owner, 4 Dec 2026: "Yes, every intake"), to win them back.
+    return team.departments.some((d) => CARRY_DEPARTMENTS.includes(d) && (d === 'followup' ? DEPARTMENTS.followup.statuses : WORK_STATUSES(d)).includes(stage));
   }
 
   // The part of a workbook an account gets. Admin and the Manager: everything. Staff: the current intake (the newest visible sheet)
@@ -762,6 +763,16 @@
     return !followOnly || DEPARTMENTS.followup.statuses.includes(String((row && row[STATUS]) || '').trim());
   }
   const FOLLOWUP_TASK_REFUSAL = 'The Application Team, the Mock Team, the branch or Admin give tasks on a student past Inquiry.';
+  // Whether this account may send courses to the Application Team for this student (the owner, 4 Dec 2026, answer 40): a person only in
+  // the Follow-up Team shortlists on Hold and Withdrawn students too, but sends courses on only once Admin has brought the student back
+  // to Inquiry or Defer (sending moves only those to Application Stage; an Apply task on a Hold or Withdrawn student could not be worked).
+  function followupSends(x, row) {
+    const team = teamOf(x);
+    if (!team || team.readOnly) return true;
+    const followOnly = team.departments.length > 0 && team.departments.every((d) => d === 'followup');
+    return !followOnly || ['Inquiry', 'Defer', ''].includes(String((row && row[STATUS]) || '').trim());
+  }
+  const FOLLOWUP_SEND_REFUSAL = 'This student is on Hold or Withdrawn. Ask Admin to bring the student back to Inquiry or Defer first, then assign the courses to the Application Team.';
   // Whether an account sees the Payment, CAS and Visa tabs of any student at all: Admin, the Manager and a branch (on its own students).
   // The Application, Mock and Follow-up Teams never do (version 1.6, task J, fix round 2: the message words list, /api/templates).
   const seesStageTabsSomewhere = (x) => { const team = teamOf(x); return !team || (team.sources.size > 0 && !team.readOnly); };
@@ -802,7 +813,7 @@
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
 
   return {
-    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
+    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,

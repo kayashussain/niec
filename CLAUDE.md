@@ -112,6 +112,9 @@ Read this before proposing or building any change. README.md explains the system
 40. **The Follow-up Team's own students are those at Inquiry, Hold, Withdrawn and Defer,** and it gives tasks only on them. On a
     student past Inquiry (Application Stage and later) it sees how far the student has got, but gives no task (offer, CAS, payment,
     mock): the Application Team, the Mock Team, the branch, the main counsellor or Admin handle those.
+41. **Withdrawn students of every intake are the Follow-up Team's own** (as Hold), so it can try to win them back. **On a Hold or
+    Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
+    Inquiry or Defer (the button says why; the server refuses it).
 
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with

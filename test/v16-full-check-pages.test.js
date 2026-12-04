@@ -360,3 +360,30 @@ test('answer 40: the Follow-up Team\'s own students are Inquiry, Defer, Hold and
   assert.deepStrictEqual(Teams.DEPARTMENTS.followup.statuses, ['Inquiry', 'Defer', 'Hold', 'Withdrawn']);
   assert.ok(Teams.followupGivesTask({ role: 'staff', departments: ['followup', 'application'] }, { [S]: 'Application Stage' }), 'a person in another team too gives tasks as that team');
 });
+
+// The owner, 4 Dec 2026 (answer 40, two more answers): Withdrawn students of every intake are the Follow-up Team's own, and on a Hold or
+// Withdrawn student it shortlists but sends courses to the Application Team only once Admin has brought the student back.
+test('answer 40: Withdrawn of earlier intakes kept; courses sent on only from Inquiry or Defer', { timeout: 120000 }, async (t) => {
+  const follow = { role: 'staff', departments: ['followup'] };
+  assert.ok(Teams.seesRowOnEarlier(follow, { [S]: 'Withdrawn' }), 'a Withdrawn student keeps an earlier intake open for the Follow-up Team');
+  assert.ok(Teams.seesRowOnEarlier(follow, { [S]: 'Hold' }));
+  assert.ok(!Teams.seesRowOnEarlier({ role: 'staff', departments: ['mock'] }, { [S]: 'PCI Failed' }), 'the Mock Team as before');
+  const own = { 'STUDENT SOURCE': 'Social Media', 'CONTACT NUMBER': '9800000300' };
+  const { client } = await startServer(t, [
+    { _id: 'inq1', 'FIRST NAME': 'Anil', 'LAST NAME': 'Testone', [S]: 'Inquiry', ...own },
+    { _id: 'hold1', 'FIRST NAME': 'Ram', 'LAST NAME': 'Testthree', [S]: 'Hold', ...own },
+    { _id: 'wd1', 'FIRST NAME': 'Sita', 'LAST NAME': 'Testfour', [S]: 'Withdrawn', ...own },
+  ]);
+  const sunita = await client('sunita');
+  assert.strictEqual((await sunita('GET', '/api/cards/inq1')).json.can.sendCourses, true);
+  for (const id of ['hold1', 'wd1']) {
+    const card = (await sunita('GET', `/api/cards/${id}`)).json;
+    assert.strictEqual(card.tabs.shortlist, true, `${id}: it still shortlists`);
+    assert.strictEqual(card.can.sendCourses, false, `${id}: Assign to the Application Team waits for Admin`);
+    const r = await sunita('POST', `/api/cards/${id}/options/send`, { ids: ['x'] });
+    assert.strictEqual(r.status, 403);
+    assert.match(r.json.error, /bring the student back to Inquiry or Defer first/);
+  }
+  const owner = await client('owner');
+  assert.strictEqual((await owner('GET', '/api/cards/hold1')).json.can.sendCourses, true, 'Admin as before');
+});

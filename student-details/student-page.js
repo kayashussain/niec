@@ -1826,7 +1826,9 @@
     const openOpts = data.card.options.filter((o) => !o.refused && !o.withdrawn && !o.skipped);
     if (canShort() && openOpts.length) {
       acts.append(h('button', { class: 'btn btn-sm', type: 'button', title: 'Email these options to the student', onclick: () => window.OptionActions.email(studentRef(), waiting.length ? waiting : openOpts).then((r) => { if (r) refreshCard(); }) }, 'Share options'));
-      if (waiting.length && canShort()) acts.append(h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => window.OptionActions.assign(studentRef(), waitingOptions()).then((r) => { if (r) { sendOrder = null; refreshCard(); } }) }, 'Assign to the Application Team'));
+      // A Hold or Withdrawn student is brought back by Admin before the Follow-up Team sends courses on (answer 40): the button says why.
+      if (waiting.length && canShort() && data.can.sendCourses === false) acts.append(h('button', { class: 'btn btn-sm', type: 'button', disabled: true, title: 'Ask Admin to bring the student back to Inquiry or Defer first.' }, 'Assign to the Application Team (bring back first)'));
+      else if (waiting.length && canShort()) acts.append(h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => window.OptionActions.assign(studentRef(), waitingOptions()).then((r) => { if (r) { sendOrder = null; refreshCard(); } }) }, 'Assign to the Application Team'));
     }
     if (acts.children.length) head.append(acts);
     box.append(head);
