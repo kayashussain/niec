@@ -23,21 +23,38 @@
   // Who is logged in (/api/me) and whether this is the made-up preview (/api/demo) are given to every part of the page that asks in
   // those 20 seconds: the menu and the page itself both ask.
   const EARLY_MS = 20000;
+  const BIG_ANSWER = 30000; // characters
   const early = new Map(); // address -> { answer, at, shared }
+  const givenInside = new Map(); // address -> the answer's text, as it came inside the page (for peekEarly)
+  const givenAt = Date.now();
   (function askEarly() {
     const script = document.currentScript;
     const page = (script && script.dataset && script.dataset.early) || '';
     if (!page) return;
     const q = new URLSearchParams(location.search);
     const backup = q.get('backup') || '';
+    // Version 1.5: most first answers came inside the page itself (student-details/early-answers.js): those need no trip at all.
+    const inside = new Map();
+    document.querySelectorAll('script[type="application/json"][data-early-url]').forEach((el) => { inside.set(el.getAttribute('data-early-url'), el.textContent); givenInside.set(el.getAttribute('data-early-url'), el.textContent); el.remove(); });
+    // A large answer (a list the page builds row by row) is handed over once the page's frame is on the screen, as when it came over the
+    // network: the menu and the page's frame show at once and the list follows, instead of a blank page until all of it is built.
+    let painted = null;
+    const afterPaint = () => painted || (painted = new Promise((resolve) => {
+      if (document.visibilityState === 'hidden') { setTimeout(resolve, 0); return; } // a tab opened behind: no frame is drawn
+      requestAnimationFrame(() => setTimeout(resolve, 0));
+    }));
     const ask = (url, shared) => {
-      const answer = realFetch(url, { cache: 'no-store' });
+      const given = inside.get(url);
+      const respond = () => new Response(given, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      const answer = given == null ? realFetch(url, { cache: 'no-store' })
+        : given.length >= BIG_ANSWER ? afterPaint().then(respond) : Promise.resolve(respond());
       answer.catch(() => { /* the page's own question meets the same fault and says so */ });
       early.set(url, { answer, at: Date.now(), shared: Boolean(shared) });
     };
     ask('/api/me', true);
     ask('/api/demo', true);
     ask('/api/tasks/unread');
+    let others = true; // keep the page's other answers (below)
     const id = q.get('id') || '';
     if (page === 'today') { ask('/api/today'); ask('/api/tasks'); }
     else if (page === 'sheet') { if (!backup) ask('/api/data'); ask('/api/event-tags'); ask('/api/partner-choices'); }
@@ -48,12 +65,18 @@
       let sel = ''; try { sel = decodeURIComponent(location.hash.slice(1)).replace(/^tab=.*/, ''); } catch (e) { sel = ''; }
       const intake = '?intake=' + encodeURIComponent(sel);
       ask('/api/dashboard' + intake); ask('/api/insights' + intake);
-      if (sel) { ask('/api/applicants' + intake); ask('/api/trends' + intake); }
+      // Opened on an intake named in the address: the answers inside the page are for the usual intake, not this one.
+      if (sel) { ask('/api/applicants' + intake); ask('/api/trends' + intake); others = false; }
     }
     else if (page === 'my-dashboard') ask('/api/my-dashboard');
     else if (page === 'bookings') ask('/api/bookings');
     else if (page === 'universities') { if (!backup) ask('/api/facts'); ask('/api/course-watch'); }
     else if (page === 'university') { const u = q.get('u'); if (u && !backup) ask('/api/facts/' + encodeURIComponent(u)); }
+    // Any other answer that came inside the page (the Dashboard's partners and chart, for the intake its figures name) is kept for
+    // the page's own question too.
+    // What this account may open of the Partners lists is asked by the Partners switch and by Partner Universities' own page: given to
+    // both, like who is logged in (it changes only when Admin changes the account).
+    if (others) inside.forEach((text, url) => { if (!early.has(url)) ask(url, url === '/api/partner-access'); });
   })();
   // The answer asked for early, if this is the same question: a plain GET of the same address, within 20 seconds.
   function takeEarly(args) {
@@ -66,6 +89,16 @@
     if (!e.shared || !fresh) early.delete(url);
     if (!fresh) return null;
     return e.shared ? e.answer.then((r) => r.clone()) : e.answer;
+  }
+
+  // The answer asked for early (or given inside the page), read without being used up: the Partners switch counts the list of the page
+  // it is on, and the page itself then takes that same answer (student-details/partners-switch.js). Null when there is none.
+  function peekEarly(url) {
+    const e = early.get(url);
+    if (e && Date.now() - e.at <= EARLY_MS) return e.answer.then((r) => r.clone());
+    const text = givenInside.get(url);
+    if (text == null || Date.now() - givenAt > EARLY_MS) return null;
+    return Promise.resolve(new Response(text, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }));
   }
 
   root.fetch = async function (...args) {
@@ -111,5 +144,5 @@
   // The early questions no part of the page has taken (for the tests: each page asks only what it uses).
   const unusedEarly = () => [...early.entries()].filter(([, e]) => !e.shared).map(([url]) => url);
 
-  root.NiecSession = { logout, loadExcel, holdWhile, unusedEarly };
+  root.NiecSession = { logout, loadExcel, holdWhile, unusedEarly, peekEarly };
 })(this);

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const { fileableCss } = require('./css-buckets');
 
 // Calendar dates (daily backups, "today's" exchange rate) follow the office's clock, not UTC.
 const TIME_ZONE = process.env.APP_TIMEZONE || 'Asia/Kathmandu';
@@ -434,7 +435,8 @@ function stripCssComments(css) {
 const STATIC_FILES = new Map(); // absolute path -> entry
 const staticHash = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
 function staticEntry(raw, type, data = raw) {
-  if (/css/.test(type)) data = Buffer.from(stripCssComments(data.toString('utf8')), 'utf8');
+  // Version 1.5 (speed): with its rules written so the browser can file them (shared/css-buckets.js): the same look, styled faster.
+  if (/css/.test(type)) data = Buffer.from(fileableCss(stripCssComments(data.toString('utf8'))), 'utf8');
   const text = /text|javascript|svg/.test(type);
   const entry = { data, hash: staticHash(data), fingerprint: staticHash(raw).slice(0, 10), gz: text ? zlib.gzipSync(data, { level: 9 }) : null, br: null };
   if (text) {
@@ -489,7 +491,7 @@ function createStaticServer(root, publicFiles) {
   // A file that cannot be read at the start is "Not found" until the next start: like every other file, it is never taken from a
   // later upload.
   Object.keys(publicFiles).forEach((name) => { try { load(name); } catch (e) { /* answered with 404 */ } });
-  return function serveStatic(req, res) {
+  function serveStatic(req, res) {
     const [urlPath, query = ''] = req.url.split('?');
     const name = urlPath === '/' ? '/index.html' : urlPath;
     const type = publicFiles[name];
@@ -507,7 +509,10 @@ function createStaticServer(root, publicFiles) {
     if (etagMatches(req.headers['if-none-match'], file.hash)) return send(res, 304, null, headers);
     if (encoding) headers['Content-Encoding'] = encoding;
     send(res, 200, encoding === 'br' ? file.br : encoding === 'gzip' ? file.gz : file.data, headers);
-  };
+  }
+  // A page's HTML as it is served (with its files' fingerprints), for a page sent with its first answers in it (early-answers.js).
+  serveStatic.page = (name) => { const e = /html/.test(publicFiles[name] || '') ? cache.get(name) : null; return e ? e.data.toString('utf8') : null; };
+  return serveStatic;
 }
 
 // Reads a JSON request body, rejecting with statusCode 413 past maxBytes and 400 for bad JSON.

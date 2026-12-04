@@ -54,13 +54,32 @@
 // browser remembers only picks the team touches (app-only, app-mock); render() corrects them when the account is known.
 (function () {
   const link = () => document.querySelector('link[data-apple]');
-  let written = false; // the Chrome stylesheet written into the page while it is still being read
+  // A stylesheet written into the page while it is still being read reaches the page only when the browser reads on, and an answer
+  // that has already come (who is logged in, asked as the page arrived) is handled before that: until then the link is not found, and
+  // it was written a second time (the Apple look twice in dark mode on the first page after logging in). Written links are counted as
+  // there until the page has been read. A link added later is put where every page has it, after the Apple look, so the first page
+  // after logging in has its style sheets in the same order as every other page.
+  const pending = new Set(); // 'apple', 'chrome': written, not read yet
+  const has = (kind) => {
+    const l = document.querySelector(`link[data-${kind}]`);
+    if (l) { pending.delete(kind); return l; }
+    return pending.has(kind) && document.readyState === 'loading' ? 'pending' : null;
+  };
+  const whenRead = (kind, then) => {
+    const mo = new MutationObserver(() => { const l = document.querySelector(`link[data-${kind}]`); if (l) { mo.disconnect(); then(l); } });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => mo.disconnect(), { once: true });
+  };
+  const afterApple = (l) => {
+    const a = has('apple');
+    if (a === 'pending') { pending.add('chrome'); whenRead('apple', (al) => { al.after(l); pending.delete('chrome'); }); } else if (a) a.after(l); else document.head.append(l);
+  };
   window.NiecApple = {
     on(kind) {
       const mock = kind === 'mock';
-      if (!link()) {
+      if (!has('apple')) {
         // While the page is still being read, the stylesheet is written into it, so the browser waits for it before the first picture: the menu and the page never draw at the old size and then jump to the new one (the owner, 24 Nov 2026).
-        if (document.readyState === 'loading' && document.currentScript) { document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.apple}" data-apple="1">`); }
+        if (document.readyState === 'loading' && document.currentScript) { pending.add('apple'); document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.apple}" data-apple="1">`); }
         else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.apple; l.setAttribute('data-apple', '1'); document.head.append(l); }
       }
       document.documentElement.classList.add('app-apple');
@@ -75,14 +94,12 @@
       // 🔴 CSS CHANGED (2026-12-03): every branch's pages | from: the Apple look | to: the same Chrome look as the Mock Team and the Application Team (the owner approved the Branch view design)
       const branch = kind === 'branch' || kind === 'today'; // a branch: 'today' on its Today page (with the Application Team's touches), 'branch' everywhere else
       const chrome = mock || !kind || branch; // !kind is the Application Team (render() calls on() for it)
-      // A link written while the page is being read reaches the page only when this script has finished: until then it is not found, so
-      // a second call in the same script (the look kept from last time, then the account remembered) would write it twice.
-      const chromeLink = document.querySelector('link[data-chrome]');
+      const chromeLink = has('chrome');
       if (chrome && !chromeLink) {
-        if (written && document.readyState === 'loading') { /* written already: it arrives when this script has finished */ }
-        else if (document.readyState === 'loading' && document.currentScript) { written = true; document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
-        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); document.head.append(l); }
-      } else if (!chrome && chromeLink) chromeLink.remove();
+        if (document.readyState === 'loading' && document.currentScript) { pending.add('chrome'); document.write(`<link rel="stylesheet" href="${window.Sr360StyleHref.chrome}" data-chrome="1">`); }
+        else { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = window.Sr360StyleHref.chrome; l.setAttribute('data-chrome', '1'); afterApple(l); }
+      } else if (!chrome && chromeLink === 'pending') whenRead('chrome', (l) => { if (!document.documentElement.classList.contains('app-chrome')) l.remove(); });
+      else if (!chrome && chromeLink) chromeLink.remove();
       document.documentElement.classList.toggle('app-chrome', chrome);
       try { localStorage.setItem('niecApple', mock ? 'mock' : kind === 'follow' ? 'follow' : branch ? 'branch' : kind === 'all' ? 'all' : '1'); } catch (e) { /* only the first draw may flash */ }
     },

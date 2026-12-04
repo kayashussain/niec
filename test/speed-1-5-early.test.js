@@ -3,8 +3,8 @@
 // Dashboard's partners and chart, the Follow-up tasks). The page's own scripts still ask in their own words and are handed the
 // answer already on its way, so every page reads the same answers as before.
 // Checked here in Chromium against the real server, for Admin, the Application, Mock and Follow-up Teams and a branch, page by page:
-// each first question goes to the server once, is asked by session.js, and is used by the page (none is asked and thrown away),
-// and the page has no script errors. Where Playwright or its browser is not installed the browser part skips itself.
+// each first answer comes inside the page (version 1.5) or goes to the server once, asked by session.js; every one is used by the
+// page (none is asked and thrown away); and the page has no script errors. Where Playwright or its browser is not installed the browser part skips itself.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -36,6 +36,10 @@ test('every page that loads session.js names its first questions, and the menu d
   assert.ok(!/askUnread\(\);\n\s*\}\)\n\s*\.catch/.test(header), 'not after the account has come back');
   const session = read('shared/session.js');
   assert.ok(session.includes('const EARLY_MS = 20000;'));
+  // A large answer from inside the page waits for the page's frame to be drawn (else the page stays blank until the list is built), but
+  // never in a tab opened behind, where no frame is drawn.
+  assert.ok(session.includes("given.length >= BIG_ANSWER ? afterPaint().then(respond) : Promise.resolve(respond())"));
+  assert.ok(session.includes("if (document.visibilityState === 'hidden') { setTimeout(resolve, 0); return; }"));
   assert.ok(session.includes("if (opts && ((opts.method && String(opts.method).toUpperCase() !== 'GET') || opts.body != null || opts.signal)) return null;"), 'only a plain GET is answered early');
 });
 
@@ -85,9 +89,15 @@ test('in the browser: every first question is asked once, early, and used', { ti
 
   // The polls of an open page (presence, the live changes, the revision) are asked again and again by design.
   const POLLS = /^\/api\/(presence|events|revision)\b/;
-  const visit = async (who, url, mustBeEarly) => {
+  // inside: the answers that come inside the page (version 1.5, student-details/early-answers.js): never asked of the server while the
+  // page opens. early: the questions session.js asks the moment the page arrives.
+  const visit = async (who, url, inside, early) => {
     const ctx = await browser.newContext({ baseURL: base, viewport: VIEW });
     assert.ok((await ctx.request.post('/api/login', { data: who })).ok());
+    const label = `${who.username} ${url}`;
+    const html = await (await ctx.request.get(url.split('#')[0])).text();
+    const written = [...html.matchAll(/<script type="application\/json" data-early-url="([^"]*)">/g)].map((m) => m[1].replace(/&#38;/g, '&'));
+    inside.forEach((u) => assert.ok(written.includes(u), `${label}: the answer to ${u} comes inside the page`));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -98,18 +108,20 @@ test('in the browser: every first question is asked once, early, and used', { ti
       const u = new URL(e.request.url);
       if (e.request.method !== 'GET' || !u.pathname.startsWith('/api/') || POLLS.test(u.pathname)) return;
       const frames = ((e.initiator && e.initiator.stack && e.initiator.stack.callFrames) || []).map((f) => f.url);
-      asked.push({ url: u.pathname + u.search, by: frames.some((f) => /\/session\.js/.test(f)) ? 'session.js' : (frames[0] || '').split('/').pop().split('?')[0] });
+      // Who asked: the outermost script on the stack (every question passes through session.js's own fetch on its way).
+      asked.push({ url: u.pathname + u.search, by: (frames[frames.length - 1] || '').split('/').pop().split('?')[0] });
     });
     await page.goto(url, { waitUntil: 'networkidle' });
     await wait(400);
     const unused = await page.evaluate(() => window.NiecSession.unusedEarly());
-    const label = `${who.username} ${url}`;
-    assert.deepStrictEqual(unused, [], `${label}: every question asked early is used`);
+    assert.deepStrictEqual(unused, [], `${label}: every answer asked early or given inside the page is used`);
+    assert.strictEqual(await page.locator('script[data-early-url]').count(), 0, `${label}: the answers are taken out of the page once read`);
     const count = new Map();
     asked.forEach((a) => count.set(a.url, (count.get(a.url) || 0) + 1));
     const twice = [...count].filter(([, n]) => n > 1).map(([u]) => u);
     assert.deepStrictEqual(twice, [], `${label}: no question is asked twice while the page opens`);
-    mustBeEarly.forEach((u) => {
+    inside.forEach((u) => assert.ok(!asked.some((x) => x.url === u), `${label}: ${u} is not asked of the server`));
+    early.forEach((u) => {
       const a = asked.find((x) => x.url === u);
       assert.ok(a, `${label}: ${u} is asked`);
       assert.strictEqual(a.by, 'session.js', `${label}: ${u} is asked as the page arrives`);
@@ -118,19 +130,31 @@ test('in the browser: every first question is asked once, early, and used', { ti
     await ctx.close();
   };
   const ALL = ['/api/me', '/api/demo', '/api/tasks/unread'];
-  await visit(OWNER, '/today', [...ALL, '/api/today', '/api/tasks']);
-  await visit(OWNER, '/students', [...ALL, '/api/data', '/api/event-tags', '/api/partner-choices']);
-  await visit(OWNER, '/dashboard', [...ALL, '/api/dashboard?intake=', '/api/insights?intake=']);
-  await visit(OWNER, '/dashboard#' + sheet.id, [...ALL, `/api/dashboard?intake=${sheet.id}`, `/api/insights?intake=${sheet.id}`, `/api/applicants?intake=${sheet.id}`, `/api/trends?intake=${sheet.id}`]);
-  await visit(OWNER, '/student?id=early-3', [...ALL, '/api/cards/early-3', '/api/card-lists']);
-  await visit(OWNER, '/universities', [...ALL, '/api/facts', '/api/course-watch']);
-  await visit(OWNER, '/users', ALL);
-  await visit(ASHA, '/today', [...ALL, '/api/today', '/api/tasks']);
-  await visit(ASHA, '/students', [...ALL, '/api/data', '/api/event-tags', '/api/partner-choices']);
-  await visit(ASHA, '/student?id=early-5', [...ALL, '/api/cards/early-5', '/api/card-lists']);
-  await visit(MIRA, '/bookings', [...ALL, '/api/bookings']);
-  await visit(MIRA, '/today', [...ALL, '/api/today', '/api/tasks']);
-  await visit(FUJI, '/students', [...ALL, '/api/followup', '/api/tasks']);
-  await visit(CHIT, '/my-dashboard', [...ALL, '/api/my-dashboard']);
-  await visit(CHIT, '/students', [...ALL, '/api/data', '/api/event-tags', '/api/partner-choices']);
+  const sid = encodeURIComponent(sheet.id);
+  await visit(OWNER, '/today', [...ALL, '/api/today', '/api/tasks'], []);
+  await visit(OWNER, '/students', [...ALL, '/api/partner-choices'], ['/api/data', '/api/event-tags']);
+  await visit(OWNER, '/dashboard', [...ALL, '/api/dashboard?intake=', '/api/insights?intake=', `/api/applicants?intake=${sid}`, `/api/trends?intake=${sid}`], []);
+  // Opened on an intake named after "#": its figures are asked as the page arrives; its partners and chart came inside the page when
+  // that intake is the one the Dashboard opens on anyway (the only intake here).
+  await visit(OWNER, '/dashboard#' + sheet.id, [...ALL, `/api/applicants?intake=${sid}`, `/api/trends?intake=${sid}`], [`/api/dashboard?intake=${sid}`, `/api/insights?intake=${sid}`]);
+  await visit(OWNER, '/student?id=early-3', [...ALL, '/api/cards/early-3', '/api/card-lists'], []);
+  await visit(OWNER, '/universities', [...ALL, '/api/facts', '/api/course-watch'], []);
+  await visit(OWNER, '/users', [...ALL, '/api/users', '/api/sessions'], []);
+  await visit(OWNER, '/activity', [...ALL, '/api/activity?limit=100&offset=0'], []);
+  await visit(OWNER, '/events', [...ALL, '/api/activities'], []);
+  await visit(OWNER, '/b2b-partners', [...ALL, '/api/partner-access', '/api/b2b'], []);
+  await visit(OWNER, '/agents', [...ALL, '/api/partner-access', '/api/agents'], []);
+  await visit(OWNER, '/partner-universities', [...ALL, '/api/partner-access', '/api/direct', '/api/direct-stats'], []);
+  await visit(OWNER, '/apply-through', [...ALL, '/api/partner-access', '/api/apply-through'], []);
+  await visit(OWNER, '/my-email', [...ALL, '/api/my-mail', '/api/templates'], []);
+  await visit(OWNER, '/interview-guidelines', [...ALL, '/api/guidelines'], []);
+  await visit(ASHA, '/today', [...ALL, '/api/today', '/api/tasks'], []);
+  await visit(ASHA, '/students', [...ALL, '/api/partner-choices'], ['/api/data', '/api/event-tags']);
+  await visit(ASHA, '/student?id=early-5', [...ALL, '/api/cards/early-5', '/api/card-lists'], []);
+  await visit(MIRA, '/bookings', [...ALL, '/api/bookings'], []);
+  await visit(MIRA, '/today', [...ALL, '/api/today', '/api/tasks'], []);
+  await visit(MIRA, '/students', [...ALL, '/api/partner-choices', '/api/mock-numbers'], ['/api/data', '/api/event-tags']);
+  await visit(FUJI, '/students', [...ALL, '/api/followup', '/api/tasks'], []);
+  await visit(CHIT, '/my-dashboard', [...ALL, '/api/my-dashboard'], []);
+  await visit(CHIT, '/students', [...ALL, '/api/partner-choices'], ['/api/data', '/api/event-tags']);
 });

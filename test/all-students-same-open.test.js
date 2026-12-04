@@ -14,6 +14,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
+const heldAnswers = require('./helpers/held-answers');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
@@ -100,11 +101,12 @@ test('in the browser: All Students opens at the same widths and with the same ro
     const cdp = await context.newCDPSession(page);
     const waiting = [];
     let released = false;
-    cdp.on('Fetch.requestPaused', (e) => {
+    cdp.on('Fetch.requestPaused', async (e) => {
+      if (await heldAnswers.fulfilWithout(cdp, e, patterns).catch(() => false)) return; // the held answers are taken out of the page
       const go = () => cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => { /* the page closed meanwhile */ });
       if (released) go(); else waiting.push(go);
     });
-    if (patterns.length) await cdp.send('Fetch.enable', { patterns: patterns.map((urlPattern) => ({ urlPattern, requestStage: 'Request' })) });
+    if (patterns.length) await cdp.send('Fetch.enable', { patterns: [heldAnswers.PAGE_PATTERN, ...patterns.map((urlPattern) => ({ urlPattern, requestStage: 'Request' }))] });
     return {
       held: () => waiting.length,
       release() { released = true; waiting.splice(0).forEach((go) => go()); },
@@ -189,8 +191,9 @@ test('in the browser: All Students opens at the same widths and with the same ro
     await listLast.close();
 
     // The students after the list of partners: this used to keep six more rows drawn (they were counted by a guess of their height).
+    // (The list of partners comes inside the page, version 1.5: it is there before the students.)
     const listFirst = await opened(OWNER, ['*/api/data']);
-    await answered(listFirst.page, '/api/partner-choices');
+    await listFirst.page.waitForLoadState('domcontentloaded');
     await listFirst.page.waitForTimeout(200);
     assert.strictEqual(await listFirst.page.locator('#body tr:not(.pad-row)').count(), 0, 'no students yet');
     listFirst.hold.release();
