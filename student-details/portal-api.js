@@ -189,13 +189,13 @@ function createPortalApi({
   // details lists them and Fix it opens their card, where the team changes what it may change (its own columns, the profile, the
   // universities). All Students still lists only Application Stage students for the team (Teams.viewFor is unchanged).
   const APP_REACH = ['Application Stage', 'Mock Stage'];
-  const appReach = (user, found) => Boolean(found) && teamsOf(user).includes('application') && !Teams.isReadOnly(user) && !Teams.isManager(user)
+  const appReach = (user, found) => Boolean(found) && teamsOf(user).includes('application') && !Teams.isReadOnly(user)
     && APP_REACH.includes(text(found.row[STATUS])) && (() => { const intake = currentIntake(); return Boolean(intake) && found.sheet.id === intake.id; })();
   // The Application Team and the Mock Team fill in their own details of a student at any stage (the owner, 1 Dec 2026: "give the access
   // to update the student details which the stage they are in"): every student of an open intake, as their All Students lists them
   // (Teams.sheetViewFor). They change only their own columns (Teams.canEdit); stage moves keep their rules (Teams.checkMove), so Payment
   // Stage onwards is still moved by Admin, and Today, tasks and Missing details are unchanged (they go by viewFor and appReach).
-  const teamReach = (user, found) => Boolean(found) && Teams.browsesAll(user) && !Teams.isReadOnly(user) && !Teams.isManager(user) && !found.sheet.hidden;
+  const teamReach = (user, found) => Boolean(found) && Teams.browsesAll(user) && !Teams.isReadOnly(user) && !found.sheet.hidden;
   // Such a student's card holds nothing past the team's last column (no fees, payment, CAS or visa), as on their All Students.
   const reachOnly = (user, found) => teamReach(user, found) && !appReach(user, found) && !Teams.worksOn(user, found.row);
   // Version 1.6, task J: the card's six tabs for this account and this student (Teams.cardTabs). An account without the Payment, CAS
@@ -238,12 +238,90 @@ function createPortalApi({
       }
       // An older note of card changes, or one Student Recruit 360 wrote about a task (reopened, removed), that names such a value.
       const words = String(n.text || '');
-      return /^((Changed|Undone) on the student card|Task )/.test(words) && STAGE_VALUE.test(words) ? [] : [n];
+      if (/^((Changed|Undone) on the student card|Task )/.test(words) && STAGE_VALUE.test(words)) return [];
+      // Fix round 2: "Checked and correct" on a check about payment, CAS or visa (it names the day), and a removed payment, CAS or visa
+      // task the person would not have been sent (its updates hold what the task was about).
+      if (STAGE_CHECK_NOTE.test(words)) return [];
+      const removed = removedTaskFor(user, words, stage, found.row, card);
+      if (removed === null) return [];
+      return [removed === words ? n : { ...n, text: removed }];
     });
     const keepTask = (t) => !stageTask(t, stage) || forMe(user, t) || gaveIt(user, t) || hadIt(user, t);
     const out = { ...card, notes, tasks: tasks.filter(keepTask).map(bareWrote) };
     if (typeof out.autoRemark === 'string') out.autoRemark = Teams.maskRemark(out.autoRemark);
+    // The keys of the checks ticked off hold the days (pay-no-offer:2026-11-30): only the other checks' keys are sent.
+    if (out.checked && typeof out.checked === 'object') out.checked = Object.fromEntries(Object.entries(out.checked).filter(([k]) => !STAGE_CHECK_KEY.test(k)));
+    if (Array.isArray(out.messages) && out.messages.length) {
+      const values = stageValuesOf(found.row, card);
+      out.messages = out.messages.map((m) => messageFor(user, found, m, values).message);
+    }
     return out;
+  }
+  // ---- Fix round 2 (the second review of 4 Dec 2026): three more ways the values reached the teams ----
+  // "Details to check": the checks about payment, CAS and visa (checksWorkedOut marks them stageTab) have these keys, and ticking one off
+  // writes "Checked and correct: <the check's words>" in the notes. Both are left out for an account without the tabs.
+  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date):/;
+  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
+  // A removed task that had work on it is kept as a note: "Task removed (given by <who> to <team>[, it was done]): <task>\nUpdates: ...".
+  // A payment, CAS or visa task is not sent to an account without the tabs unless it was for the person's own team or they gave it
+  // (cardFor keepTask), so its note is not either. The note does not keep the task's kind, so it is read from the task's words as for a
+  // task saved without one (Fields.taskTag): such a note is left out (null). A task chosen as Payment or Visa whose words do not say so
+  // keeps its first line, without its updates when they speak of payment, CAS or visa or hold one of the student's values. Read time
+  // only; the note stays as it was. Returns the words to send (the same string when nothing changes).
+  const REMOVED_TASK = /^Task removed \(given by (.*?) to (.*?)(?:, it was done)?\): ([^\n]*)/;
+  const STAGE_TALK = /\b(pay|paid|payments?|fees?|tuition|deposits?|installments?|instalments?|receipts?|scholarships?|discounts?|flywire|convera|bank|cas|visas?|vfs|ukvi|e-?visa|share code|refus\w*|lodg\w*)\b|£/i;
+  function removedTaskFor(user, words, stage, row, card) {
+    const m = REMOVED_TASK.exec(words);
+    if (!m) return words;
+    const team = [...TASK_TEAMS().map((t) => t.id), HEAD].find((id) => teamLabel(id) === m[2]) || '';
+    const task = { team, by: m[1], route: [] };
+    if (forMe(user, task) || gaveIt(user, task)) return words;
+    if (stageTask({ text: m[3], team }, stage)) return null;
+    const at = words.indexOf('\nUpdates: ');
+    if (at === -1) return words;
+    const updates = words.slice(at);
+    return STAGE_TALK.test(updates) || stageValuesOf(row, card).some((v) => updates.includes(v)) ? words.slice(0, at) : words;
+  }
+  // Messages (the message words, fix round 2): what Admin, the Manager or the branch sent the student can hold its fee, payment, CAS or
+  // visa values ({remaining_fee}, or typed). For an account without the tabs, a message someone else sent is shown without its subject
+  // and words when they hold any of the student's Payment, CAS or Visa values (now, or before a change on the card), written as the
+  // message words write them or as the sheet holds them. Read time only: the message and its log stay as they were.
+  const MSG_LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const PLAIN_WORDS = new Set(['yes', 'no', 'pass', 'fail', 'passed', 'failed']);
+  function stageValuesOf(row, card) {
+    const raw = new Set();
+    Teams.STAGE_TAB_COLUMNS.forEach((c) => raw.add(text(row && row[c])));
+    ((card && card.notes) || []).forEach((n) => (Array.isArray(n && n.changes) ? n.changes : []).forEach((c) => { if (c && STAGE_LABELS.has(String(c.label || ''))) { raw.add(text(c.from)); raw.add(text(c.to)); } }));
+    ((card && card.tasks) || []).forEach((t) => { const cols = t && t.wrote && t.wrote.columns; if (cols && typeof cols === 'object') Object.entries(cols).forEach(([c, v]) => { if (Teams.STAGE_TAB_COLUMNS.includes(c) && !Array.isArray(v)) raw.add(text(v)); }); });
+    const out = new Set();
+    raw.forEach((v) => {
+      if (!v) return;
+      const iso = isoDate(v);
+      if (iso) { const d = new Date(iso + 'T12:00:00Z'); out.add(iso); out.add(niceDay(iso)); if (!Number.isNaN(d.getTime())) out.add(MSG_LONG.format(d)); return; }
+      const plain = v.replace(/^£\s*/, '');
+      const n = Number(plain.replace(/,/g, '').replace(/%$/, ''));
+      if (plain && Number.isFinite(n)) {
+        if (Math.abs(n) < 10) return; // a small number (a percentage of 5) is everywhere
+        [plain, plain.replace(/,/g, ''), n.toLocaleString('en-GB'), n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })].forEach((x) => { if (x.length >= 3) out.add(x); });
+        return;
+      }
+      if (v.length >= 4 && !PLAIN_WORDS.has(v.toLowerCase())) out.add(v);
+    });
+    return [...out];
+  }
+  const WITHHELD = {
+    subject: 'Message about Payment, CAS or Visa',
+    text: 'This message holds the student\'s Payment, CAS or Visa details, so its words are shown only to Admin, the Manager and the student\'s branch.',
+  };
+  // { message, text } as this account is sent them. `words`: the message's words from the log (read here when not given).
+  function messageFor(user, found, m, values, words) {
+    // (A student with no such value, most of them, needs no look at the words: the Follow-up list reads every card.)
+    if (!m || typeof m !== 'object' || !values.length || Teams.seesStageTabs(user, found.row) || (m.by && m.by === user.name)) return { message: m, text: words };
+    const said = words === undefined ? (cards.messageText(found.row._id, m.id) || '') : String(words || '');
+    const look = `${m.subject || ''}\n${said}\n${(m.attachments || []).join('\n')}`;
+    if (!values.some((v) => look.includes(v))) return { message: m, text: said };
+    const { attachments, ...rest } = m;
+    return { message: { ...rest, subject: WITHHELD.subject, withheld: true }, text: WITHHELD.text };
   }
   // The student's Remarks for this account (the same as on its sheet).
   const remarksFor = (user, row) => text(Teams.stageRowFor(user, row).REMARKS);
@@ -423,7 +501,8 @@ function createPortalApi({
   function messageContext(req, found, card, optionIds) {
     const picked = Array.isArray(optionIds) && optionIds.length ? card.options.filter((o) => optionIds.includes(o.id)) : card.options;
     return {
-      values: Messages.valuesFor({ row: found.row, sheetName: found.sheet.name, card, sender: req.user.name, company: messages.signature().company, short: messages.signature().short }),
+      // Fix round 2: an account without the Payment, CAS and Visa tabs fills the words from the row it is sent (no stage columns).
+      values: Messages.valuesFor({ row: Teams.stageRowFor(req.user, found.row), sheetName: found.sheet.name, card, sender: req.user.name, company: messages.signature().company, short: messages.signature().short }),
       options: picked.map(withFacts),
     };
   }
@@ -531,6 +610,13 @@ function createPortalApi({
     return false;
   }
 
+  // Fix round 2: the words filled in from the Payment, CAS and Visa columns ({remaining_fee} ...) are refused, in plain words, to an
+  // account that does not see those tabs on this student ('' when the message may be used).
+  function stageWordRefusal(user, row, ...texts) {
+    const w = Messages.stageWordIn(...texts);
+    if (!w || Teams.seesStageTabs(user, row)) return '';
+    return `{${w}} is one of the student's Payment, CAS or Visa details, which your account does not see. Take it out of the message; Admin, the Manager or the student's branch can send it.`;
+  }
   async function handleMessages(req, res, found, card, action) {
     const body = await bodyOf(req, res, action === 'send' ? 24 * 1024 * 1024 : 256 * 1024);
     if (!body) return true;
@@ -539,6 +625,8 @@ function createPortalApi({
     const whatsappBody = typeof body.whatsapp === 'string' ? body.whatsapp : 'Hello {first_name}, ';
     const wrongWord = Messages.badPlaceholder ? Messages.badPlaceholder(subject, emailBody, whatsappBody) : '';
     if (wrongWord) { sendJSON(res, 400, { error: wrongWord }); return true; }
+    const stageWord = stageWordRefusal(req.user, found.row, subject, emailBody, whatsappBody);
+    if (stageWord) { sendJSON(res, 400, { error: stageWord }); return true; }
     const ctx = messageContext(req, found, card, body.optionIds);
     const cfg = mailFor(req.user);
     const signed = signatureFor(req.user, cfg);
@@ -854,7 +942,7 @@ function createPortalApi({
   //      day) or says no follow-up is needed. A task that already makes its own next task (a mock set for a day, a medical booked) does
   //      not ask.
   const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-  const MIN_NOTE = 8; // characters: "Called." is not enough, "Sent the checklist." is
+  const MIN_NOTE = 8; // characters: "Called." is not enough, "Called, no answer." is
   // The next step as chosen: null (not needed), { day, text }, or { error }.
   function nextStepOf(f, task) {
     const v = text(f && f.next);
@@ -2362,8 +2450,10 @@ function createPortalApi({
       if (part === 'messages' && sub && sub.length === 12) {
         const entry = card.messages.find((x) => x.id === sub);
         const words = entry ? cards.messageText(rowId, sub) : null;
+        // Fix round 2: as the card's list sends it (messageFor): without its words when they hold a Payment, CAS or Visa value.
+        const shown = entry ? messageFor(req.user, found, entry, Teams.seesStageTabs(req.user, found.row) ? [] : stageValuesOf(found.row, card), words || '') : null;
         if (!entry) sendJSON(res, 404, { error: 'No such message.' });
-        else sendJSON(res, 200, { message: entry, text: words || '' });
+        else sendJSON(res, 200, { message: shown.message, text: shown.text || '' });
         return true;
       }
       send(res, 405, 'Method not allowed');
@@ -2544,7 +2634,9 @@ function createPortalApi({
     let out;
     if (part === 'checks') {
       // A detail on "Details to check" someone has looked at and says is correct (see checksOf).
-      const item = checksOf(found.row, card).find((c) => c.key === text(body.key));
+      // Only a check this account is shown (checksFor): a team cannot tick off Admin's payment, CAS or visa checks by their keys (fix
+      // round 2: a right and a wrong day answered differently).
+      const item = checksFor(req.user, found, card).find((c) => c.key === text(body.key));
       if (!item) out = { error: 'That detail is not on the list any more.' };
       else {
         out = cards.setChecked(rowId, item.key, by(req));
@@ -3397,7 +3489,7 @@ function createPortalApi({
   // Where each stage stands on the five steps shown for a student who moved on: Apply, Mock, Payment, CAS, Visa (5: all done).
   const STEP_OF = { 'Application Stage': 0, 'Mock Stage': 1, 'PCI Failed': 1, 'Payment Stage': 2, 'CAS Stage': 3, 'CAS Issued': 3, 'Visa Lodge': 4, 'Visa Rejected': 4, 'Visa Issued': 5 };
   // `bare` (version 1.6, task J): for an account without the Payment, CAS and Visa tabs (the Follow-up Team): what happened, never its
-  // day ("Payment made", "CAS received", "Visa issued").
+  // day ("Payment made", "CAS issued", "Visa issued").
   function progressOf(row, card, stage, bare = false) {
     const opts = (card.options || []).filter((o) => !o.skipped);
     const live = opts.filter((o) => !o.refused && !o.withdrawn);
@@ -3416,6 +3508,9 @@ function createPortalApi({
     else if (stage === 'Visa Rejected') latest = { text: 'Visa refused', sub: '', tone: 'bad' };
     else if (stage === 'PCI Failed') latest = { text: 'Pre-CAS interview failed', sub: '', tone: 'bad' }; // version 1.6
     // Version 1.2: a stage with its date missing is said as a stage ("At CAS Stage"), never as the event ("CAS requested").
+    // Fix round 2: the Follow-up Team's list (`bare`) says the steps of answer 38 ("Payment made", "CAS issued", "Visa issued"): "CAS
+    // issued" for CAS Issued and for Visa Lodge (the CAS is issued; the lodging is Admin's work). Admin's own words stay.
+    else if (bare && (stage === 'Visa Lodge' || stage === 'CAS Issued')) latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS issued' : `At ${stage}`, sub: '', tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: stageDay(row['VISA LODGE DATE']), tone: '' };
     else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: stageDay(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: stageDay(row['CAS REQUESTED DATE']), tone: '' };
@@ -4026,7 +4121,9 @@ function createPortalApi({
   // office settings (the consultancy's name), kept at the same address as before.
   async function handleTemplates(req, res, urlPath) {
     if (req.method === 'GET' && urlPath === '/api/templates') {
-      sendJSON(res, 200, { fields: Messages.FIELDS, signature: messages.signature(), canEdit: Teams.hasAdminRights(req.user), mail: mailInfo(req.user) });
+      // Fix round 2: the Payment, CAS and Visa words are offered only to an account that sees those tabs on some student.
+      const fields = Teams.seesStageTabsSomewhere(req.user) ? Messages.FIELDS : Messages.FIELDS.filter(([k]) => !Messages.STAGE_WORDS.includes(k));
+      sendJSON(res, 200, { fields, signature: messages.signature(), canEdit: Teams.hasAdminRights(req.user), mail: mailInfo(req.user) });
       return true;
     }
     if (req.method !== 'POST' || urlPath !== '/api/templates/signature') { send(res, 404, 'Not found'); return true; }
@@ -4058,6 +4155,8 @@ function createPortalApi({
     for (const id of ids) {
       const found = rowIndex().get(id);
       if (!canSee(req.user, found) || !canChange(req.user, found)) { (preview ? items : sendOut).push(preview ? { id, error: 'Not in your list.' } : { id, name: '', status: 'skipped', error: 'Not in your list.' }); continue; }
+      const refusal = stageWordRefusal(req.user, found.row, subject, emailBody, whatsappBody);
+      if (refusal) { (preview ? items : sendOut).push(preview ? { id, error: refusal } : { id, name: nameOf(found.row), status: 'skipped', error: refusal }); continue; }
       const card = cards.get(id);
       const ctx = messageContext(req, found, card, null);
       const email = Messages.renderEmail({ subject, body: emailBody, signature, siteUrl: cfg ? cfg.siteUrl : '', signatureSrc: signatureSrc(preview, signed.picture), ...ctx });

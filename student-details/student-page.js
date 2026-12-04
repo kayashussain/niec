@@ -1833,7 +1833,12 @@
     { const head = el('div', 'p-card-head'); const t = el('h2', '', 'Universities applied to'); t.append(el('span', 'sc-tl-count', String(apps.length))); head.append(t);
       if (canApp()) head.append(h('button', { class: 'btn btn-sm lg-add-app', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, '+ Add application'));
       box.append(head); }
-    if (!apps.length) { box.append(el('p', 'p-muted', 'Nothing assigned yet. Find courses in the Shortlist and press "Assign to the Application Team", or press + Add application for one made outside the portal.')); return box; }
+    // Version 1.6, fix round 2: the hint names only the buttons this account has (the Follow-up Team shortlists; a view-only card has none).
+    if (!apps.length) {
+      const hint = canApp() ? 'Nothing assigned yet. Find courses in the Shortlist and press "Assign to the Application Team", or press + Add application for one made outside the portal.'
+        : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.';
+      box.append(el('p', 'p-muted', hint)); return box;
+    }
     const waitingTeam = apps.filter((o) => o.sent && !o.applied && !o.skipped && !o.withdrawn).length;
     box.append(el('p', 'p-apps-summary', [`${submitted} submitted`, `${offers} ${offers === 1 ? 'offer' : 'offers'}`, waitingTeam ? `${waitingTeam} with the Application Team` : ''].filter(Boolean).join(' · ')));
     // The priority university (the owner, 17 Nov 2026): chosen here from the applications; it writes the university and course

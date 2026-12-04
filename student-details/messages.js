@@ -59,6 +59,17 @@ function badPlaceholder(...texts) {
   }
   return '';
 }
+// The words filled in from the student's Payment, CAS and Visa columns (version 1.6, task J, fix round 2). An account that does not see
+// those tabs (the Application, Mock and Follow-up Teams, a branch on a student who is not its own) is not offered them and may not use
+// them (portal-api.js): the message would show it the values its card hides.
+const STAGE_WORDS = Object.freeze(['payment_date', 'cas_date', 'visa_date', 'gross_fee', 'scholarship', 'fee_after_scholarship', 'remaining_fee']);
+// The first of those words a message uses ('' for none).
+function stageWordIn(...texts) {
+  for (const t of texts) {
+    for (const m of String(t || '').matchAll(/\{([a-z_]+)\}/g)) if (STAGE_WORDS.includes(m[1])) return m[1];
+  }
+  return '';
+}
 const FIELD_LABEL = Object.fromEntries(FIELDS.map(([k, label]) => [k, label.replace(/\s*\(.*\)$/, '')]));
 FIELD_LABEL.options_table = 'university options added on the card';
 const BLOCK_FIELDS = new Set(['options_table']); // version 1.1: no documents list
@@ -360,5 +371,5 @@ function createMessages(dir, { now = () => new Date() } = {}) {
 }
 
 module.exports = {
-  createMessages, renderEmail, renderWhatsApp, valuesFor, cleanSignature, badPlaceholder, longDate, FIELDS, COMPANY,
+  createMessages, renderEmail, renderWhatsApp, valuesFor, cleanSignature, badPlaceholder, longDate, FIELDS, COMPANY, STAGE_WORDS, stageWordIn,
 };

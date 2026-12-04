@@ -743,6 +743,9 @@
     return { tabs, edit, upload: { profile: false, application: edit.application, mock: edit.mock }, shortlist };
   }
   const seesStageTabs = (x, row) => cardTabs(x, row).tabs.includes('payment');
+  // Whether an account sees the Payment, CAS and Visa tabs of any student at all: Admin, the Manager and a branch (on its own students).
+  // The Application, Mock and Follow-up Teams never do (version 1.6, task J, fix round 2: the message words list, /api/templates).
+  const seesStageTabsSomewhere = (x) => { const team = teamOf(x); return !team || (team.sources.size > 0 && !team.readOnly); };
 
   // ---- Nothing of Payment, CAS and Visa for an account without those tabs (version 1.6, task J, fix round 1; the review of 4 Dec 2026) ----
   // The card was not the only way: the sheet sent every column of a team's own students (a Mock Team student at PCI Failed came with
@@ -780,7 +783,7 @@
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
 
   return {
-    CARD_TABS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
+    CARD_TABS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,

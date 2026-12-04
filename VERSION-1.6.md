@@ -128,6 +128,39 @@ unchanged under the `/niec` folder.
 Tests: `test/v16-card-fix1.test.js` (every route for the Application, Mock and Follow-up Teams and another branch), and the payment and
 visa parts of `test/task-finish.test.js` and `test/task-verify.test.js` (the branch and Admin record them; the Application Team is refused).
 
+**J, fix round 2 (the second review of 4 Dec 2026, branch `v16-card-fix1-fix2`, not live).** Nine findings; seven fixed here, one kept
+on purpose (4), one already fixed on the data branch (8). Everything is read time only: no stored note, message, check or task changes.
+
+1. Message words: the seven words filled in from the Payment, CAS and Visa columns ({payment_date}, {cas_date}, {visa_date},
+   {gross_fee}, {scholarship}, {fee_after_scholarship}, {remaining_fee}; `messages.js` STAGE_WORDS) are not offered by `/api/templates`
+   to an account that never sees those tabs (`Teams.seesStageTabsSomewhere`), are refused in plain words in preview and send (and by the
+   Claude connector's follow-up) on a student whose tabs the account does not see, and are filled in from the row as that account is sent
+   it. A message someone else sent (Admin, the Manager, the branch) whose subject, words or file names hold one of the student's Payment,
+   CAS or Visa values (now, or before a change on the card, written as the message words write them or as the sheet holds them) is sent
+   to such an account as "Message about Payment, CAS or Visa", with a line saying who can read it, on the card's list and when opened
+   (`portal-api.js` messageFor). The person's own messages are always theirs to read.
+2. "Details to check": a team ticks off only a check it is shown (`checksFor`), so a right and a wrong guess of a key answer the same; a
+   ticked payment, CAS or visa check's "Checked and correct" note and its key in `card.checked` are not sent to such an account.
+3. A removed payment, CAS or visa task's note ("Task removed ... Updates: ...") is not sent to an account that would not have been sent
+   the task; a task chosen as Payment or Visa whose words do not say so keeps its first line, without updates that speak of payment, CAS
+   or visa or hold one of the student's values.
+4. **Kept:** the Mock Team's own Dashboard still counts "Payments made" this week. It is a number of the intake only (no student, day or
+   amount), it was there before version 1.6, and the Mock Team uses it to see the students it prepared moving on; it is a step, like the
+   Follow-up list's "Payment made". Nothing of a single student's payment can be read from it.
+5. The Follow-up list says "CAS issued" for CAS Issued and Visa Lodge (answer 38's steps: "Payment made", "CAS issued", "Visa issued");
+   Admin's own list keeps "CAS received" and "Visa lodged" with the day.
+6. The Application tab's empty-list line names only the buttons the account has (the Follow-up Team: Find course and Assign; a view-only
+   card: "Nothing assigned yet.").
+7. The "Mark as done?" window no longer suggests the removed document checklist: a payment task suggests "Paid at the bank, receipt sent
+   by email.", a visa task "Decision letter received by email.", any other "Called the student; they will bring it on Monday.".
+8. Not touched here (Universities asks Apply through only for Admin and the Application Team: fixed on the data branch).
+9. The last two Manager conditions (`appReach`, `teamReach`) removed: the Manager has Admin's rights and is answered before them.
+
+Tests: `test/v16-card-fix2.test.js`: the message words per account (the Application, Mock and Follow-up Teams refused; a branch on its
+own student, Admin and the Manager filled in), the withheld messages, the checks, the removed tasks, the Follow-up wording, and a walk
+of every `/api` route the code names (read from the code at test time, so a new route is walked too) as the Application, Mock and
+Follow-up Teams and a branch, searching every answer for the seeded Payment, CAS and Visa values.
+
 ## Order of work
 
 A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,
