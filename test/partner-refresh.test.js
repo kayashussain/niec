@@ -135,3 +135,45 @@ test('version 1.1: after a refused sign-in the next try is next Thursday, not in
   assert.strictEqual(thursdayDue(failed, new Date('2026-12-03T00:00:00Z')), true, 'next Thursday from 2 a.m.');
   assert.strictEqual(thursdayDue([{ at: '2026-11-26T00:00:00Z', ok: false }], new Date('2026-11-26T04:00:00Z')), true, 'a network failure is tried again after 3 hours');
 });
+
+// Version 1.6, fix round 1 of the review: what the sign-in itself says decides the plain words Admin gets (readings-health.js). A
+// refused login is marked as refused; a changed sign-in page and a fault of the partner's website are not, so Admin is not told to
+// check a password that was never the cause. Made-up answers only.
+test('a refused login, a changed sign-in page and a website fault are told apart', async () => {
+  const R = require('../student-details/readings-health');
+  const run = async (answer) => {
+    const dir = tmp();
+    const facts = createFacts(dir);
+    const pages = facts.refreshable().filter((p) => p.source.partner === 'Real Dreams').slice(0, 1);
+    facts.refreshable = () => pages;
+    const b2b = { all: () => [{ name: 'Real Dreams', applyUser: 'made-up@example.org', applyPassword: 'made-up' }] };
+    const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl: async () => answer() }).run('test');
+    return { out, said: R.fromPartnerRefresh(out) };
+  };
+  const refused = await run(() => new Response(JSON.stringify({ message: 'Bad credentials' }), { status: 401 }));
+  assert.deepStrictEqual([refused.out.sessionFailed[0].login, refused.out.loginFailed], [true, true]);
+  const r2u = (said) => said.items.find((x) => /Real Dreams/.test(x.key)); // the page may also name another partner (no login here)
+  assert.match(r2u(refused.said).todo, /Check the username and password on the Real Dreams card/);
+  const fault = await run(() => new Response('oops', { status: 500 }));
+  assert.deepStrictEqual([fault.out.sessionFailed[0].login, fault.out.loginFailed], [false, false], 'a fault of the website is tried again in 3 hours');
+  assert.strictEqual(r2u(fault.said).kind, 'error');
+  assert.doesNotMatch(r2u(fault.said).text + r2u(fault.said).todo, /refused|username and password/);
+  const down = await run(() => { throw new TypeError('fetch failed'); });
+  assert.deepStrictEqual([down.out.sessionFailed[0].login, down.out.loginFailed], [false, false]);
+  assert.match(r2u(down.said).text, /could not be reached/);
+});
+
+test('an Adventus sign-in page without its form is "changed", not a refused login', async () => {
+  const R = require('../student-details/readings-health');
+  const dir = tmp();
+  const facts = createFacts(dir);
+  const pages = facts.refreshable().filter((p) => p.source.partner === 'Adventus').slice(0, 1);
+  if (!pages.length) return; // no Adventus page in the starting data
+  facts.refreshable = () => pages;
+  const b2b = { all: () => [{ name: 'Adventus', applyUser: 'made-up@example.org', applyPassword: 'made-up' }] };
+  const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl: async () => new Response('<html>a new page</html>', { status: 200 }) }).run('test');
+  assert.deepStrictEqual([out.sessionFailed[0].login, out.sessionFailed[0].changed, out.loginFailed], [false, true, true]);
+  const said = R.fromPartnerRefresh(out);
+  assert.strictEqual(said.kind, 'changed');
+  assert.doesNotMatch(said.text, /refused/);
+});

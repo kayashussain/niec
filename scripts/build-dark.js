@@ -288,7 +288,7 @@ html[data-theme="dark"] img.slide, html[data-theme="dark"] .uc-cover img, html[d
 /* 🔴 CSS CHANGED (2026-12-03): the waiting time beside a task on Today in dark mode | from: "1 day", "New today" on a square grey box (the light look takes the box away with background: none, which this script does not carry over, so the dark .tdx-age box came back) | to: no box, as in the light look; the orange "Waiting n days" pill stays | why: the owner, 3 Dec 2026, found in the Branch view review, fixed for every team */
 html[data-theme="dark"] body .tda-row .tdx-age:not(.is-late) { background: none; }
 /* 🔴 CSS CHANGED (2026-11-26): university logos in dark mode | from: a dark box | to: a white box | why: the logos are drawn for white paper */
-html[data-theme="dark"] body .ff-page .uc-card .uni-mono.has-logo, html[data-theme="dark"] body .bp-page .bp-card .bp-avatar.has-logo, html[data-theme="dark"] body #page .ig-mark.has-logo, html[data-theme="dark"] body #panel-overview .ov-uni-logo.has-logo { background: #fff !important; }
+html[data-theme="dark"] body .ff-page .uc-card .uni-mono.has-logo, html[data-theme="dark"] body .bp-page .bp-avatar.has-logo, html[data-theme="dark"] body #page .ig-mark.has-logo, html[data-theme="dark"] body #panel-overview .ov-uni-logo.has-logo { background: #fff !important; }
 `;
 
 // The whole dark.css, as text (exported so test/dark-css-sync.test.js can check the committed file is up to date).

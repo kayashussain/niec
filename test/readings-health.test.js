@@ -110,23 +110,90 @@ test('working again: one "working again" notification and a line in Activity, no
 
 test('with no office mailbox only the notification comes; a reading that has not run well for too long is overdue, once', async () => {
   const { h, mails, later, reopen } = setup({ mailOn: false });
+  // The server awake: the overdue check every half hour, as server.js does.
+  const awake = async (hours) => { let n = 0; for (let i = 0; i < hours * 2; i += 1) { later(0.5); n += await h.check(); } return n; };
   assert.strictEqual(await h.check(), 0, 'nothing is overdue at the start');
   h.seed('watch', { lastRun: '2026-12-02T06:00:00Z', lastGood: '2026-12-02T06:00:00Z' });
-  later(23);
-  assert.strictEqual(await h.check(), 0, 'a day after it was due is still allowed');
-  later(2);
-  assert.strictEqual(await h.check(), 1, 'the daily course page check, more than two days without a good run');
+  assert.strictEqual(await awake(23), 0, 'a day after it was due is still allowed');
+  assert.strictEqual(await awake(1.5), 1, 'the daily course page check, more than two days without a good run');
   assert.strictEqual(mails.length, 0);
   const n = h.notices('owner')[0];
   assert.match(n.title, /Course page check stopped working/);
   assert.match(n.text, /No good run since/);
   assert.strictEqual(await h.check(), 0, 'told once');
-  later(24 * 5);
-  assert.strictEqual(await h.check(), 2, 'the Navitas reading and the course page links (every 4 days), never run, are overdue after 5');
+  later(24 * 5); // the server asleep (no check for 5 days): when it wakes, each reading first has its chance
+  assert.strictEqual(await h.check(), 0, 'nothing is overdue at the moment the server wakes');
+  assert.strictEqual(await awake(1), 2, 'the Navitas reading and the course page links (every 4 days), never run, are overdue after 5');
   later(48);
-  assert.strictEqual(await h.check(), 1, 'the Thursday refresh (every 7 days) after 8');
+  assert.strictEqual(await awake(1.5), 1, 'the Thursday refresh (every 7 days) after 8, once it has had its chance since waking');
   // kept in the file: a restart knows
   assert.strictEqual(reopen().list().filter((r) => r.state === 'failing').length, 4);
+});
+
+// Fix round 1 of the review: the overdue check must not take the time the host had the server stopped or paused for a reading's fault.
+test('a server that has just started or woken up gives each reading its chance before calling it overdue (no false alarm, no email)', async () => {
+  const dir = tmp();
+  const mails = [];
+  let t = Date.parse('2026-12-10T06:00:00Z');
+  const make = () => R.createReadingsHealth({ dir, now: () => new Date(t), mail: async (m) => { mails.push(m); return 'sent'; } });
+  // The record says the course page check last ran well 3 days ago; the server was stopped since and starts now.
+  const first = make();
+  first.seed('watch', { lastRun: '2026-12-07T06:00:00Z', lastGood: '2026-12-07T06:00:00Z' });
+  ['partners', 'navitas', 'sitemaps'].forEach((id) => first.seed(id, { lastRun: '2026-12-09T06:00:00Z', lastGood: '2026-12-09T06:00:00Z' }));
+  const h = make();
+  t += 60e3; // the first request a minute after the start (dueJobs)
+  assert.strictEqual(await h.check(), 0, 'not at the first request');
+  t += 60e3;
+  assert.strictEqual(await h.check(), 0, 'not two minutes after the start (the first timed check)');
+  t += 8 * 60e3; // ten minutes after the start the course page check runs, and works
+  assert.strictEqual(await h.ran('watch', R.fromWatch({ checked: 6, unreachable: 0 })), null);
+  for (let i = 0; i < 6; i += 1) { t += 30 * 60e3; assert.strictEqual(await h.check(), 0); }
+  assert.deepStrictEqual([mails.length, h.notices('owner').length], [0, 0], 'no false alarm and no email');
+
+  // The same after a pause with the server still running (no check for a long while): from the first check after it, a fresh chance.
+  t += 3 * 864e5;
+  assert.strictEqual(await h.check(), 0, 'woken from a pause of 3 days: not yet');
+  t += 30 * 60e3;
+  assert.strictEqual(await h.check(), 0, 'half an hour later: still its chance (first try at 10 minutes, plus the margin)');
+  t += 30 * 60e3;
+  assert.strictEqual(await h.check(), 1, 'an hour after waking with still no good run: the course page check is overdue');
+  assert.strictEqual(mails.length, 1);
+});
+
+// Fix round 1 of the review: a problem of the same kind about another partner is a NEW problem (it used to be merged into the old one).
+test('a new problem of the same kind is told: a missing Real Dreams login does not hide a refused Adventus login or a shrunk answer', async () => {
+  const { h, mails, lines, later } = setup();
+  const noLogin = { ok: true, read: 3, sessionFailed: [], noLogin: ['Real Dreams'], shrunk: [] };
+  assert.strictEqual(await h.ran('partners', R.fromPartnerRefresh(noLogin)), 'sent');
+  assert.strictEqual(h.notices('owner').length, 1);
+  later(3);
+  assert.strictEqual(await h.ran('partners', R.fromPartnerRefresh(noLogin)), null, 'the same problem again: quiet');
+  later(24);
+  const both = { ...noLogin, sessionFailed: [{ partner: 'Adventus', message: 'Adventus did not accept the login saved on the Adventus card.', login: true }] };
+  assert.strictEqual(await h.ran('partners', R.fromPartnerRefresh(both)), 'sent', 'a refused Adventus login is new: told, and emailed (a new day)');
+  const [n] = h.notices('owner');
+  assert.match(n.title, /Thursday partner refresh: a new problem/);
+  assert.match(n.text, /Adventus login on the Adventus B2B card was refused/);
+  assert.doesNotMatch(n.text, /Real Dreams/, 'the notification says only what is new');
+  assert.match(mails[1].text, /Adventus/);
+  assert.match(lines[lines.length - 1][0], /Adventus/);
+  const st = h.list().find((r) => r.id === 'partners');
+  assert.strictEqual(st.problem.items.length, 2, 'the details hold both problems');
+  assert.match(st.problem.text, /Real Dreams/);
+  assert.match(st.problem.text, /Adventus/);
+  const adv = st.problem.items.find((x) => x.key === 'login:Adventus');
+  assert.notStrictEqual(adv.since, st.problem.items.find((x) => x.key === 'nologin:Real Dreams').since, 'each problem keeps its own since');
+  // A university with far fewer courses, still with the login missing: new too (the same day: a notification, no second email).
+  later(1);
+  const shrunk = { ...both, shrunk: ['Example University: 12 courses before, 3 now'] };
+  assert.strictEqual(await h.ran('partners', R.fromPartnerRefresh(shrunk)), 'not-sent');
+  assert.match(h.notices('owner')[0].text, /fewer courses for Example University \(12 courses before, 3 now\)/);
+  assert.strictEqual(mails.length, 2, 'one email a day for a reading');
+  // Each partner's problem in plain words: a changed sign-in page is not a refused password.
+  const changed = R.fromPartnerRefresh({ sessionFailed: [{ partner: 'Adventus', message: 'Adventus sign-in page has changed.', changed: true }] });
+  assert.strictEqual(changed.kind, 'changed');
+  assert.doesNotMatch(changed.text + changed.todo, /refused|Check the username and password/);
+  assert.match(changed.todo, /not the cause/);
 });
 
 test('the bell: notifications are new for each Admin until seen; /healthz gets names and states, never the error text', async () => {
@@ -166,4 +233,19 @@ test('the Navitas toolkit writes a failed reading into Activity and tells readin
   assert.strictEqual(results.length, 1);
   assert.match(results[0].error, /404/);
   assert.strictEqual(R.fromNavitas(results[0], results[0].before).kind, 'error');
+});
+
+test('the same problem in other words is not new: another website named, another network fault, another status number', async () => {
+  const { h, mails, later } = setup();
+  assert.strictEqual(await h.ran('sitemaps', R.fromSitemaps({ visited: 5, reached: 0, lastError: 'getaddrinfo ENOTFOUND www.one.example' })), 'sent');
+  later(6);
+  assert.strictEqual(await h.ran('sitemaps', R.fromSitemaps({ visited: 7, reached: 0, lastError: 'connect ECONNRESET www.two.example' })), null, 'no website answered again: the same problem');
+  assert.strictEqual(await h.ran('watch', R.fromWatch({ error: 'fetch failed' })), 'sent');
+  later(6);
+  assert.strictEqual(await h.ran('watch', R.fromWatch({ error: 'The operation was aborted due to timeout' })), null, 'a network fault in other words');
+  assert.strictEqual(await h.ran('navitas', R.fromNavitas({ error: 'The toolkit sheet answered 404.' })), 'sent');
+  later(3);
+  assert.strictEqual(await h.ran('navitas', R.fromNavitas({ error: 'The toolkit sheet answered 410.' })), null, 'only the number changed');
+  assert.strictEqual(h.notices('owner').length, 3);
+  assert.strictEqual(mails.length, 3);
 });

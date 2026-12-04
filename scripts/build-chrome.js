@@ -677,10 +677,8 @@ ${K} body #panel-overview .tr-fold-btn:hover { background: rgba(168, 199, 250, .
 ${L} body .tr-live { background: #d3e3fd; color: #041e49; }
 ${K} body .tr-live { background: #004a77; color: #c2e7ff; }
 
-/* Partners: card titles in Google Sans 400, solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the
-   Mock Team's, the agreement file button outlined. */
-${A} body .bp-card .bp-name { font-family: var(--cr-title); font-size: 18px; font-weight: 400; }
-${L} body .bp-card .bp-name { color: #1f1f1f; }
+/* Partners: solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the Mock Team's, the agreement file
+   button outlined. (The old partner cards' title rules went with the cards, version 1.6 fix round 1.) */
 ${A} body :is(.pu-savebar, .bp-savebar) { box-shadow: 0 -1px 2px rgba(60, 64, 67, .3), 0 -1px 3px 1px rgba(60, 64, 67, .15); }
 ${L} body :is(.pu-savebar, .bp-savebar) { background: #fff; }
 ${K} body :is(.pu-savebar, .bp-savebar) { background: #292a2d; }
@@ -1156,7 +1154,6 @@ ${K} body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):n
 
 /* Partners: the line under a name second words in dark; one size of Hide; the funnel's empty track the hairline grey; Apply through's
    inner tab counts as the Partners switch. */
-${K} body .bp-card :is(.bp-sub, .bp-muted) { color: #9aa0a6; }
 ${A} body .pu-pass { align-items: center; }
 ${L} body .bp-page .bp-funnel-step i { background: linear-gradient(90deg, #0b57d0 var(--w, 0%), #e1e3e1 var(--w, 0%)); }
 ${A} body #tabs[role="tablist"] > [role="tab"] > span { border-radius: 999px; font-family: var(--cr-title); font-size: 13px; font-weight: 500; }

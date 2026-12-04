@@ -28,10 +28,15 @@
         if (r.problem) fact('Since', when(r.problem.since));
         row.append(facts);
         if (r.problem) {
-          const p = el('div', 'rd-problem');
-          p.append(el('p', 'rd-text', r.problem.text));
-          if (r.problem.todo) { const t = el('p', 'rd-todo'); t.append(el('b', '', 'What to do: '), document.createTextNode(r.problem.todo)); p.append(t); }
-          row.append(p);
+          // Each problem on its own, with its own since, when the reading has more than one (fix round 1: one partner's missing login
+          // and another's refused login are two problems).
+          const items = Array.isArray(r.problem.items) && r.problem.items.length > 1 ? r.problem.items : [r.problem];
+          items.forEach((x) => {
+            const p = el('div', 'rd-problem');
+            p.append(el('p', 'rd-text', items.length > 1 ? `Since ${when(x.since)}: ${x.text}` : x.text));
+            if (x.todo) { const t = el('p', 'rd-todo'); t.append(el('b', '', 'What to do: '), document.createTextNode(x.todo)); p.append(t); }
+            row.append(p);
+          });
         } else if (r.lastError && r.state !== 'ok') row.append(el('p', 'rd-text', `Last try: ${r.lastError}`));
         list.append(row);
       });

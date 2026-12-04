@@ -118,11 +118,12 @@ function clean(input, old = {}) {
 
 // Version 1.6 (the owner, answer 32): a partner NIEC stopped working with is kept, set to Ended, with a note of the day and who
 // ("Stop working with"). The note is kept only while the partner is Ended, so a partner that never ended keeps the shape it had;
-// "Start again" sets it back to Active and the note goes. A note that came with the record (a stored one) is kept as it was.
+// "Start again" sets it back to Active and the note goes. Only the stored note of a partner that was already Ended is kept; the day and
+// who are never taken from what a page sends (fix round 1): update() and setStatus() write them, the real day and the person signed in.
 function endedNote(input, old, status) {
-  if (status !== 'Ended') return {};
-  const at = str(old.endedAt, 40).trim() || str(input.endedAt, 40).trim();
-  const by = str(old.endedBy, 120).trim() || str(input.endedBy, 120).trim();
+  if (status !== 'Ended' || !old || old.status !== 'Ended') return {};
+  const at = str(old.endedAt, 40).trim();
+  const by = str(old.endedBy, 120).trim();
   return { ...(at ? { endedAt: at } : {}), ...(by ? { endedBy: by } : {}) };
 }
 
@@ -244,8 +245,9 @@ function createDirect(dir, {
       if (i === -1) return { error: `No such ${what}.` };
       const cleaned = cleanOne(input, data.universities[i]);
       if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `Another ${what} already has that name.` };
-      // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does.
-      if (cleaned.status === 'Ended' && !cleaned.endedAt) Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
+      // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does, when it
+      // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
+      if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
       universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });

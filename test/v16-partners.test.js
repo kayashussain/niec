@@ -16,15 +16,17 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('the Ended note: kept only while Ended, a stored one never changes, and it is the only new field', () => {
+test('the Ended note: kept only while Ended, a stored one never changes, never taken from what a page sends, and it is the only new field', () => {
   assert.deepStrictEqual(endedNote({}, {}, 'Active'), {});
   assert.deepStrictEqual(endedNote({ endedAt: 'x', endedBy: 'y' }, {}, 'Active'), {}, 'not Ended: no note, whatever is sent');
-  assert.deepStrictEqual(endedNote({ endedAt: '2026-12-04T05:00:00.000Z', endedBy: 'Owner' }, {}, 'Ended'), { endedAt: '2026-12-04T05:00:00.000Z', endedBy: 'Owner' });
-  assert.deepStrictEqual(endedNote({ endedAt: 'later', endedBy: 'Someone' }, { endedAt: '2026-12-01T00:00:00.000Z', endedBy: 'Owner' }, 'Ended'), { endedAt: '2026-12-01T00:00:00.000Z', endedBy: 'Owner' }, 'the stored one wins');
+  // fix round 1: the day and who are written by the server (update, setStatus), never read from the request
+  assert.deepStrictEqual(endedNote({ endedAt: '2020-01-01', endedBy: 'Someone Else' }, {}, 'Ended'), {}, 'a note that came with the request is ignored');
+  assert.deepStrictEqual(endedNote({ endedAt: '2020-01-01', endedBy: 'Someone Else' }, { status: 'Active' }, 'Ended'), {});
+  assert.deepStrictEqual(endedNote({ endedAt: 'later', endedBy: 'Someone' }, { status: 'Ended', endedAt: '2026-12-01T00:00:00.000Z', endedBy: 'Owner' }, 'Ended'), { endedAt: '2026-12-01T00:00:00.000Z', endedBy: 'Owner' }, 'the stored one stays');
   // a partner that never ended keeps the shape it had
   assert.ok(!('endedAt' in clean({ name: 'Example University', status: 'Active' })));
   assert.ok(!('endedAt' in cleanPartner({ name: 'Example Partner', status: 'Active' })));
-  assert.strictEqual(cleanPartner({ name: 'Example Partner', status: 'Ended', endedAt: '2026-12-04T05:00:00.000Z', endedBy: 'Owner' }).endedBy, 'Owner');
+  assert.ok(!('endedBy' in cleanPartner({ name: 'Example Partner', status: 'Ended', endedAt: '2020-01-01', endedBy: 'Someone Else' })));
 });
 
 test('Stop working with and Start again change only the status (and the note); everything the partner holds stays', () => {
@@ -50,6 +52,16 @@ test('Stop working with and Start again change only the status (and the note); e
   // survives a restart, and the stored file has no other new field
   const again = createB2b(dir).get(id);
   assert.strictEqual(again.endedBy, 'Owner');
+  // a day and a name sent with the form are not taken: the real day and the person signed in are
+  b2b.setStatus(id, false, 'Owner');
+  const sent = b2b.update(id, { ...b2b.get(id), status: 'Ended', endedAt: '2020-01-01', endedBy: 'Someone Else' }, 'Owner (Admin)').university;
+  assert.deepStrictEqual([sent.endedAt, sent.endedBy], [new Date(t).toISOString(), 'Owner (Admin)']);
+  // an old Ended record with no note (the tidy-up of earlier versions) is not given a day now that would not be true
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, 'b2b-partners.json'), 'utf8'));
+  raw.universities.forEach((u) => { if (u.id === id) { delete u.endedAt; delete u.endedBy; } });
+  fs.writeFileSync(path.join(dir, 'b2b-partners.json'), JSON.stringify(raw));
+  const old = createB2b(dir, { now: () => new Date(t) });
+  assert.strictEqual(old.update(id, { ...old.get(id), notes: 'Edited later' }, 'Owner').university.endedAt, undefined);
   assert.ok(b2b.setStatus('ffffffffffff', true, 'Owner').error);
   // the same for Partner Universities
   const direct = createDirect(tmp(), { starters: [] });
@@ -145,6 +157,22 @@ test('real server: Delete is refused while students, Apply through or a commissi
   assert.deepStrictEqual([back.json.status, back.json.endedAt], ['Active', undefined]);
   const activity = JSON.stringify((await admin('GET', '/api/activity')).json || '');
   assert.match(activity, /Stopped working with Example Partner \(B2B Partners\); kept under Past partners/, 'written in Activity');
+
+  // Fix round 1: a B2B partner whose name has "College" in it, stopped, stays in the list (under Past partners) and starts again.
+  const college = (await admin('POST', '/api/b2b', { name: 'Study College Link' })).json;
+  assert.strictEqual((await admin('POST', `/api/b2b/${college.id}/end`, {})).json.status, 'Ended');
+  const pastCollege = (await admin('GET', '/api/b2b')).json.partners.find((p) => p.id === college.id);
+  assert.ok(pastCollege, 'still listed, for Past partners');
+  assert.strictEqual(pastCollege.status, 'Ended');
+  assert.ok((await chief('GET', '/api/b2b')).json.partners.some((p) => p.id === college.id), 'the Manager sees it under Past partners too');
+  assert.strictEqual((await admin('POST', `/api/b2b/${college.id}/end`, { again: true })).json.status, 'Active');
+  // Fix round 1: the day and who of Ended are the server's, never what the request says.
+  const boxed = await admin('POST', `/api/agents/${agentX.id}`, { name: 'Example Agent', status: 'Active' });
+  assert.strictEqual(boxed.status, 200);
+  const forged = (await admin('POST', `/api/agents/${agentX.id}`, { name: 'Example Agent', status: 'Ended', endedAt: '2020-01-01', endedBy: 'Someone Else' })).json;
+  assert.strictEqual(forged.endedBy, 'Owner (Admin)');
+  assert.notStrictEqual(forged.endedAt, '2020-01-01');
+  assert.ok(Date.now() - Date.parse(forged.endedAt) < 60000, 'today, now');
 
   // Agents: the same buttons; one added by mistake is deleted.
   const agent = (await admin('POST', '/api/agents', { name: 'Typo Agent' })).json;

@@ -35,10 +35,24 @@
     wrap.append(scrim, panel);
     document.body.append(wrap);
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || wrap.hidden || document.querySelector('dialog[open], .eg-overlay')) return;
-      e.preventDefault(); close();
+      if (wrap.hidden || document.querySelector('dialog[open], .eg-overlay')) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab') keepFocusIn(panel, e);
     });
     return wrap;
+  }
+  // The panel is a window over the list (aria-modal): Tab and Shift+Tab go round inside it and never into the list behind the scrim,
+  // as in the approved windows (fix round 1 of the review). A window opened over the panel keeps the focus itself.
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  function keepFocusIn(panel, e) {
+    const all = [...panel.querySelectorAll(FOCUSABLE)].filter((x) => x.getClientRects().length && !x.closest('[hidden], [inert]'));
+    if (!all.length) { e.preventDefault(); panel.focus(); return; }
+    const first = all[0];
+    const last = all[all.length - 1];
+    const here = document.activeElement;
+    const inside = panel.contains(here);
+    if (e.shiftKey && (!inside || here === first || here === panel)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (!inside || here === last)) { e.preventDefault(); first.focus(); }
   }
   // Opens the panel with what the page has put in #editor. `title`: the small heading of its top bar (the partner's name is the
   // panel's own big heading). `closed`: told when the panel closes, however it is closed.
@@ -93,8 +107,13 @@
       const t = el('table', 'bp-table');
       const head = el('thead');
       const hr = el('tr');
-      [['Name', 'bp-c-name'], ['Status', 'bp-c-status'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']].forEach(([label, cls]) => { const th = el('th', cls.trim(), label); th.scope = 'col'; hr.append(th); });
+      const heads = [['Name', 'bp-c-name'], ['Status', 'bp-c-status'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']];
+      // One <col> per column, so the working list and Past partners can be given the same widths (align, below).
+      const cols = el('colgroup');
+      heads.forEach(([, cls]) => cols.append(el('col', cls.split(' ')[0])));
+      heads.forEach(([label, cls]) => { const th = el('th', cls.trim(), label); th.scope = 'col'; hr.append(th); });
       head.append(hr);
+      t.append(cols);
       const body = el('tbody');
       list.forEach((it) => {
         const tr = el('tr', `bp-tr${it.ended ? ' is-ended' : ''}${it.glow ? ' is-saved' : ''}`);
@@ -158,7 +177,7 @@
       if (past.length) {
         const d = el('details', 'bp-past');
         d.open = pastOpen || Boolean(S.q && pastShown.length && !shown.length);
-        d.addEventListener('toggle', () => { pastOpen = d.open; });
+        d.addEventListener('toggle', () => { pastOpen = d.open; align(); });
         const sum = el('summary', 'bp-past-head');
         sum.append(el('span', '', `Past ${what}`), el('span', 'bp-chip-n', String(S.q ? pastShown.length : past.length)));
         d.append(sum, el('p', 'bp-past-note', `${what === 'universities' ? 'Universities' : what === 'agents' ? 'Agents' : 'Partners'} NIEC stopped working with. They are kept with everything they hold, and the students who went through them keep them on their row and card.`));
@@ -166,7 +185,35 @@
         parts.push(d);
       }
       host.replaceChildren(...parts);
+      align();
     }
+    // The working list and Past partners line up (fix round 1 of the review): while both are shown, each column after the name gets the
+    // wider of its two natural widths in both tables, and the name takes the rest. Measured in the page's own pixels (the page is
+    // zoomed to 80%, so a 100px probe says how many screen pixels a CSS pixel is).
+    function align() {
+      const all = [...host.querySelectorAll('.bp-table')];
+      all.forEach((t) => { t.classList.remove('is-aligned'); t.querySelectorAll('col').forEach((c) => { c.style.width = ''; }); });
+      const shownTables = all.filter((t) => t.getClientRects().length);
+      if (shownTables.length < 2) return;
+      const probe = el('div');
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:0';
+      host.append(probe);
+      const scale = probe.getBoundingClientRect().width / 100 || 1;
+      probe.remove();
+      const n = shownTables[0].querySelectorAll('thead th').length;
+      const w = [];
+      for (let i = 1; i < n; i += 1) {
+        w[i] = Math.max(...shownTables.map((t) => { const th = t.querySelectorAll('thead th')[i]; return th && th.getClientRects().length ? th.getBoundingClientRect().width : 0; }));
+      }
+      shownTables.forEach((t) => {
+        const cols = t.querySelectorAll('col');
+        // A column hidden on a narrow screen is 0 wide (it has no cells to show).
+        w.forEach((x, i) => { if (i && cols[i]) cols[i].style.width = `${Math.ceil(x / scale)}px`; });
+        t.classList.add('is-aligned');
+      });
+    }
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(align, 150); });
     return {
       draw(list) { items = list; paint(); },
       // The row of a partner just saved glows once and comes into view.
@@ -187,6 +234,28 @@
     const day = p.endedAt ? new Date(p.endedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     return ['Ended', day ? `on ${day}` : '', p.endedBy ? `by ${p.endedBy}` : ''].filter(Boolean).join(' ');
   };
+
+  // ---- the cells every Partners page shows the same way (one place for them, fix round 1 of the review) ----
+  // The colour of a status pill.
+  const PILL = { Active: 'green', Ended: 'red' };
+  // The main contact: the name (or the email, or the phone) with "+n" for more contacts, and the phone or email under a name.
+  function contactCell(k, count) {
+    if (!k || !(k.name || k.phone || k.email)) return null;
+    const box = el('div', 'bp-lines');
+    box.append(el('span', 'bp-strong', (k.name || k.email || k.phone) + (count > 1 ? `  +${count - 1}` : '')));
+    const second = k.name ? (k.phone || k.email) : '';
+    if (second) box.append(el('small', 'bp-muted', second));
+    return box;
+  }
+  // The students sent through the partner, with its visas under them.
+  const number = (n) => (window.Portal && window.Portal.number ? window.Portal.number(n || 0) : String(n || 0)); // the portal's own way of writing a number
+  function studentsCell(students, visas) {
+    const box = el('div', 'bp-num-cell');
+    box.append(el('b', '', number(students)), el('small', '', `${number(visas)} visa${visas === 1 ? '' : 's'}`));
+    return box;
+  }
+  // Start again on an Ended partner's row (Admin): `after` draws the list again.
+  const againButton = (api, p, after) => button('btn btn-sm', 'Start again', () => again(api, p, after));
 
   // "Stop working with", "Start again" and "Delete" for Admin, the same on the three pages. `api` is the page's list address
   // ('/api/b2b' ...), `p` the partner, `done` what to do after (draw the list again).
@@ -233,5 +302,5 @@
     return { buttons: out, note };
   }
 
-  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons };
+  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, PILL, contactCell, studentsCell, againButton };
 })();

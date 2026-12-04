@@ -3498,8 +3498,11 @@ function createPortalApi({
     return keys;
   }
   const isUniversityName = (name, keys = universityNames()) => keys.has(squash(name)) || /universit|college/i.test(String(name || ''));
-  // A university's old B2B card, kept as Ended only for its files, is not shown among the B2B partners either.
-  const b2bCards = () => { const keys = universityNames(); return b2b.list().filter((p) => !(p.status === 'Ended' && isUniversityName(p.name, keys))); };
+  // A university's old B2B card, kept as Ended only for its files, is not shown among the B2B partners either. Only the cards the tidy-up
+  // ended are hidden (no note of who ended it, or the tidy-up's own): a real partner Admin stopped working with stays under Past partners
+  // whatever its name ("... College ..."), so it can be started again (fix round 1 of the review).
+  const endedByTidyUp = (p) => p.status === 'Ended' && (!p.endedAt || /tidy-up/i.test(String(p.endedBy || '')));
+  const b2bCards = () => { const keys = universityNames(); return b2b.list().filter((p) => !(endedByTidyUp(p) && isUniversityName(p.name, keys))); };
   const hiddenPartners = () => { const keys = universityNames(); return (planning.all().settings.notPartners || []).filter((n) => !isUniversityName(n, keys)); };
   function sheetPartners() {
     const wb = getWorkbook();

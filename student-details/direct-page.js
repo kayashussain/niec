@@ -85,7 +85,7 @@
     return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
   const dayOf = (v) => (window.Portal && /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? window.Portal.day(v) : String(v || ''));
-  const PILL = { Active: 'green', Ended: 'red' };
+  const PILL = window.PartnersList.PILL; // the colour of each status (partners-list.js)
   const openOne = (id) => (viewer() ? openView(id) : openEditor(id));
 
   // Version 1.6 (E1, the owner, answer 32): one row per university in a compact list (partners-list.js), with a search and a status
@@ -110,19 +110,10 @@
   function row(u) {
     const st = statOf(u);
     const p = u.contact || {};
-    let contact = null;
-    if (p.name || p.phone || p.email) {
-      contact = el('div', 'bp-lines');
-      contact.append(el('span', 'bp-strong', (p.name || p.email || p.phone) + (u.contactCount > 1 ? `  +${u.contactCount - 1}` : '')));
-      const second = p.name ? (p.phone || p.email) : '';
-      if (second) contact.append(el('small', 'bp-muted', second));
-    }
     const campuses = u.campuses || [];
-    const students = el('div', 'bp-num-cell');
-    students.append(el('b', '', num(st.students)), el('small', '', plural(st.visas, 'visa')));
     const actions = [];
     if (u.applyPortal) actions.push(openLink('Portal ↗', u.applyPortal, 'bp-row-link'));
-    if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(btn('btn btn-sm', 'Start again', () => PL.again(API, u, async () => { justSaved = u.id; await loadList(); })));
+    if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(PL.againButton(API, u, async () => { justSaved = u.id; await loadList(); }));
     actions.push(btn('btn btn-sm bp-open', viewer() ? 'Open' : BACKUP ? 'Open' : 'Edit', () => openOne(u.id)));
     return {
       id: u.id, name: u.name, avatar: logoMark(u), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
@@ -130,7 +121,7 @@
       cells: {
         place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
         agreement: [u.agreementStart ? 'Started ' + dayOf(u.agreementStart) : '', u.agreementEnd ? 'ends ' + dayOf(u.agreementEnd) : ''].filter(Boolean).join(', '),
-        contact, students,
+        contact: PL.contactCell(p, u.contactCount), students: PL.studentsCell(st.students, st.visas),
       },
       search: [p.name, p.email, p.phone, ...campuses].filter(Boolean).join(' '),
       actions, open: () => openOne(u.id),

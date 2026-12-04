@@ -5,9 +5,11 @@
 //   sitemaps  the course page links (course-sitemap.js): each university's own sitemap, every 4 days
 //   watch     the course page check (course-watch.js): each saved course page opened about once a week, a slice every 6 hours
 // Each run is reported here (`ran`), and `check` looks every half hour whether a reading is overdue. A problem is a login that was
-// refused, an error, an answer that came back empty or far smaller than before, or no good run for more than a day after one was due.
+// refused, an error, an answer that came back empty or far smaller than before, or no good run for more than a day after one was due
+// (judged only once the server has been awake long enough for the reading to have had its chance: see MARGIN_MIN).
 //
-// What Admin is told, only when something NEW goes wrong (never at every tick):
+// What Admin is told, only when something NEW goes wrong (never at every tick). A problem is new when it was not there at the last
+// run: another kind, or the same kind about another partner or university (each problem has its own key, see `items`):
 //   - one notification on the bell (Today), with what happened, since when and what to do;
 //   - one email to the office mailbox (Users, email settings), at most one a day for each reading; with no mailbox set up, only the
 //     notification;
@@ -21,17 +23,23 @@ const path = require('path');
 const { writeFileAtomic, localDate, TIME_ZONE } = require('../shared/server-utils');
 
 const DAY = 24 * 3600 * 1000;
-// Each reading: its name as Admin reads it, what it brings, and how often it runs (a good run more than a day later than this is overdue).
+// Each reading: its name as Admin reads it, what it brings, how often it runs (a good run more than a day later than this is
+// overdue) and how many minutes after the server starts it first tries (server.js: 5, 3, 15 and 10).
 const READINGS = [
-  { id: 'partners', name: 'Thursday partner refresh', what: 'Courses, fees and dates read every Thursday from Real Dreams (Route2Uni) and Adventus, with the logins on their B2B cards.', everyDays: 7 },
-  { id: 'navitas', name: 'Navitas toolkit reading', what: 'The Navitas colleges read on Monday and Thursday from the Navitas product toolkit (a shared Google Sheet).', everyDays: 4 },
-  { id: 'sitemaps', name: 'Course page links', what: "Each course's page found on the university's own website (its sitemap), every 4 days.", everyDays: 4 },
-  { id: 'watch', name: 'Course page check', what: 'Each saved course page opened about once a week, a slice every 6 hours, to see it is still there.', everyDays: 1 },
+  { id: 'partners', name: 'Thursday partner refresh', what: 'Courses, fees and dates read every Thursday from Real Dreams (Route2Uni) and Adventus, with the logins on their B2B cards.', everyDays: 7, firstTryMin: 5 },
+  { id: 'navitas', name: 'Navitas toolkit reading', what: 'The Navitas colleges read on Monday and Thursday from the Navitas product toolkit (a shared Google Sheet).', everyDays: 4, firstTryMin: 3 },
+  { id: 'sitemaps', name: 'Course page links', what: "Each course's page found on the university's own website (its sitemap), every 4 days.", everyDays: 4, firstTryMin: 15 },
+  { id: 'watch', name: 'Course page check', what: 'Each saved course page opened about once a week, a slice every 6 hours, to see it is still there.', everyDays: 1, firstTryMin: 10 },
 ];
+// Overdue is only judged once a reading has had its chance since the server started or woke up: its first try plus this margin (a
+// run of many pages takes a while). The host stops or pauses the server when nobody uses it; that time is not the reading's fault.
+const MARGIN_MIN = 45;
+// The overdue check runs every half hour while the server is awake; a longer gap between two checks means it was asleep.
+const ASLEEP_MIN = 75;
 const byId = Object.fromEntries(READINGS.map((r) => [r.id, r]));
 
-// A network failure in plain words (Node says "fetch failed", "ECONNRESET" ...).
-const NETWORK = /fetch failed|timeout|timed out|abort|ECONN|ENOTFOUND|EAI_AGAIN|socket|network|could not be reached/i;
+// A network failure in plain words (Node says "fetch failed", "ECONNRESET" ...). The one pattern for it: partner-refresh.js uses it too.
+const NETWORK =/fetch failed|timeout|timed out|abort|ECONN|ENOTFOUND|EAI_AGAIN|socket|network|could not be reached/i;
 const plain = (msg) => {
   const m = String(msg || '').trim();
   if (!m) return 'It stopped without saying why.';
@@ -41,27 +49,42 @@ const plain = (msg) => {
 // Which B2B card holds the login a message is about.
 const cardOf = (msg) => (/adventus/i.test(msg) ? 'Adventus' : /route2uni|real dreams/i.test(msg) ? 'Real Dreams' : '');
 
-// ---- what each reading's result means: { ok: true } or { ok: false, kind, text, todo } ----
-// kind: 'login' (a sign-in refused or no login saved), 'error', 'empty' (nothing came back), 'shrunk' (far less than before), 'overdue'.
+// ---- what each reading's result means: { ok: true } or { ok: false, kind, text, todo, items } ----
+// kind: 'login' (a sign-in refused or no login saved), 'changed' (a partner's sign-in page changed), 'error', 'empty' (nothing came
+// back), 'shrunk' (far less than before), 'overdue'. `items`: each problem on its own with a `key` that says which problem it is (its
+// kind and what it is about: the partner, the university), so a new problem is never taken for an old one of the same kind (fix
+// round 1: a missing Real Dreams login hid a refused Adventus login). A reading with one problem may leave `items` out.
+const partnerWord = (p) => (p === 'Real Dreams' ? 'Route2Uni (Real Dreams)' : p);
+const joinWords = (list) => [...new Set(list.filter(Boolean))].join(' ');
+// The items of a run put together for Admin: the first item's kind, every text, and each different "what to do" once.
+function together(items) {
+  if (!items.length) return { ok: true };
+  return { ok: false, kind: items[0].kind, text: joinWords(items.map((x) => x.text)), todo: joinWords(items.map((x) => x.todo)), items };
+}
 function fromPartnerRefresh(out) {
   if (!out) return { ok: false, kind: 'error', text: 'The refresh stopped without a result.', todo: 'Look at Activity for the Thursday refresh; it is tried again within a few hours.' };
-  const sessions = out.sessionFailed || [];
-  const login = sessions.find((x) => x.login);
-  if (login) {
-    const card = cardOf(login.message) || login.partner;
-    return { ok: false, kind: 'login', text: `The ${login.partner === 'Real Dreams' ? 'Route2Uni (Real Dreams)' : login.partner} login on the ${card} B2B card was refused: ${login.message}`, todo: `Check the username and password on the ${card} card (Partners, B2B partners). The refresh tries again next Thursday; until then Universities keeps what it read last.` };
-  }
-  if ((out.noLogin || []).length) {
-    const p = out.noLogin[0];
-    return { ok: false, kind: 'login', text: `No login is saved on the ${p} B2B card, so its universities were not read.`, todo: `Open the ${p} card (Partners, B2B partners) and enter its portal username and password.` };
-  }
-  if (sessions.length) {
-    const s = sessions[0];
-    return { ok: false, kind: 'error', text: `${s.partner === 'Real Dreams' ? 'Route2Uni (Real Dreams)' : s.partner} could not be read: ${plain(s.message)}`, todo: 'Usually the partner\'s website was down for a while. It is tried again in about 3 hours; if it keeps failing, check that the portal opens in a browser.' };
-  }
-  if ((out.shrunk || []).length) return { ok: false, kind: 'shrunk', text: `A partner now lists far fewer courses than before, so those pages were kept as they were: ${out.shrunk.slice(0, 3).join('; ')}.`, todo: 'Open the university in Universities and compare with the partner\'s portal. Nothing was overwritten.' };
-  if (out.ok === false) return { ok: false, kind: 'error', text: `Nothing could be read: ${plain((out.failed || [])[0])}`, todo: 'Look at Activity for the Thursday refresh; it is tried again in about 3 hours.' };
-  return { ok: true };
+  const items = [];
+  // Every partner's problem is an item of its own: one partner with no login saved never hides another partner's refused login.
+  (out.sessionFailed || []).forEach((s) => {
+    const who = partnerWord(s.partner);
+    const card = cardOf(s.message) || s.partner;
+    if (s.login) {
+      items.push({ key: `login:${s.partner}`, kind: 'login', text: `The ${who} login on the ${card} B2B card was refused: ${s.message}`, todo: `Check the username and password on the ${card} card (Partners, B2B partners). The refresh tries again next Thursday; until then Universities keeps what it read last.` });
+    } else if (s.changed) {
+      items.push({ key: `changed:${s.partner}`, kind: 'changed', text: `The ${who} sign-in page has changed, so the refresh could not sign in.`, todo: `The login on the ${card} card is not the cause: the partner changed its website, and the refresh needs updating by whoever looks after the portal's code. Until then Universities keeps what it read last.` });
+    } else {
+      items.push({ key: `error:${s.partner}`, kind: 'error', text: `${who} could not be read: ${plain(s.message)}`, todo: 'Usually the partner\'s website was down for a while. It is tried again in about 3 hours; if it keeps failing, check that the portal opens in a browser.' });
+    }
+  });
+  (out.noLogin || []).forEach((p) => items.push({ key: `nologin:${p}`, kind: 'login', text: `No login is saved on the ${p} B2B card, so its universities were not read.`, todo: `Open the ${p} card (Partners, B2B partners) and enter its portal username and password.` }));
+  // One item for each university kept as it was ("Name: 12 courses before, 3 now"): a new one is told, one told before is not.
+  (out.shrunk || []).forEach((x) => {
+    const [name, ...rest] = String(x).split(':');
+    const counts = rest.join(':').trim();
+    items.push({ key: `shrunk:${name.trim().toLowerCase()}`, kind: 'shrunk', text: `A partner now lists far fewer courses for ${name.trim()}${counts ? ` (${counts})` : ''}, so its page was kept as it was.`, todo: 'Open the university in Universities and compare with the partner\'s portal. Nothing was overwritten.' });
+  });
+  if (!items.length && out.ok === false) items.push({ key: 'error:nothing', kind: 'error', text: `Nothing could be read: ${plain((out.failed || [])[0])}`, todo: 'Look at Activity for the Thursday refresh; it is tried again in about 3 hours.' });
+  return together(items);
 }
 function fromNavitas(r, before = 0) {
   if (!r) return { ok: false, kind: 'error', text: 'The reading stopped without a result.', todo: 'It is tried again in about 3 hours.' };
@@ -108,12 +131,14 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
   const newId = () => require('crypto').randomBytes(6).toString('hex');
 
   // Tells Admin: the notification, the line in Activity and (for a problem) the email, at most one a day for this reading.
-  async function tell(d, id, kind, problem) {
+  // kind: 'failing' (it stopped working), 'more' (it was failing and a new problem came on top) or 'working' (it works again).
+  // `news`: what is new ({ text, todo, since }); for 'more' only the new problem, not the ones already told.
+  async function tell(d, id, kind, news) {
     const r = byId[id];
     const at = now().toISOString();
-    const title = kind === 'working' ? `${r.name} is working again` : `${r.name} stopped working`;
-    const text = kind === 'working' ? `It ran well again on ${when(at)}.` : problem.text;
-    d.notices = [{ id: newId(), at, reading: id, kind, title, text, ...(kind === 'working' ? {} : { since: problem.since, todo: problem.todo }), seenBy: [] }, ...d.notices].slice(0, 40);
+    const title = kind === 'working' ? `${r.name} is working again` : kind === 'more' ? `${r.name}: a new problem` : `${r.name} stopped working`;
+    const text = kind === 'working' ? `It ran well again on ${when(at)}.` : news.text;
+    d.notices = [{ id: newId(), at, reading: id, kind: kind === 'working' ? 'working' : 'failing', title, text, ...(kind === 'working' ? {} : { since: news.since, todo: news.todo }), seenBy: [] }, ...d.notices].slice(0, 40);
     const st = d.readings[id];
     let mailed = '';
     if (kind !== 'working' && st.emailedOn !== localDate(now())) {
@@ -121,20 +146,29 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
       write(d);
       const site = String(siteUrl() || '').replace(/\/+$/, '');
       const body = [
-        `${r.name} stopped working.`, '',
-        `Since: ${when(problem.since)}`,
-        `What happened: ${problem.text}`,
-        `What to do: ${problem.todo}`, '',
+        kind === 'more' ? `${r.name} has a new problem.` : `${r.name} stopped working.`, '',
+        `Since: ${when(news.since)}`,
+        `What happened: ${news.text}`,
+        `What to do: ${news.todo}`, '',
         'Until it works again, Universities keeps what was read last; nothing is lost or changed. Student Recruit 360 tells you once when it works again.',
         site ? `Universities, Data readings: ${site}/universities?readings=1` : 'Open Universities and press Data readings for the details.',
       ].join('\n');
-      try { mailed = await mail({ subject: `Student Recruit 360: ${r.name} stopped working`, text: body }); } catch (e) { mailed = 'failed'; }
+      try { mailed = await mail({ subject: `Student Recruit 360: ${title}`, text: body }); } catch (e) { mailed = 'failed'; }
     } else write(d);
     try {
-      record(kind === 'working' ? [`${r.name}: working again`] : [`${r.name} stopped working: ${problem.text}`, `What to do: ${problem.todo}`, ...(mailed === 'sent' ? ['Emailed to the office mailbox'] : [])]);
+      record(kind === 'working' ? [`${r.name}: working again`] : [`${title}: ${news.text}`, `What to do: ${news.todo}`, ...(mailed === 'sent' ? ['Emailed to the office mailbox'] : [])]);
     } catch (e) { /* Activity is not essential here */ }
     return mailed || 'not-sent';
   }
+
+  // Which problem an item is: its own key; else a network fault, an empty or a shrunk answer of the reading is one problem whatever
+  // the words (the website named in them changes from run to run); else its kind and its words without numbers (so "answered 403"
+  // and "answered 404" are the same problem, and "the sheet has no tabs" and "the sheet answered 404" are not).
+  const keyOf = (x) => x.key || (NETWORK.test(String(x.text || '')) ? `${x.kind}:network`
+    : ['empty', 'shrunk', 'overdue'].includes(x.kind) ? x.kind
+      : `${x.kind}:${String(x.text || '').toLowerCase().replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()}`);
+  // The problems held for a reading (one written before `items` existed is one item).
+  const itemsOf = (p) => (!p ? [] : Array.isArray(p.items) && p.items.length ? p.items : [{ key: p.key || keyOf(p), kind: p.kind, text: p.text, todo: p.todo, since: p.since }]);
 
   // A run has ended. `result` is what one of the from... functions above made of it. Resolves when Admin has been told (if needed).
   async function ran(id, result, { at = now().toISOString() } = {}) {
@@ -154,27 +188,45 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     const p = result || { kind: 'error', text: 'Unknown', todo: '' };
     st.lastError = p.text;
     const was = st.problem;
-    // The same kind of problem as before is not new: no second notification, no second email.
-    if (was && was.kind === p.kind) { st.problem = { ...was, text: p.text, todo: p.todo }; write(d); return null; }
-    st.problem = { kind: p.kind, text: p.text, todo: p.todo, since: was ? was.since : at };
-    return tell(d, id, 'failing', st.problem);
+    const before = new Map(itemsOf(was).map((x) => [keyOf(x), x]));
+    // Each problem keeps the time it was first seen; one not seen before is new.
+    const items = itemsOf({ ...p, since: at }).map((x) => {
+      const key = keyOf(x);
+      const old = before.get(key);
+      return { key, kind: x.kind, text: x.text, todo: x.todo, since: old ? old.since || at : at, isNew: !old };
+    });
+    const fresh = items.filter((x) => x.isNew);
+    items.forEach((x) => { delete x.isNew; });
+    // A problem already told is not told again (its words are brought up to date quietly); one that went away is dropped.
+    st.problem = { kind: p.kind, text: p.text, todo: p.todo, since: was ? was.since : at, items };
+    if (!fresh.length) { write(d); return null; }
+    const news = fresh.length === items.length ? { text: p.text, todo: p.todo, since: st.problem.since } : { text: joinWords(fresh.map((x) => x.text)), todo: joinWords(fresh.map((x) => x.todo)), since: at };
+    return tell(d, id, was ? 'more' : 'failing', news);
   }
 
+  // Whether the server has been awake long enough for a reading to have had its chance (see MARGIN_MIN): from the start of this
+  // process, or from the first check after a gap (the host paused it). Kept in memory only: a restart starts it again.
+  let awakeSince = now().getTime();
+  let lastCheck = 0;
   // Every half hour: a reading that has had no good run for more than a day after one was due (and has no other problem) is overdue.
   async function check(date = now()) {
     const d = read();
+    const t = date.getTime();
+    if (lastCheck && t - lastCheck > ASLEEP_MIN * 60000) awakeSince = t;
+    lastCheck = t;
     const told = [];
     for (const r of READINGS) {
       if (!isOn(r.id)) continue;
       const st = d.readings[r.id] || {};
       if (st.problem) continue;
+      if (t - awakeSince < (r.firstTryMin + MARGIN_MIN) * 60000) continue; // it has not had its chance since the server woke
       const last = st.lastGood || d.since;
-      if (date.getTime() - Date.parse(last) <= (r.everyDays + 1) * DAY) continue;
+      if (t - Date.parse(last) <= (r.everyDays + 1) * DAY) continue;
       d.readings[r.id] = st;
       st.problem = {
-        kind: 'overdue', since: date.toISOString(),
+        kind: 'overdue', key: 'overdue', since: date.toISOString(),
         text: st.lastGood ? `No good run since ${when(st.lastGood)}; it should run every ${r.everyDays === 1 ? 'day' : `${r.everyDays} days`}.` : `It has not run well since ${when(d.since)}.`,
-        todo: st.lastError ? `The last try said: ${st.lastError} It is tried again by itself; if this goes on, look at the reading's last error here and in Activity.` : 'The server may have been asleep or stopped (the host can pause it). Open the portal once; the reading starts within the hour. If it does not, ask the host.',
+        todo: st.lastError ? `The last try said: ${st.lastError} It is tried again by itself; if this goes on, look at the reading's last error here and in Activity.` : 'The server has been running for a while and the reading did not run well. Look at Activity for its last try; if nothing is there, ask the host whether the server keeps stopping.',
       };
       told.push(tell(d, r.id, 'failing', st.problem));
     }
@@ -203,7 +255,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     });
   }
   // For /healthz (no login): names, ok or failing, and the last good run. No error text: that stays behind the login.
-  const summary = () => list().map((x) => ({ name: x.name, state: x.state === 'failing' ? 'failing' : x.state, lastGood: x.lastGood || null }));
+  const summary = () => list().map((x) => ({ name: x.name, state: x.state, lastGood: x.lastGood || null }));
   // The notifications of the last 30 days for one Admin account, each saying whether it is new for them.
   function notices(username, days = 30) {
     const since = now().getTime() - days * DAY;
@@ -221,4 +273,4 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
   return { ran, check, seed, list, summary, notices, unseen, markSeen, READINGS };
 }
 
-module.exports = { createReadingsHealth, fromPartnerRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS };
+module.exports = { createReadingsHealth, fromPartnerRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS, NETWORK };

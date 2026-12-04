@@ -1582,17 +1582,6 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   font: inherit;
   font-size: 15px;
 }
-.app-chrome:not([data-theme="dark"]) .bp-card {
-  border: 1px solid var(--border);
-  background: var(--panel);
-}
-.app-chrome .bp-card {
-  border-radius: 12px;
-  box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
-}
-.app-chrome:not([data-theme="dark"]) .bp-card:hover {
-  border-color: color-mix(in srgb, var(--brand-navy) 30%, var(--border));
-}
 .app-chrome:not([data-theme="dark"]) .bp-name {
   border: 0;
   background: none;
@@ -1661,18 +1650,6 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-}
-.app-chrome:not([data-theme="dark"]) .bp-facts {
-  border-top: 1px solid var(--border);
-}
-.app-chrome .bp-facts {
-  font-size: 15px;
-}
-.app-chrome:not([data-theme="dark"]) .bp-facts dt {
-  color: var(--text-dim);
-}
-.app-chrome .bp-facts dt {
-  font-size: 14px;
 }
 .app-chrome:not([data-theme="dark"]) .bp-none {
   color: var(--text-dim);
@@ -1826,9 +1803,6 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   border-radius: 12px;
   backdrop-filter: none;
   box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
-}
-.app-chrome:not([data-theme="dark"]) .bp-card-new {
-  border-style: dashed;
 }
 .app-chrome:not([data-theme="dark"]) .bp-undo {
   border: 0;
@@ -2701,11 +2675,11 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
 .app-chrome .td-kicker {
   letter-spacing: .08em;
 }
-.app-chrome:not([data-theme="dark"]) .p-card, .app-chrome:not([data-theme="dark"]) .page .card, .app-chrome:not([data-theme="dark"]) .md-card, .app-chrome:not([data-theme="dark"]) .md-kpi, .app-chrome:not([data-theme="dark"]) .td-attn, .app-chrome:not([data-theme="dark"]) .td-tasks, .app-chrome:not([data-theme="dark"]) .p-kpi, .app-chrome:not([data-theme="dark"]) .bp-card, .app-chrome:not([data-theme="dark"]) .pu-card, .app-chrome:not([data-theme="dark"]) .ov-card, .app-chrome:not([data-theme="dark"]) .tp-panel, .app-chrome:not([data-theme="dark"]) .bp-band, .app-chrome:not([data-theme="dark"]) .ev-band, .app-chrome:not([data-theme="dark"]) .p-table-wrap {
+.app-chrome:not([data-theme="dark"]) .p-card, .app-chrome:not([data-theme="dark"]) .page .card, .app-chrome:not([data-theme="dark"]) .md-card, .app-chrome:not([data-theme="dark"]) .md-kpi, .app-chrome:not([data-theme="dark"]) .td-attn, .app-chrome:not([data-theme="dark"]) .td-tasks, .app-chrome:not([data-theme="dark"]) .p-kpi, .app-chrome:not([data-theme="dark"]) .pu-card, .app-chrome:not([data-theme="dark"]) .ov-card, .app-chrome:not([data-theme="dark"]) .tp-panel, .app-chrome:not([data-theme="dark"]) .bp-band, .app-chrome:not([data-theme="dark"]) .ev-band, .app-chrome:not([data-theme="dark"]) .p-table-wrap {
   border-color: rgba(68, 71, 70, 0.05) !important;
   background: var(--panel);
 }
-.app-chrome .p-card, .app-chrome .page .card, .app-chrome .md-card, .app-chrome .md-kpi, .app-chrome .td-attn, .app-chrome .td-tasks, .app-chrome .p-kpi, .app-chrome .bp-card, .app-chrome .pu-card, .app-chrome .ov-card, .app-chrome .tp-panel, .app-chrome .bp-band, .app-chrome .ev-band, .app-chrome .p-table-wrap {
+.app-chrome .p-card, .app-chrome .page .card, .app-chrome .md-card, .app-chrome .md-kpi, .app-chrome .td-attn, .app-chrome .td-tasks, .app-chrome .p-kpi, .app-chrome .pu-card, .app-chrome .ov-card, .app-chrome .tp-panel, .app-chrome .bp-band, .app-chrome .ev-band, .app-chrome .p-table-wrap {
   border-radius: 12px;
   box-shadow: var(--sh-2);
 }
@@ -4902,11 +4876,6 @@ html.app-chrome body .td-search-field .td-search-input:focus {
 .app-chrome .bp-upload:focus-within {
   box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.2);
 }
-@media (prefers-reduced-motion: reduce) {
-.app-chrome .bp-card.is-saved {
-  box-shadow: 0 0 0 2px #0b57d0;
-}
-}
 .app-chrome:not([data-theme="dark"]) .bp-hidden-btn {
   border: 0;
   background: none;
@@ -5143,23 +5112,6 @@ html.app-chrome body .tk-compose textarea.tk-input {
 .app-chrome .bp-avatar.is-big {
   font-size: 22px;
 }
-.app-chrome:not([data-theme="dark"]) .bp-card .bp-name {
-  color: #1f1f1f;
-}
-.app-chrome .bp-card .bp-name {
-  font-size: 19px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.app-chrome:not([data-theme="dark"]) .bp-card .bp-name:hover {
-  color: #0b57d0;
-}
-.app-chrome:not([data-theme="dark"]) .bp-card .bp-sub {
-  color: #444746;
-}
-.app-chrome .bp-card .bp-sub {
-  font-size: 14px;
-}
 .app-chrome:not([data-theme="dark"]) .bp-submit, .app-chrome:not([data-theme="dark"]) .bp-submit.bp-submit {
   background: #f8fafd !important;
 }
@@ -5216,18 +5168,6 @@ html.app-chrome body .tk-compose textarea.tk-input {
 .app-chrome:not([data-theme="dark"]) .bp-icon svg {
   fill: none;
   stroke: currentColor;
-}
-.app-chrome:not([data-theme="dark"]) .bp-card .bp-facts {
-  border-top: 1px solid rgba(68, 71, 70, 0.07);
-}
-.app-chrome .bp-card .bp-facts {
-  font-size: 14.5px;
-}
-.app-chrome:not([data-theme="dark"]) .bp-card .bp-facts dt {
-  color: #444746;
-}
-.app-chrome .bp-card .bp-facts dt {
-  font-size: 14px;
 }
 .app-chrome:not([data-theme="dark"]) .bp-strong {
   color: #1f1f1f;
@@ -5394,21 +5334,6 @@ html.app-chrome body .tk-compose textarea.tk-input {
 }
 .app-chrome:not([data-theme="dark"]) .bp-funnel-step.is-visa i {
   background: linear-gradient(90deg, #188038 var(--w, 0%), #dde3ea var(--w, 0%));
-}
-.app-chrome .bp-card:hover {
-  box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
-}
-.app-chrome:not([data-theme="dark"]) .bp-card:nth-child(5n+2) .bp-avatar {
-  background: linear-gradient(#0b57d0, #0b57d0);
-}
-.app-chrome:not([data-theme="dark"]) .bp-card:nth-child(5n+3) .bp-avatar {
-  background: linear-gradient(#0b57d0, #0b57d0);
-}
-.app-chrome:not([data-theme="dark"]) .bp-card:nth-child(5n+4) .bp-avatar {
-  background: linear-gradient(#f9ab00, #f9ab00);
-}
-.app-chrome:not([data-theme="dark"]) .bp-card:nth-child(5n+5) .bp-avatar {
-  background: linear-gradient(#b3261e, #b3261e);
 }
 .app-chrome .pu-page .pu-add input {
   border-radius: 999px;
@@ -6049,11 +5974,11 @@ html.app-chrome body .page-head h1 + p, html.app-chrome body .page-head > div > 
   font-size: 17px;
   line-height: 1.45;
 }
-html.app-chrome:not([data-theme="dark"]) body .p-card, html.app-chrome:not([data-theme="dark"]) body .page .card, html.app-chrome:not([data-theme="dark"]) body .md-card, html.app-chrome:not([data-theme="dark"]) body .bp-card, html.app-chrome:not([data-theme="dark"]) body .pu-card, html.app-chrome:not([data-theme="dark"]) body .ov-card, html.app-chrome:not([data-theme="dark"]) body .fd-card, html.app-chrome:not([data-theme="dark"]) body .ss-card, html.app-chrome:not([data-theme="dark"]) body .sl-card, html.app-chrome:not([data-theme="dark"]) body .uni-card, html.app-chrome:not([data-theme="dark"]) body .md-kpi, html.app-chrome:not([data-theme="dark"]) body .p-kpi {
+html.app-chrome:not([data-theme="dark"]) body .p-card, html.app-chrome:not([data-theme="dark"]) body .page .card, html.app-chrome:not([data-theme="dark"]) body .md-card, html.app-chrome:not([data-theme="dark"]) body .pu-card, html.app-chrome:not([data-theme="dark"]) body .ov-card, html.app-chrome:not([data-theme="dark"]) body .fd-card, html.app-chrome:not([data-theme="dark"]) body .ss-card, html.app-chrome:not([data-theme="dark"]) body .sl-card, html.app-chrome:not([data-theme="dark"]) body .uni-card, html.app-chrome:not([data-theme="dark"]) body .md-kpi, html.app-chrome:not([data-theme="dark"]) body .p-kpi {
   border: 0;
   background: var(--panel);
 }
-html.app-chrome body .p-card, html.app-chrome body .page .card, html.app-chrome body .md-card, html.app-chrome body .bp-card, html.app-chrome body .pu-card, html.app-chrome body .ov-card, html.app-chrome body .fd-card, html.app-chrome body .ss-card, html.app-chrome body .sl-card, html.app-chrome body .uni-card, html.app-chrome body .md-kpi, html.app-chrome body .p-kpi {
+html.app-chrome body .p-card, html.app-chrome body .page .card, html.app-chrome body .md-card, html.app-chrome body .pu-card, html.app-chrome body .ov-card, html.app-chrome body .fd-card, html.app-chrome body .ss-card, html.app-chrome body .sl-card, html.app-chrome body .uni-card, html.app-chrome body .md-kpi, html.app-chrome body .p-kpi {
   border-radius: var(--pl-radius);
   box-shadow: var(--pl-shadow);
 }
@@ -8213,38 +8138,10 @@ html.app-chrome body .bp-page .bp-tools #count:not(:empty) {
   font-size: 13.5px;
   font-weight: 500;
 }
-html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-card {
-  border: 0 !important;
-  background: #ffffff;
-}
-html.app-chrome body .bp-page .bp-card {
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
-}
-html.app-chrome body .bp-page .bp-card:hover {
-  box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
-}
-html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-card-new {
-  background: #f6f9fc;
-}
-html.app-chrome body .bp-page .bp-card-new {
-  box-shadow: 0 0 0 1px rgba(68, 71, 70, 0.1) inset;
-}
 html.app-chrome body .bp-page .bp-avatar {
   border-radius: 8px;
   font-size: 16px;
   box-shadow: 0 6px 14px -8px rgba(11, 87, 208, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-html.app-chrome body .bp-page .bp-card .bp-name {
-  font-size: 20px;
-  letter-spacing: 0;
-  line-height: 1.25;
-}
-html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-card .bp-sub {
-  color: #444746;
-}
-html.app-chrome body .bp-page .bp-card .bp-sub {
-  font-size: 14px;
 }
 html.app-chrome body .bp-page .bp-status {
   font-size: 13px;
@@ -8276,28 +8173,6 @@ html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-funnel-step i {
 }
 html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-funnel-step.is-visa i {
   background: linear-gradient(90deg, #188038 var(--w, 0%), #c9ced5 var(--w, 0%));
-}
-html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-card .bp-facts dt {
-  color: #444746;
-}
-html.app-chrome body .bp-page .bp-card .bp-facts dt {
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-}
-html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) {
-  border: 0;
-  background: none;
-  color: #0b57d0;
-}
-html.app-chrome body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) {
-  box-shadow: none;
-  font-weight: 500;
-}
-html.app-chrome body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary)::after {
-  font-size: 18px;
-  line-height: 1;
 }
 html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-empty {
   border: 0;
@@ -9936,11 +9811,11 @@ html.app-chrome:not([data-theme="dark"]) body :is(.td-stat, .td-pulse) b, html.a
 .app-chrome:not([data-theme="dark"]) .tb-col-dot, .app-chrome:not([data-theme="dark"]) .tb-col:nth-child(n) .tb-col-dot {
   background: #747775;
 }
-.app-chrome:not([data-theme="dark"]) .bp-avatar, .app-chrome:not([data-theme="dark"]) .bp-card:nth-child(n) .bp-avatar, html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-avatar {
+.app-chrome:not([data-theme="dark"]) .bp-avatar, html.app-chrome:not([data-theme="dark"]) body .bp-page .bp-avatar {
   background: #dde3ea;
   color: #1f1f1f;
 }
-.app-chrome .bp-avatar, .app-chrome .bp-card:nth-child(n) .bp-avatar, html.app-chrome body .bp-page .bp-avatar {
+.app-chrome .bp-avatar, html.app-chrome body .bp-page .bp-avatar {
   box-shadow: none;
 }
 html.app-chrome:not([data-theme="dark"]) body .bp-page :is(.bp-num.is-visa, .bp-figure.is-visa, .is-visa b) {
@@ -10479,11 +10354,11 @@ html.app-chrome:not([data-theme="dark"]) body .niec-header {
   --lg-soft: #afb7c1;
   --uv-soft: #afb7c1;
 }
-html.app-chrome:not([data-theme="dark"]):root body :is(.bp-card, .bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
+html.app-chrome:not([data-theme="dark"]):root body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
   border: 1px solid #c4c7c5 !important;
   background: #ffffff !important;
 }
-html.app-chrome:root body :is(.bp-card, .bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
+html.app-chrome:root body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
   border-radius: 8px !important;
   box-shadow: none !important;
 }
@@ -10511,7 +10386,7 @@ html.app-chrome body :is(.bp-funnel, .bp-band .bp-funnel) {
   border-radius: 8px !important;
   box-shadow: none !important;
 }
-html.app-chrome:not([data-theme="dark"]):root body :is(.fw-choice, .bp-card):hover {
+html.app-chrome:not([data-theme="dark"]):root body :is(.fw-choice):hover {
   border-color: #c4c7c5 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) {
@@ -16232,11 +16107,11 @@ html.app-chrome:root body .niec-header .niec-account .niec-menu {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body :is(.card, .p-card, .bp-card, .ov-card, .ov-kpi, .ev-band, .ev-ledger, .td-pulse.td-summary, .td-tasks, .td-attn, .p-table-wrap) {
+html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body :is(.card, .p-card, .ov-card, .ov-kpi, .ev-band, .ev-ledger, .td-pulse.td-summary, .td-tasks, .td-attn, .p-table-wrap) {
   border: 0 !important;
   background: #ffffff;
 }
-html.app-chrome:root:not(.app-only) body :is(.card, .p-card, .bp-card, .ov-card, .ov-kpi, .ev-band, .ev-ledger, .td-pulse.td-summary, .td-tasks, .td-attn, .p-table-wrap) {
+html.app-chrome:root:not(.app-only) body :is(.card, .p-card, .ov-card, .ov-kpi, .ev-band, .ev-ledger, .td-pulse.td-summary, .td-tasks, .td-attn, .p-table-wrap) {
   border-radius: 12px;
   box-shadow: var(--apple-card);
 }
@@ -16407,11 +16282,11 @@ html.app-chrome:root:not(.app-only) body .td-hello h1, html.app-chrome:root:not(
   font-weight: 500;
   letter-spacing: 0;
 }
-html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body :is(.bp-card, .bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box, .ov-card, .ov-kpi, .td-tasks, .td-pulse, .td-attn), html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body #summary .tile {
+html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box, .ov-card, .ov-kpi, .td-tasks, .td-pulse, .td-attn), html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body #summary .tile {
   border: 0 !important;
   background: #ffffff !important;
 }
-html.app-chrome:root:not(.app-only) body :is(.bp-card, .bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box, .ov-card, .ov-kpi, .td-tasks, .td-pulse, .td-attn), html.app-chrome:root:not(.app-only) body #summary .tile {
+html.app-chrome:root:not(.app-only) body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box, .ov-card, .ov-kpi, .td-tasks, .td-pulse, .td-attn), html.app-chrome:root:not(.app-only) body #summary .tile {
   border-radius: 12px !important;
   box-shadow: var(--apple-card) !important;
 }
@@ -16429,10 +16304,10 @@ html.app-chrome:not([data-theme="dark"]):root:not(.app-only) body :is(.bp-funnel
 html.app-chrome:root:not(.app-only) body :is(.bp-funnel, .bp-band .bp-funnel) {
   border-radius: 8px !important;
 }
-html.app-chrome:root:not(.app-only) body :is(.card, .p-card, .ov-card, .bp-card) :is(.card, .tile, .p-table-wrap) {
+html.app-chrome:root:not(.app-only) body :is(.card, .p-card, .ov-card) :is(.card, .tile, .p-table-wrap) {
   box-shadow: none !important;
 }
-html.app-chrome:root:not(.app-only) body :is(.fw-choice, .bp-card):hover {
+html.app-chrome:root:not(.app-only) body :is(.fw-choice):hover {
   box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3) !important;
 }
 html.app-chrome:root:not(.app-only) body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) {
@@ -16773,82 +16648,6 @@ html.app-chrome:root body:is([data-role="admin"], [data-role="manager"], [data-b
 }
 html.app-chrome:not([data-theme="dark"]):root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .table-wrap tbody tr:not([class*="rc-"], .defer-warning-row, .selected):hover td {
   background-color: #ecf3fe;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-avatar {
-  background: #ecf3fe;
-  color: #0b57d0;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-avatar {
-  border-radius: 8px;
-  font-size: 18px;
-  font-weight: 500;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-avatar.has-logo {
-  border: 1px solid #e1e3e1;
-  background: #ffffff;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-name {
-  font-size: 18px;
-  line-height: 1.3;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-sub {
-  font-size: 13.5px;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-submit:has(> .bp-none) {
-  background: #f8fafd !important;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-submit:has(> .bp-none) {
-  border-radius: 8px !important;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-submit .bp-none {
-  border: 0;
-  color: #444746;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-submit .bp-none {
-  font-size: 14px;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-facts {
-  border-top: 1px solid rgba(68, 71, 70, 0.08);
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-fact {
-  border-bottom: 1px solid rgba(68, 71, 70, 0.06);
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-fact:last-child {
-  border-bottom: 0;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-fact dt {
-  color: #444746;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-fact dt {
-  font-size: 13px;
-  font-weight: 500;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-fact dd {
-  font-size: 14.5px;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-empty-line {
-  border-top: 1px solid rgba(68, 71, 70, 0.08);
-  color: #444746;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-empty-line {
-  font-size: 14px;
-  font-weight: 500;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-empty-line .bp-add-details {
-  border: 0;
-  background: none;
-  color: #0b57d0;
-}
-html.app-chrome:root body .bp-page .bp-card .bp-empty-line .bp-add-details {
-  font: inherit;
-  font-weight: 500;
-}
-html.app-chrome:not([data-theme="dark"]):root body .bp-page .bp-card .bp-fact .bp-none {
-  border: 0;
-  color: #444746;
-}
-html.app-chrome:root body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) {
-  border-radius: 980px;
 }
 html.app-chrome:not([data-theme="dark"]):root body .ev-page div.ev-band {
   border: 0 !important;
@@ -28250,9 +28049,6 @@ html.app-chrome[data-theme="dark"] .bp-avatar {
   background: linear-gradient(180deg, #4d99f1, #a8c7fa);
   color: #062e6f;
 }
-html.app-chrome:where([data-theme="dark"]) .bp-card .bp-name:hover {
-  color: #a8c7fa;
-}
 html.app-chrome[data-theme="dark"] .bp-portal {
   background: #a8c7fa;
   color: #062e6f;
@@ -28453,9 +28249,6 @@ html.app-chrome[data-theme="dark"] body .p-apps .p-applied.is-priority {
 }
 html.app-chrome[data-theme="dark"] body .bp-page .bp-funnel-step i {
   background: linear-gradient(90deg, #004a77 var(--w, 0%), #393939 var(--w, 0%));
-}
-html.app-chrome:where([data-theme="dark"]) body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) {
-  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .up-hero {
   background: linear-gradient(135deg, #0d4388 0%, #a8c7fa 55%, #6ebaff 100%);
@@ -28813,12 +28606,6 @@ html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-su
 html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"]:hover {
   background: #b8d3fb !important;
   color: #062e6f;
-}
-html.app-chrome:where([data-theme="dark"]):root body .bp-page .bp-card .bp-avatar {
-  color: #a8c7fa;
-}
-html.app-chrome:where([data-theme="dark"]):root body .bp-page .bp-card .bp-empty-line .bp-add-details {
-  color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"]:root body .ev-page .ev-band > div:first-child {
   background: #004a77 !important;
@@ -29549,10 +29336,8 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #pane
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .tr-live { background: #d3e3fd !important; color: #041e49 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .tr-live { background: #004a77 !important; color: #c2e7ff !important; }
 
-/* Partners: card titles in Google Sans 400, solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the
-   Mock Team's, the agreement file button outlined. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-card .bp-name { font-family: var(--cr-title) !important; font-size: 18px !important; font-weight: 400 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-card .bp-name { color: #1f1f1f !important; }
+/* Partners: solid save bars, one card look for the steps, one label style, tabs 14px, the intro as the Mock Team's, the agreement file
+   button outlined. (The old partner cards' title rules went with the cards, version 1.6 fix round 1.) */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-savebar, .bp-savebar) { box-shadow: 0 -1px 2px rgba(60, 64, 67, .3), 0 -1px 3px 1px rgba(60, 64, 67, .15) !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-savebar, .bp-savebar) { background: #fff !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-savebar, .bp-savebar) { background: #292a2d !important; }
@@ -29970,7 +29755,6 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialo
 
 /* Partners: the line under a name second words in dark; one size of Hide; the funnel's empty track the hairline grey; Apply through's
    inner tab counts as the Partners switch. */
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-card :is(.bp-sub, .bp-muted) { color: #9aa0a6 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pu-pass { align-items: center !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-page .bp-funnel-step i { background: linear-gradient(90deg, #0b57d0 var(--w, 0%), #e1e3e1 var(--w, 0%)) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #tabs[role="tablist"] > [role="tab"] > span { border-radius: 999px !important; font-family: var(--cr-title) !important; font-size: 13px !important; font-weight: 500 !important; }

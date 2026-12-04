@@ -168,7 +168,10 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 async function route2uniSession(fetchImpl, user, pass) {
   const r = await fetchImpl('https://portal.route2unigroup.com/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA }, body: JSON.stringify({ email: user, password: pass }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.token) throw new Error('Route2Uni did not accept the login saved on the Real Dreams card.');
+  // Version 1.6 (fix round 1): only an answer that turns the login down is marked as refused; a fault of the website (500 and up) is not,
+  // so Admin is not told to check a password that was never the cause.
+  if (r.status >= 500) throw new Error(`Route2Uni answered ${r.status} at its sign-in (a fault on its website).`);
+  if (!r.ok || !j.token) throw Object.assign(new Error('Route2Uni did not accept the login saved on the Real Dreams card.'), { loginRefused: true });
   const auth = `${j.type || 'Bearer'} ${j.token}`;
   return async (id) => {
     const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers: { Authorization: auth, Accept: 'application/json', 'User-Agent': UA } });
@@ -193,11 +196,14 @@ async function adventusSession(fetchImpl, user, pass) {
   const cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
   let r = await fetchImpl('https://app.adventus.io/admin/login', { headers: { 'User-Agent': UA } });
   take(r);
+  if (r.status >= 400) throw new Error(`Adventus answered ${r.status} at its sign-in page.`);
   const token = ((await r.text()).match(/name="_token"\s+value="([^"]+)"/) || [])[1];
-  if (!token) throw new Error('Adventus sign-in page has changed.');
+  // The form the login goes into is not there: the login was never tried (marked, so Admin is not told to check the password).
+  if (!token) throw Object.assign(new Error('Adventus sign-in page has changed.'), { pageChanged: true });
   r = await fetchImpl('https://app.adventus.io/admin/login', { method: 'POST', redirect: 'manual', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), Referer: 'https://app.adventus.io/admin/login', Origin: 'https://app.adventus.io' }, body: new URLSearchParams({ _token: token, email: user, password: pass }).toString() });
   take(r);
-  if (!jar.laravel_session) throw new Error('Adventus did not accept the login saved on the Adventus card.');
+  if (r.status >= 500) throw new Error(`Adventus answered ${r.status} at its sign-in (a fault on its website).`);
+  if (!jar.laravel_session) throw Object.assign(new Error('Adventus did not accept the login saved on the Adventus card.'), { loginRefused: true });
   return async (institutions) => {
     const settings = { selected_nationality: 'Nepal', countryOfResidence: null, languageRequirements: null, levels: null, grading_system: null, grading_country_id: null, grading_system_id: null, institutions, cities: [], region: null, campuses: [], disciplines: [], durations: [], delivery: [], prerequisites: null, grade_match: null, education_levels: [], nationality: [], value: null, countries: [{ name: 'United Kingdom (Inc Channel Islands and Isle of Man)', id: 'countries-247', cca3: 'GBR' }], intakes: adventusIntakes() };
     const all = [];
@@ -264,9 +270,13 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
           else {
             try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) {
               sessions[src.partner] = null; out.failed.push(e.message);
-              const refused = !/fetch failed|timeout|abort|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(e.message));
-              if (refused) out.loginFailed = true;
-              out.sessionFailed.push({ partner: src.partner, message: String(e.message || ''), login: refused });
+              // Fix round 1: what went wrong is told by the sign-in itself (marked errors), not guessed from the words. A refused login
+              // and a changed sign-in page wait for the next Thursday (repeated wrong sign-ins can lock the account; a changed page does
+              // not change back in 3 hours); a network fault or a fault of the website is tried again after 3 hours.
+              const refused = Boolean(e && e.loginRefused);
+              const changed = Boolean(e && e.pageChanged);
+              if (refused || changed) out.loginFailed = true;
+              out.sessionFailed.push({ partner: src.partner, message: String(e.message || ''), login: refused, ...(changed ? { changed: true } : {}) });
             }
           }
         }

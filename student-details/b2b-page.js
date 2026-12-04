@@ -43,7 +43,7 @@
   const copy = (value, what) => iconBtn('copy', `Copy the ${what.toLowerCase()}`, async () => { try { await navigator.clipboard.writeText(value); say(`${what} copied`); } catch (e) { say(`Could not copy the ${what.toLowerCase()}`, true); } });
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const avatar = (name, big) => el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
-  const PILL = { Active: 'green', Ended: 'red' };
+  const PILL = window.PartnersList.PILL; // the colour of each status (partners-list.js)
   // The agreement start as the calendar needs it (2026-01-01). Older records were typed by hand ("1 Jan 2026", "1/31/2026"): they
   // are read when they can be, so they open on the right day; anything else is kept as it was until a day is chosen.
   function isoDay(v) {
@@ -141,31 +141,20 @@
       });
       actions.push(add);
     }
-    const students = el('div', 'bp-num-cell');
-    students.append(el('b', '', number(x.students)), el('small', '', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'}`));
-    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', pill: 'amber', cells: { students }, actions };
+    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', pill: 'amber', cells: { students: PL.studentsCell(x.students, st.visas) }, actions };
   }
 
   function row(p) {
     const st = stats(p.name);
     const k = p.contact || {};
-    let contact = null;
-    if (k.name || k.phone || k.email) {
-      contact = el('div', 'bp-lines');
-      contact.append(el('span', 'bp-strong', (k.name || k.email || k.phone) + (p.contactCount > 1 ? `  +${p.contactCount - 1}` : '')));
-      const second = k.name ? (k.phone || k.email) : '';
-      if (second) contact.append(el('small', 'bp-muted', second));
-    }
-    const students = el('div', 'bp-num-cell');
-    students.append(el('b', '', number(st.students)), el('small', '', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'}`));
     const actions = [];
     if (KIND === 'b2b' && p.applyPortal) actions.push(openLink('Portal ↗', p.applyPortal, 'bp-row-link'));
-    if (p.status === 'Ended' && data.access === 'full') actions.push(btn('btn btn-sm', 'Start again', () => PL.again(API, p, async () => { justSaved = p.id; await load(); })));
+    if (p.status === 'Ended' && data.access === 'full') actions.push(PL.againButton(API, p, async () => { justSaved = p.id; await load(); }));
     actions.push(btn('btn btn-sm bp-open', viewer() || settingUp() ? 'Open' : 'Edit', () => open(p.id)));
     return {
       id: p.id, name: p.name, avatar: avatar(p.name), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
       sub: p.status === 'Ended' ? PL.endedLine(p) : '',
-      cells: { place: p.city, agreement: started(p), contact, students },
+      cells: { place: p.city, agreement: started(p), contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
       search: [k.name, k.email, k.phone].filter(Boolean).join(' '),
       actions, open: () => open(p.id),
     };
