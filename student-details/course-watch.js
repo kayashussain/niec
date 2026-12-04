@@ -119,7 +119,9 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
       }
       keepNewConfirmations(data);
       write({ ...data, lastRun: new Date(now()).toISOString() });
-      return { checked: n, left: Math.max(0, getIndex().length - n) };
+      // Version 1.6 (D4): how many of the pages opened did not answer, so a round that reaches none is reported to Admin.
+      const unreachable = due.filter(({ key }) => (data.checks[key] || {}).status === 'unreachable').length;
+      return { checked: n, unreachable, left: Math.max(0, getIndex().length - n) };
     } finally { running = false; }
   }
 

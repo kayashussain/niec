@@ -54,6 +54,11 @@ same part has the Today of a person in more than one team (`app-all`): its Today
 after it), its filter chips and search, the open and close arrow of each task (dark grey on no tint, a soft tint under the pointer)
 and the opened task's details (one flat tinted part, no frame and no hairlines), as the teams' Today. In `header.js` the sheet and
 `app-chrome` are added for every kind with no exception, and the kinds the browser remembers are one list (`KINDS`).
+Version 1.6 (`HAND8`): the Partners pages are a compact Material list (`partners-list.js`): a pill search on the control tint, the
+Today filter chips for the statuses, one white card (the dark card #292a2d in dark) holding a table with hairline rows and a soft
+tint under the pointer, a round pale blue initials mark (a logo keeps its white tile), and the details in a modal side sheet from the
+right (the frame colour, #202124 in dark, 16px corners on the open side, a scrim). The Data readings line on Universities is a quiet
+text button with a green or red dot.
 **After every change to a style file run `node scripts/build-dark.js` and `node scripts/build-chrome.js`**;
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not a
 team's own view and keep their look.

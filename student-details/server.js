@@ -72,6 +72,7 @@ const { createPush } = require('./push');
 const { createCourseSitemaps } = require('./course-sitemap');
 const { createNavitasToolkit } = require('./navitas-toolkit');
 const { createPartnerRefresh } = require('./partner-refresh');
+const Readings = require('./readings-health');
 const { studentFrom, checkLevel, rulesFromPage, ourLevel: eligLevel } = require('./eligibility');
 const FP = require('./fact-present'); // a university page's courses and requirements, as the page shows them
 // One page's courses and requirements, worked out once per version of the page and per day (Universities keeps the same page
@@ -184,6 +185,8 @@ const STATIC_FILES = {
   '/agents.html': 'text/html; charset=utf-8',
   '/b2b-page.js': 'text/javascript; charset=utf-8',
   '/partners-switch.js': 'text/javascript; charset=utf-8',
+  '/readings-line.js': 'text/javascript; charset=utf-8', // Data readings on Universities, Admin only (version 1.6)
+  '/partners-list.js': 'text/javascript; charset=utf-8', // the Partners pages' compact list and side panel (version 1.6)
   '/apply-through.html': 'text/html; charset=utf-8',
   '/apply-through-page.js': 'text/javascript; charset=utf-8',
   '/dashboard-insights.js': 'text/javascript; charset=utf-8',
@@ -294,6 +297,7 @@ function dueJobs() {
   try { if (portalBookings) portalBookings.tick().catch(() => {}); } catch (e) { /* not ready yet */ }
   try { if (typeof partnerRefresh !== 'undefined' && partnerRefresh.enabled()) partnerRefresh.tick(); } catch (e) { /* not ready yet */ }
   try { if (typeof navitas !== 'undefined' && navitas.enabled()) navitas.tick(); } catch (e) { /* not ready yet */ }
+  try { if (typeof readingsHealth !== 'undefined') readingsHealth.check().catch(() => {}); } catch (e) { /* not ready yet */ }
 }
 if (offsite.enabled()) setTimeout(() => offsite.sync().catch(() => {}), 60 * 1000).unref();
 
@@ -1356,7 +1360,9 @@ async function handleDirect(req, res, urlPath) {
     const shaped = (u) => ({ ...shapeDirect(u, level, seesLogins(req.user)), logo: logoOf(u.name) });
     if (!id) return send(res, 200, JSON.stringify(direct.list().map(shaped)), JSON_HEADERS);
     const uni = direct.get(id);
-    return uni ? send(res, 200, JSON.stringify(shaped(uni)), JSON_HEADERS) : sendJSON(res, 404, { error: 'No such university.' });
+    // Admin is told what refers to the university, so Delete is offered only for one added by mistake (version 1.6).
+    const inUse = level === 'full' && uni && portal.inUseReason ? { inUse: portal.inUseReason('direct', uni) } : {};
+    return uni ? send(res, 200, JSON.stringify({ ...shaped(uni), ...inUse }), JSON_HEADERS) : sendJSON(res, 404, { error: 'No such university.' });
   }
   if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
   let body;
@@ -1372,10 +1378,24 @@ async function handleDirect(req, res, urlPath) {
     return sendJSON(res, 200, made.university);
   }
   if (urlPath.endsWith('/delete')) {
+    // Version 1.6 (the owner, answer 32): only a university added by mistake is deleted. One that students, Apply through or its
+    // commission refer to, or that holds files, is refused with the reason (its files folder is never removed): Stop working with.
+    const uni = direct.get(id);
+    if (!uni) return sendJSON(res, 404, { error: 'No such university.' });
+    const why = portal.inUseReason ? portal.inUseReason('direct', uni) : '';
+    if (why) return sendJSON(res, 409, { error: why, inUse: true });
     const gone = direct.remove(id);
-    if (gone.error) return sendJSON(res, 404, { error: gone.error });
-    activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Removed ${gone.removed.name} from Partner Universities`] });
+    if (gone.error) return sendJSON(res, gone.inUse ? 409 : 404, { error: gone.error, ...(gone.inUse ? { inUse: true } : {}) });
+    activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Deleted ${gone.removed.name} from Partner Universities (added by mistake)`] });
     return sendJSON(res, 200, { ok: true });
+  }
+  // Stop working with (Ended, with the day and who) and Start again (Active), version 1.6: nothing else of the university changes.
+  if (urlPath.endsWith('/end')) {
+    const again = Boolean(body && body.again === true);
+    const done = direct.setStatus(id, !again, req.user.label);
+    if (done.error) return sendJSON(res, 404, { error: done.error });
+    activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [again ? `Started working with ${done.university.name} again` : `Stopped working with ${done.university.name}; kept under Past universities`] });
+    return sendJSON(res, 200, done.university);
   }
   const saved = direct.update(id, body || {}, req.user.label);
   if (saved.error) return sendJSON(res, 400, { error: saved.error });
@@ -1422,11 +1442,30 @@ const push = createPush(DATA_DIR, { allowLocal: process.env.SR360_PUSH_LOCAL ===
 const courseSitemaps = createCourseSitemaps({ dir: DATA_DIR, facts, courseLinks });
 // The Navitas product toolkit (a public Google Sheet), read twice a week into Universities: one page per UK Navitas college (see
 // navitas-toolkit.js). NAVITAS_SHEET_ID is the sheet's id (else the one the owner gave); NAVITAS_TOOLKIT=off switches it off.
-const navitas = createNavitasToolkit({ dir: DATA_DIR, facts, sheetId: process.env.NAVITAS_SHEET_ID || undefined, enabled: process.env.NAVITAS_TOOLKIT !== 'off', clean: cleanFact });
+// Version 1.6 (D4, the owner, answer 31): whether each live reading still works (readings-health.js). On a new problem Admin gets a
+// notification on the bell and one email to the office mailbox (at most one a day for each reading; with no mailbox set up, only the
+// notification), and a "working again" notification when it recovers. /healthz and Universities (Data readings) show the state.
+const SYSTEM = { id: 'system', label: 'Student Recruit 360 (automatic)' };
+const readingsHealth = Readings.createReadingsHealth({
+  dir: DATA_DIR,
+  enabled: { partners: process.env.PARTNER_REFRESH !== 'off', navitas: process.env.NAVITAS_TOOLKIT !== 'off', sitemaps: process.env.COURSE_WATCH !== 'off', watch: process.env.COURSE_WATCH !== 'off' },
+  mail: async ({ subject, text }) => {
+    const mailer = require('../shared/mailer');
+    const cfg = accounts.emailConfig();
+    if (!cfg) return 'not-configured';
+    await mailer.sendMail({ ...cfg, fromName: (() => { try { return messages.signature().company || cfg.fromName; } catch (e) { return cfg.fromName; } })() }, { to: cfg.from, subject, text, auto: true });
+    return 'sent';
+  },
+  record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Data readings', { app: 'Data readings', changes }),
+  siteUrl: () => require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || '',
+});
+const navitas = createNavitasToolkit({ dir: DATA_DIR, facts, sheetId: process.env.NAVITAS_SHEET_ID || undefined, enabled: process.env.NAVITAS_TOOLKIT !== 'off', clean: cleanFact,
+  record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Edited universities', { app: 'Navitas toolkit', changes }),
+  onRun: (r) => readingsHealth.ran('navitas', Readings.fromNavitas(r, r && r.before)) });
 const portal = createPortalApi({
   getWorkbook: () => current, writeWorkbook, recordChanges, teamSave, cellValueError, applyThrough,
   cards, messages, courseLinks, sourceOptions, courseLinker: courseFinder, courseWatch: () => courseWatch, facts, direct, b2b, agents, planning, accounts, activity, rates: createRates(DATA_DIR),
-  insights: servedInsights, calculated: CALCULATED_COLUMNS,
+  insights: servedInsights, calculated: CALCULATED_COLUMNS, readings: readingsHealth,
   userMail, push, courseSitemaps, officeMailSettings: () => require('../shared/mailer').loadConfig(DATA_DIR),
   safetyCopy: () => backups.create('manual'),
   mockTeam: () => portalBookings,
@@ -1736,6 +1775,8 @@ const handle = async (req, res) => {
         // passes its own memory limit: heapLimitMb above that limit means set NODE_OPTIONS=--max-old-space-size (README, Speed).
         heapMb: Math.round(process.memoryUsage().heapUsed / 1048576), heapLimitMb: Math.round(require('v8').getHeapStatistics().heap_size_limit / 1048576),
         lastDailyBackup: lastDailyBackupAt(), eventLoopP99Ms: loopP99Ms(),
+        // Version 1.6 (D4): each live reading by name, ok or failing, and its last good run (no error text: that is behind the login).
+        readings: (() => { try { return readingsHealth.summary(); } catch (e) { return []; } })(),
       };
       return current ? sendJSON(res, 200, { ok: true, ...info }) : sendJSON(res, 503, { ok: false, reason: NOT_LOADED, ...info });
     }
@@ -1890,6 +1931,11 @@ const handle = async (req, res) => {
       }
     }
     if (urlPath === '/api/demo' && req.method === 'GET') return sendJSON(res, 200, { demo: process.env.SR360_DEMO === '1' });
+    // Data readings (version 1.6, D4): each live reading, its state, last runs and problem, for Admin (Universities, Data readings).
+    if (urlPath === '/api/readings' && req.method === 'GET') {
+      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Data readings are for Admin.' });
+      return sendJSON(res, 200, { readings: readingsHealth.list(), mail: Boolean(accounts.emailConfig()) });
+    }
     // What this account sees of the partner pages (the pages hide what is not theirs to change).
     if (urlPath === '/api/partner-access' && req.method === 'GET') return sendJSON(res, 200, partnerAccess(req.user));
     // Apply through (apply-through.js): the list for Admin and the Application Team; only Admin changes a partner.
@@ -2027,7 +2073,7 @@ const handle = async (req, res) => {
     if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
     if (await mockTeam.handle(req, res, urlPath)) return;
     if (await portal.handle(req, res, urlPath)) return;
-    if (urlPath === '/api/direct' || /^\/api\/direct\/[a-f0-9]{12}(\/delete|\/files(\/[a-f0-9]{12}(\/delete)?)?)?$/.test(urlPath)) return await handleDirect(req, res, urlPath);
+    if (urlPath === '/api/direct' || /^\/api\/direct\/[a-f0-9]{12}(\/delete|\/end|\/files(\/[a-f0-9]{12}(\/delete)?)?)?$/.test(urlPath)) return await handleDirect(req, res, urlPath);
     if (urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')) return await handleRestore(req, res, urlPath);
     if (urlPath === '/api/events' && req.method === 'GET') return handleEvents(req, res);
     if (urlPath === '/api/presence') {
@@ -2116,7 +2162,20 @@ portalRef = portal;
 // Every Thursday from 2 a.m. office time, the universities' courses, requirements and dates of the intake worked on are read again from Real Dreams
 // (Route2Uni) and Adventus with the logins on their B2B cards (partner-refresh.js). PARTNER_REFRESH=off switches it off.
 const partnerRefresh = createPartnerRefresh({ dir: DATA_DIR, facts, b2b, enabled: process.env.PARTNER_REFRESH !== 'off',
-  record: (changes) => activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Edited universities', { app: 'Thursday refresh', changes }) });
+  record: (changes) => activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Edited universities', { app: 'Thursday refresh', changes }),
+  onRun: (out) => readingsHealth.ran('partners', Readings.fromPartnerRefresh(out)) });
+// The readings' last runs kept before readings-health.json existed, read once, so an upgrade does not report every reading as overdue.
+try {
+  if (partnerRefresh.enabled()) { const l = partnerRefresh.lastRun(); readingsHealth.seed('partners', { lastRun: l ? l.at : '', lastGood: partnerRefresh.lastGood() }); }
+  if (navitas.enabled()) { const n = navitas.summary(); readingsHealth.seed('navitas', { lastRun: n.lastRun ? n.lastRun.at : '', lastGood: n.lastGood }); }
+  if (process.env.COURSE_WATCH !== 'off') {
+    const sm = courseSitemaps.lastRun(); if (sm) readingsHealth.seed('sitemaps', { lastRun: sm.at, lastGood: sm.at });
+    const cw = courseWatch.summary(); if (cw.lastRun) readingsHealth.seed('watch', { lastRun: cw.lastRun, lastGood: cw.lastRun });
+  }
+} catch (e) { console.error('[data readings] not read:', e.message); }
+// Every half hour (and from requests, see dueJobs): a reading with no good run for more than a day after one was due tells Admin once.
+setTimeout(() => readingsHealth.check().catch(() => {}), 2 * 60 * 1000).unref();
+setInterval(() => readingsHealth.check().catch(() => {}), 30 * 60 * 1000).unref();
 if (partnerRefresh.enabled()) {
   setTimeout(() => partnerRefresh.tick(), 5 * 60 * 1000).unref();
   setInterval(() => partnerRefresh.tick(), 30 * 60 * 1000).unref();
@@ -2128,12 +2187,19 @@ if (navitas.enabled()) {
 // The course links: whenever 4 days have passed since the last batch.
 // Version 1.1: also 15 minutes after a start, so a host that restarts the server more often than every 6 hours still runs it.
 if (process.env.COURSE_WATCH !== 'off') {
-  const sitemapTick = () => { if (courseSitemaps.due()) courseSitemaps.run().catch(() => {}); };
+  const sitemapTick = () => {
+    if (!courseSitemaps.due()) return;
+    courseSitemaps.run().then((r) => readingsHealth.ran('sitemaps', Readings.fromSitemaps(r)), (e) => readingsHealth.ran('sitemaps', Readings.fromSitemaps({ error: e.message }))).catch(() => {});
+  };
   setTimeout(sitemapTick, 15 * 60 * 1000).unref();
   setInterval(sitemapTick, 6 * 60 * 60 * 1000).unref();
 }
 if (process.env.COURSE_WATCH !== 'off') {
-  const tick = () => courseWatch.run().then((r) => { if (r && r.checked) console.log(`Course pages checked: ${r.checked}`); }).catch((e) => console.log(`Course page check stopped: ${e.message}`));
+  const tick = () => courseWatch.run().then((r) => {
+    if (r && r.checked) console.log(`Course pages checked: ${r.checked}`);
+    if (r && !r.skipped) return readingsHealth.ran('watch', Readings.fromWatch(r));
+    return null;
+  }).catch((e) => { console.log(`Course page check stopped: ${e.message}`); return readingsHealth.ran('watch', Readings.fromWatch({ error: e.message })); }).catch(() => {});
   setTimeout(tick, 10 * 60 * 1000).unref();
   setInterval(tick, 6 * 60 * 60 * 1000).unref();
 }

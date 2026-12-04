@@ -748,11 +748,6 @@ body:is(.sr360-sheet, #sheet) .topbar .came-from:focus { border-color: var(--lux
 .bp-band .warn b { color: var(--amber-fg); }
 .bp-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
 .bp-search { width: 380px; max-width: 100%; height: 46px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); font: inherit; font-size: 15px; }
-.bp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 18px; }
-@media (max-width: 560px) { .bp-grid { grid-template-columns: minmax(0, 1fr); } }
-.bp-card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; background: var(--panel); box-shadow: 0 1px 2px rgba(20, 27, 41, .04), 0 16px 34px -30px rgba(29, 47, 82, .5); }
-.bp-card:hover { border-color: color-mix(in srgb, var(--brand-navy) 30%, var(--border)); }
-.bp-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .bp-name { padding: 0; border: 0; background: none; font: inherit; font-size: 19px; font-weight: 700; color: var(--brand-navy); text-align: left; cursor: pointer; }
 .bp-name:hover { text-decoration: underline; text-decoration-color: var(--brand-bronze); text-underline-offset: 4px; }
 .bp-sub { margin-top: 4px; color: var(--text-dim); font-size: 14px; }
@@ -767,9 +762,6 @@ body:is(.sr360-sheet, #sheet) .topbar .came-from:focus { border-color: var(--lux
 .bp-submit-line code { font-family: var(--font); font-size: 15px; font-weight: 600; color: var(--brand-navy); overflow-wrap: anywhere; }
 .bp-portal { display: inline-flex; align-items: center; text-decoration: none; }
 .bp-mini { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-navy); cursor: pointer; }
-.bp-facts { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 10px 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 15px; }
-.bp-facts dt { color: var(--text-dim); font-size: 14px; }
-.bp-facts dd { margin: 0; overflow-wrap: anywhere; }
 /* 🔴 CSS CHANGED (2026-11-14): hint text no longer slanted | from: italic grey | to: plain grey (Apple never slants text) */
 .bp-none { color: var(--text-dim); }
 .bp-link { color: var(--brand-navy); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand-bronze) 55%, transparent); text-underline-offset: 4px; }
@@ -810,7 +802,6 @@ body:is(.sr360-sheet, #sheet) .topbar .came-from:focus { border-color: var(--lux
 
 /* 🔴 CSS CHANGED (2026-11-13): the University Partner column on All Students is a dropdown | from: a box to type any name | to: the same dropdown as the other choice columns, with the Partner Universities and the B2B Partners in two labelled groups (no new style rule: it uses the dropdown look already there) */
 /* 🔴 CSS CHANGED (2026-11-13): B2B partners named on the sheet but not set up yet | from: not shown (the list was empty until each was added by hand) | to: a card for each, with a dashed border, an amber "Not set up" tag, "Set up" and "Not a partner" buttons; a quiet line at the end lists the names marked as not a partner, each with "show again" */
-.bp-card-new { border-style: dashed; }
 .bp-undo { padding: 0; border: 0; background: none; font: inherit; color: var(--brand-navy); text-decoration: underline; cursor: pointer; }
 
 /* 🔴 CSS CHANGED (2026-11-13): tasks | from: nothing | to: on Today a soft panel "Today's tasks" (a team) or "Assigned tasks" (Admin, Manager) above the work lists, one row per task with a round tick (navy with a white tick when done), the student's name in navy with the stage tag, the task, and a small line (team, by when, from whom, done by; amber when overdue); done tasks greyed; "Show done"; on the student card a "Tasks" panel with the same rows and "Assign a task"; a small "Needs attention" / "Your work lists" heading above the work lists */
@@ -1033,7 +1024,7 @@ h2, h3, .p-card > h2, .p-card-head h2, .md-card-head h2, .td-tasks-head h2, .td-
 .p-kpi b, .md-kpi b, .md-week-item b, .ov-kpi b, .ov-kpi-value, .stat-value { font-family: var(--font); font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
 .td-kicker { color: #333; letter-spacing: .08em; }
 /* panels: no hard borders, soft shadow, generous corners */
-.p-card, .page .card, .md-card, .md-kpi, .td-attn, .td-tasks, .p-kpi, .bp-card, .pu-card, .ov-card, .tp-panel, .bp-band, .ev-band, .p-table-wrap { border-color: rgba(0, 0, 0, .05) !important; border-radius: 20px; background: var(--panel); box-shadow: var(--sh-2); }
+.p-card, .page .card, .md-card, .md-kpi, .td-attn, .td-tasks, .p-kpi, .pu-card, .ov-card, .tp-panel, .bp-band, .ev-band, .p-table-wrap { border-color: rgba(0, 0, 0, .05) !important; border-radius: 20px; background: var(--panel); box-shadow: var(--sh-2); }
 .td-tasks { background: var(--panel); box-shadow: var(--sh-3); }
 .td-tasks::before { width: 3px; background: #0071e3; }
 .td-task { border-color: var(--border); }
@@ -1112,8 +1103,8 @@ dialog.p-dialog.is-closing::backdrop { animation: sr360-fade-out .16s ease-in bo
 /* press and hover feedback */
 .btn, button.btn, a.btn, .td-check, .p-x { transition: background-color .2s var(--ease-out), color .2s var(--ease-out), transform .15s var(--ease-out), box-shadow .2s var(--ease-out); }
 .btn:active:not(:disabled), a.btn:active { transform: scale(.97); }
-.td-task, .pu-card, .bp-card, .md-card, .md-kpi, .td-attn-student, .md-person { transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), background-color .2s; }
-.td-task:hover, .pu-card:hover, .bp-card:hover { transform: translateY(-1px); }
+.td-task, .pu-card, .md-card, .md-kpi, .td-attn-student, .md-person { transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), background-color .2s; }
+.td-task:hover, .pu-card:hover { transform: translateY(-1px); }
 .niec-nav a { transition: background-color .2s var(--ease-out), color .2s var(--ease-out); }
 details.td-attn-row[open] .td-attn-list { animation: sr360-slide-down .35s var(--ease-out) both; }
 /* 🔴 CSS CHANGED (2026-11-14): moving between pages and opening pop-ups, made to feel like macOS | from: the whole window (menu included) faded out and back in, and the menu showed empty for a moment while it was drawn; the page area also replayed its own rise animation on top; pop-ups rose from below | to: the menu stays perfectly still (it is drawn before the first picture of the new page, from what the tab remembers); only the page area changes: the old page fades away in 0.15s and the new one glides in (a short fade with a 12px rise) on an iOS-style spring; the page's own rise is used only in browsers without page transitions; pop-ups zoom in from 94% like a macOS window, the background softening behind them */
@@ -1132,7 +1123,7 @@ details.td-attn-row[open] .td-attn-list { animation: sr360-slide-down .35s var(-
 @keyframes sr360-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sr360-fade-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .seg-thumb, .btn, .td-task, .pu-card, .bp-card, body:is(.sr360-sheet, #sheet) .stat-card { transition: none !important; }
+  .seg-thumb, .btn, .td-task, .pu-card, body:is(.sr360-sheet, #sheet) .stat-card { transition: none !important; }
   dialog.p-dialog[open], dialog.ui-dialog[open], body:is(.sr360-sheet, #sheet) .status-summary:not([hidden]), details.td-attn-row[open] .td-attn-list, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 
@@ -1297,18 +1288,18 @@ html.sr360-swap-soft::view-transition-old(root) { animation: sr360-fade-out .12s
 html.sr360-swap-soft::view-transition-new(root) { animation: sr360-fade .22s ease-out .04s both; }
 
 /* 🔴 CSS CHANGED (2026-11-14): pages that feel alive | from: the figure tiles and partner cards appeared all at once, standing still | to: the figure tiles (Dashboard, team dashboards, Events and marketing) and the partner cards rise in one after another (35ms apart), their numbers count up from zero (see shared/ui.js) in figures of equal width so they do not wobble; the tiles lift slightly under the mouse and press in when clicked */
-.ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card { animation: sr360-rise-in .5s cubic-bezier(.32, .72, 0, 1) backwards; }
-:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card):nth-child(2) { animation-delay: 35ms; }
-:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card):nth-child(3) { animation-delay: 70ms; }
-:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card):nth-child(4) { animation-delay: 105ms; }
-:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card):nth-child(5) { animation-delay: 140ms; }
-:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card):nth-child(n+6) { animation-delay: 175ms; }
+.ov-kpi, .md-kpi, .ev-band > div, .pu-card { animation: sr360-rise-in .5s cubic-bezier(.32, .72, 0, 1) backwards; }
+:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card):nth-child(2) { animation-delay: 35ms; }
+:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card):nth-child(3) { animation-delay: 70ms; }
+:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card):nth-child(4) { animation-delay: 105ms; }
+:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card):nth-child(5) { animation-delay: 140ms; }
+:is(.ov-kpi, .md-kpi, .ev-band > div, .pu-card):nth-child(n+6) { animation-delay: 175ms; }
 .ov-kpi-value, .md-kpi > b, .ev-band b, .pu-num, .bp-num { font-variant-numeric: tabular-nums; }
 .ov-kpi, .md-kpi { transition: transform .3s cubic-bezier(.32, .72, 0, 1), box-shadow .3s; }
 .ov-kpi:hover, .md-kpi:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .18); }
-.ov-kpi:active, .md-kpi:active, .pu-card:active, .bp-card:active { transform: scale(.985); }
+.ov-kpi:active, .md-kpi:active, .pu-card:active { transform: scale(.985); }
 @keyframes sr360-rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ov-kpi, .md-kpi, .ev-band > div, .pu-card, .bp-card { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ov-kpi, .md-kpi, .ev-band > div, .pu-card { animation: none !important; transition: none !important; } }
 
 /* 🔴 CSS CHANGED (2026-11-14): the top bar on a phone | from: a blue "Student Recruit 360" badge where the logo should be, with a stray line under it | to: the consultancy's logo (32px high), as on a computer, and no line (the owner: only the logo at the top) */
 @media (max-width: 900px) {
@@ -1421,8 +1412,6 @@ select option { color: #000; }
 /* 🔴 CSS CHANGED (2026-11-14): phones, from the full page review | from: on Events and marketing the big rupee figures broke onto two lines; on partner cards the label and the value sat side by side and emails broke in the middle; on the student card the round initials took a column of their own and the tabs wrapped onto a second line | to: figures 24px so they fit on one line; on partner cards each label sits above its value; on the student card the initials sit above the name and the name and details use the full width; the tabs stay on one line (they scroll sideways if they ever need to) */
 @media (max-width: 600px) {
   .ev-band b { font-size: 24px !important; white-space: nowrap; }
-  .bp-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .bp-facts dd { margin-bottom: 10px; overflow-wrap: break-word; }
   body:is(.sr360-card, .p-embed-bar) .p-card.p-hero, .p-hero { grid-template-columns: minmax(0, 1fr) !important; }
   .p-hero .p-avatar { width: 52px !important; height: 52px !important; }
   .p-tabs { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
@@ -1451,7 +1440,7 @@ select option { color: #000; }
 .sr360-skel i:nth-child(3) { width: 40%; animation-delay: .2s; }
 @keyframes sr360-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .sr360-skel i { animation: none; } }
-.bp-grid > .sr360-skel, .pu-grid > .sr360-skel { grid-column: 1 / -1; }
+.pu-grid > .sr360-skel { grid-column: 1 / -1; }
 /* 🔴 CSS CHANGED (2026-11-14): the title bar across the top is gone, a small "back to the top" button instead | from: once the big title scrolled away, a frosted bar with the page title slid down across the top | to: no bar; after scrolling down a screen, a round 48px off-white button with a dark up arrow and a soft shadow fades in at the bottom right, and a click glides back to the top (the owner did not like the bar) */
 .sr360-top { position: fixed; right: 24px; bottom: 24px; z-index: 90; width: 48px; height: 48px; border: 1px solid rgba(0, 0, 0, .08); border-radius: 50%; background: rgba(251, 251, 253, .92); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); color: #000; font: 600 22px/1 var(--font); box-shadow: 0 4px 18px -6px rgba(0, 0, 0, .25); cursor: pointer; opacity: 0; transform: translateY(12px) scale(.9); pointer-events: none; transition: opacity .25s ease, transform .35s cubic-bezier(.32, .72, 0, 1), background .2s; }
 .sr360-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
@@ -1885,9 +1874,7 @@ html body .td-search-field .td-search-input:focus { border-color: #0071e3; box-s
 .bp-upload { position: relative; align-self: end; justify-self: start; cursor: pointer; }
 .bp-upload input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .bp-upload:focus-within { box-shadow: 0 0 0 4px rgba(0, 113, 227, .2); }
-.bp-card.is-saved { animation: bp-saved 1.8s ease both; }
 @keyframes bp-saved { 0%, 35% { box-shadow: 0 0 0 3px rgba(0, 113, 227, .45), 0 12px 32px -18px rgba(0, 113, 227, .5); background: #f2f7fe; } 100% { box-shadow: var(--sh-2); } }
-@media (prefers-reduced-motion: reduce) { .bp-card.is-saved { animation: none; box-shadow: 0 0 0 2px #0071e3; } }
 
 /* 🔴 CSS CHANGED (2026-11-15): All Students, the bar under the sheet (a bug fix) | from: on an intake with many columns kept on the student card (Sep Intake) the row count grew into a two-line sentence ("Remarks and Student Source and Application Submitted and ...") and pushed the Shortcuts button to the bottom left corner, while on Jan Intake it sat at the right | to: on every intake one calm line: the row count at the left, the colour key next to it, the Shortcuts button always at the right */
 body:is(.sr360-sheet, #sheet) .footbar { align-items: center; }
@@ -1903,7 +1890,6 @@ body:is(.sr360-sheet, #sheet) .footbar #helpBtn { order: 3; margin-left: auto; }
 .bp-hidden-list { display: grid; gap: 2px; min-width: min(420px, 80vw); margin-bottom: 8px; }
 .bp-hidden-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; border-bottom: 1px solid rgba(0, 0, 0, .06); font-size: 15px; }
 .bp-hidden-row:last-child { border-bottom: 0; }
-.bp-card-new .bp-foot { margin-top: auto; }
 
 /* 🔴 CSS CHANGED (2026-11-15): the task list, rebuilt as one calm list (Today, for every team, Admin and the Manager, and on the student card) | from: every task a separate box with its own border, a coloured line down its left edge for new or super priority, the stage and the tag as pills, "Add an update" or "2 updates" in words, the latest update in a grey box, and the update box as a tall area with "Ctrl+Enter to post" under it | to: one open list, like Apple's Reminders: each task a spacious row (20px top and bottom) divided from the next by a hairline, a light grey wash on hover; a thin round 24px circle to tick (blue when done); a small blue dot before the student's name when something is new; the student's name in semibold, the stage as plain grey text beside it; the task in regular near-black under it; one grey line with the tag as a small coloured dot and its name, who gave it to whom and the day; at the right a speech-bubble with the number of updates (a red count when new), and the "..." menu, which shows when the row is pointed at; the latest update as one grey line with a thin grey bar at its left; opened, the updates read as a simple conversation and the box to write one is a single rectangular field with the blue Post button inside it at the right; the Tasks panel has more room around it; fewer sentences everywhere on Today */
 .td-tasks { padding: 30px 32px 26px; }
@@ -1973,11 +1959,6 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 .bp-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .bp-avatar { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(180deg, #3a8eef, #0071e3); color: #fff; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
 .bp-avatar.is-big { width: 64px; height: 64px; font-size: 22px; }
-.bp-card .bp-name { color: #000; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
-.bp-card .bp-name:hover { color: #0050aa; text-decoration: none; }
-.bp-card .bp-sub { margin-top: 2px; color: #333; font-size: 14px; }
-.bp-card { gap: 18px; padding: 24px; }
-.bp-card-new .bp-who { gap: 0; }
 .bp-submit, .bp-submit.bp-submit { display: grid; gap: 0; padding: 6px 16px; border-radius: 14px !important; background: #e6e6e6 !important; }
 .bp-submit-top { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
 .bp-portal { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: #0071e3; color: #fff; font-size: 14.5px; font-weight: 600; }
@@ -1991,8 +1972,6 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 .bp-icon.is-on { background: rgba(0, 113, 227, .12); color: #004a9e; }
 .bp-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .bp-submit .bp-none { padding: 12px 0; }
-.bp-card .bp-facts { grid-template-columns: 110px minmax(0, 1fr); gap: 12px 16px; padding-top: 16px; border-top: 1px solid rgba(0, 0, 0, .07); font-size: 14.5px; }
-.bp-card .bp-facts dt { color: #333; font-size: 14px; }
 .bp-strong { color: #000; font-weight: 500; }
 .bp-lines { display: grid; gap: 2px; }
 .bp-detail { max-width: 920px; }
@@ -2023,11 +2002,9 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
   .bp-hero { flex-wrap: wrap; padding: 20px; }
   .bp-hero-nums { width: 100%; gap: 24px; }
   .bp-hero-nums > div { text-align: left; }
-  .bp-card .bp-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .bp-submit-line { grid-template-columns: minmax(0, 1fr) auto; }
   .bp-submit-label { grid-column: 1 / -1; font-size: 12.5px; }
 }
-.bp-grid { align-items: start; }
 .bp-muted { color: #333; font-size: 13px; }
 
 /* 🔴 CSS CHANGED (2026-11-15): tasks with room to breathe, the update box always on the task, the person named | from: the tasks as rows divided by hairlines inside one large panel, the update box behind a speech bubble, "Show all 8 open tasks", "Upcoming (1)" and "Done this week (3)" under the list, and "→ your team" | to: the Tasks panel no longer draws a box of its own; each task is its own soft off-white card (rounded 18px, a faint shadow, 24px inside, 14px between cards) on the grey page, so one task is never mixed up with the next; on every open task the latest two updates and one rectangular "Write an update" box with Post inside it at the right; every open task shows (no "Show all"), done tasks leave Today (they stay on the student's card), and later tasks are only under the Upcoming switch; the task says who has it by name ("Owner Demo → Parvati"); a red "1 new" at the task's top right */
@@ -2063,19 +2040,12 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 /* 🔴 CSS CHANGED (2026-11-18): the green Visas figure on partner cards is easier to read (a bug fix) | from: #248a3d, contrast 3.9 to 1 on the soft grey tray, below the 4.5 to 1 needed | to: #1d7a34, contrast 5.2 to 1, still the same green family */
 .bp-funnel-step.is-visa b { color: #1d7a34; }
 .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #34c759 var(--w, 0%), #dcdcdc var(--w, 0%)); }
-.bp-card { transition: transform .25s cubic-bezier(.32, .72, 0, 1), box-shadow .25s ease, border-color .25s ease; }
-.bp-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(0, 0, 0, .04), 0 22px 44px -26px rgba(0, 0, 0, .28); }
-.bp-card:nth-child(5n+2) .bp-avatar { background: linear-gradient(180deg, #7d7aff, #5856d6); }
-.bp-card:nth-child(5n+3) .bp-avatar { background: linear-gradient(180deg, #5ac8e0, #30a2c0); }
-.bp-card:nth-child(5n+4) .bp-avatar { background: linear-gradient(180deg, #ffb340, #ff9500); }
-.bp-card:nth-child(5n+5) .bp-avatar { background: linear-gradient(180deg, #ff7a9a, #ff2d55); }
 .pu-page .p-head { align-items: flex-end; }
 .pu-page .pu-add { display: flex; gap: 10px; flex-wrap: wrap; }
 .pu-page .pu-add input { width: 280px; height: 44px; border-radius: 999px; padding: 0 18px; }
 /* on a phone the four figures sit 2 by 2 instead of one tall column (both partner pages) */
 @media (max-width: 600px) { .pu-page .pu-add, .pu-page .pu-add input { width: 100%; } .bp-funnel-step b { font-size: 17px; }
   .bp-band { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bp-band > div { padding: 14px 16px; border-left: 0; border-top: 1px solid var(--border); } .bp-band > div:nth-child(-n+2) { border-top: 0; } .bp-band > div:nth-child(even) { border-left: 1px solid var(--border); } .bp-band b { font-size: 24px; } }
-@media (prefers-reduced-motion: reduce) { .bp-card { transition: none; } .bp-card:hover { transform: none; } }
 
 /* 🔴 CSS CHANGED (2026-11-15): Today for Admin and the Manager, the task Board (new) | from: every task as a tall card with its own update box, one under the other, behind You gave / Given by others, with the team tiles above | to: a "Board | List" switch beside the Tasks title (the Board first); the Board is a row of soft grey columns, one per team ("For you" first), each headed by a coloured dot, the team's name, a round count, who has its tasks, an orange "N waiting 3+ days" and a thin blue progress line; inside, each task is a small off-white tile with the student in bold and the stage in grey, the task in two lines, then the tag as a coloured pill, how long it has waited ("Today", "4 days" in orange from 3 days), and a speech bubble with the number of updates; a new update gives the tile a blue edge on its left, a Super priority task a red one; tiles lift on hover; "Show 3 done this week" at the foot of each column shows the done ones faded; the columns scroll sideways on a narrow screen; pressing a tile opens the whole task in a window; the team tiles show only in List */
 .td-tasks-head > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -2358,7 +2328,7 @@ html body .page-head h1 + p, html body .page-head > div > p, html body .p-head >
   font-size: 17px; line-height: 1.45; color: var(--text-dim);
 }
 /* One panel. */
-html body .p-card, html body .page .card, html body .md-card, html body .bp-card, html body .pu-card, html body .ov-card, html body .fd-card,
+html body .p-card, html body .page .card, html body .md-card, html body .pu-card, html body .ov-card, html body .fd-card,
 html body .ss-card, html body .sl-card, html body .uni-card, html body .md-kpi, html body .p-kpi {
   border: 0; border-radius: var(--pl-radius); background: var(--panel); box-shadow: var(--pl-shadow);
 }
@@ -3121,13 +3091,7 @@ html body .bp-page .bp-band small { margin-top: 6px; color: #333; font-size: 14p
 /* 🔴 CSS CHANGED (2026-11-17): Partners: the search box taken off (the owner asked) | from: a frosted search bar with a magnifier that stayed at the top while scrolling, the count beside it | to: no search bar; only the small grey "N in the list" pill (and "N hidden" for Admin) on the right above the cards */
 html body .bp-page .bp-tools { justify-content: flex-end; margin: 0 0 14px; }
 html body .bp-page .bp-tools #count:not(:empty) { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: rgba(0, 0, 0, .05); color: #333; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-html body .bp-page .bp-grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 20px; }
-html body .bp-page .bp-card { gap: 18px; padding: 24px 24px 18px; border: 0 !important; border-radius: 22px; background: #f3f3f3; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 28px -20px rgba(0, 0, 0, .3); }
-html body .bp-page .bp-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(0, 113, 227, .28), 0 2px 4px rgba(0, 0, 0, .04), 0 26px 48px -28px rgba(0, 40, 100, .38); }
-html body .bp-page .bp-card-new { background: #f8f8fa; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1) inset; }
 html body .bp-page .bp-avatar { width: 48px; height: 48px; border-radius: 14px; font-size: 16px; box-shadow: 0 6px 14px -8px rgba(0, 60, 140, .6), inset 0 1px 0 rgba(255, 255, 255, .25); }
-html body .bp-page .bp-card .bp-name { font-size: 20px; letter-spacing: -.015em; line-height: 1.25; }
-html body .bp-page .bp-card .bp-sub { margin-top: 3px; color: #333; font-size: 14px; }
 html body .bp-page .bp-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; font-size: 13px; font-weight: 600; }
 html body .bp-page .bp-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 html body .bp-page .bp-funnel { gap: 14px; padding: 14px 16px; border-radius: 14px; background: #e6e6e6; }
@@ -3135,26 +3099,17 @@ html body .bp-page .bp-funnel-step b { font-size: 22px; font-weight: 600; letter
 html body .bp-page .bp-funnel-step small { font-size: 12.5px; font-weight: 500; }
 html body .bp-page .bp-funnel-step i { height: 4px; background: linear-gradient(90deg, #0071e3 var(--w, 0%), #cfcfcf var(--w, 0%)); }
 html body .bp-page .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #34c759 var(--w, 0%), #cfcfcf var(--w, 0%)); }
-html body .bp-page .bp-card .bp-facts { display: flex; flex-wrap: wrap; gap: 14px 18px; padding-top: 16px; }
-html body .bp-page .bp-card .bp-fact { display: grid; flex: 1 1 140px; gap: 4px; align-content: start; min-width: 0; }
-html body .bp-page .bp-card .bp-fact:has(a[href^="mailto:"]) { flex-grow: 1.8; }
 /* 🔴 CSS CHANGED (2026-11-20): partner card labels | from: 12px grey capitals (COMMISSION, CONTACT, AGREEMENT) | to: 14px grey words in sentence case */
-html body .bp-page .bp-card .bp-facts dt { color: #333; font-size: 14px; font-weight: 400; letter-spacing: -.016em; text-transform: none; }
 html body .bp-page .bp-foot { justify-content: flex-end; margin-top: auto; padding-top: 4px; }
-html body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) { min-height: 34px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: #0050aa; font-weight: 600; }
-html body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary)::after { content: "\203A"; margin-left: 5px; font-size: 18px; line-height: 1; }
-html body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary):hover { text-decoration: underline; }
 html body .bp-page .bp-empty { padding: 56px 24px; border: 0; border-radius: 22px; background: #f3f3f3; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); font-size: 16px; }
 @media (max-width: 700px) {
   html body .bp-page .p-head { align-items: stretch; }
   /* 🔴 CSS CHANGED (2026-11-20): the phone rules of the removed 'name + Add' box removed | from: the box full width on a phone | to: no box */
-  html body .bp-page .bp-grid { grid-template-columns: minmax(0, 1fr); }
   html body .bp-page .bp-band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   html body .bp-page .bp-band > div { padding: 16px; border: 0; }
   html body .bp-page .bp-band b { font-size: 26px; }
   html body .bp-page .bp-funnel { gap: 8px; padding: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { html body .bp-page .bp-card:hover { transform: none; } }
 /* 🔴 CSS CHANGED (2026-11-17): the Assign a task window | from: "Who should do it?" and "For which university?" squeezed side by side, a long university name broken over two lines inside its box, the boxes at uneven widths | to: one clean column: each question on its own row across the whole window, every box the same full width and 44px tall with rounded corners, a long university and course on one line ending in "..." */
 html body .p-dialog .p-form.p-assign { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 html body .p-dialog .p-form.p-assign .p-field { min-width: 0; }
@@ -3764,7 +3719,7 @@ html:root {
 html body :is(.td-stat, .td-pulse) b, html body .td-pulse .td-stat b { color: #000; }
 .tb-col-dot, .tb-col:nth-child(n) .tb-col-dot { background: #6e6e73; }
 /* Partners */
-.bp-avatar, .bp-card:nth-child(n) .bp-avatar, html body .bp-page .bp-avatar { background: #dcdcdc; color: #000; box-shadow: none; }
+.bp-avatar, html body .bp-page .bp-avatar { background: #dcdcdc; color: #000; box-shadow: none; }
 html body .bp-page :is(.bp-num.is-visa, .bp-figure.is-visa, .is-visa b) { color: #000; }
 /* a missing picture */
 .uc-cover.is-blank, html body .uc-card.is-pathway .uc-cover.is-blank, html body .fd-cover.is-blank { background: #dcdcdc; }
@@ -3920,13 +3875,13 @@ html body .niec-header { background: #ececec; border-right-color: #b8b8b8; }
    Apply through), Events and marketing, Follow-up, Mock interviews, Add many students, Users, Activity, Admin and Incentive. ---- */
 /* 🔴 CSS CHANGED (2026-11-21): one card style on every page | from: two looks side by side: Today, Dashboard, All Students and Universities with firm 10px cards and a grey border, while Partners, Events, Follow-up, Mock interviews, Add many students, Users, Activity, Admin and Incentive had round 18 to 22px cards with no border and a soft shadow; the lines inside Today's team columns and the Universities cards still pale (#dcdee3) | to: every card and panel the same: 10px corners, a firm 1px grey border (#9a9a9a), the panel grey #f3f3f3, no shadow; tiles inside a card 8px corners, a lighter border (#b8b8b8) on #e2e2e2; Follow-up's bar at the foot solid #f3f3f3 instead of see-through near-white */
 :root { --lg-soft: #b8b8b8; --uv-soft: #b8b8b8; }
-html:root body :is(.bp-card, .bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
+html:root body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
   border: 1px solid #9a9a9a !important; border-radius: 10px !important; background: #f3f3f3 !important; box-shadow: none !important;
 }
 html:root body #summary .tile { border: 1px solid #9a9a9a !important; border-radius: 10px !important; background: #f3f3f3 !important; box-shadow: none !important; }
 html:root body .bp-band { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html body :is(.bp-funnel, .bp-band .bp-funnel) { border: 1px solid #b8b8b8 !important; border-radius: 8px !important; background: #e2e2e2 !important; box-shadow: none !important; }
-html:root body :is(.fw-choice, .bp-card):hover { border-color: #6f6f6f !important; transform: none !important; }
+html:root body :is(.fw-choice):hover { border-color: #6f6f6f !important; transform: none !important; }
 html:root body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) { border-color: #0071e3 !important; box-shadow: 0 0 0 2px #0071e3 inset !important; }
 
 /* 🔴 CSS CHANGED (2026-11-21): a Dashboard in colour (the owner: "the dashboard can be much more colourful than black and white") | from: chart colours blue, grey and black (Applied black, Offers grey, Paid and CAS pale grey), a small 34px colour mark on each number tile | to: the Student Recruit 360 chart colours (CLAUDE.md): Students and Applied blue #0071e3, Offers purple #6e47d1, Paid orange #d9650b, Visas green #1e8e4a, Inquiries teal #0b8a95; each number tile has its colour as a 4px band across its top and in its little chart; the numbers stay black for reading */
@@ -3941,7 +3896,7 @@ html body .fd-uni .fd-see-all { margin-top: auto; }
 html body .fd-uni .fd-course-box { margin-bottom: 14px; }
 /* 🔴 CSS CHANGED (2026-11-21): the independent review's fixes so every screen follows the one system | from: the Dashboard number tiles without their colour band (hidden by an older rule) and its two-card rows ending at different heights; Today's task board 36px wider than a 1366px laptop, so the last team column was cut ("5 day"); the All Students sheet box with 18px corners and a pale border; Partner cards side by side ending at different heights; a university's page in round 22 to 28px cards with soft shadows (the page, the campus film, the video tile, the logo); "Copy summary" and "Print or save as PDF" as bare words; the back-to-top button with a shadow | to: a 4px band in the stage colour across the top of every Dashboard number tile; cards in a Dashboard row and in Partners end on one line; the four team columns of Today fit the laptop screen (each at least 235px); the sheet box, the university page, its film and video tiles 10px corners, a firm #9a9a9a border where it is a panel, no shadows; the two university page actions as grey bordered buttons like everywhere else */
 html body:is(.sr360-has-ov, .ov-card) .ov-kpi::before { content: "" !important; }
-html body .ov-row.ov-row-2, html body .bp-grid, html body .bp-page .bp-grid { align-items: stretch; }
+html body .ov-row.ov-row-2 { align-items: stretch; }
 html body .td-page.is-board .tb-board, html body .tb-board { grid-auto-columns: minmax(235px, 1fr); gap: 12px; }
 html:root body:is(.sr360-sheet, #sheet) .table-wrap { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
 html:root body .up-doc { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }

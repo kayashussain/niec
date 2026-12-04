@@ -17,9 +17,11 @@
   // it and does not ask the server again (session.js, peekEarly).
   const peek = (url) => (window.NiecSession && window.NiecSession.peekEarly ? window.NiecSession.peekEarly(url) : null);
   const get = (url, own) => ((own && peek(url)) || fetch(url, { cache: 'no-store' })).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  // The same total as the list's own "N in the list": those set up, and on B2B Partners the names on the sheet not set up yet.
+  // The same total as the list's own "All" chip (version 1.6, fix round 1): the partners NIEC works with, so not those under Past
+  // partners (Ended), and on B2B Partners and Agents the names on the sheet not set up yet.
   // Apply through answers with the number of places (`choosable`) as well as the partners' names: the places are counted (26 Nov 2026: the tab read 1).
-  const count = (x) => (Array.isArray(x) ? x.length : x && typeof x.choosable === 'number' ? x.choosable : x && Array.isArray(x.partners) ? x.partners.length + (x.onSheet || []).length : null);
+  const working = (list) => list.filter((p) => !p || p.status !== 'Ended').length;
+  const count = (x) => (Array.isArray(x) ? working(x) : x && typeof x.choosable === 'number' ? x.choosable : x && Array.isArray(x.partners) ? working(x.partners) + (x.onSheet || []).length : null);
 
   const bar = document.createElement('div');
   bar.className = 'pt-bar';

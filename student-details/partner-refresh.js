@@ -168,7 +168,10 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 async function route2uniSession(fetchImpl, user, pass) {
   const r = await fetchImpl('https://portal.route2unigroup.com/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA }, body: JSON.stringify({ email: user, password: pass }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.token) throw new Error('Route2Uni did not accept the login saved on the Real Dreams card.');
+  // Version 1.6 (fix round 1): only an answer that turns the login down is marked as refused; a fault of the website (500 and up) is not,
+  // so Admin is not told to check a password that was never the cause.
+  if (r.status >= 500) throw new Error(`Route2Uni answered ${r.status} at its sign-in (a fault on its website).`);
+  if (!r.ok || !j.token) throw Object.assign(new Error('Route2Uni did not accept the login saved on the Real Dreams card.'), { loginRefused: true });
   const auth = `${j.type || 'Bearer'} ${j.token}`;
   return async (id) => {
     const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers: { Authorization: auth, Accept: 'application/json', 'User-Agent': UA } });
@@ -193,11 +196,28 @@ async function adventusSession(fetchImpl, user, pass) {
   const cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
   let r = await fetchImpl('https://app.adventus.io/admin/login', { headers: { 'User-Agent': UA } });
   take(r);
+  if (r.status >= 400) throw new Error(`Adventus answered ${r.status} at its sign-in page.`);
   const token = ((await r.text()).match(/name="_token"\s+value="([^"]+)"/) || [])[1];
-  if (!token) throw new Error('Adventus sign-in page has changed.');
+  // The form the login goes into is not there: the login was never tried (marked, so Admin is not told to check the password).
+  if (!token) throw Object.assign(new Error('Adventus sign-in page has changed.'), { pageChanged: true });
   r = await fetchImpl('https://app.adventus.io/admin/login', { method: 'POST', redirect: 'manual', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), Referer: 'https://app.adventus.io/admin/login', Origin: 'https://app.adventus.io' }, body: new URLSearchParams({ _token: token, email: user, password: pass }).toString() });
   take(r);
-  if (!jar.laravel_session) throw new Error('Adventus did not accept the login saved on the Adventus card.');
+  if (r.status >= 500) throw new Error(`Adventus answered ${r.status} at its sign-in (a fault on its website).`);
+  // Fix round 2: whether the login was taken is read from the answer to the form, not from a cookie (the sign-in page itself already
+  // gives the session cookie, so a cookie proves nothing). A login turned down goes back to the sign-in page (or answers 401 or 422);
+  // one taken goes on to another page. Anything else is told as it is, not as a wrong password.
+  const refused = () => Object.assign(new Error('Adventus did not accept the login saved on the Adventus card.'), { loginRefused: true });
+  if (r.status === 401 || r.status === 422) throw refused();
+  if (r.status >= 300 && r.status < 400) {
+    const to = String(r.headers.get('location') || '');
+    let where = '';
+    try { where = new URL(to, 'https://app.adventus.io/admin/login').pathname; } catch (e) { where = to; }
+    if (!to) throw new Error(`Adventus answered ${r.status} at its sign-in without saying where to go next.`);
+    if (/\/login\/?$/i.test(where)) throw refused();
+  } else if (r.status >= 200 && r.status < 300) {
+    // Shown the sign-in form again (some sites answer 200 with the form and its message instead of going back to it).
+    if (/name="_token"/.test(await r.text().catch(() => ''))) throw refused();
+  } else throw new Error(`Adventus answered ${r.status} at its sign-in.`);
   return async (institutions) => {
     const settings = { selected_nationality: 'Nepal', countryOfResidence: null, languageRequirements: null, levels: null, grading_system: null, grading_country_id: null, grading_system_id: null, institutions, cities: [], region: null, campuses: [], disciplines: [], durations: [], delivery: [], prerequisites: null, grade_match: null, education_levels: [], nationality: [], value: null, countries: [{ name: 'United Kingdom (Inc Channel Islands and Isle of Man)', id: 'countries-247', cca3: 'GBR' }], intakes: adventusIntakes() };
     const all = [];
@@ -229,7 +249,8 @@ function thursdayDue(runs, date = new Date()) {
   return p.weekday === 'Thu' && Number(p.hour) >= 2 && localDate(new Date(lastGood)) !== localDate(date);
 }
 
-function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date() }) {
+// `onRun(out)`: told after every run, with what it found (version 1.6, D4: readings-health.js tells Admin when it stops working).
+function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date() }) {
   const file = path.join(dir, 'partner-refresh.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { runs: [] }; } };
   const write = (d) => writeFileAtomic(file, JSON.stringify(d, null, 1));
@@ -241,7 +262,11 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
     running = (async () => {
       const started = now().toISOString();
       const pages = facts.refreshable();
-      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false };
+      // Version 1.6 (D4): which partners could not be opened at all (a refused login, or the website not reached) and which have no
+      // login saved, so readings-health.js can tell Admin in plain words which card to check.
+      // Fix round 2: `reads` counts, for each partner that signed in, the universities asked for and how many of them failed (with the
+      // first error), so a partner whose every reading fails after its sign-in is told even when another partner read well.
+      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false, sessionFailed: [], noLogin: [], reads: {} };
       // One session per partner, opened the first time it is needed; a partner without a login or that refuses it is not asked again.
       const sessions = {};
       const OPEN = {
@@ -257,11 +282,32 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
         if (!src || !READ[src.partner]) return null; // Apply Board cannot be read (its sign-in asks a person to prove they are not a robot)
         if (!(src.partner in sessions)) {
           const l = login(src.partner);
-          if (!l) { sessions[src.partner] = null; notes.add(`${src.partner}: no login saved on its B2B card`); }
-          else { try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) { sessions[src.partner] = null; out.failed.push(e.message); if (!/fetch failed|timeout|abort|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(e.message))) out.loginFailed = true; } }
+          if (!l) { sessions[src.partner] = null; notes.add(`${src.partner}: no login saved on its B2B card`); out.noLogin.push(src.partner); }
+          else {
+            try { sessions[src.partner] = await OPEN[src.partner](l); } catch (e) {
+              sessions[src.partner] = null; out.failed.push(e.message);
+              // Fix round 1: what went wrong is told by the sign-in itself (marked errors), not guessed from the words. A refused login
+              // and a changed sign-in page wait for the next Thursday (repeated wrong sign-ins can lock the account; a changed page does
+              // not change back in 3 hours); a network fault or a fault of the website is tried again after 3 hours.
+              const refused = Boolean(e && e.loginRefused);
+              const changed = Boolean(e && e.pageChanged);
+              if (refused || changed) out.loginFailed = true;
+              out.sessionFailed.push({ partner: src.partner, message: String(e.message || ''), login: refused, ...(changed ? { changed: true } : {}) });
+            }
+          }
         }
         if (!sessions[src.partner]) return null;
-        return READ[src.partner](sessions[src.partner], src);
+        const tally = out.reads[src.partner] || (out.reads[src.partner] = { asked: 0, failed: 0, error: '' });
+        try {
+          const got = await READ[src.partner](sessions[src.partner], src);
+          if (got) tally.asked += 1; // a university this partner has no reference for is not a try
+          return got;
+        } catch (e) {
+          tally.asked += 1;
+          tally.failed += 1;
+          if (!tally.error) tally.error = String((e && e.message) || '');
+          throw e;
+        }
       }
       const filled = (x) => x.levels.reduce((n, L) => n + ['academic', 'english', 'tuition', 'scholarship'].filter((f) => String(L[f] || '').trim()).length, 0)
         + x.courses.reduce((n, c) => n + ['fee', 'duration', 'scholarship', 'english', 'academic'].filter((f) => String(c[f] || '').trim()).length, 0);
@@ -301,18 +347,20 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, fetchImpl = 
       const r2uPages = pages.filter((p) => p.source.partner === 'Real Dreams');
       const advPages = pages.filter((p) => p.source.partner === 'Adventus');
       const ok = out.read > 0 || out.filled > 0 || (!out.failed.length && !r2uPages.length && !advPages.length);
+      out.ok = ok;
       const d = read();
       write({ runs: [{ at: now().toISOString(), started, by, ok, read: out.read, kept: out.kept, failed: out.failed.slice(0, 20), ...(out.loginFailed ? { loginFailed: true } : {}), ...(out.shrunk.length ? { shrunk: out.shrunk.slice(0, 20) } : {}) }, ...(d.runs || [])].slice(0, 20) });
       if (out.shrunk.length) record([`Kept as they were, because the partner now lists far fewer courses (please check): ${out.shrunk.slice(0, 10).join('; ')}`]);
       record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped]);
       console.log(`[partner refresh] ${out.read} updated, ${out.kept} kept, ${out.failed.length} failed`);
+      try { await onRun(out); } catch (e) { /* telling Admin never stops the refresh */ }
       return out;
     })().finally(() => { running = null; });
     return running;
   }
   const due = (date = now()) => enabled && !running && thursdayDue(read().runs, date);
   const tick = () => { if (due()) run('schedule').catch(() => {}); };
-  return { run, due, tick, enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null };
+  return { run, due, tick, enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
 }
 
 module.exports = { adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, courseKey };

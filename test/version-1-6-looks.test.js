@@ -32,7 +32,7 @@ test('the rules of Admin\'s review reach the Manager, the Follow-up Team and a p
 
 test('the Follow-up Team\'s All Students has its own Chrome part (followup.html is converted and matched to the Today parts)', () => {
   const script = read('scripts/build-chrome.js');
-  assert.ok(script.includes('boost(HAND6) + boost(HAND7) + FIELDS'), 'HAND7 is written into the sheet');
+  assert.ok(script.includes('boost(HAND6) + boost(HAND7) + boost(HAND8) + FIELDS'), 'HAND7 is written into the sheet');
   assert.ok(require('../scripts/build-dark').HTML_WITH_STYLE.includes('student-details/followup.html'), 'its style block is read');
   const css = read('shared/chrome.css');
   for (const part of ['.fu-page .fu-panel', '.fu-page .fu-seg button.on::after', '.fu-page .fu-chip.on', '.fu-page input.fu-search', '.fu-page .fu-av', '.fu-page .p-head #lead']) {

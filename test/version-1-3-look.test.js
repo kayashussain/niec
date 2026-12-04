@@ -136,13 +136,15 @@ test('the Universities Search button is a normal button on a phone, and the Work
   assert.match(apple, /html:root body \.dw-page \.td-work \{ margin-top: 20px; \}/);
 });
 
-test('a B2B partner or agent card gathers what is missing into one line with an Add details link', () => {
+// Version 1.6 (E1): the cards became one row each in a compact list, so the card's "Not entered yet: ... Add details" line went with
+// them. A row leaves a cell empty for what is not entered, and the partner's panel still says "Not entered yet" in each part.
+test('a B2B partner or agent row leaves what is missing empty, and its panel says what is not entered yet', () => {
   const js = read('student-details/b2b-page.js');
-  assert.ok(!js.includes("el('span', 'bp-none', 'Not entered yet')"), 'no "Not entered yet" in every row');
-  assert.ok(js.includes("if (p.applyPortal || p.applyEmail) c.append(submitBox(p)); else missing.push('How to apply');"));
-  assert.ok(js.includes("const row = (label, value) => { if (!value) { missing.push(label); return; }"));
-  assert.ok(js.includes('line.append(el(\'span\', \'\', `Not entered yet: ${what}`));'));
-  assert.ok(js.includes("if (!viewer() && !settingUp()) line.append(btn('bp-add-details', 'Add details', () => edit(p.id)));"), 'the link opens the existing edit, never for a view-only account');
+  assert.ok(!js.includes('Not entered yet: ${what}'), 'no "Not entered yet" line in the list');
+  assert.ok(js.includes("const none = (t = 'Not entered yet') => el('p', 'bp-none', t);"), 'the panel says it in each part');
+  const list = read('student-details/partners-list.js');
+  assert.ok(list.includes('else if (v) td.textContent = v; // nothing entered: the cell stays empty'));
+  assert.ok(js.includes("actions.push(btn('btn btn-sm bp-open', viewer() || settingUp() ? 'Open' : 'Edit', () => open(p.id)));"), 'the row opens the existing view or edit, Edit never for a view-only account');
 });
 
 test('one stat tile: grey label, near-black value in equal-width digits, colour only in a small dot (no bar, no blue box)', () => {

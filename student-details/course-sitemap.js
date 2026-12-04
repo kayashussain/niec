@@ -105,6 +105,8 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
       if (!all.length) return { linked: 0, checked: 0 };
       let at = Number(state.cursor) || 0;
       let linked = 0; let checked = 0; let done = 0;
+      // Version 1.6 (D4): how many websites were tried and how many answered with their pages, so a reading that reaches none is reported.
+      let reached = 0; let lastError = '';
       while (checked < atLeast && done < all.length) {
         const u = all[at % all.length];
         at += 1; done += 1;
@@ -112,6 +114,7 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
         const courses = [...new Set([...parseCourses(u.courses), ...(u.intakes || []).flatMap((i) => parseCourses(i.courses)), ...partnerCourses(u)].map((c) => c.course))];
         let site = { pages: [], error: '' };
         for (const h of hosts) { site = await pagesOf(h); if (site.pages.length) break; }
+        if (site.pages.length) reached += 1; else if (site.error) lastError = site.error;
         const pages = site.pages.filter((p) => COURSE_PATH.test(p) && !NOT_COURSE.test(p)).map((url) => ({ url, key: urlKey(url) })).filter((p) => p.key);
         const known = courseLinks.all(facts.all());
         const add = []; const missing = []; let found = 0;
@@ -132,7 +135,7 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
       state.runs = [{ at: now().toISOString(), linked, checked }, ...(state.runs || [])].slice(0, 10);
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
       writeFileAtomic(file, JSON.stringify(state, null, 1));
-      return { linked, checked };
+      return { linked, checked, visited: done, reached, lastError };
     })().finally(() => { running = null; });
     return running;
   }

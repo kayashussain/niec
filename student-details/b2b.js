@@ -3,7 +3,7 @@
 // them up without the commission, and the Manager and the Mock Team look at them, with what partner-access.js allows. Kept in b2b-partners.json in the data folder, with the agreement files in b2b-files/
 // (never in git, never served as pages). The store itself is the one the Partner Universities use (direct.js).
 
-const { createDirect, applyRoute, STATUSES, LIMITS } = require('./direct');
+const { createDirect, applyRoute, endedNote, STATUSES, LIMITS } = require('./direct');
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').slice(0, max) : '');
 
@@ -19,10 +19,11 @@ function cleanPartner(input, old = {}) {
     const fileId = /^[a-f0-9]{12}$/.test(String(c && c.fileId)) && (old.agreements || []).some((a) => a.id === c.fileId) ? c.fileId : '';
     return { intake: str(c && c.intake, LIMITS.short).trim(), link: /^https?:\/\/[^\s<>"']+$/i.test(link) ? link : '', fileId, note: str(c && c.note, LIMITS.short).trim() };
   }).filter((c) => c.intake || c.link || c.fileId || c.note);
+  const status = STATUSES.includes(input.status) ? input.status : (STATUSES.includes(old.status) ? old.status : 'Active');
   return {
     id: old.id,
     name: str(input.name, LIMITS.name).trim() || old.name || '',
-    status: STATUSES.includes(input.status) ? input.status : (STATUSES.includes(old.status) ? old.status : 'Active'),
+    status,
     city: str(input.city, LIMITS.short).trim(),
     agreementStart: str(input.agreementStart, 40).trim(),
     agreementEnd: str(input.agreementEnd, 40).trim(),
@@ -31,6 +32,8 @@ function cleanPartner(input, old = {}) {
     // Where the team sends a student's application through this partner: a portal (with its login) or an email, as on Partner Universities.
     ...applyRoute(input),
     notes: str(input.notes, LIMITS.text),
+    // Stopped working with (version 1.6): the day and who, kept while it is Ended (see endedNote in direct.js).
+    ...endedNote(input, old, status),
   };
 }
 
@@ -41,6 +44,7 @@ const summary = (p) => ({
   // The login is carried for Admin, to copy from the list; partner-access.js removes it for everyone else.
   applyPortal: p.applyPortal || '', applyEmail: p.applyEmail || '', applyCc: p.applyCc || '', applyUser: p.applyUser || '', applyPassword: p.applyPassword || '',
   commissions: (p.commissions || []).map((c) => { const f = (p.agreements || []).find((a) => a.id === c.fileId); return { intake: c.intake, link: c.link || '', fileId: c.fileId || '', fileName: f ? f.name : '' }; }),
+  ...(p.endedAt ? { endedAt: p.endedAt, endedBy: p.endedBy || '' } : {}),
 });
 
 const createB2b = (dir, options = {}) => createDirect(dir, {

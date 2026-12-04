@@ -198,7 +198,7 @@ test('a new installation still starts with an empty workbook and takes its first
   assert.ok(typeof health.json.eventLoopP99Ms === 'number' && health.json.eventLoopP99Ms >= 0, String(health.json.eventLoopP99Ms));
   assert.ok('lastDailyBackup' in health.json);
   assert.ok(health.json.lastDailyBackup === null || !Number.isNaN(Date.parse(health.json.lastDailyBackup)));
-  assert.deepStrictEqual(Object.keys(health.json).sort(), ['code', 'eventLoopP99Ms', 'freeDiskMb', 'heapLimitMb', 'heapMb', 'lastDailyBackup', 'node', 'ok', 'rssMb', 'since', 'startMs', 'uptimeS'].filter((k) => k !== 'freeDiskMb' || 'freeDiskMb' in health.json).sort());
+  assert.deepStrictEqual(Object.keys(health.json).sort(), ['code', 'eventLoopP99Ms', 'freeDiskMb', 'heapLimitMb', 'heapMb', 'lastDailyBackup', 'node', 'ok', 'readings', 'rssMb', 'since', 'startMs', 'uptimeS'].filter((k) => k !== 'freeDiskMb' || 'freeDiskMb' in health.json).sort());
   await s.loginAdmin();
   const { revision } = (await s.call('GET', '/api/revision')).json;
   const save = await s.call('POST', '/api/data', { baseRevision: revision, sheets: [sheetOf('First')], activeSheetId: 's1' });

@@ -1225,7 +1225,7 @@ html:root body .bp-tools #count { margin: 0 auto 0 0; }
 html:root body .bp-add { min-height: 40px; padding: 0 20px; }
 
 /* 🔴 CSS CHANGED (2026-11-26): Admin (and every page that was still in the old grey look) follows the same look as the Application and Mock Teams (the owner: "apply the global rules") | from: grey boxes with dark grey outlines on Today, Dashboard, Partners, Events, Users, Activity and Universities; grey chips; dark grey outlines on filters and lists | to: white cards with a soft shadow and a 20px corner, no outlines; soft grey inner panels; pill filters; soft coloured status pills; quiet table headings. Words, numbers and layout unchanged. The approved Application and Mock Team views are not touched (html.app-only is left out). */
-html:root:not(.app-only) body :is(.card, .p-card, .bp-card, .ov-card, .ov-kpi, .ev-band, .ev-ledger, .td-pulse.td-summary, .td-tasks, .td-attn, .p-table-wrap) { border: 0 !important; border-radius: 20px; background: #fff; box-shadow: var(--apple-card); }
+html:root:not(.app-only) body :is(.card, .p-card, .ov-card, .ov-kpi, .ev-band, .ev-ledger, .td-pulse.td-summary, .td-tasks, .td-attn, .p-table-wrap) { border: 0 !important; border-radius: 20px; background: #fff; box-shadow: var(--apple-card); }
 html:root:not(.app-only) body .tile { border: 0; border-radius: 18px; background: #fff; box-shadow: var(--apple-card); }
 html:root:not(.app-only) body .bp-page .bp-band > div { border: 0; border-radius: 20px; background: #fff; box-shadow: var(--apple-card); }
 html:root:not(.app-only) body .bp-band > div { background: #fff; }
@@ -1262,11 +1262,11 @@ html:root:not(.app-only) body :is(.ov-card, .p-card, .card, .ev-ledger) table :i
 html:root:not(.app-only) body :is(.ov-card, .p-card, .card, .td-tasks) > :is(h2, h3), html:root:not(.app-only) body .td-tasks h2 { font-weight: 600; letter-spacing: -.02em; }
 html:root:not(.app-only) body .td-hello h1, html:root:not(.app-only) body .p-head h1 { font-weight: 600; letter-spacing: -.03em; }
 /* 🔴 CSS CHANGED (2026-11-26): this takes the place of the grey "option H" cards of 21 Nov on every page outside the Application and Mock views, which are already in this look */
-html:root:not(.app-only) body :is(.bp-card, .bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box, .ov-card, .ov-kpi, .td-tasks, .td-pulse, .td-attn), html:root:not(.app-only) body #summary .tile { border: 0 !important; border-radius: 20px !important; background: #fff !important; box-shadow: var(--apple-card) !important; }
+html:root:not(.app-only) body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box, .ov-card, .ov-kpi, .td-tasks, .td-pulse, .td-attn), html:root:not(.app-only) body #summary .tile { border: 0 !important; border-radius: 20px !important; background: #fff !important; box-shadow: var(--apple-card) !important; }
 html:root:not(.app-only) body .bp-band { border: 0 !important; background: transparent !important; box-shadow: none !important; }
 html:root:not(.app-only) body :is(.bp-funnel, .bp-band .bp-funnel) { border: 0 !important; border-radius: 14px !important; background: #f5f5f7 !important; }
-html:root:not(.app-only) body :is(.card, .p-card, .ov-card, .bp-card) :is(.card, .tile, .p-table-wrap) { box-shadow: none !important; }
-html:root:not(.app-only) body :is(.fw-choice, .bp-card):hover { box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 14px 34px rgba(0, 0, 0, .09) !important; }
+html:root:not(.app-only) body :is(.card, .p-card, .ov-card) :is(.card, .tile, .p-table-wrap) { box-shadow: none !important; }
+html:root:not(.app-only) body :is(.fw-choice):hover { box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 14px 34px rgba(0, 0, 0, .09) !important; }
 html:root:not(.app-only) body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) { box-shadow: 0 0 0 2px #0071e3 inset !important; }
 html:root:not(.app-only) body:is(.sr360-sheet, #sheet) .table-wrap { border: 0; border-radius: 16px; box-shadow: var(--apple-card); }
 html:root:not(.app-only) body #toolbar .btn:not(.btn-primary):not(.btn-danger) { border: 0; border-radius: 980px; background: var(--apple-btn); }
@@ -1382,31 +1382,7 @@ html:root body .bp-page #listView > .p-head { display: flex; flex-wrap: wrap; al
 html:root body .bp-page .p-head .bp-add { min-height: 42px; margin: 0 0 2px; padding: 0 22px; white-space: nowrap; }
 html:root body .bp-page .bp-tools { justify-content: flex-end; margin: -8px 0 12px; }
 html:root body .bp-page .bp-tools:not(:has(button:not([hidden]))) { display: none; }
-html:root body .bp-page .bp-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; align-items: stretch; }
-html:root body .bp-page .bp-card { gap: 16px; padding: 22px 24px 18px; }
-html:root body .bp-page .bp-card .bp-card-head .bp-who { gap: 16px; }
-html:root body .bp-page .bp-card .bp-avatar { box-sizing: border-box; width: 60px; height: 60px; border-radius: 14px; background: #eaf2fd; color: #0050aa; font-size: 18px; font-weight: 600; }
-html:root body .bp-page .bp-card .bp-avatar.has-logo { width: 68px; height: 60px; overflow: hidden; padding: 3px; border: 1px solid #e5e5ea; background: #fff; }
-html:root body .bp-page .bp-card .bp-avatar img { width: 100%; height: 100%; object-fit: contain; }
-html:root body .bp-page .bp-card .bp-name { font-size: 18px; line-height: 1.3; }
-html:root body .bp-page .bp-card .bp-sub { font-size: 13.5px; }
-html:root body .bp-page .bp-card .bp-submit:has(> .bp-none) { padding: 0 14px; border-radius: 12px !important; background: #f5f5f7 !important; }
-html:root body .bp-page .bp-card .bp-submit .bp-none { margin: 0; border: 0; color: #6e6e73; font-size: 14px; text-align: left; }
-html:root body .bp-page .bp-card .bp-fact .bp-lines { justify-items: start; }
-html:root body .bp-page .bp-card .bp-facts { display: block; margin: 0; padding: 0; border-top: 1px solid rgba(0, 0, 0, .08); }
-html:root body .bp-page .bp-card .bp-fact { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: baseline; gap: 14px; padding: 11px 0; border-bottom: 1px solid rgba(0, 0, 0, .06); }
-html:root body .bp-page .bp-card .bp-fact:last-child { padding-bottom: 0; border-bottom: 0; }
-html:root body .bp-page .bp-card .bp-fact dt { margin: 0; color: #636366; font-size: 13px; font-weight: 500; }
-html:root body .bp-page .bp-card .bp-fact dd { margin: 0; font-size: 14.5px; overflow-wrap: anywhere; }
 /* 🔴 CSS CHANGED (2026-12-02): what a B2B partner's or an agent's card is missing | from: a grey "How to apply is not entered yet" box and "Not entered yet" in each of the Commission, Contact and Agreement rows | to: only the details that are there, then one quiet grey line "Not entered yet: Contact, Agreement" with an "Add details" link to the usual edit (no link for a view-only account) | why: a card with little in it reads calm instead of four times "not entered" */
-html:root body .bp-page .bp-card .bp-empty-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid rgba(0, 0, 0, .08); color: #636366; font-size: 14px; font-weight: 500; }
-html:root body .bp-page .bp-card .bp-empty-line .bp-add-details { padding: 0; border: 0; background: none; color: #0066cc; font: inherit; font-weight: 600; cursor: pointer; }
-html:root body .bp-page .bp-card .bp-empty-line .bp-add-details:hover { text-decoration: underline; }
-html:root body .bp-page .bp-card .bp-fact .bp-none { padding: 0; border: 0; color: #6e6e73; }
-html:root body .bp-page .bp-card .bp-foot { margin-top: auto; padding-top: 2px; }
-html:root body .bp-page .bp-card .bp-foot .btn { min-height: 38px; padding: 0 20px; }
-html:root body .bp-page .bp-card:not(.bp-card-new) .bp-foot > .btn:last-child:not(.btn-primary) { min-height: 38px; padding: 0 18px; border-radius: 980px; }
-@media (max-width: 560px) { html:root body .bp-page .bp-card .bp-fact { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
 
 /* 🔴 CSS CHANGED (2026-11-26): Events and marketing | from: four figures in one white band and a thin table, one line per event | to: five separate figure cards (Applied added), each event or campaign as a card with its date, a bar each for inquiries, applications and visas, its cost, cost per inquiry and per visa, and who waits for a follow-up; on an event, the title in a card with its date | why: the owner asked for a much better Events and marketing page */
 html:root body .p-page.ev-page { max-width: 1200px; }
