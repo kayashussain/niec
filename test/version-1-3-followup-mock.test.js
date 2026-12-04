@@ -80,7 +80,7 @@ test('on an earlier intake the Follow-up Team has exactly what it has on the new
   ] });
   const wb = book();
   const view = Teams.viewFor(fu, wb);
-  assert.deepStrictEqual(view.sheets.map((s) => [s.name, s.rows.map((r) => r._id)]), [['Jan 2027', ['oInq', 'oDef']], ['May 2027', ['nInq', 'nDef']]], 'only its own stages, and never a hidden intake');
+  assert.deepStrictEqual(view.sheets.map((s) => [s.name, s.rows.map((r) => r._id)]), [['Jan 2027', ['oInq', 'oDef', 'oWd']], ['May 2027', ['nInq', 'nDef']]], 'only its own stages (Withdrawn of every intake too, answer 41), and never a hidden intake');
   const [oldSheet, newSheet] = [wb.sheets[1], wb.sheets[2]];
   // The same answers for a student of the earlier intake as for one of the newest, column by column and move by move.
   const answers = (sheet, r) => ({
@@ -142,9 +142,9 @@ test('the follow-up list: the leads of every visible intake, each with its intak
   assert.strictEqual(after.state, 'ok'); assert.strictEqual(after.tag, 'Interested');
   for (const id of [janInq, janDef, janWd]) assert.strictEqual((await fu('GET', `/api/cards/${id}`)).status, 200, id);
   assert.ok([403, 404].includes((await fu('GET', `/api/cards/${janMock}`)).status), 'a student at another stage stays closed');
-  // Their sheet holds the same students: the earlier intake with only its Inquiry and Defer students.
+  // Their sheet holds the same students: the earlier intake with only its own students (Inquiry, Defer, Hold, Withdrawn: answers 40, 41).
   const sheets = (await fu('GET', '/api/data')).json.sheets;
-  assert.deepStrictEqual(sheets.map((s) => [s.name, s.rows.map((r) => r._id).sort()]), [['Sheet1', [janInq, janDef].sort()], ['May 2099', [mayInq]]]);
+  assert.deepStrictEqual(sheets.map((s) => [s.name, s.rows.map((r) => r._id).sort()]), [['Sheet1', [janInq, janDef, janWd].sort()], ['May 2099', [mayInq]]]);
   // The page names each row's intake.
   assert.match(read('student-details/followup-page.js'), /if \(s\.intake\) who\.append\(el\('span', 'fu-from'/);
 });

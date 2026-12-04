@@ -35,8 +35,10 @@ const ROWS = [
     'GROSS FEE': '15000', 'PAYMENT DATE': '2025-08-20', 'TUITION FEE DEPOSIT(1st Installment)': '5000', 'CAS REQUESTED DATE': '2025-08-25', 'CAS RECEIVED DATE': '2025-09-01' },
   { _id: 'pay1', 'FIRST NAME': 'Bina', 'LAST NAME': 'Testtwo', [S]: 'Payment Stage', 'STUDENT SOURCE': 'Social Media', 'APPLICATION SUBMISSION DATE': '2025-09-01', 'OFFER RECEIVED DATE': '2025-10-01', 'PRE CAS INTERVIEW': 'Passed', 'GROSS FEE': '14000', SCHOLARSHIP: '3000' },
   { _id: 'vis1', 'FIRST NAME': 'Rina', 'LAST NAME': 'Testthree', [S]: 'Visa Lodge', 'STUDENT SOURCE': 'Social Media', 'APPLICATION SUBMISSION DATE': '2025-09-01', 'OFFER RECEIVED DATE': '2025-10-01', 'PRE CAS INTERVIEW': 'Passed', 'PAYMENT DATE': '2025-10-10', 'TUITION FEE DEPOSIT(1st Installment)': '5000', 'CAS REQUESTED DATE': '2025-10-12', 'CAS RECEIVED DATE': '2025-10-20', 'VISA LODGE DATE': '2025-10-25' },
-  // Withdrawn: the Follow-up Team looks at it, view only.
+  // Withdrawn: the Follow-up Team's own student since answer 40.
   { _id: 'wd1', 'FIRST NAME': 'Sagar', 'LAST NAME': 'Testsix', [S]: 'Withdrawn', 'STUDENT SOURCE': 'Social Media' },
+  // Sent on by the Follow-up Team to the Application Team: it looks at it, view only (answer 40).
+  { _id: 'sent1', 'FIRST NAME': 'Mohan', 'LAST NAME': 'Testseven', [S]: 'Application Stage', 'STUDENT SOURCE': 'Social Media' },
   // At CAS Stage with no Payment Date and no CAS day: the stage alone ticks no step.
   { _id: 'gap1', 'FIRST NAME': 'Kabita', 'LAST NAME': 'Testfive', [S]: 'CAS Stage', 'STUDENT SOURCE': 'Social Media', 'APPLICATION SUBMISSION DATE': '2025-09-01', 'OFFER RECEIVED DATE': '2025-10-01', 'PRE CAS INTERVIEW': 'Passed', 'GROSS FEE': '12000' },
   // An offer with no application day: one line under "Details to check".
@@ -55,6 +57,7 @@ async function startServer(t, { sheetName } = {}) {
   wb.sheets[0].rows = ROWS.map((r) => ({ ...blank, ...r }));
   const write = (name, data) => fs.writeFileSync(path.join(dir, name), JSON.stringify(data));
   write('data.json', wb);
+  write('cards.json', { cards: { sent1: { follow: { via: 'converted', viaBy: 'Sunita Demo', viaAt: '2026-11-01T10:00:00.000Z' } } } });
   const hash = hashPassword(PASSWORD);
   const person = (username, name, role, departments) => ({ id: ID[username], username, name, email: '', role, departments, passwordHash: hash, mustChangePassword: false, disabled: false });
   write('users.json', { users: [person('owner', 'Owner Demo', 'admin', []), person('asha', 'Asha Demo', 'staff', ['application']), person('mina', 'Mina Demo', 'staff', ['mock']), person('sunita', 'Sunita Demo', 'staff', ['followup'])] });
@@ -309,7 +312,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   const appPhone = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   assert.ok((await appPhone.request.post('/api/login', { data: { username: 'sunita', password: PASSWORD } })).ok());
   const ap = await appPhone.newPage();
-  await ap.goto('/student?id=wd1');
+  await ap.goto('/student?id=sent1');
   await ap.waitForSelector('#sc-tab-mock');
   await openTab(ap, ap, 'application');
   const strip = await ap.evaluate(() => {
