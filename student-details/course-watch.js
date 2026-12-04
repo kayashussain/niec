@@ -83,9 +83,32 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
     return { ...rec, status: 'active', confirmed: false, note: '' };
   }
 
+  // Admin's Merge of two pages of one university (version 1.6, fix round 2 of the review of task D): each course's check kept under the
+  // removed page's id (<id>|course) is moved to the page kept, where that page has no check of the same course, so a "changed" warning
+  // nobody has confirmed yet is not lost. A merge made while a round runs is done again on the round's next write (`moves`).
+  const moves = [];
+  function applyMoves(data) {
+    moves.forEach(([from, to]) => {
+      Object.keys(data.checks).filter((k) => k.startsWith(`${from}|`)).forEach((k) => {
+        const there = `${to}|${k.slice(from.length + 1)}`;
+        if (!data.checks[there]) data.checks[there] = data.checks[k];
+        delete data.checks[k];
+      });
+    });
+  }
+  function moveUniversity(fromId, toId) {
+    if (!fromId || !toId || fromId === toId) return 0;
+    const d = read();
+    const n = Object.keys(d.checks).filter((k) => k.startsWith(`${fromId}|`)).length;
+    moves.push([fromId, toId]);
+    if (n) { applyMoves(d); write(d); }
+    if (!running) moves.length = 0;
+    return n;
+  }
   // A person may press Confirm while a round is running: that file is read again before each write, and a confirmation made meanwhile
   // (for the same finding) is kept.
   function keepNewConfirmations(data) {
+    applyMoves(data);
     const latest = read();
     Object.keys(latest.checks).forEach((k) => {
       const a = latest.checks[k]; const b = data.checks[k];
@@ -119,6 +142,7 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
       }
       keepNewConfirmations(data);
       write({ ...data, lastRun: new Date(now()).toISOString() });
+      moves.length = 0;
       // Version 1.6 (D4): how many of the pages opened did not answer, so a round that reaches none is reported to Admin.
       const unreachable = due.filter(({ key }) => (data.checks[key] || {}).status === 'unreachable').length;
       return { checked: n, unreachable, left: Math.max(0, getIndex().length - n) };
@@ -128,6 +152,7 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
   const WARN = new Set(['inactive', 'unclear', 'changed']);
   return {
     run,
+    moveUniversity,
     isRunning: () => running,
     // The warnings: each with what was found, for a person to confirm. `universityId` narrows them to one university.
     warnings(universityId = '') {

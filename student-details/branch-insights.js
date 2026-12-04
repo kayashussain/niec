@@ -3,6 +3,7 @@
 // works out the Dashboard intake by intake; universityStudents serves the Universities pages.
 const { isoDate, PIPELINE, STEPS, deposits } = require('./dashboard-stats');
 const { squash } = require('./sheet-sync');
+const UniNames = require('./uni-names');
 
 const STATUS = 'APPLICATION STATUS';
 const text = (v) => String(v == null ? '' : v).trim();
@@ -301,16 +302,25 @@ function branchInsights(students, today, intakes) {
 // The branch's own students at each University of the Universities pages: who has an offer, who waits for one, whom it refused, who
 // withdrew and who has only chosen it. A University is found by its number on the student's choice, else by its name (never by a part
 // of a name, so a college is never taken for the University it belongs to). One line for each student at each University.
+// Version 1.6 (fix round 1): a name is matched by the one name rule (uni-names.js: "University of Bangor" is "Bangor University", and a
+// page's other names after a merge count), and a number saved before Admin merged two pages is read as the page kept (`resolve`,
+// facts.resolve), so the kept page shows the students of both.
 const RANK = ['offer', 'waiting', 'chosen', 'refused', 'withdrawn'];
-function universityStudents(students, universities) {
+function universityStudents(students, universities, resolve = null) {
   const ids = new Set(universities.map((u) => u.id));
-  const byName = new Map();
-  universities.forEach((u) => { const k = squash(u.name); if (k && !byName.has(k)) byName.set(k, u.id); });
+  const idOf = (id) => (ids.has(id) ? id : (id && resolve ? resolve(id) : '') || '');
+  const nameIds = new Map(); // a name as written -> the page's id (each name looked up once)
+  const byName = (name) => {
+    const k = String(name || '').trim().toLowerCase();
+    if (!k) return '';
+    if (!nameIds.has(k)) nameIds.set(k, (UniNames.find(universities, name) || {}).id || '');
+    return nameIds.get(k);
+  };
   const out = new Map(); // University -> { people: student -> line, applications, offers, waits }
   const at = (id) => { if (!out.has(id)) out.set(id, { people: new Map(), applications: 0, offers: 0, waits: [] }); return out.get(id); };
   students.forEach((s) => {
     const options = (s.card && s.card.options) || [];
-    const find = (university, option) => (option && ids.has(option.universityId) ? option.universityId : byName.get(squash(university)) || '');
+    const find = (university, option) => (option && idOf(option.universityId)) || byName(university) || '';
     const put = (id, state, a) => {
       if (!id) return;
       const people = at(id).people;

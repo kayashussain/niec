@@ -8,23 +8,12 @@
 
 /* ---- the list ---- */
 html body .fd-card { border: 1px solid var(--uv-line); border-radius: 10px; background: var(--uv-panel); box-shadow: none; }
-.fd-levels { gap: 6px; }
-.fd-levels button { min-height: 36px; padding: 0 14px; border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; color: var(--uv-ink); font-size: 14.5px; font-weight: 500; box-shadow: none; transition: none; }
-.fd-levels button:hover { background: var(--uv-bar); }
-.fd-levels button:active { transform: none; }
-.fd-levels button.is-on { border-color: var(--uv-ink); background: var(--uv-ink); color: #fff; font-weight: 600; box-shadow: none; }
+
 html body .fd-form { border: 1px solid var(--uv-soft); border-radius: 10px; background: var(--uv-bar); }
 html body .fd-form .p-field input, html body .fd-form .p-field select { min-height: 42px; border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
-html body .fd-card .btn, html body .fd-go { border-radius: 8px; }
-.ff-soon { border: 1px solid #e7c9a5; border-radius: 10px; background: #fff8f0; color: #6b3a00; font-weight: 600; }
-.ff-soon-dot { background: #f08a24; }
-.ff-kind.p-seg { padding: 0; overflow: hidden; border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; }
-.ff-kind.p-seg > button { min-height: 38px; border-radius: 0; font-size: 15px; box-shadow: none; }
+html body .fd-card .btn { border-radius: 8px; }
+
 /* 🔴 CSS CHANGED (2026-12-03): the line between the buttons of the two-way switch (.ff-kind, no page makes one any more) | from: "a button after any button" (button + button) | to: "every button but the first" (:not(:first-of-type)), the same buttons with the same weight of rule; nothing looks different (see CSS-CHANGES.md, "rules the browser can tie to one place") */
-.ff-kind.p-seg > button:is(button):where(:not(:first-of-type)) { border-left: 1px solid #9a9a9a; }
-.ff-kind.p-seg > button.on { color: #fff; }
-.ff-kind.p-seg > .seg-thumb { border-radius: 0; background: var(--uv-ink); box-shadow: none; }
-.ff-kind.p-seg > button.on .ff-n { background: rgba(255, 255, 255, .22); color: #fff; }
 
 html body a.uni-card.uc-card, html body a.uni-card.uc-card.has-cover { gap: 10px; padding: 0; overflow: hidden; border: 1px solid var(--uv-line); border-radius: 10px; background: var(--uv-panel); box-shadow: none; transition: border-color .1s linear; }
 html body a.uni-card.uc-card:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
@@ -35,20 +24,8 @@ html body .uc-card:hover .uni-mono, html body .uc-card.is-pathway:hover .uni-mon
 html body .uc-card h2 { color: var(--uv-ink); font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
 html body .uc-card .city { color: var(--uv-grey); font-weight: 500; }
 html body .uc-card .chips span, html body .uc-card .chips .p-chip, html body .uc-card .chips .chip { border-radius: 4px; background: #e6e6e6; color: var(--uv-ink); font-weight: 600; }
-html body a.uni-card.uc-card.has-cover > .uc-next, html body a.uni-card.uc-card .uc-next { margin: 2px 0 0; padding: 12px 22px; border-top: 1px solid var(--uv-soft); border-radius: 0; background: transparent; }
-.uc-next b { font-weight: 700; }
-.uc-next-intake { color: var(--uv-grey); }
-.uc-days { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #e6e6e6; color: #000; font-weight: 700; }
-.uc-days::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.uc-days.is-soon { background: #fff3e4; color: #8a4600; }
-.uc-days.is-urgent { background: #fdecec; color: #b42318; }
-html body a.uni-card.uc-card.has-cover > .uc-foot, html body a.uni-card.uc-card .uc-foot { margin: 0; padding: 11px 22px; border-top: 1px solid var(--uv-line); background: var(--uv-bar); }
-.uc-count { color: var(--uv-ink); font-weight: 700; }
 
 /* the finder's answers */
-html body .fd-uni { border: 1px solid var(--uv-line); border-radius: 10px; background: var(--uv-panel); box-shadow: none; }
-.fd-logo { border-radius: 8px; box-shadow: 0 0 0 1px var(--uv-line); }
-.fd-cover + .fd-uni-top .fd-logo { box-shadow: 0 0 0 1px var(--uv-line); }
 
 /* ---- one university ---- */
 /* 🔴 CSS CHANGED 2026-11-29: the back link's new address (/universities, was /fact-file) */
@@ -86,15 +63,14 @@ html body .up-group-head h3 { font-size: 19px; }
 /* a course: name, then intake, place and length, then the fee and the scholarship side by side in one block, then the deadline and Shortlist */
 html body .up-course { gap: 10px; border: 1px solid var(--uv-line); border-radius: 10px; background: var(--uv-panel); box-shadow: none; transition: border-color .1s linear; }
 html body .up-course:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
-.up-course-name { color: var(--uv-ink); font-weight: 700; }
-.up-course-where span { border-radius: 4px; }
+
 html body .up-course-money { gap: 0; padding: 0; overflow: hidden; border-radius: 8px; background: var(--uv-bar); }
 html body .up-cm, html body .up-cm.is-sch, html body .up-cm.is-sch.is-none { padding: 10px 14px; border-radius: 0; background: transparent; }
 html body .up-cm span { color: var(--uv-grey); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 html body .up-cm b { color: var(--uv-ink); font-size: 16px; }
 html body .up-cm.is-sch:not(.is-none) b { color: #11602e; }
 html body .up-cm.is-none b { color: var(--uv-grey); font-size: 15px; font-weight: 500; }
-.up-course-deadline { color: #8a4600; }
+
 html body :is(.up-course, .cr-row) .sl-pick { min-height: 32px; border: 1px solid #0071e3; border-radius: 8px; background: #f7f7f7; color: #004a9e; font-weight: 600; line-height: 30px; }
 html body :is(.up-course, .cr-row) .sl-pick:hover { background: #e6f0fd; }
 html body :is(.up-course, .cr-row) .sl-pick.is-on { border-color: #b7dfc3; background: #e7f6ec; color: #11602e; }
@@ -219,9 +195,7 @@ html body #usResults .us-name { margin: 0; color: #000; font-size: 18px; font-we
 #usResults .us-courses { margin: 10px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--us-line); }
 #usResults .us-courses li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--us-line); }
 #usResults .us-courses li[hidden] { display: none; }
-#usResults .us-courses .ub-course { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-#usResults .us-courses .ub-course-name { font-size: 15px; font-weight: 500; line-height: 1.35; }
-#usResults .us-courses .ub-meta { color: #6e6e73; font-size: 13px; }
+
 #usResults .us-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px 24px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05); text-align: center; }
 #usResults .us-empty strong { font-size: 20px; font-weight: 600; }
 #usResults .us-empty span { color: #6e6e73; font-size: 16px; }
@@ -437,6 +411,34 @@ html body .up-cclosed[hidden] { display: none; }
 html body .up-clist .up-group-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
 html body .up-clist .up-group-head h3 { margin: 0; font-size: 19px; font-weight: 600; }
 .up-group-count { color: #6e6e73; font-size: 14px; }
+/* 🔴 CSS CHANGED (2026-12-04): Version 1.6, a pathway college's programme heading (D1; answer 29) | from: nothing under "International
+   Year One" but the rows | to: one quiet line under the heading: the route's length, the starting fee and the scholarship of the
+   programme, each part a bold word and its value, wrapping on a phone | why: the owner, 4 Dec 2026: pathway colleges offer IFP, IY1 and
+   Pre-Masters; the degrees are what they lead to */
+.up-route { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; color: #515154; font-size: 14px; line-height: 1.45; }
+.up-route-part { min-width: 0; overflow-wrap: anywhere; }
+html body .up-route-part b { margin-right: 2px; color: #1d1d1f; font-weight: 600; }
+/* 🔴 CSS CHANGED (2026-12-04): Version 1.6, the partners' readings compared (D3; answer 30) | from: one partner's figures with no word
+   of where they came from | to: a quiet "Sources: Real Dreams (read 4 Dec), Adventus (read 1 Dec)" line under the four facts, and a
+   small "Partners differ" note (closed; opens to each partner's value and read date) under a fee, scholarship, requirement, intake or
+   apply-by date two partners give differently | why: the owner, 4 Dec 2026: the data of every partner portal is compared, not taken
+   from one */
+.up-sources { margin: 10px 0 0; color: #515154; font-size: 13.5px; }
+html body .up-doc > .up-sources { margin: 8px 40px 0; }
+@media (max-width: 760px) { html body .up-doc > .up-sources { margin: 8px 14px 0; } }
+html body .up-sources b { margin-right: 2px; color: #1d1d1f; font-size: 13.5px; font-weight: 600; }
+.up-differ { margin-top: 8px; font-size: 13px; line-height: 1.4; }
+.up-differ summary { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-weight: 600; cursor: pointer; list-style: none; }
+.up-differ summary::-webkit-details-marker { display: none; }
+.up-differ summary::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #e8710a; }
+.up-differ ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.up-differ li { margin: 2px 0; color: #3a3a3c; overflow-wrap: anywhere; }
+html body .up-differ li b { margin-right: 2px; color: #1d1d1f; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.up-differ-at { color: #6e6e73; }
+/* 🔴 2026-12-04 fix round 1 of the review of task D: "read 4 Dec" stays on one line in the facts strip; a level card's course pills
+   (its own courses, and the "IFP or IY1" degrees it also leads to) sit together at the right, after the level's name. */
+.up-differ-at { white-space: nowrap; }
+html body .up-level-head h3 { margin-right: auto; }
 .up-cempty { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px 0; color: #515154; font-size: 16px; }
 .up-cempty[hidden] { display: none; }
 .up-cempty p { margin: 0; }

@@ -293,6 +293,58 @@ function seedDemoUniversities(dir, today) {
   // A university whose January intake is closed by its CAS date.
   const beds = find('University of Bedfordshire');
   if (beds) beds.profile.deadlines.push(`Latest CAS issuance: ${day(-2)}`);
+  // Version 1.6, D3: Hertfordshire is read by Real Dreams and Adventus, and the two differ on the postgraduate fee and the apply-by date.
+  if (herts) {
+    const at = (n) => { const t = new Date(`${today}T06:00:00Z`); t.setUTCDate(t.getUTCDate() - n); return t.toISOString(); };
+    const lv = (L, tuition) => ({ level: L.level, tuition, scholarship: L.scholarship, academic: L.academic, english: L.english });
+    const levels = herts.profile.levels;
+    const jan = W.readParts(new Date(`${today}T06:00:00Z`))[0];
+    herts.profile.readings = {
+      'Real Dreams': { at: at(0), levels: levels.map((L) => lv(L, L.tuition)), deadlines: [`Application deadline ${day(20)}`], starts: [jan.label] },
+      Adventus: { at: at(3), levels: levels.map((L) => lv(L, L.level === 'Postgraduate' ? '£18,500 to £22,950' : L.tuition)), deadlines: [`Apply by ${day(27)} (most courses)`], starts: [jan.label] },
+    };
+    herts.profile.deadlines.push(`Application deadline ${day(20)}`);
+  }
+  // Version 1.6, D1: a made-up pathway college read from the Navitas toolkit, with its IFP, IY1 and Pre-Masters, its January list (through
+  // the IY1) and its September list (through the IFP or IY1, and the Pre-Masters), made through the toolkit's own reader.
+  {
+    const NT = require('../student-details/navitas-toolkit');
+    const { clean } = require('../student-details/facts');
+    const jan = W.readParts(new Date(`${today}T06:00:00Z`))[0];
+    const td = (t, a = '') => `<td${a}>${t}</td>`;
+    const tr = (...c) => `<tr><th>1</th>${c.join('')}</tr>`;
+    const grid = (...rows) => NT.gridFromHtml(`<table>${rows.join('')}</table>`);
+    const kit = NT.readToolkit({
+      'Overall Requirements': grid(
+        tr(td('University Name'), td('Location', ' colspan="2"'), td('Level'), td('Academic Requirements'), td('IELTS Requirements'), td('PTE Requirements'), td('University Test / Duolingo'), td('Waiver Options'), td('GAP accepted'), td('Intake')),
+        tr(td('Northgate University International College (NUIC) - UK', ' rowspan="3"'), td('Northgate', ' rowspan="3"'), td('1 hour by train to London', ' rowspan="3"'), td('Foundation (4 years)'), td('50% or GPA 2.0'), td('5.5 / 5.5', ' rowspan="3"'), td('59 / 59', ' rowspan="3"'), td('Duolingo: 100/95', ' rowspan="3"'), td('English waiver with B in Grade 12 English', ' rowspan="3"'), td('3 years', ' rowspan="3"'), td('Jan/Sept', ' rowspan="3"')),
+        tr(td("Int'l Year One (IYO) (3 yrs)"), td('GPA 2.4')),
+        tr(td('Pre-Master (Pathway)'), td('Bachelor 50%')),
+      ),
+      'All Course List ': grid(
+        tr(td('Colleges (SCROLL DOWN)'), td(`Courses for Sept ${jan.year} (yet to update all) | FOR JAN COURSES-->>`), td(`Courses for JAN ${jan.year} (SCROLL DOWN for all colleges)`)),
+        tr(td('NORTHGATE UNIVERSITY INTERNATIONAL COLLEGE<br>(Bachelors course)', ' rowspan="4"'), td('BSc (Hons) Business Management'), td('IY1/3 years Bachelor courses:<br>BSc (Hons) Business Management<br>BSc (Hons) Computer Science', ' rowspan="4"')),
+        tr(td('BSc (Hons) Computer Science')), tr(td('BA (Hons) Accounting and Finance')), tr(td('LLB (Hons) Law')),
+        tr(td('Northgate University International College<br>(Masters Courses)', ' rowspan="2"'), td('MSc Data Science'), td('', ' rowspan="2"')),
+        tr(td('MBA Global Business')),
+      ),
+      'Deadlines/Fees/Scholarship': grid(
+        tr(td('College Name (SCROLL)'), td('Scholarship Details'), td('Fees Range'), td('Fees Link')),
+        tr(td('NORTHGATE UNIVERSITY INTERNATIONAL COLLEGE (NUIC)'), td(['All Foundation courses: 2,000 GBP', 'All IY1 courses: 1,500 GBP', 'Pre-Masters: 2,500 GBP', 'Masters progression: 3,000 GBP for 70% and above', `OPEN FOR JAN ${jan.year} INTAKE`, `Application Deadline: ${day(30)}`].join('<br><br>')), td('Starts from 15500* GBP'), td('https://www.example.ac.uk/demo/northgate-fees')),
+      ),
+    });
+    const pages = kit.colleges.map((c) => NT.pageFrom(c, kit));
+    const stamp = `${today}T06:00:00.000Z`;
+    const fake = { all: () => data.universities, create: (name) => { const u = { ...clean({ name }), id: 'd16a00000001', updatedAt: stamp, updatedBy: '' }; data.universities.push(u); return { university: u }; },
+      update: (id, input) => { const i = data.universities.findIndex((u) => u.id === id); data.universities[i] = { ...clean(input, data.universities[i]), id, updatedAt: stamp, updatedBy: '' }; return { university: data.universities[i] }; } };
+    try { NT.syncToolkit(fake, { pages, fetchedAt: stamp }, { clean }); } catch (e) { console.log(`[demo] the pathway college was not added: ${e.message}`); }
+  }
+  // Version 1.6, D2: a second page of a university already in the list, written another way (as two readers could have written it
+  // before the one name rule), for Admin's "Possible duplicates" and Merge.
+  if (herts) {
+    const { clean } = require('../student-details/facts');
+    data.universities.push({ ...clean({ name: 'Hertfordshire University', city: 'Hatfield', overview: 'A second page of the same university, written another way (demo).', website: 'https://www.example.ac.uk/demo/hertfordshire' }), id: 'd16a00000002', updatedAt: `${today}T06:00:00.000Z`, updatedBy: '' });
+  }
   writeFileAtomic(file, JSON.stringify(data, null, 1));
   writeFileAtomic(path.join(dir, 'course-links.json'), JSON.stringify(links, null, 1));
 }

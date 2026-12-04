@@ -133,17 +133,45 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
       }
       state.cursor = at % all.length;
       state.runs = [{ at: now().toISOString(), linked, checked }, ...(state.runs || [])].slice(0, 10);
+      applyMoves(state);
+      moves.length = 0;
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
       writeFileAtomic(file, JSON.stringify(state, null, 1));
       return { linked, checked, visited: done, reached, lastError };
     })().finally(() => { running = null; });
     return running;
   }
+  // Admin's Merge of two pages of one university (version 1.6, fix round 2 of the review of task D): what the reading found for the
+  // removed page is kept for the page kept: its courses not found on the website are added to the kept page's (each once), and a kept
+  // page with no reading of its own takes the removed page's. A merge made while a reading runs is done again on its write (`moves`).
+  const moves = [];
+  function applyMoves(state) {
+    moves.forEach(([from, to]) => {
+      const gone = state.universities[from];
+      if (!gone) return;
+      const kept = state.universities[to];
+      if (!kept) state.universities[to] = { ...gone };
+      else {
+        const seen = new Set((kept.missing || []).map((c) => String(c).toLowerCase()));
+        kept.missing = [...(kept.missing || []), ...(gone.missing || []).filter((c) => !seen.has(String(c).toLowerCase()) && seen.add(String(c).toLowerCase()))].slice(0, 1500);
+      }
+      delete state.universities[from];
+    });
+  }
+  function moveUniversity(fromId, toId) {
+    if (!fromId || !toId || fromId === toId) return false;
+    moves.push([fromId, toId]);
+    const state = read();
+    const had = Boolean(state.universities[fromId]);
+    if (had) { applyMoves(state); fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); writeFileAtomic(file, JSON.stringify(state, null, 1)); }
+    if (!running) moves.length = 0;
+    return had;
+  }
   // The courses of a university checked and not found on its website (for the warning beside each), and why when none was read.
   const missingFor = (universityId) => { const u = read().universities[universityId]; return u ? { courses: new Set((u.missing || []).map((c) => c.toLowerCase())), error: u.error || '', at: u.at } : null; };
   const lastRun = () => (read().runs || [])[0] || null;
   const due = () => { const l = lastRun(); return !running && (!l || Date.now() - Date.parse(l.at) > 4 * 86400000); };
-  return { run, due, lastRun, missingFor, status: () => read(), isRunning: () => Boolean(running) };
+  return { run, due, lastRun, missingFor, moveUniversity, status: () => read(), isRunning: () => Boolean(running) };
 }
 
 module.exports = { createCourseSitemaps, matchCourse, courseKey, urlKey };

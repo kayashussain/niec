@@ -170,7 +170,10 @@ test('fix 3: a long fee in a row is shown by its amount, the whole of it on hove
   const r = R.row({ name: 'Accounting MSc', fee: '£21,000 (the flyer figure). £19,000 to £22,500 depending on the course', scholarship: '- Scholarship session: £5,000.' });
   assert.strictEqual(cellOf(r, 'fee').textContent, '£21,000...');
   assert.strictEqual(cellOf(r, 'fee').title, '£21,000 (the flyer figure). £19,000 to £22,500 depending on the course');
-  assert.strictEqual(cellOf(r, 'sch').textContent, 'Scholarship session: £5,000.', 'no list dash');
+  // Version 1.6, fix round 1 of the review of task D: a scholarship row shows its amount; what names it is on hover.
+  // Fix round 2 of the review of task D: the amount as scholarshipAmount reads it (the full stop of the sentence is on hover).
+  assert.strictEqual(cellOf(r, 'sch').textContent, '£5,000', 'no list dash, the amount only');
+  assert.strictEqual(cellOf(r, 'sch').title, 'Scholarship session: £5,000.');
   const plain = R.row({ name: 'BA Business', fee: '£16,500 a year' });
   assert.strictEqual(cellOf(plain, 'fee').textContent, '£16,500 a year', 'a short fee as it is');
   assert.strictEqual(cellOf(plain, 'fee').title, '');

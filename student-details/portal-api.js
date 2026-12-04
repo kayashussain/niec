@@ -24,7 +24,7 @@ const { eventLabel, eventFor } = require('./source-options');
 const { ROW_ID, optionProblem, cleanOption } = require('./cards');
 const { pointsInside } = require('./media-cache');
 const Messages = require('./messages');
-const { buildIndex, searchCourses, linkKey, parseCourses } = require('./course-index');
+const { buildIndex, linkKey, parseCourses } = require('./course-index');
 const { hostsOf, onHosts } = require('./university-websites');
 const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, channelOf, DECISION_STATUS, MARKET_KINDS, LISTS: PLANNING_LISTS } = require('./planning');
 const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES } = require('./direct');
@@ -341,8 +341,11 @@ function createPortalApi({
   // ---- what a shortlisted course carries by itself (the owner, 17 Nov 2026: "I don't want to fill any details") ----
   // The tuition fee, scholarship and deposit of the course's level and the course's own page, from Universities; nobody types them.
   const FactPresent = require('./fact-present');
+  // A university page by the id saved on an option or a task: its own page, or the page it was merged into (Admin's Merge, version 1.6,
+  // fix round 1), so an option saved before a merge keeps its fee, scholarship and link.
+  const uniById = (id) => { const now = id && facts.resolve ? facts.resolve(id) : id; return now ? facts.all().find((u) => u.id === now) || null : null; };
   function factsForOption(o) {
-    const uni = o.universityId ? facts.all().find((u) => u.id === o.universityId) : null;
+    const uni = uniById(o.universityId);
     if (!uni) return {};
     const group = FactPresent.levelGroup(o.level || '');
     const programs = uni.programs || [];
@@ -498,8 +501,7 @@ function createPortalApi({
     const entry = { channel, template: 'Follow-up', subject: email.subject, to, text: email.text, options: usesOptions ? ctx.options.length : 0, attachments: files.map((f) => f.name) };
     if (usesOptions) {
       // A link typed on a card is only remembered for Universities when it is on that university's own website.
-      const unis = facts.all();
-      ctx.options.forEach((o) => { const u = unis.find((x) => x.id === o.universityId); if (u && hostsOf(u).length && onHosts(o.link, hostsOf(u))) courseLinks.remember(o.universityId, o.course, o.link); });
+      ctx.options.forEach((o) => { const u = uniById(o.universityId); if (u && hostsOf(u).length && onHosts(o.link, hostsOf(u))) courseLinks.remember(u.id, o.course, o.link); });
     }
     if (!cfg) {
       // Email is not set up on this server (always the case on a test computer): nothing leaves, and the card keeps the
@@ -4026,7 +4028,7 @@ function createPortalApi({
     // A branch's own students at each University (the owner, 27 Nov 2026): the Universities pages show them to that branch only.
     if (urlPath === '/api/branch-universities' && req.method === 'GET') {
       if (!Teams.ownTeamBranch(req.user)) { sendJSON(res, 403, { error: 'This is for a branch.' }); return true; }
-      sendJSON(res, 200, { universities: universityStudents(withApplications(visibleStudents(req.user), cards.all()), facts ? facts.all() : []) });
+      sendJSON(res, 200, { universities: universityStudents(withApplications(visibleStudents(req.user), cards.all()), facts ? facts.all() : [], facts && facts.resolve) });
       return true;
     }
     if (urlPath === '/api/my-dashboard' && req.method === 'GET') {
@@ -4267,13 +4269,7 @@ function createPortalApi({
       return true;
     }
     if (urlPath.startsWith('/api/cards/')) return handleCard(req, res, urlPath);
-    if (urlPath === '/api/courses' && req.method === 'GET') {
-      const q = query();
-      const index = courseIndex();
-      const found = searchCourses(index, { q: (q.get('q') || '').slice(0, 100), level: q.get('level') || '', intake: (q.get('intake') || '').slice(0, 60), universityId: q.get('university') || '', limit: 80 });
-      sendJSON(res, 200, { ...found, levels: Fields.STUDY_LEVELS, intakes: [...new Set(index.flatMap((o) => o.intake.split(',').map((s) => s.trim())).filter(Boolean))].sort() });
-      return true;
-    }
+    // Version 1.6 (fix round 1): /api/courses (a course search no page called any more) is gone; Universities searches with /api/facts?q=.
     if (urlPath === '/api/templates' || urlPath.startsWith('/api/templates/')) return handleTemplates(req, res, urlPath);
     if (urlPath === '/api/b2b' || urlPath.startsWith('/api/b2b/')) return handleB2b(req, res, urlPath);
     if (urlPath === '/api/agents' || urlPath.startsWith('/api/agents/')) return handleAgents(req, res, urlPath);
@@ -4386,9 +4382,10 @@ function createPortalApi({
     // The courses of one university as Universities lists them (the general list and each intake), each with the page of the course
     // when it is known, so a course in Universities opens its own page.
     if (urlPath === '/api/fact-courses' && req.method === 'GET') {
-      const uid = text(new URL(req.url, 'http://x').searchParams.get('university'));
-      const uni = facts.all().find((u) => u.id === uid);
+      // A page merged into another is answered by the page kept (fix round 1), so its course rows keep their links.
+      const uni = uniById(text(new URL(req.url, 'http://x').searchParams.get('university')));
       if (!uni) { sendJSON(res, 404, { error: 'No such university.' }); return true; }
+      const uid = uni.id;
       const links = courseLinks.all(facts.all());
       // A course checked on the university's website and not found there carries a warning, for a person to add the link by hand.
       const miss = courseSitemaps ? courseSitemaps.missingFor(uid) : null;
@@ -4416,11 +4413,12 @@ function createPortalApi({
       const university = text(body.university).slice(0, 160);
       const course = text(body.course).slice(0, 240);
       if (!university || !course) { sendJSON(res, 400, { error: 'The university and the course are needed.' }); return true; }
-      const known = courseLinks.all(facts.all())[linkKey(body.universityId, course)];
+      const uni = uniById(text(body.universityId));
+      const uid = uni ? uni.id : text(body.universityId);
+      const known = courseLinks.all(facts.all())[linkKey(uid, course)];
       if (known) { sendJSON(res, 200, { link: known, remembered: true }); return true; }
-      const uni = facts.all().find((u) => u.id === body.universityId);
       const found = courseLinker ? await courseLinker.lookup({ university, course, hosts: uni ? hostsOf(uni) : [] }) : { link: '', error: 'Not available.' };
-      if (found.link && (!uni || !hostsOf(uni).length || onHosts(found.link, hostsOf(uni)))) courseLinks.remember(body.universityId, course, found.link);
+      if (found.link && (!uni || !hostsOf(uni).length || onHosts(found.link, hostsOf(uni)))) courseLinks.remember(uid, course, found.link);
       sendJSON(res, 200, found);
       return true;
     }

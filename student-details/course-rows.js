@@ -10,7 +10,7 @@
 //
 //   window.CourseRows.table(label, rows)   a group of rows (role table) with its column names for screen readers
 //   window.CourseRows.head()               the column names as one line (shown in the toolbar that stays at the top)
-//   window.CourseRows.row(c)               one row from { name, link, level, starts, length, campus, fee, scholarship, scholarshipFull,
+//   window.CourseRows.row(c)               one row from { name, link, level, starts, length, lengthFull, campus, fee, scholarship, scholarshipFull,
 //                                          applyBy, state: 'closed' | 'soon' | '', more: [[label, text]], actions }
 (function () {
   const COLS = [['course', 'Course'], ['starts', 'Starts'], ['length', 'Length'], ['campus', 'Campus'], ['fee', 'Tuition fee'], ['sch', 'Scholarship'], ['by', 'Apply by'], ['acts', '']];
@@ -87,15 +87,23 @@
     }
     if (sub.children.length) words.append(sub);
     r.append(cell('course', words));
-    r.append(cell('starts', c.starts), cell('length', years(c.length)), cell('campus', c.campus));
+    r.append(cell('starts', c.starts), cell('length', years(c.length), c.lengthFull || ''), cell('campus', c.campus));
     // A long fee or scholarship is shown by its amount ("£6,000..."), the whole of it when the pointer rests on it. Version 1.6, fix
     // round 2: the fee too, now that a course with no fee of its own shows its level's ("£21,000 (the flyer figure). £19,000 to ...").
     const shortOf = (t) => { const lead = t.split(/\s*\(|\.\s|;\s/)[0].trim(); return t.length <= 30 ? t : lead && lead.length <= 30 ? `${lead}...` : `${t.slice(0, 28).trim()}...`; };
     const fee = plain(c.fee);
     const feeShort = shortOf(fee);
     r.append(cell('fee', feeShort, feeShort !== fee ? fee : (c.fee && fee !== c.fee ? c.fee : '')));
+    // A scholarship is shown by its amount: what names it before the amount ("All IY1 courses: £1,500", "Pre-Masters: £2,500") is in the
+    // whole text on hover (fix round 1: a pathway college's rows took three lines for it). Never when what is before the amount says it
+    // is the fee left to pay ("Net Tuition Fee after scholarship: £14,000") or names a route of an "IFP or IY1" degree: that figure is
+    // not the scholarship (fix round 2 of the review of task D), so the text is shortened as it is, the whole on hover.
     const sch = plain(c.scholarship);
-    const short = shortOf(sch);
+    const label = /^([^£\n]{2,60}?):\s*(?=£)/.exec(sch);
+    // A line whose amount is the scholarship's own ("All Foundation courses: 3,000 discount (Fees after schl: 13000)") shows that amount
+    // (F.scholarshipAmount), not the first 28 letters, which cut the figure.
+    const amount = /^(?:IFP|IY1)\b/.test(sch) ? '' : F.scholarshipAmount(sch);
+    const short = amount || shortOf(label && !/\b(?:after|net|fees?)\b|^(?:IFP|IY1)\b/i.test(label[1]) ? sch.slice(label[0].length) : sch);
     r.append(cell('sch', short, c.scholarshipFull || (short !== sch ? sch : '')));
     const by = el('div', 'cr-by');
     if (c.applyBy) by.append(el('span', 'cr-date', c.applyBy));

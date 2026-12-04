@@ -280,12 +280,19 @@
   // (`own`), the university page's own figures. Nothing says which partner it is applied through: that is only in the Apply window.
   // The levels, their order and each course's level are read the same way here, in Assign task and on the server (fact-present.js).
   const { LEVEL_ORDER, levelOf } = P;
-  const PATHWAY_RE = /international college|\bISC\b|study centre|oncampus|pathway|\bINTO\b|\bKaplan\b/i;
+  const Lv = window.Levels; // the course levels, one vocabulary (levels.js, version 1.6, D1)
+  const PATHWAY_RE = Lv.PATHWAY_NAME;
   // The intake worked on (intake-window.js: January, May or September, whichever comes next), never a year written into the page.
   const Q1 = { test: (t) => (season || window.IntakeWindow.of()).test(t) };
   // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": each line of a level's fee written plainly (a course's fee in its row is
   // written by fact-present.js plainMoney, the first line only).
-  const tidyMoney = (v) => String(v || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
+  // A level's scholarship figure: the largest of its lines' own amounts ("£3,000", "Up to £2,000", "20%"), else ''.
+  const schFigure = (v) => {
+    const got = String(v || '').split('\n').map(P.scholarshipAmount).filter(Boolean);
+    const num = (x) => Number(((/£([\d,]+)/.exec(x) || [])[1] || '0').replace(/,/g, ''));
+    return got.sort((a, b) => num(b) - num(a))[0] || '';
+  };
+  const tidyMoney = (v) => P.pounds(v).replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
   // Read as numbers: "IELTS: 6 overall (no band below 5.5)" and "IELTS: 6.0 overall (5.5 in each component)" are the same rule.
   const TESTS = [['IELTS UKVI', /ielts\s*ukvi/i], ['IELTS', /ielts/i], ['PTE', /\bpte\b/i], ['TOEFL', /toefl/i], ['Duolingo', /duolingo/i]];
   const testsOf = (v) => {
@@ -315,7 +322,7 @@
   // A short key for a level's colour on the page.
   const lv0 = (name) => ({ 'International Foundation Year': 'ify', 'International Year One': 'iy1', Undergraduate: 'ug', Postgraduate: 'pg', 'Pre-Masters': 'pm', 'Extended Masters': 'em', 'Masters by Research': 'mr', PhD: 'phd' }[LEVEL_ORDER.includes(name) ? name : levelOf(name)] || 'other');
   const media = (u) => (/^https:\/\//.test(String(u || '')) ? `/api/media?u=${encodeURIComponent(u)}` : u); // the server's kept copy (media-cache.js)
-  function img(src, cls, alt = '') { const i = el('img', cls); i.src = media(src); i.alt = alt; i.loading = 'lazy'; i.decoding = 'async'; i.referrerPolicy = 'no-referrer'; i.addEventListener('error', () => { i.remove(); }); return i; }
+  function img(src, cls, alt = '') { const i = el('img', cls); i.alt = alt; i.loading = 'lazy'; i.decoding = 'async'; i.referrerPolicy = 'no-referrer'; i.src = media(src); i.addEventListener('error', () => { i.remove(); }); return i; }
   function copyBtn(value, label) {
     const b = el('button', 'up-copy no-print', label || 'Copy');
     b.type = 'button';
@@ -328,7 +335,7 @@
   // showed "Tuition from £3,500", its placement fee): "+ £3,500 placement", "Remaining 6 months: £5,550", "£500 deposit", "£250 per month".
   const OTHER_FEE = /placement|deposit|remaining|instal/i;
   const money = (t) => {
-    const s = String(t || '');
+    const s = P.pounds(t); // "Starts from 15500* GBP" and "1,500 GBP" are pounds too (fix round 1)
     const out = [];
     s.replace(/£\s?\d[\d,]*\d/g, (m, i) => {
       const before = s.slice(Math.max(0, i - 40), i).split(/[\n()/;]/).pop();
@@ -405,10 +412,31 @@
     sec.append(ul);
     return sec;
   }
+  // "Partners differ" (version 1.6, D3): under a figure two partners give differently, each partner's value and the day it was read.
+  // Closed by default; the figure shown stays the main partner's.
+  const shortDay = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kathmandu' }); };
+  function differNote(box, list, isMoney = false) {
+    if (!box || !Array.isArray(list) || list.length < 2) return;
+    const d = el('details', 'up-differ no-print');
+    d.append(el('summary', '', 'Partners differ'));
+    const ul = el('ul');
+    list.forEach((x) => {
+      const li = el('li');
+      const value = isMoney ? P.plainMoney(x.value) : String(x.value).split('\n').map((l) => l.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean).slice(0, 2).join('; ');
+      li.append(el('b', '', x.partner), document.createTextNode(` ${value}`));
+      if (x.at) li.append(el('span', 'up-differ-at', ` read ${shortDay(x.at)}`));
+      ul.append(li);
+    });
+    d.append(ul);
+    box.append(d);
+  }
   function renderProfile() {
     const P0 = uni.profile;
     const view = P.present(uni);
     const data = P.pageData(uni, season);
+    // Version 1.6 (D3): where the figures come from, and where the partners that offer this university do not agree (fact-present.js).
+    const sources = P.sources(uni);
+    const diff = P.differences(uni, season);
     const doc = el('article', 'doc up-doc');
     const city = P0.city || uni.city;
     const campuses = P.campusesOf(uni, data.courses);
@@ -500,12 +528,22 @@
 
     // four facts
     const facts = el('section', 'up-facts up-reveal');
-    const fact = (label, value, small) => { const f = el('div', 'up-fact'); f.append(el('span', 'up-fact-label', label), el('b', value ? '' : 'is-none', value || 'Not given')); if (small) f.append(el('small', '', small)); facts.append(f); };
+    const fact = (label, value, small) => { const f = el('div', 'up-fact'); f.append(el('span', 'up-fact-label', label), el('b', value ? '' : 'is-none', value || 'Not given')); if (small) f.append(el('small', '', small)); facts.append(f); return f; };
     fact('Location', city);
-    fact('Intake', data.courses.length || !season ? data.intake : season.title, campuses.length > 1 ? `${campuses.length} campuses` : null);
-    fact('Apply by', deadlineText, typeof daysText === 'number' ? (daysText === 0 ? 'Today' : daysText === 1 ? '1 day left' : `${daysText} days left`) : null);
+    const intakeFact = fact('Intake', data.courses.length || !season ? data.intake : season.title, campuses.length > 1 ? `${campuses.length} campuses` : null);
+    const applyFact = fact('Apply by', deadlineText, typeof daysText === 'number' ? (daysText === 0 ? 'Today' : daysText === 1 ? '1 day left' : `${daysText} days left`) : null);
     fact('Tuition from', fees.length ? `${pretty(Math.min(...fees))} a year` : '', data.courses.length ? `${data.courses.length} courses` : null);
+    differNote(intakeFact, diff.intake);
+    differNote(applyFact, diff.deadline);
     doc.append(facts);
+    if (sources.length) {
+      // "Sources: Real Dreams (read 4 Dec), Adventus (read 1 Dec)": the first is the one the page shows; the others fill its gaps.
+      const line = el('p', 'up-sources');
+      line.append(el('b', '', 'Sources:'), document.createTextNode(' ' + sources.map((x) => `${x.partner} (${!x.readable ? 'not read by itself' : x.at ? `read ${shortDay(x.at)}` : 'not read yet'})`).join(', ')));
+      // A college read from the Navitas toolkit says so in the same quiet line (fix round 2 of the review of task D).
+      line.title = sources.length === 1 && sources[0].toolkit ? 'Read by itself from the Navitas toolkit sheet, on Mondays and Thursdays.' : 'The page shows the first partner\'s figures; the others fill only what it leaves empty.';
+      doc.append(line);
+    }
     if (mineHere && mineHere.students.length) doc.append(mineSection());
 
     // video and pictures (the owner, 20 Nov 2026): the pictures fill one large frame edge to edge (no blurred bands) and fade one into
@@ -618,7 +656,9 @@
 
     // entry requirements: one card per level
     const catOf = (l) => (LEVEL_ORDER.includes(l.level) ? l.level : (levelOf(l.level) || 'Other courses'));
-    const levels = [...data.levels].filter((l) => P0.own || !data.courses.length || data.courses.some((c) => c.level === catOf(l))).sort((x, y) => { const i = (l) => { const k = LEVEL_ORDER.indexOf(l.level); return k < 0 ? LEVEL_ORDER.indexOf(levelOf(l.level) || 'Other courses') : k; }; return i(x) - i(y); });
+    // A pathway college's "IFP or IY1" degrees are reached through either programme, so they count for the IFP's and the IY1's cards.
+    const viaEither = (lv) => (lv === Lv.IFP || lv === Lv.IY1 ? data.courses.filter((c) => c.level === Lv.EITHER).length : 0);
+    const levels = [...data.levels].filter((l) => P0.own || !data.courses.length || data.courses.some((c) => c.level === catOf(l)) || viaEither(catOf(l)) > 0).sort((x, y) => { const i = (l) => { const k = LEVEL_ORDER.indexOf(l.level); return k < 0 ? LEVEL_ORDER.indexOf(levelOf(l.level) || 'Other courses') : k; }; return i(x) - i(y); });
     if (levels.length) {
       const sec = el('section', 'up-section');
       sec.append(el('h2', '', 'Entry requirements'));
@@ -636,16 +676,25 @@
         const more = data.courses.filter((c) => c.level === lv && (differs(c.english, L.english, 'English') || differs(c.academic, L.academic, 'Entry'))).length;
         // One pill: the number of courses, and how many of them ask more than this card (each says so on its own card).
         if (n) { const a = el('a', 'up-level-link no-print'); a.append(el('span', '', `${n} course${n === 1 ? '' : 's'}`)); if (more && L.english) { a.append(el('em', 'up-level-more', `${more} ask${more === 1 ? 's' : ''} more`)); a.title = 'Each course that asks more shows its own requirement on its card'; } a.href = '#lvl-' + (lv || L.level).replace(/\W+/g, '-'); head.append(a); }
+        // Fix round 1: the degrees the college's list gives through "IFP or IY1" are counted on both cards, linked to their group.
+        const either = viaEither(lv);
+        if (either) { const a = el('a', 'up-level-link no-print'); a.append(el('span', '', `${either} course${either === 1 ? '' : 's'} through IFP or IY1`)); a.title = 'Degrees the college lists for the IFP or the IY1 without saying which'; a.href = '#lvl-' + Lv.EITHER.replace(/\W+/g, '-'); head.append(a); }
         card.append(head);
         const money2 = el('div', 'up-money');
         [['Tuition fee', L.tuition], ['Scholarship', L.scholarship]].forEach(([k, v]) => {
           const t = el('div', 'up-money-tile');
           t.append(el('span', 'up-money-k', k));
           const amounts = money(v);
-          t.append(el('b', `up-money-v${amounts.length || has(v) ? '' : ' is-none'}`, amounts.length ? (k === 'Tuition fee' && amounts.length > 1 ? `${pretty(Math.min(...amounts))} to ${pretty(Math.max(...amounts))}` : pretty(k === 'Tuition fee' ? Math.min(...amounts) : Math.max(...amounts))) : (has(v) ? '' : 'Not given')));
+          if (/\d\*/.test(String(v || ''))) t.title = String(v).trim(); // a starred figure ("15500* GBP"): its whole text on hover
+          // The scholarship's figure is its own amount (fact-present.js scholarshipAmount, fix round 2 of the review of task D): the largest
+          // pound on its lines was often the fee left to pay ("Fess after schl.: £14,000"). With no scholarship amount the words say it.
+          const own = k === 'Scholarship' ? schFigure(v) : '';
+          if (k === 'Scholarship') t.append(el('b', `up-money-v${own || has(v) ? '' : ' is-none'}`, own || (has(v) ? '' : 'Not given')));
+          else t.append(el('b', `up-money-v${amounts.length || has(v) ? '' : ' is-none'}`, amounts.length ? (amounts.length > 1 ? `${pretty(Math.min(...amounts))} to ${pretty(Math.max(...amounts))}` : pretty(Math.min(...amounts))) : (has(v) ? '' : 'Not given')));
           // The words under the amount, without a line that only repeats the amount.
-          const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|up to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
+          const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|(starts )?from\s*|up to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
           if (extra.length) { const d = el('div', 'up-money-d'); extra.slice(0, 4).forEach((line) => d.append(el('p', '', line.replace(/^[-*•]\s+/, '')))); t.append(d); }
+          differNote(t, (diff.levels[L.level] || diff.levels[lv] || {})[k === 'Tuition fee' ? 'tuition' : 'scholarship'], true);
           money2.append(t);
         });
         card.append(money2);
@@ -654,6 +703,7 @@
           const b = el('div', 'up-req');
           b.append(el('span', `up-req-k ${ic}`, k));
           if (has(v)) { const ul = el('ul'); uniq(String(v).split('\n')).forEach((line) => ul.append(el('li', '', line.replace(/^[-*•]\s+/, '')))); b.append(ul); } else b.append(el('p', 'dim', 'Not given'));
+          differNote(b, (diff.levels[L.level] || diff.levels[lv] || {})[k === 'English' ? 'english' : 'academic']);
           reqs.append(b);
         });
         card.append(reqs);
@@ -705,9 +755,9 @@
   // A toolbar that stays at the top while the courses are scrolled (a search, the levels with how many courses each, "Show closed"),
   // then one row per course under its level's heading (course-rows.js). A course closed for the intake is hidden until "Show closed".
   // On a pathway college's page the degrees are those its students progress to, and are named so (the owner, answer 29).
-  const LIST_ORDER = ['International Foundation Year', 'International Year One', 'Undergraduate', 'Pre-Masters', 'Postgraduate', 'Extended Masters', 'Masters by Research', 'PhD', 'Other courses'];
+  const LIST_ORDER = Lv.LIST_ORDER;
   const { SHORT_LEVEL, CARD_LEVELS } = P;
-  const PATHWAY_LEVELS = ['International Foundation Year', 'International Year One', 'Pre-Masters'];
+  const PATHWAY_LEVELS = Lv.PATHWAY_LEVELS;
   let courseQuery2 = '';
   let courseLevel = 'all';
   let showClosed = false;
@@ -733,9 +783,16 @@
       sec.append(none);
       return sec;
     }
+    // A pathway college (version 1.6, D1; the owner, answer 29): its programmes are the IFP, the IY1 and the Pre-Masters, each heading
+    // its degrees ("IY1, then this degree") with the route's length, its starting fee and its scholarship; a degree is never shown as
+    // direct entry. (pageData has already filed every course under the programme the student starts on.)
     const college = P0.type === 'college' || PATHWAY_RE.test(uni.name) || (data.levels.length > 0 && data.levels.every((l) => PATHWAY_LEVELS.includes(catOf(l))));
+    const programme = (g) => college && PATHWAY_LEVELS.includes(g);
     const progression = (g) => college && !PATHWAY_LEVELS.includes(g) && g !== 'Other courses';
-    const levelName = (g) => (progression(g) ? `${g} (progression)` : SHORT_LEVEL[g] || g);
+    const levelName = (g) => (programme(g) ? Lv.ABBR[g] : progression(g) ? `${g} (progression)` : SHORT_LEVEL[g] || g);
+    const groupTitle = (g) => (g === Lv.EITHER ? 'IFP or IY1' : programme(g) ? (Lv.ABBR[g] === g ? g : `${g} (${Lv.ABBR[g]})`) : progression(g) ? `${g} degrees you progress to` : g);
+    // The programme's own length from its level row ("Int'l Year One (IYO) (4 years in Scotland)"), else the usual one.
+    const durationOf = (g) => { const row = (uni.programs || []).find((p) => Lv.canonical(p.name) === g); return row ? row.duration || '' : ''; };
     const groups = [...LIST_ORDER.filter((g) => data.courses.some((c) => c.level === g)), ...[...new Set(data.courses.map((c) => c.level))].filter((g) => !LIST_ORDER.includes(g))];
     // Only what asks more than the level: the English tests whose score or band is higher, the grade when higher.
     const higherTests = (mine, general) => { if (!String(general || '').trim()) return String(mine || '').split('\n').filter(Boolean); const b = testsOf(general); return String(mine || '').split('\n').filter((line) => { const a = testsOf(line); return Object.keys(a).some((k) => b[k] && (a[k][0] > b[k][0] || (a[k].length > 1 && b[k].length > 1 && a[k][1] > b[k][1]))); }); };
@@ -762,7 +819,9 @@
         // the student's card keeps and what the server finds the course's fee by.
         const applyBy = c.deadline ? c.deadline : (uniApply ? uniApply.when : '');
         const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.name, full: c.full || '', intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: applyBy, link }) : null;
-        const r = R.row({ name: c.name, link, level: levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length: c.duration, campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy, state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
+        const routeRow = !c.duration && programme(g) && c.progression;
+        const length = c.duration || (routeRow ? Lv.rowLength(g, durationOf(g)) : '');
+        const r = R.row({ name: c.name, link, level: programme(g) ? Lv.rowLabel(g, c.name) : levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length, lengthFull: routeRow ? (g === Lv.EITHER ? Lv.route(g) : Lv.route(g, durationOf(g))) : '', campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy, state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
         r.dataset.level = g;
         r.dataset.closed = state === 'closed' ? '1' : '';
         if (w && watch.admin) {
@@ -778,8 +837,20 @@
       block.dataset.level = g;
       block.id = 'lvl-' + g.replace(/\W+/g, '-');
       const gh = el('div', 'up-group-head');
-      gh.append(el('h3', '', progression(g) ? `${g} degrees you progress to` : g), el('span', 'up-group-count', ''));
-      block.append(gh, R.table(progression(g) ? `${g} degrees you progress to` : `${g} courses`, list));
+      gh.append(el('h3', '', groupTitle(g)), el('span', 'up-group-count', ''));
+      block.append(gh);
+      if (programme(g)) {
+        // The route, the starting fee and the scholarship of the programme, the same as its rows and Share say (levelCard).
+        const route = el('div', 'up-route');
+        const part = (k, v, title) => { if (!String(v || '').trim()) return; const x = el('span', 'up-route-part'); x.append(el('b', '', k), document.createTextNode(` ${v}`)); if (title) x.title = title; route.append(x); };
+        part('Route:', g === Lv.EITHER ? 'through the IFP (4 years in all) or the IY1 (3 years in all); the college\'s list does not say which for these degrees' : Lv.route(g, durationOf(g)));
+        const fee = P.plainMoney(L.tuition);
+        part('Starting fee:', fee, String(L.tuition || '').trim() !== fee ? L.tuition : '');
+        const sch = String(L.scholarship || '').split('\n').map((x) => P.pounds(x.replace(/^[-*\u2022]\s+/, '').trim())).filter(Boolean);
+        part('Scholarship:', sch.slice(0, 2).join('; ') + (sch.length > 2 ? '; ...' : ''), sch.length > 2 ? sch.join('\n') : '');
+        if (route.children.length) block.append(route);
+      }
+      block.append(R.table(programme(g) ? `${groupTitle(g)} and the degrees it leads to` : progression(g) ? `${g} degrees you progress to` : `${g} courses`, list));
       return block;
     });
 

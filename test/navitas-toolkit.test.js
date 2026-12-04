@@ -116,12 +116,14 @@ test('each UK college gets its own university page, the closed and non-UK ones n
   assert.doesNotMatch(t.programs[0].tuition, /LINK HERE/);
   assert.strictEqual(t.programs[0].scholarship, 'All Foundation courses: 2,000 discount');
   assert.match(t.programs[1].scholarship, /Progression Scholarship for Pre Masters:\n70% and above - 3,000 GBP/);
-  assert.match(t.courses, /## Undergraduate\n- BSc \(Hons\) Made-up Studies\n- BA \(Hons\) Pretend Business\n## Postgraduate\n- MSc Sample Science/);
+  // Version 1.6 (D1): a college's degrees are headed by the programme they are reached through (its Bachelor list does not say IFP or
+  // IY1; its Masters list is reached through the Pre-Masters). A September column without a year stays the page's general list.
+  assert.match(t.courses, /## IFP or IY1\n- BSc \(Hons\) Made-up Studies\n- BA \(Hons\) Pretend Business\n## Pre-Masters\n- MSc Sample Science/);
   assert.strictEqual(t.intakes.length, 1);
   assert.strictEqual(t.intakes[0].name, 'January 2027');
   assert.strictEqual(t.intakes[0].deadline, '20th Nov 2026');
   assert.match(t.intakes[0].deadlines, /CAS deadline: 1st Dec/);
-  assert.match(t.intakes[0].courses, /## IY1\/3 years courses\n- BSc \(Hons\) Made-up Studies/);
+  assert.match(t.intakes[0].courses, /## International Year One \(IY1\)\n- BSc \(Hons\) Made-up Studies/);
   assert.match(t.interview, /## For this college\n- ONLY for Testford/);
   assert.match(t.interview, /- Why the UK\?\n- Why not Nepal\?\n## Course knowledge\n- Why this course\?/);
   assert.match(t.notes, /Flywire payment: https:\/\/pay\.example\.org\/tuic/);

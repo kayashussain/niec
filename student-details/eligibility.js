@@ -8,22 +8,12 @@
 // and a line about one subject (12th Maths or English) is not taken as the overall grade. A result is a guide for the team, not the
 // university's decision: the university page has the full wording.
 
-const { levelOf } = require('./course-index');
+const Levels = require('./levels');
 
 const num = (s) => { if (String(s === null || s === undefined ? '' : s).trim() === '') return null; const n = Number(String(s).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 // Our study levels from the portal's names ("International Year One", "Upper Tier UG Course (YORK Campus)", "Top-up").
-function ourLevel(name) {
-  const t = String(name || '').toLowerCase();
-  if (/top\s*-?\s*up|level 6/.test(t)) return 'Top-up (final year)';
-  if (/nursing|midwif/.test(t)) return 'Undergraduate';
-  if (/pre[- ]?master/.test(t)) return 'Pre-Masters';
-  if (/year one|year 1|iy1|\biyo\b/.test(t)) return 'International Year 1';
-  if (/foundation/.test(t)) return 'Foundation';
-  if (/research|phd|doctor/.test(t)) return 'Masters by Research or PhD';
-  if (/postgrad|\bpg\b|master|mba/.test(t)) return 'Postgraduate';
-  if (/undergrad|\bug\b|bachelor/.test(t)) return 'Undergraduate';
-  return levelOf(t) || '';
-}
+// Fix round 1: read by levels.js, the one reader of course levels (it was a list of its own here).
+const ourLevel = (name) => Levels.cardLevelOf(name);
 // The lowest overall grade asked for, as a GPA (out of 4) and as a percentage, from the lines of one level.
 function gradeFrom(lines) {
   let gpa = null; let pct = null;

@@ -138,8 +138,12 @@ function clean(input, old = {}) {
     rules: input.rules !== undefined ? cleanRules(input.rules) : (old.rules || []),
     // The partner's page for January 2027 (fact-seed-partners.json); a save from the page keeps it as it is.
     profile: input.profile !== undefined ? cleanProfile(input.profile) : (old.profile || null),
+    // Version 1.6 (D2): the other names of a page two pages were merged into (Admin's Merge), so a reader that writes the university the
+    // other way still finds this page. Only on a merged page.
+    ...(() => { const a = cleanAliases(input.aliases !== undefined ? input.aliases : old.aliases, str(input.name, LIMITS.name).trim() || old.name || ''); return a.length ? { aliases: a } : {}; })(),
   };
 }
+const cleanAliases = (list, name) => [...new Set((Array.isArray(list) ? list : []).map((x) => str(x, LIMITS.name).trim()).filter((x) => x && x.toLowerCase() !== String(name).toLowerCase()))].slice(0, 8);
 const LEVEL_ORDER = require('./fact-present').LEVEL_ORDER;
 const IntakeWindow = require('./intake-window'); // the intake Universities works on (January, May or September, whichever comes next)
 const url = (v) => (/^https:\/\/[^\s"'<>]+$/.test(String(v || '')) ? String(v).slice(0, 600) : '');
@@ -175,7 +179,28 @@ function cleanProfile(p) {
       // the course's own scholarship and requirements, when a partner gives them course by course
       scholarship: t(c && c.scholarship, 600), english: t(c && c.english, 600), academic: t(c && c.academic, 600),
     })).filter((c) => c.name),
+    // Version 1.6 (D3): each partner's own last reading (the Thursday refresh), kept so the page can say where partners differ. Only on a
+    // page that has one; the figures the page shows are not taken from here.
+    ...cleanReadings(p.readings),
   };
+}
+const READING_PARTNERS = ['Real Dreams', 'Adventus', 'Apply Board'];
+function cleanReadings(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return {};
+  const t = (v, max) => str(v == null ? '' : String(v), max).trim();
+  const out = {};
+  READING_PARTNERS.forEach((partner) => {
+    const x = r[partner];
+    if (!x || typeof x !== 'object') return;
+    const one = {
+      at: /^\d{4}-\d{2}-\d{2}T/.test(String(x.at || '')) ? t(x.at, 40) : '',
+      levels: (Array.isArray(x.levels) ? x.levels : []).slice(0, 8).map((L) => ({ level: LEVEL_ORDER.includes(L && L.level) ? L.level : 'Other courses', tuition: t(L && L.tuition, 400), scholarship: t(L && L.scholarship, 600), academic: t(L && L.academic, 600), english: t(L && L.english, 600) })),
+      deadlines: (Array.isArray(x.deadlines) ? x.deadlines : []).slice(0, 14).map((l) => t(l, 300)).filter(Boolean),
+      starts: [...new Set((Array.isArray(x.starts) ? x.starts : []).map((l) => t(l, 40)).filter(Boolean))].slice(0, 12),
+    };
+    if (one.at && (one.levels.length || one.deadlines.length || one.starts.length)) out[partner] = one;
+  });
+  return Object.keys(out).length ? { readings: out } : {};
 }
 function cleanSource2(v) {
   if (!v || typeof v !== 'object' || !['Real Dreams', 'Adventus', 'Apply Board'].includes(v.partner)) return null;
@@ -184,26 +209,11 @@ function cleanSource2(v) {
   if (Array.isArray(v.adv)) out.adv = v.adv.slice(0, 10).filter((a) => a && Number.isInteger(a.id)).map((a) => ({ id: a.id, name: str(a.name, 200), institution_address: a.institution_address && typeof a.institution_address === 'object' ? { city: str(a.institution_address.city, 80), country_name: str(a.institution_address.country_name, 120), country_id: Number(a.institution_address.country_id) || 247 } : { country_id: 247 }, is_drive_member: Boolean(a.is_drive_member) }));
   return out;
 }
-// The page a partner profile belongs to: the same name (ignoring "the", "of", "university", brackets and punctuation), or a name the
-// Universities writes differently (a university is never matched to its international college: "college" and "international" count).
-const PROFILE_ALIASES = {
-  'health sciences university': 'Health Science University', 'regent college': 'Regent College London', 'roehampton university': 'University of Roehampton',
-  'ravensbourne university': 'University of Ravensbourne', 'university of winchester': 'Winchester University', 'university of the west of scotland': 'University of West of Scotland',
-  'ulster university london, birmingham and manchester (qa)': 'Ulster University', 'northumbria university (newcastle)': 'Northumbria University',
-  'anglia ruskin university college (aruc)': 'Anglia Ruskin University College (ARU College)', 'aston university oncampus centre': 'Aston University - OnCampus (UG ICAS)',
-  'brunel university london pathway college': 'Brunel University London Pathway College (BPC)', 'international college dundee (icd), university of dundee': 'International College of Dundee (ICD)-Scotland',
-  'international college at robert gordon university (icrgu)': 'International College Robert Gordon University (ICRGU)', 'keele university international college': 'Keele University International College (KUIC)',
-  'london south bank university oncampus centre': 'London South Bank University - OnCampus (UG ICAS)', 'university of hull oncampus centre': 'University of Hull - OnCampus (UG ICAS)',
-};
-const coreName = (n) => String(n || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => w && !['the', 'of', 'university', 'at'].includes(w)).join('');
-function pageFor(universities, name) {
-  const alias = PROFILE_ALIASES[String(name).toLowerCase()];
-  if (alias) { const hit = universities.find((u) => u.name.toLowerCase() === alias.toLowerCase()); if (hit) return hit; }
-  const exact = universities.find((u) => u.name.toLowerCase() === String(name).toLowerCase());
-  if (exact) return exact;
-  const key = coreName(name);
-  return key ? universities.find((u) => coreName(u.name) === key) || null : null;
-}
+// The page a partner profile belongs to: the same university by the one name rule (uni-names.js, version 1.6, D2; "Bangor University" is
+// "University of Bangor", a university is never matched to its international college). The list of names written differently that
+// was kept here is no longer needed: the rule finds every one of them.
+const Names = require('./uni-names');
+const pageFor = (universities, name) => Names.find(universities, name);
 // Where the page's figures come from: the Navitas product toolkit (navitas-toolkit.js), or the Route2Uni portal for a page read before it was removed (17 Nov 2026).
 function cleanSource(v) {
   if (!v || typeof v !== 'object' || !(v.route2uni || v.navitas)) return null;
@@ -249,8 +259,10 @@ const withStarterDetails = (u) => (hasStarter(u.name) ? { ...u, ...clean({ ...ST
 // courses, and whether it is a pathway college. Worked out once per page and day (the stored page object is kept while the file is unchanged).
 const FactPresent = require('./fact-present');
 const glanceMemo = new WeakMap();
-// ARU College (Anglia Ruskin) and The College, Swansea University are pathway colleges too (the owner, 17 Nov 2026).
-const PATHWAY = /international college|\bISC\b|oncampus|pathway|\bARU College\b|\bThe College\b|\b(ICD|UKIC|UBIC|UGIC|ENUIC|BUIC|ICAS)\b/i;
+// ARU College (Anglia Ruskin) and The College, Swansea University are pathway colleges too (the owner, 17 Nov 2026). One rule for the
+// server and the page (levels.js, version 1.6).
+const Levels = require('./levels');
+const PATHWAY = Levels.PATHWAY_NAME;
 // Version 1.6 (the owner, 4 Dec 2026, answer 26): with an intake chosen on Universities (`season`, intake-window.js) a card says what
 // the university has for that intake only: its courses, its nearest deadline, open or closed. Without one, the automatic window.
 function glance(u, season = null) {
@@ -301,25 +313,31 @@ function glanceAuto(u) {
       const n = FactPresent.nextApplyBy(FactPresent.liveDeadlines(u));
       next = n ? { intake: u.profile.intake || w.label, when: n.when, days: n.days } : null;
     }
-    value = { next, courseCount: view.courses.length, ...searchFacts(u.profile && !u.profile.own ? u.profile.courses.map((c) => ({ name: c.name, level: c.level })) : view.courses.map((c) => ({ name: c.course, level: c.group }))) };
+    const college = Levels.isPathwayCollege(u);
+    const asRead = (name, level) => ({ name, level: college ? Levels.pathwayLevel(level, name) : level });
+    value = { next, courseCount: view.courses.length, ...searchFacts(u.profile && !u.profile.own ? u.profile.courses.map((c) => asRead(c.name, c.level)) : view.courses.map((c) => asRead(c.course, c.group))) };
   } catch (e) { /* the card shows without it */ }
   return value;
 }
 // What the Universities search filters on (the owner, 28 Nov 2026: Qualification, Subject and Study mode, like UCAS), worked out from
 // the course names and their level headings, so nothing has to be typed in by hand: the levels taught, the subject groups, and the
 // study modes a course name states (a placement year, part-time, online). Full-time is every course that does not say otherwise.
-const LEVEL_RULES = [['Pre-Masters', /pre[- ]?master/i], ['Research or PhD', /\b(phd|mphil|mres|doctor|research)\b/i], ['Foundation', /foundation/i],
-  ['Year One', /year one|\biy1\b|\biyo\b|international year 1|stage one|integrated year/i], ['Top-up', /top[- ]?up/i],
-  ['Postgraduate', /postgrad|master|\bpg\b|\bmba\b|\bmsc\b|\bma\b|\bllm\b|\bmres\b|\bpgdip\b|\bpgce\b/i], ['Undergraduate', /undergrad|bachelor|\bug\b|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bbn\b|\bmeng\b|\bmsci\b/i]];
+// The levels by levels.js (version 1.6, D1): a pathway college's programme counts as Foundation, Year One or Pre-Masters, never as
+// Undergraduate or Postgraduate; "Foundation or Year One" (a progression degree whose route is not given) counts under both.
 const SUBJECT_RULES = FactPresent.SUBJECT_RULES; // one list for the server and the page (fact-present.js, version 1.6)
 // A course name that says Top-up or Pre-Masters wins over its heading ("BSc Nursing Studies (Top Up)" under Undergraduate is a top-up).
-const levelOfCourse = (c) => { const name = String(c.name || ''); if (/top[- ]?up/i.test(name)) return 'Top-up'; if (/pre[- ]?master/i.test(name)) return 'Pre-Masters'; const hit = LEVEL_RULES.find(([, re]) => re.test(c.level || '')) || LEVEL_RULES.find(([, re]) => re.test(name)); return hit ? hit[0] : ''; };
+const levelsOfCourse = (c) => {
+  const name = String(c.name || '');
+  if (/top[- ]?up/i.test(name) && !Levels.PATHWAY_LEVELS.includes(c.level)) return ['Top-up'];
+  if (/pre[- ]?master/i.test(name)) return ['Pre-Masters'];
+  const byLevel = Levels.filtersOf(Levels.canonical(c.level || '') || (/top[- ]?up/i.test(c.level || '') ? 'Top-up' : ''));
+  return byLevel.length ? byLevel : Levels.filtersOf(Levels.levelOf(name));
+};
 function searchFacts(courses) {
   const levels = new Set(); const subjects = new Set(); const modes = new Set();
   courses.forEach((c) => {
     const name = String(c.name || '');
-    const level = levelOfCourse(c);
-    if (level) levels.add(level);
+    levelsOfCourse(c).forEach((l) => levels.add(l));
     SUBJECT_RULES.forEach(([s, re]) => { if (re.test(name)) subjects.add(s); });
     if (/placement|sandwich|industr(y|ial) (year|experience)|work experience/i.test(name)) modes.add('With a placement year');
     if (/part[- ]time/i.test(name)) modes.add('Part-time');
@@ -375,7 +393,7 @@ function matchingCourses(u, words, season = null) {
     const name = c ? c.name : m ? m[1].trim() : line;
     const L = (c && FactPresent.levelCard(shown.levels, c.level)) || {};
     const starts = c ? String(c.start || '').split(/,\s*/).filter(Boolean) : [];
-    return { course: name, ...(name !== line ? { full: line } : {}), ...(c ? { level: c.level } : {}), fee: (c && c.fee) || (m ? m[2] : '') || L.tuition || '', scholarship: L.scholarship || '', campus: (c && c.campus) || '', starts };
+    return { course: name, ...(name !== line ? { full: line } : {}), ...(c ? { level: c.level } : {}), ...(c && c.progression ? { progression: true } : {}), fee: (c && c.fee) || (m ? m[2] : '') || L.tuition || '', scholarship: L.scholarship || '', campus: (c && c.campus) || '', starts };
   };
   const read = (text, intake) => {
     let level = '';
@@ -398,6 +416,7 @@ function matchingCourses(u, words, season = null) {
   // A page with the partner's details lists only those courses (the owner, 20 Nov 2026). Each course says its own start months (version
   // 1.6: every course was labelled with the page's intake, so a May course read "January 2027"), only those of the intake chosen, and
   // what a compact row of the search shows: its fee, scholarship, length, campus and apply-by date.
+  const college = Levels.isPathwayCollege(u);
   if (u.profile && !u.profile.own) {
     u.profile.courses.filter(inSeason(season)).forEach((c) => {
       const t = c.name.toLowerCase();
@@ -407,7 +426,9 @@ function matchingCourses(u, words, season = null) {
       // A course with no fee or scholarship of its own shows its level's, as on the university's page and in Share (version 1.6, fix
       // round 2: the search row said no scholarship where the page said £6,000 for the same course).
       const L = FactPresent.levelCard(u.profile.levels, c.level) || {};
-      out.push({ course: c.name, level: c.level, intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: c.deadline || '' });
+      // A pathway college's degree is filed under the programme the student starts on (version 1.6, D1), as on its page.
+      const level = college ? Levels.pathwayLevel(c.level, c.name) : c.level;
+      out.push({ course: c.name, level, ...(college && !Levels.isProgramme(c.name) ? { progression: true } : {}), intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: c.deadline || '' });
     });
     return out;
   }
@@ -439,6 +460,46 @@ const listIn = (universities, q = '', season = null) => (String(q).trim() ? sear
 const getIn = (universities, id) => { const u = universities.find((x) => x.id === id); return u ? { overview: '', programs: [], ...u, logo: logoFor(u) } : null; };
 // Read only list and pages of a given set of universities (a backup), with the same shape and search as the live Universities.
 const viewFacts = (universities) => ({ list: (q, season) => listIn(universities, q, season), get: (id) => getIn(universities, id) });
+
+// A page in short, for the list of possible duplicates: its name, city, how many courses and intakes, who changed it last.
+const brief = (u) => ({ id: u.id, name: u.name, city: u.city || (u.profile && u.profile.city) || '', courses: u.profile && !u.profile.own ? u.profile.courses.length : courseLines(u).length,
+  intakes: (u.intakes || []).map((i) => i.name), source: u.profile && u.profile.source ? u.profile.source.partner : (u.source && u.source.navitas ? 'Navitas toolkit' : ''), toolkit: Boolean(u.source && u.source.navitas),
+  updatedAt: u.updatedAt || '', updatedBy: u.updatedBy || '' });
+// The kept page with its empty places filled from the other (version 1.6, D2): a text, a level row, an intake (or an intake's empty
+// detail), the steps, the rules, the partner's page and each of its empty details. Nothing the kept page has is replaced.
+const blankText = (v) => !String(v || '').trim();
+function fillGaps(keep, other) {
+  const out = JSON.parse(JSON.stringify(keep));
+  ['city', 'location', 'overview', 'website', 'entryRequirements', 'languageTests', 'courses', 'interview', 'notes'].forEach((k) => { if (blankText(out[k]) && !blankText(other[k])) out[k] = other[k]; });
+  const progKey = (p) => String(p.name || '').toLowerCase().trim();
+  out.programs = out.programs || [];
+  (other.programs || []).forEach((p) => {
+    const mine = out.programs.find((x) => progKey(x) === progKey(p));
+    if (!mine) out.programs.push({ ...p });
+    else ['duration', 'academic', 'english', 'tuition', 'scholarship', 'deposit'].forEach((k) => { if (blankText(mine[k]) && !blankText(p[k])) mine[k] = p[k]; });
+  });
+  out.intakes = out.intakes || [];
+  (other.intakes || []).forEach((i) => {
+    const mine = out.intakes.find((x) => x.name.toLowerCase() === String(i.name || '').toLowerCase());
+    if (!mine) { const { id, ...rest } = i; out.intakes.push(rest); } else ['deadline', 'deadlines', 'requirements', 'courses', 'notes'].forEach((k) => { if (blankText(mine[k]) && !blankText(i[k])) mine[k] = i[k]; });
+  });
+  if (!(out.process || []).some((st) => !blankText(st.detail)) && (other.process || []).some((st) => !blankText(st.detail))) out.process = other.process;
+  if (!(out.rules || []).length && (other.rules || []).length) out.rules = other.rules;
+  if (other.source) out.source = { ...other.source, ...(out.source || {}) };
+  if (!out.profile && other.profile) out.profile = other.profile;
+  else if (out.profile && other.profile) {
+    const P = out.profile; const O = other.profile;
+    ['logo', 'banner', 'video', 'about', 'website', 'city', 'key', 'readAt'].forEach((k) => { if (blankText(P[k]) && !blankText(O[k])) P[k] = O[k]; });
+    ['photos', 'keyPoints', 'deadlines', 'levels', 'courses'].forEach((k) => { if (!(P[k] || []).length && (O[k] || []).length) P[k] = O[k]; });
+    if (!P.source && O.source) P.source = O.source;
+    // The other page's partner is kept as one more partner of this page (its readings fill gaps on Thursdays, fact-merge D3).
+    const partners = [P.source, ...(P.others || [])].filter(Boolean).map((x) => x.partner);
+    [O.source, ...(O.others || [])].filter(Boolean).forEach((x) => { if (!partners.includes(x.partner)) { P.others = [...(P.others || []), x]; partners.push(x.partner); } });
+    if (O.readings) P.readings = { ...O.readings, ...(P.readings || {}) };
+    if (P.own && !O.own && !(P.courses || []).length && (O.courses || []).length) P.own = false;
+  }
+  return out;
+}
 
 function createFacts(dir, { now = () => new Date() } = {}) {
   const file = path.join(dir, 'fact-file.json');
@@ -590,13 +651,46 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     // Pages saved before the overview and fees table existed come back with those empty.
     // Every university with all its details (for Admin's backup copy).
     all: () => load().universities,
-    get: (id) => getIn(load().universities, id),
+    // A page merged into another (Admin's Merge, version 1.6) is found by its old id too: a student's option, a task or a link saved
+    // before the merge still opens the page that holds its data.
+    get: (id) => { const data = load(); return getIn(data.universities, id) || (data.merged && data.merged[id] ? getIn(data.universities, data.merged[id]) : null); },
+    // The id a page is kept under now (its own, or the page it was merged into), else ''.
+    resolve: (id) => { const data = load(); if (data.universities.some((u) => u.id === id)) return id; const to = data.merged && data.merged[id]; return to && data.universities.some((u) => u.id === to) ? to : ''; },
+    // Version 1.6 (D2): pairs of pages that look like the same university (the one name rule, uni-names.js), for Admin's "Possible
+    // duplicates": the page listed first (added first) is the one Merge keeps. Nothing is merged by itself.
+    duplicates() {
+      return Names.duplicates(load().universities).map(([keep, drop]) => ({ keep: brief(keep), drop: brief(drop) }));
+    },
+    // Admin's Merge of two pages of one university (after a confirm): the page added first (listed first) is kept, its empty places are filled from the other
+    // (nothing written is replaced), both names stay known (the other as an alias), and the other page goes. The removed id is kept as
+    // pointing to the kept page (`merged`), so whatever saved it still finds the page. { university, removed } or { error }.
+    merge(aId, bId, by) {
+      const data = load();
+      const ia = data.universities.findIndex((u) => u.id === aId);
+      const ib = data.universities.findIndex((u) => u.id === bId);
+      if (ia < 0 || ib < 0 || ia === ib) return { error: 'Those two pages are not both in Universities any more.' };
+      const [ik, id2] = ia < ib ? [ia, ib] : [ib, ia];
+      const keep = data.universities[ik];
+      const drop = data.universities[id2];
+      if (!Names.namesOf(keep).some((n) => Names.namesOf(drop).some((m) => Names.same(n, m)))) return { error: 'Those two pages are not the same university by their names.' };
+      const filled = fillGaps(keep, drop);
+      const merged = clean({ ...filled, aliases: [...(keep.aliases || []), drop.name, ...(drop.aliases || [])] }, keep);
+      const university = { ...merged, id: keep.id, updatedAt: now().toISOString(), updatedBy: by };
+      const pointers = Object.fromEntries(Object.entries(data.merged || {}).map(([from, to]) => [from, to === drop.id ? keep.id : to]));
+      pointers[drop.id] = keep.id;
+      const universities = data.universities.filter((u) => u.id !== drop.id).map((u) => (u.id === keep.id ? university : u));
+      write({ ...data, universities, merged: pointers });
+      return { university, removed: drop };
+    },
     // Adds a university (just its name; the rest is filled in on its page).
     create(name, by) {
       const data = load();
       const cleaned = clean({ name, process: STARTER_STEPS.map((title) => ({ title })) });
       if (!cleaned.name) return { error: 'Please enter the university name.' };
-      if (data.universities.some((u) => u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: 'That university is already in the list.' };
+      // Version 1.6 (D2): the same university written another way ("University of Bangor" when "Bangor University" exists) is refused too,
+      // naming the page that exists.
+      const twin = pageFor(data.universities, cleaned.name);
+      if (twin) return { error: twin.name.toLowerCase() === cleaned.name.toLowerCase() ? 'That university is already in the list.' : `That university is already in the list as "${twin.name}".`, existing: { id: twin.id, name: twin.name } };
       const uni = { ...cleaned, id: newId(), updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities: [...data.universities, uni] }); // write a copy: a failed write must not leave the change in memory
       return { university: uni };
@@ -606,7 +700,10 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1) return { error: 'No such university.' };
       const cleaned = clean(input, data.universities[i]);
-      if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: 'Another university already has that name.' };
+      // Only a new name is checked: a page that keeps its name can always be saved (two pages of one university that are already in the
+      // list are put together by Admin's Merge, never by refusing their saves).
+      const twin = cleaned.name !== data.universities[i].name ? Names.find(data.universities.filter((u, k) => k !== i), cleaned.name) : null;
+      if (twin) return { error: twin.name.toLowerCase() === cleaned.name.toLowerCase() ? 'Another university already has that name.' : `That name is the university already in the list as "${twin.name}".`, existing: { id: twin.id, name: twin.name } };
       const universities = [...data.universities];
       universities[i] = { ...cleaned, id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
@@ -653,7 +750,9 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     refreshable: () => load().universities.filter((u) => u.profile && !u.profile.own && u.profile.source).map((u) => ({ id: u.id, name: u.name, key: u.profile.key, source: u.profile.source, others: u.profile.others || [], courses: u.profile.courses.length, courseList: u.profile.courses, levels: u.profile.levels, deadlines: u.profile.deadlines })),
     // The partner's fresh January 2027 courses, requirements and dates for one page (partner-refresh.js). The pictures, the about and
     // everything the team wrote stay as they are.
-    refreshProfile(id, fresh) {
+    // `readings` (version 1.6, D3): each partner's own reading of this time, kept beside the page's figures (a partner not read this time
+    // keeps its last one).
+    refreshProfile(id, fresh, readings = null) {
       const data = load();
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1 || !data.universities[i].profile) return { error: 'No such page.' };
@@ -662,9 +761,23 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       // The page's intake is the first season read that has courses ("January and February 2027"), never every season at once (version
       // 1.6: three seasons are read since 2 Dec 2026, and the page read "January, February, May and September 2027").
       const season = IntakeWindow.readParts(now()).find((p) => starts.some((x) => p.test(x)));
-      const profile = cleanProfile({ ...u.profile, levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: now().toISOString() });
+      const profile = cleanProfile({ ...u.profile, ...(readings ? { readings: { ...(u.profile.readings || {}), ...readings } } : {}), levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: now().toISOString() });
       const universities = [...data.universities];
       universities[i] = { ...u, profile, updatedAt: now().toISOString() };
+      write({ ...data, universities });
+      return { university: universities[i] };
+    },
+    // Version 1.6 (D3): only the partners' readings of a page, when the refresh changed nothing the page shows. Written only when a
+    // reading is new (a partner not read this time keeps its last one).
+    keepReadings(id, readings) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1 || !data.universities[i].profile || !readings) return { error: 'No such page.' };
+      const u = data.universities[i];
+      const profile = cleanProfile({ ...u.profile, readings: { ...(u.profile.readings || {}), ...readings } });
+      if (JSON.stringify(profile.readings || {}) === JSON.stringify(u.profile.readings || {})) return { university: u, unchanged: true };
+      const universities = [...data.universities];
+      universities[i] = { ...u, profile };
       write({ ...data, universities });
       return { university: universities[i] };
     },
@@ -681,4 +794,4 @@ function createFacts(dir, { now = () => new Date() } = {}) {
   };
 }
 
-module.exports = { createFacts, viewFacts, partnerLogos, clean, PATHWAY, mergeIntakeDates, STARTER_UNIVERSITIES, STARTER_STEPS, OIEG_REPORT };
+module.exports = { createFacts, viewFacts, partnerLogos, clean, PATHWAY, mergeIntakeDates, fillGaps, STARTER_UNIVERSITIES, STARTER_STEPS, OIEG_REPORT };

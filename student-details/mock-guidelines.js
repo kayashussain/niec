@@ -80,6 +80,24 @@ function createMockGuidelines(dir, { now = () => new Date() } = {}) {
       if (!present(entry)) return null;
       return { path: path.join(folder, entry.id + entry.ext), name: entry.name, type: FILE_TYPES[entry.ext], entry };
     },
+    // Version 1.6 (D2, fix round 1): the files kept under a university page that Admin merged into another now belong to the page kept:
+    // its id and its name (Interview guidelines lists a university's files by its name). A file kept before ids were saved is found by
+    // the removed page's name. Returns how many moved.
+    moveUniversity(from, to, fromName, toName) {
+      const okId = (v) => /^[a-f0-9]{12}$/.test(String(v || ''));
+      const was = text(fromName, 160).toLowerCase();
+      const now = text(toName, 160);
+      if (!okId(from) || !okId(to) || from === to || !now) return { files: 0 };
+      const data = load();
+      let files = 0;
+      const next = data.files.map((f) => {
+        if (!(f.universityId === from || (!f.universityId && was && String(f.university).toLowerCase() === was))) return f;
+        files += 1;
+        return { ...f, universityId: to, university: now };
+      });
+      if (files) write({ files: next });
+      return { files };
+    },
     remove(id) {
       const data = load();
       const entry = data.files.find((f) => f.id === id);
