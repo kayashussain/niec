@@ -496,17 +496,24 @@ async function saveRecentRevisionsInBackground() {
 }
 // Read back at start, only when it ends with exactly the students the server has now (anything else is out of date and left alone).
 // The rolling backup (data.backup.json, the version before the last save) is remembered too, which also covers a crash.
+// A version kept by the code before an upload is brought to the shape this code gives data.json at start (version 1.6 adds the
+// card's new columns, empty, and changes no cell), so the upload that brings new columns still merges a page a few saves behind.
+function upgradedText(text) { return JSON.stringify(migrateWorkbook(looksLikeWorkbook(JSON.parse(text)))); }
 function loadRecentRevisions(now) {
   const older = new Map();
+  const nowText = JSON.stringify(now);
   try {
     const saved = JSON.parse(zlib.gunzipSync(fs.readFileSync(HISTORY_FILE)).toString('utf8'));
     const last = saved && Array.isArray(saved.list) ? saved.list.find((x) => x && x.revision === now.revision) : null;
-    if (saved && saved.current === now.revision && last && last.text === JSON.stringify(now)) {
-      saved.list.forEach((x) => { if (x && Number.isInteger(x.revision) && x.revision < now.revision && typeof x.text === 'string') older.set(x.revision, x); });
+    if (saved && saved.current === now.revision && last && typeof last.text === 'string' && (last.text === nowText || upgradedText(last.text) === nowText)) {
+      saved.list.forEach((x) => {
+        if (!x || !Number.isInteger(x.revision) || x.revision >= now.revision || typeof x.text !== 'string') return;
+        try { older.set(x.revision, { ...x, text: upgradedText(x.text) }); } catch (e) { /* skipped */ }
+      });
     }
   } catch (e) { /* none kept yet, or unreadable: nothing older is known */ }
   try {
-    const text = fs.readFileSync(BACKUP_FILE, 'utf8');
+    const text = upgradedText(fs.readFileSync(BACKUP_FILE, 'utf8'));
     const prev = JSON.parse(text);
     if (prev && prev.revision === now.revision - 1 && isValidWorkbook(prev) && !older.has(prev.revision)) older.set(prev.revision, { revision: prev.revision, by: null, text });
   } catch (e) { /* no rolling backup */ }
