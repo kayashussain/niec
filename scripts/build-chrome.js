@@ -607,6 +607,7 @@ ${A} body.sr360-bulk #view div.p-field > .p-label { font-size: 14px; }
 ${L}.app-admin body #view .p-apps .p-priority { border-top-color: #c4c7c5; }
 ${K}.app-admin body #view .p-apps .p-priority { border-top-color: #5f6368; }
 ${A} body.p-student .lg-box.lg-tasks { overflow: visible; }
+${A} body.p-student .lg-box.lg-tasks > .td-list:last-child { border-radius: 0 0 12px 12px; } /* 🔴 2026-12-04 round 6: the box keeps its round corners */
 ${L} body dialog .td-sofar-pills > .td-sofar-sheet { background: #f0f4f9; }
 ${K} body dialog .td-sofar-pills > .td-sofar-sheet { background: #303134; }
 
@@ -796,8 +797,9 @@ ${A}.app-admin body .eg-overlay .eg-box :is(h2, h3) { font-size: 22px; font-weig
 ${K}.app-admin body .eg-overlay .eg-box :is(p, label) { color: #c4c7c5; }
 /* Add many students: one outline on the selects; the file field drawn in dark as in light. */
 ${A}.app-admin body.sr360-bulk #view select { border-width: 0; }
-${L}.app-admin body.sr360-bulk #view input[type="file"] { border-color: #747775; }
-${K}.app-admin body.sr360-bulk #view input[type="file"] { border: 1px solid #747775; border-radius: 8px; background: transparent; color: #c4c7c5; }
+/* 🔴 2026-12-04 round 6: the file input has no frame of its own; its button is the outlined pill (round 5), "No file chosen" beside it. */
+${A}.app-admin body.sr360-bulk #view input[type="file"] { border: 0; border-radius: 0; background: transparent; }
+${K}.app-admin body.sr360-bulk #view input[type="file"] { color: #c4c7c5; }
 
 /* Dashboard: one set of series colours per mode. Light: the owner's colours, the blue as Google blue in the chart and the donut too.
    Dark: lighter tints of the same hues, for the tiles, the lines, the peak labels and the donut. Words in a series colour on white
@@ -998,8 +1000,7 @@ ${K} body #panel-overview .ov-ring { --ov-track: #3c4043; }
 /* The student card's Timeline: no line above a following stage group, as on the Mock Team's card. */
 ${A} body table.lg-table tr.lg-stage-row { border-top: 0; }
 
-/* Partners: the required star in a window in the same dark red as the window's error. */
-${K}.app-admin body dialog.p-dialog .p-req { color: #f2b8b5; }
+/* 🔴 2026-12-04 round 6: Admin's own dark required star removed: every window's star is the Mock Team's #f28b82 (dark.css). */
 
 /* Events: the subtitle under the title as on Universities, the Dashboard and Partners. */
 ${A} body main.ev-page .p-head > div > p { font-size: 15px; font-weight: 400; }
@@ -1125,7 +1126,7 @@ ${K} body #tabs[role="tablist"] > [role="tab"][aria-selected="true"] > span { ba
    note dot hollow and the halo the card's colour in dark; Priority blue in dark; On All Students a tag as its neighbours; Who referred
    the student a label as the others; a date field's words 400 as the other fields. */
 ${K} body.p-student .sc-titlerow .p-pill-green { background: #6dd58c; color: #0a3818; }
-${K} body.p-student .sc-titlerow .p-pill-amber { background: #fdd663; color: #3f2e00; }
+${K} body.p-student .sc-titlerow .p-pill-amber { background: #fcad70; color: #4a2800; } /* 🔴 round 6: orange, as the light pill (#e8710a) */
 ${K} body.p-student .sc-titlerow .p-pill-red { background: #f2b8b5; color: #601410; }
 ${K} body.p-student .sc-titlerow .p-pill-gray { background: #444746; color: #e3e3e3; }
 ${A} body dialog .td-done-step h3.td-check-title { font-family: var(--cr-title); font-size: 18px; font-weight: 400; }
@@ -1145,8 +1146,8 @@ ${A} body .p-date .p-date-text { font-weight: 400; }
 
 /* A window that scrolls: the strip under its Save bar is painted in the window's colour, so nothing of the form shows under the
    buttons (every team; nothing moves, the bar only covers the window's bottom padding). */
-${L} body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 20px 0 0 #fff; }
-${K} body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 20px 0 0 #292a2d; }
+${L} body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 24px 0 0 #fff; } /* 🔴 round 6: 24px reaches the edge at every page size */
+${K} body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 24px 0 0 #292a2d; }
 
 /* Events: titles and figures in Google Sans, reading words at 400, hairlines Chrome's, the search on the controls tint, the error box
    Google's red container, second words second in dark. */
@@ -1158,7 +1159,7 @@ ${A} body .ev-page .ev-band > div > b { font-family: var(--cr-title); }
 ${A} body .ev-page .ev-band > div > small { font-family: var(--cr-title); font-size: 13px; font-weight: 400; }
 ${L} body .ev-page .ev-band > div > :is(span, small) { color: #444746; }
 ${A} body .ev-page :is(.ev-lmeta, .ev-sums dt, .ev-flow-line span, .ev-note, .ev-section-head p, .ev-panel-head p, .ev-empty p, .ev-words, .ev-rline .why) { font-weight: 400; }
-${L} body .ev-page :is(.ev-person, .ev-rline) { border-bottom-color: #e1e3e1; }
+${L} body .ev-page :is(.ev-person, .ev-rline) { border-top-color: #e1e3e1; } /* 🔴 round 6: the line is the top border */
 ${L} body .ev-page .ev-card-foot { border-top-color: #e1e3e1; }
 ${L} body .ev-page :is(.ev-search, #find) { background-color: #e9eef6; }
 ${L} body .p-notice.bad { background: #fce8e6; }
@@ -1174,8 +1175,8 @@ ${A} body .us-modal { border-radius: 28px; }
 ${K} body .btn.btn-primary:not(:disabled):hover { background: #b8d3fb; }
 ${L} body :is(.up-play-toggle, .up-dots .up-hero-play) { background: rgba(48, 48, 48, .45); }
 ${K} body .up-course .up-course-money .up-cm.is-sch { background: transparent; }
-${A} body .sl-tray-list .td-menu { top: auto; bottom: calc(100% + 6px); }
-${A} body .ig-mark.is-big.has-logo img { width: 100%; height: 100%; object-fit: contain; }
+/* 🔴 2026-12-04 round 6: the tray course menu is placed over the tray by fact-finder.js (it was cut by the scrolling list). */
+${A} body .ig-mark.is-big.has-logo img { width: 100%; height: 44px; max-width: 100%; object-fit: contain; } /* 🔴 round 6: a % height did not resolve */
 
 /* Users: the row menu as the Mock Team's task menu (a grey state layer, Remove red on a red tint); the own avatar Chrome's tonal blue in
    dark; the card labels second words. */
@@ -1195,6 +1196,43 @@ ${A} body main.us-page #peopleFind, ${A} body:not(.sr360-sheet) .toolbar #search
 ${L} body main.us-page #peopleFind, ${L} body:not(.sr360-sheet) .toolbar #search { background-color: #e9eef6; }
 ${K} body main.us-page #peopleFind, ${K} body:not(.sr360-sheet) .toolbar #search { background-color: #3c4043; }
 ${K} body main.us-page .avatar.tone-admin { background: #004a77; color: #c2e7ff; }
+
+/* ---- 🔴 2026-12-04 round 6: the confirmation pass ---- */
+/* Dashboard: the drill-down arrows and the journey's % in dark blue words; the In progress row of Business growth a Google dark tint. */
+${K}.app-admin body :is(.dd-go, .dd-sep, .ov-funnel-conv) { color: #a8c7fa; }
+${K}.app-admin body #panel-overview .tr-growth .tr-table tr.tr-running td { background: #303134; }
+/* All Students: the intake menu's Delete in Chrome's dark error colour, as Delete rows. */
+${K} body .sheet-menu .sheet-menu-item.danger { color: #f2b8b5; }
+/* Every field's text at Roboto 400, as the card windows (a field label's 500 was inherited); an empty date's words second words in dark. */
+${A} body :is(.p-field input, .p-field select, .p-field textarea, .p-input), ${A}.app-admin body #editor :is(input, select, textarea) { font-weight: 400; }
+${K} body .p-date.is-empty .p-date-text { color: #9aa0a6; }
+/* Partners: the small Partners line second words in dark; Apply through's search the Mock Team's search tint; its tab counts the
+   Partners switch's badge. */
+${K} body .pt-eyebrow { color: #9aa0a6; }
+${A}.app-admin body.sr360-apply-through #q { border-radius: 8px; }
+${L}.app-admin body.sr360-apply-through #q { background-color: #e9eef6; }
+${K}.app-admin body.sr360-apply-through #q { background-color: #3c4043; }
+${A}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { padding: 1px 8px; font-size: 13px; line-height: 16px; }
+${L}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(68, 71, 70, .06); color: #444746; }
+${K}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(227, 227, 227, .08); color: #9aa0a6; }
+/* Events: second words in dark (the review's why, the segment counts, the no-match line); the chosen segment's count its own words. */
+${K} body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty small) { color: #9aa0a6; }
+${K} body .ev-page .ev-pills button.on i { color: #c2e7ff; }
+${A} body .ev-page .ev-empty small { font-weight: 400; }
+${L} body .ev-page .ev-empty small { color: #444746; }
+/* Universities: All filters' section labels in sentence case (the Apple look keeps its capitals in universities.css); a town field in the
+   window shows the 2px blue ring on its box while typing. */
+${A} body #usModal .us-pane-label { text-transform: none; }
+${L} body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #0b57d0; }
+${K} body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #a8c7fa; }
+/* Users and Incentive: typing in the search draws the Mock Team's 2px ring, no halo; Users' Edit window as every other window; the
+   card labels second words in dark. */
+${A} body main.us-page #peopleFind:focus, ${A} body:not(.sr360-sheet) .toolbar #search:focus { box-shadow: none; outline: 2px solid #0b57d0; outline-offset: -2px; }
+${K} body main.us-page #peopleFind:focus, ${K} body:not(.sr360-sheet) .toolbar #search:focus { outline-color: #a8c7fa; }
+${A} body dialog#editDialog > form > h2 { font-family: var(--cr-title); font-size: 20px; font-weight: 400; line-height: 26px; }
+${L} body dialog#editDialog :is(input, select):focus { outline: none; box-shadow: inset 0 0 0 2px #0b57d0; }
+${K} body dialog#editDialog :is(input, select):focus { outline: none; box-shadow: inset 0 0 0 2px #a8c7fa; }
+${K} body main.us-page .us-list tbody tr[data-groups] > :is(td[data-label="Last login"], td[data-label="Devices"])::before { color: #9aa0a6; }
 `;
 
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):

@@ -26312,7 +26312,8 @@ html.app-chrome body #usResults .us-name {
 .app-chrome #usModal .us-pane-label {
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: .04em;
+  letter-spacing: .1px;
+  text-transform: none;
 }
 .app-chrome:not([data-theme="dark"]) #usModal .us-where-map {
   background: #ffffff;
@@ -29094,6 +29095,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk #view div.p-f
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-admin body #view .p-apps .p-priority { border-top-color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body #view .p-apps .p-priority { border-top-color: #5f6368 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box.lg-tasks { overflow: visible !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box.lg-tasks > .td-list:last-child { border-radius: 0 0 12px 12px !important; } /* 🔴 2026-12-04 round 6: the box keeps its round corners */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { background: #f0f4f9 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-sofar-pills > .td-sofar-sheet { background: #303134 !important; }
 
@@ -29274,8 +29276,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body .eg-overlay .e
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body .eg-overlay .eg-box :is(p, label) { color: #c4c7c5 !important; }
 /* Add many students: one outline on the selects; the file field drawn in dark as in light. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-bulk #view select { border-width: 0 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-bulk #view input[type="file"] { border-color: #747775 !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-bulk #view input[type="file"] { border: 1px solid #747775 !important; border-radius: 8px !important; background: transparent !important; color: #c4c7c5 !important; }
+/* 🔴 2026-12-04 round 6: the file input has no frame of its own; its button is the outlined pill (round 5), "No file chosen" beside it. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-bulk #view input[type="file"] { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-bulk #view input[type="file"] { color: #c4c7c5 !important; }
 
 /* Dashboard: one set of series colours per mode. Light: the owner's colours, the blue as Google blue in the chart and the donut too.
    Dark: lighter tints of the same hues, for the tiles, the lines, the peak labels and the donut. Words in a series colour on white
@@ -29446,8 +29449,7 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #pane
 /* The student card's Timeline: no line above a following stage group, as on the Mock Team's card. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body table.lg-table tr.lg-stage-row { border-top: 0 !important; }
 
-/* Partners: the required star in a window in the same dark red as the window's error. */
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body dialog.p-dialog .p-req { color: #f2b8b5 !important; }
+/* 🔴 2026-12-04 round 6: Admin's own dark required star removed: every window's star is the Mock Team's #f28b82 (dark.css). */
 
 /* Events: the subtitle under the title as on Universities, the Dashboard and Partners. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .p-head > div > p { font-size: 15px !important; font-weight: 400 !important; }
@@ -29554,7 +29556,7 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body #tabs
    note dot hollow and the halo the card's colour in dark; Priority blue in dark; On All Students a tag as its neighbours; Who referred
    the student a label as the others; a date field's words 400 as the other fields. */
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-green { background: #6dd58c !important; color: #0a3818 !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-amber { background: #fdd663 !important; color: #3f2e00 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-amber { background: #fcad70 !important; color: #4a2800 !important; } /* 🔴 round 6: orange, as the light pill (#e8710a) */
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-red { background: #f2b8b5 !important; color: #601410 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-gray { background: #444746 !important; color: #e3e3e3 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog .td-done-step h3.td-check-title { font-family: var(--cr-title) !important; font-size: 18px !important; font-weight: 400 !important; }
@@ -29574,8 +29576,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .p-date .p-date-text { f
 
 /* A window that scrolls: the strip under its Save bar is painted in the window's colour, so nothing of the form shows under the
    buttons (every team; nothing moves, the bar only covers the window's bottom padding). */
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 20px 0 0 #fff !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 20px 0 0 #292a2d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 24px 0 0 #fff !important; } /* 🔴 round 6: 24px reaches the edge at every page size */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog .p-dialog-body .p-dialog-foot { box-shadow: 0 24px 0 0 #292a2d !important; }
 
 /* Events: titles and figures in Google Sans, reading words at 400, hairlines Chrome's, the search on the controls tint, the error box
    Google's red container, second words second in dark. */
@@ -29587,7 +29589,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > div 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > div > small { font-family: var(--cr-title) !important; font-size: 13px !important; font-weight: 400 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > div > :is(span, small) { color: #444746 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-lmeta, .ev-sums dt, .ev-flow-line span, .ev-note, .ev-section-head p, .ev-panel-head p, .ev-empty p, .ev-words, .ev-rline .why) { font-weight: 400 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-person, .ev-rline) { border-bottom-color: #e1e3e1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-person, .ev-rline) { border-top-color: #e1e3e1 !important; } /* 🔴 round 6: the line is the top border */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-card-foot { border-top-color: #e1e3e1 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-search, #find) { background-color: #e9eef6 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-notice.bad { background: #fce8e6 !important; }
@@ -29603,8 +29605,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-modal { border-radiu
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .btn.btn-primary:not(:disabled):hover { background: #b8d3fb !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.up-play-toggle, .up-dots .up-hero-play) { background: rgba(48, 48, 48, .45) !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .up-course .up-course-money .up-cm.is-sch { background: transparent !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sl-tray-list .td-menu { top: auto !important; bottom: calc(100% + 6px) !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ig-mark.is-big.has-logo img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+/* 🔴 2026-12-04 round 6: the tray course menu is placed over the tray by fact-finder.js (it was cut by the scrolling list). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ig-mark.is-big.has-logo img { width: 100% !important; height: 44px !important; max-width: 100% !important; object-fit: contain !important; } /* 🔴 round 6: a % height did not resolve */
 
 /* Users: the row menu as the Mock Team's task menu (a grey state layer, Remove red on a red tint); the own avatar Chrome's tonal blue in
    dark; the card labels second words. */
@@ -29624,6 +29626,43 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search { background-color: #e9eef6 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search { background-color: #3c4043 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page .avatar.tone-admin { background: #004a77 !important; color: #c2e7ff !important; }
+
+/* ---- 🔴 2026-12-04 round 6: the confirmation pass ---- */
+/* Dashboard: the drill-down arrows and the journey's % in dark blue words; the In progress row of Business growth a Google dark tint. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body :is(.dd-go, .dd-sep, .ov-funnel-conv) { color: #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body #panel-overview .tr-growth .tr-table tr.tr-running td { background: #303134 !important; }
+/* All Students: the intake menu's Delete in Chrome's dark error colour, as Delete rows. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-menu .sheet-menu-item.danger { color: #f2b8b5 !important; }
+/* Every field's text at Roboto 400, as the card windows (a field label's 500 was inherited); an empty date's words second words in dark. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-field input, .p-field select, .p-field textarea, .p-input), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body #editor :is(input, select, textarea) { font-weight: 400 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .p-date.is-empty .p-date-text { color: #9aa0a6 !important; }
+/* Partners: the small Partners line second words in dark; Apply through's search the Mock Team's search tint; its tab counts the
+   Partners switch's badge. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .pt-eyebrow { color: #9aa0a6 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { border-radius: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { background-color: #e9eef6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #q { background-color: #3c4043 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { padding: 1px 8px !important; font-size: 13px !important; line-height: 16px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(68, 71, 70, .06) !important; color: #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2).app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(227, 227, 227, .08) !important; color: #9aa0a6 !important; }
+/* Events: second words in dark (the review's why, the segment counts, the no-match line); the chosen segment's count its own words. */
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty small) { color: #9aa0a6 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-pills button.on i { color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty small { font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty small { color: #444746 !important; }
+/* Universities: All filters' section labels in sentence case (the Apple look keeps its capitals in universities.css); a town field in the
+   window shows the 2px blue ring on its box while typing. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usModal .us-pane-label { text-transform: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
+/* Users and Incentive: typing in the search draws the Mock Team's 2px ring, no halo; Users' Edit window as every other window; the
+   card labels second words in dark. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus { box-shadow: none !important; outline: 2px solid #0b57d0 !important; outline-offset: -2px !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus { outline-color: #a8c7fa !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog > form > h2 { font-family: var(--cr-title) !important; font-size: 20px !important; font-weight: 400 !important; line-height: 26px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #a8c7fa !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page .us-list tbody tr[data-groups] > :is(td[data-label="Last login"], td[data-label="Devices"])::before { color: #9aa0a6 !important; }
 
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
 html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }

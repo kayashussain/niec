@@ -222,6 +222,21 @@
           ['Remove', () => toggle(o), true],
         ]);
         if (m) { const b = m.querySelector('button'); if (b) { b.setAttribute('aria-label', `More for ${o.course || o.university}`); b.title = 'More'; } }
+        // The course's menu is drawn over the tray, not inside the list, whose scrolling cut it off (4 Dec 2026): it opens above the
+        // ... button when there is room, otherwise below it. Placed in page pixels (sr360Pos), whatever the Text size.
+        if (m) {
+          const b = m.querySelector('button'); const mm = m.querySelector('.td-menu');
+          b.addEventListener('click', () => {
+            if (mm.hidden) { mm.removeAttribute('style'); return; }
+            const P = root.sr360Pos || { rect: (e) => e.getBoundingClientRect() };
+            Object.assign(mm.style, { position: 'fixed', top: '0px', left: '0px', right: 'auto', bottom: 'auto' });
+            const o0 = P.rect(mm); const r = P.rect(b);
+            const up = r.top - 6 - o0.height >= 8;
+            mm.style.top = `${(up ? r.top - 6 - o0.height : r.bottom + 6) - o0.top}px`;
+            mm.style.left = `${Math.max(8, r.right - o0.width) - o0.left}px`;
+          });
+          ol.addEventListener('wheel', () => { if (!mm.hidden) b.click(); }, { passive: true }); // a scrolled list closes it
+        }
         li.append(t, m || '');
         ol.append(li);
       });

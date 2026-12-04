@@ -72,11 +72,12 @@ test('every declaration of chrome.css is whole (a cut value would stop the brows
   assert.deepStrictEqual(broken, []);
 });
 
-test('the Chrome look is added only for the Mock Team, the Application Team and the branches, and taken away for everyone else', () => {
+test('the Chrome look is added only for the Mock Team, the Application Team, the branches and Admin, and taken away for everyone else', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes('const chrome = mock || !kind || branch;'), 'mock is the Mock Team, no kind is the Application Team, branch a branch');
+  assert.ok(header.includes("const chrome = mock || !kind || branch || kind === 'admin';"), 'mock is the Mock Team, no kind is the Application Team, branch a branch, admin Admin');
+  assert.ok(header.includes("document.documentElement.classList.toggle('app-admin', kind === 'admin');"), "Admin's own rules hang on app-admin");
   assert.ok(header.includes("const branch = kind === 'branch' || kind === 'today';"), "a branch is 'branch', or 'today' on its Today page");
-  assert.ok(header.includes("else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }"), 'render() names a branch; Admin and the Manager stay on all');
+  assert.ok(header.includes("else if (me.role === 'admin') window.NiecApple.on('admin'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }"), 'render() names Admin and a branch; the Manager stays on all');
   assert.ok(header.includes("document.documentElement.classList.toggle('app-chrome', chrome);"));
   assert.ok(header.includes('if (chrome && !chromeLink)'));
   assert.ok(header.includes('else if (!chrome && chromeLink) chromeLink.remove();'));

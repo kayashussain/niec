@@ -276,7 +276,7 @@ body.us-locked { overflow: hidden; }
 #usModal .us-pane { min-height: 560px; padding: 26px 30px 30px; overflow: auto; background: #f5f5f7; }
 #usModal .us-pane h3 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.025em; }
 #usModal .us-pane-help { margin: 4px 0 18px; color: #6e6e73; font-size: 15px; }
-#usModal .us-pane-label { margin: 22px 4px 8px; color: #6e6e73; font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+#usModal .us-pane-label { margin: 22px 4px 8px; color: #6e6e73; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; } /* 🔴 CSS CHANGED 2026-12-04: the labels are written in sentence case; the Apple look keeps its capitals */
 #usModal .us-pane-label:first-child { margin-top: 0; }
 #usModal .us-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 #usModal .us-where { display: grid; grid-template-columns: minmax(0, 1fr) 404px; gap: 26px; align-items: start; }
