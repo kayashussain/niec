@@ -282,8 +282,9 @@ function createPortalApi({
       partners: [...new Set([...agents.list().filter((p) => p.status !== 'Ended').map((p) => p.name), ...sheetAgents().map((p) => p.name)])],
       intakes: (() => { const wb = getWorkbook(); return wb ? Teams.viewFor(user, wb).sheets.map((s) => ({ id: s.id, name: s.name })) : []; })(),
       // The stages a student can be added at (Admin's Add student and Add many students): version 1.6, only those whose needs the form
-      // can meet (Teams.stageNeeds), so nobody is created straight at Mock Stage, CAS Issued, Visa Issued or PCI Failed.
-      stages: Teams.ALL_STATUSES.filter((st) => !Teams.needsMessage(Teams.stageNeeds({}, st, ''), st)),
+      // can meet (Teams.ADD_STAGES: a department's starting stage, Mock Stage too, or a stage that needs nothing), so nobody is created
+      // straight at PCI Failed, CAS Issued, Visa Issued or later.
+      stages: Teams.ADD_STAGES.slice(),
       // The medical booking days of the students this account sees (the Application Team's sheet shows them next to Medical Report).
       medicalDays: (() => { const wb = getWorkbook(); const out = {}; if (!wb || !Teams.ownTeamApplication(user)) return out; Teams.viewFor(user, wb).sheets.forEach((sh) => sh.rows.forEach((r) => { const c = cards.has(r._id) ? cards.get(r._id) : null; if (c && c.medical && c.medical.date) out[r._id] = c.medical.date; })); return out; })(),
       departments: Teams.addableDepartments(user).map((d) => ({ id: d, label: Teams.DEPARTMENTS[d].label, start: Teams.DEPARTMENTS[d].start, source: Teams.DEPARTMENTS[d].source || '' })),
@@ -1446,7 +1447,8 @@ function createPortalApi({
     return { warnings };
   }
   // Changes columns of one student with the rules of the sheet: Admin any time; a team only the columns it may edit on a student it sees.
-  // `restored`: the columns an Undo puts back exactly as this server replaced them a moment ago (wasReplaced); they are not checked again.
+  // `restored`: the columns an Undo puts back exactly as this server replaced them a moment ago (wasReplaced); their list and the order
+  // of their days are not checked again, what the stage needs always is (Teams.rowProblem `kept`).
   function setColumns(req, found, changes, { restored = [] } = {}) {
     const wb = getWorkbook();
     for (const col of Object.keys(changes)) {
@@ -1455,7 +1457,7 @@ function createPortalApi({
     }
     // Version 1.6 (strict data, every account, Admin included): the lists' choices, what the student's stage needs (a CAS or visa day
     // is not cleared while the stage needs it; PCI Failed keeps Fail) and the order of the days, on the changed cells only.
-    const refused = Teams.rowProblem({ ...found.row, ...Object.fromEntries(restored.filter((c) => c in changes).map((c) => [c, changes[c]])) }, { ...found.row, ...changes });
+    const refused = Teams.rowProblem(found.row, { ...found.row, ...changes }, { kept: restored });
     if (refused) return { error: refused, status: 400 };
     const apply = (rows) => rows.map((r) => (r._id === found.row._id ? { ...r, ...changes } : r));
     if (Teams.isAdmin(req.user)) {
@@ -2391,6 +2393,13 @@ function createPortalApi({
         if (ck.error) { sendJSON(res, ck.status, { error: ck.error }); return true; }
         evWarnings = ck.warnings;
       }
+      // Version 1.6 (fix round 2, the review of 4 Dec 2026): what the save would be refused for (Teams.rowProblem, as setColumns checks
+      // it) is said at "Check before saving", in the same words, never only after the person has confirmed.
+      {
+        const kept = body.undo === true ? Object.keys(changes).filter((c) => wasReplaced(rowId, c, changes[c])) : [];
+        const refused = Teams.rowProblem(found.row, { ...found.row, ...changes }, { kept });
+        if (refused) { sendJSON(res, 400, { error: refused }); return true; }
+      }
       if (body.preview === true) {
         const list = Object.keys(changes).map((c) => ({ column: c, label: Fields.columnLabel(c), from: shown(found.row[c]), to: shown(changes[c]) }));
         sendJSON(res, 200, { preview: { changes: list, warnings: evWarnings, kept: evCols.length ? [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving a day never moves the stage.`] : [] } });
@@ -2595,9 +2604,10 @@ function createPortalApi({
       sheet.columns.forEach((c) => { row[c] = ''; });
       Object.keys(fields).forEach((c) => { if (sheet.columns.includes(c)) row[c] = fields[c]; });
       if (sheet.columns.includes(STATUS)) row[STATUS] = stage;
-      // Version 1.6 (strict data, Admin too): only a stage whose needs the form can meet. Nobody is created straight at Mock Stage or
-      // later (no university, offer, CAS or visa day is asked here); the student is added, then moved on with the details filled in.
-      const refused = Teams.rowProblem({}, row);
+      // Version 1.6 (strict data, Admin too): only a stage whose needs the form can meet. A department's starting stage (Mock Stage too,
+      // for a student who comes only for the mock interviews) counts as already there, as for the team that adds there (Teams.addProblem,
+      // one rule for every account, fix round 2); nobody is created at PCI Failed, CAS Issued or later (no CAS or visa day is asked here).
+      const refused = Teams.addProblem(row);
       if (refused) return { status: 400, json: { error: refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ') } };
       const next ={ ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((s) => (s.id === sheet.id ? { ...s, rows: [...s.rows, row] } : s)) };
       try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[new student]', e); return { status: 500, json: { error: 'save failed' } }; }

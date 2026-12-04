@@ -36,7 +36,7 @@ const { createAccounts } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
   isAdmin, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
-  rowProblem, LEFT_STAGES,
+  rowProblem, addProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
 const { createFacts, viewFacts, clean: cleanFact, partnerLogos } = require('./facts');
@@ -781,8 +781,6 @@ const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIV
 function adminCellError(stored, mine) {
   const key = (v) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''));
   const held = new Map(); // row id -> the rows the server holds for it
-  const heldSheets = new Set();
-  stored.filter(Boolean).forEach((wb) => (wb.sheets || []).forEach((s) => heldSheets.add(s.id)));
   stored.filter(Boolean).forEach((wb) => (wb.sheets || []).forEach((s) => (s.rows || []).forEach((r) => {
     if (r && r._id) held.set(r._id, [...(held.get(r._id) || []), r]);
   })));
@@ -793,24 +791,52 @@ function adminCellError(stored, mine) {
       const cells = Object.keys(row).filter((col) => !col.startsWith('_') && !was.some((r) => key(r[col]) === key(row[col])))
         .map((col) => ({ col, value: row[col] }));
       // Admin may set any source, a branch too, so no account is passed (that rule is for the teams).
-      if (!cells.length) continue;
-      const name = [row['FIRST NAME'], row['LAST NAME']].filter((v) => typeof v === 'string' && v.trim()).join(' ').slice(0, 80) || 'A student';
-      if (cellValueError(cells, sheet, null)) {
-        const bad = cells.find((c) => cellValueError([c], sheet, null));
-        return { error: `${name}, ${CardFields.columnLabel(bad.col.slice(0, 60))}: ${cellValueError([bad], sheet, null)}`, rowId: String(row._id || ''), col: bad.col.slice(0, 60) };
-      }
-      // Version 1.6 (strict data, for Admin too): the stage's needs, the lists' choices and the order of the days (teams.js rowProblem),
-      // on the cells this save changes only. A sheet the server does not hold yet (a new intake, an import) is not checked: it brings
-      // students as they were, it does not move them.
-      if (!heldSheets.has(sheet.id)) continue;
-      const last = was[was.length - 1] || {};
-      const before = { ...row, ...Object.fromEntries(cells.map((c) => [c.col, last[c.col] ?? ''])) };
-      const refused = rowProblem(before, row);
-      if (refused) {
-        const col = cells.some((c) => c.col === STATUS) ? STATUS : cells[0].col;
-        return { error: `${name}: ${refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ')}`, rowId: String(row._id || ''), col: col.slice(0, 60), rule: true };
-      }
+      if (!cells.length || !cellValueError(cells, sheet, null)) continue;
+      const bad = cells.find((c) => cellValueError([c], sheet, null));
+      return { error: `${studentName(row)}, ${CardFields.columnLabel(bad.col.slice(0, 60))}: ${cellValueError([bad], sheet, null)}`, rowId: String(row._id || ''), col: bad.col.slice(0, 60) };
     }
+  }
+  return null;
+}
+const studentName = (row) => [row['FIRST NAME'], row['LAST NAME']].filter((v) => typeof v === 'string' && v.trim()).join(' ').slice(0, 80) || 'A student';
+
+// Version 1.6 (strict data, for Admin too): the stage's needs, the lists' choices and the order of the days (teams.js rowProblem), on
+// the cells Admin's save changes only. Checked on what will really be written (`next`: Admin's copy, or the merge of it with what
+// others saved meanwhile) against the students as the server holds them now (`now`), so a page that is behind is held to the
+// student's stage as saved, not to its own older copy (fix round 2, the review of 4 Dec 2026). A sheet the server does not hold yet (a
+// new intake, an import) is not checked: it brings students as they were, it does not move them. A student who is not on the server
+// now but was a moment ago (Admin's Undo of Delete rows) is compared with that copy, so putting them back exactly is never refused.
+// Returns null, or the answer that names the student and the column ({ rule: true }: the page puts that student back as saved).
+function adminRuleError(now, next) {
+  if (!now) return null;
+  const held = new Map();
+  const heldSheets = new Set();
+  (now.sheets || []).forEach((s) => { heldSheets.add(s.id); (s.rows || []).forEach((r) => { if (r && r._id) held.set(r._id, r); }); });
+  for (const sheet of next.sheets) {
+    if (!heldSheets.has(sheet.id)) continue;
+    for (const row of sheet.rows) {
+      const was = (row._id && held.get(row._id)) || null;
+      if (was === row) continue; // the very row the server holds: nothing changed
+      let before = was || {};
+      let refused = rowProblem(before, row);
+      if (refused && !was && row._id) { const older = formerRow(row._id); if (older) { before = older; refused = rowProblem(before, row); } }
+      if (!refused) continue;
+      const cells = Object.keys({ ...before, ...row }).filter((c) => !c.startsWith('_') && String(before[c] ?? '').trim() !== String(row[c] ?? '').trim());
+      const col = cells.includes(STATUS) ? STATUS : (cells[0] || STATUS);
+      return { error: `${studentName(row)}: ${refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ')}`, rowId: String(row._id || ''), col: col.slice(0, 60), rule: true };
+    }
+  }
+  return null;
+}
+// The student as one of the recent saved versions held them (newest first), or null: only looked for when a student Admin's save
+// brings back is refused, so it costs nothing on an ordinary save.
+function formerRow(id) {
+  const needle = `"_id":${JSON.stringify(String(id))}`;
+  for (const [, text] of history.newest().reverse()) {
+    if (!text.includes(needle)) continue;
+    try {
+      for (const sh of JSON.parse(text).sheets || []) for (const r of sh.rows || []) if (r && r._id === id) return r;
+    } catch (e) { /* an unreadable version: look at the next */ }
   }
   return null;
 }
@@ -872,11 +898,11 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   const cellError = cellValueError(worked.changes.map((c) => ({ col: c.col, value: c.value }))
     .concat(adds.flatMap((a) => Object.keys(a.row).map((col) => ({ col, value: a.row[col] })))), intake, req.user);
   if (cellError) return { status: 400, body: { error: cellError } };
-  // A new student is checked as a whole (version 1.6, teams.js rowProblem): the lists' choices, the order of the days. Adding a
+  // A new student is checked as a whole (version 1.6, teams.js addProblem): the lists' choices, the order of the days. Adding a
   // student is not a move: a team's new student starts at its department's own stage (teamChanges allows no other), which counts as
   // already there, so the Mock Team still adds a student at Mock Stage without the application details the form cannot hold (the
-  // review of 4 Dec 2026: every add by the Mock Team was refused).
-  const addRefused = adds.map((a) => rowProblem({ [STATUS]: a.row[STATUS] }, a.row)).find(Boolean);
+  // review of 4 Dec 2026: every add by the Mock Team was refused). Admin's Add student follows the same rule (portal-api.js addStudent).
+  const addRefused = adds.map((a) => addProblem(a.row)).find(Boolean);
   if (addRefused) return { status: 400, body: { error: addRefused } };
   if (!changes.length && !adds.length && !deletes.length) return { status: 200, body: { ok: true, revision: current.revision, reload: behind || dropped } };
   // A Student Source is stored with the portal's own spelling ("social media" is kept as "Social Media"), so it is counted as one source.
@@ -954,8 +980,9 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   // student's changes is written); the sheet's other students are saved and the refused one is named. The card's own save is refused whole.
   for (const [key, u] of [...updates]) {
     const row = rowsNow.get(key);
-    const back = restored && restored.rowId === row._id ? Object.fromEntries(restored.cols.filter((c) => c in u).map((c) => [c, u[c]])) : {};
-    const refused = rowProblem({ ...row, ...back }, { ...row, ...u });
+    // (An Undo's columns put back as they were: their list and day order are not asked again, what the stage needs always is.)
+    const kept = restored && restored.rowId === row._id ? restored.cols : [];
+    const refused = rowProblem(row, { ...row, ...u }, { kept });
     if (!refused) continue;
     if (!fromSheet) return { status: 400, body: { error: refused } };
     updates.delete(key);
@@ -1052,7 +1079,7 @@ async function handleSave(req, res) {
   const mine = migrateWorkbook({ sheets: parsed.sheets, activeSheetId: parsed.activeSheetId });
   try {
     if (!current || parsed.baseRevision === current.revision) {
-      const bad = adminCellError([current], mine);
+      const bad = adminCellError([current], mine) || adminRuleError(current, mine);
       if (bad) return sendJSON(res, 400, bad);
       const before = current;
       const revision = (current ? current.revision : num(parsed.baseRevision)) + 1;
@@ -1088,10 +1115,13 @@ async function handleSave(req, res) {
         });
         return out;
       }) }));
-      activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: notSaved.slice(0, 20).map((x) => `${x.name}, ${x.col}: not saved, ${x.why}`) });
     }
     const before = current;
     const merged = { revision: current.revision + 1, ...mergeWorkbooks(base, current, mine) };
+    // What will really be written, against the students as saved now (fix round 2): nothing is written when it is refused.
+    const refused = adminRuleError(current, merged);
+    if (refused) return sendJSON(res, 400, refused);
+    if (notSaved.length) activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: notSaved.slice(0, 20).map((x) => `${x.name}, ${x.col}: not saved, ${x.why}`) });
     writeWorkbook(merged, req.user && req.user.id);
     recordChanges(req, before, merged);
     return sendJSON(res, 200, { ok: true, revision: merged.revision, merged: true, workbook: merged, ...(notSaved.length ? { notSaved: notSaved.slice(0, 20) } : {}) });

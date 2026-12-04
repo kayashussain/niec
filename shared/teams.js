@@ -207,14 +207,18 @@
   // be saved). Only the cells that differ are looked at, so an older row with gaps can still be changed elsewhere. '' or why it is
   // refused, in the words the person reads. Used by the server (server.js: the sheet, Admin's save; portal-api.js: the card, Add
   // student, bulk add) and by the page before it saves (app.js), so both say the same.
-  function rowProblem(before, after) {
+  // `kept`: columns an Undo on the card puts back exactly as the server replaced them a moment ago (an older NOC word, an older pair of
+  // days). Only the list and the order of the days are not asked of them again; what the stage needs is always checked, so an Undo
+  // never clears a day the stage needs now, nor takes the Fail from a PCI Failed student (the review of 4 Dec 2026, fix round 2).
+  function rowProblem(before, after, { kept = [] } = {}) {
     before = before || {}; after = after || {};
     const was = (c) => String(before[c] ?? '').trim();
     const now = (c) => String(after[c] ?? '').trim();
     const changed = new Set([...Object.keys(before), ...Object.keys(after)].filter((c) => !c.startsWith('_') && was(c) !== now(c)));
     if (!changed.size) return '';
+    const asked = (c) => changed.has(c) && !kept.includes(c); // changed, and not put back as it was
     for (const col of Object.keys(CHOICES)) {
-      if (changed.has(col) && now(col) && !CHOICES[col].includes(now(col))) return `${col === STATUS ? 'The stage' : label(col)} must be one of: ${CHOICES[col].join(', ')} (or empty).`;
+      if (asked(col) && now(col) && !CHOICES[col].includes(now(col))) return `${col === STATUS ? 'The stage' : label(col)} must be one of: ${CHOICES[col].join(', ')} (or empty).`;
     }
     const at = now(STATUS);
     if (changed.has(STATUS)) {
@@ -227,7 +231,7 @@
       if (gone.length) return `The student is at ${at}: the ${label(gone[0])} is needed there. Correct it instead of clearing it, or move the student to another stage first.`;
     }
     for (const [early, late, words] of DATE_ORDER) {
-      if (!changed.has(early) && !changed.has(late)) continue;
+      if (!asked(early) && !asked(late)) continue;
       const a = isoDay(after[early]); const b = isoDay(after[late]);
       if (a && b && b < a) return `${words}: ${label(late)} ${dayWords(b)} is before ${label(early)} ${dayWords(a)}.`;
     }
@@ -242,6 +246,19 @@
   };
   const KEEP_CAPS = new Set(['ID', 'NOC', 'CAS', 'UK', 'VFS']);
   const label = (col) => (Object.prototype.hasOwnProperty.call(SHOWN_AS, col) ? SHOWN_AS[col] : '') || col.split(' ').map((w) => (KEEP_CAPS.has(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
+
+  // Adding a student is not a move (version 1.6, fix round 2, the review of 4 Dec 2026): a student added at a department's own starting
+  // stage (Inquiry, Application Stage, Mock Stage) counts as already there, so nothing earlier is asked of them; at any other stage the
+  // form must meet what that stage needs. One rule for every account that adds: Admin's Add student and Add many students
+  // (portal-api.js addStudent) and a team's Add student (server.js teamSave). So Admin, like the Mock Team, can add a student who comes
+  // only for the mock interviews at Mock Stage; nobody is created at PCI Failed, CAS Issued, Visa Issued or later.
+  const START_STAGES = Object.freeze(ALL_STATUSES.filter((st) => Object.values(DEPARTMENTS).some((d) => d.start === st)));
+  function addProblem(row) {
+    const at = String((row && row[STATUS]) ?? '').trim();
+    return rowProblem({ [STATUS]: START_STAGES.includes(at) ? at : '' }, row || {});
+  }
+  // The stages Add student offers (Admin): the ones a new student can start at with what the form holds.
+  const ADD_STAGES = ALL_STATUSES.filter((st) => !addProblem({ [STATUS]: st }));
 
   // Normalises "who" into { role: 'admin' | 'manager' | 'staff', departments: [known department names] }.
   function who(x) {
@@ -669,7 +686,7 @@
   }
 
   return {
-    DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
+    DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,
   };

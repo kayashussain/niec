@@ -115,8 +115,9 @@ test('Admin moves only with what the stage needs, never a day written for the pe
   // Off the way (Defer, Hold, Withdrawn) needs nothing; back from there, every step passed is checked.
   assert.strictEqual(Teams.checkMove('admin', bare, 'Defer', 'Inquiry').ok, true);
   assert.strictEqual(Teams.checkMove('admin', bare, 'Mock Stage', 'Defer').ok, false);
-  // The stages Add student offers are the ones the form can meet.
-  assert.deepStrictEqual(ADDABLE, ['Inquiry', 'Application Stage', 'Defer', 'Hold', 'Withdrawn']);
+  // The stages Add student offers are the ones the form can meet; a department's starting stage counts as already there (fix round 2:
+  // Admin adds at Mock Stage as the Mock Team does, one rule for every account).
+  assert.deepStrictEqual(ADDABLE, ['Inquiry', 'Application Stage', 'Mock Stage', 'Defer', 'Hold', 'Withdrawn']);
 });
 
 test('rowProblem: the lists, what a stage keeps needing, the order of the days, and only the cells that changed', () => {

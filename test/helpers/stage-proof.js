@@ -33,8 +33,8 @@ async function moveAs(admin, id, stage, extra = {}) {
   return out;
 }
 
-// The stages Add student offers (the ones whose needs the form can meet).
-const ADDABLE = Teams.ALL_STATUSES.filter((st) => !Teams.needsMessage(Teams.stageNeeds({}, st, ''), st));
+// The stages Add student offers (teams.js ADD_STAGES: a department's starting stage, or one whose needs the form can meet).
+const ADDABLE = Teams.ADD_STAGES.slice();
 
 // Adds a made-up student with Admin's Add student: at `stage` when the form offers it, else at Inquiry, then moved on to `stage` with
 // its proof (and `extra`) as Admin does on All Students. `body`: anything else the form sends (sheetId ...).

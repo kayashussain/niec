@@ -437,16 +437,77 @@
     markDirtyAndSaveNow();
   }
 
+  // Version 1.6 (fix round 2, the review of 4 Dec 2026): Undo and Redo get the same check as every other change (refusedChange). A
+  // student the step would put back into a state the server refuses (an older row with gaps, moved on and then undone: CAS Issued
+  // without its CAS Received Date) stays as they are now and is named; the step's other changes are made. A step that would change
+  // nothing else is passed over (nothing changes, nothing is saved), so the next Undo goes on to the step before it.
+  function checkedStep(snap) {
+    const now = new Map();
+    sheets.forEach((sh) => sh.rows.forEach((r) => { if (r && r._id) now.set(r._id, r); }));
+    const refused = [];
+    const out = snap.sheets.map((json) => {
+      const sheet = JSON.parse(json);
+      let touched = false;
+      sheet.rows = sheet.rows.map((r) => {
+        const cur = r && r._id ? now.get(r._id) : null;
+        if (!cur) return r; // a student the step brings back (Undo of Delete rows): as they were saved
+        const changes = {};
+        new Set([...Object.keys(cur), ...Object.keys(r)]).forEach((c) => { if (!c.startsWith('_') && String(cur[c] ?? '') !== String(r[c] ?? '')) changes[c] = r[c] ?? ''; });
+        const why = Object.keys(changes).length ? refusedChange(cur, changes) : '';
+        if (!why) return r;
+        refused.push([cur, why]);
+        touched = true;
+        return JSON.parse(JSON.stringify(cur));
+      });
+      return touched ? JSON.stringify(sheet) : json;
+    });
+    const nothingElse = refused.length > 0 && snap.activeSheetId === activeSheetId && out.length === sheets.length
+      && out.every((json, i) => json === JSON.stringify(sheets[i]));
+    return { snap: { sheets: out, activeSheetId: snap.activeSheetId }, refused, nothingElse };
+  }
+  function tellStepRefused(what, refused) {
+    const lines = refused.slice(0, 4).map(([row, why]) => `${describeRow(row)}: ${why.replace(/\n\n• /, ' ').replace(/\n• /g, ', ')}`);
+    tellRefused(`${what} left ${refused.length === 1 ? 'this student' : `${refused.length} students`} as they are now:\n\n${lines.join('\n\n')}${refused.length > 4 ? `\n\nand ${refused.length - 4} more.` : ''}`);
+  }
+
   function undo() {
     if (!undoStack.length) return;
+    const step = checkedStep(undoStack[undoStack.length - 1]);
+    if (step.refused.length) tellStepRefused('Undo', step.refused);
+    undoStack.pop();
+    if (step.nothingElse) { updateUndoRedoButtons(); return; }
     redoStack.push(snapshotWorkbook());
-    applySnapshot(undoStack.pop());
+    applySnapshot(step.snap);
   }
 
   function redo() {
     if (!redoStack.length) return;
+    const step = checkedStep(redoStack[redoStack.length - 1]);
+    if (step.refused.length) tellStepRefused('Redo', step.refused);
+    redoStack.pop();
+    if (step.nothingElse) { updateUndoRedoButtons(); return; }
     undoStack.push(snapshotWorkbook());
-    applySnapshot(redoStack.pop());
+    applySnapshot(step.snap);
+  }
+
+  // Version 1.6 (fix round 2): the server refused one student of Admin's save for the strict data rules ({ rule: true, rowId }), which
+  // the page's own checks did not catch (someone else had moved the student meanwhile, or the page was behind). That student is put
+  // back as the server last saved them, so the one refused student never holds back every later change of the sheet; the other
+  // changes are saved again at once. false when the page holds no saved copy of that student (then nothing is put back).
+  function putBackAsSaved(rowId) {
+    if (!synced || !rowId) return false;
+    let text = null;
+    synced.sheets.forEach((sh) => { if (text === null && sh.rows.has(rowId)) text = sh.rows.get(rowId); });
+    if (text === null) return false;
+    for (const sheet of sheets) {
+      const i = sheet.rows.findIndex((r) => r && r._id === rowId);
+      if (i === -1) continue;
+      sheet.rows[i] = JSON.parse(text); // (`rows` is the active sheet's own array, so the sheet shows it at once)
+      renderBody();
+      renderStatusSummary();
+      return true;
+    }
+    return false;
   }
 
   // A YYYY-MM-DD date the way the browser's own date box shows it (e.g. 05/01/2026 in the US).
@@ -2849,6 +2910,11 @@
       if (res.status === 400) {
         const why = await res.json().catch(() => ({}));
         const said = String(why.error || 'A value was not accepted.').trim();
+        if (why.rule && !busyEditing() && putBackAsSaved(String(why.rowId || ''))) {
+          tellRefused(`${said}\n\nThis student was put back as saved. Your other changes are being saved.`);
+          saveQueued = true;
+          return;
+        }
         statusEl.textContent = 'Not saved. Correct the value to save.';
         statusEl.className = 'save-status error';
         NiecUI.toast(`Not saved: ${said}${/[.!?]$/.test(said) ? '' : '.'} Correct it and the sheet saves again.`, { type: 'error', duration: 15000 });
