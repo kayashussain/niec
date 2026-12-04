@@ -69,6 +69,26 @@ Read this before proposing or building any change. README.md explains the system
     question is open (it waits until the person has finished); the first drawing waits for nothing. See `settleSheet` in
     `student-details/app.js` and `test/all-students-same-open.test.js`.
 
+## The owner's answers (4 Dec 2026, version 1.6; see VERSION-1.6.md)
+
+22. **The Admin view is in the same Chrome look** (approved from the design canvas "Admin view – Chrome style design"). The shared
+    fixes of its review stay for every Chrome team.
+23. **The Manager and the Follow-up Team are in the same Chrome look too.** The owner trusts the review method and lets Claude approve
+    that design by the same method (every page, window, side panel, light and dark, layout unchanged). Answers 16 and 18's "keep the
+    Apple look for now" no longer apply.
+24. **Update / Record offer saves only when Save is pressed** (the option from All Students is created then, never on opening).
+25. **Add student closes its window after a successful Save.**
+26. **Universities asks for the intake first** (January, April/May or September of the year), then shows that intake only.
+27. **Find course from the student card opens the approved UCAS-style Universities page**, not the old finder.
+28. **Courses: a compact list with a search and level filter that stay at the top; each course links to the university's own course
+    page; Share and Shortlist side by side for Admin and the branches** (and everyone else who shortlists).
+29. **Pathway colleges offer IFP, IY1 and Pre-Masters (with the Masters)**; degrees on their pages are progression degrees.
+30. **One name per university**; the data of every partner portal is compared, not taken from one; gaps filled, nothing overwritten.
+31. **A live reading that stops working is reported to Admin** (notification and email).
+32. **Partners: a compact list; a partner can be added and stopped (Ended) without losing past students' records.**
+33. **A new stage, PCI Failed (pre-CAS interview failed), and strict required data for every team including Admin.** Show numbers
+    and the intake switch on All Students made clearer. "Make it lighter, faster; the system is yours now completely."
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
