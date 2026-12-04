@@ -872,8 +872,11 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   const cellError = cellValueError(worked.changes.map((c) => ({ col: c.col, value: c.value }))
     .concat(adds.flatMap((a) => Object.keys(a.row).map((col) => ({ col, value: a.row[col] })))), intake, req.user);
   if (cellError) return { status: 400, body: { error: cellError } };
-  // A new student is checked as a whole (version 1.6, teams.js rowProblem): the lists' choices, the order of the days.
-  const addRefused = adds.map((a) => rowProblem({}, a.row)).find(Boolean);
+  // A new student is checked as a whole (version 1.6, teams.js rowProblem): the lists' choices, the order of the days. Adding a
+  // student is not a move: a team's new student starts at its department's own stage (teamChanges allows no other), which counts as
+  // already there, so the Mock Team still adds a student at Mock Stage without the application details the form cannot hold (the
+  // review of 4 Dec 2026: every add by the Mock Team was refused).
+  const addRefused = adds.map((a) => rowProblem({ [STATUS]: a.row[STATUS] }, a.row)).find(Boolean);
   if (addRefused) return { status: 400, body: { error: addRefused } };
   if (!changes.length && !adds.length && !deletes.length) return { status: 200, body: { ok: true, revision: current.revision, reload: behind || dropped } };
   // A Student Source is stored with the portal's own spelling ("social media" is kept as "Social Media"), so it is counted as one source.

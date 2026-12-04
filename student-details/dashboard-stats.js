@@ -81,7 +81,8 @@ const dayNumber = (v) => {
 // page's own rule (isBranchSource), so a student the branch is paid 70% for is never also counted here as the head office's.
 // An active head office applicant: a head office student who is at one of the steps from the application to the visa decision.
 // Inquiries, deferred, on hold and withdrawn students are not counted, nor is a student with no status.
-const ACTIVE_STATUSES = ['Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected'];
+// (Version 1.6: read from the one list of the stages, shared/teams.js: the way from Application Stage to Visa Issued, and Visa Rejected.)
+const ACTIVE_STATUSES = [...LINE_STAGES.slice(LINE_STAGES.indexOf('Application Stage')), 'Visa Rejected'];
 function isActiveHeadOfficeApplicant(source, status) {
   return isHeadOfficeSource(source) && ACTIVE_STATUSES.includes(text(status));
 }

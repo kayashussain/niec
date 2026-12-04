@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const { writeFileAtomic, localDate } = require('../shared/server-utils');
 const { createFileStore } = require('./store');
 const Fields = require('./card-fields');
+const { dayWords } = require('../shared/teams'); // a day as the portal writes it ("1 Sep 2026"), the same words as the sheet's refusals
 
 const LIMITS = { tasks: 200, comments: 200, notes: 500, noteText: 4000, options: 40, messages: 400, short: 300, text: 2000, cards: 50000 };
 // A row id: letters, digits, _ and -, at most 64. Names every plain object already has (toString, constructor, __proto__ ...)
@@ -111,7 +112,7 @@ function optionProblem(before, after) {
   if (!String(a.university || '').trim() && (changed('university') || !before || !Object.keys(b).length)) return 'Choose the university of this application first.';
   if (a.offer && a.refused && (changed('offer') || changed('refused'))) return 'An application has an offer or a refusal, not both. Clear one of them first.';
   if (a.offerType && !a.offer && (changed('offerType') || changed('offer'))) return 'An offer type (Conditional or Unconditional) needs the day of the offer.';
-  if (a.offer && a.applied && a.offer < a.applied && (changed('offer') || changed('applied'))) return `The offer cannot be before the application was submitted: the offer is ${a.offer}, the application ${a.applied}.`;
+  if (a.offer && a.applied && a.offer < a.applied && (changed('offer') || changed('applied'))) return `The offer cannot be before the application was submitted: the offer is ${dayWords(a.offer)}, the application ${dayWords(a.applied)}.`;
   return '';
 }
 

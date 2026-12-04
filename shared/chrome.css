@@ -16779,13 +16779,13 @@ html.app-chrome:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped 
   letter-spacing: 0;
   text-transform: none;
 }
-html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total {
+html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"] {
   background: #0b57d0 !important;
 }
-html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total:hover {
+html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"]:hover {
   background: #0b57d0 !important;
 }
-html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total :is(.stat-value, .stat-label) {
+html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"] :is(.stat-value, .stat-label) {
   color: #ffffff !important;
 }
 html.app-chrome:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .table-wrap thead th {
@@ -28131,10 +28131,10 @@ html.app-chrome[data-theme="dark"]:root body a.dw-row:focus-visible {
 html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-pick:focus-visible {
   outline-color: #a8c7fa;
 }
-html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total {
+html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"] {
   background: #004a77 !important;
 }
-html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total:hover {
+html.app-chrome[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"]:hover {
   background: #b8d3fb !important;
   color: #062e6f;
 }

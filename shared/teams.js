@@ -55,7 +55,8 @@
       label: 'Mock Team',
       start: 'Mock Stage',
       // Version 1.6 (the owner, 4 Dec 2026): a student the Mock Team moved to PCI Failed stays on its list and its card stays open to it,
-      // but makes no work for it (WORK_STATUSES below: nothing on Today looks at an ended stage).
+      // but makes no work for it: Today (portal-api.js todayFor) skips every stage that left the way (LEFT_STAGES below), and
+      // WORK_STATUSES below keeps such a student from holding an earlier intake open for the team.
       statuses: ['Mock Stage', 'PCI Failed'],
       editable: new Set(['REMARKS', ...MOCK_COLUMNS]),
     },
@@ -153,6 +154,16 @@
     m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
     return m ? real(+m[3], +m[1], +m[2]) : '';
   }
+  // A day in the words the portal writes every date in ("1 Sep 2026": the day first, the month in words, so it is never read the
+  // wrong way round; app.js displayDate). Used in the refusals here and on the card (cards.js optionProblem), so the page and the
+  // server say the same.
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dayWords(v) {
+    const d = isoDay(v);
+    if (!d) return String(v ?? '').trim();
+    const [y, m, day] = d.split('-').map(Number);
+    return `${day} ${MONTHS[m - 1]} ${y}`;
+  }
   const APPLICATION_PROOF = ['UNIVERSITY NAME', 'COURSE NAME', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE'];
   // Where a stage sits on the way: PCI Failed happens at Mock Stage, Visa Rejected after the visa was lodged; -1 off the way (Defer,
   // Hold, Withdrawn, none: a student there may have stopped at any step, so every step a move passes is checked).
@@ -218,7 +229,7 @@
     for (const [early, late, words] of DATE_ORDER) {
       if (!changed.has(early) && !changed.has(late)) continue;
       const a = isoDay(after[early]); const b = isoDay(after[late]);
-      if (a && b && b < a) return `${words}: ${label(late)} ${b} is before ${label(early)} ${a}.`;
+      if (a && b && b < a) return `${words}: ${label(late)} ${dayWords(b)} is before ${label(early)} ${dayWords(a)}.`;
     }
     return '';
   }
@@ -658,7 +669,7 @@
   }
 
   return {
-    DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, stageNeeds, needsMessage, rowProblem, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
+    DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,
   };

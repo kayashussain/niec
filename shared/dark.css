@@ -6018,13 +6018,13 @@ html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-
 html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card .stat-label {
   color: #9aa0a6;
 }
-html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total {
+html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"] {
   background: #007bf7 !important;
 }
-html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total:hover {
+html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"]:hover {
   background: #0281ff !important;
 }
-html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total :is(.stat-value, .stat-label) {
+html[data-theme="dark"]:root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-total[aria-pressed="true"] :is(.stat-value, .stat-label) {
   color: #ffffff !important;
 }
 html[data-theme="dark"]:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .table-wrap tbody tr:not([class*="rc-"], .defer-warning-row, .selected):hover td {

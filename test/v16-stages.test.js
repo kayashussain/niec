@@ -39,6 +39,18 @@ test('one list of the stages: PCI Failed right after Mock Stage, read by the she
   assert.ok(page.includes("/PCI Failed/.test(t) ? 'PCI Failed'"));
 });
 
+test('no second copy of the stage lists or the choices where shared/teams.js is loaded (the review of 4 Dec 2026)', () => {
+  for (const f of ['student-details/portal-api.js', 'student-details/dashboard-stats.js']) {
+    assert.ok(!read(f).includes("'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge'"), `${f} reads the stages from shared/teams.js`);
+  }
+  const api = read('student-details/portal-api.js');
+  for (const col of ['NOC', "'MEDICAL REPORT'", "'PRE CAS INTERVIEW'"]) assert.match(api, new RegExp(`${col}: \\(v\\) => \\(\\['', \\.\\.\\.Teams\\.CHOICES`), `the card's ${col} reads Teams.CHOICES`);
+  assert.ok(read('student-details/app.js').includes("'MEDICAL REPORT': window.TeamRules.CHOICES['MEDICAL REPORT'].slice(),"));
+  // The lists read from teams.js hold what they held before.
+  assert.deepStrictEqual([...D.ACTIVE_STATUSES].sort(), ['Application Stage', 'CAS Issued', 'CAS Stage', 'Mock Stage', 'Payment Stage', 'Visa Issued', 'Visa Lodge', 'Visa Rejected']);
+  assert.ok(api.includes('if (Teams.LEFT_STAGES.includes(stage)) continue;'), 'Today skips every stage that left the way');
+});
+
 test('the Dashboard counts a PCI Failed student among those who left, not in the pipeline', () => {
   const rows = [
     atStage('Mock Stage', { 'FIRST NAME': 'A' }),
@@ -128,7 +140,7 @@ test('rowProblem: the lists, what a stage keeps needing, the order of the days, 
   assert.strictEqual(Teams.rowProblem(failed, { ...failed, [S]: 'Withdrawn', 'PRE CAS INTERVIEW': '' }), '');
   // The order of the days.
   assert.strictEqual(Teams.rowProblem(row, { ...row, 'CAS RECEIVED DATE': '2026-10-01' }),
-    'The CAS cannot be received before it was requested: CAS Received Date 2026-10-01 is before CAS Requested Date 2026-10-10.');
+    'The CAS cannot be received before it was requested: CAS Received Date 1 Oct 2026 is before CAS Requested Date 10 Oct 2026.');
   assert.match(Teams.rowProblem({}, { 'APPLICATION SUBMISSION DATE': '2026-09-10', 'OFFER RECEIVED DATE': '2026-09-01' }), /^The offer cannot be before the application was submitted/);
   assert.match(Teams.rowProblem({}, { 'VISA LODGE DATE': '2026-11-10', 'VISA RECEIVED DATE': '11/01/2026' }), /^The visa cannot be received before it was lodged/);
   // An older row with gaps can still be changed elsewhere: only the changed cells are looked at.
@@ -142,7 +154,7 @@ test('the card: an application with a university, an offer or a refusal, an offe
   const opt = { university: 'Test University', applied: '2026-09-01' };
   assert.strictEqual(optionProblem(opt, { ...opt, offer: '2026-09-20', refused: '2026-09-21' }), 'An application has an offer or a refusal, not both. Clear one of them first.');
   assert.strictEqual(optionProblem(opt, { ...opt, offerType: 'Conditional' }), 'An offer type (Conditional or Unconditional) needs the day of the offer.');
-  assert.match(optionProblem(opt, { ...opt, offer: '2026-08-01' }), /^The offer cannot be before the application was submitted: the offer is 2026-08-01/);
+  assert.match(optionProblem(opt, { ...opt, offer: '2026-08-01' }), /^The offer cannot be before the application was submitted: the offer is 1 Aug 2026, the application 1 Sep 2026\.$/);
   // An older option without a university can still get its application day.
   assert.strictEqual(optionProblem({ course: 'MSc Test' }, { course: 'MSc Test', applied: '2026-09-01' }), '');
 });
@@ -184,6 +196,17 @@ test('the intake switch counts each intake\'s students from the page, and the Ch
   assert.ok(chrome.includes('.sheet-tabs-list > .sheet-tab.active::before'), 'the tick on the chosen intake');
   assert.match(chrome, /#sheet thead th \{\s*background: #f8fafd !important;/, 'a solid heading row in light');
   assert.match(chrome, /#sheet thead th \{\s*background: #252525 !important;/, 'and in dark');
+  // Show numbers: the Total box is solid only while it is the chosen one (with a stage pressed, one box looks chosen, not two).
+  const apple = read('shared/apple.css');
+  assert.ok(apple.includes('.stat-card.stat-total[aria-pressed="true"] { background: #0071e3 !important; }'));
+  assert.ok(!/\.stat-grouped .stat-group-cards .stat-card\.stat-total \{[^}]*background/.test(apple), 'no fill for a Total that is not chosen');
+});
+
+test('a day in a refusal reads as the portal writes days ("1 Sep 2026")', () => {
+  assert.strictEqual(Teams.dayWords('2026-09-01'), '1 Sep 2026');
+  assert.strictEqual(Teams.dayWords('12/25/2026'), '25 Dec 2026');
+  assert.strictEqual(Teams.rowProblem({}, { 'VISA LODGE DATE': '2026-09-22', 'VISA RECEIVED DATE': '2026-09-01' }),
+    'The visa cannot be received before it was lodged: Visa Received Date 1 Sep 2026 is before Visa Lodge Date 22 Sep 2026.');
 });
 
 // ---- the server, with made-up students ----
@@ -327,6 +350,57 @@ test('the Application Team and a branch get the same checks on their saves', { t
   assert.strictEqual(opt.status, 400);
   assert.strictEqual(opt.json.error, 'Choose the university of this application first.');
   assert.strictEqual((await admin('POST', `/api/cards/${a}/options`, { university: 'Test University', course: 'MSc Test' })).status, 200);
+});
+
+test('adding a student is not a move: the Mock Team adds at Mock Stage without the application details (the review of 4 Dec 2026)', { timeout: 120000 }, async (t) => {
+  const { admin, login, rowOf } = await boot(t);
+  const mock = await login('bikram', { departments: ['mock'] });
+  // The form holds no university, course or offer: the student starts at the Mock Team's own stage all the same.
+  assert.deepStrictEqual((await mock('GET', '/api/card-lists')).json.departments.map((d) => [d.id, d.start]), [['mock', 'Mock Stage']]);
+  const fields = { 'FIRST NAME': 'Maya', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000111', EMAIL: 'maya.demo@example.com', 'STUDENT SOURCE': 'Visitor' };
+  const added = await mock('POST', '/api/students/new', { fields });
+  assert.strictEqual(added.status, 200, JSON.stringify(added.json));
+  const row = await rowOf(added.json.id);
+  assert.strictEqual(row[S], 'Mock Stage');
+  assert.deepStrictEqual([row['UNIVERSITY NAME'], row['OFFER RECEIVED DATE']].map((v) => v || ''), ['', ''], 'nothing filled in for the person');
+  // A person in several teams chooses the Mock Team's start.
+  const both = await login('ravi', { departments: ['application', 'mock'] });
+  const two = await both('POST', '/api/students/new', { dept: 'mock', fields: { ...fields, 'FIRST NAME': 'Mohan', 'CONTACT NUMBER': '9800000112', EMAIL: 'mohan.demo@example.com' } });
+  assert.strictEqual(two.status, 200, JSON.stringify(two.json));
+  assert.strictEqual((await rowOf(two.json.id))[S], 'Mock Stage');
+  const app = await both('POST', '/api/students/new', { dept: 'application', fields: { ...fields, 'FIRST NAME': 'Anita', 'CONTACT NUMBER': '9800000113', EMAIL: 'anita.demo@example.com' } });
+  assert.strictEqual(app.status, 200, JSON.stringify(app.json));
+  assert.strictEqual((await rowOf(app.json.id))[S], 'Application Stage');
+  // Still checked as a whole: the lists' choices and the order of the days (teams.js rowProblem, the stage counted as already there).
+  assert.match(Teams.rowProblem({ [S]: 'Mock Stage' }, { [S]: 'Mock Stage', NOC: 'Maybe' }), /^NOC must be one of/);
+  assert.strictEqual(Teams.rowProblem({ [S]: 'Mock Stage' }, { [S]: 'Mock Stage', 'FIRST NAME': 'Mira' }), '');
+});
+
+test('a task answer is held to the same rules: no Passed on a PCI Failed student, and reopening a task leaves the Fail', { timeout: 120000 }, async (t) => {
+  const { admin, login, rowOf, teamSet } = await boot(t);
+  const mock = await login('bikram', { departments: ['mock'] });
+  const id = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Pema', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000115', 'STUDENT SOURCE': 'Visitor' }, { 'MOCK SCHEDULE 1': '2026-11-20', 'FEEDBACK 1': 'Ready' });
+  const give = async (text) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'mock', text, tag: 'mock-precas' })).json.card.tasks.find((x) => x.text === text).id;
+  const finish = (tid, f, extra = {}) => mock('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, ...extra, finish: { next: 'none', ...f, confirmed: true } });
+  // The result Fail, written by a task, then the Mock Team moves the student to PCI Failed.
+  const t1 = await give('Record the Pre-CAS interview result (first)');
+  assert.strictEqual((await finish(t1, { mock: 'precas', result: 'Fail' })).status, 200);
+  assert.strictEqual((await rowOf(id))['PRE CAS INTERVIEW'], 'Fail');
+  assert.strictEqual((await rowOf(id))[S], 'Mock Stage', 'recording Fail never moves the stage');
+  assert.strictEqual((await teamSet(mock, id, { [S]: 'PCI Failed' })).status, 200);
+  assert.strictEqual((await rowOf(id))[S], 'PCI Failed');
+  // A second Pre-CAS task left open: Passed is refused before the check is shown, and when confirmed.
+  const t2 = await give('Record the Pre-CAS interview result (second)');
+  const preview = await finish(t2, { mock: 'precas', result: 'Passed' }, { preview: true });
+  assert.strictEqual(preview.status, 400);
+  assert.strictEqual(preview.json.error, 'The student is at PCI Failed: the Pre-CAS Interview stays Fail. Move the student to another stage first.');
+  assert.strictEqual((await finish(t2, { mock: 'precas', result: 'Passed' })).status, 400);
+  assert.strictEqual((await rowOf(id))['PRE CAS INTERVIEW'], 'Fail');
+  // Reopening the first task and putting back what it wrote: the Fail stays while the student is at PCI Failed.
+  const back = await mock('POST', `/api/cards/${id}/tasks/${t1}`, { done: false, finish: { revert: true } });
+  assert.strictEqual(back.status, 200, JSON.stringify(back.json));
+  assert.strictEqual((await rowOf(id))['PRE CAS INTERVIEW'], 'Fail');
+  const said = JSON.stringify(back.json); assert.ok(/stays: the student is at PCI Failed/.test(said), said.slice(said.indexOf('reopened') - 20, said.indexOf('reopened') + 400));
 });
 
 test('demo data has one PCI Failed student, with the Pre-CAS Interview as Fail and the application details', () => {

@@ -553,11 +553,12 @@ function createPortalApi({
     // Language test: Waiver, University Internal Test, Test Date (no day yet) or the test's day.
     'LANGUAGE TEST DATE': (v) => { const t = text(v); return ['', 'Waiver', 'University Internal Test', 'Test Date'].includes(t) ? t : realDay(t) || null; },
     'RECEIVING PARTNER': (v) => text(v).slice(0, 120), 'STUDENT ID': (v) => text(v).slice(0, 60), 'NOC NUMBER': (v) => text(v).slice(0, 60),
-    NOC: (v) => (['', 'Pending', 'Submitted', 'Received'].includes(text(v)) ? text(v) : null),
-    'MEDICAL REPORT': (v) => (['', 'Pending', 'Booked', 'Received'].includes(text(v)) ? text(v) : null),
+    // NOC and Medical Report: one of the column's own choices or empty (version 1.6: shared/teams.js CHOICES, the server's one list).
+    NOC: (v) => (['', ...Teams.CHOICES.NOC].includes(text(v)) ? text(v) : null),
+    'MEDICAL REPORT': (v) => (['', ...Teams.CHOICES['MEDICAL REPORT']].includes(text(v)) ? text(v) : null),
     // The Mock interviews card: the Mock Team (and Admin) change it; the Application Team only looks (Teams.canEdit).
     ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[`MOCK SCHEDULE ${n}`, (v) => realDay(v)], [`FEEDBACK ${n}`, (v) => text(v).slice(0, 2000)]])),
-    'PRE CAS INTERVIEW': (v) => (['', 'Passed', 'Fail'].includes(text(v)) ? text(v) : null),
+    'PRE CAS INTERVIEW': (v) => (['', ...Teams.CHOICES['PRE CAS INTERVIEW']].includes(text(v)) ? text(v) : null),
   };
   // The days of payment, CAS and visa, recorded on the card by whoever may change them on the sheet (Admin; a branch for its own
   // students: Teams.canEdit). Kept apart from CARD_EDITABLE so the admin door (ADVISOR_COLUMNS) never gains them. Each is saved only
@@ -1178,7 +1179,7 @@ function createPortalApi({
       if (['lodged', 'vfs', 'visa'].includes(f.step) && !isoDate(row['CAS RECEIVED DATE'])) plan.warnings.push('No CAS received date is recorded on All Students.');
       if (f.step === 'visa' && !isoDate(row['VISA LODGE DATE'])) plan.warnings.push('No visa lodge date is recorded on All Students.');
       if (st[0]) fill(st[0], d, '');
-      const ORDER = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
+      const ORDER = Teams.LINE_STAGES; // the way through, in order (version 1.6: the one list of the stages, shared/teams.js)
       const now = text(row[STATUS]);
       // A refusal moves any stage before Visa Issued to Visa Rejected; the other steps only move forward.
       const moved = f.step === 'refused' ? (ORDER.includes(now) && now !== 'Visa Issued' ? 'Visa Rejected' : '') : st[2] && ORDER.includes(now) && ORDER.indexOf(st[2]) > ORDER.indexOf(now) ? st[2] : '';
@@ -1207,6 +1208,13 @@ function createPortalApi({
     }
     // "Stays as it is" never names a column that the check lists as changing.
     plan.kept = plan.kept.filter((k) => !(/^University: /.test(k) && 'UNIVERSITY NAME' in plan.columns) && !(/^Course: /.test(k) && 'COURSE NAME' in plan.columns));
+    // Version 1.6 (strict data, the review of 4 Dec 2026): a task's answers are held to the same rules as the sheet and the card
+    // (teams.js rowProblem: the lists' choices, what the stage keeps needing, the order of the days), before the team sees the check,
+    // so a Pre-CAS task left open on a PCI Failed student can no longer write Passed there. The plan's own stage move is left out of
+    // the check, so the moves a task already makes stay exactly as they are.
+    const cells = Object.fromEntries(Object.entries(plan.columns).filter(([c]) => c !== STATUS));
+    const refused = Teams.rowProblem(row, { ...row, ...cells });
+    if (refused) return { error: refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ') };
     return plan;
   }
   // The plan in the words the team checks before confirming.
@@ -1306,6 +1314,16 @@ function createPortalApi({
       if (laterStep) { left.push(`${Fields.columnLabel(c)} stays: a later step is already recorded`); return; }
       if (text(found.row[c]) === text(to)) { back[c] = from; if (c !== 'REMARKS') undone.push(`${Fields.columnLabel(c)}: back to ${shown(from)}`); }
       else if (c !== 'REMARKS') left.push(`${Fields.columnLabel(c)} was changed since (${shown(found.row[c])}): left as it is`);
+    });
+    // Version 1.6: what the stage the student will be at keeps needing stays (teams.js heldBy): a Pre-CAS task reopened after the
+    // student was moved to PCI Failed leaves the Fail, and a CAS or visa received day stays while the stage needs it.
+    const stageThen = text((STATUS in back ? back : found.row)[STATUS]);
+    Teams.heldBy(stageThen).forEach((c) => {
+      if (!(c in back) || (c === 'PRE CAS INTERVIEW' ? text(back[c]).toLowerCase() === 'fail' : isoDate(back[c]))) return;
+      delete back[c];
+      const i = undone.findIndex((u) => u.startsWith(`${Fields.columnLabel(c)}: back to`));
+      if (i >= 0) undone.splice(i, 1);
+      left.push(`${Fields.columnLabel(c)} stays: the student is at ${stageThen}, which needs it`);
     });
     if (back.REMARKS !== undefined) cards.setAutoRemark(rowId, back.REMARKS);
     writeColumnsFor(req, rowId, back);
@@ -1708,7 +1726,7 @@ function createPortalApi({
         if (lastDay === null || now - lastDay >= 14) add('defer', lastDay === null ? 'No contact recorded' : `Last contact ${now - lastDay} days ago`, lastDay === null ? 999 : now - lastDay);
         continue;
       }
-      if (['Withdrawn', 'Hold', 'Visa Rejected', 'PCI Failed'].includes(stage)) continue; // left the way (version 1.6: PCI Failed too)
+      if (Teams.LEFT_STAGES.includes(stage)) continue; // left the way (shared/teams.js; Defer is counted just above; version 1.6: PCI Failed too)
       const visa = reached(row, stage).visa;
       if (visa) { totals.visas += 1; continue; }
       totals.active += 1;
@@ -1842,13 +1860,13 @@ function createPortalApi({
       title: 'Application Team', lead: 'How the applications are moving.',
       kpis: ['toSubmit', 'submitted', 'waitingOffer', 'offers'],
       week: [['APPLICATION SUBMISSION DATE', 'Applications submitted'], ['OFFER RECEIVED DATE', 'Offers received']],
-      stages: ['Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'],
+      stages: Teams.LINE_STAGES.slice(Teams.LINE_STAGES.indexOf('Application Stage')), // Application Stage to Visa Issued
     },
     mock: {
       title: 'Mock Team', lead: 'Mock interviews and students getting ready for the Pre-CAS interview.',
       kpis: ['atMock', 'toSchedule', 'feedbackMissing', 'mocksWeek'],
       week: [['MOCK', 'Mock interviews held'], ['PAYMENT DATE', 'Payments made']], // version 1.2: it counts the Payment Date, the event
-      stages: ['Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'],
+      stages: Teams.LINE_STAGES.slice(Teams.LINE_STAGES.indexOf('Mock Stage')), // Mock Stage to Visa Issued
     },
     followup: {
       title: 'Follow-up Team', lead: 'Inquiries kept warm and deferred students brought back.',
@@ -3131,7 +3149,8 @@ function createPortalApi({
   // with where it stands (followOf), the last thing said, the next follow-up date and the tag. Every visible intake is listed, not only
   // the newest: a lead of an earlier intake is still a lead when Admin starts the next intake sheet. Each row names its intake.
   const followTeam = (user) => Teams.isAdmin(user) || (teamsOf(user).includes('followup') && !Teams.isReadOnly(user));
-  const LATER = ['Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected'];
+  // The stages after the Application Team's: the way on from Mock Stage, and the two ends met on it (shared/teams.js, version 1.6).
+  const LATER = [...Teams.LINE_STAGES.slice(Teams.LINE_STAGES.indexOf('Mock Stage')), 'PCI Failed', 'Visa Rejected'];
   // Stopped (design F1, the owner, 25 Nov 2026): a student any team put on Hold or Withdrawn. The Follow-up Team sees them all, with why
   // and by whom, and may add a note. Only Admin brings a student back (the owner, 28 Nov 2026: no team moves a student back).
   const STOPPED = ['Hold', 'Withdrawn'];

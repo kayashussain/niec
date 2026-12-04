@@ -51,7 +51,7 @@
     'PRE CAS INTERVIEW': window.TeamRules.CHOICES['PRE CAS INTERVIEW'].slice(),
     // NOC: Pending or Received; Medical Report: Pending, Booked (the test has a day) or Received (the owner, 15 and 18 Nov 2026).
     'NOC': ['Pending', 'Received'], // (an older "Submitted" in a cell stays selectable)
-    'MEDICAL REPORT': ['Pending', 'Booked', 'Received'],
+    'MEDICAL REPORT': window.TeamRules.CHOICES['MEDICAL REPORT'].slice(),
     'STUDENT SOURCE': SOURCE_OPTIONS,
     // Filled from Partner Universities and B2B Partners when the page opens (loadPartnerChoices); a new partner is added there first.
     'UNIVERSITY PARTNER': [],
