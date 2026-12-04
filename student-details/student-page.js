@@ -287,6 +287,8 @@
     const lost = F.LOST_STAGES.includes(stage);
     const head = el('div', 'sc-steps-head');
     if (at !== -1) head.append(el('span', 'sc-eyebrow', 'Progress'), el('span', 'sc-steps-now', `Step ${at + 1} of ${JOURNEY.length}: `), el('b', '', JOURNEY[at][1]));
+    // Version 1.6: PCI Failed ends the way at the mock interview (the pre-CAS interview failed), said in plain words.
+    else if (stage === 'PCI Failed') { box.classList.add('is-lost'); head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', 'Ended at the mock interview: the pre-CAS interview failed (PCI Failed)')); }
     else if (lost) { box.classList.add('is-lost'); head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', `Not moving at the moment: ${stage}`)); }
     else head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', stage ? `Stage: ${stage}` : 'No stage yet'));
     const ol = el('ol', 'sc-steps');
@@ -1044,7 +1046,7 @@
     // placed by its day against the days the student moved stage (the "Moved to ..." notes Student Recruit 360 writes); a task's whole thread stays in the
     // stage where the task was given. What belongs to no stage goes under Earlier.
     const STAGES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
-    const stageNamed = (txt) => { const t = String(txt || ''); const hit = STAGES.slice().sort((a, b) => b.length - a.length).find((n) => t.includes(n)); return hit || (/Visa Rejected/.test(t) ? 'Visa Rejected' : /Withdrawn/.test(t) ? 'Withdrawn' : /Defer/.test(t) ? 'Deferred' : /Hold/.test(t) ? 'On hold' : ''); };
+    const stageNamed = (txt) => { const t = String(txt || ''); const hit = STAGES.slice().sort((a, b) => b.length - a.length).find((n) => t.includes(n)); return hit || (/PCI Failed/.test(t) ? 'PCI Failed' : /Visa Rejected/.test(t) ? 'Visa Rejected' : /Withdrawn/.test(t) ? 'Withdrawn' : /Defer/.test(t) ? 'Deferred' : /Hold/.test(t) ? 'On hold' : ''); };
     const moves = [];
     events.forEach((e) => {
       if (e.kind === 'stage') { const m = /^(?:Moved to|Back from .+? to)\s+(.+)$/i.exec(String(e.text || '')); const st = stageNamed(m ? m[1] : e.text); if (st) moves.push({ at: String(e.at), stage: st }); }

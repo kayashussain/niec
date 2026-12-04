@@ -36,6 +36,7 @@ const { createAccounts } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
   isAdmin, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
+  rowProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
 const { createFacts, viewFacts, clean: cleanFact, partnerLogos } = require('./facts');
@@ -430,7 +431,8 @@ function stageTimeline(req, before, after) {
     try {
       cards.addNote(x.rowId, { kind: 'stage', text: x.text }, who);
       // Back from Hold or Withdrawn to an active stage: the old reason must not be shown again at a later stop (it stays on the timeline).
-      if (['Hold', 'Withdrawn'].includes(x.from) && !['Hold', 'Withdrawn', 'Defer', 'Visa Rejected'].includes(x.to) && ((cards.get(x.rowId) || {}).profile || {}).lostReason) cards.setProfile(x.rowId, { lostReason: '' }, who);
+      // (Version 1.6: the stages that leave the way are one list, teams.js LEFT_STAGES, PCI Failed among them.)
+      if (['Hold', 'Withdrawn'].includes(x.from) && !LEFT_STAGES.includes(x.to) && ((cards.get(x.rowId) || {}).profile || {}).lostReason) cards.setProfile(x.rowId, { lostReason: '' }, who);
       if (x.back) cards.setFollow(x.rowId, { from: x.fromIntake, next: null, via: null }, who);
       else if (['Inquiry', 'Defer'].includes(x.from) && stageLog.LINE.indexOf(x.to) > 0) cards.setFollow(x.rowId, { via: 'converted', viaBy: who, viaAt: new Date().toISOString() }, who);
     } catch (e) { console.error('[stage log]', e); }
@@ -779,6 +781,8 @@ const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIV
 function adminCellError(stored, mine) {
   const key = (v) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''));
   const held = new Map(); // row id -> the rows the server holds for it
+  const heldSheets = new Set();
+  stored.filter(Boolean).forEach((wb) => (wb.sheets || []).forEach((s) => heldSheets.add(s.id)));
   stored.filter(Boolean).forEach((wb) => (wb.sheets || []).forEach((s) => (s.rows || []).forEach((r) => {
     if (r && r._id) held.set(r._id, [...(held.get(r._id) || []), r]);
   })));
@@ -789,10 +793,23 @@ function adminCellError(stored, mine) {
       const cells = Object.keys(row).filter((col) => !col.startsWith('_') && !was.some((r) => key(r[col]) === key(row[col])))
         .map((col) => ({ col, value: row[col] }));
       // Admin may set any source, a branch too, so no account is passed (that rule is for the teams).
-      if (!cells.length || !cellValueError(cells, sheet, null)) continue;
-      const bad = cells.find((c) => cellValueError([c], sheet, null));
+      if (!cells.length) continue;
       const name = [row['FIRST NAME'], row['LAST NAME']].filter((v) => typeof v === 'string' && v.trim()).join(' ').slice(0, 80) || 'A student';
-      return { error: `${name}, ${CardFields.columnLabel(bad.col.slice(0, 60))}: ${cellValueError([bad], sheet, null)}`, rowId: String(row._id || ''), col: bad.col.slice(0, 60) };
+      if (cellValueError(cells, sheet, null)) {
+        const bad = cells.find((c) => cellValueError([c], sheet, null));
+        return { error: `${name}, ${CardFields.columnLabel(bad.col.slice(0, 60))}: ${cellValueError([bad], sheet, null)}`, rowId: String(row._id || ''), col: bad.col.slice(0, 60) };
+      }
+      // Version 1.6 (strict data, for Admin too): the stage's needs, the lists' choices and the order of the days (teams.js rowProblem),
+      // on the cells this save changes only. A sheet the server does not hold yet (a new intake, an import) is not checked: it brings
+      // students as they were, it does not move them.
+      if (!heldSheets.has(sheet.id)) continue;
+      const last = was[was.length - 1] || {};
+      const before = { ...row, ...Object.fromEntries(cells.map((c) => [c.col, last[c.col] ?? ''])) };
+      const refused = rowProblem(before, row);
+      if (refused) {
+        const col = cells.some((c) => c.col === STATUS) ? STATUS : cells[0].col;
+        return { error: `${name}: ${refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ')}`, rowId: String(row._id || ''), col: col.slice(0, 60), rule: true };
+      }
     }
   }
   return null;
@@ -803,7 +820,8 @@ function adminCellError(stored, mine) {
 // outside the rules refuses the whole save (the page never offers it, so that means tampering or a
 // stale page).
 // `checked`: the add-student form has already looked for duplicates (it may add a brother or sister on the family phone once a person says so).
-function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
+// `restored` ({ rowId, cols }): the card's Undo putting back exactly what this server replaced a moment ago (portal-api.js setColumns).
+function teamSave(req, parsed, { checked = false, fromSheet = false, restored = null } = {}) {
   const base = current && (parsed.baseRevision === current.revision ? current : history.get(parsed.baseRevision));
   if (!base) return { status: 409, body: { error: 'conflict', revision: current ? current.revision : 0 } };
   // The sheet as this account got it (every student for the Application and Mock teams); the card's own saves are built on viewFor.
@@ -854,6 +872,9 @@ function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
   const cellError = cellValueError(worked.changes.map((c) => ({ col: c.col, value: c.value }))
     .concat(adds.flatMap((a) => Object.keys(a.row).map((col) => ({ col, value: a.row[col] })))), intake, req.user);
   if (cellError) return { status: 400, body: { error: cellError } };
+  // A new student is checked as a whole (version 1.6, teams.js rowProblem): the lists' choices, the order of the days.
+  const addRefused = adds.map((a) => rowProblem({}, a.row)).find(Boolean);
+  if (addRefused) return { status: 400, body: { error: addRefused } };
   if (!changes.length && !adds.length && !deletes.length) return { status: 200, body: { ok: true, revision: current.revision, reload: behind || dropped } };
   // A Student Source is stored with the portal's own spelling ("social media" is kept as "Social Media"), so it is counted as one source.
   const sourceSpelling = (v) => CardFields.STORED_SOURCES.find((x) => x.toLowerCase() === String(v ?? '').trim().toLowerCase()) || v;
@@ -924,6 +945,18 @@ function teamSave(req, parsed, { checked = false, fromSheet = false } = {}) {
     const check = checkMove(req.user, { ...row, ...updates.get(key), 'STUDENT SOURCE': row['STUDENT SOURCE'] }, to, from);
     if (!check.ok) { skip(row, STATUS, String(check.message || `the move from ${from || 'no status'} to ${to || 'no status'} is not allowed now`).split('\n')[0]); continue; }
     updates.set(key, { ...(updates.get(key) || {}), [STATUS]: to });
+  }
+  // Version 1.6 (strict data): each student's changes together, as they will be saved: the stage's needs, the lists' choices and the
+  // order of the days (teams.js rowProblem, only the changed cells). A refused student keeps everything as it was (none of that
+  // student's changes is written); the sheet's other students are saved and the refused one is named. The card's own save is refused whole.
+  for (const [key, u] of [...updates]) {
+    const row = rowsNow.get(key);
+    const back = restored && restored.rowId === row._id ? Object.fromEntries(restored.cols.filter((c) => c in u).map((c) => [c, u[c]])) : {};
+    const refused = rowProblem({ ...row, ...back }, { ...row, ...u });
+    if (!refused) continue;
+    if (!fromSheet) return { status: 400, body: { error: refused } };
+    updates.delete(key);
+    skip(row, STATUS in u ? STATUS : Object.keys(u)[0], refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', '));
   }
   // A student deleted by the team must still exist and still be one this team may delete.
   const removed = new Set();

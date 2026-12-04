@@ -10,6 +10,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Fields = require('../student-details/card-fields');
 const { tempDir } = require('./helpers/temp-dir');
+const { importSheet, addAt } = require('./helpers/stage-proof');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -46,12 +47,11 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   await app('POST', '/api/login', { username: 'asha', password: made.temporaryPassword }); await app('POST', '/api/login/new-password', { password: 'Team-Strong-2026' });
 
   // A student who already holds an offer from another university (Roehampton) on All Students.
-  const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Sarita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000081', EMAIL: 'sarita.demo@example.com', 'STUDENT SOURCE': 'Visitor', 'UNIVERSITY NAME': 'Roehampton University', 'COURSE NAME': 'MSc Data Science' } })).json.id;
+  // Its offer day is before its application day: older data (version 1.6 refuses that in a save), brought in as an intake sheet.
   const today = (await admin('GET', '/api/tasks')).json.today;
   const add = (n) => new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-  const wb = (await admin('GET', '/api/data')).json;
-  wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { r['APPLICATION SUBMISSION DATE'] = add(-20); r['OFFER RECEIVED DATE'] = add(-30); } }));
-  assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId })).status, 200);
+  const id = 'row-sarita-demo';
+  await importSheet(admin, [{ _id: id, 'APPLICATION STATUS': 'Application Stage', 'FIRST NAME': 'Sarita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000081', EMAIL: 'sarita.demo@example.com', 'STUDENT SOURCE': 'Visitor', 'UNIVERSITY NAME': 'Roehampton University', 'COURSE NAME': 'MSc Data Science', 'APPLICATION SUBMISSION DATE': add(-20), 'OFFER RECEIVED DATE': add(-30) }]);
 
   // Shortlist Coventry and give it to the Application Team: one Apply task carrying the course.
   const opt = (await admin('POST', `/api/cards/${id}/options`, { university: 'Coventry University', course: 'MSc Data Science and Computational Intelligence', level: 'Postgraduate', intake: 'May 2027' })).json.card.options.find((o) => o.university === 'Coventry University');
@@ -94,10 +94,11 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   const me = td.missing.find((m) => m.id === id);
   assert.ok(me, 'the student is listed');
   const lines = me.lines.map((l) => l.text).join('\n');
-  assert.match(lines, /is before the application/);
+  assert.match(lines, /is before (?:the|its) application/); // (version 1.6: the imported student's own Roehampton application says it)
   // Everything the Application Team completes, from the step where it exists (the owner, 22 Nov 2026): an offer, so Student ID, NOC and
   // NOC number. One line names them all. University partner is not missing: it came by itself with the application ("Direct (...)").
-  assert.match(lines, /No date of birth, passport number, address, receiving partner, language test, Student ID, NOC or NOC number\./);
+  // (Version 1.6: the student came from an imported sheet, its Roehampton application with no university partner, which is listed.)
+  assert.match(lines, /No date of birth, passport number, address, receiving partner, language test, (?:university partner, )?Student ID, NOC or NOC number\./);
   assert.strictEqual((await admin('GET', '/api/today')).json.missing, null, 'Admin keeps Needs attention');
   // Fixed: the passport line leaves by itself.
   await admin('POST', `/api/cards/${id}/profile`, { dob: '2001-03-14', passportNo: 'PA0000001', address: 'Bharatpur-10, Chitwan' });
@@ -106,7 +107,9 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
 
   // A Mock Stage student (the owner, 21 Nov 2026): listed in the team's Missing details, the card opens and the team fixes the details
   // there, but All Students still shows the team only Application Stage students.
-  const mockId = (await admin('POST', '/api/students/new', { stage: 'Mock Stage', fields: { 'FIRST NAME': 'Mina', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000082', 'STUDENT SOURCE': 'Visitor' } })).json.id;
+  // (Version 1.6: at Mock Stage with no application or offer is older data, which a save refuses now: brought in as an intake sheet.)
+  const mockId = 'row-mina-demo';
+  await importSheet(admin, [{ _id: mockId, 'APPLICATION STATUS': 'Mock Stage', 'FIRST NAME': 'Mina', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000082', 'STUDENT SOURCE': 'Visitor' }], 'Imported intake 2');
   const listed = (await app('GET', '/api/today')).json.missing.find((m) => m.id === mockId);
   assert.ok(listed, 'a Mock Stage student is in Missing details');
   // No application or offer yet: only what exists from Application Stage is asked for.
@@ -135,7 +138,7 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   assert.ok(!('MEDICAL REPORT' in mockRow) && !('PRE CAS INTERVIEW' in mockRow), 'only up to NOC Number');
   assert.ok(sheetRows.some((r) => r._id === id), 'the Application Stage student is on All Students');
   // A student at another stage: the card opens (the owner, 1 Dec 2026), but Missing details still lists only the team's stages.
-  const casId = (await admin('POST', '/api/students/new', { stage: 'CAS Stage', fields: { 'FIRST NAME': 'Hari', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000083', 'STUDENT SOURCE': 'Visitor' } })).json.id;
+  const casId = await addAt(admin, 'CAS Stage', { 'FIRST NAME': 'Hari', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000083', 'STUDENT SOURCE': 'Visitor' }); // (version 1.6: with its proof)
   assert.strictEqual((await app('GET', `/api/cards/${casId}`)).status, 200, 'a CAS Stage student\'s card opens for the team');
   assert.ok(!((await app('GET', '/api/today')).json.missing.find((m) => m.id === casId)));
 
@@ -188,24 +191,24 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');
     // Undo puts back a value kept in an older form (an older NOC word, a day written "17/07/2026"), which a normal save would refuse.
     {
-      const w = (await admin('GET', '/api/data')).json;
-      w.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { r.NOC = 'Yes'; r['LANGUAGE TEST DATE'] = '17/07/2026'; } }));
-      assert.strictEqual((await admin('POST', '/api/data', { baseRevision: w.revision, sheets: w.sheets, activeSheetId: w.activeSheetId })).status, 200);
-      assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { NOC: 'Received', 'LANGUAGE TEST DATE': 'Waiver' } })).status, 200);
-      assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { NOC: 'Yes' } })).status, 400, 'not as a normal save');
-      assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { NOC: 'Yes', 'LANGUAGE TEST DATE': '17/07/2026' }, undo: true })).status, 200);
-      const back = await rowNow();
+      // (Version 1.6: a save refuses a value outside the lists, Admin's too, so the older values come with an imported sheet.)
+      const olderId = 'row-older-demo';
+      await importSheet(admin, [{ _id: olderId, 'APPLICATION STATUS': 'Application Stage', 'FIRST NAME': 'Older', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000088', NOC: 'Yes', 'LANGUAGE TEST DATE': '17/07/2026' }], 'Imported intake 3');
+      assert.strictEqual((await app('POST', `/api/cards/${olderId}/sheet`, { fields: { NOC: 'Received', 'LANGUAGE TEST DATE': 'Waiver' } })).status, 200);
+      assert.strictEqual((await app('POST', `/api/cards/${olderId}/sheet`, { fields: { NOC: 'Yes' } })).status, 400, 'not as a normal save');
+      assert.strictEqual((await app('POST', `/api/cards/${olderId}/sheet`, { fields: { NOC: 'Yes', 'LANGUAGE TEST DATE': '17/07/2026' }, undo: true })).status, 200);
+      const back = (await admin('GET', `/api/cards/${olderId}`)).json.student.row;
       assert.deepStrictEqual([back.NOC, back['LANGUAGE TEST DATE']], ['Yes', '17/07/2026']);
       // Undo is never a way round the checks: only the value this server just replaced is put back.
-      assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { NOC: '<img src=x>' }, undo: true })).status, 400);
-      assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'OFFER RECEIVED DATE': 'garbage' }, undo: true })).status, 400);
+      assert.strictEqual((await app('POST', `/api/cards/${olderId}/sheet`, { fields: { NOC: '<img src=x>' }, undo: true })).status, 400);
+      assert.strictEqual((await app('POST', `/api/cards/${olderId}/sheet`, { fields: { 'OFFER RECEIVED DATE': 'garbage' }, undo: true })).status, 400);
       // A person's note is always a note (stage and "no answer" lines are Student Recruit 360's own), and a next follow-up day must be a real day.
       const fake = await app('POST', `/api/cards/${id}/notes`, { text: 'Moved to Visa Issued', kind: 'stage' });
       assert.strictEqual(fake.status, 200);
       assert.strictEqual((await admin('GET', `/api/cards/${id}`)).json.card.notes.find((n) => n.text === 'Moved to Visa Issued').kind, 'note');
       assert.strictEqual((await app('POST', `/api/cards/${id}/notes`, { text: 'Call back', next: '2099-99-99' })).status, 400);
       // A Mock Stage student (written outside the team's sheet) gets the same checks as the sheet: never made a branch student.
-      const blankSrc = (await admin('POST', '/api/students/new', { stage: 'Mock Stage', fields: { 'FIRST NAME': 'Ravi', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000089' } })).json.id;
+      const blankSrc = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Ravi', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000089' });
       const merged = await app('POST', '/api/students/merge', { id: blankSrc, fields: { 'STUDENT SOURCE': 'Chitwan Branch' } });
       assert.notStrictEqual(merged.status, 200, JSON.stringify(merged.json));
       assert.notStrictEqual((await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === blankSrc)['STUDENT SOURCE'], 'Chitwan Branch');

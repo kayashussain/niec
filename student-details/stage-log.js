@@ -1,5 +1,5 @@
 // The lines a stage change writes on the student's timeline (the owner, 21 Nov 2026): every move forward along the line of stages
-// ("Moved to Mock Stage"), and every move into or out of Defer, Hold, Withdrawn and Visa Rejected, which can happen from any step
+// ("Moved to Mock Stage"), and every move into or out of Defer, Hold, Withdrawn, Visa Rejected and PCI Failed, which can happen from any step
 // ("Moved to Withdrawn · Why: Chose another consultancy", "Back from Hold to Application Stage"). A move back along the line (Mock
 // Stage to Application Stage, after a university refused) is not written. A deferred student moved into the next intake comes back
 // at Inquiry, and that is written too.
@@ -9,8 +9,10 @@
 // Pure (no files): server.js writes each line on the card with the person who saved.
 
 const STATUS = 'APPLICATION STATUS';
-const LINE = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
-const SIDE = ['Defer', 'Hold', 'Withdrawn', 'Visa Rejected'];
+// Version 1.6: from the one list of the stages (shared/teams.js); PCI Failed is a side stage like Visa Rejected.
+const { LINE_STAGES, LEFT_STAGES } = require('../shared/teams');
+const LINE = LINE_STAGES.slice();
+const SIDE = LEFT_STAGES.slice();
 
 const text = (v) => String(v == null ? '' : v).trim();
 // "Jan 2027" becomes "Jan 2027 intake"; a sheet already called "... intake" keeps its name.

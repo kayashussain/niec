@@ -51,6 +51,7 @@ test('a deferred student paid in the old intake is paid there only', () => {
 const os = require('node:os');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
+const { importSheet } = require('./helpers/stage-proof');
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -95,7 +96,18 @@ async function boot(t) {
     const out = await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId });
     assert.strictEqual(out.status, 200, JSON.stringify(out.json));
   };
-  return { dir, admin, login, add, setCells, person };
+  // Version 1.6 (strict data): a save refuses a stage without its proof and days out of order, Admin's too, so the students these
+  // tests need at a later stage (some with days out of order on purpose) come in with an imported sheet, as older data would.
+  // `list`: [first name, stage, cells]. Returns the ids in the same order.
+  const seed = async (list) => {
+    const rows = list.map(([first, stage, cells = {}]) => {
+      n += 1;
+      return { _id: `row-${first.toLowerCase()}-demo`, 'APPLICATION STATUS': stage, 'FIRST NAME': first, 'LAST NAME': 'Demo', 'CONTACT NUMBER': `98000${String(n).padStart(5, '0')}`, 'STUDENT SOURCE': 'Visitor', ...cells };
+    });
+    await importSheet(admin, rows);
+    return rows.map((r) => r._id);
+  };
+  return { dir, admin, login, add, setCells, person, seed };
 }
 
 test('opening WhatsApp after a follow-up note keeps the next follow-up date (the note is the contact)', { timeout: 120000 }, async (t) => {
@@ -117,44 +129,33 @@ test('opening WhatsApp after a follow-up note keeps the next follow-up date (the
 });
 
 test('Today\'s "Offers waiting for the deposit" uses the Dashboard\'s paid rule', { timeout: 120000 }, async (t) => {
-  const { admin, add, setCells } = await boot(t);
-  const waiting = await add('Waiting', 'Mock Stage');
-  const deposit = await add('Deposit', 'Payment Stage');
-  await setCells({
-    [waiting]: { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20) },
-    [deposit]: { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20), 'MOCK SCHEDULE 1': day(-10), 'FEEDBACK 1': 'Good', 'TUITION FEE DEPOSIT(1st Installment)': '8000' },
-  });
+  const { admin, seed } = await boot(t);
+  const [waiting, deposit] = await seed([
+    ['Waiting', 'Mock Stage', { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20) }],
+    ['Deposit', 'Payment Stage', { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20), 'MOCK SCHEDULE 1': day(-10), 'FEEDBACK 1': 'Good', 'TUITION FEE DEPOSIT(1st Installment)': '8000' }],
+  ]);
   const offers = (await admin('GET', '/api/today')).json.sections.find((x) => x.key === 'offers').students.map((r) => r.id);
   assert.ok(offers.includes(waiting));
   assert.ok(!offers.includes(deposit), 'a deposit amount is a payment, as on the Dashboard');
 });
 
 test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden intakes left out, the Manager sees the same', { timeout: 120000 }, async (t) => {
-  const { admin, login, add, setCells } = await boot(t);
+  const { admin, login, seed } = await boot(t);
   const manager = await login('chief', { role: 'manager' });
   const app = await login('asha', { departments: ['application'] });
-  const id = {};
-  id.noPayDate = await add('Nopay', 'CAS Stage');
-  id.order = await add('Order', 'CAS Issued');
-  id.offer = await add('Offer', 'Mock Stage');
-  id.payment = await add('Payment', 'Payment Stage');
-  id.notRequested = await add('Notreq', 'Payment Stage');
-  id.casWaiting = await add('Caswait', 'CAS Stage');
-  id.notLodged = await add('Notlodged', 'CAS Issued');
-  id.lodged = await add('Lodged', 'Visa Lodge');
-  id.fresh = await add('Fresh', 'Payment Stage'); // paid 2 days ago: not chased yet (the Dashboard's 7 days)
   const early = { 'APPLICATION SUBMISSION DATE': day(-90), 'OFFER RECEIVED DATE': day(-80), 'MOCK SCHEDULE 1': day(-70), 'FEEDBACK 1': 'Good' };
-  await setCells({
-    [id.noPayDate]: { ...early },
-    [id.order]: { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-40), 'CAS RECEIVED DATE': day(-50) },
-    [id.offer]: { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-12) },
-    [id.payment]: { ...early },
-    [id.notRequested]: { ...early, 'PAYMENT DATE': day(-10) },
-    [id.casWaiting]: { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-20) },
-    [id.notLodged]: { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-35), 'CAS RECEIVED DATE': day(-9) },
-    [id.lodged]: { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-55), 'CAS RECEIVED DATE': day(-50), 'VISA LODGE DATE': day(-30) },
-    [id.fresh]: { ...early, 'PAYMENT DATE': day(-2) },
-  });
+  const id = {};
+  [id.noPayDate, id.order, id.offer, id.payment, id.notRequested, id.casWaiting, id.notLodged, id.lodged, id.fresh] = await seed([
+    ['Nopay', 'CAS Stage', { ...early }],
+    ['Order', 'CAS Issued', { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-40), 'CAS RECEIVED DATE': day(-50) }],
+    ['Offer', 'Mock Stage', { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-12) }],
+    ['Payment', 'Payment Stage', { ...early }],
+    ['Notreq', 'Payment Stage', { ...early, 'PAYMENT DATE': day(-10) }],
+    ['Caswait', 'CAS Stage', { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-20) }],
+    ['Notlodged', 'CAS Issued', { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-35), 'CAS RECEIVED DATE': day(-9) }],
+    ['Lodged', 'Visa Lodge', { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-55), 'CAS RECEIVED DATE': day(-50), 'VISA LODGE DATE': day(-30) }],
+    ['Fresh', 'Payment Stage', { ...early, 'PAYMENT DATE': day(-2) }], // paid 2 days ago: not chased yet (the Dashboard's 7 days)
+  ]);
   const before = (await admin('GET', '/api/data')).json.revision;
   const got = (await admin('GET', '/api/today')).json;
   assert.ok(Array.isArray(got.work), 'Admin gets the work lists');
@@ -188,11 +189,10 @@ test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden in
 });
 
 test('a branch: its Dashboard draws its Needs attention, and Missing details names days out of order', { timeout: 120000 }, async (t) => {
-  const { admin, login, add, setCells } = await boot(t);
+  const { admin, login, add, seed } = await boot(t);
   const branch = await login('chitwan', { departments: ['chitwan'] });
   const inquiry = await add('Asked', 'Inquiry', { 'STUDENT SOURCE': 'Chitwan Branch' });
-  const cas = await add('Casgap', 'CAS Stage', { 'STUDENT SOURCE': 'Chitwan Branch' });
-  await setCells({ [cas]: { 'APPLICATION SUBMISSION DATE': day(-60), 'OFFER RECEIVED DATE': day(-50), 'MOCK SCHEDULE 1': day(-40), 'FEEDBACK 1': 'Good', 'CAS REQUESTED DATE': day(-20), 'CAS RECEIVED DATE': day(-30) } });
+  const [cas] = await seed([['Casgap', 'CAS Stage', { 'STUDENT SOURCE': 'Chitwan Branch', 'APPLICATION SUBMISSION DATE': day(-60), 'OFFER RECEIVED DATE': day(-50), 'MOCK SCHEDULE 1': day(-40), 'FEEDBACK 1': 'Good', 'CAS REQUESTED DATE': day(-20), 'CAS RECEIVED DATE': day(-30) }]]);
   const today = (await branch('GET', '/api/today')).json;
   const lines = (today.missing.find((m) => m.id === cas) || { lines: [] }).lines.map((l) => l.text).join(' ');
   assert.match(lines, /CAS received .* is before CAS requested/, 'days out of order, CAS written as CAS');
@@ -211,9 +211,9 @@ test('a branch\'s Missing details takes the stage-without-date lines', () => {
 });
 
 test('a matched mock not answered: Missing details opens its Feedback task, or Bookings asks for it (never a dead end)', { timeout: 120000 }, async (t) => {
-  const { dir, admin, login, add, person } = await boot(t);
+  const { dir, admin, login, person, seed } = await boot(t);
   const mock = await login('bikram', { departments: ['mock'] });
-  const sita = await add('Sita', 'Mock Stage', { EMAIL: 'sita@example.com' });
+  const [sita] = await seed([['Sita', 'Mock Stage', { EMAIL: 'sita@example.com', 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'MSc Test', 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-20) }]]);
   assert.strictEqual((await mock('POST', '/api/bookings/setup', { teams: 'https://teams.live.com/meet/9300000000000', slug: 'bikram', shown: 'Bikram, Mock Team', email: '' })).status, 200);
   const every = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [['08:00', '20:00']]]));
   assert.strictEqual((await mock('POST', '/api/bookings/slots', { minutes: 30, ahead: 7, notice: 60, weekly: every, dates: {} })).status, 200);

@@ -14,14 +14,15 @@
 // `quality.atStageNoDate` counts the students whose stage is past a step whose date is missing: Admin's list to fill in.
 
 const { parseNum, netTuitionFee } = require('./calc');
-const { newestSheet } = require('../shared/teams');
+const { newestSheet, LINE_STAGES, LEFT_STAGES } = require('../shared/teams');
 const { localDate } = require('../shared/server-utils');
 const { plainPartner } = require('./card-fields');
 const { isBranchSource } = require('../counselor-incentive/calc');
 
-// The stages in the order a student moves through them, then the ones that leave the pipeline.
-const PIPELINE = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
-const LEFT = ['Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
+// The stages in the order a student moves through them, then the ones that leave the pipeline (version 1.6: the one list in
+// shared/teams.js; PCI Failed is among the students who left, never in the pipeline or the active counts).
+const PIPELINE = LINE_STAGES.slice();
+const LEFT = LEFT_STAGES.slice();
 const TOP_N = 8;
 const MONTHS = 12;
 const DAY = 86400000;

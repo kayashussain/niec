@@ -10,6 +10,7 @@ const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
 const Teams = require('../shared/teams');
+const { atStage, proofFor } = require('./helpers/stage-proof');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* the browser part skips itself */ }
@@ -155,11 +156,13 @@ test('Bookings: "No mock booked yet" lists the Mock Stage students with nothing 
   const blankOf = (wb) => Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
   await editBook((wb) => {
     const blank = blankOf(wb);
-    const r = (id, first, stage, extra = {}) => ({ ...blank, _id: id, 'FIRST NAME': first, 'LAST NAME': 'Example', EMAIL: `${id}@example.com`, [S]: stage, ...extra });
+    // (Version 1.6: past Application Stage a student needs the university, course, application day and offer; atStage gives them.)
+    const r = (id, first, stage, extra = {}) => ({ ...blank, ...atStage(stage, { _id: id, 'FIRST NAME': first, 'LAST NAME': 'Example', EMAIL: `${id}@example.com`, ...extra }) });
+    const ready = proofFor('Mock Stage');
     wb.sheets[0].rows = [
       r('row-early', 'Bina', 'Mock Stage'), // at Mock Stage before any timeline: counts as the longest waiting
-      r('row-anil', 'Anil', 'Application Stage', { 'UNIVERSITY NAME': 'Made-up University', 'COURSE NAME': 'MSc Test' }),
-      r('row-zara', 'Zara', 'Application Stage'),
+      r('row-anil', 'Anil', 'Application Stage', { ...ready, 'UNIVERSITY NAME': 'Made-up University', 'COURSE NAME': 'MSc Test' }),
+      r('row-zara', 'Zara', 'Application Stage', ready),
       r('row-held', 'Hari', 'Mock Stage', { 'MOCK SCHEDULE 1': '2026-11-20' }), // a mock held: not this list
       r('row-mina', 'Mina', 'Mock Stage'), // booked below: not this list
       r('row-app', 'Asha', 'Application Stage'), // not at Mock Stage
@@ -225,7 +228,7 @@ test('in the browser: a search does not tidy the sheet again, an edit does, and 
   const sheet = wb.sheets[0];
   const blank = Object.fromEntries(sheet.columns.map((c) => [c, '']));
   // 600 students; two share a phone number, so the duplicate mark shows.
-  sheet.rows = Array.from({ length: 600 }, (_, i) => ({ ...blank, _id: `row-q11-${i}`, 'FIRST NAME': `Student${i}`, 'LAST NAME': 'Test', [S]: i % 3 ? 'Mock Stage' : 'Inquiry', 'CONTACT NUMBER': `98${String(10000000 + i).padStart(8, '0')}`, 'UNIVERSITY PARTNER': i % 5 ? '' : 'Partner A' }));
+  sheet.rows = Array.from({ length: 600 }, (_, i) => ({ ...blank, ...atStage(i % 3 ? 'Mock Stage' : 'Inquiry', { _id: `row-q11-${i}`, 'FIRST NAME': `Student${i}`, 'LAST NAME': 'Test', 'CONTACT NUMBER': `98${String(10000000 + i).padStart(8, '0')}`, 'UNIVERSITY PARTNER': i % 5 ? '' : 'Partner A' }) }));
   sheet.rows[1]['CONTACT NUMBER'] = sheet.rows[2]['CONTACT NUMBER'];
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
 

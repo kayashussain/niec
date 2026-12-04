@@ -354,14 +354,15 @@ html.app-chrome:not([data-theme="dark"]):root body .p-tabs > :is(button, a):hove
 html.app-chrome:not([data-theme="dark"]):root body .p-tabs > :is(button, a):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent; color: #0b57d0; }
 html.app-chrome:root body .p-tabs > :is(button, a):is([aria-selected="true"], [aria-current], .on, .active)::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
 html.app-chrome:root body :is(.p-tabs, .tabs, .sheet-tabs-list, .dd-switch, .ev-pills, .p-seg) > .seg-thumb { display: none; }
-/* The other view switches that are tabs (Today's Today / Later / Missing details, the card's tabs, the intakes under All Students). */
-html.app-chrome:root body :is(.tda-seg, .tabs, .sheet-tabs-list) { gap: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
-html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg, .tabs, .sheet-tabs-list) { background: transparent; }
-html.app-chrome:root body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)) { position: relative; min-height: 48px; padding: 0 20px; border: 0; border-radius: 0; box-shadow: none; outline: 0; font-weight: 500; }
-html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)) { background: transparent; color: #444746; }
-html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)):hover { background: rgba(68, 71, 70, .06); }
-html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent; color: #0b57d0; }
-html.app-chrome:root body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)):is([aria-selected="true"], [aria-current], .on, .active)::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
+/* The other view switches that are tabs (Today's Today / Later / Missing details, the card's tabs). The intakes under All Students are
+   segmented buttons (below). */
+html.app-chrome:root body :is(.tda-seg, .tabs) { gap: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg, .tabs) { background: transparent; }
+html.app-chrome:root body :is(.tda-seg > .tda-view, .tabs > :is(button, a)) { position: relative; min-height: 48px; padding: 0 20px; border: 0; border-radius: 0; box-shadow: none; outline: 0; font-weight: 500; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg > .tda-view, .tabs > :is(button, a)) { background: transparent; color: #444746; }
+html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg > .tda-view, .tabs > :is(button, a)):hover { background: rgba(68, 71, 70, .06); }
+html.app-chrome:not([data-theme="dark"]):root body :is(.tda-seg > .tda-view, .tabs > :is(button, a)):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent; color: #0b57d0; }
+html.app-chrome:root body :is(.tda-seg > .tda-view, .tabs > :is(button, a)):is([aria-selected="true"], [aria-current], .on, .active)::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
 
 /* Choices of one from a few (Yes or No, the kind of a guideline, the filters of a list): Material's segmented buttons, outlined,
    the chosen one pale blue. */
@@ -418,9 +419,9 @@ html.app-chrome[data-theme="dark"]:root body .ss-ico .ss-dot.is-soft { backgroun
 /* Dark mode keeps Google's dark theme (dark.css); only Chrome's own pieces get their dark colours. */
 html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"], html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"]:hover { background: #004a77; color: #c2e7ff; }
 html.app-chrome[data-theme="dark"]:root body .niec-nav a[aria-current="page"] .niec-ico { color: #c2e7ff; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-tabs, .tda-seg, .tabs, .sheet-tabs-list) { background: transparent; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)) { background: transparent; color: #c4c7c5; }
-html.app-chrome[data-theme="dark"]:root body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab)):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent; color: #a8c7fa; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-tabs, .tda-seg, .tabs) { background: transparent; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a)) { background: transparent; color: #c4c7c5; }
+html.app-chrome[data-theme="dark"]:root body :is(.p-tabs > :is(button, a), .tda-seg > .tda-view, .tabs > :is(button, a)):is([aria-selected="true"], [aria-current], .on, .active) { background: transparent; color: #a8c7fa; }
 html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) { border-color: #8e918f; background: transparent; }
 html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label) { border-left-color: #8e918f; background: transparent; color: #e3e3e3; }
 html.app-chrome[data-theme="dark"]:root body :is(.p-seg, .mt-seg, .lg-seg, .us-seg, .mp-seg, .ig-tabs, .pc-os) > :is(button, a, label):first-child { border-left-color: transparent; }
@@ -455,6 +456,39 @@ html.app-chrome[data-theme="dark"]:root body .tda-row .tdx-age:not(.is-late) { c
    red, #f2b8b5 with #601410 words, as the main button is #a8c7fa with #062e6f (the review of 3 Dec 2026: it had turned pale blue). */
 html.app-chrome[data-theme="dark"]:root body dialog.ui-dialog .ui-ok.danger { border-color: #f2b8b5; background: #f2b8b5; color: #601410; }
 html.app-chrome[data-theme="dark"]:root body dialog.ui-dialog .ui-ok.danger:hover { border-color: #f9dedc; background: #f9dedc; color: #601410; }
+
+/* 🔴 CSS CHANGED (2026-12-04): the intake switch at the foot of All Students in the Chrome look | from: underlined tabs | to: Material
+   segmented buttons: one outlined row 40px high, the chosen intake filled pale blue with a tick, each intake with its number of
+   students; Admin's menu (the three dots) stays on each */
+html.app-chrome:root body .sheet-tabs-list { display: inline-flex; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border: 1px solid #747775; border-radius: 20px; box-shadow: none; }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list { background: transparent; }
+html.app-chrome:root body .sheet-tabs-list > .sheet-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px 0 16px; border: 0; border-radius: 0; box-shadow: none; outline: 0; font-size: 14px; font-weight: 500; letter-spacing: .1px; }
+html.app-chrome:root body .sheet-tabs-list > .sheet-tab + .sheet-tab { border-left: 1px solid #747775; }
+html.app-chrome:root body .sheet-tabs-list > .sheet-tab::after { content: none; }
+html.app-chrome:root body .sheet-tabs-list > .sheet-tab.active::before { content: "\\2713"; font-size: 15px; font-weight: 700; line-height: 1; }
+html.app-chrome:root body .sheet-tabs-list > .sheet-tab:focus-visible { box-shadow: inset 0 0 0 2px #0b57d0; }
+html.app-chrome:root body .sheet-tabs-list .sheet-tab-count { min-width: 20px; padding: 0 6px; border-radius: 10px; font-size: 12px; line-height: 18px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+html.app-chrome:root body .sheet-tabs-list .sheet-tab-menu-btn { width: 24px; height: 24px; padding: 0; border-radius: 12px; background: transparent; color: inherit; }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list > .sheet-tab { background: transparent; color: #1f1f1f; }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list > .sheet-tab:hover { background: rgba(31, 31, 31, .08); }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list > .sheet-tab.active { background: #d3e3fd; color: #041e49; font-weight: 500; }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list .sheet-tab-count { background: rgba(31, 31, 31, .08); color: #444746; }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list > .sheet-tab.active .sheet-tab-count { background: rgba(4, 30, 73, .1); color: #041e49; }
+html.app-chrome:not([data-theme="dark"]):root body .sheet-tabs-list .sheet-tab-menu-btn:hover { background: rgba(31, 31, 31, .08); }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list { border-color: #8e918f; background: transparent; }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list > .sheet-tab + .sheet-tab { border-left-color: #8e918f; }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list > .sheet-tab { background: transparent; color: #e3e3e3; }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list > .sheet-tab:hover { background: rgba(227, 227, 227, .08); }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list > .sheet-tab.active { background: #004a77; color: #c2e7ff; }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list .sheet-tab-count { background: rgba(227, 227, 227, .12); color: #c4c7c5; }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list > .sheet-tab.active .sheet-tab-count { background: rgba(194, 231, 255, .16); color: #c2e7ff; }
+html.app-chrome[data-theme="dark"]:root body .sheet-tabs-list > .sheet-tab:focus-visible { box-shadow: inset 0 0 0 2px #a8c7fa; }
+
+/* 🔴 CSS CHANGED (2026-12-04): All Students' column heading row in the Chrome look, every team | from: see-through when the rows
+   scroll under it (the Apple look's 92% glass, whose blur the Chrome look takes away) | to: solid, the frame colour in light and
+   Chrome's dark grey in dark */
+html.app-chrome:not([data-theme="dark"]):root body #sheet thead th { background: #f8fafd; }
+html.app-chrome[data-theme="dark"]:root body #sheet thead th { background: #252525; }
 
 /* The account's round initials: Chrome's blue profile circle. */
 html.app-chrome:not([data-theme="dark"]):root body .niec-avatar { background: #0b57d0; color: #fff; }

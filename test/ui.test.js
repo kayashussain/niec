@@ -11,6 +11,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
+const { proofFor } = require('./helpers/stage-proof');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: skipped below */ }
@@ -50,6 +51,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     Object.assign(row, { 'FIRST NAME': 'Student' + i, 'LAST NAME': 'Test', 'APPLICATION STATUS': i === 11 ? 'Visa Issued' : i < 4 ? 'Application Stage' : 'Mock Stage', 'STUDENT SOURCE': 'Visitor', 'GROSS FEE': '16000', ...(i === 11 ? { 'VISA RECEIVED DATE': '2026-09-20' } : {}) }); // version 1.1: Incentive counts the visa date
     // The university, course, application day and offer are needed to leave Application Stage (the owner, 18 Nov 2026).
     if (i < 4) Object.assign(row, { 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'BSc Test', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-10-01' });
+    // Version 1.6: every save checks a stage's proof, Admin's too, so the later students have theirs.
+    else Object.assign(row, proofFor(row['APPLICATION STATUS'], row));
     return row;
   });
   assert.ok((await admin.request.post('/api/data', { data: { sheets: current.sheets, activeSheetId: current.activeSheetId, baseRevision: current.revision } })).ok());
@@ -809,7 +812,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     sheet.rows = ['Application Stage', 'Application Stage', 'Mock Stage'].map((status, i) => {
       const row = { _id: 'flt' + i };
       sheet.columns.forEach((c) => { row[c] = ''; });
-      Object.assign(row, { 'FIRST NAME': 'Filter' + i, 'APPLICATION STATUS': status, 'STUDENT SOURCE': 'Visitor' });
+      Object.assign(row, { 'FIRST NAME': 'Filter' + i, 'APPLICATION STATUS': status, 'STUDENT SOURCE': 'Visitor' }, proofFor(status)); // (version 1.6: a stage's proof)
       return row;
     });
     assert.ok((await admin.request.post('/api/data', { data: { sheets: cur.sheets, activeSheetId: cur.activeSheetId, baseRevision: cur.revision } })).ok());

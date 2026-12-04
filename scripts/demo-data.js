@@ -77,11 +77,12 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   const usedNames = new Set();
 
   // The furthest step each student of an intake reached, by plan: [step, how many]. Steps: 0 inquiry only, 1 applied,
+  // F failed the pre-CAS interview (PCI Failed, version 1.6; last, so the students before it stay the same).
   // 2 offer and mock, 3 waiting to pay, 4 paid (CAS stage), 5 CAS issued, 6 visa lodged, 7 visa issued, R refused, W/H/D left.
   const INTAKES = [
     { id: 'sheet-mf0k2a00demo1', name: 'Jan Intake 2026', start: '2026-01-20', filled: 0.25, plan: { 0: 20, 7: 24, R: 3, W: 9, H: 3, D: 0 } },
     { id: 'sheet-mk5q7c00demo2', name: 'Sep Intake 2026', start: '2026-09-20', filled: 0.55, plan: { 0: 30, 7: 34, R: 4, W: 12, H: 4, D: 0 } },
-    { id: 'sheet-mq9v1e00demo3', name: 'Jan Intake 2027', start: '2027-01-20', filled: 0.82, plan: { 0: 42, 1: 19, 2: 14, 3: 10, 4: 8, 5: 6, 6: 5, 7: 3, R: 1, W: 6, H: 2, D: 0 } },
+    { id: 'sheet-mq9v1e00demo3', name: 'Jan Intake 2027', start: '2027-01-20', filled: 0.82, plan: { 0: 42, 1: 19, 2: 14, 3: 10, 4: 8, 5: 6, 6: 5, 7: 3, R: 1, W: 6, H: 2, D: 0, F: 1 } },
   ];
 
   const sheets = INTAKES.map((intake, intakeIndex) => {
@@ -101,10 +102,10 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
         const strength = SOURCE_STRENGTH[source];
         // A weak channel keeps more of its students at the inquiry step; a strong one moves them on.
         let reached = step;
-        if (step !== '0' && rnd() > strength / 1.35 && rnd() < 0.35) reached = '0';
+        if (step !== '0' && step !== 'F' && rnd() > strength / 1.35 && rnd() < 0.35) reached = '0';
         if (step === '0' && rnd() < (strength - 1) * 0.5) reached = current ? '1' : 'W';
-        const leftKind = ['W', 'H', 'D', 'R'].includes(reached) ? reached : null;
-        const furthest = leftKind === 'R' ? 6 : (leftKind ? between(0, 3) : Number(reached));
+        const leftKind = ['W', 'H', 'D', 'R', 'F'].includes(reached) ? reached : null;
+        const furthest = leftKind === 'R' ? 6 : leftKind === 'F' ? 3 : (leftKind ? between(0, 3) : Number(reached));
         const level = weighted([['Postgraduate', 0.55], ['MBA', 0.1], ['Undergraduate', 0.28], ['Top-up (final year)', 0.07]])[0];
         const [university, partner] = weighted(UNIVERSITIES)[0];
         row['FIRST NAME'] = first;
@@ -135,7 +136,7 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
           row['MOCK SCHEDULE 1'] = iso(dates.mock);
           row['FEEDBACK 1'] = pick(['Good. Needs to know the modules better.', 'Confident. Clear about funding.', 'Weak on career plan. Second mock needed.']);
           if (rnd() < 0.5) { row['MOCK SCHEDULE 2'] = iso(dates.mock + between(2, 6) * DAY); row['FEEDBACK 2'] = 'Much better. Ready for the university interview.'; }
-          row['PRE CAS INTERVIEW'] = 'Passed';
+          row['PRE CAS INTERVIEW'] = leftKind === 'F' ? 'Fail' : 'Passed';
           const gross = pick([16750, 17250, 16200, 18980, 15500, 19000]);
           row['GROSS FEE'] = String(gross);
           row.SCHOLARSHIP = pick(['3500', '2000', '15%', '4000']);
@@ -150,7 +151,7 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
         if (furthest >= 5) { row['CAS RECEIVED DATE'] = iso(dates.cas); row['MEDICAL REPORT'] = 'Received'; }
         if (furthest >= 6) { row['VISA LODGE DATE'] = iso(dates.lodged); row['VFS ATTENDED DATE'] = iso(dates.lodged + between(1, 5) * DAY); }
         if (furthest >= 7) { row['VISA RECEIVED DATE'] = iso(dates.visa); row['E-VISA'] = 'Received'; }
-        const stage = leftKind === 'R' ? 'Visa Rejected' : leftKind === 'W' ? 'Withdrawn' : leftKind === 'H' ? 'Hold' : leftKind === 'D' ? 'Defer'
+        const stage = leftKind === 'F' ? 'PCI Failed' : leftKind === 'R' ? 'Visa Rejected' : leftKind === 'W' ? 'Withdrawn' : leftKind === 'H' ? 'Hold' : leftKind === 'D' ? 'Defer'
           : ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'][furthest];
         row['APPLICATION STATUS'] = stage;
         if (rnd() < 0.3) row.REMARKS = pick(['Parents involved', 'Needs loan', 'Strong profile', 'Call after 5 pm', 'Has UK relative']);
@@ -171,8 +172,9 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
         if (know()) { profile.gapYears = String(pick([0, 0, 1, 2, 3])); profile.location = pick(['', 'London', 'Manchester', 'Scotland', 'Birmingham', 'anywhere']); profile.budget = pick(['14000', '16000', '18000', '20000']); }
         if (know()) { profile.qualification = level === 'Undergraduate' ? '+2 or Grade 12' : (level === 'Top-up (final year)' ? 'Diploma or PCL' : 'Bachelor (4 years)'); profile.grade = pick(['2.6 GPA', '2.9 GPA', '3.2 GPA', '58%', '64%', '71%']); profile.passedYear = String(between(2019, 2026)); }
         if (know()) { profile.englishTest = pick(['IELTS Academic', 'PTE Academic', 'Not Taken Yet', 'MOI or Waiver']); if (profile.englishTest.startsWith('IELTS')) profile.englishScore = pick(['6.0', '6.5', '5.5']); if (profile.englishTest.startsWith('PTE')) profile.englishScore = pick(['56', '59', '62']); }
-        if (leftKind && leftKind !== 'R' && know()) { profile.lostReason = weighted(LOST)[0]; if (profile.lostReason === 'Course or university not available with us') profile.subject = pick(WANTED); }
+        if (leftKind && !['R', 'F'].includes(leftKind) && know()) { profile.lostReason = weighted(LOST)[0]; if (profile.lostReason === 'Course or university not available with us') profile.subject = pick(WANTED); }
         if (leftKind === 'R' && know()) profile.lostReason = 'Visa refused';
+        if (leftKind === 'F') profile.lostReason = 'Failed the credibility or Pre-CAS interview';
         // Where the made-up student lives, their home district and age (for the Dashboard's map and age groups).
         const PLACES = [['Kathmandu', 30], ['Chitwan', 12], ['Rupandehi', 10], ['Kaski', 9], ['Lalitpur', 7], ['Morang', 5], ['Sunsari', 4], ['Palpa', 4], ['Dang', 3], ['Jhapa', 3], ['Banke', 2], ['Kailali', 2], ['Parsa', 2], ['Bhaktapur', 3], ['Dhanusha', 1], ['Syangja', 1], ['Tanahun', 1]];
         if (rnd2() < intake.filled) profile.livesIn = weighted2(PLACES)[0];

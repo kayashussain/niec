@@ -484,6 +484,9 @@ tr.defer-warning-row td { background-color: var(--red-bg) !important; }
   border-color: var(--border-strong);
 }
 
+/* 🔴 CSS CHANGED (2026-12-04): the number of students of each intake, beside its name (version 1.6) | from: none | to: a small number */
+.sheet-tab-count { font-size: 11px; font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
+.sheet-tab-count:empty { display: none; }
 .sheet-tab-menu-btn {
   font: inherit;
   font-size: 13px;

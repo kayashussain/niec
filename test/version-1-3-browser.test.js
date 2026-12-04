@@ -6,6 +6,7 @@
 const test = require('node:test');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
+const { proofFor } = require('./helpers/stage-proof');
 const assert = require('node:assert');
 const os = require('node:os');
 const fs = require('node:fs');
@@ -80,7 +81,8 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
   sheet.rows = NAMES.map((n, i) => {
     const row = { _id: 'v13-' + n };
     sheet.columns.forEach((c) => { row[c] = ''; });
-    return Object.assign(row, { 'FIRST NAME': n, 'LAST NAME': 'Test', 'APPLICATION STATUS': 'Mock Stage', 'STUDENT SOURCE': i === 5 ? 'Chitwan Branch' : 'Visitor', 'CONTACT NUMBER': `98000001${i}0` });
+    // (Version 1.6: Mock Stage needs the application's proof, which proofFor gives.)
+    return Object.assign(row, { 'FIRST NAME': n, 'LAST NAME': 'Test', 'APPLICATION STATUS': 'Mock Stage', 'STUDENT SOURCE': i === 5 ? 'Chitwan Branch' : 'Visitor', 'CONTACT NUMBER': `98000001${i}0` }, proofFor('Mock Stage'));
   });
   assert.ok((await admin.request.post('/api/data', { data: { sheets: current.sheets, activeSheetId: current.activeSheetId, baseRevision: current.revision } })).ok());
   const saved = async () => Object.fromEntries((await (await admin.request.get('/api/data')).json()).sheets[0].rows.map((r) => [r._id, r]));

@@ -72,8 +72,9 @@
     'Course or university not available with us', 'University rejected the application', 'Failed the credibility or Pre-CAS interview',
     'Visa refused', 'Family or personal decision', 'Postponed to a later intake', 'Stopped answering', 'Duplicate or wrong entry', 'Other',
   ];
-  // The stages at which a lost reason is asked for.
-  const LOST_STAGES = ['Withdrawn', 'Hold', 'Defer', 'Visa Rejected'];
+  // The stages at which a lost reason is asked for: the stages off the way (shared/teams.js LEFT_STAGES; this file is loaded before
+  // teams.js, so the list is written here too, and test/v16-stages.test.js keeps the two the same). Version 1.6: PCI Failed.
+  const LOST_STAGES = ['Withdrawn', 'Hold', 'Defer', 'Visa Rejected', 'PCI Failed'];
   // The kinds notes were once kept with. A new note is always a plain note (the owner, 14 Nov 2026); the others stay readable.
   const NOTE_KINDS = [
     { key: 'note', text: 'Note' }, { key: 'call', text: 'Phone call' }, { key: 'meeting', text: 'Office visit' }, { key: 'message', text: 'Message' },

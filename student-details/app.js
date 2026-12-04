@@ -20,7 +20,9 @@
     const paid = has('PAYMENT DATE') || has('CAS REQUESTED DATE') || cas || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)'].some((c) => parseNum(row[c]) > 0);
     const need = { 'CAS Stage': [[paid, 'Payment Date']], 'CAS Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date']],
       'Visa Lodge': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']],
-      'Visa Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [visa, 'Visa Received Date']] }[stage] || [];
+      'Visa Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [visa, 'Visa Received Date']],
+      // Version 1.6: a refused visa was lodged first (the warning was missing for Visa Rejected).
+      'Visa Rejected': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']] }[stage] || [];
     return need.filter(([ok]) => !ok).map(([, name]) => name);
   }
   // Version 1.2: the days of the events the figures count (a stage is not an event: the saved day is). Only a real date goes in.
@@ -44,11 +46,9 @@
   const BRANCH_SOURCES = window.CardFields.BRANCHES.map((b) => window.CardFields.branchValue(b));
   const SOURCE_OPTIONS = ['Visitor', 'Reference', 'Agent', 'Events', 'Social Media', 'Language Classes', ...BRANCH_SOURCES];
   const SELECT_COLS = {
-    'APPLICATION STATUS': [
-      'Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage',
-      'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn',
-    ],
-    'PRE CAS INTERVIEW': ['Passed', 'Fail'],
+    // Version 1.6: the one list of the stages (shared/teams.js, loaded before this file), PCI Failed after Mock Stage.
+    'APPLICATION STATUS': window.TeamRules.ALL_STATUSES.slice(),
+    'PRE CAS INTERVIEW': window.TeamRules.CHOICES['PRE CAS INTERVIEW'].slice(),
     // NOC: Pending or Received; Medical Report: Pending, Booked (the test has a day) or Received (the owner, 15 and 18 Nov 2026).
     'NOC': ['Pending', 'Received'], // (an older "Submitted" in a cell stays selectable)
     'MEDICAL REPORT': ['Pending', 'Booked', 'Received'],
@@ -334,6 +334,12 @@
   // apply() runs once it's confirmed, revert() puts the cell back if it's cancelled.
   // Admin is asked before each change. Teams can only touch their own columns (and everything they do
   // is in the activity record), so they work without the extra question.
+  // Version 1.6 (strict data, every account, Admin included): what the server would refuse in this change of one student (the stage's
+  // needs, the lists' choices, the order of the days: teams.js rowProblem, the same words). Checked before anything changes, so a
+  // refused change never reaches "Make this change?", the undo history or the server.
+  const refusedChange = (row, changes) => (row ? Teams.rowProblem(row, { ...row, ...changes }) : '');
+  const tellRefused = (message) => NiecUI.alert(message, { title: 'This change cannot be saved' });
+
   function confirmChange(apply, revert, detail) {
     if (window.EditGuard && !isTeam()) window.EditGuard.confirmChange(apply, revert, detail);
     else apply();
@@ -492,6 +498,8 @@
     confirmDateInput(input, original, (value) => {
       const target = liveRow(student);
       if (!target) { NiecUI.toast('That student is no longer on this sheet.'); return; }
+      const refused = refusedChange(target, { [col]: value });
+      if (refused) { renderRow(rows.indexOf(target), col); tellRefused(refused); return; }
       pushUndo();
       target[col] = value;
       markDirty();
@@ -1075,11 +1083,30 @@
     renderBody();
   }
 
+  // 🔴 CSS CHANGED (2026-12-04): the intake switch at the foot of All Students | from: tabs with the intake's name | to: each with its
+  // number of students beside the name (the Chrome look draws them as Material segmented buttons, the chosen one ticked)
+  // Version 1.6 (the owner, 4 Dec 2026): how many students each intake has, counted from the sheet the page already holds (no request):
+  // the students this account sees on it (a name filled in; a team only its own, as its sheet shows them).
+  function studentsOn(sheet) {
+    return sheet.rows.reduce((n, r) => n + ((String(r['FIRST NAME'] || '').trim() || String(r['LAST NAME'] || '').trim()) && listed(r) ? 1 : 0), 0);
+  }
+  function updateSheetCounts() {
+    if (!sheetTabsList) return;
+    sheetTabsList.querySelectorAll('.sheet-tab[data-sheet]').forEach((tab) => {
+      const sheet = sheets.find((x) => x.id === tab.dataset.sheet);
+      const out = tab.querySelector('.sheet-tab-count');
+      if (!sheet || !out) return;
+      const n = studentsOn(sheet);
+      if (out.textContent !== String(n)) out.textContent = String(n);
+      tab.title = `${sheet.name}: ${n} student${n === 1 ? '' : 's'}`;
+    });
+  }
   function renderSheetTabs() {
     sheetTabsList.innerHTML = '';
     shownSheets().forEach((sheet) => {
       const tab = document.createElement('div');
       tab.className = 'sheet-tab' + (sheet.id === activeSheetId ? ' active' : '');
+      tab.dataset.sheet = sheet.id;
       if (sheet.id === activeSheetId) tab.setAttribute('aria-current', 'true');
       tab.tabIndex = 0;
       tab.addEventListener('keydown', (e) => {
@@ -1092,6 +1119,10 @@
       label.className = 'sheet-tab-label';
       label.textContent = sheet.name;
       tab.appendChild(label);
+      const count = document.createElement('span');
+      count.className = 'sheet-tab-count';
+      count.setAttribute('aria-label', 'students');
+      tab.appendChild(count);
 
       const menuBtn = document.createElement('button');
       menuBtn.type = 'button';
@@ -1111,6 +1142,7 @@
 
       sheetTabsList.appendChild(tab);
     });
+    updateSheetCounts();
   }
 
   function startInlineRename(sheet, tab) {
@@ -1448,7 +1480,8 @@
   // The rows to show, after the search, filters and sort. Worked out when the table is drawn (renderBody) and
   // kept in `viewIndices`: moving around with the keyboard must not re-sort thousands of students on every key.
   const SORT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-  function getFilteredSortedIndices() {
+  // `except`: a column whose filter is left out, unsorted (Show numbers counts every stage while the sheet shows one: version 1.6).
+  function getFilteredSortedIndices(except = '') {
     const q = searchEl.value.trim().toLowerCase();
     let indices = rows.map((_, i) => i);
     // A team sees only its stage's students (a student it just moved on drops out of its list); the Application and Mock teams see
@@ -1466,9 +1499,11 @@
       indices = indices.filter((i) => columns.some((c) => cellText(rows[i], c).includes(q)) || (words.length > 1 && (() => { const all = columns.map((c) => cellText(rows[i], c)).join(' \n '); return words.every((w) => all.includes(w)); })()));
     }
     Object.keys(columnFilters).forEach((col) => {
+      if (col === except) return;
       const allowed = columnFilters[col];
       indices = indices.filter((i) => allowed.has((rows[i][col] || '').trim()));
     });
+    if (except) return indices;
     if (sortCol) {
       const isNum = NUM_COLS.has(sortCol);
       const isDate = DATE_COLS.has(sortCol);
@@ -2010,11 +2045,14 @@
     select.addEventListener('change', async () => {
       listPressed = 0; // a choice was made: the list is closed
       const newVal = select.value;
-      if (isStatus && isTeam()) {
+      // Every account's move is checked (version 1.6: Admin too, by what each stage needs; a team also by its own moves).
+      if (isStatus) {
         const check = Teams.checkMove(me, student, newVal);
         if (!check.ok) { select.value = shown; await NiecUI.alert(check.message, { title: "This student can't move yet" }); return; }
         if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
       }
+      const refused = refusedChange(liveRow(student), { [col]: newVal });
+      if (refused) { select.value = shown; await tellRefused(refused); return; }
       // Version 1.2 (a stage is not an event): Admin is warned, not stopped, when the stage is moved past a step whose day is missing.
       // That one question replaces the usual "Make this change?" (never two questions for one move). A branch moving its own
       // student gets the same warning: teams.js stops it only without the CAS or visa day, so a move to CAS Stage without the
@@ -2372,6 +2410,8 @@
       return;
     }
     if (newVal !== original) {
+      const refusedNow = refusedChange(row, { [col]: newVal });
+      if (refusedNow) { restoreCell(td, rows.indexOf(row), col, original); tellRefused(refusedNow); return; }
       const save = (value) => confirmChange(() => {
         if (!rows.includes(row)) return;
         pushUndo();
@@ -2421,13 +2461,31 @@
     focusActiveCell({ scroll: false });
   }
 
+  // Version 1.6 (strict data): of several cell changes ({ rowIdx, col, val }), the students whose changes together the server would
+  // refuse (refusedChange). Each is named in one message; none of that student's changes is made, the other students' are.
+  function refusedRows(changes) {
+    const byRow = new Map();
+    changes.forEach((c) => byRow.set(c.rowIdx, { ...(byRow.get(c.rowIdx) || {}), [c.col]: c.val }));
+    const out = new Map();
+    byRow.forEach((ch, rowIdx) => { const why = refusedChange(rows[rowIdx], ch); if (why) out.set(rowIdx, why); });
+    if (out.size) {
+      const lines = [...out].slice(0, 4).map(([rowIdx, why]) => `${describeRow(rows[rowIdx])}: ${why.replace(/\n\n• /, ' ').replace(/\n• /g, ', ')}`);
+      tellRefused(`${out.size === 1 ? 'This student was' : `${out.size} students were`} left as they were:\n\n${lines.join('\n\n')}${out.size > 4 ? `\n\nand ${out.size - 4} more.` : ''}`);
+    }
+    return out;
+  }
+
   // Delete empties every selected cell (one cell, a dragged range, or whole rows picked from their S.N),
   // as one undo step. The rows themselves stay: the "Delete rows" button removes rows. Calculated fee
   // cells can't be cleared: they're worked out from the others.
   function clearSelectedCells() {
     // A team never blanks a student's stage (the server would refuse it): the stage is changed with its own drop-down.
-    const cells = selectedCells().filter(({ rowIdx, col }) => rows[rowIdx] && !CALC_COLS[col] && canEditCol(col, rows[rowIdx])
+    let cells = selectedCells().filter(({ rowIdx, col }) => rows[rowIdx] && !CALC_COLS[col] && canEditCol(col, rows[rowIdx])
       && !(col === 'APPLICATION STATUS' && isTeam()) && (rows[rowIdx][col] || ''));
+    if (!cells.length) return;
+    // Version 1.6: a student whose emptied cells the server would refuse (a CAS or visa day its stage needs) keeps them, and is named.
+    const keptBack = refusedRows(cells.map(({ rowIdx, col }) => ({ rowIdx, col, val: '' })));
+    cells = cells.filter((c) => !keptBack.has(c.rowIdx));
     if (!cells.length) return;
     confirmChange(() => {
       pushUndo();
@@ -2529,6 +2587,9 @@
       }
     }
     if (notDates) NiecUI.toast(`${notDates} pasted ${notDates === 1 ? 'value was' : 'values were'} left out: a payment, CAS, visa, application or offer day must be a real date.`, { type: 'error' });
+    // Version 1.6 (strict data): a pasted student the server would refuse is left as it was and named (refusedRows); the rest is pasted.
+    const keptBack = refusedRows(changes);
+    for (let i = changes.length - 1; i >= 0; i -= 1) if (keptBack.has(changes[i].rowIdx)) changes.splice(i, 1);
     if (!changes.length) return;
 
     // Pasted names that look mistyped (wrong capitals or a small slip): offer the likely fix for all of them at once.
@@ -2575,6 +2636,7 @@
   // The Mock Team's numbers are asked for at most every 30 seconds (the summary is drawn again on every edit).
   let mockNumbers = { at: 0, data: null };
   function renderStatusSummary() {
+    updateSheetCounts(); // a student added, removed or moved on changes the intake's number too
     const statusOptions = SELECT_COLS['APPLICATION STATUS'];
     if (!statusOptions || !filterable('APPLICATION STATUS')) {
       statusSummaryEl.innerHTML = '';
@@ -2594,6 +2656,7 @@
       String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()
     ));
     statusSummaryEl.innerHTML = '';
+    statusSummaryEl.classList.remove('stat-grouped');
 
     const card = (value, label, extra = '', title = '') => {
       const el = document.createElement('div');
@@ -2644,21 +2707,67 @@
       }).catch(() => {});
       return;
     }
-    const countStatus = (status) => indices.reduce((acc, i) => acc + (rows[i]['APPLICATION STATUS'] === status ? 1 : 0), 0);
-    const totalCard = card(indices.length, 'Total Students');
+    // 🔴 CSS CHANGED (2026-12-04): Show numbers for Admin, the Manager and the branches | from: one long row of a box per stage | to: three small
+    // groups with a heading each (Working, Head office, Outcome) and All students (Total, Conversion rate); each box a button
+    // Version 1.6 (the owner, 4 Dec 2026): the numbers read by where the students are. Working: the stages the teams work; Head office:
+    // the stages Admin works (CLAUDE.md answer 1); Outcome: where the way ended. A box filters the sheet to its stage (pressed again, or
+    // Total, every stage shows again). The numbers count every stage of the students the search and the other filters leave, so the
+    // other boxes keep their numbers while the sheet shows one stage.
+    statusSummaryEl.classList.add('stat-grouped');
+    const STAGE = 'APPLICATION STATUS';
+    const chosen = columnFilters[STAGE];
+    const counted = chosen ? viewIndicesFor(STAGE) : indices;
+    const byStage = new Map();
+    counted.forEach((i) => { const st = String(rows[i][STAGE] || '').trim(); byStage.set(st, (byStage.get(st) || 0) + 1); });
+    const only = chosen && chosen.size === 1 ? [...chosen][0] : null;
+    const pick = (status) => {
+      if (!status || only === status) delete columnFilters[STAGE];
+      else columnFilters[STAGE] = new Set([status]);
+      saveFilters();
+      renderHeader();
+      renderView();
+    };
+    const box = (value, label, status, title) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'stat-card stat-pick';
+      el.title = title;
+      el.setAttribute('aria-pressed', String(status ? only === status : !chosen));
+      el.innerHTML = `<span class="stat-value"></span><span class="stat-label"></span>`;
+      el.querySelector('.stat-value').textContent = value;
+      el.querySelector('.stat-label').textContent = label;
+      el.addEventListener('click', () => pick(status));
+      return el;
+    };
+    const total = counted.length;
+    const all = group('All students');
+    const totalCard = box(total, 'Total', '', 'Every stage: show every student');
     totalCard.classList.add('stat-total');
-
-    const statusCards = group('Application Status');
-    statusCards.appendChild(totalCard);
-    // "CAS Stage" stays a status students can have, but it has no box of its own up here: the strip reads
-    // Payment Stage, then CAS Issued.
-    statusOptions.filter((status) => status !== 'CAS Stage').forEach((status) => statusCards.appendChild(card(countStatus(status), status)));
-    const visaIssuedCount = countStatus('Visa Issued');
-    const conversionRate = indices.length ? (visaIssuedCount / indices.length) * 100 : 0;
-    const rateCard = card(`${conversionRate.toFixed(1)}%`, 'Conversion Rate', '',
-      `${visaIssuedCount} Visa Issued out of ${indices.length} total students`);
-    rateCard.classList.add('stat-rate');
-    statusCards.appendChild(rateCard);
+    const visas = byStage.get('Visa Issued') || 0;
+    const rate = document.createElement('div');
+    rate.className = 'stat-card stat-rate';
+    rate.title = `${visas} Visa Issued out of ${total} students`;
+    rate.innerHTML = `<span class="stat-value">${(total ? (visas / total) * 100 : 0).toFixed(1)}%</span><span class="stat-label">Conversion rate</span>`;
+    all.append(totalCard, rate);
+    const GROUPS = [
+      ['Working', ['Inquiry', 'Application Stage', 'Mock Stage', 'Defer', 'Hold']],
+      ['Head office', ['Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge']],
+      ['Outcome', ['Visa Issued', 'Visa Rejected', 'PCI Failed', 'Withdrawn']],
+    ];
+    // A stage the groups do not name (one added later) still gets its box, under Working.
+    const named = new Set(GROUPS.flatMap(([, list]) => list));
+    GROUPS[0][1].push(...statusOptions.filter((st) => !named.has(st)));
+    GROUPS.forEach(([title, list]) => {
+      const cards = group(title);
+      list.filter((st) => statusOptions.includes(st)).forEach((st) => {
+        const n = byStage.get(st) || 0;
+        cards.appendChild(box(n, st, st, only === st ? `Showing ${st} only: press again to show every stage` : `Show only the ${n} student${n === 1 ? '' : 's'} at ${st}`));
+      });
+    });
+  }
+  // The rows the sheet would show with every filter but the one on `col` (see getFilteredSortedIndices), students only.
+  function viewIndicesFor(col) {
+    return getFilteredSortedIndices(col).filter((i) => String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim());
   }
 
   function markDirty() {

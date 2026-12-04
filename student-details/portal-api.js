@@ -21,7 +21,7 @@ const Teams = require('../shared/teams');
 const mailer = require('../shared/mailer');
 const Fields = require('./card-fields');
 const { eventLabel, eventFor } = require('./source-options');
-const { ROW_ID } = require('./cards');
+const { ROW_ID, optionProblem, cleanOption } = require('./cards');
 const { pointsInside } = require('./media-cache');
 const Messages = require('./messages');
 const { buildIndex, searchCourses, linkKey, parseCourses } = require('./course-index');
@@ -281,7 +281,9 @@ function createPortalApi({
       // Only the names: the terms agreed with a partner stay on the Admin-only page.
       partners: [...new Set([...agents.list().filter((p) => p.status !== 'Ended').map((p) => p.name), ...sheetAgents().map((p) => p.name)])],
       intakes: (() => { const wb = getWorkbook(); return wb ? Teams.viewFor(user, wb).sheets.map((s) => ({ id: s.id, name: s.name })) : []; })(),
-      stages: Teams.ALL_STATUSES,
+      // The stages a student can be added at (Admin's Add student and Add many students): version 1.6, only those whose needs the form
+      // can meet (Teams.stageNeeds), so nobody is created straight at Mock Stage, CAS Issued, Visa Issued or PCI Failed.
+      stages: Teams.ALL_STATUSES.filter((st) => !Teams.needsMessage(Teams.stageNeeds({}, st, ''), st)),
       // The medical booking days of the students this account sees (the Application Team's sheet shows them next to Medical Report).
       medicalDays: (() => { const wb = getWorkbook(); const out = {}; if (!wb || !Teams.ownTeamApplication(user)) return out; Teams.viewFor(user, wb).sheets.forEach((sh) => sh.rows.forEach((r) => { const c = cards.has(r._id) ? cards.get(r._id) : null; if (c && c.medical && c.medical.date) out[r._id] = c.medical.date; })); return out; })(),
       departments: Teams.addableDepartments(user).map((d) => ({ id: d, label: Teams.DEPARTMENTS[d].label, start: Teams.DEPARTMENTS[d].start, source: Teams.DEPARTMENTS[d].source || '' })),
@@ -864,7 +866,7 @@ function createPortalApi({
     const row = found.row;
     // Admin may record anything; a team is held to the order of the student's journey (the owner, 18 Nov 2026).
     const strict = !(user && Teams.isAdmin(user));
-    const JOURNEY_ORDER = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
+    const JOURNEY_ORDER = Teams.LINE_STAGES; // version 1.6: the one list of the stages (shared/teams.js)
     const stageNow = text(row[STATUS]);
     const stageAt = JOURNEY_ORDER.indexOf(stageNow);
     const card = cards.get(row._id);
@@ -884,7 +886,7 @@ function createPortalApi({
     };
     // Application (the owner, 16 Nov 2026): one line per university, each with what happened; as many as needed.
     const legacy = f.app && f.app !== 'record' && f.app !== 'none' ? f.app : (f.submitted ? 'submitted' : '');
-    if (strict && (kind === 'application' || kind === 'offer') && ['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(stageNow) && f.app !== 'none' && (f.app || f.unis || f.submitted)) return { error: `This student is ${stageNow}: applications and offers are not recorded now. Only Admin can move the student back.` };
+    if (strict && (kind === 'application' || kind === 'offer') && [...Teams.ENDED_STAGES, 'Visa Issued'].includes(stageNow) && f.app !== 'none' && (f.app || f.unis || f.submitted)) return { error: `This student is ${stageNow}: applications and offers are not recorded now. Only Admin can move the student back.` };
     const hasApp = (kind === 'application' || kind === 'offer') && f.app !== 'none' && (legacy || f.app === 'record' || Array.isArray(f.unis));
     if (hasApp) {
       let list = (Array.isArray(f.unis) ? f.unis : (f.university ? [{ university: f.university, course: f.course }] : []))
@@ -1364,7 +1366,7 @@ function createPortalApi({
     if (offer && sameOpt && (sameOpt.refused || sameOpt.withdrawn)) add(`offer-refused:${offer}:${sameOpt.refused || sameOpt.withdrawn}`, `Offer received ${niceDay(offer)}, but ${uni} is recorded as ${sameOpt.refused ? 'refused' : 'withdrawn'}.`);
     const ended = text(row[STATUS]);
     const openTasks = (card.tasks || []).filter((t) => !t.done).length;
-    if (['Withdrawn', 'Visa Issued', 'Visa Rejected'].includes(ended) && openTasks) add(`ended-tasks:${ended}:${openTasks}`, `${openTasks} task${openTasks === 1 ? ' is' : 's are'} still open on a student who is ${ended}: finish or remove ${openTasks === 1 ? 'it' : 'them'}.`);
+    if ([...Teams.ENDED_STAGES, 'Visa Issued'].includes(ended) && openTasks) add(`ended-tasks:${ended}:${openTasks}`, `${openTasks} task${openTasks === 1 ? ' is' : 's are'} still open on a student who is ${ended}: finish or remove ${openTasks === 1 ? 'it' : 'them'}.`);
     const paid = d('PAYMENT DATE');
     if (paid && !offer) add(`pay-no-offer:${paid}`, `Payment made ${niceDay(paid)}, but no offer is recorded.`);
     const steps = [['APPLICATION SUBMISSION DATE', 'Application'], ['OFFER RECEIVED DATE', 'Offer'], ['CAS REQUESTED DATE', 'CAS requested'], ['CAS RECEIVED DATE', 'CAS received'], ['VISA LODGE DATE', 'Visa lodged'], ['VISA RECEIVED DATE', 'Visa received']];
@@ -1426,12 +1428,17 @@ function createPortalApi({
     return { warnings };
   }
   // Changes columns of one student with the rules of the sheet: Admin any time; a team only the columns it may edit on a student it sees.
-  function setColumns(req, found, changes) {
+  // `restored`: the columns an Undo puts back exactly as this server replaced them a moment ago (wasReplaced); they are not checked again.
+  function setColumns(req, found, changes, { restored = [] } = {}) {
     const wb = getWorkbook();
     for (const col of Object.keys(changes)) {
       if (col !== 'STUDENT SOURCE' && col !== 'UNIVERSITY PARTNER' && !CARD_COLUMNS[col]) return { error: 'That detail cannot be changed here.', status: 400 }; // University partner: only by itself (withPartner)
       if (!Teams.canEdit(req.user, col, found.row)) return { error: col === 'STUDENT SOURCE' ? "This student's source cannot be changed from your account." : `${col} cannot be changed from your account.`, status: 403 };
     }
+    // Version 1.6 (strict data, every account, Admin included): the lists' choices, what the student's stage needs (a CAS or visa day
+    // is not cleared while the stage needs it; PCI Failed keeps Fail) and the order of the days, on the changed cells only.
+    const refused = Teams.rowProblem({ ...found.row, ...Object.fromEntries(restored.filter((c) => c in changes).map((c) => [c, changes[c]])) }, { ...found.row, ...changes });
+    if (refused) return { error: refused, status: 400 };
     const apply = (rows) => rows.map((r) => (r._id === found.row._id ? { ...r, ...changes } : r));
     if (Teams.isAdmin(req.user)) {
       const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => (sh.id !== found.sheet.id ? sh : { ...sh, rows: apply(sh.rows) })) };
@@ -1453,7 +1460,7 @@ function createPortalApi({
       recordChanges(req, wb, next);
       return { ok: true };
     }
-    const out = teamSave(req, { baseRevision: wb.revision, sheets: view.sheets.map((sh) => (sh.id !== found.sheet.id ? sh : { ...sh, rows: apply(sh.rows) })) });
+    const out = teamSave(req, { baseRevision: wb.revision, sheets: view.sheets.map((sh) => (sh.id !== found.sheet.id ? sh : { ...sh, rows: apply(sh.rows) })) }, { restored: { rowId: found.row._id, cols: restored } });
     return out.status === 200 ? { ok: true } : { error: out.body.error === 'conflict' ? 'The sheet changed at the same moment. Please try again.' : out.body.error, status: out.status };
   }
 
@@ -1701,7 +1708,7 @@ function createPortalApi({
         if (lastDay === null || now - lastDay >= 14) add('defer', lastDay === null ? 'No contact recorded' : `Last contact ${now - lastDay} days ago`, lastDay === null ? 999 : now - lastDay);
         continue;
       }
-      if (['Withdrawn', 'Hold', 'Visa Rejected'].includes(stage)) continue;
+      if (['Withdrawn', 'Hold', 'Visa Rejected', 'PCI Failed'].includes(stage)) continue; // left the way (version 1.6: PCI Failed too)
       const visa = reached(row, stage).visa;
       if (visa) { totals.visas += 1; continue; }
       totals.active += 1;
@@ -2008,13 +2015,13 @@ function createPortalApi({
   // same on the follow-up list, Events and marketing and Today:
   //   visa      a visa (Visa Issued, or a visa received date)
   //   applied   past Inquiry and still going (or an application submitted): converted
-  //   inactive  Withdrawn, Hold, Defer or Visa Rejected
+  //   inactive  Withdrawn, Hold, Defer, Visa Rejected or PCI Failed
   //   new       at Inquiry, nobody has spoken to the student yet (calls with no answer do not count)
   //   due       at Inquiry, and the next follow-up date has come, or none was set with the last contact, or a call since went unanswered
   //   ok        at Inquiry, spoken to, and the next follow-up date is still ahead
   // `triedToday`: a call today went unanswered (the list puts the student at the bottom for the rest of the day); `tries`: the
   // unanswered calls since the last contact.
-  const INACTIVE_STAGES = ['Withdrawn', 'Hold', 'Defer', 'Visa Rejected'];
+  const INACTIVE_STAGES = Teams.LEFT_STAGES; // Withdrawn, Hold, Defer, Visa Rejected and (version 1.6) PCI Failed
   function followOf(row, card, todayNo) {
     const stage = text(row[STATUS]);
     const touches = contactsOf(card);
@@ -2252,7 +2259,7 @@ function createPortalApi({
             // No word in the request skips this (an old "generic" or "waiting" flag once did): every course given to the team is answered.
             // Version 1.1: a student who has ended (Withdrawn, Visa Rejected or Visa Issued) has no application to record, so the task can be
             // closed with a few words; before, it could not be closed at all.
-            const ended = ['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(text(found.row[STATUS]));
+            const ended = [...Teams.ENDED_STAGES, 'Visa Issued'].includes(text(found.row[STATUS]));
             if (!ended && Fields.taskTag(task, text(found.row[STATUS])) === 'application' && pendingAssigned.length && !(plan0 && plan0.options.length)) {
               sendJSON(res, 400, { error: 'Courses were given to the team and have no answer yet: choose Applied, an offer, Refused, Withdrawn or Not submitted (and say why) for each.' }); return true;
             }
@@ -2346,7 +2353,8 @@ function createPortalApi({
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
-          if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : `${col} is not a real date.` }); return true; }
+          // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
+          if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || `${col} is not a real date.` }); return true; }
           if (v !== text(found.row[col])) changes[col] = v;
         }
       }
@@ -2405,7 +2413,7 @@ function createPortalApi({
         if (body.undo === true && 'UNIVERSITY NAME' in all) { const x = (replacedOn.get(rowId) || {})['UNIVERSITY PARTNER']; if (x && Date.now() - x.at < 600000) all['UNIVERSITY PARTNER'] = x.value; }
         if (text(all['UNIVERSITY PARTNER']) === text(found.row['UNIVERSITY PARTNER'])) delete all['UNIVERSITY PARTNER'];
         const before = Object.fromEntries(Object.keys(all).map((col) => [col, text(found.row[col])]));
-        const done = setColumns(req, found, all);
+        const done = setColumns(req, found, all, { restored: body.undo === true ? Object.keys(all).filter((c) => wasReplaced(rowId, c, all[c])) : [] });
         if (done.error) { sendJSON(res, done.status, { error: done.error }); return true; }
         if (body.undo !== true) remember(rowId, before);
         Object.assign(replaced, before);
@@ -2487,6 +2495,9 @@ function createPortalApi({
         if (newly && text(body.reason || before.reason).length < MIN_NOTE) { sendJSON(res, 400, { error: 'Say why, in a few words, for a refusal, a withdrawal or a course not submitted.' }); return true; }
         if (before.sent && body.sent !== undefined && !text(body.sent) && assignedOf(card).some((a) => a.id === sub) && !Teams.isAdmin(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it instead of taking it back.' }); return true; }
       }
+      // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
+      // the offer never before the application (cards.js optionProblem, on what this save changes).
+      if (before) { const refused = optionProblem(before, cleanOption(body, before)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } }
       out = cards.updateOption(rowId, sub, body, by(req));
       if (!out.error && before) {
         const after = (cards.get(rowId).options || []).find((o) => o.id === sub) || {};
@@ -2499,6 +2510,7 @@ function createPortalApi({
     } else if (part === 'options') {
       // The fee, scholarship, deposit and course page come from Universities by themselves (nobody types them).
       const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level) });
+      { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
       out = cards.addOption(rowId, { ...body, fee: text(body.fee) || auto.fee || '', scholarship: text(body.scholarship) || auto.scholarship || '', deposit: text(body.deposit) || auto.deposit || '', link: text(body.link) || auto.link || '' }, by(req));
       if (!out.error) note(req, [`${who}: added the option ${[out.option.university, out.option.course].filter(Boolean).join(', ')}`]);
       if (!out.error) { const line = applicationNote({}, out.option); if (line) cards.addNote(rowId, { kind: 'note', text: line }, by(req)); }
@@ -2565,7 +2577,11 @@ function createPortalApi({
       sheet.columns.forEach((c) => { row[c] = ''; });
       Object.keys(fields).forEach((c) => { if (sheet.columns.includes(c)) row[c] = fields[c]; });
       if (sheet.columns.includes(STATUS)) row[STATUS] = stage;
-      const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((s) => (s.id === sheet.id ? { ...s, rows: [...s.rows, row] } : s)) };
+      // Version 1.6 (strict data, Admin too): only a stage whose needs the form can meet. Nobody is created straight at Mock Stage or
+      // later (no university, offer, CAS or visa day is asked here); the student is added, then moved on with the details filled in.
+      const refused = Teams.rowProblem({}, row);
+      if (refused) return { status: 400, json: { error: refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ') } };
+      const next ={ ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((s) => (s.id === sheet.id ? { ...s, rows: [...s.rows, row] } : s)) };
       try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[new student]', e); return { status: 500, json: { error: 'save failed' } }; }
       recordChanges(req, wb, next);
     } else {
@@ -2840,7 +2856,7 @@ function createPortalApi({
       const stage = text(found.row[STATUS]);
       const at = { id: found.row._id, intake: found.sheet.name, stage, name: nameOf(found.row) };
       // A student who was cancelled, withdrawn or put on hold keeps that stage: a list only adds details, it never moves a student.
-      const where = `${at.intake}, ${stage || 'no stage'}${['Withdrawn', 'Hold', 'Defer', 'Visa Rejected'].includes(stage) ? ', the stage stays as it is' : ''}`;
+      const where = `${at.intake}, ${stage || 'no stage'}${Teams.LEFT_STAGES.includes(stage) ? ', the stage stays as it is' : ''}`;
       const news = newsFor(line, found.row, card);
       const adds = news.says.length ? ` Will add: ${news.says.join(', ')}.` : '';
       if (tagged && tagged.id === ev.id) out.push({ ...line, ...at, news, action: adds ? 'update' : 'already', note: adds ? `Already linked to this event (${where}).${adds}` : `Already linked to this event (${where}), nothing new` });
@@ -3115,12 +3131,12 @@ function createPortalApi({
   // with where it stands (followOf), the last thing said, the next follow-up date and the tag. Every visible intake is listed, not only
   // the newest: a lead of an earlier intake is still a lead when Admin starts the next intake sheet. Each row names its intake.
   const followTeam = (user) => Teams.isAdmin(user) || (teamsOf(user).includes('followup') && !Teams.isReadOnly(user));
-  const LATER = ['Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected'];
+  const LATER = ['Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected'];
   // Stopped (design F1, the owner, 25 Nov 2026): a student any team put on Hold or Withdrawn. The Follow-up Team sees them all, with why
   // and by whom, and may add a note. Only Admin brings a student back (the owner, 28 Nov 2026: no team moves a student back).
   const STOPPED = ['Hold', 'Withdrawn'];
   // Where each stage stands on the five steps shown for a student who moved on: Apply, Mock, Payment, CAS, Visa (5: all done).
-  const STEP_OF = { 'Application Stage': 0, 'Mock Stage': 1, 'Payment Stage': 2, 'CAS Stage': 3, 'CAS Issued': 3, 'Visa Lodge': 4, 'Visa Rejected': 4, 'Visa Issued': 5 };
+  const STEP_OF = { 'Application Stage': 0, 'Mock Stage': 1, 'PCI Failed': 1, 'Payment Stage': 2, 'CAS Stage': 3, 'CAS Issued': 3, 'Visa Lodge': 4, 'Visa Rejected': 4, 'Visa Issued': 5 };
   function progressOf(row, card, stage) {
     const opts = (card.options || []).filter((o) => !o.skipped);
     const live = opts.filter((o) => !o.refused && !o.withdrawn);
@@ -3136,6 +3152,7 @@ function createPortalApi({
     let latest;
     if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: dated(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Rejected') latest = { text: 'Visa refused', sub: '', tone: 'bad' };
+    else if (stage === 'PCI Failed') latest = { text: 'Pre-CAS interview failed', sub: '', tone: 'bad' }; // version 1.6
     // Version 1.2: a stage with its date missing is said as a stage ("At CAS Stage"), never as the event ("CAS requested").
     else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: dated(row['VISA LODGE DATE']), tone: '' };
     else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: dated(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
