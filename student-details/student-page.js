@@ -1614,18 +1614,22 @@
   let miniWatch = null; // watches the header, to show the slim bar when it has scrolled away
   let miniOn = false; // whether the slim bar is showing now (kept across a re-render)
   const CARD_REF_WIDTH = 1480;
-  function fitCard() {
-    const w = view.clientWidth;
+  // `width`: the space measured before the card was drawn into it (render), so the new card is laid out once, at its zoom, instead
+  // of once at 100% (measuring it straight after drawing) and once more at its zoom. The page always keeps room for its scroll bar
+  // (scrollbar-gutter: stable in theme.css), so the space is the same before and after.
+  function fitCard(width) {
+    const w = width || view.clientWidth;
     if (!w) return;
     const z = Math.min(1.5, Math.max(0.85, w / CARD_REF_WIDTH));
     // The slim bar is not zoomed itself (its top offset under the Close bar must stay 60px); its inside is.
     [...view.children].forEach((c) => { const t = c.classList.contains('sc-mini') ? c.firstElementChild : c; if (t) t.style.zoom = String(Math.round(z * 1000) / 1000); });
   }
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(fitCard)).observe(view); /* the next frame: resizing inside the notice made Safari report an error */
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(() => fitCard())).observe(view); /* the next frame: resizing inside the notice made Safari report an error */
   function render() {
     sheetDaysOnOptions();
     document.title = `${data.student.name} · Student · Student Recruit 360`;
     const keepY = window.scrollY;
+    const fitWidth = view.clientWidth; // read with the scroll position: the page is laid out once for both
     const frag = document.createDocumentFragment();
     const q = queueBar(); if (q) frag.append(q);
     const heroEl = hero();
@@ -1674,12 +1678,12 @@
     layout.append(profileColumn(), main);
     frag.append(...top, layout);
     view.replaceChildren(frag);
-    fitCard();
+    fitCard(fitWidth);
     if (typeof IntersectionObserver === 'function') {
       miniWatch = new IntersectionObserver(([en]) => { miniOn = !en.isIntersecting && en.boundingClientRect.top < 0; mini.classList.toggle('is-on', miniOn); }, { threshold: 0 });
       miniWatch.observe(heroEl);
     }
-    window.scrollTo(0, keepY);
+    if (keepY) window.scrollTo(0, keepY); // at the top it stays at the top (scrolling there made the browser lay the new card out at once)
     focusForm();
     interactions();
     if (firstDraw) { firstDraw = false; const want = location.hash.slice(1); if (SECTIONS[want] && want !== 'details') select(want); }

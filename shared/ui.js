@@ -331,12 +331,22 @@
     if (node.matches(CARDS)) take(node, found);
     node.querySelectorAll(CARDS).forEach((el) => take(el, found));
   };
+  // Where each new card is drawn is asked of the browser's own observer, which answers after its next drawing without stopping
+  // anything: measuring the cards straight away made the browser lay out the whole page there and then, while it was still being
+  // built (on Today, the Dashboard and the student's card, before anything was on the screen). A card lower down is drawn in place
+  // for that one picture, below the edge of the window where nobody sees it, and is then held back until it is scrolled to.
+  const firstLook = new IntersectionObserver((entries) => entries.forEach((e) => {
+    firstLook.unobserve(e.target);
+    const r = e.boundingClientRect;
+    const screen = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+    if (r.top < screen || r.height === 0 || !e.target.isConnected) return; // on the first screen (or not drawn): shown at once
+    e.target.classList.add('sr360-reveal');
+    io.observe(e.target);
+  }));
   new MutationObserver((list) => {
     const found = [];
     list.forEach((m) => m.addedNodes.forEach((n) => scan(n, found)));
-    if (!found.length) return;
-    const below = found.filter((el) => { const r = el.getBoundingClientRect(); return !(r.top < window.innerHeight || r.height === 0); }); // on the first screen: shown at once
-    below.forEach((el) => { el.classList.add('sr360-reveal'); io.observe(el); });
+    found.forEach((el) => firstLook.observe(el));
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
 

@@ -1563,7 +1563,11 @@
     topPad.firstChild.colSpan = columns.length + 1;
     bottomPad.firstChild.colSpan = columns.length + 1;
     body.append(topPad, bottomPad);
-    renderWindow(true);
+    // Only the rows on the screen are drawn now; the rows kept ready above and below it (ROW_MARGIN) follow straight after the
+    // screen has been drawn, so the sheet shows in about half the time (each opening, search, filter and change from another desk).
+    leanDraw = !editing;
+    try { renderWindow(true); } finally { leanDraw = false; }
+    fillMarginSoon();
     applySelectionClasses(viewIndices);
     renderPeers();
     renderStatusSummary();
@@ -1616,6 +1620,14 @@
 
   // Draws the rows that should be on screen now and removes the ones that scrolled well away.
   // Returns true if it changed anything.
+  let leanDraw = false; // set by renderBody: draw the rows on the screen only, the margin follows (fillMarginSoon)
+  let fillFrame = 0;
+  let fillTimer = 0;
+  // The rows above and below the screen, drawn once the screen itself has been drawn: after the browser's next picture.
+  function fillMarginSoon() {
+    cancelAnimationFrame(fillFrame); clearTimeout(fillTimer);
+    fillFrame = requestAnimationFrame(() => { fillTimer = setTimeout(() => { if (renderWindow(true)) afterWindowChange(); }, 0); });
+  }
   function renderWindow(force = false) {
     const n = viewIndices.length;
     const h = rowHeight || 34;
@@ -1623,8 +1635,11 @@
     const needFirst = Math.max(0, Math.floor(top / h) - 3);
     const needLast = Math.min(n, Math.ceil((top + tableWrap.clientHeight) / h) + 3);
     if (!force && needFirst >= winStart && needLast <= winEnd) return false;
-    const start = Math.max(0, needFirst - ROW_MARGIN);
-    const end = Math.min(n, needLast + ROW_MARGIN);
+    // A lean drawing keeps the margin only when the cell cursor is on the screen (or there is none), so it is always drawn and keeps its focus.
+    const cursorAt = activeCell ? viewPos.get(activeCell.rowIdx) : undefined;
+    const margin = leanDraw && (cursorAt === undefined || (cursorAt >= needFirst && cursorAt < needLast)) ? 0 : ROW_MARGIN;
+    const start = Math.max(0, needFirst - margin);
+    const end = Math.min(n, needLast + margin);
     // A cell being typed in that's about to scroll away is saved first, like clicking elsewhere.
     if (editing && viewPos.has(editing.rowIdx)) {
       const p = viewPos.get(editing.rowIdx);

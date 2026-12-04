@@ -43,17 +43,20 @@
   const tagShort = (k) => ((data.tags || []).find((t) => t.key === k) || {}).short || '';
 
   async function load() {
+    // The tasks are asked for together with the list (they used to wait until the list had come back and been drawn).
+    const mine = api('/api/tasks');
+    mine.catch(() => { /* said by loadTasks */ });
     try { data = await api('/api/followup'); } catch (e) { $('list').replaceChildren(el('div', 'fu-empty', e.message)); return; }
     const waiting = data.students.filter((x) => ['new', 'due', 'tried'].includes(x.state)).length;
     const earlier = data.students.some((x) => x.current === false) ? ' and earlier intakes' : '';
     $('lead').textContent = `${data.intake ? `${/intake/i.test(data.intake) ? data.intake : `${data.intake} intake`}${earlier} · ` : ''}${waiting} ${waiting === 1 ? 'student' : 'students'} pending follow up`;
     draw();
-    loadTasks();
+    loadTasks(mine);
   }
 
   // ---- Tasks for you: the open tasks for this person's team, from any student (the same task list as every team's Today) ----
-  async function loadTasks() {
-    try { tasks = await api('/api/tasks'); } catch (e) { const box = $('tasks'); box.hidden = false; box.replaceChildren(el('div', 'fu-tempty', `The tasks could not be loaded: ${e.message}`)); return; }
+  async function loadTasks(asked) {
+    try { tasks = await (asked || api('/api/tasks')); } catch (e) { const box = $('tasks'); box.hidden = false; box.replaceChildren(el('div', 'fu-tempty', `The tasks could not be loaded: ${e.message}`)); return; }
     drawTasks();
   }
   // The team of the person who gave a task, in plain words.

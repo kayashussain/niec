@@ -29,7 +29,7 @@ if (instanceLock.error) {
 setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
-  sendJSON, send, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
+  sendJSON, send, compressedOnce, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
   writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
@@ -683,18 +683,13 @@ function scheduleHistorySave() {
 // What each account sees: Admin the whole workbook, the Manager every sheet (view only), staff the current intake and
 // only their departments' students in it (shared/teams.js). Accounts with the same access share one view.
 
-// What GET /api/data sends, made once per revision and view (as text and gzip-compressed), not per request.
-const served = new Map(); // view -> { json, gz }
+// What GET /api/data sends, made once per revision and view (as text, and compressed once per encoding), not per request.
+const served = new Map(); // view -> { json, br, gz }
 function servedWorkbook(user) {
   const key = viewKey(user);
-  if (!served.has(key)) {
-    const json = JSON.stringify(sheetViewFor(user, current));
-    // Version 1.4 (speed): compressed on Node's worker threads (Admin's sheet is megabytes), so the server keeps answering the other
-    // desks meanwhile. Everyone asking for this view before it is ready waits for the same one.
-    const entry = { json, gz: null, ready: null };
-    entry.ready = new Promise((resolve) => zlib.gzip(json, { level: 6 }, (err, gz) => { entry.gz = err ? null : gz; resolve(entry); }));
-    served.set(key, entry);
-  }
+  // Version 1.4 (speed): compressed on Node's worker threads (Admin's sheet is megabytes), so the server keeps answering the other
+  // desks meanwhile. Everyone asking for this view before it is ready waits for the same one (compressedOnce).
+  if (!served.has(key)) served.set(key, { json: JSON.stringify(sheetViewFor(user, current)) });
   return served.get(key);
 }
 
@@ -733,7 +728,7 @@ function servedPatch(user, since) {
   keepViewSnap(current.revision, view, nowSnap);
   if (!patch) return null;
   const json = JSON.stringify({ revision: current.revision, patch });
-  const entry = { json, gz: json.length > 1024 ? zlib.gzipSync(json) : null };
+  const entry = { json }; // compressed once per encoding, off the main thread (compressedOnce): it was gzipped here, holding up everyone
   patches.set(key, entry);
   return entry;
 }
@@ -1962,10 +1957,9 @@ const server = http.createServer(require('./base-path').wrap(async (req, res) =>
         if (urlPath === '/api/revision') return sendJSON(res, 200, { revision: current.revision });
         const since = Number(new URL(req.url, 'http://x').searchParams.get('since'));
         const patch = Number.isInteger(since) && since > 0 ? servedPatch(req.user, since) : null;
-        if (patch) return send(res, 200, patch.json, JSON_HEADERS, patch.gz);
+        if (patch) return send(res, 200, patch.json, JSON_HEADERS, await compressedOnce(patch, req));
         const full = servedWorkbook(req.user);
-        if (!full.gz) await full.ready;
-        return send(res, 200, full.json, JSON_HEADERS, full.gz);
+        return send(res, 200, full.json, JSON_HEADERS, await compressedOnce(full, req));
       }
       if (req.method === 'POST' && urlPath === '/api/data') return await handleSave(req, res);
       return sendJSON(res, 405, { error: 'Method not allowed' });
