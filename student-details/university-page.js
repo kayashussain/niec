@@ -283,11 +283,9 @@
   const PATHWAY_RE = /international college|\bISC\b|study centre|oncampus|pathway|\bINTO\b|\bKaplan\b/i;
   // The intake worked on (intake-window.js: January, May or September, whichever comes next), never a year written into the page.
   const Q1 = { test: (t) => (season || window.IntakeWindow.of()).test(t) };
-  // A course's name without the partner's code at its end: "(NN41)", "(CID921)".
-  const cleanName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
-  // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": written plainly.
+  // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": each line of a level's fee written plainly (a course's fee in its row is
+  // written by fact-present.js plainMoney, the first line only).
   const tidyMoney = (v) => String(v || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
-  const firstLine = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
   // Read as numbers: "IELTS: 6 overall (no band below 5.5)" and "IELTS: 6.0 overall (5.5 in each component)" are the same rule.
   const TESTS = [['IELTS UKVI', /ielts\s*ukvi/i], ['IELTS', /ielts/i], ['PTE', /\bpte\b/i], ['TOEFL', /toefl/i], ['Duolingo', /duolingo/i]];
   const testsOf = (v) => {
@@ -311,13 +309,6 @@
     if (kind === 'English') { const a = testsOf(mine); const b = testsOf(general); return Object.keys(a).some((k) => b[k] && (a[k][0] > b[k][0] || (a[k].length > 1 && b[k].length > 1 && a[k][1] > b[k][1]))); }
     const a = pctOf(mine); const b = pctOf(general);
     return a < 999 && b < 999 && a > b;
-  };
-  // "36 months" -> "3 years", "42 months" -> "3 years 6 months", "12 months" -> "1 year".
-  const years = (d) => {
-    const m = /^(\d+)\s*months?$/i.exec(String(d).trim());
-    if (!m || +m[1] < 12) return String(d);
-    const y = Math.floor(+m[1] / 12); const r = +m[1] % 12;
-    return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`;
   };
   // "January 2027, February 2027" -> "Jan, Feb 2027".
   const shortIntake = (s) => window.IntakeWindow.short(s);
@@ -424,14 +415,16 @@
     // The general requirement card of a level (by its category), for the course cards.
     const levelFor = (g) => data.levels.find((l) => l.level === g) || data.levels.find((l) => (levelOf(l.level) || '') === g) || {};
     const fees = [...data.courses.flatMap((c) => money(c.fee)), ...data.levels.flatMap((l) => money(l.tuition))];
-    const deadline = P0.own ? (view.deadlines.find((d) => d.applyBy && Q1.test(d.name)) || view.deadlines.find((d) => d.applyBy) || null) : null;
+    // Version 1.6, fix round 1: with an intake chosen, a direct route's page reads that intake's dates only; another intake's date
+    // never stands in for it (Bangor opened for April/May showed January's "Apply by"). Any intake's date only without a choice.
+    const deadline = P0.own ? (view.deadlines.find((d) => d.applyBy && Q1.test(d.name)) || (season ? null : view.deadlines.find((d) => d.applyBy)) || null) : null;
     // The next date still open (a date that has passed is never shown as "Apply by"), else "Closed".
     // The first application deadline still to come (a deposit or CAS date never stands in for it once the deadline has passed).
     const liveLines = P0.own ? [] : P.liveDeadlines(uni, new Date(), season);
     const nextPartner = P.nextApplyBy(liveLines);
     const openOwn = deadline && deadline.applyBy && !deadline.applyBy.closed && typeof deadline.applyBy.days === 'number' && deadline.applyBy.days >= 0 ? deadline : (P0.own ? view.deadlines.find((d) => Q1.test(d.name) && d.applyBy && !d.applyBy.closed && d.applyBy.days >= 0) : null);
     const shortDate = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
-    const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy) : liveLines.length > 0;
+    const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy && (!season || Q1.test(d.name))) : liveLines.length > 0;
     // Version 1.1: an intake whose last CAS deadline has passed is closed for this university (the owner, 29 Nov 2026).
     const deadlineText = data.casClosed && !nextPartner ? `${season ? season.title : data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
       : openOwn ? shortDate(openOwn.applyBy.when) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
@@ -715,10 +708,8 @@
   // then one row per course under its level's heading (course-rows.js). A course closed for the intake is hidden until "Show closed".
   // On a pathway college's page the degrees are those its students progress to, and are named so (the owner, answer 29).
   const LIST_ORDER = ['International Foundation Year', 'International Year One', 'Undergraduate', 'Pre-Masters', 'Postgraduate', 'Extended Masters', 'Masters by Research', 'PhD', 'Other courses'];
-  const SHORT_LEVEL = { 'International Foundation Year': 'Foundation', 'International Year One': 'Year One' };
+  const { SHORT_LEVEL, CARD_LEVELS } = P;
   const PATHWAY_LEVELS = ['International Foundation Year', 'International Year One', 'Pre-Masters'];
-  // The finder's levels (the student card's) as the page's (a link with ?level=).
-  const LEVEL_MAP = { Foundation: ['International Foundation Year'], 'International Year 1': ['International Year One'], 'Top-up (final year)': ['Undergraduate'], Undergraduate: ['Undergraduate'], 'Pre-Masters': ['Pre-Masters'], Postgraduate: ['Postgraduate', 'Extended Masters'], 'Masters by Research or PhD': ['Masters by Research', 'PhD'] };
   let courseQuery2 = '';
   let courseLevel = 'all';
   let showClosed = false;
@@ -755,8 +746,8 @@
       const items = data.courses.filter((c) => c.level === g).sort((x, y) => x.name.localeCompare(y.name));
       const L = levelFor(g);
       const list = items.map((c) => {
-        const fee = tidyMoney(c.fee || firstLine(L.tuition));
-        const sch = tidyMoney(c.scholarship || firstLine(L.scholarship)).replace(/^scholarships?\s*(of|:|-)?\s*/i, '');
+        const fee = P.plainMoney(c.fee || L.tuition);
+        const sch = P.plainMoney(c.scholarship || L.scholarship);
         const own = [['English', higherTests(c.english, L.english).join('\n'), L.english], ['Entry', c.academic, L.academic]].filter(([k, mine, general]) => differs(mine, general, k));
         const d = c.deadline ? P.parseDate(c.deadline) : null;
         const days = d ? P.daysLeft(d.date) : (uniApply ? uniApply.days : null);
@@ -768,7 +759,7 @@
         if (w) tags.push({ text: { inactive: 'Course page gone', unclear: 'Course page no longer matches', changed: 'Course page changed' }[w.status] || 'Course page to check', cls: 'is-warn', title: w.note || '' });
         const starts = String(c.start || '').split(/,\s*/).filter((x) => x && (!season || season.test(x)));
         const location = c.campus || campuses[0] || uni.city || '';
-        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.name, intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? years(c.duration) : '', location, deadline: c.deadline || '', link }) : null;
+        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.name, intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: c.deadline || '', link }) : null;
         const r = R.row({ name: c.name, link, level: levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length: c.duration, campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy: c.deadline ? c.deadline : (uniApply ? uniApply.when : ''), state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
         r.dataset.level = g;
         r.dataset.closed = state === 'closed' ? '1' : '';
@@ -823,9 +814,12 @@
       const words = courseQuery2.toLowerCase().split(/\s+/).filter(Boolean);
       const hit = (r) => words.every((w) => r.dataset.name.includes(w));
       const byLevel = {}; let closedN = 0; let shown = 0;
+      // Fix round 1: when every course of the intake is closed, the levels count the closed courses (never "All 0" beside "Show
+      // closed 97"), so the chips agree with the heading; the list still waits for Show closed.
+      const noneOpen = rows.every((r) => r.dataset.closed === '1');
       rows.forEach((r) => {
         const closed = r.dataset.closed === '1';
-        if (hit(r) && (showClosed || !closed)) byLevel[r.dataset.level] = (byLevel[r.dataset.level] || 0) + 1;
+        if (hit(r) && (showClosed || !closed || noneOpen)) byLevel[r.dataset.level] = (byLevel[r.dataset.level] || 0) + 1;
         if (hit(r) && closed && (courseLevel === 'all' || r.dataset.level === courseLevel)) closedN += 1;
         const on = hit(r) && (showClosed || !closed) && (courseLevel === 'all' || r.dataset.level === courseLevel);
         r.hidden = !on;
@@ -844,6 +838,7 @@
         b.classList.toggle('is-on', courseLevel === k);
         b.setAttribute('aria-pressed', String(courseLevel === k));
         b.classList.toggle('is-empty', !n && courseLevel !== k);
+        b.title = noneOpen && !showClosed && n ? `${n} closed for ${intakeName}` : '';
       });
       const allClosedN = rows.filter((r) => r.dataset.closed === '1').length;
       closedBtn.hidden = !allClosedN;
@@ -864,7 +859,8 @@
     // A link with ?q= (a subject) or ?level= (the student card's level) opens with the search and the level set.
     const params = new URLSearchParams(location.search);
     const asked = params.get('q');
-    const lv = (LEVEL_MAP[params.get('level')] || []).find((g) => groups.includes(g));
+    // A link with ?level= carries the student card's level (Foundation, Postgraduate, ...), read as the page's levels.
+    const lv = (CARD_LEVELS[params.get('level')] || []).find((g) => groups.includes(g));
     if (asked && !courseQuery2) { courseQuery2 = asked.replace(/[^\w\s-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); box.value = courseQuery2; }
     if (lv && courseLevel === 'all') courseLevel = lv;
     apply();

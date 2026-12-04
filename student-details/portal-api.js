@@ -356,7 +356,9 @@ function createPortalApi({
     // was read, so most partner pages gave no fee, and some gave another level's.
     let shown = {};
     try {
-      const d = FactPresent.pageData(uni);
+      // Version 1.6, fix round 1: the page of the option's own intake (a course shortlisted from the April/May list has May's fee,
+      // as its row showed), not the automatic window's course of the same name. An intake not read gives the automatic window.
+      const d = FactPresent.pageData(uni, FactPresent.seasonOf(o.intake));
       const squashName = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
       const course = (d.courses || []).find((c) => squashName(c.name) === squashName(o.course));
       const lvl = (d.levels || []).find((l) => FactPresent.levelGroup(l.level || '') === FactPresent.levelGroup((course && course.level) || o.level || ''));
@@ -2536,7 +2538,8 @@ function createPortalApi({
       if (!out.error && before) { const after = (cards.get(rowId).options || []).find((o) => o.id === sub); const line = applicationNote(before, after); if (line) cards.addNote(rowId, { kind: 'note', text: line }, by(req)); out = { ...out, card: cards.get(rowId) }; }
     } else if (part === 'options') {
       // The fee, scholarship, deposit and course page come from Universities by themselves (nobody types them).
-      const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level) });
+      // Version 1.6, fix round 1: read for the option's own intake, so a course shortlisted from April/May has May's fee.
+      const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
       { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
       out = cards.addOption(rowId, { ...body, fee: text(body.fee) || auto.fee || '', scholarship: text(body.scholarship) || auto.scholarship || '', deposit: text(body.deposit) || auto.deposit || '', link: text(body.link) || auto.link || '' }, by(req));
       if (!out.error) note(req, [`${who}: added the option ${[out.option.university, out.option.course].filter(Boolean).join(', ')}`]);

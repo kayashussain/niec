@@ -40,8 +40,7 @@
   const STATUS = { yes: ['Eligible', 'is-yes'], check: ['To check', 'is-check'], no: ['Not eligible', 'is-no'] };
   // The student card's study levels as the filter's, and as the levels of the courses (fact-present.js).
   const LEVEL_FILTER = { Foundation: 'Foundation', 'International Year 1': 'Year One', 'Top-up (final year)': 'Top-up', Undergraduate: 'Undergraduate', 'Pre-Masters': 'Pre-Masters', Postgraduate: 'Postgraduate', 'Masters by Research or PhD': 'Research or PhD' };
-  const LEVEL_CATS = { Foundation: ['International Foundation Year'], 'International Year 1': ['International Year One'], 'Top-up (final year)': ['Undergraduate'], Undergraduate: ['Undergraduate'], 'Pre-Masters': ['Pre-Masters'], Postgraduate: ['Postgraduate', 'Extended Masters'], 'Masters by Research or PhD': ['Masters by Research', 'PhD'] };
-  const SHORT_LEVEL = { 'International Foundation Year': 'Foundation', 'International Year One': 'Year One' };
+  const { CARD_LEVELS: LEVEL_CATS, SHORT_LEVEL } = window.FactPresent; // written once, in fact-present.js
 
   let list = []; // what the server answered (every university, or those matching the search)
   let query = '';
@@ -392,7 +391,7 @@
       const st = elig && elig.status[u.id];
       if (st && wanted.includes(cat)) extra.push({ text: STATUS[st][0], cls: `us-elig-tag ${STATUS[st][1]}`, title: elig.why[u.id] || '' });
       const intake = (co.intakes || [])[0] || (u.intakes.length === 1 ? u.intakes[0] : '');
-      const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, intake, level: level || '', fee: R.plain(co.fee), scholarship: R.plain(co.scholarship), duration: R.years(co.duration), location: co.campus || '', deadline: co.deadline || '', link: co.link || '' }) : null;
+      const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, intake, level: level || '', fee: window.FactPresent.plainMoney(co.fee), scholarship: window.FactPresent.plainMoney(co.scholarship), duration: window.FactPresent.courseYears(co.duration), location: co.campus || '', deadline: co.deadline || '', link: co.link || '' }) : null;
       const r = R.row({ name: co.course, link: co.link || '', level, starts: window.IntakeWindow.short((co.intakes || []).join(', ')), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: co.scholarship, applyBy: co.deadline || (u.next ? u.next.when : ''), state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
       return r;
     });

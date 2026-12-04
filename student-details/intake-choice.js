@@ -115,5 +115,5 @@
     return b;
   }
 
-  window.IntakeChoice = { current, remember, ask, bar, href, season: (code) => W.byCode(code), suggested: () => W.suggested() };
+  window.IntakeChoice = { current, remember, ask, bar, href, season: (code) => W.byCode(code) };
 })();

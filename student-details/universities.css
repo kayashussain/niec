@@ -461,7 +461,12 @@ html body .up-clist .up-group-head h3 { margin: 0; font-size: 19px; font-weight:
   html body .ic-ask .ic-title { font-size: 26px; }
   .ic-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   html body .ic-tile { min-height: 0; }
-  .ic-bar { white-space: normal; }
+  /* 🔴 CSS CHANGED (2026-12-04, fix round 1): the intake line on a phone | from: white-space normal, so "Intake: April/May 2027" and "Change intake" each broke over two lines inside the pill | to: the line takes the whole width without its calendar mark, the words keep one line (cut with "..." only if ever too long) and Change intake never breaks */
+  .ic-bar { display: flex; width: 100%; box-sizing: border-box; gap: 8px; }
+  .ic-bar .ic-ico { display: none; }
+  #toolbar .ic-bar { margin-right: 0; }
+  .ic-bar-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  html body .ic-change { flex: none; white-space: nowrap; }
   .us-for { flex-wrap: wrap; }
   .up-cfind { flex: 1 1 100%; }
   html body .up-cclosed { margin-left: 0; }

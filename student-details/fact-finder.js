@@ -429,8 +429,6 @@
   // taught and the deadline, when given), with Copy to send them to whoever asked. ----
   const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const firstOf = (v) => String(v || '').split('\n').map((x) => x.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
-  const plainMoney = (v) => String(v || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(of|:|-)?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
-  const asYears = (d) => { const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim()); if (!m || +m[1] < 12) return String(d || ''); const y = Math.floor(+m[1] / 12); const r = +m[1] % 12; return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`; };
   // The course's details: what the page gave with the button, then the university's own data for the rest.
   async function detailsOf(o) {
     const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '', link: o.link || '' };
@@ -439,7 +437,10 @@
     let uni = null;
     try { uni = await api(`/api/facts/${encodeURIComponent(o.universityId)}`); } catch (e) { return out; }
     if (!uni || !uni.name) return out;
-    const data = P.pageData(uni);
+    // Version 1.6, fix round 1: the course of the intake the row was shown for (a May row reads May's course, fee and dates), never
+    // the automatic window's course of the same name. An intake the system does not read gives the automatic window, as before.
+    const season = P.seasonOf(o.intake);
+    const data = P.pageData(uni, season);
     const want = norm(o.course);
     // The same course by its name; a near name only when exactly one course fits it (never another course's fee).
     const exact = data.courses.find((x) => want && (norm(x.full) === want || norm(x.name) === want));
@@ -448,16 +449,18 @@
     const lvl = c.level || o.level || '';
     const L = data.levels.find((l) => l.level === lvl) || data.levels.find((l) => P.levelOf(l.level) === lvl) || data.levels.find((l) => P.levelOf(l.level) === P.levelOf(lvl)) || {};
     const fromExtra = (k) => (Array.isArray(L.extra) ? L.extra : []).map(String).find((x) => x.toLowerCase().startsWith(k.toLowerCase() + ':'));
-    const next = P.nextApplyBy ? P.nextApplyBy(P.liveDeadlines ? P.liveDeadlines(uni) : ((uni.profile || {}).deadlines || [])) : null;
+    const next = P.nextApplyBy ? P.nextApplyBy(P.liveDeadlines(uni, new Date(), season)) : null;
+    // The course's start months of that intake ("January and February 2027"), else the intake the row named.
+    const startsHere = String(c.start || '').split(/,\s*/).filter((x) => x.trim() && (!season || season.test(x)));
     return {
       university: out.university || uni.name,
       course: out.course,
       level: out.level || lvl,
-      intake: c.start || out.intake || data.intake || '',
-      duration: asYears(out.duration || c.duration || (fromExtra('Duration') || '').replace(/^duration:\s*/i, '')),
+      intake: (startsHere.length ? P.intakeLabel(startsHere) : '') || out.intake || data.intake || '',
+      duration: P.courseYears(out.duration || c.duration || (fromExtra('Duration') || '').replace(/^duration:\s*/i, '')),
       location: out.location || c.campus || (P.campusesOf(uni, data.courses)[0]) || uni.city || '',
-      fee: plainMoney(out.fee || c.fee || firstOf(L.tuition)),
-      scholarship: plainMoney(out.scholarship || c.scholarship || firstOf(L.scholarship)),
+      fee: P.plainMoney(out.fee || c.fee || firstOf(L.tuition)),
+      scholarship: P.plainMoney(out.scholarship || c.scholarship || firstOf(L.scholarship)),
       deadline: out.deadline || c.deadline || (next && next.when) || '',
       link: out.link,
     };
@@ -496,7 +499,7 @@
       });
     });
   }
-  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student, shareOnly: () => state.shareOnly };
+  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student };
   root.OptionActions = { email: emailOptions, assign };
 
   // Looks the course page up on the university's website (the server does the search); resolves to a link or ''.

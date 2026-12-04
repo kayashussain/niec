@@ -22,18 +22,11 @@
   }
   const OUT = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
-  // "36 months" -> "3 years", "42 months" -> "3 years 6 months".
-  const years = (d) => {
-    const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim());
-    if (!m || +m[1] < 12) return String(d || '');
-    const y = Math.floor(+m[1] / 12); const r = +m[1] % 12;
-    return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`;
-  };
-  // A course's name without the partner's code at its end: "(NN41)", "(CID921)".
-  const cleanName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
-  // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": written plainly.
-  const tidyMoney = (v) => String(v || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
-  const plain = (v) => tidyMoney(v).replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(of|:|-)?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
+  // How a course's length, name and money are written: fact-present.js, the one place for every page and Share.
+  const F = window.FactPresent;
+  const years = F.courseYears;
+  const cleanName = F.cleanCourseName;
+  const plain = F.plainMoney;
 
   function head() {
     const h = el('div', 'cr-head');
@@ -119,5 +112,5 @@
     return days < 0 ? 'closed' : days <= 14 ? 'soon' : '';
   }
 
-  window.CourseRows = { head, table, row, stateOf, years, cleanName, plain };
+  window.CourseRows = { head, table, row, stateOf };
 })();

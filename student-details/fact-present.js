@@ -400,6 +400,25 @@
     if (/undergraduate|bachelors_degree|\bbachelor|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bhnd\b|top[- ]?up|\bug\b|foundation degree|\bfda\b|\bfdsc\b|\bmeng\b|\bmsci\b|nursing|associate_degree/.test(head)) return 'Undergraduate';
     return '';
   }
+  // The student card's study levels (Foundation, Postgraduate, ...) as the levels above, and the short names of the long ones, written
+  // once for Universities, a university's page and the course search (version 1.6, fix round 1: they were written twice).
+  const CARD_LEVELS = { Foundation: ['International Foundation Year'], 'International Year 1': ['International Year One'], 'Top-up (final year)': ['Undergraduate'], Undergraduate: ['Undergraduate'], 'Pre-Masters': ['Pre-Masters'], Postgraduate: ['Postgraduate', 'Extended Masters'], 'Masters by Research or PhD': ['Masters by Research', 'PhD'] };
+  const SHORT_LEVEL = { 'International Foundation Year': 'Foundation', 'International Year One': 'Year One' };
+  // A course's details written plainly, the same on every page and in Share (version 1.6, fix round 1: one place, not three):
+  //   courseYears("36 months") -> "3 years", "42 months" -> "3 years 6 months"
+  //   cleanCourseName("BSc Nursing (NN41)") -> "BSc Nursing" (the partner's code at the end left out)
+  //   plainMoney("Gross Fee £16,020") -> "£16,020" (the first line only, without "Gross fee", "Scholarship of" or a slash and dash at the end)
+  const courseYears = (d) => {
+    const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim());
+    if (!m || +m[1] < 12) return String(d || '');
+    const y = Math.floor(+m[1] / 12); const r = +m[1] % 12;
+    return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`;
+  };
+  const cleanCourseName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  const plainMoney = (v) => (String(v || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(of|:|-)?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
+  // The season of a course's intake ("May 2027", "January and February 2027") among the seasons read, else null: Share and the
+  // shortlisted course read the course of that intake, not the automatic window's (version 1.6, fix round 1).
+  const seasonOf = (intake) => (String(intake || '').trim() ? Window().readParts().find((p) => p.test(intake)) || null : null);
   // The intake Universities works on (intake-window.js): January (Jan to Mar starts), May (Apr to Jun) or September (Jul to Dec),
   // whichever comes next; it was fixed to January, February and March 2027 before (the owner, 20 Nov 2026, and 28 Nov 2026).
   const Window = () => (typeof module === 'object' && module.exports ? require('./intake-window') : self.IntakeWindow);
@@ -554,5 +573,5 @@
     ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
   const subjectsOf = (text) => SUBJECT_RULES.filter(([, re]) => re.test(String(text || ''))).map(([name]) => name);
 
-  return { present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

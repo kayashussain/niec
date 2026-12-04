@@ -35,6 +35,8 @@ goes up or down (CLAUDE.md, rule 6). Nothing below writes a date by itself, move
 | C4 | **Share and Shortlist side by side** for everyone who shortlists (Admin, branches, the Follow-up Team, a Manager with teams); the Application and Mock Teams keep Share. | Owner. | `fact-finder.js` ShortlistFor.button | Up. Done. |
 | C5 | **Course links**: each course name opens the university's own page for that course when the system has found it (the 4-day sitemap reading, `course-links.json`). | Owner; README already promised it. | `portal-api.js` /api/fact-courses, `university-page.js` | Up. Done: `/api/fact-courses` answers for a partner's courses (`profile`); Share's copied text has the course page. |
 
+Fix round 1 of task C (the review of 4 Dec 2026): Share of a course shown for April/May or September reads that intake's course, fee and apply-by date (it named January before); a course shortlisted from that intake gets that intake's fee (the Shortlist request passes its intake to the server, `fact-present.js` `seasonOf`); a direct route's page opened for an intake with no date of its own shows no other intake's "Apply by"; when every course of the intake is closed the level chips count the closed courses; the intake line keeps one line on a phone; the helpers that were written two or three times (a course's length, name and money, the card's levels) are in `fact-present.js` once, and two unused exports are gone. No stored data changes shape.
+
 ## D. Data that can be trusted
 
 | # | What | Why | Code | Effect |

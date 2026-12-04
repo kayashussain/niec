@@ -124,7 +124,7 @@ test('C2: Find course from a card opens Universities for the student; the old fi
 });
 
 test('C3: the compact rows: closed, closing soon, plain money, short scholarship, years', () => {
-  const sandbox = { window: {}, document: {} };
+  const sandbox = { window: { FactPresent: FP }, document: {} };
   vm.runInNewContext(read('student-details/course-rows.js'), sandbox);
   const R = sandbox.window.CourseRows;
   assert.strictEqual(R.stateOf(-1), 'closed');
@@ -132,13 +132,15 @@ test('C3: the compact rows: closed, closing soon, plain money, short scholarship
   assert.strictEqual(R.stateOf(14), 'soon');
   assert.strictEqual(R.stateOf(15), '');
   assert.strictEqual(R.stateOf(null), '');
-  assert.strictEqual(R.years('36 months'), '3 years');
-  assert.strictEqual(R.years('42 months'), '3 years 6 months');
-  assert.strictEqual(R.years('12 months'), '1 year');
-  assert.strictEqual(R.years('9 months'), '9 months');
-  assert.strictEqual(R.cleanName('MSc Data Science (CID921)'), 'MSc Data Science');
-  assert.strictEqual(R.plain('upto £5,000/-'), 'Up to £5,000');
-  assert.strictEqual(R.plain('Gross Fee £16,020'), '£16,020');
+  // Written once, in fact-present.js, for the rows, the page, the course search and Share (fix round 1: not two or three copies).
+  assert.strictEqual(FP.courseYears('36 months'), '3 years');
+  assert.strictEqual(FP.courseYears('42 months'), '3 years 6 months');
+  assert.strictEqual(FP.courseYears('12 months'), '1 year');
+  assert.strictEqual(FP.courseYears('9 months'), '9 months');
+  assert.strictEqual(FP.cleanCourseName('MSc Data Science (CID921)'), 'MSc Data Science');
+  assert.strictEqual(FP.plainMoney('upto £5,000/-'), 'Up to £5,000');
+  assert.strictEqual(FP.plainMoney('Gross Fee £16,020'), '£16,020');
+  assert.strictEqual(FP.plainMoney('Scholarship of £2,000\nfor the first year'), '£2,000');
   const uni = read('student-details/university-page.js');
   assert.ok(uni.includes('Show closed') && uni.includes("'Asks more'") === false && read('student-details/course-rows.js').includes("'Asks more'"));
   assert.ok(uni.includes('degrees you progress to'), 'a pathway college names the degrees its students progress to');
