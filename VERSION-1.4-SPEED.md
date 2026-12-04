@@ -223,6 +223,125 @@ A row number is drawn a fraction of a pixel differently, because that row is now
 for the Mock Team `master` drew a doubled line between two rows of that column and none between the next two; the widths fix draws
 every line evenly. The Follow-up Team's list is a page of its own and is not touched.
 
+### Opening a page: the first answers are asked at once, nothing waits for anything it does not need (the sixth pass, 4 Dec 2026)
+
+The owner, 4 Dec 2026: make it as fast as it can be. Measured on the earlier passes, the server answers in a few milliseconds; what was
+left was the waiting in the browser. A page asked the server its first questions only once every script on it had been read and run (on
+an office computer, 0.1 to 0.35 s, with the server idle), several questions waited for another's answer first, and the browser stopped to
+lay out the whole page three or four times before the first picture. All of it is changed here. Nothing anyone sees changes, no stored
+data changes, nothing new is automatic, every answer is the same word for word.
+
+1. **The first questions are asked the moment the page arrives** (`shared/session.js`, `data-early` on each page's session.js line). Each
+   page names the questions its own scripts ask first (who is logged in, the badge, and Today's list and tasks; All Students' data; a
+   student's card; the Dashboard; Bookings; Universities). When the page's script then asks the same question, it is handed the answer
+   already on its way. Only a plain read is answered this way, once, within 20 seconds; anything else goes to the server as before. Checked
+   at the root and under `/niec`, as on the live host.
+2. **No question waits for another it does not need.** The badge no longer waits for the account, Today's tasks no longer wait for the
+   day's list, the Follow-up Team's tasks no longer wait for its list, and the Dashboard asks for the partners and the chart at the same
+   time as the numbers.
+3. **The browser lays the page out once before the first picture, not three or four times** (`shared/header.js`, `shared/ui.js`,
+   `student-details/student-page.js`): the window's width is asked of the media query; the menu's edge and the card reveal are measured by
+   the browser's own observers after its drawing; the student's card is measured before it is drawn, at its zoom; a page at the top is not
+   scrolled to the top.
+4. **All Students draws the rows on the screen first** and the rows just above and below it (kept ready for scrolling) one moment later
+   (`student-details/app.js`): the same rows, the same widths; a cell being typed in is always drawn at once.
+5. **Answers are sent in brotli** (`shared/server-utils.js`, `student-details/server.js`), smaller than gzip (All Students' data less than
+   half), to every browser that takes it; gzip or plain to one that does not. A cached answer (All Students, the changes since a save) is
+   compressed once per kind, off the main thread, for every desk that asks: the changes were compressed on the main thread before.
+6. `motion.js` and `phone-link.js` are named in each page with their fingerprint, so the browser keeps them and never asks again.
+
+Measured (Chromium, processor slowed four times as on an office PC, 0.2 s to the server and back, 3,885 made-up students, openings of
+`master` and of this code taken in turn, the middle of five): the time from opening the address to the page drawn with its content.
+
+| Page opened (drawn with its content) | `master` | Now |
+|---|---|---|
+| Admin: Today | 1.27 s | 0.92 s |
+| Admin: All Students | 1.81 s | 1.28 s |
+| Admin: Dashboard | 1.61 s | 1.05 s |
+| Admin: a student's card | 1.01 s | 0.79 s |
+| Admin: Universities | 1.03 s | 0.91 s |
+| The Application Team: Today | 1.37 s | 0.97 s |
+| The Application Team: All Students | 1.65 s | 1.18 s |
+| The Mock Team: Today | 1.11 s | 0.73 s |
+| The Mock Team: Bookings | 0.89 s | 0.74 s |
+| A branch: its Dashboard | 1.03 s | 0.90 s |
+| A branch: All Students | 1.56 s | 1.31 s |
+| The Follow-up Team: All Students | 1.49 s | 1.23 s |
+
+Every page above was also photographed in `master` and in this code, light and dark, for each team: the pictures are the same, pixel for
+pixel.
+
+Saving is unchanged on purpose: a save still waits until the students file is safely on the disk (the owner: saving in the background
+after go-live; GO-LIVE-DATA-SAFETY.md).
+
+Guarded by `test/speed-1-5-early.test.js` (Admin, the Application, Mock and Follow-up Teams and a branch, page by page in Chromium: each
+first question goes to the server once, is asked as the page arrives and is used; no script errors) and `test/speed-1-5-brotli.test.js`
+(brotli, gzip or plain as the browser takes it, the same answer each way; a cached answer compressed once for ten desks at once).
+
+### A page arrives with its first answers inside it, and every style rule is filed (the seventh pass, 4 Dec 2026)
+
+The owner, 4 Dec 2026: the fastest portal, with no room left. After the sixth pass a page still crossed the internet twice before it
+could draw anything: once for the page, and once more for its first answers. And the browser still tried several hundred style rules on
+every part of every page. Both are changed here. Nothing anyone sees changes, no stored data changes, nothing new is automatic, every
+answer is the same word for word.
+
+1. **The first answers come inside the page** (`student-details/early-answers.js`, `student-details/server.js`, `shared/session.js`).
+   While it sends a page, the server answers the page's first questions itself, with the person's own login, through its own request
+   handler, and writes each answer into the page (who is logged in, the badge, Today's list and tasks, a student's card, the Dashboard and
+   its partners and chart, Bookings, My Dashboard, the Follow-up Team's list, Universities, Users, Activity, Events, the Partners lists,
+   Your email, Interview guidelines). The page's own script is handed each when it asks, so no page reads anything differently. Only an
+   answer the server gives with "200 OK" is written in; an error or a login that has run out is left for the page to meet as before, and
+   an answer not ready within 3 seconds is left for the page to ask. A page with answers in it is never kept by the browser or anything
+   between (no-store). All Students' own list of students is not written in: tried and measured, a page holding megabytes of students
+   arrives later than the page and the list asked for separately (Admin's All Students 1.22 s became 1.68 s), so it is asked the moment
+   the page arrives, as in the sixth pass.
+   A large answer (a list the page builds row by row: Today, the Follow-up Team's list, the Dashboard, Universities) is handed to the
+   page just after its frame is on the screen, as when it came over the network: the menu and the frame show as early as before, and the
+   list follows sooner. (Handed over at once, the page stayed blank until the whole list was built: the Follow-up Team's frame at 1.21 s
+   instead of 0.50 s. Found in the measuring below and fixed before release.)
+2. **The Partners switch reads its own page's list without using it up** (`student-details/partners-switch.js`), so the list on Partner
+   Universities, B2B partners, Agents and Apply through is never asked of the server a second time while the page opens.
+3. **Every style rule can be filed** (`shared/css-buckets.js`, `shared/server-utils.js`). A rule that ends in a list, such as
+   `.app-chrome body :is(p, .btn, a)`, cannot be filed by the browser under a name, so it was tried on every part of every page. The server
+   now sends each such rule as one selector per name, each with exactly the weight it had, so every rule wins and loses as before. The
+   style files in the repository are unchanged. The browser's style work on opening a page is 20 to 33% less for every team.
+4. **Each style sheet once, in one order** (`shared/header.js`): in dark mode the first page after logging in loaded apple.css twice and
+   could put the Chrome look's sheet before it; now every page loads theme, dark, apple and chrome once each, in that order.
+
+Every team's pages now make no request at all for their first answers, except All Students (its list of students and its Source list,
+asked the moment the page arrives) and a Dashboard opened on an intake named in its address. Checked at the root and under `/niec`.
+
+Measured (Chromium, processor slowed four times as on an office PC, 0.2 s to the server and back, 3,885 made-up students, openings of
+`master` (the sixth pass) and of this code taken in turn, the middle of six): the time from opening the address to the page drawn with its
+content. The first picture (the menu and the page's frame) comes as early as in `master` on every page.
+
+| Page opened (drawn with its content) | `master` | Now |
+|---|---|---|
+| Admin: Today | 0.91 s | 0.75 s |
+| Admin: All Students | 1.36 s | 1.32 s |
+| Admin: Dashboard | 0.99 s | 0.76 s |
+| Admin: a student's card | 0.79 s | 0.74 s |
+| Admin: Universities | 1.04 s | 0.95 s |
+| Admin: B2B partners | 0.71 s | 0.57 s |
+| Admin: Users | 0.87 s | 0.56 s |
+| The Application Team: Today | 0.82 s | 0.74 s |
+| The Application Team: All Students | 1.14 s | 1.08 s |
+| The Mock Team: Today | 0.78 s | 0.75 s |
+| The Mock Team: Bookings | 0.70 s | 0.68 s |
+| A branch: its Dashboard | 0.81 s | 0.79 s |
+| A branch: All Students | 1.25 s | 1.21 s |
+| The Follow-up Team: All Students | 1.20 s | 1.20 s |
+
+What is left on each page is the browser drawing the page's own content on the office PC's processor; the network now carries one trip
+for the page and, on All Students, one for its students.
+
+Guarded by `test/speed-1-5-inside.test.js` (an answer reads back word for word whatever it holds, a `</script>` in a note cannot end it;
+only a plain "200 OK" JSON answer is written in; every page's answers are questions session.js asks), `test/speed-1-5-early.test.js`
+(page by page in Chromium for Admin, the Application, Mock and Follow-up Teams and a branch: each answer written in is used and never
+asked of the server, the rest asked once as the page arrives, no script errors) and `test/css-buckets.test.js` (every selector written
+weighs what the one it replaces weighed, in every style file; in Chromium on real pages, light and dark, every rule kept, every part matched
+by the same rules, every computed value of every part and of its ::before and ::after the same, each sheet once and in order).
+
 ## The server stopping by itself
 
 The code catches its own errors and keeps running (`server.js`, since version 1.0), so a stop with nothing in the log is almost always

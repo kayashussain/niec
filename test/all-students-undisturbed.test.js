@@ -17,6 +17,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
+const heldAnswers = require('./helpers/held-answers');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
@@ -105,11 +106,12 @@ test('in the browser: an open list stays open while another desk saves, and the 
     const cdp = await context.newCDPSession(page);
     const waiting = [];
     let released = false;
-    cdp.on('Fetch.requestPaused', (e) => {
+    cdp.on('Fetch.requestPaused', async (e) => {
+      if (await heldAnswers.fulfilWithout(cdp, e, patterns).catch(() => false)) return; // the held answers are taken out of the page
       const go = () => cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => { /* the page closed meanwhile */ });
       if (released) go(); else waiting.push(go);
     });
-    if (patterns.length) await cdp.send('Fetch.enable', { patterns: patterns.map((urlPattern) => ({ urlPattern, requestStage: 'Request' })) });
+    if (patterns.length) await cdp.send('Fetch.enable', { patterns: [heldAnswers.PAGE_PATTERN, ...patterns.map((urlPattern) => ({ urlPattern, requestStage: 'Request' }))] });
     return {
       held: () => waiting.length,
       release() { released = true; waiting.splice(0).forEach((go) => go()); },

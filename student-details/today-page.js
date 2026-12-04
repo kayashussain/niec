@@ -1209,6 +1209,9 @@
     return box;
   }
 
+  // Today and its tasks are asked for together (the tasks used to be asked for only once Today had come back).
+  const firstTasks = api('/api/tasks');
+  firstTasks.catch(() => { /* the rest of Today still shows */ });
   api('/api/today').then(async (d) => {
     me = d.name || '';
     // Admin only, once a day: every backup is on this server only until the off-site copy is switched on (OFFSITE-BACKUP.md).
@@ -1222,7 +1225,7 @@
       }, 600);
     }
     let tasks = { tasks: [], canAssign: false };
-    try { tasks = await api('/api/tasks'); } catch (e) { /* the rest of Today still shows */ }
+    try { tasks = await firstTasks; } catch (e) { /* the rest of Today still shows */ }
     document.title = 'Today · Student Recruit 360';
     const page = el('div', 'td-page');
     const dayLook = Boolean(d.lead && !d.branchTeam); // Admin and the Manager: two lists, to them and from them (the owner, 27 Nov 2026)

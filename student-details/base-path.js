@@ -67,7 +67,7 @@ function patchSource(base) {
 // A browser reads Windows line ends as \n before it hashes a script, so the hash is taken the same way.
 function inlineHashes(html) {
   const hashes = [];
-  html.replace(/\r\n?/g, '\n').replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, (m, code) => { if (code.trim()) hashes.push("'sha256-" + crypto.createHash('sha256').update(code).digest('base64') + "'"); return m; });
+  html.replace(/\r\n?/g, '\n').replace(/<script(?![^>]*\bsrc=)(?![^>]*\btype="application\/json")[^>]*>([\s\S]*?)<\/script>/gi, (m, code) => { if (code.trim()) hashes.push("'sha256-" + crypto.createHash('sha256').update(code).digest('base64') + "'"); return m; });
   return hashes;
 }
 function withHashes(csp, hashes) {
@@ -219,9 +219,24 @@ function wrap(handler, rawBase) {
         let plain = body;
         if (/gzip/i.test(encoding)) plain = zlib.gunzipSync(body);
         else if (/br/i.test(encoding)) plain = zlib.brotliDecompressSync(body);
-        const text = rewriteText(plain.toString('utf8'), base, p.kind);
+        let text = rewriteText(plain.toString('utf8'), base, p.kind);
+        // A page made per request (one sent with its first answers in it, early-answers.js) names its files with the same marked
+        // fingerprints as a stored page, so the browser keeps one copy of each file.
+        if (p.kind === 'html') text = markFingerprints(text);
         if (p.kind === 'html' && cspKey) h[cspKey] = addInlineHashes(String(h[cspKey]), text);
         out = Buffer.from(text, 'utf8');
+        // A large one is compressed on Node's worker threads, so the server keeps answering everyone else meanwhile.
+        if (encoding && out.length >= 64 * 1024 && /gzip|br/i.test(encoding)) {
+          const plainOut = out;
+          const done2 = (err, z) => {
+            if (err) return send(plainOut); // sent plain
+            h['Content-Encoding'] = /br/i.test(encoding) ? 'br' : 'gzip';
+            return send(z);
+          };
+          if (/br/i.test(encoding)) zlib.brotliCompress(plainOut, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }, done2);
+          else zlib.gzip(plainOut, { level: 6 }, done2);
+          return res;
+        }
         if (/gzip/i.test(encoding)) { out = zlib.gzipSync(out, { level: 6 }); h['Content-Encoding'] = 'gzip'; } else if (/br/i.test(encoding)) {
           out = zlib.brotliCompressSync(out, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
           h['Content-Encoding'] = 'br';

@@ -13,7 +13,10 @@
     // Admin and the Application Team (the owner, 20 Nov 2026): the places two or more B2B partners offer, and which one to use.
     { id: 'applyThrough', page: 'apply-through', href: '/apply-through', label: 'Apply through', api: '/api/apply-through', hint: 'Which B2B partner each university is applied through, where more than one offers it' },
   ];
-  const get = (url) => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // The list of the page this is on came inside the page (version 1.5): it is read here without being used up, so the page itself takes
+  // it and does not ask the server again (session.js, peekEarly).
+  const peek = (url) => (window.NiecSession && window.NiecSession.peekEarly ? window.NiecSession.peekEarly(url) : null);
+  const get = (url, own) => ((own && peek(url)) || fetch(url, { cache: 'no-store' })).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   // The same total as the list's own "N in the list": those set up, and on B2B Partners the names on the sheet not set up yet.
   // Apply through answers with the number of places (`choosable`) as well as the partners' names: the places are counted (26 Nov 2026: the tab read 1).
   const count = (x) => (Array.isArray(x) ? x.length : x && typeof x.choosable === 'number' ? x.choosable : x && Array.isArray(x.partners) ? x.partners.length + (x.onSheet || []).length : null);
@@ -36,7 +39,7 @@
       if ((t.page || t.id) === here) a.setAttribute('aria-current', 'page');
       a.innerHTML = `<span>${t.label}</span><span class="pt-n" hidden></span>`;
       nav.append(a);
-      get(t.api).then((d) => { const n = count(d); if (n === null) return; const b = a.querySelector('.pt-n'); b.textContent = n; b.hidden = false; });
+      get(t.api, (t.page || t.id) === here).then((d) => { const n = count(d); if (n === null) return; const b = a.querySelector('.pt-n'); b.textContent = n; b.hidden = false; });
     }
     main.prepend(bar);
   });

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const { fileableCss } = require('./css-buckets');
 
 // Calendar dates (daily backups, "today's" exchange rate) follow the office's clock, not UTC.
 const TIME_ZONE = process.env.APP_TIMEZONE || 'Asia/Kathmandu';
@@ -58,27 +59,50 @@ const isSecureRequest = (req) => Boolean(req && ((req.socket && req.socket.encry
   || String((req.headers || {})['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'
   || /^https:\/\//i.test(String(process.env.SITE_URL || '').trim())));
 
-// Text bigger than this is sent gzip-compressed to browsers that accept it (all do): JSON and pages
-// shrink to a fifth or less, which is most of the waiting on a slow connection.
+// Text bigger than this is sent compressed to browsers that accept it (all do): JSON and pages shrink to a fifth or less, which is
+// most of the waiting on a slow connection. Brotli where the browser takes it (every browser over https), gzip otherwise.
+// Version 1.5 (speed): brotli at quality 5 takes no longer than gzip and its answers are smaller (it finds repeats across the whole
+// answer, gzip only within 32 KB): All Students' data, the largest answer, came to less than half the size in the test.
 const COMPRESS_FROM_BYTES = 1024;
 const COMPRESS_OFF_THREAD_BYTES = 64 * 1024;
-const acceptsGzip = (res) => Boolean(res.req && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] || '')));
+const acceptsGzip = (res) => Boolean(res.req && acceptsEncoding(res.req, 'gzip'));
+const BROTLI_ANSWER = (size) => ({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: size } });
+// The encoding to answer this request in: 'br', 'gzip' or '' (none).
+const answerEncoding = (req) => (req && acceptsEncoding(req, 'br') ? 'br' : req && acceptsEncoding(req, 'gzip') ? 'gzip' : '');
+const compressNow = (enc, body) => (enc === 'br' ? zlib.brotliCompressSync(body, BROTLI_ANSWER(Buffer.byteLength(body))) : zlib.gzipSync(body, { level: 6 }));
+const compressOffThread = (enc, body, done) => (enc === 'br' ? zlib.brotliCompress(body, BROTLI_ANSWER(Buffer.byteLength(body)), done) : zlib.gzip(body, { level: 6 }, done));
 
-// `gzipped`: the body already compressed (a cached copy), used when the browser accepts gzip.
-function send(res, status, body, headers = {}, gzipped = null) {
+// A cached answer ({ json }) compressed once per encoding, on Node's worker threads, for every request that wants it: after a save
+// every open page asks for the same changes, and the first one's compressing serves them all. Resolves to what send() takes as `ready`.
+function compressedOnce(entry, req) {
+  const enc = answerEncoding(req);
+  if (!enc || Buffer.byteLength(entry.json) < COMPRESS_FROM_BYTES) return Promise.resolve(null);
+  const key = enc === 'br' ? 'br' : 'gz';
+  if (entry[key]) return Promise.resolve({ [key]: entry[key] });
+  if (!entry.pending) entry.pending = {};
+  if (!entry.pending[key]) {
+    entry.pending[key] = new Promise((resolve) => compressOffThread(enc, entry.json, (err, out) => { if (!err) entry[key] = out; resolve(); }));
+  }
+  return entry.pending[key].then(() => (entry[key] ? { [key]: entry[key] } : null));
+}
+
+// `ready`: the body already compressed (a cached copy, see compressedOnce): { br, gz } (either), or a gzip Buffer.
+function send(res, status, body, headers = {}, ready = null) {
   const out = { ...SECURITY_HEADERS, ...headers };
   if (isSecureRequest(res.req)) out['Strict-Transport-Security'] = 'max-age=15552000';
-  if (body != null && !out['Content-Encoding'] && acceptsGzip(res)) {
-    if (gzipped) {
-      body = gzipped;
-      out['Content-Encoding'] = 'gzip';
+  const enc = body != null && !out['Content-Encoding'] ? answerEncoding(res.req) : '';
+  if (enc) {
+    const pre = !ready ? null : Buffer.isBuffer(ready) ? (enc === 'gzip' ? ready : null) : ready[enc === 'br' ? 'br' : 'gz'];
+    if (pre) {
+      body = pre;
+      out['Content-Encoding'] = enc;
     } else if (Buffer.byteLength(body) >= COMPRESS_FROM_BYTES && /json|text|javascript|svg/.test(String(out['Content-Type']))) {
       // Version 1.4 (speed): a large answer (Follow-up, Insights, Universities) is compressed on Node's own worker threads, so the server
       // keeps answering everyone else meanwhile instead of stopping for each one. A small one is quicker to do at once.
       if (Buffer.byteLength(body) >= COMPRESS_OFF_THREAD_BYTES) {
-        out['Content-Encoding'] = 'gzip';
+        out['Content-Encoding'] = enc;
         out.Vary = 'Accept-Encoding';
-        zlib.gzip(body, { level: 6 }, (err, zipped) => {
+        compressOffThread(enc, body, (err, zipped) => {
           if (res.headersSent || res.destroyed || res.writableEnded) return; // the person left, or an error was already answered
           if (err) { delete out['Content-Encoding']; res.writeHead(status, out); res.end(body); return; }
           res.writeHead(status, out);
@@ -86,8 +110,8 @@ function send(res, status, body, headers = {}, gzipped = null) {
         });
         return;
       }
-      body = zlib.gzipSync(body, { level: 6 });
-      out['Content-Encoding'] = 'gzip';
+      body = compressNow(enc, body);
+      out['Content-Encoding'] = enc;
     }
     if (out['Content-Encoding']) out.Vary = 'Accept-Encoding';
   }
@@ -411,7 +435,8 @@ function stripCssComments(css) {
 const STATIC_FILES = new Map(); // absolute path -> entry
 const staticHash = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
 function staticEntry(raw, type, data = raw) {
-  if (/css/.test(type)) data = Buffer.from(stripCssComments(data.toString('utf8')), 'utf8');
+  // Version 1.5 (speed): with its rules written so the browser can file them (shared/css-buckets.js): the same look, styled faster.
+  if (/css/.test(type)) data = Buffer.from(fileableCss(stripCssComments(data.toString('utf8'))), 'utf8');
   const text = /text|javascript|svg/.test(type);
   const entry = { data, hash: staticHash(data), fingerprint: staticHash(raw).slice(0, 10), gz: text ? zlib.gzipSync(data, { level: 9 }) : null, br: null };
   if (text) {
@@ -466,7 +491,7 @@ function createStaticServer(root, publicFiles) {
   // A file that cannot be read at the start is "Not found" until the next start: like every other file, it is never taken from a
   // later upload.
   Object.keys(publicFiles).forEach((name) => { try { load(name); } catch (e) { /* answered with 404 */ } });
-  return function serveStatic(req, res) {
+  function serveStatic(req, res) {
     const [urlPath, query = ''] = req.url.split('?');
     const name = urlPath === '/' ? '/index.html' : urlPath;
     const type = publicFiles[name];
@@ -484,7 +509,10 @@ function createStaticServer(root, publicFiles) {
     if (etagMatches(req.headers['if-none-match'], file.hash)) return send(res, 304, null, headers);
     if (encoding) headers['Content-Encoding'] = encoding;
     send(res, 200, encoding === 'br' ? file.br : encoding === 'gzip' ? file.gz : file.data, headers);
-  };
+  }
+  // A page's HTML as it is served (with its files' fingerprints), for a page sent with its first answers in it (early-answers.js).
+  serveStatic.page = (name) => { const e = /html/.test(publicFiles[name] || '') ? cache.get(name) : null; return e ? e.data.toString('utf8') : null; };
+  return serveStatic;
 }
 
 // Reads a JSON request body, rejecting with statusCode 413 past maxBytes and 400 for bad JSON.
@@ -629,6 +657,8 @@ module.exports = {
   TIME_ZONE,
   localDate,
   send,
+  compressedOnce,
+  answerEncoding,
   sendJSON,
   safeEqual,
   isSecureRequest,
