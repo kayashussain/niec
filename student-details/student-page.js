@@ -1202,12 +1202,10 @@
   const setDayLabel = (f, r) => { const l = f.wrap.querySelector('.p-label'); if (l) l.textContent = DAY_LABEL[r] || 'Date'; };
   async function updateApplication(o, { offer: forOffer } = {}) {
     const wasSheet = Boolean(o.fromSheet);
-    if (o.fromSheet) {
-      // Kept in University options first (with the days All Students has), then updated like any other.
-      const r = await save('options', { university: o.university, course: o.course, applied: o.applied, offer: o.offer });
-      o = (r && r.option) || data.card.options.find((x) => x.university === o.university);
-      if (!o) return;
-    }
+    const sheetItem = o; // what All Students names (its university and course), kept to correct the row if they are changed here
+    // 🔴 Version 1.6 (the owner, 4 Dec 2026, answer 24): an application only on All Students is kept in University options when Save is
+    // pressed, never on opening the window; Cancel leaves everything as it was (it used to be saved on opening, with timeline notes).
+    const sameUni = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const todayIso = data.today || new Date().toISOString().slice(0, 10);
     const saved = await dialog(`${o.university}${o.course ? ': ' + o.course : ''}`, (body, close) => {
       const form = el('div', 'p-form');
@@ -1221,7 +1219,7 @@
       const reason = field('Reason', { wide: true, max: 300, value: o.reason || '', placeholder: 'e.g. Grades below the entry requirement, course full' });
       [applied, when2].forEach((f) => { f.input.max = todayIso; });
       const show = () => { const r = result.input.value; when2.wrap.hidden = !r; reason.wrap.hidden = !WITH_REASON.includes(r); applied.wrap.hidden = r === 'skipped'; setDayLabel(when2, r); };
-      // Opened from Next step "Record offer": the answer is set to an offer, and the day is next.
+      // Opened from Next step "Record offer": the answer is the first thing to choose.
       if (forOffer && !now) { setTimeout(() => result.input.focus(), 50); }
       result.input.addEventListener('change', show);
       show();
@@ -1240,9 +1238,16 @@
         ok.disabled = true;
         const offer = ['offer', 'Conditional', 'Unconditional'].includes(r);
         try {
+          if (!o.id) {
+            // Kept in University options first (with the days All Students has), then updated like any other. Once kept, a second
+            // Save after an error updates it instead of keeping it twice.
+            const made = await save('options', { university: sheetItem.university, course: sheetItem.course, applied: sheetItem.applied, offer: sheetItem.offer });
+            o = (made && made.option) || data.card.options.find((x) => sameUni(x.university) === sameUni(sheetItem.university));
+            if (!o || !o.id) throw new Error('This application could not be kept. Refresh the page and try again.');
+          }
           await save('options/' + o.id, { university: uniF.input.value.trim(), course: courseF.input.value.trim(), applied: r === 'skipped' ? '' : a, offer: offer ? d : '', offerType: offer && r !== 'offer' ? r : '', refused: r === 'refused' ? d : '', withdrawn: r === 'withdrawn' ? d : '', skipped: r === 'skipped' ? d : '', reason: WITH_REASON.includes(r) ? reason.input.value.trim() : '' }, 'Saved');
           // The application All Students names: a corrected university or course is corrected there too, so it does not appear twice.
-          if (wasSheet && data.can.edit && (uniF.input.value.trim() !== o.university || courseF.input.value.trim() !== (o.course || ''))) {
+          if (wasSheet && data.can.edit && (uniF.input.value.trim() !== sheetItem.university || courseF.input.value.trim() !== (sheetItem.course || ''))) {
             try { await save('sheet', { fields: { 'UNIVERSITY NAME': uniF.input.value.trim(), 'COURSE NAME': courseF.input.value.trim() } }); } catch (e) { /* shown by save */ }
           }
           close({ a, offer: offer ? d : '' });
@@ -1251,8 +1256,9 @@
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), ok);
       body.append(form, msg, foot);
     });
-    // All Students' own two columns follow by themselves on the server (the first application and the first offer).
-    if (saved) refreshCard();
+    // All Students' own two columns follow by themselves on the server (the first application and the first offer). An application
+    // kept from All Students before a failed save and a Cancel shows as kept too.
+    if (saved || (wasSheet && o.id)) refreshCard();
   }
 
   // Remove a university put in by mistake (the owner, 2 Dec 2026). It is asked first and says what goes with it: the days recorded for it,

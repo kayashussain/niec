@@ -110,11 +110,13 @@
 
       let answer = false;
       // Closes with a short fade and shrink, like the other pop-ups (at once for a person who prefers less motion).
+      // 🔴 Version 1.6: the main button's answer closes it at once (the work it starts can keep the page busy, and a fade waiting for a
+      // timer then stays half-drawn); Cancel, Escape and a click outside still fade.
       const shut = () => {
-        if (dialog.classList.contains('is-closing')) return;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { dialog.close(); return; }
+        if (dialog.classList.contains('is-closing') || !dialog.open) return;
+        if (answer || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { dialog.close(); return; }
         dialog.classList.add('is-closing');
-        setTimeout(() => dialog.close(), 160);
+        setTimeout(() => { if (dialog.open) dialog.close(); }, 160);
       };
       form.addEventListener('submit', (e) => { e.preventDefault(); answer = true; shut(); });
       if (cancel) cancel.addEventListener('click', shut);

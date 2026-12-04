@@ -129,13 +129,16 @@
       const d = el('dialog', `p-dialog${wide ? ' p-dialog-wide' : ''}`);
       let result;
       // Closes with a short fade and shrink (as a Mac sheet does); a person who prefers less motion gets it at once.
+      // 🔴 Version 1.6 (the owner, 4 Dec 2026, answer 25): a window closed with an answer (its Save worked) goes at once. The fade waited
+      // for a timer, and the save makes every open sheet draw the new row at the same moment: on a long list and an office PC the timer
+      // came late and the half-faded form stayed behind the sheet after "Saved". Cancel, the X and Escape still fade.
       const close = (value) => {
-        if (d.classList.contains('is-closing')) return; // the first answer stands: a click during the fade cannot replace it
+        if (d.classList.contains('is-closing') || !d.open) return; // the first answer stands: a click during the fade cannot replace it
         result = value;
-        const quick = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const quick = value !== undefined || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         if (quick) { d.close(); return; }
         d.classList.add('is-closing');
-        setTimeout(() => d.close(), 160);
+        setTimeout(() => { if (d.open) d.close(); }, 160);
       };
       const head = el('div', 'p-dialog-head');
       const x = h('button', { type: 'button', class: 'p-x', 'aria-label': 'Close', onclick: () => { if (!d.dataset.busy) close(); } }, '×');
