@@ -22,7 +22,7 @@ goes up or down (CLAUDE.md, rule 6). Nothing below writes a date by itself, move
 | # | What | Why | Code | Effect |
 |---|---|---|---|---|
 | B1 | Admin in the Chrome look (approved canvas, 4 Dec). | Approved. | `shared/header.js`, `scripts/build-chrome.js` (rules on `.app-admin`) | Admin only. Same layout. Neutral. |
-| B2 | The Manager and the Follow-up Team in the same Chrome look (owner: self-approve by the same method). | One look, one menu for everyone. | `shared/header.js` (new `manager` kind), `build-chrome.js` (Admin's page rules shared with the Manager; the Follow-up page's own style block), tests that pinned the Apple look | Their layout stays; every page, window and side panel checked in light and dark. Neutral to up (one way of working to learn). |
+| B2 | The Manager and the Follow-up Team in the same Chrome look (owner: self-approve by the same method). | One look, one menu for everyone. | `shared/header.js` (new `manager` kind), `build-chrome.js` (Admin's page rules shared with the Manager; the Follow-up page's own style block), tests that pinned the Apple look | Their layout stays; every page, window and side panel checked in light and dark. Neutral to up (one way of working to learn). Done: a person in more than one team too (kind `all`), so every account is in the Chrome look; Admin's review rules hang on `html:is(.app-admin, .app-manager, .app-follow, .app-all)`; the Follow-up page's own part `HAND7`; `test/version-1-6-looks.test.js`. |
 | B3 | The shared fixes of the Admin review stay for every Chrome team (owner: keep for all). | Answer 20. | already in `build-chrome.js` | Done. |
 
 ## C. Universities

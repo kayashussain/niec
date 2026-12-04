@@ -4,17 +4,21 @@ The owner's standing instruction (20 Nov 2026). Every change to a page, a card, 
 points here, so every session reads it before front-end work. The front end is the product. Student Recruit 360 is treated as an Apple product:
 premium, calm, quiet and exact. The measure is apple.com itself, not "inspired by" it.
 
-## The Mock Team's Chrome look (the owner, 3 Dec 2026), also the Application Team's and every branch's
+## The Mock Team's Chrome look (the owner, 3 Dec 2026), now every team's (4 Dec 2026)
 
 The owner approved the "Chrome style" design for the Mock Team (canvas "Mock Team view, Chrome style design") and asked that
 every corner of the Mock Team's pages use it. The same day the owner approved the same look for the **Application Team** (canvas
 "Application Team view, Chrome style design"): one menu, one student card, one All Students and one Universities for both teams,
 drawn by the same rules, so there is no difference between them. The same day the owner approved it for **every branch** (canvas
-"Branch view, Chrome style design"): Today, Dashboard and the shared pages, with the same menu. Admin, the Manager and the Follow-up
-Team keep the Apple look for now. **The layout stays as approved; only the look changes**, to the look of Google
-Chrome's own pages (Google's Material design). For a person whose own team is the Mock Team (`Teams.ownTeamMock`), the Application Team
-(`Teams.ownTeamApplication`) or a branch (`ownTeamBranch` in header.js), on every page they open (Today, Bookings, All Students, Universities, a University, Interview guidelines, the student card, the account pages,
-every window and message), this replaces the Apple values of section 2:
+"Branch view, Chrome style design"): Today, Dashboard and the shared pages, with the same menu. On 4 Dec 2026 the owner approved it for
+**Admin** (canvas "Admin view, Chrome style design", answer 22) and asked for it for **the Manager and the Follow-up Team** too, the
+design approved by the same review method (answer 23: every page, window, side panel and menu checked in light and dark against the
+same part on Admin's pages for the Manager, and on the Application and Mock Teams' pages for the Follow-up Team). A person in more
+than one team gets it as well. So **every account is in the Chrome look**; the Apple values of section 2 are only the source the
+Chrome look is built from. **The layout stays as approved; only the look changes**, to the look of Google
+Chrome's own pages (Google's Material design). For every account, on every page they open (Today, Bookings, Dashboard, All Students,
+Partners, Events and marketing, Universities, a University, Interview guidelines, the student card, the account pages, Users,
+Activity, every window and message), this replaces the Apple values of section 2:
 
 | What | The Chrome look |
 |---|---|
@@ -30,17 +34,23 @@ every window and message), this replaces the Apple values of section 2:
 | Messages and tooltips | Chrome's snackbar and tooltip (#303030, 4px corners for a message) with light words |
 | Behind a window | a neutral scrim (black at the old strength), never a tinted one |
 | Chosen item in a list | pale blue #d3e3fd with #041e49 words (a section of All filters, a University in Interview guidelines, the All filters button) |
-| Dark mode | Google's dark theme, as before (dark.css); dark.css's bright blue becomes Chrome's dark blues for the Mock Team: the main button #a8c7fa with #062e6f words (hover #b8d3fb), other blue fills #004a77, blue words and lines #a8c7fa; scrims black |
+| Dark mode | Google's dark theme, as before (dark.css); dark.css's bright blue becomes Chrome's dark blues for every Chrome-look account: the main button #a8c7fa with #062e6f words (hover #b8d3fb), other blue fills #004a77, blue words and lines #a8c7fa; scrims black |
 
 How it is built, so no corner is ever left in the old look: `shared/chrome.css` is **generated** by `node scripts/build-chrome.js`
 from every style file (the same list as dark.css) and is never edited by hand. It writes every rule again under `html.app-chrome`
 with its colours, fonts, weights, corners and shadows moved to the values above, then adds a short hand-written part (menu, tabs,
 segmented buttons, filter chips, windows, snackbar) in the script itself. For the dark look it also reads dark.css (built in memory,
-so the two scripts can run in either order) and moves its bright blue to Chrome's dark blues, for these two teams only (with Google's dark pairs for words that were too
+so the two scripts can run in either order) and moves its bright blue to Chrome's dark blues, for every Chrome-look account (with Google's dark pairs for words that were too
 faint in dark.css: the red counts, the event menu's dots, an empty filter choice, a task's age, a tab's count, the tick on Your
-email). `shared/header.js` adds the sheet and the class only for the Mock Team (`NiecApple.on('mock')`), the Application Team
+email). `shared/header.js` adds the sheet and the class for every account: the Mock Team (`NiecApple.on('mock')`), the Application Team
 (`NiecApple.on()`) and a branch (`NiecApple.on('branch')`, and `'today'` on its Today page, which also keeps the Application Team's
-touches there). **After every change to a style file run `node scripts/build-dark.js` and `node scripts/build-chrome.js`**;
+touches there), Admin (`'admin'`), the Manager (`'manager'`), the Follow-up Team (`'follow'`) and a person in more than one team
+(`'all'`). Those last four have none of the team touches (`app-only`), so the Apple look's touches for `html:not(.app-only)` reach
+them; the rules written in Admin's review that put those right hang on `html:is(.app-admin, .app-manager, .app-follow, .app-all)`
+(the `OFFICE` selector in the script), so the Manager's Today, Dashboard, All Students, Partners and Events are drawn exactly as
+Admin's. The Follow-up Team's own All Students (`followup.html`, its own style block) has its own hand-written part (`HAND7`): its
+panels, view tabs, interest chips, search and initials drawn as the same parts of the Application and Mock Teams' Today.
+**After every change to a style file run `node scripts/build-dark.js` and `node scripts/build-chrome.js`**;
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not a
 team's own view and keep their look.
 
@@ -104,7 +114,7 @@ team's own view and keep their look.
 | Bounce, glow, confetti, light under the mouse | none | none |
 
 - **Light and Dark mode** (the owner, 25 Nov 2026: a choice in the account menu, remembered in the browser). The light look is the one
-  written by hand; `shared/dark.css` is generated from it by `node scripts/build-dark.js` and is never edited by hand (and the Mock Team's `shared/chrome.css` by `node scripts/build-chrome.js`, see "The Mock Team's Chrome look"). Run the script
+  written by hand; `shared/dark.css` is generated from it by `node scripts/build-dark.js` and is never edited by hand (and every team's `shared/chrome.css` by `node scripts/build-chrome.js`, see "The Mock Team's Chrome look"). Run the script
   after every change to a style file (it also writes the fingerprints of apple.css and dark.css into `shared/header.js`);
   `test/dark-css-sync.test.js` fails until it has been run. No other themes. **One font**, the system font (SF Pro on Apple), Inter
   elsewhere (`--font`). No serif.

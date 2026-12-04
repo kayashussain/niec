@@ -1,4 +1,4 @@
-// Builds shared/chrome.css: the Chrome look of the Mock Team and the Application Team (the owner approved both designs on 3 Dec 2026).
+// Builds shared/chrome.css: the Chrome look of every team (the owner approved the Mock Team's and the Application Team's designs on 3 Dec 2026, every team's on 4 Dec).
 //
 //   node scripts/build-chrome.js
 //
@@ -16,10 +16,10 @@
 // Two layers, so dark mode stays Google's dark theme (dark.css, already the dark look of Chrome):
 //   colours        html.app-chrome:not([data-theme="dark"]) ...   only in light mode
 //   type and shape html.app-chrome ...                             in light and dark mode
-// header.js adds the sheet and the class only for a person whose own team is the Mock Team (NiecApple.on('mock')), the Application
-// Team (NiecApple.on()) or a branch (NiecApple.on('branch'), and 'today' on its Today page); Admin, the Manager and the Follow-up Team
-// keep the Apple look. This script also writes
-// the sheet's fingerprint into shared/header.js (CHROME_VERSION).
+// header.js adds the sheet and the class for every account (the owner, 4 Dec 2026, answers 22 and 23: one look for every team): the
+// Mock Team (NiecApple.on('mock')), the Application Team (NiecApple.on()), a branch (NiecApple.on('branch'), and 'today' on its Today
+// page), Admin ('admin'), the Manager ('manager'), the Follow-up Team ('follow') and a person in more than one team ('all'). This
+// script also writes the sheet's fingerprint into shared/header.js (CHROME_VERSION).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -323,7 +323,7 @@ function chromeNodes(nodes) {
 
 const HEAD = `/* The Chrome look of the Mock Team: written by scripts/build-chrome.js from the light style files. Do not edit by hand: change the
    light look (or the hand-written part in scripts/build-chrome.js) and run "node scripts/build-chrome.js" again. Loaded by
-   shared/header.js only for a person whose own team is the Mock Team. */
+   shared/header.js for every account (since 4 Dec 2026). */
 @font-face { font-family: "Google Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/google-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Google Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/google-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Roboto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/roboto-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -507,22 +507,29 @@ html.app-chrome:not([data-theme="dark"]) :where(input, select, textarea):focus-v
 const L = 'html.app-chrome:not([data-theme="dark"]):root';
 const K = 'html.app-chrome[data-theme="dark"]:root';
 const A = 'html.app-chrome:root';
+// 🔴 CSS CHANGED (2026-12-04): the rules written for Admin in its review (rounds 1 to 7) | from: on html.app-admin only | to: on Admin,
+// the Manager, the Follow-up Team and a person in more than one team (html.app-admin, .app-manager, .app-follow, .app-all, set by
+// shared/header.js) | why: the owner, 4 Dec 2026 (answer 23): the Manager and the Follow-up Team in the same Chrome look. These four
+// have none of the team touches (app-only), so the Apple look's touches for html:not(.app-only) reach them as they reach Admin, and the
+// Manager opens the same Today, Dashboard, All Students, Partners and Events as Admin. :is() keeps each rule exactly as strong as before.
+const OFFICE = ':is(.app-admin, .app-manager, .app-follow, .app-all)';
 const HAND2 = `
-/* Admin's own rules hang on html.app-admin (set by NiecApple.on('admin')), so the Mock Team, the Application Team and the branches are never changed by them. */
+/* The rules of Admin's review hang on ${OFFICE} (set by NiecApple.on('admin'), 'manager', 'follow' and 'all'), so the Mock Team, the
+   Application Team and the branches are never changed by them. */
 /* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 1 of its review) ---- */
 /* Today: the bell as the Mock Team draws it (tonal, round, no shadow); open, Chrome's blue (dark: Chrome's dark blue). */
-${A}.app-admin body button.td-bell { border-radius: 50%; box-shadow: none; }
-${L}.app-admin body button.td-bell { background: #dde3ea; color: #1f1f1f; }
-${L}.app-admin body button.td-bell:hover { background: #c9ced5; }
+${A}${OFFICE} body button.td-bell { border-radius: 50%; box-shadow: none; }
+${L}${OFFICE} body button.td-bell { background: #dde3ea; color: #1f1f1f; }
+${L}${OFFICE} body button.td-bell:hover { background: #c9ced5; }
 ${L} body button.td-bell[aria-expanded="true"], ${L} body button.td-bell[aria-expanded="true"]:hover { background: #0b57d0; color: #fff; }
-${K}.app-admin body button.td-bell { background: #4a4c50; color: #e8eaed; }
+${K}${OFFICE} body button.td-bell { background: #4a4c50; color: #e8eaed; }
 ${K} body button.td-bell[aria-expanded="true"], ${K} body button.td-bell[aria-expanded="true"]:hover { background: #a8c7fa; color: #062e6f; }
 /* Today: "Waiting 7 days" as the Mock Team's late chip; the two task columns with the 12px corners of a card; task buttons 14px. */
-${A}.app-admin body .dw-page .dt-col .tdx-age.is-late { padding: 3px 12px; border-radius: 16px; font-size: 13px; font-weight: 500; line-height: 18.85px; }
-${L}.app-admin body .dw-page .dt-col .tdx-age.is-late { background: #ffdbcb; color: #a04100; }
-${K}.app-admin body .dw-page .dt-col .tdx-age.is-late { background: #45311a; color: #fcad70; }
-${A}.app-admin body .dw-page .dt-col { border-radius: 12px; }
-${A}.app-admin body .tdx-actions .btn { font-size: 14px; }
+${A}${OFFICE} body .dw-page .dt-col .tdx-age.is-late { padding: 3px 12px; border-radius: 16px; font-size: 13px; font-weight: 500; line-height: 18.85px; }
+${L}${OFFICE} body .dw-page .dt-col .tdx-age.is-late { background: #ffdbcb; color: #a04100; }
+${K}${OFFICE} body .dw-page .dt-col .tdx-age.is-late { background: #45311a; color: #fcad70; }
+${A}${OFFICE} body .dw-page .dt-col { border-radius: 12px; }
+${A}${OFFICE} body .tdx-actions .btn { font-size: 14px; }
 /* The side menu: the line above "Admin only" like the menu's other lines, its heading in Google Sans; in dark the menu is the page's
    own frame (no glass, no line), as in light. */
 ${L} body .niec-header .niec-sep { border-top-color: #e1e3e1; }
@@ -557,14 +564,14 @@ ${K} body dialog.ui-dialog .ui-actions button:not(.ui-ok) { background: transpar
 ${K} body dialog.ui-dialog .ui-actions button:not(.ui-ok):hover { background: rgba(168, 199, 250, .08); }
 ${K} body dialog.ui-dialog .ui-ok.danger, ${K} body dialog.ui-dialog .ui-ok.danger:hover { background: #f2b8b5; color: #601410; }
 /* "Make this change?" (Admin's changes on All Students): a Chrome window. */
-${A}.app-admin body .eg-overlay { background: rgba(0, 0, 0, .32); }
-${A}.app-admin body .eg-overlay .eg-box { border-radius: 28px; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3); font-family: var(--cr-font); }
-${A}.app-admin body .eg-overlay .eg-actions button { border-color: transparent; border-radius: 20px; font-family: var(--cr-title); font-weight: 500; }
-${L}.app-admin body .eg-overlay .eg-actions button:not(.eg-ok) { background: transparent; box-shadow: inset 0 0 0 1px #747775; color: #0b57d0; }
-${L}.app-admin body .eg-overlay .eg-actions button.eg-ok { background: #0b57d0; box-shadow: none; color: #fff; }
-${K}.app-admin body .eg-overlay .eg-actions button:not(.eg-ok) { background: transparent; box-shadow: inset 0 0 0 1px #8e918f; color: #a8c7fa; }
-${K}.app-admin body .eg-overlay .eg-actions button.eg-ok { background: #a8c7fa; box-shadow: none; color: #062e6f; }
-${K}.app-admin body .eg-overlay input { accent-color: #a8c7fa; }
+${A}${OFFICE} body .eg-overlay { background: rgba(0, 0, 0, .32); }
+${A}${OFFICE} body .eg-overlay .eg-box { border-radius: 28px; box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3); font-family: var(--cr-font); }
+${A}${OFFICE} body .eg-overlay .eg-actions button { border-color: transparent; border-radius: 20px; font-family: var(--cr-title); font-weight: 500; }
+${L}${OFFICE} body .eg-overlay .eg-actions button:not(.eg-ok) { background: transparent; box-shadow: inset 0 0 0 1px #747775; color: #0b57d0; }
+${L}${OFFICE} body .eg-overlay .eg-actions button.eg-ok { background: #0b57d0; box-shadow: none; color: #fff; }
+${K}${OFFICE} body .eg-overlay .eg-actions button:not(.eg-ok) { background: transparent; box-shadow: inset 0 0 0 1px #8e918f; color: #a8c7fa; }
+${K}${OFFICE} body .eg-overlay .eg-actions button.eg-ok { background: #a8c7fa; box-shadow: none; color: #062e6f; }
+${K}${OFFICE} body .eg-overlay input { accent-color: #a8c7fa; }
 
 /* Fields drawn with a border and an inset ring at once: the ring alone (one 1px line, as the Mock Team's fields). */
 ${A} body :is(#intake, .tr-source select, .p-table select, #fPerson, #fType, #finderBox .fd-form select) { border-color: transparent; }
@@ -577,9 +584,9 @@ ${A} body select optgroup { font-weight: 500; }
 ${L} body select optgroup { color: #444746; }
 
 /* All Students: the search, Source and the sheet flat, as the Mock Team's (no shadow); the search #3c4043 in dark. */
-${A}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom):not(:focus) { box-shadow: none; }
-${K}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #3c4043; }
-${A}.app-admin body.sr360-sheet .table-wrap { box-shadow: none; }
+${A}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom):not(:focus) { box-shadow: none; }
+${K}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #3c4043; }
+${A}${OFFICE} body.sr360-sheet .table-wrap { box-shadow: none; }
 /* The intake tabs' menu button and + new intake: Chrome icon buttons (no fill, round, a grey state layer on hover). */
 ${A} body .sheet-tabs :is(.sheet-tab-menu-btn, .sheet-add-btn) { border-radius: 50%; box-shadow: none; }
 ${L} body .sheet-tabs .sheet-tab-menu-btn { background: transparent; color: #444746; }
@@ -590,13 +597,13 @@ ${K} body .sheet-tabs .sheet-add-btn { background: transparent; color: #a8c7fa; 
 ${K} body .sheet-tabs :is(.sheet-tab-menu-btn, .sheet-add-btn):hover { background: rgba(227, 227, 227, .08); }
 ${A} body .sheet-tab .sheet-tab-label { font-family: var(--cr-title); }
 /* The total in Show numbers: Chrome's tonal blue, not a solid blue main button. */
-${A}.app-admin body .status-summary .stat-card.stat-total { border-radius: 12px; }
-${L}.app-admin body .status-summary .stat-card.stat-total { background: #d3e3fd; color: #041e49; }
-${L}.app-admin body .status-summary .stat-card.stat-total * { color: #041e49; }
-${K}.app-admin body .status-summary .stat-card.stat-total { background: #004a77; color: #c2e7ff; }
-${K}.app-admin body .status-summary .stat-card.stat-total * { color: #c2e7ff; }
+${A}${OFFICE} body .status-summary .stat-card.stat-total { border-radius: 12px; }
+${L}${OFFICE} body .status-summary .stat-card.stat-total { background: #d3e3fd; color: #041e49; }
+${L}${OFFICE} body .status-summary .stat-card.stat-total * { color: #041e49; }
+${K}${OFFICE} body .status-summary .stat-card.stat-total { background: #004a77; color: #c2e7ff; }
+${K}${OFFICE} body .status-summary .stat-card.stat-total * { color: #c2e7ff; }
 /* Your email and signature: one flat card, as the Mock Team's (no box in a box). */
-${A}.app-admin body #view > .p-card:has(.ss-card), ${A}.app-admin body #view .ss-card { border: 1px solid transparent; border-radius: 8px; box-shadow: none; }
+${A}${OFFICE} body #view > .p-card:has(.ss-card), ${A}${OFFICE} body #view .ss-card { border: 1px solid transparent; border-radius: 8px; box-shadow: none; }
 /* Add many students and Your email and signature: the text size of master (the student card's #view size reached these pages), and the
    source's extra field label as big as the labels beside it. */
 ${A} body.sr360-bulk #view { font-size: 14px; line-height: 1.5; }
@@ -604,8 +611,8 @@ ${A} body.sr360-bulk #view div.p-field > .p-label { font-size: 14px; }
 
 /* The student card: the line above Priority University as the Mock Team's; the task's menu shows whole (not cut by its card);
    "On All Students" in the tint of the pill beside it. */
-${L}.app-admin body #view .p-apps .p-priority { border-top-color: #c4c7c5; }
-${K}.app-admin body #view .p-apps .p-priority { border-top-color: #5f6368; }
+${L}${OFFICE} body #view .p-apps .p-priority { border-top-color: #c4c7c5; }
+${K}${OFFICE} body #view .p-apps .p-priority { border-top-color: #5f6368; }
 ${A} body.p-student .lg-box.lg-tasks { overflow: visible; }
 ${A} body.p-student .lg-box.lg-tasks > .td-list:last-child { border-radius: 0 0 12px 12px; } /* 🔴 2026-12-04 round 6: the box keeps its round corners */
 ${L} body dialog .td-sofar-pills > .td-sofar-sheet { background: #f0f4f9; }
@@ -621,13 +628,13 @@ ${L} body .dd-track i.visa { background: #0b57d0; }
 ${K} body .tr-top.ages li i { background: #a8c7fa; }
 ${A} body :is(.ov-kpi-value, .ov-ring-num, .dd-donut-num) { font-family: var(--cr-title); }
 ${A} body :is(.ov-board-row.head, .ov-board-row.head *, .dd-bar-row.head, .dd-bar-row.head *) { font-family: var(--cr-title); }
-${A}.app-admin body .tr-key.line { min-height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: none; font-family: var(--cr-title); font-weight: 500; }
-${L}.app-admin body .tr-key.line { border: 1px solid #c4c7c5; background: transparent; color: #444746; }
-${L}.app-admin body .tr-key.line:hover { background: rgba(68, 71, 70, .08); }
-${L}.app-admin body .tr-key.line:not(.off), ${L}.app-admin body .tr-key.line:not(.off) small { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
-${K}.app-admin body .tr-key.line { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
-${K}.app-admin body .tr-key.line:hover { background: rgba(227, 227, 227, .08); }
-${K}.app-admin body .tr-key.line:not(.off), ${K}.app-admin body .tr-key.line:not(.off) small { border-color: #004a77; background: #004a77; color: #c2e7ff; }
+${A}${OFFICE} body .tr-key.line { min-height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: none; font-family: var(--cr-title); font-weight: 500; }
+${L}${OFFICE} body .tr-key.line { border: 1px solid #c4c7c5; background: transparent; color: #444746; }
+${L}${OFFICE} body .tr-key.line:hover { background: rgba(68, 71, 70, .08); }
+${L}${OFFICE} body .tr-key.line:not(.off), ${L}${OFFICE} body .tr-key.line:not(.off) small { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
+${K}${OFFICE} body .tr-key.line { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
+${K}${OFFICE} body .tr-key.line:hover { background: rgba(227, 227, 227, .08); }
+${K}${OFFICE} body .tr-key.line:not(.off), ${K}${OFFICE} body .tr-key.line:not(.off) small { border-color: #004a77; background: #004a77; color: #c2e7ff; }
 ${A} body #panel-overview .tr-fold-btn { border-color: transparent; font-family: var(--cr-title); font-weight: 500; }
 ${L} body #panel-overview .tr-fold-btn { background: transparent; box-shadow: inset 0 0 0 1px #747775; color: #0b57d0; }
 ${L} body #panel-overview .tr-fold-btn:hover { background: rgba(11, 87, 208, .08); }
@@ -739,11 +746,11 @@ ${K} body:not(.sr360-sheet) #tabs .tab .count { color: #9aa0a6; }
 const HAND3 = `
 /* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 2 of its review) ---- */
 /* Today: the task line in the Mock Team's type sizes. */
-${A}.app-admin body .tda-row .tdx-name { font-size: 16.5px; }
-${A}.app-admin body .tda-row .tdx-meta { font-size: 13px; }
-${A}.app-admin body .tda-row .tdx-av { font-size: 14px; }
-${A}.app-admin body .tdx-facts .tdx-label { font-size: 13px; font-weight: 400; }
-${A}.app-admin body .tdx-facts :is(.tdx-value, .tdx-value a) { font-size: 14.5px; font-weight: 500; }
+${A}${OFFICE} body .tda-row .tdx-name { font-size: 16.5px; }
+${A}${OFFICE} body .tda-row .tdx-meta { font-size: 13px; }
+${A}${OFFICE} body .tda-row .tdx-av { font-size: 14px; }
+${A}${OFFICE} body .tdx-facts .tdx-label { font-size: 13px; font-weight: 400; }
+${A}${OFFICE} body .tdx-facts :is(.tdx-value, .tdx-value a) { font-size: 14.5px; font-weight: 500; }
 /* The bell in dark: a lighter state layer on hover (it went darker). */
 ${K} body button.td-bell:hover:not([aria-expanded="true"]) { background: #57595d; }
 /* A notification: Chrome's state layer on hover. */
@@ -785,21 +792,21 @@ ${K} body a.sc-reach-btn:hover { background: #474a4e; }
 /* Ticks and choices in dark: Chrome's dark checkbox. */
 ${K} body :is(input[type="checkbox"], input[type="radio"]) { accent-color: #a8c7fa; }
 /* Field outlines in dark: Chrome's dark outline. */
-${K}.app-admin body :is(#intake, .tr-source select, .ov-target-set input):not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
-${K}.app-admin body.sr360-bulk #view select:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
+${K}${OFFICE} body :is(#intake, .tr-source select, .ov-target-set input):not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
+${K}${OFFICE} body.sr360-bulk #view select:not(:focus) { box-shadow: inset 0 0 0 1px #747775; }
 
 /* All Students: the intake tab's menu button a round icon button like + new intake; a hover on a tab in dark. */
 ${A} body[data-role="admin"] .sheet-tabs .sheet-tab-menu-btn { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; line-height: 1; }
 ${K} body :is(.tda-seg > .tda-view, .tabs > :is(button, a), .sheet-tabs-list > :is(button, a, .sheet-tab), .p-tabs > :is(button, a)):hover:not([aria-selected="true"]):not([aria-current]):not(.on):not(.active) { background: rgba(227, 227, 227, .08); }
 /* Make this change?: the title and words of the other confirm window (round 4: its question and tick line second words in dark
    too, #c4c7c5, as #444746 in light; the Mock Team's own window keeps its main words in both modes). */
-${A}.app-admin body .eg-overlay .eg-box :is(h2, h3) { font-size: 22px; font-weight: 400; }
-${K}.app-admin body .eg-overlay .eg-box :is(p, label) { color: #c4c7c5; }
+${A}${OFFICE} body .eg-overlay .eg-box :is(h2, h3) { font-size: 22px; font-weight: 400; }
+${K}${OFFICE} body .eg-overlay .eg-box :is(p, label) { color: #c4c7c5; }
 /* Add many students: one outline on the selects; the file field drawn in dark as in light. */
-${A}.app-admin body.sr360-bulk #view select { border-width: 0; }
+${A}${OFFICE} body.sr360-bulk #view select { border-width: 0; }
 /* 🔴 2026-12-04 round 6: the file input has no frame of its own; its button is the outlined pill (round 5), "No file chosen" beside it. */
-${A}.app-admin body.sr360-bulk #view input[type="file"] { border: 0; border-radius: 0; background: transparent; }
-${K}.app-admin body.sr360-bulk #view input[type="file"] { color: #c4c7c5; }
+${A}${OFFICE} body.sr360-bulk #view input[type="file"] { border: 0; border-radius: 0; background: transparent; }
+${K}${OFFICE} body.sr360-bulk #view input[type="file"] { color: #c4c7c5; }
 
 /* Dashboard: one set of series colours per mode. Light: the owner's colours, the blue as Google blue in the chart and the donut too.
    Dark: lighter tints of the same hues, for the tiles, the lines, the peak labels and the donut. Words in a series colour on white
@@ -842,8 +849,8 @@ ${K} body #panel-overview .dd-track i { background: #a8c7fa; }
 ${K} body #panel-overview .dd-track i.visa { background: #4285f4; }
 /* Dashboard table heads and hairlines in dark: one head colour, Chrome's dark divider, a track that shows. */
 ${K} body .ov-board-row.head { color: #9aa0a6; }
-${K}.app-admin body #panel-overview :is(.tr-table th, .tr-table td, .ov-board-row, .dd-bar-row) { border-bottom-color: #444746; }
-${K}.app-admin body #panel-overview .ov-funnel-track { background: #3c4043; }
+${K}${OFFICE} body #panel-overview :is(.tr-table th, .tr-table td, .ov-board-row, .dd-bar-row) { border-bottom-color: #444746; }
+${K}${OFFICE} body #panel-overview .ov-funnel-track { background: #3c4043; }
 /* Show the map: the 32px outlined pill of the page's other outlined buttons. */
 ${A} body #panel-overview .tr-fold-btn { display: inline-flex; align-items: center; min-height: 32px; padding: 0 16px; }
 
@@ -951,7 +958,7 @@ ${A} body :is(#cards, .up-course) .sl-pick { min-height: 32px; line-height: 30px
 /* Partners in dark: the chosen switch item's count in Chrome's blue tint; a window's error in Chrome's dark error red; Apply
    through's row lines Chrome's dark divider. */
 ${K} body .pt-switch a[aria-current="page"] .pt-n { background: rgba(168, 199, 250, .12); color: #a8c7fa; }
-${K}.app-admin body dialog.p-dialog .p-msg.error { color: #f2b8b5; }
+${K}${OFFICE} body dialog.p-dialog .p-msg.error { color: #f2b8b5; }
 ${K} body.sr360-apply-through .p-table :is(th, td) { border-bottom-color: #444746; }
 
 /* Events: the Students table head in Google Sans 500, as the Mock Team's table heads; "Where it ran" as the window's other labels;
@@ -965,7 +972,7 @@ ${K} body .ev-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='h
 
 /* Users, Activity, Incentive in dark: the Incentive sheet's row lines Chrome's dark divider (as on Users); the Users tab counts and
    the field labels in the second-word colour, as in light; a role tag the same box as in light. */
-${K}.app-admin body:not(.sr360-sheet) #sheet :is(td, th) { border-bottom-color: #444746; }
+${K}${OFFICE} body:not(.sr360-sheet) #sheet :is(td, th) { border-bottom-color: #444746; }
 ${K} body.sr360-admin .tabs .count { color: #9aa0a6; }
 ${K} body.sr360-admin :is(.filter-row label, .form label) { color: #9aa0a6; }
 ${K} body.sr360-admin main.us-page .chip { border: 1px solid transparent; }
@@ -1063,9 +1070,9 @@ const HAND6 = `
 /* ---- the Admin view in the Chrome look (hand-written in scripts/build-chrome.js, round 5: the final review) ---- */
 /* Today: the open task with the Mock Team's blue ring, the card's own colour in dark; the column heads' line the rows' hairline; the
    column counts a plain number, as the Mock Team's Today tabs. */
-${A}.app-admin body .tda-row.is-open { box-shadow: inset 0 0 0 2px rgba(11, 87, 208, .28); }
-${L}.app-admin body .tda-row.is-open { background: #fff; }
-${K}.app-admin body .tda-row.is-open { background: #292a2d; }
+${A}${OFFICE} body .tda-row.is-open { box-shadow: inset 0 0 0 2px rgba(11, 87, 208, .28); }
+${L}${OFFICE} body .tda-row.is-open { background: #fff; }
+${K}${OFFICE} body .tda-row.is-open { background: #292a2d; }
 ${L} body .dw-page .dt-head { border-bottom-color: #e1e3e1; }
 ${K} body .dw-page .dt-head { border-bottom-color: #3c4043; }
 ${A} body .dw-page .dt-head .dt-n { background: transparent; padding: 0; font-family: var(--cr-font); font-size: 14px; font-weight: 400; }
@@ -1091,14 +1098,14 @@ ${L} body .dd-path .dd-crumb { color: #0b57d0; }
 ${K} body .dd-path .dd-crumb { color: #a8c7fa; }
 
 /* All Students: Admin's search and Source the Mock Team's search field (the tint, 8px, 40px, no shadow, the blue ring when typing). */
-${A}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom) { height: 40px; border: 0; border-radius: 8px; box-shadow: none; }
-${L}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #e9eef6; }
-${K}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #3c4043; }
-${L}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #0b57d0; }
-${K}.app-admin body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #a8c7fa; }
+${A}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom) { height: 40px; border: 0; border-radius: 8px; box-shadow: none; }
+${L}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #e9eef6; }
+${K}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #3c4043; }
+${L}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #0b57d0; }
+${K}${OFFICE} body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #a8c7fa; }
 ${K} body td select.status-select::picker(select) { border: 1px solid #444746; }
-${K}.app-admin body dialog.ui-dialog p { color: #c4c7c5; }
-${A} body.sr360-admin .status-summary .stat-card .stat-value, ${A}.app-admin body.sr360-sheet .status-summary .stat-card .stat-value { font-size: 24px; }
+${K}${OFFICE} body dialog.ui-dialog p { color: #c4c7c5; }
+${A} body.sr360-admin .status-summary .stat-card .stat-value, ${A}${OFFICE} body.sr360-sheet .status-summary .stat-card .stat-value { font-size: 24px; }
 
 /* Every snackbar Chrome's: no outline and no coloured stripe (every team). */
 ${A} body .ui-toast { border: 0; }
@@ -1199,22 +1206,22 @@ ${K} body main.us-page .avatar.tone-admin { background: #004a77; color: #c2e7ff;
 
 /* ---- 🔴 2026-12-04 round 6: the confirmation pass ---- */
 /* Dashboard: the drill-down arrows and the journey's % in dark blue words; the In progress row of Business growth a Google dark tint. */
-${K}.app-admin body :is(.dd-go, .dd-sep, .ov-funnel-conv) { color: #a8c7fa; }
-${K}.app-admin body #panel-overview .tr-growth .tr-table tr.tr-running td { background: #303134; }
+${K}${OFFICE} body :is(.dd-go, .dd-sep, .ov-funnel-conv) { color: #a8c7fa; }
+${K}${OFFICE} body #panel-overview .tr-growth .tr-table tr.tr-running td { background: #303134; }
 /* All Students: the intake menu's Delete in Chrome's dark error colour, as Delete rows. */
 ${K} body .sheet-menu .sheet-menu-item.danger { color: #f2b8b5; }
 /* Every field's text at Roboto 400, as the card windows (a field label's 500 was inherited); an empty date's words second words in dark. */
-${A} body :is(.p-field input, .p-field select, .p-field textarea, .p-input), ${A}.app-admin body #editor :is(input, select, textarea) { font-weight: 400; }
+${A} body :is(.p-field input, .p-field select, .p-field textarea, .p-input), ${A}${OFFICE} body #editor :is(input, select, textarea) { font-weight: 400; }
 ${K} body .p-date.is-empty .p-date-text { color: #9aa0a6; }
 /* Partners: the small Partners line second words in dark; Apply through's search the Mock Team's search tint; its tab counts the
    Partners switch's badge. */
 ${K} body .pt-eyebrow { color: #9aa0a6; }
-${A}.app-admin body.sr360-apply-through #q { border-radius: 8px; }
-${L}.app-admin body.sr360-apply-through #q { background-color: #e9eef6; }
-${K}.app-admin body.sr360-apply-through #q { background-color: #3c4043; }
-${A}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { display: inline-block; vertical-align: middle; padding: 1px 8px; font-size: 13px; line-height: 19.5px; }
-${L}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(68, 71, 70, .06); color: #444746; }
-${K}.app-admin body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count, ${K}.app-admin body .pt-switch a:not([aria-current="page"]) .pt-n { background: rgba(227, 227, 227, .08); color: #9aa0a6; }
+${A}${OFFICE} body.sr360-apply-through #q { border-radius: 8px; }
+${L}${OFFICE} body.sr360-apply-through #q { background-color: #e9eef6; }
+${K}${OFFICE} body.sr360-apply-through #q { background-color: #3c4043; }
+${A}${OFFICE} body.sr360-apply-through #tabs[role="tablist"] > [role="tab"] > .p-count { display: inline-block; vertical-align: middle; padding: 1px 8px; font-size: 13px; line-height: 19.5px; }
+${L}${OFFICE} body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count { background: rgba(68, 71, 70, .06); color: #444746; }
+${K}${OFFICE} body.sr360-apply-through #tabs[role="tablist"] > [role="tab"][aria-selected="false"] > .p-count, ${K}${OFFICE} body .pt-switch a:not([aria-current="page"]) .pt-n { background: rgba(227, 227, 227, .08); color: #9aa0a6; }
 /* Events: second words in dark (the review's why, the segment counts, the no-match line); the chosen segment's count its own words. */
 ${K} body .ev-page :is(.ev-rline .why, .ev-pills button i, .ev-empty.small) { color: #9aa0a6; }
 ${K} body .ev-page .ev-pills button.on i { color: #c2e7ff; }
@@ -1229,17 +1236,121 @@ ${K} body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #a8c7fa;
    card labels second words in dark. */
 /* 🔴 round 7: the searches as the Mock Team's All Students search: no frame at rest, a 3px outline while typing (2 screen pixels at
    the 80% page size, as the Mock Team's; 2px would be drawn as one). */
-${A} body main.us-page #peopleFind:not(:focus), ${A} body:not(.sr360-sheet) .toolbar #search:not(:focus), ${A}.app-admin body.sr360-apply-through #q { box-shadow: none; }
-${A} body main.us-page #peopleFind:focus, ${A} body:not(.sr360-sheet) .toolbar #search:focus, ${A}.app-admin body.sr360-apply-through #q:focus { box-shadow: none; outline: 3px solid #0b57d0; outline-offset: -3px; }
-${K} body main.us-page #peopleFind:focus, ${K} body:not(.sr360-sheet) .toolbar #search:focus, ${K}.app-admin body.sr360-apply-through #q:focus { outline-color: #a8c7fa; }
+${A} body main.us-page #peopleFind:not(:focus), ${A} body:not(.sr360-sheet) .toolbar #search:not(:focus), ${A}${OFFICE} body.sr360-apply-through #q { box-shadow: none; }
+${A} body main.us-page #peopleFind:focus, ${A} body:not(.sr360-sheet) .toolbar #search:focus, ${A}${OFFICE} body.sr360-apply-through #q:focus { box-shadow: none; outline: 3px solid #0b57d0; outline-offset: -3px; }
+${K} body main.us-page #peopleFind:focus, ${K} body:not(.sr360-sheet) .toolbar #search:focus, ${K}${OFFICE} body.sr360-apply-through #q:focus { outline-color: #a8c7fa; }
 ${A} body dialog#editDialog > form > h2 { font-family: var(--cr-title); font-size: 20px; font-weight: 400; line-height: 26px; }
 ${L} body dialog#editDialog :is(input, select):focus { outline: none; box-shadow: inset 0 0 0 2px #0b57d0; }
 ${K} body dialog#editDialog :is(input, select):focus { outline: none; box-shadow: inset 0 0 0 2px #a8c7fa; }
 ${K} body main.us-page .us-list tbody tr[data-groups] > :is(td[data-label="Last login"], td[data-label="Devices"])::before { color: #9aa0a6; }
 /* 🔴 round 7: Users' Edit window fields at 400 as every window's; Activity's filters at 400 as the dates beside them; Partner
    Universities' date in Roboto as its neighbours. */
-${A} body dialog#editDialog input, ${A}.app-admin body :is(#fPerson, #fType, #fSearch) { font-weight: 400; }
-${A}.app-admin body #editor .p-date-text { font-family: var(--cr-font); }
+${A} body dialog#editDialog input, ${A}${OFFICE} body :is(#fPerson, #fType, #fSearch) { font-weight: 400; }
+${A}${OFFICE} body #editor .p-date-text { font-family: var(--cr-font); }
+`;
+
+// 🔴 CSS CHANGED (2026-12-04): the Follow-up Team's All Students (followup.html, its own style block, design F1 of 25 Nov and the
+// Today greys of 28 Nov) | from: the Apple look's parts written again in Chrome colours: a grey 1px frame round each panel (#c4c7c5,
+// 8px corners, no shadow), a grey box with a white raised chosen pill for the views, grey filled interest chips with a blue filled
+// chosen one, a white outlined pill search, the page's line under the title at 17px 500, initials #1f1f1f on pale blue | to: the
+// Mock and Application Teams' Today, the same parts: panels as their task card (white, 12px corners, Google's first shadow, no
+// frame; dark #292a2d), the views as their underlined tabs (Google Sans 14px 500, the chosen one blue with a 3px line), the interest
+// chips as their 32px filter chips (8px corners, #c4c7c5 outline, chosen #d3e3fd with #041e49), the search as their Today search
+// (#e9eef6 with a 1px #747775 ring, 8px corners; dark #3c4043) with its magnifier back, the line under the title 15px 400 #444746 as on every other page,
+// the initials #041e49 (dark: the Mock Team's #303134) | why: the owner, 4 Dec 2026 (answer 23): the Follow-up Team in the same
+// Chrome look, matched part by part to the Application and Mock Teams' pages; the layout is unchanged. Also a person in more than
+// one team (kind 'all'): the Today they see until they choose their own team | from: a grey box with a white raised Today / Later,
+// blue filled kind pills, a white search | to: the Today tabs, filter chips and search tint of the teams' Today.
+const HAND7 = `
+/* ---- the Follow-up Team's All Students (followup.html) in the Chrome look ---- */
+/* Panels (Tasks for you, the list): the Mock Team's task card. */
+${A} body .fu-page .fu-panel { border: 0; border-radius: 12px; box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15); }
+${L} body .fu-page .fu-panel { background: #fff; }
+${K} body .fu-page .fu-panel { background: #292a2d; }
+/* The line under the title, as on every other page. */
+${A} body .fu-page .p-head #lead { font-size: 15px; font-weight: 400; }
+${L} body .fu-page .p-head #lead { color: #444746; }
+${K} body .fu-page .p-head #lead { color: #c4c7c5; }
+/* The views (Follow Up Pending, Followed Up ... All): underlined tabs, as the Today tabs; the count in the tab's own colour. */
+${A} body .fu-page .fu-seg { gap: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+${A} body .fu-page .fu-seg button { position: relative; min-height: 48px; padding: 0 20px; border: 0; border-radius: 0; box-shadow: none; font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${A} body .fu-page .fu-seg button i { color: inherit; font-weight: 500; }
+${A} body .fu-page .fu-seg button.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
+${L} body .fu-page .fu-seg button { background: transparent; color: #444746; }
+${L} body .fu-page .fu-seg button:hover { background: rgba(68, 71, 70, .06); }
+${L} body .fu-page .fu-seg button.on { background: transparent; color: #0b57d0; }
+${K} body .fu-page .fu-seg button { background: transparent; color: #c4c7c5; }
+${K} body .fu-page .fu-seg button:hover { background: rgba(227, 227, 227, .08); }
+${K} body .fu-page .fu-seg button.on { background: transparent; color: #a8c7fa; }
+/* Interest: the Today filter chips. */
+${A} body .fu-page .fu-chip { min-height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: none; font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${A} body .fu-page .fu-chip i { opacity: 1; }
+${L} body .fu-page .fu-chip { border: 1px solid #c4c7c5; background: transparent; color: #444746; }
+${L} body .fu-page .fu-chip:hover { background: rgba(68, 71, 70, .08); }
+${L} body .fu-page .fu-chip.on, ${L} body .fu-page .fu-chip.on:hover { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
+${K} body .fu-page .fu-chip { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
+${K} body .fu-page .fu-chip:hover { background: rgba(227, 227, 227, .08); }
+${K} body .fu-page .fu-chip.on, ${K} body .fu-page .fu-chip.on:hover { border-color: #004a77; background: #004a77; color: #c2e7ff; }
+${L} body .fu-page .fu-tags > span { color: #444746; }
+${K} body .fu-page .fu-tags > span { color: #c4c7c5; }
+/* The search: the Today search (tint, a 1px ring, 8px corners; a 2px blue ring when typing), the magnifier kept. */
+${A} body .fu-page input.fu-search { border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px #747775; outline: 0; }
+${L} body .fu-page input.fu-search { background-color: #e9eef6; color: #1f1f1f; }
+${K} body .fu-page input.fu-search { background-color: #3c4043; color: #e8eaed; }
+/* Its magnifier (approved on 28 Nov, never seen: the first search rule's background shorthand took it away), in Chrome's greys. */
+${A} body .fu-page input.fu-search { background-repeat: no-repeat; background-position: 15px 50%; background-size: 16px; }
+${L} body .fu-page input.fu-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444746' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E"); }
+${K} body .fu-page input.fu-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4c7c5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E"); }
+${L} body .fu-page input.fu-search:focus { box-shadow: inset 0 0 0 2px #0b57d0; }
+${K} body .fu-page input.fu-search:focus { box-shadow: inset 0 0 0 2px #a8c7fa; }
+/* A task's updates open on the card itself, so the box to write in shows as the Mock Team's opened task draws it (a tinted box on
+   the card; on the old grey band the two were the same colour). */
+${L} body .fu-page .fu-thread, ${K} body .fu-page .fu-thread { background: transparent; }
+/* Confirm Withdrawn: outlined with red words, as every other danger button in the Chrome look. */
+${L} body .fu-page .fu-btns .btn.red:not(:disabled) { color: #b3261e; }
+${L} body .fu-page .fu-btns .btn.red:hover:not(:disabled) { background: rgba(179, 38, 30, .08); }
+${K} body .fu-page .fu-btns .btn.red:not(:disabled) { color: #f2b8b5; }
+${K} body .fu-page .fu-btns .btn.red:hover:not(:disabled) { background: rgba(242, 184, 181, .08); }
+/* In dark: a stage stays plain coloured words as in light (dark.css gave Withdrawn and Hold their pale light fill in dark), and a
+   missing answer is marked in Chrome's one dark red, as every window's error. */
+${K} body .fu-page .fu-stage { background: transparent; }
+${K} body .fu-page .fu-stage.gone { color: #f2b8b5; }
+${K} body .fu-page .fu-stage.hold { color: #fcad70; }
+${K} body .fu-page .fu-stage.app { color: #a8c7fa; }
+${K} body .fu-page .fu-strip .bad { box-shadow: inset 0 0 0 2px #f2b8b5; }
+${K} body .fu-page :is(.fu-err, .fu-strip .fu-req) { color: #f2b8b5; }
+/* Your email and signature, opened in a window over this page (Add email in the account menu): one flat part of the window, as the
+   page of the other teams is one flat card (no box in a box). */
+${A} body dialog.p-dialog .ss-card { border-color: transparent; box-shadow: none; }
+${L} body dialog.p-dialog .ss-card { background: transparent; }
+${K} body dialog.p-dialog .ss-card { background: transparent; }
+/* The initials before each name: the Mock Team's avatar. */
+${A} body .fu-page .fu-av { font-weight: 500; }
+${L} body .fu-page .fu-av { background: #d3e3fd; color: #041e49; }
+${K} body .fu-page .fu-av { background: #303134; color: #e8eaed; }
+
+/* ---- a person in more than one team (kind 'all'): the Today they see until they choose their own team, in the same parts ---- */
+/* Today and Later: the Today tabs; the kinds of task: the Today filter chips; the search: the Today search's tint. */
+${A}.app-all body .td-views { gap: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+${A}.app-all body .td-views .td-view { position: relative; min-height: 48px; padding: 0 20px; border: 0; border-radius: 0; box-shadow: none; font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${A}.app-all body .td-views .td-view .td-view-n { background: transparent; color: inherit; }
+${A}.app-all body .td-views .td-view[aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
+${L}.app-all body .td-views .td-view { background: transparent; color: #444746; }
+${L}.app-all body .td-views .td-view:hover { background: rgba(68, 71, 70, .06); }
+${L}.app-all body .td-views .td-view[aria-selected="true"] { background: transparent; color: #0b57d0; }
+${K}.app-all body .td-views .td-view { background: transparent; color: #c4c7c5; }
+${K}.app-all body .td-views .td-view:hover { background: rgba(227, 227, 227, .08); }
+${K}.app-all body .td-views .td-view[aria-selected="true"] { background: transparent; color: #a8c7fa; }
+${A}.app-all body .td-filter .td-filter-pill { min-height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: none; font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${A}.app-all body .td-filter .td-filter-pill .td-filter-n { background: transparent; color: inherit; }
+${L}.app-all body .td-filter .td-filter-pill { border: 1px solid #c4c7c5; background: transparent; color: #444746; }
+${L}.app-all body .td-filter .td-filter-pill:hover { background: rgba(68, 71, 70, .08); }
+${L}.app-all body .td-filter .td-filter-pill[aria-selected="true"] { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
+${K}.app-all body .td-filter .td-filter-pill { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
+${K}.app-all body .td-filter .td-filter-pill:hover { background: rgba(227, 227, 227, .08); }
+${K}.app-all body .td-filter .td-filter-pill[aria-selected="true"] { border-color: #004a77; background: #004a77; color: #c2e7ff; }
+${L}.app-all body .td-search .td-search-input { background-color: #e9eef6; }
+${K}.app-all body .td-search .td-search-input { background-color: #3c4043; }
 `;
 
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
@@ -1360,7 +1471,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + FIELDS;
+  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + FIELDS;
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
