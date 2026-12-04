@@ -43,7 +43,7 @@
     const m = el('span', 'bp-avatar', u.logo ? undefined : initialsOf(u.name));
     if (!u.logo) return m;
     m.classList.add('has-logo');
-    const i = el('img'); i.src = media(u.logo); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer';
+    const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = media(u.logo); // lazy before src (version 1.6, G)
     i.addEventListener('error', () => { m.classList.remove('has-logo'); m.replaceChildren(); m.textContent = initialsOf(u.name); });
     m.append(i);
     return m;

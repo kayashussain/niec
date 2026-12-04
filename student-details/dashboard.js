@@ -216,7 +216,7 @@
     const letters = () => { m.classList.remove('has-logo'); m.replaceChildren(); m.textContent = window.Portal.initials(g.label); };
     if (!g.logo) { letters(); return m; }
     m.classList.add('has-logo');
-    const i = el('img'); i.src = media(g.logo); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer';
+    const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = media(g.logo); // lazy before src (version 1.6, G)
     i.addEventListener('error', letters);
     m.append(i);
     return m;

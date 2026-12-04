@@ -2049,48 +2049,8 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 
 /* 🔴 CSS CHANGED (2026-11-15): Today for Admin and the Manager, the task Board (new) | from: every task as a tall card with its own update box, one under the other, behind You gave / Given by others, with the team tiles above | to: a "Board | List" switch beside the Tasks title (the Board first); the Board is a row of soft grey columns, one per team ("For you" first), each headed by a coloured dot, the team's name, a round count, who has its tasks, an orange "N waiting 3+ days" and a thin blue progress line; inside, each task is a small off-white tile with the student in bold and the stage in grey, the task in two lines, then the tag as a coloured pill, how long it has waited ("Today", "4 days" in orange from 3 days), and a speech bubble with the number of updates; a new update gives the tile a blue edge on its left, a Super priority task a red one; tiles lift on hover; "Show 3 done this week" at the foot of each column shows the done ones faded; the columns scroll sideways on a narrow screen; pressing a tile opens the whole task in a window; the team tiles show only in List */
 .td-tasks-head > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.tb-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(290px, 1fr); gap: 14px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x proximity; }
-.tb-col { display: flex; flex-direction: column; min-width: 0; border-radius: 20px; scroll-snap-align: start; }
-.tb-col-head { display: grid; gap: 4px; padding: 14px 16px 12px; }
-.tb-col-name { display: flex; align-items: center; gap: 8px; }
-.tb-col-name b { color: #000; font-size: 16px; font-weight: 700; }
-.tb-col-dot { width: 10px; height: 10px; border-radius: 50%; background: #0071e3; }
-.tb-col:nth-child(5n+2) .tb-col-dot { background: #5856d6; }
-.tb-col:nth-child(5n+3) .tb-col-dot { background: #30b0c7; }
-.tb-col:nth-child(5n+4) .tb-col-dot { background: #ff9500; }
-.tb-col:nth-child(5n+5) .tb-col-dot { background: #ff2d55; }
-.tb-col-n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: #f3f3f3; color: #000; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
-.tb-col-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; color: #333; font-size: 13px; }
-.tb-col-slow { color: #a84d00; font-weight: 600; }
-.tb-col-body { display: grid; align-content: start; gap: 10px; padding: 0 10px 12px; }
-.tb-tile { display: grid; gap: 6px; width: 100%; padding: 12px 14px; border: 0; border-left: 3px solid transparent; border-radius: 14px; background: #f3f3f3; color: #000; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 6px 18px -14px rgba(0, 0, 0, .25); transition: transform .2s cubic-bezier(.32, .72, 0, 1), box-shadow .2s ease; animation: sr360-rise-in .45s cubic-bezier(.32, .72, 0, 1) backwards; }
-.tb-tile:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(0, 0, 0, .05), 0 14px 28px -16px rgba(0, 0, 0, .3); }
-.tb-tile:focus-visible { outline: 3px solid rgba(0, 113, 227, .45); outline-offset: 2px; }
-.tb-tile.is-new { border-left-color: #0071e3; }
-.tb-tile-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+
 /* 🔴 CSS CHANGED (2026-11-20): Today's board, student names | from: cut to about 106px with "..." ("Sarita Shres...") | to: the whole name, onto a second line when long */
-.tb-student { overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
-.tb-stage { flex: none; color: #333; font-size: 12.5px; }
-.tb-text { display: -webkit-box; overflow: hidden; color: #000; font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.tb-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-.tb-tag { padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
-.tb-tag.tag-application { background: #e6f0fc; color: #004a9e; }
-.tb-tag.tag-offer { background: #efe7fb; color: #5b34a8; }
-.tb-tag.tag-mock { background: #e3f4f2; color: #0f6e66; }
-.tb-tag.tag-payment { background: #fff1e0; color: #a35200; }
-.tb-tag.tag-documents { background: #f3ece4; color: #7a5230; }
-.tb-tag.tag-noc { background: #e9ebfb; color: #3c46a8; }
-.tb-tag.tag-medical { background: #fce8ef; color: #b0305c; }
-.tb-tag.tag-visa { background: #f1e9fb; color: #6b3fa0; }
-.tb-tag.tag-other { background: #e6e6e6; color: #333; }
-.tb-age { margin-left: auto; color: #333; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.tb-age.is-slow { color: #a84d00; font-weight: 600; }
-.tb-age.is-later { color: #0071e3; }
-.tb-updates { display: inline-flex; align-items: center; gap: 3px; color: #333; font-size: 12.5px; }
-.tb-updates svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
-.tb-dialog-body .td-card, .tb-dialog-body > article { box-shadow: none; }
-@media (max-width: 700px) { .tb-board { grid-auto-columns: 84%; } .tb-layout { margin-left: 0; } }
-@media (prefers-reduced-motion: reduce) { .tb-tile { animation: none; transition: none; } .tb-tile:hover { transform: none; } .tb-col-bar i { transition: none; } }
 
 /* 🔴 CSS CHANGED (2026-11-15): the student's Notes become "Notes and history", the Mark as done window, a held-back password | from: Notes listed only the notes typed by hand; ticking a task asked a plain yes or no; a team without access saw no password line at all | to: the notes and every task event in one timeline, newest first; a task event has a small coloured word after the name and time ("Task" in blue, "Update" in grey, "Done" in green), the event in semibold ("Gave Mock Team a task", "Update on ...", "Done: ...") and the task's tag pill; three pills above (Everything, Notes, Tasks) when there are both; the Mark as done window shows the task in a soft grey box, a two-line "What was done? (optional)" box and, for an application, a tick box to write today as Application submitted; on the partner pages a "Password" line with grey dots and a dimmed eye for those who may not see it */
 .td-done-task { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #e6e6e6; color: #000; font-size: 15px; line-height: 1.45; }
@@ -2106,8 +2066,6 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 .td-done-form > .p-muted { margin: -4px 0 0; }
 
 /* 🔴 CSS CHANGED (2026-11-15): the Admin task Board, calmer and clearer (the focus row and the lighter empty column were removed later the same day) | from: the Board started straight with the tag pills; a tile showed the student, the task, its tag and age only; a column with nothing open was as tall as the others | to: a focus row above the Board, four quiet off-white buttons each with a large number over a small word (Everything, Waiting 3+ days with an orange number, New updates with a blue number, Super priority with a red number), the chosen one with a blue ring; each tile also shows the latest update in one grey line ("Asha: submitted on the portal"); a column with nothing open is shorter and lighter; the column background a softer grey */
-.tb-last { overflow: hidden; color: #333; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
-.tb-col { background: #efeff3; }
 
 /* 🔴 CSS CHANGED (2026-11-15): the student card's tabs on a phone (a bug fix) | from: Notes, University options and Send a message ran off the right edge ("Send a messa...") and had to be scrolled | to: on a phone the three share the full width, each a little smaller (13px, less padding), so all three always show */
 @media (max-width: 600px) {
@@ -2122,10 +2080,8 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 .td-pulse { grid-template-columns: 1fr auto auto; }
 @media (max-width: 760px) { .td-pulse { grid-template-columns: 1fr 1fr; } .td-pulse > .td-pulse-words { grid-column: 1 / -1; } }
 .td-page.is-board { max-width: 1600px; }
-.td-page.is-board .tb-board { grid-auto-columns: minmax(250px, 1fr); }
 
 /* 🔴 CSS CHANGED (2026-11-15): Admin's "For you" column when it is empty (new) | from: the column did not show when nothing was given to Admin | to: it always shows first, with "Nothing for you right now." in small grey type, centred */
-.tb-col-empty { padding: 18px 8px; color: #333; font-size: 14px; text-align: center; }
 
 /* 🔴 CSS CHANGED (2026-11-15): the Mark as done window for an application, several universities; Offer and Refused in University options | from: one "To which university" box | to: a row per university, its University and Course side by side (one under the other on a phone), a small round grey "×" to remove a row after the first, and a grey "+ Another university" pill under them; in University options, beside the green "Applied" pill, a blue "Offer 20 Nov 2026" pill and a soft red "Refused 22 Nov 2026" pill */
 .td-unis { display: grid; gap: 8px; }
@@ -2211,7 +2167,7 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 /* 🔴 CSS CHANGED (2026-11-17): the copy to the office mailbox | from: a tick box "Send a copy of every email to the office mailbox" (Admin only) | to: a fixed line with a green tick, always on, for everyone */
 .ss-copy { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: #eef8f1; color: #1d4d2c; font-size: 14.5px; line-height: 1.5; }
 .ss-copy-ico { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #248a3d; color: #fff; font-size: 12px; font-weight: 700; }
-.bk-words { grid-column: 1 / -1; }
+
 @media (max-width: 600px) { .ss-form-box { padding-left: 0; } .ss-row { grid-template-columns: 28px minmax(0, 1fr); } .ss-row .btn { grid-column: 2; justify-self: start; } }
 
 /* 🔴 CSS CHANGED (2026-11-17): the WhatsApp window of a student removed | from: a small window with a QR code, "Open on this computer" and "Copy number" | to: nothing (a click on WhatsApp opens the chat at once, the owner asked for no QR code) */
@@ -2254,48 +2210,15 @@ html body .tk-compose textarea.tk-input { flex: 1; min-width: 0; min-height: 36p
 
 /* 🔴 CSS CHANGED (2026-11-17): "Find universities for a student" (new) and an intake's key dates (new) | from: no way to check a student against the universities; an intake showed only one short deadline | to: an off-white panel at the top of Universities and in the student card's University options: six fields in one row (level, grade, gap, English, score, subject), a blue Find pill, then grey filter pills (All, Eligible, To check, Not eligible) and one rounded card per university with a coloured edge (green eligible, amber to check, grey not eligible), its status pill, the reasons as a list (green tick, amber question mark, red cross), the fee, scholarship and deposit, the intake and its deadline, and its courses with Add; under each intake on a university's page, its key dates as written */
 .fd-card { margin: 0 0 18px; }
-.fd-head h2 { margin: 0 0 2px; }
-.fd-head p { margin: 0 0 12px; }
+
 .fd-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; align-items: end; }
 .fd-form .p-field { margin: 0; }
-.fd-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
-.fd-out { margin-top: 8px; }
-.fd-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
-.fd-uni { margin: 0 0 12px; padding: 16px 18px 14px; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .04); border-left: 4px solid #9a9a9a; }
-.fd-uni.is-yes { border-left-color: #34c759; }
-.fd-uni.is-check { border-left-color: #ff9f0a; }
-.fd-uni-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.fd-uni-top > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fd-uni-name { color: var(--ink); font-size: 17px; font-weight: 650; text-decoration: none; }
-.fd-uni-name:hover { color: var(--link); }
-.fd-city { color: var(--text-dim); font-size: 13.5px; }
-.fd-status { flex: none; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #e6e6e6; color: #333; }
-.fd-status.is-yes { background: #e3f5e8; color: #1f7a35; }
-.fd-status.is-check { background: #fff4e0; color: #9a5b00; }
-.fd-why { margin: 10px 0 4px; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14.5px; }
-.fd-why li::before { display: inline-block; width: 20px; font-weight: 700; }
-.fd-why li.is-ok::before { content: "✓"; color: #1f7a35; }
-.fd-why li.is-ask::before { content: "?"; color: #b25000; }
-.fd-why li.is-bad::before { content: "✕"; color: #c4251c; }
-.fd-money { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 2px; font-size: 14px; }
-.fd-money div { display: flex; flex-direction: column; min-width: 0; }
-.fd-money span { color: var(--text-dim); font-size: 12.5px; }
-.fd-money b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.fd-label { margin: 10px 0 2px; color: var(--text-dim); font-size: 13px; font-weight: 600; }
-.fd-courses { margin: 0; padding: 0; list-style: none; }
-.fd-courses li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14.5px; }
-.fd-courses li:first-child { border-top: 0; }
-.fd-course { color: var(--ink); }
-.fd-meta { color: var(--text-dim); font-size: 13px; }
-.fd-foot { margin-top: 8px; }
+
 @media (max-width: 600px) { .fd-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* 🔴 CSS CHANGED (2026-11-17): the old deadline cards, the "Submit application" pill and its window removed | from: a pale blue-grey band of
    deadline cards, a blue "Submit application" pill beside each course and its window | to: deleted (the new deadlines and Shortlist are in
    Universities block at the end of this file) */
-.fd-courses li .btn, .fd-courses li .sl-pick { margin-left: auto; }
-a.fd-course { color: var(--link); text-decoration: none; }
-a.fd-course:hover { text-decoration: underline; }
 
 /* ===================================================================================================================================
    🔴 CSS CHANGED (2026-11-17): the finishing layer, one look on every page (the owner asked for a full visual polish pass) | from: page
@@ -2340,7 +2263,7 @@ html body .btn, html body button.btn, html body a.btn { font-weight: 600; letter
 html body :focus-visible { outline: 3px solid rgba(0, 113, 227, .45); outline-offset: 2px; border-radius: 10px; }
 html body input:focus-visible, html body select:focus-visible, html body textarea:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(0, 113, 227, .18); border-color: #0071e3; }
 /* Figures line up. */
-html body .md-kpi b, html body .p-kpi b, html body table td, html body .kpi-value, html body .fd-money b { font-variant-numeric: tabular-nums; }
+html body .md-kpi b, html body .p-kpi b, html body table td, html body .kpi-value { font-variant-numeric: tabular-nums; }
 ::selection { background: rgba(0, 113, 227, .18); }
 /* Quiet scrollbars. */
 * { scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, .22) transparent; }
@@ -2510,72 +2433,16 @@ html body .p-applied.is-sent { background: #e6f0fc; color: #004a9e; }
 /* 🔴 CSS CHANGED (2026-11-17): Follow-up turned into steps, one screen each (the owner: "step by step, each on its own page") | from: one long page with the setup, "1. Choose the students", "2. Write the message" and "3. Check and send" as numbered cards one under another, a "0 chosen" pill, Check and Send buttons at the bottom | to: the shared parts kept here: the search and the filters as soft grey fields, the students as a white grouped list with round iOS ticks, initials circles and stage pills (a ticked row soft blue), "Tick all shown" and "Clear" as blue links, the message as a Mail-style window (To, Subject, the text with no box) with "Insert" and the words as grey pills; the steps themselves are in the next block (.fw) */
 
 /* the filters: search first, then intake, stage and source */
-.bk-filters { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
-.bk-filters .p-field { gap: 6px; }
-.bk-filters .p-label { font-size: 13px; font-weight: 600; color: #333; }
-.bk-filters input, .bk-filters select { min-height: 44px; border: 0; border-radius: 12px; background: rgba(118, 118, 128, .1); font-size: 15.5px; color: #000; box-shadow: none; transition: background-color .2s, box-shadow .2s; }
+
 /* 🔴 CSS CHANGED (2026-11-17): a long choice in a filter | from: "All intakes you can see" broke onto two lines | to: one line, cut with ... */
-.bk-filters select { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.bk-filters input:focus, .bk-filters select:focus { background: #f7f7f7; box-shadow: 0 0 0 4px rgba(0, 113, 227, .22); outline: 0; }
-.bk-search input { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5.5'/%3E%3Cpath d='m11.2 11.2 3.3 3.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 13px 50%; }
 
 /* the count and the two links above the list */
-.bk-tools { display: flex; align-items: center; gap: 18px; margin: 0 2px 10px; }
-.bk-info { margin-right: auto; font-size: 14px; color: #333; font-variant-numeric: tabular-nums; }
-.bk-link { padding: 4px 0; border: 0; background: none; color: #0050aa; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
-.bk-link:hover { text-decoration: underline; }
 
 /* the students: an inset grouped list */
-.bk-list { max-height: 440px; overflow: auto; border-radius: 14px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); scrollbar-width: thin; }
-.bk-row { position: relative; display: grid; grid-template-columns: 24px 38px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 0; padding: 11px 16px; cursor: pointer; transition: background-color .15s; }
-.bk-row + .bk-row::before { content: ""; position: absolute; top: 0; left: 108px; right: 0; height: 1px; background: rgba(0, 0, 0, .07); }
-.bk-row:hover { background: rgba(0, 0, 0, .025); }
-.bk-row.is-on { background: rgba(0, 113, 227, .07); }
-.bk-row input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border: 1.5px solid #9a9a9a; border-radius: 50%; background: #f7f7f7; cursor: pointer; transition: background-color .15s, border-color .15s, transform .15s; }
-.bk-row input[type="checkbox"]:checked { border-color: #0071e3; background: #0071e3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.3 2.4 2.4 4.7-5'/%3E%3C/svg%3E") center no-repeat; }
-.bk-row input[type="checkbox"]:active { transform: scale(.9); }
-.bk-row input[type="checkbox"]:focus-visible { outline: 0; box-shadow: 0 0 0 4px rgba(0, 113, 227, .25); }
-.bk-av { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(180deg, #dcdcdc, #d9d9de); color: #333; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
-.bk-row.is-on .bk-av { background: linear-gradient(180deg, #4ea1ff, #0071e3); color: #fff; }
-.bk-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.bk-who b { overflow: hidden; font-size: 16px; font-weight: 600; color: #000; text-overflow: ellipsis; white-space: nowrap; }
-.bk-sub { overflow: hidden; font-size: 14px; color: #333; text-overflow: ellipsis; white-space: nowrap; }
-.bk-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.bk-tag { padding: 3px 10px; border-radius: 980px; background: rgba(0, 0, 0, .05); color: #000; font-size: 13px; font-weight: 500; white-space: nowrap; }
-.bk-tag.is-warn { background: #fff1e0; color: #a84d00; }
-.bk-empty { padding: 34px 16px; color: #333; font-size: 15px; text-align: center; }
 
 /* step 2: the email as a Mail-style window */
-.bk-mail { overflow: hidden; border-radius: 14px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); }
-.bk-to, .bk-mail > .p-field:not([hidden]) { border-bottom: 1px solid rgba(0, 0, 0, .07); }
-.bk-to { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 18px; font-size: 15.5px; }
-.bk-to-label, .bk-mail > .p-field:first-of-type .p-label { flex: none; width: 64px; color: #333; font-size: 15px; font-weight: 500; }
-.bk-to-label { color: #333; }
-.bk-to-n { color: #000; font-weight: 600; }
-.bk-to-n.is-none { color: #333; font-weight: 400; }
-.bk-mail > .p-field { display: flex; flex-direction: row; align-items: center; gap: 12px; margin: 0; padding: 0 18px; }
-.bk-mail > .p-field[hidden] { display: none; }
-.bk-mail > .p-field:first-of-type .p-label { color: #333; }
-.bk-mail > .p-field input { flex: 1 1 auto; min-height: 50px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 16px; font-weight: 600; color: #000; }
-.bk-mail > .p-field:has(textarea) { display: block; padding: 0; }
-/* 🔴 CSS CHANGED (2026-11-18): the hidden label of the message box (a bug fix, nothing changes on screen) | from: the old 'clip: rect()' property, which browsers have retired | to: 'clip-path: inset(50%)', which hides it the same way */
-.bk-mail > .p-field:has(textarea) .p-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.bk-mail textarea { display: block; width: 100%; min-height: 260px; padding: 18px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 16px; line-height: 1.6; color: #000; resize: vertical; }
-.bk .bk-mail > .p-field input, .bk .bk-mail > .p-field input:focus, .bk .bk-mail > .p-field input:focus-visible, .bk .bk-mail textarea, .bk .bk-mail textarea:focus, .bk .bk-mail textarea:focus-visible { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent; }
-.bk-mail:focus-within { box-shadow: 0 0 0 1px rgba(0, 113, 227, .5), 0 0 0 4px rgba(0, 113, 227, .14); }
-.bk-mail .bk-words { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; background: #f9f9fb; }
-.bk-mail .bk-words .tp-label { margin-right: 4px; color: #333; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 
-@media (max-width: 900px) { .bk-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bk-filters .bk-search { grid-column: 1 / -1; } }
-@media (max-width: 640px) {
-  .bk-tools { flex-wrap: wrap; gap: 4px 18px; }
-  .bk-info { flex-basis: 100%; }
-  .bk-filters { grid-template-columns: minmax(0, 1fr); }
-  .bk-row { grid-template-columns: 24px 34px minmax(0, 1fr); padding: 10px 12px; gap: 12px; }
-  .bk-row + .bk-row::before { left: 82px; }
-  .bk-av { width: 34px; height: 34px; font-size: 13px; }
-  .bk-tags { grid-column: 3; justify-content: flex-start; }
-}
+/* 🔴 CSS CHANGED (2026-11-18): the hidden label of the message box (a bug fix, nothing changes on screen) | from: the old 'clip: rect()' property, which browsers have retired | to: 'clip-path: inset(50%)', which hides it the same way */
 
 /* 🔴 CSS CHANGED (2026-11-17): "Your setup for sending" (Follow-up) in the look of Apple's apps, like the steps below it | from: a plain card, three rows with a small coloured circle (✓ or !) on the left, blue or grey "Set up/Upload/Add" pills, the open form with square-edged boxes and a plain numbered list · to: the same rounded panel as the steps (20px corners, soft shadow); a blue rounded paper-plane tile beside the title and a pill at the right ("2 of 3 ready" in orange, "All ready" in green); the three rows as a white grouped list like iPhone Settings, each with its own coloured rounded icon (email blue, signature purple, WhatsApp green) and a small green tick or orange mark on its corner, the title in bold and the state in grey; the buttons as pills (blue when something is missing, grey when ready); an open form sits on a soft grey band inside the list, with soft grey fields, a blue focus ring and the numbered WhatsApp steps in round blue numbers */
 .bk .ss-card.p-card { margin: 0 0 20px; padding: 26px 28px 28px; border: 0; border-radius: 20px; background: var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 18px rgba(0, 0, 0, .05); }
@@ -2632,128 +2499,26 @@ html body .p-applied.is-sent { background: #e6f0fc; color: #004a9e; }
 /* 🔴 CSS CHANGED (2026-11-17): Follow-up as steps, one screen each, in the look of Apple's set-up screens (the owner: "step by step, each on its own page") | from: everything on one long page, one card under another | to: the page centred (980px); under the title a row of five steps (How to send, Your setup, Students, Message, Check and send) joined by a thin line, the current one a filled blue circle with its name in bold, the ones done a soft blue circle with a tick (click to go back), the ones still to come grey; one large off-white rounded screen per step with a 28px bold question ("How do you want to send it?") and a grey line of help, sliding in softly; on the first step two big white choice cards (By email with a blue envelope tile, By WhatsApp with a green chat tile) that lift on hover and get a blue ring and tick when chosen; a frosted bar fixed at the bottom of the window with a grey Back pill, a grey line saying where you are ("3 students chosen") and a blue Continue pill (it says "Send 3 emails" or "Open the next chat" on the last step); on the last step four number tiles (chosen, ready, cannot be sent in red, with a word not filled in in orange), the students on the left as a grouped list (the one shown soft blue, a green WhatsApp pill that turns "✓ Opened"), and on the right the message as the student sees it: an email window (subject in bold, To in grey, the text) or a WhatsApp chat (the beige chat background and a green bubble); after sending, a large green tick with "3 emails sent" and a blue "Send another message" pill */
 .fw { max-width: 980px; margin: 0 auto; padding-bottom: 24px; }
 .fw .p-head { margin-bottom: 18px; }
-.fw-steps { display: flex; margin: 0 0 22px; padding: 0; list-style: none; }
-.fw-step { position: relative; flex: 1 1 0; min-width: 0; }
-.fw-step + .fw-step::before { content: ""; position: absolute; top: 17px; left: calc(-50% + 22px); right: calc(50% + 22px); height: 2px; border-radius: 2px; background: #d2d2d7; }
-.fw-step.is-done + .fw-step::before, .fw-step.is-done + .fw-step.is-now::before { background: #0071e3; }
-.fw-step button { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 2px 4px; border: 0; background: none; font: inherit; cursor: pointer; }
-.fw-step button:disabled { cursor: default; opacity: 1; }
-.fw-dot { display: grid; place-items: center; width: 36px; height: 36px; border: 2px solid #9a9a9a; border-radius: 50%; background: var(--panel); color: #333; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background-color .25s var(--ease-out, ease), border-color .25s var(--ease-out, ease), transform .2s; }
-.fw-name { font-size: 14px; font-weight: 500; color: #333; text-align: center; }
-.fw-step.is-now .fw-dot { border-color: #0071e3; background: #0071e3; color: #fff; box-shadow: 0 0 0 5px rgba(0, 113, 227, .15); }
-.fw-step.is-now .fw-name { color: #000; font-weight: 700; }
-.fw-step.is-done .fw-dot { border-color: transparent; background: rgba(0, 113, 227, .12); color: #0050aa; }
-.fw-step.is-done .fw-name { color: #000; }
-.fw-step.is-done button:hover .fw-dot { transform: scale(1.08); }
-.fw-step button:focus-visible { outline: 0; }
-.fw-step button:focus-visible .fw-dot { box-shadow: 0 0 0 4px rgba(0, 113, 227, .3); }
 
-.fw-screen { min-height: 380px; padding: 32px 34px 34px; border-radius: 22px; background: var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .06); animation: fw-in .4s var(--ease-out, ease) both; }
 @keyframes fw-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .fw-screen { animation: none; } }
-.fw-head { margin: 0 0 24px; }
-.fw-head h2 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; color: #000; }
-.fw-head p { margin: 6px 0 0; font-size: 16.5px; line-height: 1.5; color: #333; }
+
 /* the setup step shows the setup panel itself, without a second panel around it */
-.fw-screen:has(> div > .ss-card) { padding: 0; background: transparent; box-shadow: none; }
+
 .fw .ss-card.p-card { margin: 0; }
 
 /* step 1: two big choices */
-.fw-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.fw-choice { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 220px; padding: 28px; border: 0; border-radius: 20px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 2px 10px rgba(0, 0, 0, .04); font: inherit; text-align: left; cursor: pointer; transition: transform .25s var(--ease-out, ease), box-shadow .25s var(--ease-out, ease); }
-.fw-choice:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 14px 34px -10px rgba(0, 0, 0, .18); }
-.fw-choice:active { transform: scale(.985); }
-.fw-choice:focus-visible { outline: 0; box-shadow: 0 0 0 4px rgba(0, 113, 227, .3); }
-.fw-choice.is-on { box-shadow: 0 0 0 2.5px #0071e3, 0 10px 30px -12px rgba(0, 113, 227, .45); }
-.fw-choice b { margin-top: 10px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: #000; }
-.fw-choice > span:not([class]) { font-size: 16px; line-height: 1.5; color: #333; }
-.fw-choice-ico { width: 60px; height: 60px; border-radius: 16px; background-position: center; background-repeat: no-repeat; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .25); }
-.fw-choice-email .fw-choice-ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E"), linear-gradient(180deg, #4ea1ff, #0071e3); }
-.fw-choice-whatsapp .fw-choice-ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z'/%3E%3C/svg%3E"), linear-gradient(180deg, #4cd964, #1f9d3c); }
-.fw-choice-tick { position: absolute; top: 20px; right: 20px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0071e3; color: #fff; font-size: 14px; font-weight: 700; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s var(--spring, ease); }
-.fw-choice.is-on .fw-choice-tick { opacity: 1; transform: none; }
 
 /* the message window is taller on its own screen */
-.fw .bk-mail textarea { min-height: 300px; }
 
 /* the bar at the bottom: Back, where you are, Continue */
-.fw-foot { position: sticky; bottom: 14px; z-index: 20; display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 12px 14px; border-radius: 20px; background: rgba(251, 251, 253, .82); box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 10px 30px -10px rgba(0, 0, 0, .2); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-.fw-foot[hidden] { display: none; }
-.fw-foot .btn { min-height: 46px; padding: 0 26px; border-radius: 980px; font-size: 16px; }
-.fw-foot .btn-primary { margin-left: auto; }
-.fw-info { flex: 1 1 auto; min-width: 0; font-size: 15px; color: #333; text-align: center; }
-.fw-foot .btn[hidden] + .fw-info { text-align: left; padding-left: 8px; }
 
 /* step 5: number tiles, the students and the message as the student sees it */
-.fw-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 18px; }
-.fw-tiles:empty { display: none; }
-.fw-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 16px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); }
-.fw-tile b { font-size: 28px; font-weight: 700; letter-spacing: -.02em; color: #000; font-variant-numeric: tabular-nums; }
-.fw-tile span { font-size: 14px; color: #333; }
-.fw-tile.is-ok b { color: #1f7a35; }
-.fw-tile.is-bad b { color: #c4271b; }
-.fw-tile.is-warn b { color: #a84d00; }
-.fw-check { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
-.fw-list { max-height: 560px; overflow: auto; border-radius: 16px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); scrollbar-width: thin; }
-.fw-item { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; transition: background-color .15s; }
-.fw-item + .fw-item::before { content: ""; position: absolute; top: 0; left: 64px; right: 0; height: 1px; background: rgba(0, 0, 0, .07); }
-.fw-item:hover { background: rgba(0, 0, 0, .025); }
-.fw-item.is-on { background: rgba(0, 113, 227, .08); }
-.fw-item.is-on .bk-av { background: linear-gradient(180deg, #4ea1ff, #0071e3); color: #fff; }
-.fw-item.is-off .bk-who b { color: #333; }
-.fw-item > .bk-tag { grid-column: 2 / -1; justify-self: start; white-space: normal; }
-.fw-wa { padding: 6px 14px; border-radius: 980px; background: #25a244; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.fw-wa:hover { background: #1f8f3b; }
-.fw-wa.is-done { background: #e3f5e8; color: #1f7a35; }
-.fw-preview { min-width: 0; }
-.fw-mailview { overflow: hidden; border-radius: 16px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .15); }
-.fw-mailtop { display: flex; flex-direction: column; gap: 4px; padding: 18px 22px; border-bottom: 1px solid rgba(0, 0, 0, .07); }
-.fw-mailtop b { font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: #000; }
-.fw-mailtop span { font-size: 14.5px; color: #333; overflow-wrap: anywhere; }
-.fw-mailtext { max-height: 470px; overflow: auto; padding: 20px 22px 24px; font-size: 15.5px; line-height: 1.65; color: #000; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* 🔴 CSS CHANGED (2026-11-17): the signature picture in Check and send | from: the email preview ended with a typed "Kind regards," and the company name | to: the email text, then the sender's own signature picture (as the student gets it), at most 520px wide */
-.fw-mailsig { display: block; max-width: min(520px, calc(100% - 44px)); height: auto; margin: 0 22px 22px; }
-.fw-waview { overflow: hidden; border-radius: 16px; background: #efeae2; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px -12px rgba(0, 0, 0, .15); }
-.fw-watop { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #f7f7f7; border-bottom: 1px solid rgba(0, 0, 0, .07); }
-.fw-watop b { font-size: 16px; color: #000; }
-.fw-bubble { width: fit-content; max-width: 85%; margin: 22px 18px 26px auto; padding: 10px 14px; border-radius: 14px 4px 14px 14px; background: #d9fdd3; box-shadow: 0 1px 1px rgba(0, 0, 0, .08); font-size: 15.5px; line-height: 1.5; color: #111b21; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* after sending */
-.fw-done { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 10px; text-align: center; }
-.fw-done-ico { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #34c759; color: #fff; font-size: 38px; font-weight: 700; box-shadow: 0 10px 30px -8px rgba(52, 199, 89, .6); animation: fw-pop .5s var(--spring, ease) both; }
-@keyframes fw-pop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
-.fw-done h2 { margin: 8px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -.025em; color: #000; }
-.fw-done p { margin: 0 0 6px; font-size: 16.5px; color: #333; }
-.fw-done-line { font-size: 15px; color: #c4271b; }
-.fw-done .btn { min-height: 46px; margin-top: 12px; padding: 0 26px; border-radius: 980px; font-size: 16px; }
 
-@media (max-width: 760px) {
-  .fw-check { grid-template-columns: minmax(0, 1fr); }
-  .fw-list { max-height: 320px; }
-}
-@media (max-width: 640px) {
-  .fw-screen { min-height: 0; padding: 22px 16px 24px; border-radius: 18px; }
-  .fw-head h2 { font-size: 23px; }
-  .fw-head p { font-size: 15.5px; }
-  .fw-steps { margin-bottom: 16px; }
-  .fw-dot { width: 30px; height: 30px; font-size: 13.5px; }
-  .fw-step + .fw-step::before { top: 14px; left: calc(-50% + 18px); right: calc(50% + 18px); }
-  .fw-name { display: none; }
-  .fw-step.is-now .fw-name { display: block; position: absolute; top: 40px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; }
-  .fw-steps:has(.is-now) { margin-bottom: 40px; }
-  .fw-step:first-child.is-now .fw-name { left: 0; transform: none; }
-  .fw-step:last-child.is-now .fw-name { left: auto; right: 0; transform: none; }
-  .fw-choices { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .fw-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
-  .fw-tile { padding: 10px 12px; }
-  .fw-tile b { font-size: 22px; }
-  .fw-tile span { font-size: 13px; }
-  .fw-choice { min-height: 0; padding: 20px; }
-  .fw-choice-ico { width: 50px; height: 50px; border-radius: 14px; }
-  .fw-foot { bottom: 8px; flex-wrap: wrap; gap: 8px 10px; padding: 10px; }
-  .fw-info { flex-basis: 100%; order: -1; font-size: 14px; }
-  .fw-foot .btn { flex: 1 1 0; padding: 0 16px; }
-}
+@keyframes fw-pop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* 🔴 CSS CHANGED (2026-11-17): the "Shortlist for which student?" window was broken (the owner: "the CSS crashes") | from: each student's
    two-letter badge stretched into a huge grey oval across half the row, the name pushed to the right | to: a round 34px badge on the left,
@@ -2802,24 +2567,13 @@ body.has-sl-tray main { padding-bottom: 120px; }
    type, its level and intake in grey below, a grey "+ Shortlist" pill on the right that turns green "✓ Shortlisted"), "Show all" for the rest;
    above the board a bar "Shortlisting for ..." with Change student */
 .cards.is-board { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
-.cards.is-board > .ub-for { grid-column: 1 / -1; }
+
 html body .uni-card.is-board { padding: 18px 20px 14px; gap: 6px; }
 html body .uni-card.is-board:hover { transform: none; }
-.ub-top { display: flex; align-items: center; gap: 12px; }
-.ub-top .uni-mono { position: static; flex: none; }
-.ub-words { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+
 .ub-name { color: #000; font-size: 17px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
 .ub-name:hover { color: #0050aa; }
-.ub-open { flex: none; }
-.ub-count { margin: 6px 0 0; color: #004a9e; font-size: 14px; font-weight: 600; }
-.ub-courses { margin: 0; padding: 0; list-style: none; }
-.ub-courses li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #b8b8b8; }
-.ub-courses li:first-child { border-top: 0; }
-.ub-courses li[hidden] { display: none; }
-.ub-course { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
-.ub-course-name { color: #000; font-size: 15px; overflow-wrap: anywhere; }
-.ub-meta { color: #333; font-size: 13px; }
-.ub-courses .sl-pick { flex: none; margin-left: auto; }
+
 .ub-more { align-self: flex-start; margin-top: 4px; }
 
 /* 🔴 CSS CHANGED (2026-11-17): Shortlist pills easier to see | from: a pale grey pill "Shortlist" in 13px type | to: a blue-tinted pill
@@ -2832,10 +2586,6 @@ html body .sl-for-text { flex: 1 1 auto; color: #000; }
 
 /* 🔴 CSS CHANGED (2026-11-17): "Find universities for a student" easier to read | from: courses as small rows with a 14.5px name and a pale
    meta line | to: courses in a soft grey rounded box, each row 15px dark type with its campus and intake beneath, the Shortlist pill on the right */
-html body .fd-courses { padding: 4px 12px; border-radius: 12px; background: #e6e6e6; }
-html body .fd-courses li { flex-wrap: nowrap; padding: 9px 0; font-size: 15px; }
-html body .fd-courses li > .fd-course { flex: 1 1 auto; min-width: 0; }
-html body .fd-label { color: #000; font-size: 14px; }
 
 /* 🔴 CSS CHANGED (2026-11-17): the windows "Email the options" and "Assign to the Application Team" (new) | from: no such windows ("Email these
    options" did nothing; the send box was on the student card only, without a partner) | to: a numbered list of the courses (blue circles),
@@ -2876,41 +2626,22 @@ html body .p-chosen-item h3 { margin: 0; font-size: 16px; }
 .p-card-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 🔴 CSS CHANGED (2026-11-17): Universities list gives the answer without opening a page | from: 57 alike cards with only the name, city and intake chips; no filters; a course list on a university page with no way to search it | to: under the title a row of filters (a segmented switch All, Universities, Pathway colleges; Intake and Sort menus as soft grey pills; a blue "Clear filters" link); a soft amber line with an amber dot "4 universities close applications in the next 14 days. Show them first"; on each card a soft grey box "Apply by 4 Dec 2026" with the intake in grey and a days-left pill (grey; amber within 30 days; red within 7), "No open deadline listed" in grey when there is none, and at the bottom "123 courses" and a grey "Pathway college" pill; on a university page a search box above the courses "Filter the 123 courses" with how many match */
-.ff-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0 6px; }
-.ff-bar[hidden], .ff-soon[hidden] { display: none; }
-.ff-pick { display: inline-flex; align-items: center; gap: 8px; color: #333; font-size: 14px; font-weight: 600; }
-.ff-pick select { width: auto; min-height: 38px; padding: 0 30px 0 14px; border: 0; border-radius: 999px; background-color: #dcdcdc; color: #000; font: 500 14.5px var(--font); cursor: pointer; }
-.ff-pick select:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
-.ff-clear { font-weight: 600; }
-.ff-soon { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff7e8; color: #5c3b00; font-size: 14.5px; }
-.ff-soon-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff9f0a; }
-.ff-soon .p-link { font-weight: 600; }
+
 /* 🔴 CSS CHANGED (2026-11-17): Universities list cards and the Universities | Pathway colleges switch | from: a three-way switch (All, Universities, Pathway colleges) in 14.5px; cards with a small grey round badge at the top right, every card with a grey box (even "No open deadline listed"), the course count as loose grey text | to: a larger two-way switch (44px, 16px type) with a count bubble on each side (blue on the open one); each card with a 44px rounded-square badge on the left of the name (soft blue for a university, soft violet for a pathway college), the city under the name, the intakes as blue pills, the next deadline in a soft grey box only when one is open, and a footer under a hairline: the course count in bold on the left, "No open deadline" in grey on the right */
-.ff-kind.p-seg { padding: 4px; border-radius: 14px; }
-.ff-kind.p-seg > button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 11px; font-size: 16px; }
-.ff-n { min-width: 24px; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .07); color: #000; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
-.ff-kind.p-seg > button.on .ff-n { background: #0071e3; color: #fff; }
+
 html body a.uni-card.uc-card { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 16px; }
-.uc-head { display: flex; align-items: flex-start; gap: 14px; }
+
 html body .uc-card .uni-mono, html body .uni-card.is-board .uni-mono { position: static; flex: none; width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(160deg, #e6f0fd, #d6e6fb); color: #004a9e; font-size: 14px !important; font-weight: 700; box-shadow: none; }
 html body .uc-card.is-pathway .uni-mono, html body .uni-card.is-board.is-pathway .uni-mono { background: linear-gradient(160deg, #f1ecfc, #e5dcf8); color: #5b3ea8; }
 html body .uc-card:hover .uni-mono { background: #0071e3; color: #fff; }
 html body .uc-card.is-pathway:hover .uni-mono { background: #7a52c7; color: #fff; }
-.uc-title { min-width: 0; }
+
 html body .uc-card h2 { margin: 1px 0 3px; padding: 0; font-size: 17.5px; line-height: 1.3; font-weight: 650; color: #000; }
 html body .uc-card .city { color: #333; font-size: 14px; line-height: 1.35; }
 .uc-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.uc-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 10px 12px; border-radius: 12px; background: #e6e6e6; font-size: 14.5px; color: #000; }
-.uc-next b { font-weight: 650; }
-.uc-next-intake { display: block; color: #333; font-size: 13px; }
-.uc-days { flex: none; padding: 2px 10px; border-radius: 999px; background: #dcdcdc; color: #000; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.uc-days.is-soon { background: #ffefd0; color: #8a4b00; }
-.uc-days.is-urgent { background: #ffe3e0; color: #b42318; }
-.uc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(0, 0, 0, .07); color: #333; font-size: 14px; }
-.uc-count { color: #000; font-weight: 600; }
-.uc-nodate { color: #333; font-size: 13.5px; }
+
 html body .uc-card .updated { margin: 0; padding: 0; color: #a84d00; font-size: 13px; }
-.uni-card.is-board .uc-next { margin: 0 0 4px; }
+
 html body .doc .course-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; }
 html body .doc .course-filter .search { flex: 1 1 260px; max-width: 420px; min-height: 40px; border: 0; border-radius: 999px; padding: 0 16px; background: #e6e6e6; }
 html body .doc .course-filter .search:focus { outline: 2px solid #0071e3; outline-offset: 1px; background: #f7f7f7; }
@@ -3128,7 +2859,6 @@ html body .p-dialog .p-form.p-assign .p-goes { margin-top: 6px; color: #333; fon
 html body .uni-mono.has-logo { width: 52px; height: 52px; padding: 6px; border-radius: 14px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 4px 12px -6px rgba(0, 0, 0, .2); }
 html body .uni-card:hover .uni-mono.has-logo { background: #f7f7f7; }
 .uni-mono.has-logo img { width: 100%; height: 100%; object-fit: contain; }
-.uc-deadline { margin-top: 8px; color: #b25000; font-size: 14px; font-weight: 600; }
 
 /* 🔴 CSS CHANGED (2026-11-20): every university page in one premium look, bigger Universities cards, bigger "Find universities for a student" results, the Apply window, and a calmer shortlist tray | from: a page that changed look from one university to another (many with no picture), small square cards in a four-column grid, small finder results in one column, and a tray with plain buttons | to: a tall cover picture (or a deep blue gradient where there is none) with the logo, name, place and one blue "Apply now"; four fact tiles; a video and picture mosaic; a short about beside a list of key points with blue ticks; per level one card with two money tiles (fee, scholarship) in large type and two requirement lists with small icons, extras as grey chips; course cards in two columns with grey meta chips and the Shortlist button at the bottom; wide cards (two columns) with a cover picture in the list and in the finder; a frosted tray. Light grey canvas, off-white panels, near-black text, blue #0071e3 */
 html body .up-doc { padding: 0 0 30px; overflow: hidden; background: #f3f3f3; }
@@ -3192,14 +2922,11 @@ html body .up-courses-head h2 { margin: 0; }
 .up-group-head { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 12px; }
 html body .up-group-head h3 { margin: 0; color: #000; font-size: 20px; font-weight: 700; letter-spacing: -.01em; text-transform: none; }
 .up-group-head span { color: #333; font-size: 15px; }
-.up-course-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
 .up-course { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 18px; border-radius: 16px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); transition: box-shadow .18s ease, transform .18s ease; }
 .up-course:hover { box-shadow: 0 0 0 1px rgba(0, 113, 227, .25), 0 10px 24px -16px rgba(0, 0, 0, .3); }
-.up-course[hidden], .up-group[hidden], .up-course-name { color: #000; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.up-course-meta { display: flex; flex-wrap: wrap; gap: 6px; }
-.up-course-meta span { padding: 3px 10px; border-radius: 999px; background: #e6e6e6; color: #333; font-size: 13px; }
-.up-course-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
-.up-course-deadline { color: #b25000; font-size: 13.5px; font-weight: 600; }
+.up-course[hidden], .up-group[hidden] { color: #000; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+
 html body .up-course .sl-pick { margin: 0 0 0 auto; }
 .up-none { color: #333; }
 .up-deadlines { margin: 0; padding: 4px 18px; list-style: none; border-radius: 18px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05); }
@@ -3229,41 +2956,26 @@ html body a.uni-card.uc-card.has-cover > :not(.uc-cover) { margin-left: 22px; ma
 .uc-cover { height: 170px; margin: 0 0 4px; overflow: hidden; background: #dcdcdc; }
 .uc-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
 html body a.uni-card.uc-card:hover .uc-cover img { transform: scale(1.04); }
-html body a.uni-card.uc-card.has-cover .uc-head { margin-top: -38px; position: relative; }
+
 html body a.uni-card.uc-card.has-cover .uni-mono.has-logo { width: 64px; height: 64px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
-html body a.uni-card.uc-card.has-cover .uc-head h2 { margin-top: 40px; }
+
 html body .uc-card h2 { font-size: 19px; }
 /* Find universities for a student: two wide cards to a row, with the picture and the logo */
-html body .fd-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-html body .fd-out > :not(.fd-uni) { grid-column: 1 / -1; }
-html body .fd-uni { margin: 0; padding: 0 0 16px; overflow: hidden; border-left: 0; border-radius: 20px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 10px 26px -18px rgba(0, 0, 0, .3); }
-html body .fd-uni > :not(.fd-cover) { margin-left: 20px; margin-right: 20px; }
-html body .fd-uni::before { content: ""; display: block; height: 4px; background: #d2d2d7; }
-html body .fd-uni.is-yes::before { background: #34c759; }
-html body .fd-uni.is-check::before { background: #ff9f0a; }
-html body .fd-uni:has(.fd-cover)::before { display: none; }
-.fd-cover { height: 130px; margin-bottom: 4px; overflow: hidden; background: #dcdcdc; }
-.fd-cover img { width: 100%; height: 100%; object-fit: cover; }
-html body .fd-uni-top { align-items: center; margin-top: 14px; }
-.fd-logo { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 6px; border-radius: 14px; background: #f7f7f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
-.fd-cover + .fd-uni-top .fd-logo { margin-top: -36px; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
-.fd-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-html body .fd-uni-top .fd-uni-words { flex: 1 1 auto; }
-html body .fd-uni-name { font-size: 18px; }
+
 /* the shortlist tray: a frosted bar */
 html body .sl-tray { border: 0; border-radius: 22px; background: rgba(251, 251, 253, .86); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 18px 44px -12px rgba(0, 0, 0, .3); }
 html body .sl-tray-list li { border-radius: 14px; }
 html body .sl-tray-list li:hover { background: rgba(0, 0, 0, .03); }
 @media (max-width: 980px) {
   .up-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    html body .fd-out { grid-template-columns: 1fr; }
+    
 }
 @media (max-width: 600px) {
   .up-hero { min-height: 300px; }
   .up-hero-inner, .up-facts, .up-section,   .up-id { flex-direction: column; align-items: flex-start; }
   .up-logo { width: 84px; height: 84px; border-radius: 20px; }
   html body .up-titles h1 { font-size: 28px; }
-  .up-facts, .up-money, .up-reqs, .up-course-grid { grid-template-columns: 1fr; }
+  .up-facts, .up-money, .up-reqs { grid-template-columns: 1fr; }
     html body #cards.cards { grid-template-columns: 1fr; }
 }
 @media print { .up-hero { min-height: 0; background: none; color: #000; } .up-hero-img, .up-hero::after { display: none; } html body .up-titles h1, .up-sub { color: #000; text-shadow: none; } }
@@ -3337,11 +3049,7 @@ html.up-motion .up-reveal.is-in { opacity: 1; transform: none; }
 .up-level[data-level="em"] { --lv: #ff375f; }
 .up-level[data-level="phd"] { --lv: #a2845e; }
 html body .up-level-head h3 .up-level-own { display: block; margin-top: 2px; color: #333; font-size: 13px; font-weight: 500; letter-spacing: 0; }
-.up-course-where { display: flex; flex-wrap: wrap; gap: 6px; }
-.up-course-where span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.2; }
-.up-course-where span::before { content: ""; width: 13px; height: 13px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
-.up-c-intake { background: #e8f1fd; color: #004a9e; --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.5' width='13' height='12' rx='2.5' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M1.5 6.5h13M5 1v3M11 1v3' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
-.up-c-campus { background: #e6e6e6; color: #000; --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15z' fill='none' stroke='black' stroke-width='1.6'/%3E%3Ccircle cx='8' cy='6.5' r='1.8' fill='black'/%3E%3C/svg%3E"); }
+
 .up-level .up-money-tile { transition: background .25s ease; }
 .up-level:hover .up-money-tile { background: linear-gradient(180deg, #f2f7ff, #e9f1fd); }
 html body .up-course:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(0, 113, 227, .3), 0 16px 30px -20px rgba(0, 0, 0, .4); }
@@ -3378,94 +3086,22 @@ html body .p-assign-app { grid-template-columns: repeat(2, minmax(0, 1fr)); gap:
 html body .p-assign-app > .p-field:has(textarea) { grid-column: 1 / -1; }
 html body .p-assign-app[hidden] { display: none; }
 html body .fd-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
-html body .fd-bar { margin-top: 14px; }
+
 @media (max-width: 600px) { html body .p-assign-app { grid-template-columns: 1fr; } }
 
 /* 🔴 CSS CHANGED (2026-11-20): Find universities for a student, redesigned | from: a Level dropdown among seven boxes, a Find button under them, four small filter pills, results as tall cards with a thin picture, a long list of courses always open | to: the level is one row of large pills to tap (it searches at once), the other boxes sit in one row with a blue Find pill at the end; the answer is three large tiles (Eligible in green, To check in amber, Not eligible in grey) that also filter; results are a grid of picture cards: the photo with the answer on frosted glass and the logo on a white tile, the name, a pin line with the campuses and a calendar line with the intakes, a "Apply by ... · 12 days left" strip, the reasons with round tick, question and cross marks, three money tiles, and the courses folded behind "12 courses · Show", each course with its intake and campus chips; cards rise in one after another; the results dim while searching */
 html body .fd-card { padding: 26px 28px 28px; border-radius: 26px; }
-html body .fd-head h2 { margin: 0 0 16px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
-.fd-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
-.fd-levels button { padding: 11px 18px; border: 0; border-radius: 999px; background: #dcdcdc; color: #000; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease, transform .15s ease, box-shadow .2s ease; }
-.fd-levels button:hover { background: #cfcfcf; }
-.fd-levels button:active { transform: scale(.97); }
-.fd-levels button.is-on { background: #1d1d1f; color: #fff; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .45); }
+
 html body .fd-form { grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: 12px; align-items: end; padding: 16px; border-radius: 20px; background: #e6e6e6; }
 html body .fd-form .p-field input, html body .fd-form .p-field select { min-height: 46px; border-radius: 12px; background: #f7f7f7; }
-html body .fd-go { min-height: 46px; padding: 0 30px; border-radius: 999px; font-size: 16px; }
-.fd-hint { margin: 22px 0 4px; color: #333; font-size: 16px; text-align: center; }
-html body .fd-out { display: block; margin-top: 22px; transition: opacity .2s ease; }
-html body .fd-out.is-busy { opacity: .45; pointer-events: none; }
-.fd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
-.fd-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 20px; border: 0; border-radius: 20px; background: #e6e6e6; color: #000; font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: transform .15s ease, box-shadow .2s ease, background .2s ease; }
-.fd-tile:hover:not(:disabled) { transform: translateY(-2px); }
-.fd-tile:disabled { opacity: .45; cursor: default; }
-.fd-tile b { font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.fd-tile span { color: #333; font-size: 15px; font-weight: 600; }
-.fd-tile.is-yes b { color: #1f8a3c; }
-.fd-tile.is-check b { color: #b26a00; }
-.fd-tile.is-no b { color: #333; }
-.fd-tile.is-yes.is-on { background: #e6f6ea; box-shadow: inset 0 0 0 2px #34c759; }
-.fd-tile.is-check.is-on { background: #fff4e0; box-shadow: inset 0 0 0 2px #ff9f0a; }
-.fd-tile.is-no.is-on { background: #e6e6e6; box-shadow: inset 0 0 0 2px #8e8e93; }
-.fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; align-items: start; }
-html body .fd-uni { display: flex; flex-direction: column; margin: 0; padding: 0 0 18px; border: 0; border-radius: 24px; overflow: hidden; background: #f3f3f3; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 14px 34px -22px rgba(0, 0, 0, .35); animation: fd-rise .5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform .2s ease, box-shadow .2s ease; }
-html body .fd-uni:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 22px 44px -22px rgba(0, 0, 0, .4); }
-html body .fd-uni::before { display: none; }
-html body .fd-uni > :not(.fd-cover) { margin-left: 20px; margin-right: 20px; }
+
 @keyframes fd-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-html body .fd-cover { position: relative; height: 168px; margin: 0; overflow: visible; background: #1d1d1f; }
-html body .fd-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
-html body .fd-cover.is-blank { background: linear-gradient(135deg, #0b3a75 0%, #0071e3 60%, #5ab0ff 100%); }
-html body .fd-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .18), transparent 40%); pointer-events: none; }
-html body .fd-cover .fd-status { position: absolute; z-index: 1; top: 12px; right: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%); color: #000; font-size: 13px; font-weight: 700; }
-html body .fd-cover .fd-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #8e8e93; vertical-align: 1px; }
-html body .fd-cover .fd-status.is-yes::before { background: #34c759; }
-html body .fd-cover .fd-status.is-check::before { background: #ff9f0a; }
-html body .fd-cover .fd-logo { position: absolute; z-index: 1; left: 20px; bottom: -26px; display: grid; place-items: center; width: 60px; height: 60px; margin: 0; padding: 7px; border-radius: 16px; background: #f7f7f7; box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }
-html body .fd-cover .fd-logo img { width: 100%; height: 100%; object-fit: contain; }
-html body .fd-cover .fd-logo i { color: #0071e3; font-size: 17px; font-style: normal; font-weight: 800; }
-html body .fd-uni-top { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 36px; }
-html body .fd-uni-name { color: #000; font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; text-decoration: none; }
-html body .fd-uni-name:hover { color: #0050aa; }
-html body .fd-uni-top > .fd-place, html body .fd-uni-top > .fd-deadline, .fd-place, .fd-chips { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
-.fd-place span, .fd-chips span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; background: #e6e6e6; color: #000; font-size: 13px; font-weight: 600; }
-.fd-place .fd-cal, .fd-chips .fd-cal { background: #e8f1fd; color: #004a9e; }
-.fd-pin::before, .fd-cal::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
-.fd-pin { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15z' fill='none' stroke='black' stroke-width='1.6'/%3E%3Ccircle cx='8' cy='6.5' r='1.8' fill='black'/%3E%3C/svg%3E"); }
-.fd-cal { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.5' width='13' height='12' rx='2.5' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M1.5 6.5h13M5 1v3M11 1v3' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
-.fd-deadline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 4px; padding: 9px 12px; border-radius: 12px; background: #e6e6e6; font-size: 14px; }
-.fd-deadline span { color: #333; }
-.fd-deadline b { color: #000; }
-.fd-deadline em { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #dcdcdc; color: #000; font-size: 12.5px; font-style: normal; font-weight: 700; }
-.fd-deadline em.is-soon { background: #fff4e0; color: #9a5b00; }
-.fd-deadline em.is-urgent { background: #ffe5e3; color: #c4251c; }
-html body .fd-why { gap: 7px; margin: 14px 0 0; font-size: 14.5px; line-height: 1.4; }
-html body .fd-why li { display: flex; gap: 9px; align-items: flex-start; }
-html body .fd-why li::before { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; font-size: 11px; font-weight: 800; }
-html body .fd-why li.is-ok::before { content: "✓"; background: #e3f5e8; color: #1f7a35; }
-html body .fd-why li.is-ask::before { content: "?"; background: #fff1d6; color: #9a5b00; }
-html body .fd-why li.is-bad::before { content: "✕"; background: #ffe5e3; color: #c4251c; }
-html body .fd-money { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin: 14px 0 0; }
-html body .fd-money div { padding: 9px 11px; border-radius: 12px; background: #e6e6e6; }
-html body .fd-money span { color: #333; font-size: 12px; font-weight: 600; }
-html body .fd-money b { color: #000; font-size: 14px; }
-.fd-more-courses { margin-top: 14px; border-top: 1px solid rgba(0, 0, 0, .08); }
-.fd-more-courses summary { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 2px; cursor: pointer; list-style: none; font-size: 15px; }
-.fd-more-courses summary::-webkit-details-marker { display: none; }
-.fd-more-courses summary span { color: #0050aa; font-weight: 600; }
-.fd-more-courses summary span::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); transition: transform .2s ease; }
-.fd-more-courses[open] summary span::after { transform: rotate(-135deg) translateY(-1px); }
-html body .fd-more-courses .fd-courses { margin-top: 10px; padding: 2px 12px; border-radius: 14px; background: #e6e6e6; }
-html body .fd-more-courses .fd-courses li { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(0, 0, 0, .06); }
-html body .fd-more-courses .fd-courses li:first-child { border-top: 0; }
-.fd-course-words { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
-.fd-chips span { background: #f7f7f7; }
-@media (max-width: 1100px) { html body .fd-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } html body .fd-go { grid-column: 1 / -1; } }
-@media (max-width: 600px) { html body .fd-card { padding: 18px 16px 20px; } html body .fd-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fd-tiles { gap: 8px; } .fd-tile { padding: 12px 14px; } .fd-tile b { font-size: 26px; } .fd-grid { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { html body .fd-uni { animation: none; } }
+
+@media (max-width: 1100px) { html body .fd-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }  }
+@media (max-width: 600px) { html body .fd-card { padding: 18px 16px 20px; } html body .fd-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }     }
 
 /* 🔴 CSS CHANGED (2026-11-20): every course card says when, where, how long, what it costs and its scholarship, and its own requirement | from: a name with intake and campus chips, then length and fee as small grey text | to: three chips (blue calendar intake, grey pin campus, grey clock duration), two soft tiles side by side (Tuition fee in dark type, Scholarship in green), "Not given" in light grey when a partner gives nothing, and an amber "Course requirement" panel listing the English or entry rule when the course asks more or differently than its level's general requirement */
-.up-c-time { background: #e6e6e6; color: #000; --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M8 4.5V8l2.5 1.6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
+
 .up-course-money { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .up-cm { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 12px; border-radius: 12px; background: #e6e6e6; }
 .up-cm span { color: #333; font-size: 12px; font-weight: 600; letter-spacing: .01em; }
@@ -3475,24 +3111,13 @@ html body .fd-more-courses .fd-courses li:first-child { border-top: 0; }
 /* 🔴 CSS CHANGED (2026-11-21): "none" in a university's commission readable | from: very pale grey #a1a1a6 | to: the firm grey #6f6f6f */
 .up-cm.is-none b { color: #6f6f6f; font-weight: 500; }
 .up-cm[title] { cursor: help; }
-.up-course-req { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 12px; background: #fff6e5; box-shadow: inset 0 0 0 1px rgba(255, 159, 10, .28); }
+
 .up-req-tag { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: #ff9f0a; color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
 .up-req-line { display: flex; gap: 8px; color: #000; font-size: 13.5px; line-height: 1.4; }
 .up-req-line b { flex: none; min-width: 52px; color: #9a5b00; font-weight: 700; }
 
 /* 🔴 CSS CHANGED (2026-11-20): Find universities shows the courses at once | from: the courses folded behind "N courses · Show" | to: up to three courses (the best matches for the subject) listed in a soft grey panel, each with intake, campus and fee chips, and a blue "See all N courses" pill that opens the university's page on its course list */
 /* 🔴 CSS CHANGED (2026-11-20): Find universities result cards are wider | from: at least 340px each (three to a row, course names squeezed) | to: at least 420px each (two to a row on a laptop), so each course and its chips sit on one or two lines */
-.fd-grid { grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); }
-@media (max-width: 600px) { .fd-grid { grid-template-columns: 1fr; } }
-.fd-course-box { margin-top: 14px; padding: 4px 0 0; border-top: 1px solid rgba(0, 0, 0, .08); }
-.fd-course-head { padding: 10px 0 8px; font-size: 15px; }
-html body .fd-course-box .fd-courses { margin: 0; padding: 2px 12px; border-radius: 14px; background: #e6e6e6; list-style: none; }
-html body .fd-course-box .fd-courses li { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(0, 0, 0, .06); }
-html body .fd-course-box .fd-courses li:first-child { border-top: 0; }
-.fd-see-all { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 9px 16px; border-radius: 999px; background: #0071e3; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; transition: background .2s ease, transform .15s ease; }
-.fd-see-all::after { content: ""; width: 7px; height: 7px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }
-.fd-see-all:hover { background: #0077ed; transform: translateX(2px); }
-html body .fd-chips .fd-fee { background: #f7f7f7; color: #000; }
 
 /* 🔴 CSS CHANGED (2026-11-20): the sliders get Apple-style controls | from: cover dots that only changed width; a gallery with no pause | to: the active cover dot is a white pill that fills while its picture is shown; the gallery has a round frosted pause and play button at its bottom left, pauses by itself when scrolled out of sight, moves with the arrow keys and shows a blue focus ring when it has the keyboard focus */
 .up-dots button { position: relative; overflow: hidden; }
@@ -3535,10 +3160,7 @@ html body .uni-mono.has-logo { padding: 5px; }
 html body .up-logo { padding: 9px; }
 html body .up-logo img { width: 100%; height: 100%; }
 html body .up-money-v.is-none, html body .up-cm.is-none b { color: #333; font-size: 15px; font-weight: 500; letter-spacing: 0; }
-html body .up-course-deadline { color: #333; font-weight: 600; }
-html body .up-course-deadline.is-soon { color: #b25000; }
-html body .up-course-deadline.is-closed { color: #333; text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
-html body .up-course-name { color: #000; font-size: 17px; font-weight: 600; line-height: 1.32; letter-spacing: -.012em; }
+
 html body .up-cm b { font-size: 16px; }
 .up-course-money.is-one { grid-template-columns: 1fr; }
 html body .up-level-link { display: inline-flex; align-items: center; gap: 8px; }
@@ -3546,13 +3168,12 @@ html body .up-level-link .up-level-more { margin: 0; padding: 2px 9px; border-ra
 .up-level-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: -4px 0 14px; padding: 10px 14px; border-radius: 14px; background: #eef4fd; color: #000; font-size: 14.5px; font-weight: 600; }
 .up-level-note .p-link { font-weight: 600; }
 html body .fd-card { padding-bottom: 24px; }
-html body .fd-grid { align-items: start; }
-html body .fd-tile:disabled { opacity: .6; }
+
 @media (max-width: 600px) {
-  html body .fd-course-box .fd-courses li { flex-wrap: wrap; }
-  html body .fd-course-box .fd-course-words { flex: 1 1 100%; }
-  html body .ff-kind { max-width: 100%; }
-  html body .ff-kind button { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
+  
+  
+  
+  
   html body .up-doc { padding-left: 0; padding-right: 0; }
   html body .up-facts { grid-template-columns: 1fr 1fr; }
   html body .up-film { aspect-ratio: 4 / 3; }
@@ -3560,67 +3181,11 @@ html body .fd-tile:disabled { opacity: .6; }
 html body .ui-empty { margin: 48px auto; max-width: 420px; text-align: center; }
 
 /* 🔴 CSS CHANGED (2026-11-20): new pages, the student's own portal (My portal) and Mock interviews (the guides) | from: no such pages (a student login opened Universities) | to: My portal: a large "Hi <name>" header, a six-step progress line (done steps blue with a tick, the current one with a soft pulsing ring), application cards (decision chip green, amber or red, "Main choice" badge, dates and deadline), two mock tiles, and the interview guide as a journey (a thin blue progress bar, five numbered phase buttons, one phase card at a time with headings, points, numbered steps, a blue-edged block for the university's own text, video cards that play on tap, question cards that open to show the tip, filter pills); Mock interviews: guide cards with a status chip, and an editor in soft panels with a save bar. Off-white panels on the grey canvas, near-black text, blue pill buttons, as everywhere else. */
-.mp-page { max-width: 1180px; }
-.mp-hero { padding: 28px 4px 8px; animation: mp-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
-.mp-hero h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1.05; letter-spacing: -.02em; font-weight: 700; color: var(--ink); margin: 4px 0 10px; }
-.mp-kicker { font-size: 1rem; font-weight: 600; color: var(--blue-text); margin: 0; min-height: 1.2em; }
-.mp-lede { font-size: 1.2rem; color: var(--text-dim); max-width: 46ch; margin: 0; }
-.mp-section { margin-top: 40px; }
-.mp-h2 { font-size: 1.6rem; letter-spacing: -.01em; font-weight: 700; color: var(--ink); margin: 0 0 14px; }
-.mp-sub { color: var(--text-dim); font-size: 1.05rem; margin: -6px 0 14px; }
-.mp-empty { color: var(--text-dim); font-size: 1.05rem; background: var(--panel); border-radius: 18px; padding: 22px 24px; margin: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
-.mp-progress { list-style: none; margin: 0; padding: 22px 20px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--panel); border-radius: 22px; box-shadow: 0 2px 14px rgba(0, 0, 0, .05); position: relative; }
-.mp-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: mp-rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-.mp-step::before { content: ""; position: absolute; top: 19px; left: calc(-50% + 22px); right: calc(50% + 22px); height: 3px; border-radius: 3px; background: var(--soft); }
-.mp-step:first-child::before { display: none; }
-.mp-step.is-done::before, .mp-step.is-now::before { background: var(--primary); }
-.mp-dot { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1rem; background: var(--soft); color: var(--text-dim); position: relative; z-index: 1; transition: transform .3s; }
-.mp-step.is-done .mp-dot { background: var(--primary); color: var(--on-primary); }
-.mp-step.is-now .mp-dot { background: var(--panel); color: var(--primary); box-shadow: 0 0 0 3px var(--primary); animation: mp-pulse 2.4s ease-in-out infinite; }
-.mp-step-label { font-size: .98rem; font-weight: 600; color: var(--ink); }
-.mp-step.is-next .mp-step-label { color: var(--text-dim); font-weight: 500; }
-.mp-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-.mp-app { background: var(--panel); border-radius: 22px; padding: 22px 22px 20px; box-shadow: 0 2px 14px rgba(0, 0, 0, .05); display: flex; flex-direction: column; gap: 6px; transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; animation: mp-rise .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
-.mp-app:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0, 0, 0, .09); }
-.mp-app-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.mp-decision { font-size: .88rem; font-weight: 600; border-radius: 999px; padding: 4px 12px; }
-.mp-decision.is-yes { background: var(--green-bg); color: var(--green-fg); }
-.mp-decision.is-wait { background: var(--amber-bg); color: var(--amber-fg); }
-.mp-decision.is-no { background: var(--red-bg); color: var(--red-fg); }
-.mp-main { font-size: .88rem; font-weight: 600; border-radius: 999px; padding: 4px 12px; background: var(--blue-bg); color: var(--blue-fg); }
-.mp-app-uni { font-size: 1.3rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); margin: 6px 0 0; }
-.mp-app-course { color: var(--text-dim); font-size: 1.02rem; margin: 0; }
-.mp-app-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 4px; font-size: .98rem; }
-.mp-app-facts dt { color: var(--text-dim); }
-.mp-app-facts dd { margin: 0; color: var(--ink); font-weight: 500; }
-.mp-app-reason { font-size: .95rem; color: var(--text-dim); margin: 0; }
-.mp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.mp-tile { background: var(--panel); border-radius: 22px; padding: 24px; box-shadow: 0 2px 14px rgba(0, 0, 0, .05); }
-.mp-tile h3 { font-size: 1.25rem; margin: 0 0 8px; color: var(--ink); }
-.mp-tile p { color: var(--text-dim); font-size: 1.02rem; margin: 0 0 12px; }
-.mp-tile-book { background: linear-gradient(160deg, #eef5fe 0%, var(--panel) 60%); }
-.mp-tile-icon { display: block; width: 44px; height: 44px; border-radius: 12px; background: var(--primary); margin-bottom: 14px; -webkit-mask: none; position: relative; }
-.mp-tile-icon::after { content: ""; position: absolute; inset: 11px; border: 2.5px solid var(--on-primary); border-radius: 4px; border-top-width: 6px; }
-.mp-soon { display: inline-block; font-size: .9rem; font-weight: 600; color: var(--blue-fg); background: var(--blue-bg); border-radius: 999px; padding: 5px 14px; }
-.mp-mocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.mp-mock { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 12px 14px; border-radius: 14px; background: var(--bg); }
-.mp-mock b { color: var(--ink); }
-.mp-mock-date { color: var(--text-dim); }
-.mp-mock-feedback { flex-basis: 100%; margin: 4px 0 0; color: var(--ink); font-size: 1rem; white-space: pre-wrap; }
-.mp-precas { margin: 12px 0 0; font-weight: 600; border-radius: 12px; padding: 10px 14px; }
-.mp-precas.is-yes { background: var(--green-bg); color: var(--green-fg); }
-.mp-precas.is-no { background: var(--amber-bg); color: var(--amber-fg); }
-@media (max-width: 760px) {
-  .mp-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; }
-  .mp-step:nth-child(4)::before { display: none; }
-  .mp-tiles { grid-template-columns: 1fr; }
-}
 
 /* 🔴 CSS CHANGED (2026-11-28): the Mock interview guides were taken out of the portal | from: the guide reader (.gv-*), the team's guides page (.mg-*) and the portal's guide switch (.mp-switch, .mp-seg, .mp-app-guide) | to: removed with the feature */
 
 @keyframes mp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes mp-pulse { 0%, 100% { box-shadow: 0 0 0 3px var(--primary), 0 0 0 0 rgba(0, 113, 227, .35); } 50% { box-shadow: 0 0 0 3px var(--primary), 0 0 0 10px rgba(0, 113, 227, 0); } }
-@media (prefers-reduced-motion: reduce) { .mp-hero, .mp-step, .mp-app { animation: none; } .mp-step.is-now .mp-dot { animation: none; } }
 
 /* 🔴 CSS CHANGED (2026-11-20): second review pass of the Universities pages | from: a 30px cover pause button, a flat blue cover where a page has no picture, "Not given" in the Apply by tile as bold as a date, long scholarship text making course cards uneven, the Shortlist row floating at different heights, the place under a university's name hard to read on bright pictures, a double margin around course cards on a phone | to: a 44px tap area round the cover pause button (the visible circle stays small); a cover with no picture as a soft blue light with a gentle highlight, a little lower; "Not given" in calm grey; scholarship and fee text at most two lines on a course card (the whole text on hover); the Shortlist row always at the foot of its card; a soft shadow under the place and chips on the cover; course cards using the full phone width */
 html body .up-dots .up-hero-play { width: 44px; height: 44px; margin: -7px -3px -7px -7px; background: radial-gradient(circle, rgba(29, 29, 31, .42) 0 15px, transparent 15.5px); }
@@ -3634,7 +3199,7 @@ html body .up-hero.no-pic::after { background: radial-gradient(60% 80% at 85% 10
 html body .up-fact b.is-none { color: #333; font-weight: 500; }
 html body .up-cm b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html body .up-course { display: flex; flex-direction: column; }
-html body .up-course-foot { margin-top: auto; padding-top: 6px; }
+
 html body .up-sub, html body .up-sub .up-place { text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
 .up-group-count { color: #333; font-size: 15px; font-weight: 500; }
 @media (max-width: 600px) {
@@ -3648,8 +3213,7 @@ html.mo-on .mo-rise { opacity: 0; transform: translateY(8px); }
 /* 🔴 CSS CHANGED (2026-11-20): the glide of things appearing, from the owner's award-winning reference sites | from: 0.4s on Apple's even curve | to: 0.5s on an ease-out-expo curve (fast start, long soft stop), the curve Lusion, Mammut, 5S and Cappen use */
 html.mo-on .mo-rise.mo-in { animation: mo-rise .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--mo-i, 0) * 40ms); }
 @keyframes mo-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-html.mo-on :is(.btn, .p-seg button, .td-view, .td-filter-pill, .fd-levels button, .fd-tile, .sl-pick, .up-level-link, .ff-kind button) { transition: background-color .1s linear, color .32s cubic-bezier(.4, 0, .6, 1), opacity .1s linear; }
-html.mo-on :is(.btn, .p-seg button, .td-view, .td-filter-pill, .fd-levels button, .fd-tile, .sl-pick, .up-level-link, .ff-kind button):active:not(:disabled) { opacity: .85; }
+
 @supports not (-webkit-hyphens: none) { @view-transition { navigation: auto; } } /* not in Safari: see the note of 26 Nov above */
 ::view-transition-old(root) { animation: mo-page-out .12s linear both; }
 ::view-transition-new(root) { animation: mo-page-in .2s cubic-bezier(.4, 0, .6, 1) both; }
@@ -3680,7 +3244,6 @@ html body .td-pulse .td-stat:hover { transform: translateY(-3px) scale(1.03); }
 html body .btn.btn-primary:disabled, html body .btn.btn-primary[disabled] { background: #dcdcdc !important; color: #333 !important; opacity: 1 !important; box-shadow: none !important; border-color: transparent !important; }
 body:is(.sr360-sheet, #sheet) .topbar :is(#undoBtn, #redoBtn):disabled { color: #333; opacity: .5; }
 
-
 /* 🔴 CSS CHANGED (2026-11-20): two layout fixes from the page-by-page review | from: on Apply through, a long partner name ("Real Dreams Educational Consultancy") broke onto two lines inside its choice box; on Users, "Student (own portal)" sat alone in one narrow column with a dashed line, its words in six lines | to: the choice box keeps one line (at least 280px wide, a long name ends in "..."); "Student (own portal)" takes the whole row with a plain border like the others */
 body:is(.sr360-apply-through, .niec-header[data-page="apply-through"]) #rows td select { min-width: 280px; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; }
 .access .check-student { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
@@ -3690,7 +3253,6 @@ dialog.p-dialog[open] { display: flex; flex-direction: column; max-height: calc(
 dialog.p-dialog:has(.p-assign)[open] { max-height: calc(92vh - 24px); }
 dialog.p-dialog .p-dialog-body { min-height: 0; overflow-y: auto; }
 dialog.p-dialog .btn { min-height: 44px; padding: 0 22px; font-size: 17px; font-weight: 400; letter-spacing: -.022em; }
-
 
 /* 🔴 CSS CHANGED (2026-11-21): every page made calm, as the student card (the owner: "yes, make all the other pages calm too") | from: tinted pills and badges in blue, green, amber, red, purple, teal and brown (the status chips on All Students, the task tags on Today and in cards, the activity badges, the access chips, Offer and Sent chips), a soft blue-and-pink glow behind Today's greeting, grey capitals above it ("EVERYTHING AT A GLANCE"), team dots in four colours, orange figures on Today, blue, purple, teal, orange and pink gradient monograms on Partners, green visa figures, a deep blue gradient where a university picture is missing, the dashboard's five-colour trend lines, a red "Delete rows" and a green "All changes saved" at rest, a green-to-blue progress ring, white Follow-up choice cards with coloured app icons | to: one soft grey (#f0f0f3) behind every pill and badge, its words near-black, with colour kept only in the words when it means something (green for done or issued, red for refused or rejected, amber for on hold, waiting or missing); no glow behind the greeting and its small line in sentence case grey; grey team dots; near-black figures (amber stays only for "waiting 3+ days"); grey monograms with near-black initials; visa figures in near-black; a soft grey (#e8e8ed) where a picture is missing (a graphite gradient behind a university page title with no picture, so its white title still reads); the dashboard's small trend lines in blue and greys; "Delete rows" grey until the mouse is on it (then red); "All changes saved" in grey; the progress ring in solid blue; off-white Follow-up cards with grey app icons */
 /* 🔴 CSS CHANGED (2026-11-21): the green words (Active, Applied, done) | from: #1a7f37, 4.1 to 1 on the grey chip, below the 4.5 to 1 easy-reading level (the accessibility test failed on every push) | to: #146c2e, a slightly deeper green, 5.2 to 1 */
@@ -3704,11 +3266,9 @@ html:root {
   --text-dim: #333; --head-ink: #333;
 }
 /* task tags (Today, cards, tasks) and the small tinted chips */
-:is(.td-tag, .tb-tag):is(.tag-application, .tag-offer, .tag-mock, .tag-payment, .tag-documents, .tag-noc, .tag-medical, .tag-visa, .tag-other),
-.td-chip.is-later, .td-filter-n.is-later, .td-tag-pick .td-answer[aria-checked="true"], .p-applied.is-offer, html body .p-applied.is-sent, .pc-status.is-seen,
-.activity-action, .activity-action.cat-logins, .cat-security, .cat-accounts, .chips .chip, html body .sl-pick, .td-note.kind-task .td-note-av { background: #e6e6e6; color: #000; }
+.td-chip.is-later, .td-filter-n.is-later, .td-tag-pick .td-answer[aria-checked="true"], .p-applied.is-offer, html body .p-applied.is-sent, .pc-status.is-seen, .activity-action, .activity-action.cat-logins, .cat-security, .cat-accounts, .chips .chip, html body .sl-pick, .td-note.kind-task .td-note-av { background: #e6e6e6; color: #000; }
 .td-tag-pick :is(.td-tag, .td-prio)[aria-checked="true"] { box-shadow: 0 0 0 2px #1d1d1f inset; }
-.td-tag::before, .tb-tag::before { background: #6e6e73; }
+.td-tag::before { background: #6e6e73; }
 /* 🔴 CSS CHANGED (2026-11-21): Applied chip green | from: #1a7f37 | to: #146c2e (easier to read, as above) */
 .p-applied { background: #e6e6e6; color: #146c2e; }
 .p-applied.is-refused { background: #e6e6e6; color: #b42318; }
@@ -3717,22 +3277,20 @@ html:root {
 .td-kicker { color: #333; font-size: 14px; font-weight: 600; letter-spacing: -.016em; text-transform: none; }
 .td-group h3, .td-inbox-sec, .td-day { color: #333; font-size: 14px; font-weight: 600; letter-spacing: -.016em; text-transform: none; }
 html body :is(.td-stat, .td-pulse) b, html body .td-pulse .td-stat b { color: #000; }
-.tb-col-dot, .tb-col:nth-child(n) .tb-col-dot { background: #6e6e73; }
+
 /* Partners */
 .bp-avatar, html body .bp-page .bp-avatar { background: #dcdcdc; color: #000; box-shadow: none; }
 html body .bp-page :is(.bp-num.is-visa, .bp-figure.is-visa, .is-visa b) { color: #000; }
 /* a missing picture */
-.uc-cover.is-blank, html body .uc-card.is-pathway .uc-cover.is-blank, html body .fd-cover.is-blank { background: #dcdcdc; }
+.uc-cover.is-blank, html body .uc-card.is-pathway .uc-cover.is-blank { background: #dcdcdc; }
 .up-hero, .up-hero.no-pic { background: linear-gradient(160deg, #3a3a3c, #1d1d1f); animation: none; }
-.uc-days.is-soon { background: #e6e6e6; color: #8a5300; }
-.uc-days.is-urgent { background: #e6e6e6; color: #b42318; }
+
 /* All Students: actions at rest */
 body:is(.sr360-sheet, #sheet) #delRow:not(:hover):not(:focus-visible) { color: #000; }
 body:is(.sr360-sheet, #sheet) #status, body:is(.sr360-sheet, #sheet) .save-status { background: transparent !important; color: #333 !important; }
 body:is(.sr360-sheet, #sheet) .save-status::before, body:is(.sr360-sheet, #sheet) #status::before { background: #6e6e73 !important; }
 /* Follow-up choices */
-.fw-choice { background: #f3f3f3; }
-.fw-choice-ico { filter: grayscale(1); box-shadow: none; }
+
 /* 🔴 CSS CHANGED (2026-11-21): the last colours of the calm pass | from: on the Dashboard chart, orange dashed lines and orange names for events; on partner cards, a green Visas bar; on Activity, a red "Clear activity" at rest | to: grey dashed lines with grey names; a near-black Visas bar like the other bars' calm; "Clear activity" grey until the mouse is on it (then red, as it asks before clearing) */
 .tr-mark-line { stroke: #a1a1a6; }
 .tr-mark-label { fill: #6e6e73; }
@@ -3741,7 +3299,7 @@ body:is(.sr360-sheet, #sheet) .save-status::before, body:is(.sr360-sheet, #sheet
 /* 🔴 CSS CHANGED (2026-11-21): Universities and Users, the last of the calm pass | from: on Universities, light blue (and violet for colleges) initials tiles that turned solid blue or violet under the mouse, and a blue count on the chosen Universities or Pathway colleges switch; on Users, "Student (own portal)" without its top line | to: grey initials tiles (#e8e8ed, near-black letters) that turn a shade darker under the mouse; a grey count with near-black figures; the Student row with its own full border like the other choices */
 html body .uc-card .uni-mono:not(.has-logo), html body .uni-card.is-board .uni-mono:not(.has-logo), html body .uc-card.is-pathway .uni-mono:not(.has-logo), html body .uni-card.is-board.is-pathway .uni-mono:not(.has-logo) { background: #dcdcdc; color: #000; }
 html body .uc-card:hover .uni-mono:not(.has-logo), html body .uc-card.is-pathway:hover .uni-mono:not(.has-logo) { background: #cfcfcf; color: #000; }
-.ff-kind.p-seg > button.on .ff-n { background: #dcdcdc; color: #000; }
+
 .access .check-student { border-top: 1px solid var(--border, #b8b8b8); padding-top: 12px; }
 
 /* 🔴 CSS CHANGED (2026-11-21): Text size, and a page easier on the eyes (the owner: "the system should look as it does at 67% zoom for everyone, with bigger text for whoever needs it; white is hard on the eyes all day, but not cream or yellow") | from: every page drawn at the browser's 100%, so on a laptop the team zoomed out to 67% by hand; a bright near-white canvas (#f5f5f7) and panels (#fbfbfd) | to: the page drawn at Small (as at 67%) by default on laptops and desktops, Medium (80%) or Large (100%) chosen in the account menu as three grey segments (the chosen one raised); windows, the menu and All Students still fill the screen at every size; a cooler, softer canvas (#eef0f3) and panels (#f8f9fb) with the same near-black text, so there is less glare and the words stand out more; phones keep their own size */
@@ -3784,11 +3342,8 @@ body:is(.sr360-has-tasks, .td-tasks) .td-stat { border: 1px solid var(--lg-soft)
 body:is(.sr360-has-tasks, .td-tasks) .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
 body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; box-shadow: none; }
 body:is(.sr360-has-tasks, .td-tasks) .td-filter-pill:is(.on, .is-on, [aria-pressed="true"], [aria-selected="true"]) { border-color: var(--lg-ink); background: var(--lg-ink); color: #fff; }
-body:is(.sr360-has-tasks, .td-tasks) .td-filter-n, body:is(.sr360-has-tasks, .td-tasks) .tb-col-n, body:is(.sr360-has-tasks, .td-tasks) .td-attn-count { border-radius: 4px; }
-body:is(.sr360-has-tasks, .td-tasks) .tb-col { border: 1px solid var(--lg-soft); border-radius: 10px; background: var(--lg-bar); box-shadow: none; }
-body:is(.sr360-has-tasks, .td-tasks) .tb-tile { border: 1px solid var(--lg-line); border-radius: 8px; background: var(--lg-panel); box-shadow: none; transform: none; }
-body:is(.sr360-has-tasks, .td-tasks) .tb-tile:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
-body:is(.sr360-has-tasks, .td-tasks) :is(.tb-tag, .td-tag) { border-radius: 4px; }
+body:is(.sr360-has-tasks, .td-tasks) .td-filter-n, body:is(.sr360-has-tasks, .td-tasks) .td-attn-count { border-radius: 4px; }
+
 body:is(.sr360-has-tasks, .td-tasks) .td-task { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; transform: none; }
 body:is(.sr360-has-tasks, .td-tasks) .td-bell { border: 1px solid #9a9a9a; border-radius: 8px; background: #f7f7f7; box-shadow: none; }
 body:is(.sr360-has-tasks, .td-tasks) .btn { border-radius: 8px; }
@@ -3821,28 +3376,13 @@ body:is(.sr360-sheet, .table-wrap) .sheet-tabs-list > .seg-thumb { border-radius
 body:is(.sr360-sheet, .table-wrap) .sheet-tab-menu-btn, body:is(.sr360-sheet, .table-wrap) .help-btn { border-radius: 6px; }
 
 /* the Universities finder */
-.fd-tile { border: 1px solid var(--lg-line); border-radius: 8px; background: var(--lg-panel); box-shadow: none; transform: none; }
-.fd-tile:is(.on, .is-on, [aria-pressed="true"]) { border-color: var(--lg-ink); }
-html body .fd-uni, html body .fd-uni.is-yes, html body .fd-uni.is-check { border: 1px solid var(--lg-line); border-radius: 10px; background: var(--lg-panel); box-shadow: none; transform: none; }
-html body .fd-uni:hover { border-color: #6f6f6f; box-shadow: none; transform: none; }
-.fd-status { border-radius: 4px; }
-.fd-logo { border-radius: 8px; }
-.fd-deadline { border: 1px solid var(--lg-soft); border-radius: 8px; background: var(--lg-bar); }
-.fd-deadline em { border-radius: 4px; }
-ul.fd-courses { border: 1px solid var(--lg-soft); border-radius: 8px; background: var(--lg-bar); }
-.fd-fee, .fd-pin, .fd-cal { border-radius: 4px; }
-.fd-out .sl-pick { border: 1px solid #0071e3; border-radius: 8px; background: #f7f7f7; color: #004a9e; font-weight: 600; }
-.fd-out .sl-pick:hover { background: #e6f0fd; }
-.fd-out .sl-pick.is-on { border-color: #b7dfc3; background: #e7f6ec; color: #11602e; }
-a.fd-see-all { border-radius: 8px; box-shadow: none; }
+
 html body:is(.sr360-sheet, #sheet) .topbar :is(.btn, .toolbar-group .btn) { border-radius: 8px; }
 html body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn:not(.btn-primary):not(.btn-danger) { border: 1px solid #9a9a9a; background: #f7f7f7; }
 html body:is(.sr360-sheet, #sheet) .topbar :is(#search, .came-from) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
 html body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), select, textarea) { border: 1px solid #6f6f6f; border-radius: 8px; background-color: #f7f7f7; }
 html body:is(.sr360-has-tasks, .td-tasks) .td-search-field .td-search-input { border: 1px solid #6f6f6f; border-radius: 8px; background: #f7f7f7; }
-html body .fd-cover .fd-status, html body .fd-place span, html body .fd-chips span { border-radius: 4px; }
-html body .fd-courses, html body .fd-course-box .fd-courses { border-radius: 8px; }
-html body .fd-cover .fd-logo { border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+
 html body:is(.sr360-sheet, #sheet) #rows input.date-input, html body:is(.sr360-sheet, #sheet) #body input.date-input { border-radius: 6px; }
 html body:is(.sr360-sheet, #sheet) .table-wrap { box-shadow: none; }
 body:is(.sr360-has-tasks, .td-tasks) :is(.td-pulse, .td-tasks, .td-attn) { border: 1px solid var(--lg-line) !important; }
@@ -3875,29 +3415,23 @@ html body .niec-header { background: #ececec; border-right-color: #b8b8b8; }
    Apply through), Events and marketing, Follow-up, Mock interviews, Add many students, Users, Activity, Admin and Incentive. ---- */
 /* 🔴 CSS CHANGED (2026-11-21): one card style on every page | from: two looks side by side: Today, Dashboard, All Students and Universities with firm 10px cards and a grey border, while Partners, Events, Follow-up, Mock interviews, Add many students, Users, Activity, Admin and Incentive had round 18 to 22px cards with no border and a soft shadow; the lines inside Today's team columns and the Universities cards still pale (#dcdee3) | to: every card and panel the same: 10px corners, a firm 1px grey border (#9a9a9a), the panel grey #f3f3f3, no shadow; tiles inside a card 8px corners, a lighter border (#b8b8b8) on #e2e2e2; Follow-up's bar at the foot solid #f3f3f3 instead of see-through near-white */
 :root { --lg-soft: #b8b8b8; --uv-soft: #b8b8b8; }
-html:root body :is(.bp-band > div, .ev-band, .ev-ledger, .fw-screen, .fw-choice, .fw-foot, .p-card, .p-table-wrap, .card, .tile, .box) {
-  border: 1px solid #9a9a9a !important; border-radius: 10px !important; background: #f3f3f3 !important; box-shadow: none !important;
-}
+
 html:root body #summary .tile { border: 1px solid #9a9a9a !important; border-radius: 10px !important; background: #f3f3f3 !important; box-shadow: none !important; }
 html:root body .bp-band { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html body :is(.bp-funnel, .bp-band .bp-funnel) { border: 1px solid #b8b8b8 !important; border-radius: 8px !important; background: #e2e2e2 !important; box-shadow: none !important; }
-html:root body :is(.fw-choice):hover { border-color: #6f6f6f !important; transform: none !important; }
-html:root body .fw-choice:is([aria-pressed="true"], [aria-checked="true"], .on, .is-on) { border-color: #0071e3 !important; box-shadow: 0 0 0 2px #0071e3 inset !important; }
 
 /* 🔴 CSS CHANGED (2026-11-21): a Dashboard in colour (the owner: "the dashboard can be much more colourful than black and white") | from: chart colours blue, grey and black (Applied black, Offers grey, Paid and CAS pale grey), a small 34px colour mark on each number tile | to: the Student Recruit 360 chart colours (CLAUDE.md): Students and Applied blue #0071e3, Offers purple #6e47d1, Paid orange #d9650b, Visas green #1e8e4a, Inquiries teal #0b8a95; each number tile has its colour as a 4px band across its top and in its little chart; the numbers stay black for reading */
 html:root { --s1: #0071e3; --s2: #d9650b; --s3: #1e8e4a; --s4: #6e47d1; --s5: #0b8a95; }
 html body:is(.sr360-has-ov, .ov-card) .ov-kpi { overflow: hidden; }
 html body:is(.sr360-has-ov, .ov-card) .ov-kpi::before { left: 0; right: 0; top: 0; width: auto; height: 4px; border-radius: 0; background: var(--accent, var(--s1)); }
 /* 🔴 CSS CHANGED (2026-11-21): the Universities cards line up | from: in a row of cards, a short card's "courses" bar sat in the middle with an empty grey space under it, so cards of one row looked big and small | to: the "courses" bar always at the foot of the card, so every card in a row ends on the same line */
-html body a.uni-card.uc-card .uc-foot { margin-top: auto; }
+
 /* 🔴 CSS CHANGED (2026-11-21): the university cards found by grade line up | from: two cards side by side ended at different heights (a card with fewer courses or no scholarship was short beside a long one), so the results looked like big and small cards | to: both cards of a row as tall as each other, the "See all courses" button at the foot of each card */
-html body .fd-grid { align-items: stretch; }
-html body .fd-uni .fd-see-all { margin-top: auto; }
-html body .fd-uni .fd-course-box { margin-bottom: 14px; }
+
 /* 🔴 CSS CHANGED (2026-11-21): the independent review's fixes so every screen follows the one system | from: the Dashboard number tiles without their colour band (hidden by an older rule) and its two-card rows ending at different heights; Today's task board 36px wider than a 1366px laptop, so the last team column was cut ("5 day"); the All Students sheet box with 18px corners and a pale border; Partner cards side by side ending at different heights; a university's page in round 22 to 28px cards with soft shadows (the page, the campus film, the video tile, the logo); "Copy summary" and "Print or save as PDF" as bare words; the back-to-top button with a shadow | to: a 4px band in the stage colour across the top of every Dashboard number tile; cards in a Dashboard row and in Partners end on one line; the four team columns of Today fit the laptop screen (each at least 235px); the sheet box, the university page, its film and video tiles 10px corners, a firm #9a9a9a border where it is a panel, no shadows; the two university page actions as grey bordered buttons like everywhere else */
 html body:is(.sr360-has-ov, .ov-card) .ov-kpi::before { content: "" !important; }
 html body .ov-row.ov-row-2 { align-items: stretch; }
-html body .td-page.is-board .tb-board, html body .tb-board { grid-auto-columns: minmax(235px, 1fr); gap: 12px; }
+
 html:root body:is(.sr360-sheet, #sheet) .table-wrap { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
 html:root body .up-doc { border: 1px solid #9a9a9a; border-radius: 10px; box-shadow: none; }
 html:root body :is(.up-film, .up-watch) { border-radius: 10px; box-shadow: none; }
@@ -3911,11 +3445,9 @@ html body:is(.sr360-sheet, #sheet) .topbar .came-from { order: 3; }
 html body:is(.sr360-sheet, #sheet) .topbar #search { width: clamp(240px, 26vw, 360px); }
 /* 🔴 CSS CHANGED (2026-11-27): the search on All Students on a phone | from: a short box with "Search students, universiti" cut off | to: the full width of the screen | why: the words in the box were cut */
 @media (max-width: 640px) { html:root body:is(.sr360-sheet, #sheet) .topbar input#search#search { width: 100%; max-width: 100%; } html:root body:is(.sr360-sheet, #sheet):is(.sr360-sheet, #sheet) .topbar select.came-from { width: 100%; max-width: 100%; margin-left: 0; } }
-html body .td-page.is-board .tb-board, html body .tb-board { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); overflow-x: visible; }
+
 /* 🔴 CSS CHANGED (2026-11-21): Today's board tiles | from: the stage beside the name, so in a narrower column a name broke inside a word ("Shrest / ha") | to: the name on its own line (broken only between words), the stage on the line under it */
-html body .tb-tile-top { flex-wrap: wrap; row-gap: 2px; }
-html body .tb-student { overflow-wrap: normal; word-break: normal; }
-html body .tb-stage { flex-basis: 100%; }
+
 /* 🔴 CSS CHANGED (2026-11-21): the student card's Applications panel | from: Shortlist and Universities applied to drawn as their own bordered boxes inside the Applications panel (a box inside a box), their words touching the inner border | to: as the student card was designed: flat sections of the panel, divided by a hairline, no box of their own */
 html:root body #view .lg-apps .p-apps > .p-card { border: 0 !important; border-top: 1px solid #b8b8b8 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html:root body #view .lg-apps .p-apps > .p-card:first-child { border-top: 0 !important; }

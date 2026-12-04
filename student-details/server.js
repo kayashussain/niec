@@ -75,6 +75,7 @@ const { createPartnerRefresh } = require('./partner-refresh');
 const Readings = require('./readings-health');
 const { studentFrom, checkLevel, rulesFromPage, ourLevel: eligLevel } = require('./eligibility');
 const FP = require('./fact-present'); // a university page's courses and requirements, as the page shows them
+const Levels = require('./levels'); // the course levels, one vocabulary (version 1.6, D1)
 // One page's courses and requirements, worked out once per version of the page and per day (Universities keeps the same page
 // object until the file changes), so the eligibility check does not rebuild every page on every request.
 const pageMemo = new WeakMap();
@@ -192,6 +193,7 @@ const STATIC_FILES = {
   '/dashboard-insights.js': 'text/javascript; charset=utf-8',
   '/fact-finder.js': 'text/javascript; charset=utf-8',
   '/fact-present.js': 'text/javascript; charset=utf-8',
+  '/levels.js': 'text/javascript; charset=utf-8', // the course levels, one vocabulary for the server and every page (version 1.6, D1)
   '/intake-window.js': 'text/javascript; charset=utf-8', // the intake Universities works on (January, May or September, whichever comes next)
   // The Mock Team's pages (the owner, 22 Nov 2026): Bookings, Interview guidelines and the student's booking page (no login).
   '/bookings.html': 'text/html; charset=utf-8',
@@ -1278,7 +1280,7 @@ async function handleFacts(req, res, urlPath) {
       const u = facts.get(id);
       if (!u) return sendJSON(res, 404, { error: 'No such university.' });
       const d = FP.pageData(u);
-      const levels = FP.LEVEL_ORDER.filter((l) => d.courses.some((c) => c.level === l));
+      const levels = Levels.LIST_ORDER.filter((l) => d.courses.some((c) => c.level === l)); // with a college's "Foundation or Year One" (version 1.6)
       // The months of the intake worked on that this university has courses in (intake-window.js: January, May or September, whichever comes next).
       const w = FP.focus();
       const intakes = w.names.map((m) => `${m} ${w.year}`).filter((m) => d.courses.some((c) => String(c.start || '').includes(m)));
@@ -1287,6 +1289,11 @@ async function handleFacts(req, res, urlPath) {
     // Version 1.6 (the owner, 4 Dec 2026, answer 26): the tiles of "Which intake are you looking for?", and the list of one intake
     // (?intake=2027-05): each card's courses, deadline and "closed" for that intake only. An intake not read gives the list as before.
     if (urlPath === '/api/facts/intakes') return sendJSON(res, 200, { suggested: IntakeWindow.suggested(), intakes: facts.intakes() });
+    // Version 1.6 (D2): Admin's "Possible duplicates": pairs of pages that look like one university by the one name rule.
+    if (urlPath === '/api/facts/duplicates') {
+      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin merges pages.' });
+      return sendJSON(res, 200, { pairs: facts.duplicates() });
+    }
     if (!id) {
       const q = new URL(req.url, 'http://x').searchParams;
       const season = IntakeWindow.byCode(q.get('intake'));
@@ -1300,6 +1307,24 @@ async function handleFacts(req, res, urlPath) {
     }
     const uni = facts.get(id);
     return uni ? sendJSON(res, 200, uni) : sendJSON(res, 404, { error: 'No such university.' });
+  }
+  // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The older page is kept and only its empty
+  // places are filled; the other page's id keeps pointing to it (a student's option or a task saved before still opens it), and the
+  // course pages found for the other page are kept for the page kept (a link it already has is never replaced).
+  if (req.method === 'POST' && urlPath === '/api/facts/merge') {
+    if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin merges pages.' });
+    let body;
+    try { body = await readJSONBody(req, 4 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
+    const a = String((body && body.keep) || ''); const b = String((body && body.drop) || '');
+    if (!/^[a-f0-9]{12}$/.test(a) || !/^[a-f0-9]{12}$/.test(b) || body.confirmed !== true) return sendJSON(res, 400, { error: 'Choose the two pages and confirm the merge.' });
+    const done = facts.merge(a, b, req.user.label);
+    if (done.error) return sendJSON(res, 400, { error: done.error });
+    const keptId = done.university.id; const goneId = done.removed.id;
+    const links = courseLinks.all();
+    const moved = Object.entries(links).filter(([k]) => k.startsWith(`${goneId}|`)).map(([k, link]) => [keptId, k.slice(goneId.length + 1), link]);
+    if (moved.length) courseLinks.rememberMany(moved);
+    activity.record(req, req.user, 'Edited universities', { app: 'Universities', changes: [`Merged the page ${done.removed.name} into ${done.university.name} (the page kept; its empty places filled, nothing replaced)`] });
+    return sendJSON(res, 200, { university: done.university, removed: { id: goneId, name: done.removed.name } });
   }
   if (req.method !== 'POST' || !id || !urlPath.endsWith('/deadlines')) return sendJSON(res, 405, { error: 'Universities is kept up to date by itself. Only the dates of an intake can be changed.' });
   // The dates are read automatically and nobody changes them on the page (the owner, 20 Nov 2026); Admin only, with no button, to put a
@@ -1934,7 +1959,8 @@ const handle = async (req, res) => {
     // Data readings (version 1.6, D4): each live reading, its state, last runs and problem, for Admin (Universities, Data readings).
     if (urlPath === '/api/readings' && req.method === 'GET') {
       if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Data readings are for Admin.' });
-      return sendJSON(res, 200, { readings: readingsHealth.list(), mail: Boolean(accounts.emailConfig()) });
+      // With the pages that look like one university (version 1.6, D2), for the "Possible duplicates" line beside it (no second request).
+      return sendJSON(res, 200, { readings: readingsHealth.list(), mail: Boolean(accounts.emailConfig()), duplicates: facts.duplicates() });
     }
     // What this account sees of the partner pages (the pages hide what is not theirs to change).
     if (urlPath === '/api/partner-access' && req.method === 'GET') return sendJSON(res, 200, partnerAccess(req.user));
@@ -2038,7 +2064,9 @@ const handle = async (req, res) => {
         const r = checkLevel(rules, s) || (topUp ? checkLevel(rules, { ...s, level: 'Undergraduate' }) : null);
         if (!r) continue;
         const levelOfCourse = (c) => { const byName = eligLevel(c.name); return byName === 'Top-up (final year)' ? byName : (eligLevel(c.level) || byName); };
-        const all = data.courses.filter((c) => { const l = levelOfCourse(c); return l === s.level || (topUp && l === 'Undergraduate' && /top\s*-?\s*up/i.test(c.name)); });
+        // A pathway college's degree listed under "IFP or IY1" is open to a Foundation student and a Year One student alike (version 1.6, D1).
+        const either = (c) => c.level === Levels.EITHER && (Levels.CARD_OF[Levels.EITHER] || []).includes(s.level);
+        const all = data.courses.filter((c) => { const l = levelOfCourse(c); return l === s.level || either(c) || (topUp && l === 'Undergraduate' && /top\s*-?\s*up/i.test(c.name)); });
         const courses = words.length ? all.filter((c) => words.every((w) => c.name.toLowerCase().includes(w))) : all;
         if (words.length && !courses.length) continue; // nothing in that subject here
         const seen = new Set();
@@ -2065,7 +2093,7 @@ const handle = async (req, res) => {
       return sendJSON(res, 200, { results, counts, without: without.length, readAt: '' });
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
-    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
+    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
     // The student cards and the pages around them (portal-api.js). While the students are not loaded these all answer 503 here,
     // instead of each failing in its own way; Restore, the partners and Universities below and above still work.
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')

@@ -48,6 +48,45 @@ Fix round 2 of task C (the second review of 4 Dec 2026): Share of a direct route
 | D3 | **Readings compared across partners.** Each university page keeps what each partner portal said (already `profile.others`); where they differ (fee, scholarship, deadline) the page shows the difference with the source so the team picks the right one, and fills only gaps by itself, never overwrites. | Different portals say different things. | `fact-merge.js`, `partner-refresh.js` fillIn, `university-page.js` | Up. Apply Board has no reader (no login method in the code); built only when its login is available. |
 | D4 | **A live reading that stops working tells Admin**: a notification and an email to the office mailbox when a partner login fails, a reading comes back empty or shrunk, or a reading has not run when due; `/healthz` shows each reading's last good run; a "Data readings" line on Universities for Admin. | Owner. | `partner-refresh.js`, `navitas-toolkit.js`, `course-sitemap.js`, `shared/mailer.js`, notifications | Up. **Done** (4 Dec, branch v16-partners): `readings-health.js` keeps each reading's last run, last good run and problem in `readings-health.json`; a NEW problem gives Admin one bell notification, one line in Activity and one email to the office mailbox (at most one a day for a reading; with no mailbox, the notification only); one "working again" notification when it recovers; overdue checked every half hour; fix round 1: each problem has its own key (a new problem of the same kind is told), sign-in errors marked (refused, page changed, website fault), overdue only after the reading had its chance since the server started or woke; fix round 2: the Adventus sign-in judged by where the form sends it (back to the sign-in page is a refused login), a partner whose readings fail after its sign-in is told even when another partner read well, an empty answer is one problem whatever error its words quote; `/healthz` has `readings` (names, states, last good run; no error text); "Data readings" line and window on Universities (`readings-line.js`, Admin only); Navitas failures written in Activity. Tests: `test/readings-health.test.js`. |
 
+**D1 to D3, built (4 Dec 2026, branch v16-data).**
+
+- **D1, pathway colleges.** One vocabulary of course levels, `student-details/levels.js` (Node and the browser), used by the toolkit's
+  reading (`navitas-toolkit.js`), the page (`fact-present.js`, `university-page.js`), the list's rows and level filter
+  (`universities-page.js`), the search filter (`facts.js`), Find course's eligibility (`server.js`) and the student card's levels
+  (`CARD_LEVELS`). A pathway college's page groups its courses under the programme the student starts on: "International Foundation
+  Year (IFP)", "International Year One (IY1)", "IFP or IY1" (the toolkit's September Bachelor list does not say which) and
+  "Pre-Masters"; each heading has one line, Route ("4 years in all", "3 years in all", "Pre-Masters, then the Masters"), Starting fee
+  and Scholarship; each degree row says "IY1, then this degree" or "Pre-Masters, then this Masters", never direct entry. In the search
+  filter a college's programme counts as Foundation, Year One or Pre-Masters (an "IFP or IY1" degree under both), never Undergraduate
+  or Postgraduate, and a Foundation or Year One student finds the "IFP or IY1" degrees. The toolkit's January column and its
+  September column are each their own intake (the sheet's header changed to "Courses for Sept 2027 | FOR JAN COURSES", so September
+  was being lost). Scholarships are filed by the programmes a line names: a UG line is both routes to a Bachelor (IFP and IY1), a PG
+  line the Pre-Masters, a plain "Masters progression" line no programme (it is kept in the notes under "Scholarships on the degree"),
+  never on the Pre-Masters; "Integrated" is the IY1. Stored readings keep their shape (the same page fields; only the course lists'
+  headings and an intake more). Tests: `test/v16-pathway-levels.test.js`, `test/navitas-toolkit.test.js` (updated).
+- **D2, one name per university.** `student-details/uni-names.js`: one rule for when two names are one university (case, accents,
+  "University of X" or "X University", ", University of London", a town after a comma, the short names UWE, QMUL, RHUL and others;
+  a provider's campus such as "(QA)", INTO, Kaplan, ONCAMPUS or an ISC stays its own place; "University of London" is not "University
+  of West London"). Used by `facts.js` (the partner pages' lookup; the list of other spellings kept there is gone), `apply-through.js`
+  (its list of other spellings is gone; found the same on every page, except that the Oxford Brookes QA campus now finds its own
+  place, not the main university), `partner-names.js`, `navitas-toolkit.js`. A new page, or a page renamed, that is a university
+  already in the list is refused, naming the page that exists. Admin sees "Possible duplicates (n)" beside Data readings on
+  Universities (no extra request: `/api/readings` carries the pairs); its window shows each pair side by side, the older page marked as
+  kept, and Merge, which asks first. Merge (`POST /api/facts/merge`, Admin only, Activity records it) keeps the older page, fills only
+  its empty places from the other (texts, level rows, intakes, steps, rules, the partner's details; the other partner becomes one more
+  partner), keeps the other name as an alias, removes the other page, and keeps the other page's id pointing to the kept page
+  (`merged` in fact-file.json), so a student's option or a task saved on it still opens the page kept; its course page links are kept
+  for the kept page (a link it has is never replaced). Student cards are not rewritten. Stored: `aliases` on a merged page and the
+  `merged` pointers, only after a merge. Tests: `test/v16-one-name.test.js`.
+- **D3, the partners' readings compared.** The Thursday refresh keeps each partner's own last reading of a page beside its figures
+  (`profile.readings`: for Real Dreams, Adventus or Apply Board, the read time, each level's fee, scholarship, entry and English, the
+  dates and the start months; only on a page read by a partner, and only what the reading gave). The figures shown stay the main
+  partner's, with only its gaps filled from the others; nothing is overwritten. The page says "Sources: Real Dreams (read 4 Dec),
+  Adventus (read 1 Dec)" under its four facts, and where two partners give a different fee, scholarship, entry requirement, English,
+  intake or apply-by date, a small "Partners differ" note opens to each partner's value and read date (`fact-present.js` `sources`,
+  `differences`). Apply Board has no reader (its sign-in asks a person to prove they are not a robot): it is listed as "not read by
+  itself" and has no reading to compare. Tests: `test/v16-partner-readings.test.js` (two made-up partner answers that differ).
+
 ## E. Partners
 
 | # | What | Why | Code | Effect |
@@ -69,6 +108,25 @@ Fix round 2 of task C (the second review of 4 Dec 2026): Share of a direct route
 
 The System Fast session made seven passes (VERSION-1.4-SPEED.md). This version adds: no old finder loaded on Universities, scripts
 no page needs removed, the dead student-shortlist code removed, each page's script and style weight measured before and after.
+
+**Built (4 Dec 2026, branch v16-data).** Checked first: no page loads the old finder any more (fact-finder.js is the Shortlist and
+Share module, used); no `window.Shortlist` code is left; every file in `scripts/` is run or named by a document, a test or another
+script, so none was removed. Removed: about 590 style selectors of pages that no longer exist (the old finder, the old course cards,
+the student portal, the Follow-up "send to many", the old task board, the old bookings list), only selectors whose class no page,
+script or style-building script names. Pictures on Universities, the list and a university's page are made lazy before their
+address is given. Measured in the demo as Admin (bytes as the browser reads them, before = 4da2b1e, after = this branch; over the
+wire the server sends them compressed and the browser keeps them):
+
+| Page | Requests | Scripts | Styles |
+|---|---|---|---|
+| Universities | 119 to 120 | 17 files, 470 KB to 18 files, 490 KB | 1712 KB to 1604 KB |
+| A university page | 37 to 38 | 15 files, 468 KB to 16 files, 487 KB | 1712 KB to 1604 KB |
+| All Students | 32 to 32 | 549 KB to 549 KB | 1686 KB to 1580 KB |
+| The student card | 26 to 26 | 437 KB to 437 KB | 1766 KB to 1660 KB |
+
+The one new request is `levels.js` (12 KB), the one list of course levels. The heaviest part of Universities is its pictures (about
+80 on opening the list, about 29 MB as the partners' sites give them): the server keeps each picture at its full size, and no
+smaller copy can be made without an image library; left for a later step.
 
 ## J. The student card, stage by stage, with Documents (from the "Documents" session; CLAUDE.md answers 34 to 38)
 

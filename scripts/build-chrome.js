@@ -1501,6 +1501,20 @@ ${L} body .rd-line.is-bad { color: #b3261e; }
 ${K} body .rd-line.is-bad { color: #f2b8b5; }
 ${L} body .rd-line.is-bad .rd-dot { background: #b3261e; }
 ${K} body .rd-line.is-bad .rd-dot { background: #f2b8b5; }
+/* 🔴 Version 1.6, D2: "Possible duplicates (n)" beside Data readings (amber dot), and its window: each pair side by side, the page kept
+   in pale blue. */
+${L} body .dup-line .rd-dot { background: #e8710a; }
+${K} body .dup-line .rd-dot { background: #fcad70; }
+${A} body .dup-page { border-radius: 12px; }
+${L} body .dup-page { border: 1px solid #e1e3e1; background: transparent; }
+${K} body .dup-page { border: 1px solid #444746; background: transparent; }
+${L} body .dup-page.is-kept { border-color: #a8c7fa; background: #ecf3fe; }
+${K} body .dup-page.is-kept { border-color: #0842a0; background: #0b2a5c; }
+${L} body .dup-role { color: #444746; }
+${K} body .dup-role { color: #c4c7c5; }
+${A} body .dup-name { font-family: var(--cr-title); font-weight: 500; }
+${L} body .dup-name { color: #0b57d0; }
+${K} body .dup-name { color: #a8c7fa; }
 ${L} body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #444746; }
 ${K} body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #c4c7c5; }
 ${L} body .rd-nomail { color: #a04100; }

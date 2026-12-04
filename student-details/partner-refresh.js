@@ -22,7 +22,6 @@ const TIME_ZONE = 'Asia/Kathmandu';
 const FP = require('./fact-present');
 const LEVELS = FP.LEVEL_ORDER.filter((l) => l !== 'Other courses');
 const OTHER = 'Other courses';
-const squash = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '');
 const tidy = (s) => String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/ /g, ' ').replace(/[\t ]+/g, ' ').replace(/ *\n */g, '\n').trim();
 const strip = (html) => tidy(String(html || '').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&[a-z]+;/g, ' ')).replace(/\n{2,}/g, '\n');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -313,9 +312,14 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
         + x.courses.reduce((n, c) => n + ['fee', 'duration', 'scholarship', 'english', 'academic'].filter((f) => String(c[f] || '').trim()).length, 0);
       for (const p of pages) {
         try {
+          // Version 1.6 (D3): each partner's own answer is kept as it was read (its levels, dates and start months), so the page can say
+          // where the partners differ. The page's figures are still the main partner's, gaps filled from the others.
+          const readings = {};
+          const keep = (partner, got) => { if (got && ((got.levels || []).length || (got.courses || []).length || (got.deadlines || []).length)) readings[partner] = { at: now().toISOString(), levels: got.levels || [], deadlines: got.deadlines || [], starts: [...new Set((got.courses || []).flatMap((c) => String(c.start || '').split(/,\s*/)).map((x) => x.trim()).filter(Boolean))] }; };
           // The partner the page is read from first; when it has nothing (or cannot be read), the page keeps what it has.
           let fresh = null;
           try { fresh = await readFrom(p.source); } catch (e) { out.failed.push(`${p.name} (${p.source.partner}): ${e.message}`); }
+          keep(p.source.partner, fresh);
           let usedPrimary = Boolean(fresh && fresh.courses.length);
           const oldPage = { levels: p.levels || [], courses: p.courseList || [], deadlines: p.deadlines || [] };
           // Version 1.1: a fresh answer with less than half the courses the page has (of four or more) looks partial: the page keeps
@@ -332,11 +336,13 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
             let extra = null;
             try { extra = await readFrom(src); } catch (e) { out.failed.push(`${p.name} (${src.partner}): ${e.message}`); }
             if (!extra) continue;
+            keep(src.partner, extra);
             page = page.courses.length ? fillIn(page, extra) : fillIn(extra, page);
           }
           const gained = filled(page) - before;
-          if (!usedPrimary && gained <= 0) { if (p.courses) out.kept += 1; continue; }
-          facts.refreshProfile(p.id, page);
+          const anyReading = Object.keys(readings).length > 0;
+          if (!usedPrimary && gained <= 0) { if (anyReading && facts.keepReadings) facts.keepReadings(p.id, readings); if (p.courses) out.kept += 1; continue; }
+          facts.refreshProfile(p.id, page, anyReading ? readings : null);
           if (usedPrimary) out.read += 1;
           if (gained > 0 && (p.others || []).length) out.filled += 1;
         } catch (e) { out.failed.push(`${p.name}: ${e.message}`); }

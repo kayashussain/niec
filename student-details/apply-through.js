@@ -23,20 +23,9 @@ const squash = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').rep
 const tidy = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 // Two or more partners and no direct route: the owner chooses.
 const choosable = (e) => !e.direct && Array.isArray(e.options) && e.options.length > 1;
-// Other names Universities uses for a place in the list.
-// The pages whose name is written differently from the list (the owner, 20 Nov 2026: each page must show its partner).
-const ALIASES = {
-  uwebristol: 'University of the West of England', healthscienceuniversity: 'Health Sciences University', universityofroehampton: 'Roehampton University', ravensbourneuniversitylondon: 'Ravensbourne University', bathspa: 'Bath Spa University',
-  universityofwestofscotland: 'University of the West of Scotland',
-  universityofravensbourne: 'Ravensbourne University',
-  winchesteruniversity: 'University of Winchester',
-  internationalcollegeofdundeescotland: 'International College Dundee (ICD), University of Dundee',
-  internationalcollegerobertgordonuniversity: 'International College at Robert Gordon University (ICRGU)',
-  regentcollegelondon: 'Regent College',
-  astonuniversityoncampus: 'Aston University ONCAMPUS Centre',
-  londonsouthbankuniversityoncampus: 'London South Bank University ONCAMPUS Centre',
-  universityofhulloncampus: 'University of Hull ONCAMPUS Centre',
-};
+// A place in the list is found by the one name rule (uni-names.js, version 1.6, D2): "UWE Bristol" is the University of the West of
+// England, "University of Roehampton" is Roehampton University. (The list of other spellings kept here before is that rule now.)
+const Names = require('./uni-names');
 // Places added to the starting list after it was first written (the owner, 20 Nov 2026: the three ISC pathways); an installation
 // that already has its list gets them once, with the owner's choice.
 const ADDED = ['london-metropolitan-university-isc-progression-degree-for-pathway', 'university-of-cumbria-isc-progression-degree-for-pathway', 'university-of-wolverhampton-isc-progression-degree-for-pathway'];
@@ -112,10 +101,9 @@ function createApplyThrough(dir, { wanted = () => false } = {}) {
     choices: () => read().slice().sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'university' ? -1 : 1)),
     // The entry for a university's name as Universities writes it, or null. Universities are preferred to colleges.
     find(name) {
-      const key = squash(ALIASES[squash(name)] || name);
-      if (!key) return null;
-      const all = read();
-      const exact = all.filter((e) => squash(e.name) === key);
+      if (!squash(name)) return null;
+      const key = Names.key(name);
+      const exact = read().filter((e) => Names.key(e.name) === key);
       return exact.find((e) => e.type === 'university') || exact[0] || null;
     },
     // Changes the partner of one place to one that lists it, one of `partners` (every B2B partner, given by the server), or its own

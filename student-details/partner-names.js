@@ -8,7 +8,8 @@ const RENAMES = [
   ['Oxford International Education Group', ['OIEG', 'OIG', 'Oxford International']],
   ['Nissus International Education Foundation', ['Nisus Educational Consultancy', 'Nisus Education Consultancy', 'Nissus Educational Consultancy', 'Nissus Education Consultancy', 'Nisus International Education Foundation', 'Nisus', 'Nissus']],
 ];
-const squash = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '');
+// A name without brackets, case, accents or punctuation: the one rule's plainest form (uni-names.js, version 1.6, D2).
+const squash = require('./uni-names').plain;
 const BY_KEY = new Map();
 RENAMES.forEach(([name, old]) => [name, ...old].forEach((n) => BY_KEY.set(squash(n), name)));
 

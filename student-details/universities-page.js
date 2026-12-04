@@ -18,9 +18,11 @@
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const API = BACKUP ? '/api/restore/snapshot/' + encodeURIComponent(BACKUP) + '/facts' : '/api/facts';
   const media = (u) => (/^https:\/\//.test(String(u || '')) ? `/api/media?u=${encodeURIComponent(u)}` : u); // the server's kept copy (media-cache.js)
+  // A picture is made lazy before its address is given (version 1.6, G), so a browser never starts it before it knows it may wait
+  // until the card comes near the screen.
   const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '') + (season ? '&intake=' + encodeURIComponent(season.code) : '');
   const kindOf = (u) => (u.kind === 'pathway' ? 'Pathway colleges' : 'Universities');
-  const LEVELS = ['Foundation', 'Year One', 'Top-up', 'Undergraduate', 'Pre-Masters', 'Postgraduate', 'Research or PhD'];
+  const LEVELS = window.Levels.FILTERS; // one vocabulary of course levels (levels.js, version 1.6, D1)
   const SUBJECTS = ['Nursing', 'Health', 'Business', 'Accounting and finance', 'Computing', 'Data science and AI', 'Engineering', 'Law', 'Psychology', 'Art, design and media', 'Education', 'Pharmacy', 'Science'];
   const MODES = ['Full-time', 'Part-time', 'Online or distance', 'With a placement year'];
   // The intake chosen (version 1.6, intake-choice.js) and its start months, the first one listed even when no university has a course in
@@ -86,7 +88,7 @@
   }
   function mono(u) {
     const m = el('span', 'us-logo' + (u.logo ? ' has-logo' : ''), u.logo ? '' : monogram(u.name));
-    if (u.logo) { const i = el('img'); i.src = media(u.logo); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.addEventListener('error', () => { i.remove(); m.classList.remove('has-logo'); m.textContent = monogram(u.name); }); m.append(i); }
+    if (u.logo) { const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = media(u.logo); i.addEventListener('error', () => { i.remove(); m.classList.remove('has-logo'); m.textContent = monogram(u.name); }); m.append(i); }
     return m;
   }
 
@@ -343,7 +345,7 @@
   function cover(u, i) {
     const c = el('div', 'us-cover ' + TINTS[i % TINTS.length] + (u.cover ? '' : ' is-blank'));
     const blankArt = () => { c.classList.add('is-blank'); c.append(svg(ICON.campus)); };
-    if (u.cover) { const img = el('img'); img.src = media(u.cover); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.addEventListener('error', () => { img.remove(); blankArt(); }); c.append(img); } else blankArt();
+    if (u.cover) { const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = media(u.cover); img.addEventListener('error', () => { img.remove(); blankArt(); }); c.append(img); } else blankArt();
     return c;
   }
   function card(u, i) {
@@ -385,7 +387,9 @@
     const daysTo = (d) => { const P = window.FactPresent; const x = d ? P.parseDate(d) : null; return x ? P.daysLeft(x.date) : null; };
     const rows = u.courses.map((co) => {
       const cat = catOf(co);
+      // A pathway college's degree is reached through its programme: "IY1, then this degree" (version 1.6, D1).
       const level = SHORT_LEVEL[cat] || cat || co.level || '';
+      const shown = co.progression && window.Levels.PATHWAY_LEVELS.includes(cat) ? window.Levels.rowLabel(cat, co.course) : level;
       const days = co.deadline ? daysTo(co.deadline) : (u.next ? u.next.days : null);
       const extra = [];
       const st = elig && elig.status[u.id];
@@ -396,7 +400,7 @@
       const P = window.FactPresent;
       const sch = P.plainMoney(co.scholarship);
       const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, full: co.full || '', intake, level: level || '', fee: P.plainMoney(co.fee), scholarship: sch, duration: P.courseYears(co.duration), location: co.campus || '', deadline: applyBy, link: co.link || '' }) : null;
-      const r = R.row({ name: co.course, link: co.link || '', level, starts: window.IntakeWindow.short((co.intakes || []).join(', ')) || window.IntakeWindow.short(intake), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: sch, scholarshipFull: sch && sch !== String(co.scholarship || '').trim() ? co.scholarship : '', applyBy, state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
+      const r = R.row({ name: co.course, link: co.link || '', level: shown, starts: window.IntakeWindow.short((co.intakes || []).join(', ')) || window.IntakeWindow.short(intake), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: sch, scholarshipFull: sch && sch !== String(co.scholarship || '').trim() ? co.scholarship : '', applyBy, state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
       return r;
     });
     // Closed courses last.

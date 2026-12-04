@@ -20,6 +20,8 @@ const path = require('path');
 const { writeFileAtomic, twiceAWeekDue } = require('../shared/server-utils');
 const { rulesFrom } = require('./eligibility');
 const { mergeIntakeDates } = require('./facts');
+const Levels = require('./levels'); // the course levels, one vocabulary (version 1.6, D1)
+const Names = require('./uni-names'); // one name per university (version 1.6, D2)
 
 const DEFAULT_SHEET_ID = '1P6XGHSG5svD-WG0CowbwoXlcF_-PrxFw';
 const BY = 'Navitas toolkit (automatic)';
@@ -77,10 +79,11 @@ function tabsFromHtml(html) {
 
 // ---- the colleges ----
 
-// A college's name in a few words to match it across tabs: "Anglia Ruskin University College (ARU College) - UK" -> "anglia ruskin".
-const GENERIC = new Set(['university', 'univeristy', 'universities', 'international', 'college', 'colllege', 'the', 'of', 'and', 'london', 'pathway', 'uk',
-  'courses', 'course', 'cousres', 'bachelor', 'bachelors', 'master', 'masters', 'netherland', 'scotland', 'wales']);
-const words = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\[.*?\]/g, ' ').split(/[^a-z]+/).filter((w) => w.length > 2 && !GENERIC.has(w));
+// A college's name in a few words to match it across tabs: "Anglia Ruskin University College (ARU College) - UK" -> "anglia ruskin". The
+// words of the one name rule (uni-names.js, version 1.6, D2), without the words the sheet adds around a name in its tabs ("(Bachelor
+// Cousres)", "College", "London"), which differ from tab to tab.
+const SHEET_NOISE = new Set(['international', 'college', 'colllege', 'london', 'pathway', 'course', 'cousre', 'cousres', 'bachelor', 'master', 'netherland', 'scotland', 'wales', 'universitie', 'univeristy']);
+const words = (s) => Names.words(String(s || '').replace(/\[.*?\]/g, ' ')).filter((w) => w.length > 2 && !SHEET_NOISE.has(w));
 const keyWords = (name) => words(String(name).split('\n')[0]);
 const sameCollege = (name, other) => { const k = keyWords(name); const o = new Set(words(other)); return k.length > 0 && k.every((w) => o.has(w)); };
 const isClosed = (name) => CLOSED.some((re) => re.test(name)) || /\bhold\b/i.test(name);
@@ -144,27 +147,30 @@ function readFees(grid) {
   return out;
 }
 
-// "Available Course List": sections of rows per college and level ("(Bachelor Courses)", "(Masters Courses)"), the September
-// courses one per row and the January courses in one cell.
+// "Available Course List" (or "All Course List"): sections of rows per college and level ("(Bachelor Courses)", "(Masters Courses)"), the
+// September courses one per row and the January courses in one cell. Version 1.6 (D1): the September column is read as its own intake
+// when its heading names the year ("Courses for Sept 2027"), as the January column is ("Courses for JAN 2027"); a section is the
+// programme the student starts on (a Masters section is the Pre-Masters; a Bachelor section the IFP or the IY1), never direct entry.
 function readCourses(grid) {
   const h = findRow(grid, /^colleges/i);
-  if (h < 0) return { sections: [], janName: '' };
+  if (h < 0) return { sections: [], janName: '', septName: '' };
   const head = grid[h];
-  const col = { name: findCol(head, /^colleges/i), sept: findCol(head, /available for september/i), jan: findCol(head, /courses for jan/i) };
+  const col = { name: findCol(head, /^colleges/i), sept: findCol(head, /available for september|courses for sept/i), jan: findCol(head, /courses for jan/i) };
   const year = (/jan\w*\s+(\d{4})/i.exec(col.jan >= 0 ? head[col.jan].t : '') || [])[1];
+  const septYear = (/sept?\w*\s+(\d{4})/i.exec(col.sept >= 0 ? head[col.sept].t : '') || [])[1];
   const sections = [];
   for (let r = h + 1; r < grid.length; r += 1) {
     const row = grid[r];
     const name = row[col.name];
     if (!name || !oneLine(name.t)) continue;
     let s = sections[sections.length - 1];
-    if (!s || s.row !== name.row) { s = { row: name.row, sheetName: name.t, level: /master/i.test(name.t) ? 'Postgraduate' : /bachelor/i.test(name.t) ? 'Undergraduate' : 'Other courses', sept: [], jan: '' }; sections.push(s); }
+    if (!s || s.row !== name.row) { s = { row: name.row, sheetName: name.t, level: /master/i.test(name.t) ? Levels.PM : /bachelor/i.test(name.t) ? Levels.EITHER : 'Other courses', sept: [], jan: '' }; sections.push(s); }
     const sept = col.sept >= 0 && row[col.sept];
-    if (sept && sept.top && oneLine(sept.t) && !PRIVATE.test(sept.t)) s.sept.push(oneLine(sept.t));
+    if (sept && sept.top && oneLine(sept.t) && !PRIVATE.test(sept.t)) s.sept.push(oneLine(sept.t).replace(/\u200b/g, '').trim());
     const jan = col.jan >= 0 && row[col.jan];
     if (jan && jan.top && oneLine(jan.t)) s.jan = [s.jan, jan.t].filter(Boolean).join('\n');
   }
-  return { sections: sections.map(({ row, ...s }) => s), janName: year ? `January ${year}` : '' };
+  return { sections: sections.map(({ row, ...s }) => s), janName: year ? `January ${year}` : '', septName: septYear ? `September ${septYear}` : '' };
 }
 
 // Two-column tabs (college, link): payment and refund links, accommodation links.
@@ -253,7 +259,7 @@ function readToolkit(tabs) {
       return {
         name, city: c.city, travel: c.travel, intake: c.intake, levels: c.levels,
         scholarship: f.scholarship || '', feeRange: f.range || '', feeLink: f.link || '',
-        courses: sections.map((x) => ({ level: x.level, sept: x.sept, jan: x.jan })), janName: courses.janName,
+        courses: sections.map((x) => ({ level: x.level, sept: x.sept, jan: x.jan })), janName: courses.janName, septName: courses.septName,
         flywire: p.links[0] || '', refund: p.links[1] || '', accommodation: a.links[0] || '',
         selling: s.sheetName ? { location: s.location, ranking: s.ranking, subjects: s.subjects, known: s.known, usp: s.usp } : null,
         interviewNote: interview.only.filter((t) => sameCollege(name, t)).join('\n'),
@@ -264,27 +270,28 @@ function readToolkit(tabs) {
 
 // ---- one college as a university page ----
 
-// The levels a line names (Foundation, International Year One, Pre-Masters).
-const LEVEL_RES = { fdn: /foundation|fdn/i, iy1: /year one|iy1|iyo|\bug\b|undergrad|integrated|first year/i, pg: /pre[- ]?master|pmp|\bpg\b|postgrad|masters/i };
-const levelsIn = (line) => Object.keys(LEVEL_RES).filter((k) => LEVEL_RES[k].test(line));
-const levelKey = (level) => levelsIn(level)[0] || '';
+// The programmes a line names (levels.js programmesIn: the IFP, the IY1, the Pre-Masters; "UG" is both routes to a Bachelor, "PG" the
+// Pre-Masters; a line naming only a degree, "deg", is about the degree, not a programme the student starts on).
+const levelsIn = (line) => Levels.programmesIn(line);
 // A line about the intake's dates: "Application Deadline: 27th Nov 2026", "OPEN FOR JAN 2027", or "IY1: 31st January" under one.
 const isDateLine = (l) => /deadline|enrol|open for|application open|applications? (for|are)|^cas\b/i.test(l)
-  || /^[\w/ ]{1,20}:\s*\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\b/.test(l);
+  || /^[\w/ ]{1,30}:\s*\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\b/.test(l);
 // The scholarship text in paragraphs (split at blank lines).
 const paragraphs = (text) => keep(text).split(/\n\s*\n/).map((p) => tidyLines(p).filter(Boolean)).filter((p) => p.length);
-// The scholarship lines for one level: a line naming levels goes to those; a line naming none goes where its paragraph's first line
-// points when that line is a heading ("Progression Scholarship for Pre Masters:"), else to every level. Date lines are left out.
+// The scholarship lines for one programme (version 1.6, D1: filed under the programme the student starts on, the same on every view): a
+// line naming programmes goes to those; a line naming none goes where its paragraph's first line points when that line is a heading
+// ("Progression Scholarship for Pre Masters:"), else to every programme. A line about a degree only ("Masters progression: ...") is on
+// no programme: `level` '' asks for those lines (they go in the page's notes). Date lines are left out.
 function scholarshipFor(text, level) {
-  const mine = levelKey(level);
+  const mine = level === '' ? 'deg' : Levels.programmeKey(level);
   return paragraphs(text).flatMap((p) => {
     const head = /:$/.test(p[0]) ? levelsIn(p[0]) : [];
     const rest = p.slice(1).some((l) => levelsIn(l).length);
     return p.filter((l) => !isDateLine(l)).filter((l, i) => {
       const named = levelsIn(l);
-      if (named.length) return !mine || named.includes(mine);
-      if (i > 0 && head.length && !rest) return !mine || head.includes(mine);
-      return true;
+      if (named.length) return mine ? named.includes(mine) : !named.includes('deg');
+      if (i > 0 && head.length && !rest) return mine ? head.includes(mine) : !head.includes('deg');
+      return mine !== 'deg';
     });
   }).join('\n');
 }
@@ -306,6 +313,37 @@ const levelName = (level) => { const t = oneLine(level); const m = /^(.*?)\s*\((
 const origin = (url) => { try { return new URL(url).origin; } catch (e) { return ''; } };
 const scoreLine = (label, v) => (oneLine(v) && !/^n\/?a$/i.test(oneLine(v)) ? `${label}: ${tidyLines(v).filter(Boolean).join('; ')}` : '');
 
+// The course list of one intake ('jan' or 'sept') as "## <programme>" headings and "- <course>" lines. In the January cell a line naming a
+// programme ("IY1/3 years Bachelor courses:", "Foundation Course (4 years)", "PRE-MASTERS Courses") heads the courses under it; before
+// any heading a course belongs to its section's programme (a Bachelor section: IFP or IY1; a Masters section: the Pre-Masters). A line
+// ending in a colon that names no programme ("JAN/FEB:") heads nothing and is not a course.
+const PROGRAMME_HEADS = { [Levels.IFP]: 'International Foundation Year (IFP)', [Levels.IY1]: 'International Year One (IY1)', [Levels.EITHER]: 'IFP or IY1', [Levels.PM]: 'Pre-Masters', 'Other courses': 'Other courses' };
+const DEGREE_LINE = /^(?:b|m|ll)[a-z]{0,4}\b(?![a-z])|\(hons\)|,\s*(?:bsc|ba|msc|ma|mba|llb|llm|beng|meng)\b|\b(?:bsc|ba|msc|ma|mba|llb|llm|beng|meng)\s*(?:\(hons\))?\s*$/i;
+function headOf(line) {
+  if (DEGREE_LINE.test(line.trim())) return '';
+  const keys = Levels.programmesIn(line).filter((k) => k !== 'deg');
+  if (!keys.length || !(/:$/.test(line) || /\bcourses?\b|\bbachelors?\b|\byears?\b|^\W*pre[- ]?masters?\W*$/i.test(line))) return '';
+  if (keys.includes('pm') && keys.length === 1) return Levels.PM;
+  if (keys.includes('ifp') && keys.includes('iy1')) return Levels.EITHER;
+  return keys.includes('iy1') ? Levels.IY1 : keys.includes('ifp') ? Levels.IFP : '';
+}
+function courseList(sections, part) {
+  const by = new Map();
+  const add = (level, name) => { const n = oneLine(name).replace(/\u200b/g, '').replace(/^[\s•●▪\-*]+/, '').trim(); if (!n) return; if (!by.has(level)) by.set(level, new Set()); by.get(level).add(n); };
+  (sections || []).forEach((s) => {
+    if (part === 'sept') { s.sept.forEach((x) => add(s.level, x)); return; }
+    let level = s.level;
+    tidyLines(s.jan).filter(Boolean).forEach((l) => {
+      const head = headOf(l);
+      if (head) { level = head; return; }
+      if (/:$/.test(l)) return;
+      add(level, l);
+    });
+  });
+  const order = [Levels.IFP, Levels.IY1, Levels.EITHER, Levels.PM, 'Other courses'];
+  return [...by].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([lvl, set]) => `## ${PROGRAMME_HEADS[lvl] || lvl}\n${[...set].map((x) => `- ${x}`).join('\n')}`).join('\n');
+}
+
 function pageFrom(c, kit) {
   const programs = c.levels.map((L) => {
     const { name, duration } = levelName(L.level);
@@ -318,15 +356,19 @@ function pageFrom(c, kit) {
       deposit: '', // not given per college: the deposit is a step of How to apply
     };
   });
-  const byLevel = new Map();
-  c.courses.forEach((s) => { if (!byLevel.has(s.level)) byLevel.set(s.level, new Set()); s.sept.forEach((x) => byLevel.get(s.level).add(x)); });
-  const coursesText = [...byLevel].filter(([, set]) => set.size).map(([lvl, set]) => `## ${lvl}\n${[...set].map((x) => `- ${x}`).join('\n')}`).join('\n');
-  const jan = c.courses.map((s) => s.jan).filter(Boolean).join('\n');
+  // The courses of each intake under the programme the student starts on (version 1.6, D1): the January column and, when its heading
+  // names the year, the September column, each its own intake. A September column with no year stays the page's general list.
+  const sept = courseList(c.courses, 'sept');
+  const jan = courseList(c.courses, 'jan');
   const deadlines = deadlinesOf(c.scholarship);
   const janOpen = jan || /open for jan/i.test(c.scholarship);
-  // "IY1/3 years courses:" and "PRE-MASTERS Courses" are headings over the courses under them.
-  const janCourses = tidyLines(jan).filter(Boolean).map((l) => (/:$/.test(l) || /\bcourses\b/i.test(l) ? `## ${l.replace(/:$/, '')}` : `- ${l}`)).join('\n');
-  const intakes = c.janName && janOpen ? [{ name: c.janName, deadline: firstDate(deadlines), deadlines: deadlines.join('\n'), courses: janCourses }] : [];
+  const intakes = [
+    ...(c.janName && janOpen ? [{ name: c.janName, deadline: firstDate(deadlines), deadlines: deadlines.join('\n'), courses: jan }] : []),
+    ...(c.septName && sept ? [{ name: c.septName, deadline: '', deadlines: '', courses: sept }] : []),
+  ];
+  const coursesText = c.septName ? '' : sept;
+  // A scholarship line about a degree only ("Masters progression: ...") is on no programme: kept in the notes, never lost.
+  const onDegree = scholarshipFor(c.scholarship, '');
   const s = c.selling || {};
   const overview = [
     s.usp ? bullets(s.usp) : '',
@@ -339,6 +381,7 @@ function pageFrom(c, kit) {
   // Only what is not elsewhere on the page (the owner, 17 Nov 2026): the scholarships are in the table, the dates at the top; the team's
   // tips, the sheet's general notes and where it comes from are not for the page.
   const notes = [
+    onDegree ? `## Scholarships on the degree\n${bullets(onDegree)}` : '',
     c.flywire || c.refund ? `## Paying the fees\n${[c.flywire ? `- Flywire payment: ${c.flywire}` : '', c.refund ? `- Refund request: ${c.refund}` : '', ...kit.payNotes.map((t) => bullets(t))].filter(Boolean).join('\n')}` : '',
     c.accommodation ? `## Accommodation\n- ${c.accommodation}\n${kit.accNotes.map((t) => bullets(t)).join('\n')}`.trim() : '',
   ].filter(Boolean).join('\n');
@@ -369,16 +412,15 @@ function pageFrom(c, kit) {
 // Every field of a college's page comes from the sheet (nobody edits a page by hand, the owner, 17 Nov 2026), except the dates of the
 // intakes, which the team may correct (mergeIntakeDates in facts.js).
 const FIELDS = ['city', 'website', 'overview', 'location', 'programs', 'entryRequirements', 'languageTests', 'courses', 'interview', 'notes', 'process', 'rules'];
-const squash = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // Writes a reading into Universities. Returns { updated, added, unchanged }.
 function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
   const out = { updated: 0, added: 0, unchanged: 0 };
   if (!reading || !Array.isArray(reading.pages)) return out;
   reading.pages.forEach((fresh) => {
-    const key = squash(fresh.name);
-    // The college's page by its name, else the toolkit's page of the same college under its old name (the sheet renamed it).
-    let page = facts.all().find((u) => squash(u.name) === key)
+    // The college's page by its name (the one name rule, uni-names.js), else the toolkit's page of the same college under its old name
+    // (the sheet renamed it).
+    let page = Names.find(facts.all(), fresh.name)
       || facts.all().find((u) => u.source && u.source.navitas && sameCollege(fresh.name, u.name) && sameCollege(u.name, fresh.name));
     if (!page) {
       const made = facts.create(fresh.name, BY);
@@ -389,6 +431,9 @@ function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
     const next = { ...page, name: fresh.name };
     // Version 1.1: a field the sheet leaves blank keeps what the page has (a moved or emptied column in the sheet blanked every page).
     FIELDS.forEach((k) => { const v = fresh[k]; const blank = v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); if (!blank) next[k] = v; });
+    // Version 1.6 (D1): the September courses are an intake of their own now; the page's general list (where they were before) is then
+    // left empty, so no September course is shown for January.
+    if (typeof fresh.courses === 'string' && !fresh.courses.trim() && (fresh.intakes || []).some((i) => String(i.courses || '').trim())) next.courses = '';
     // The sheet's intake (its dates and courses), then the page's other intakes.
     const mine = page.intakes || [];
     next.intakes = [
@@ -466,4 +511,4 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
   };
 }
 
-module.exports = { createNavitasToolkit, gridFromHtml, tabsFromHtml, readToolkit, pageFrom, syncToolkit, sameCollege, DEFAULT_SHEET_ID };
+module.exports = { createNavitasToolkit, gridFromHtml, tabsFromHtml, readToolkit, pageFrom, syncToolkit, sameCollege, scholarshipFor, readCourses, DEFAULT_SHEET_ID };

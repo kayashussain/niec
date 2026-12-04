@@ -3,6 +3,11 @@
 // the Navitas toolkit, the course page links and the course page check): whether it works, its last run and last good run, and for a
 // reading that stopped working what happened, since when and what to do. ?readings=1 (the bell's notification, the email's link)
 // opens the window at once. Nothing here changes anything: the readings run by themselves (readings-health.js on the server).
+//
+// Version 1.6 (D2; the owner, answer 30: one name per university): beside it, "Possible duplicates (n)" when two pages look like the
+// same university by the one name rule (uni-names.js). Its window shows each pair side by side, the older page marked as the one kept,
+// and Merge; Merge asks first, then keeps the older page, fills only its empty places from the other, keeps both names, and removes the
+// other page. Nothing is merged by itself.
 (function () {
   if (new URLSearchParams(location.search).get('backup')) return;
   const P = window.Portal;
@@ -47,6 +52,62 @@
     }, { wide: true });
   }
 
+  // The pairs of pages that look like one university, each with Merge (after a confirm).
+  let pairs = []; // the pairs still to look at (a merge takes its pair, and any other pair of the page removed, away)
+  function duplicates(line) {
+    P.dialog('Possible duplicates', (body, close) => {
+      body.append(el('p', 'rd-intro', 'These pages look like the same university by their names. Merge keeps the older page, fills only its empty places from the other (nothing written is replaced), keeps both names so either finds it, and removes the other page. A student\'s option saved on the other page still opens the page kept.'));
+      const list = el('div', 'rd-list');
+      const side = (u, kept) => {
+        const box = el('div', `dup-page${kept ? ' is-kept' : ''}`);
+        const name = el('a', 'dup-name', u.name);
+        name.href = '/universities?u=' + encodeURIComponent(u.id);
+        name.target = '_blank';
+        name.rel = 'noopener';
+        box.append(el('span', 'dup-role', kept ? 'Kept (older)' : 'Merged into it'), name);
+        const facts = el('dl', 'rd-facts');
+        const fact = (k, v) => { if (!v && v !== 0) return; const d = el('div'); d.append(el('dt', '', k), el('dd', '', String(v))); facts.append(d); };
+        fact('City', u.city);
+        fact('Courses', u.courses);
+        fact('Intakes', (u.intakes || []).join(', '));
+        fact('Read from', u.source);
+        fact('Last changed', when(u.updatedAt) + (u.updatedBy ? ` by ${u.updatedBy}` : ''));
+        box.append(facts);
+        return box;
+      };
+      const draw = (rows) => {
+        list.replaceChildren();
+        if (!rows.length) list.append(el('p', 'rd-intro', 'No possible duplicates are left.'));
+        rows.forEach((pair) => {
+          const row = el('section', 'rd-row dup-row');
+          const pages = el('div', 'dup-pages');
+          pages.append(side(pair.keep, true), side(pair.drop, false));
+          const go = el('button', 'btn dup-merge', 'Merge');
+          go.type = 'button';
+          go.addEventListener('click', async () => {
+            const ok = await window.NiecUI.confirm(`Merge "${pair.drop.name}" into "${pair.keep.name}"? The older page is kept and only its empty places are filled from the other; the other page is then removed.`, { title: 'Merge these two pages?', confirmText: 'Merge' });
+            if (!ok) return;
+            go.disabled = true;
+            let answer = null;
+            try { const r = await fetch('/api/facts/merge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keep: pair.keep.id, drop: pair.drop.id, confirmed: true }) }); answer = await r.json().catch(() => null); if (!r.ok) throw new Error((answer && answer.error) || 'That did not work. Try again.'); } catch (e) { go.disabled = false; window.NiecUI.toast(e.message, { type: 'error' }); return; }
+            window.NiecUI.toast(`Merged into ${pair.keep.name}.`);
+            pairs = pairs.filter((x) => x !== pair && x.keep.id !== pair.drop.id && x.drop.id !== pair.drop.id);
+            setCount(line, pairs.length);
+            draw(pairs);
+          });
+          row.append(pages, go);
+          list.append(row);
+        });
+      };
+      draw(pairs);
+      const foot = el('div', 'p-dialog-foot');
+      const ok = el('button', 'btn btn-primary', 'Close'); ok.type = 'button'; ok.addEventListener('click', () => close());
+      foot.append(ok);
+      body.append(list, foot);
+    }, { wide: true });
+  }
+  const setCount = (line, n) => { line.hidden = !n; line.lastChild.textContent = `Possible duplicates (${n})`; };
+
   fetch('/api/readings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((data) => {
     if (!data || !Array.isArray(data.readings)) return; // not Admin: nothing is shown
     const head = document.querySelector('.page-head > div') || document.querySelector('.page-head');
@@ -58,6 +119,16 @@
     line.title = 'The live readings that bring data into Universities';
     line.addEventListener('click', () => details(data));
     head.append(line);
+    pairs = Array.isArray(data.duplicates) ? data.duplicates : [];
+    if (pairs.length) {
+      const dup = el('button', 'rd-line dup-line');
+      dup.type = 'button';
+      dup.append(el('span', 'rd-dot'), el('span', '', ''));
+      setCount(dup, pairs.length);
+      dup.title = 'Pages that look like the same university';
+      dup.addEventListener('click', () => duplicates(dup));
+      head.append(dup);
+    }
     if (new URLSearchParams(location.search).get('readings') === '1') details(data);
   }).catch(() => { /* the page works without it */ });
 })();
