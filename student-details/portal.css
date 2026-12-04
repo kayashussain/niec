@@ -275,6 +275,17 @@ body.p-embed .p-embed-bar { display: flex; }
    each column gets the same width in both (partners-list.js measures them and sets the <col> widths); the name takes the rest |
    why: the review found the two tables out of line */
 .bp-table.is-aligned { table-layout: fixed; }
+/* 🔴 CSS CHANGED (2026-12-04): version 1.6, fix round 2 of the Partners review (Partner Universities; Admin and the Manager) | from:
+   at 1180px wide and less, admin.css (loaded by direct.html for its windows) turns every table into stacked blocks, so the Partner
+   Universities list showed each cell on a line of its own, empty cells as tall gaps and no headings | to: the Partners tables stay
+   tables at every width, as on B2B Partners and Agents | why: found while checking the review's fix at 1180px */
+@media (max-width: 1180px) {
+  .bp-table { display: table; }
+  .bp-table thead { display: table-header-group; }
+  .bp-table tbody { display: table-row-group; }
+  .bp-table tr { display: table-row; padding: 0; border-bottom: 0; }
+  .bp-table td { display: table-cell; width: auto; gap: 0; }
+}
 .bp-table.is-aligned .bp-row-name, .bp-table.is-aligned .bp-row-sub { overflow-wrap: anywhere; }
 /* The side panel: the partner's full details over the list, from the right, with a scrim behind (Material's modal side sheet). */
 .bp-sheet-wrap { position: fixed; inset: 0; z-index: 900; }

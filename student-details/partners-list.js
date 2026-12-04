@@ -190,10 +190,15 @@
     // The working list and Past partners line up (fix round 1 of the review): while both are shown, each column after the name gets the
     // wider of its two natural widths in both tables, and the name takes the rest. Measured in the page's own pixels (the page is
     // zoomed to 80%, so a 100px probe says how many screen pixels a CSS pixel is).
+    // 🔴 STYLE CHANGED (2026-12-04, fix round 2 of the review, see CSS-CHANGES.md): a table inside Past partners while it is closed
+    // still has a box in Chrome, so it is left out because its part is closed, not by its box (the working list alone keeps its own
+    // widths). And the two tables are lined up only when the name keeps its room (NAME_MIN) and neither grows wider than its box;
+    // otherwise each keeps its own widths (never a sideways scroll, never a cut-off button).
+    const NAME_MIN = 240; // the name column's least width in CSS pixels (portal.css, .bp-table .bp-c-name)
     function align() {
       const all = [...host.querySelectorAll('.bp-table')];
       all.forEach((t) => { t.classList.remove('is-aligned'); t.querySelectorAll('col').forEach((c) => { c.style.width = ''; }); });
-      const shownTables = all.filter((t) => t.getClientRects().length);
+      const shownTables = all.filter((t) => !t.closest('details:not([open])') && t.getClientRects().length);
       if (shownTables.length < 2) return;
       const probe = el('div');
       probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:0';
@@ -201,16 +206,42 @@
       const scale = probe.getBoundingClientRect().width / 100 || 1;
       probe.remove();
       const n = shownTables[0].querySelectorAll('thead th').length;
-      const w = [];
-      for (let i = 1; i < n; i += 1) {
-        w[i] = Math.max(...shownTables.map((t) => { const th = t.querySelectorAll('thead th')[i]; return th && th.getClientRects().length ? th.getBoundingClientRect().width : 0; }));
+      // Each column's width in CSS pixels, the widest of the two tables, measured with the tables as wide as their content asks
+      // ('auto': nothing wraps that need not, and no spare room is shared out yet) and as narrow as it allows ('min-content': each
+      // line broken where it can be), so the two together ask for no more than they need.
+      const measure = (how) => {
+        shownTables.forEach((t) => { t.style.width = how; });
+        const w = [];
+        for (let i = 1; i < n; i += 1) {
+          w[i] = Math.ceil(Math.max(...shownTables.map((t) => { const th = t.querySelectorAll('thead th')[i]; return th && th.getClientRects().length ? th.getBoundingClientRect().width : 0; })) / scale);
+        }
+        return w;
+      };
+      const w = measure('auto');
+      const least = measure('min-content');
+      shownTables.forEach((t) => { t.style.width = ''; });
+      // The room: the narrower of the two boxes must hold every other column and still leave the name its NAME_MIN. When it does not,
+      // the columns that can wrap (a contact, the agreement dates) give up room in proportion to what they can give, never below
+      // their narrowest; when even that is not enough, the two tables keep their own widths.
+      const room = Math.floor(Math.min(...shownTables.map((t) => (t.parentElement || t).getBoundingClientRect().width / scale)));
+      const sum = (list) => list.reduce((a, x) => a + (x || 0), 0);
+      const over = sum(w) + NAME_MIN - room;
+      if (over > 0) {
+        const give = w.map((x, i) => Math.max(0, (x || 0) - (least[i] || 0)));
+        const can = sum(give);
+        if (can < over) return;
+        w.forEach((x, i) => { if (give[i]) w[i] = Math.max(least[i] || 0, x - Math.ceil((give[i] / can) * over)); });
       }
       shownTables.forEach((t) => {
         const cols = t.querySelectorAll('col');
         // A column hidden on a narrow screen is 0 wide (it has no cells to show).
-        w.forEach((x, i) => { if (i && cols[i]) cols[i].style.width = `${Math.ceil(x / scale)}px`; });
+        w.forEach((x, i) => { if (i && cols[i]) cols[i].style.width = `${x}px`; });
         t.classList.add('is-aligned');
       });
+      // A last look: if a table still came out wider than its box (a cell that does not shrink), each keeps its own widths.
+      if (shownTables.some((t) => t.parentElement && t.parentElement.scrollWidth > t.parentElement.clientWidth + 1)) {
+        shownTables.forEach((t) => { t.classList.remove('is-aligned'); t.querySelectorAll('col').forEach((c) => { c.style.width = ''; }); });
+      }
     }
     let resizeTimer = 0;
     window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(align, 150); });

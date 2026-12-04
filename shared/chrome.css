@@ -19864,6 +19864,11 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
 .app-chrome .bp-inuse {
   font-size: 13px;
 }
+@media (max-width: 1180px) {
+.app-chrome:not([data-theme="dark"]) .bp-table tr {
+  border-bottom: 0;
+}
+}
 .app-chrome:not([data-theme="dark"]) .bp-scrim {
   background: rgba(68, 71, 70, 0.32);
 }

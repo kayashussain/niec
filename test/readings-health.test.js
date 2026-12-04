@@ -249,3 +249,18 @@ test('the same problem in other words is not new: another website named, another
   assert.strictEqual(h.notices('owner').length, 3);
   assert.strictEqual(mails.length, 3);
 });
+
+// Fix round 2 of the review: an empty answer is one problem whatever last error its words quote (a network word one run, a status
+// the next), so it is not told again, nor emailed again on another day.
+test('an empty answer quoting a network fault one run and a status the next is still one problem', async () => {
+  const { h, mails, later } = setup();
+  assert.strictEqual(await h.ran('sitemaps', R.fromSitemaps({ visited: 30, reached: 0, lastError: 'read ECONNRESET' })), 'sent');
+  later(4 * 24);
+  assert.strictEqual(await h.ran('sitemaps', R.fromSitemaps({ visited: 30, reached: 0, lastError: 'answered 404' })), null, 'the same problem');
+  later(4 * 24);
+  assert.strictEqual(await h.ran('sitemaps', R.fromSitemaps({ visited: 30, reached: 0, lastError: 'answered 403' })), null);
+  assert.deepStrictEqual(h.notices('owner').map((n) => n.title), ['Course page links stopped working']);
+  assert.strictEqual(mails.length, 1);
+  assert.deepStrictEqual(h.list().find((x) => x.id === 'sitemaps').problem.items.map((x) => x.key), ['empty']);
+  assert.ok(!('NETWORK' in R), 'nothing exported that no one uses');
+});

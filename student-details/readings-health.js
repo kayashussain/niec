@@ -38,8 +38,9 @@ const MARGIN_MIN = 45;
 const ASLEEP_MIN = 75;
 const byId = Object.fromEntries(READINGS.map((r) => [r.id, r]));
 
-// A network failure in plain words (Node says "fetch failed", "ECONNRESET" ...). The one pattern for it: partner-refresh.js uses it too.
-const NETWORK =/fetch failed|timeout|timed out|abort|ECONN|ENOTFOUND|EAI_AGAIN|socket|network|could not be reached/i;
+// A network failure in plain words (Node says "fetch failed", "ECONNRESET" ...). Used here only (plain and keyOf): the partner
+// refresh marks its own sign-in errors and does not need it.
+const NETWORK = /fetch failed|timeout|timed out|abort|ECONN|ENOTFOUND|EAI_AGAIN|socket|network|could not be reached/i;
 const plain = (msg) => {
   const m = String(msg || '').trim();
   if (!m) return 'It stopped without saying why.';
@@ -75,6 +76,21 @@ function fromPartnerRefresh(out) {
     } else {
       items.push({ key: `error:${s.partner}`, kind: 'error', text: `${who} could not be read: ${plain(s.message)}`, todo: 'Usually the partner\'s website was down for a while. It is tried again in about 3 hours; if it keeps failing, check that the portal opens in a browser.' });
     }
+  });
+  // Fix round 2: a partner that signed in but whose universities could not be read (half of them or more) is a problem of its own,
+  // even when another partner read well (a session no longer accepted, a search answering 4xx or 5xx, a web page sent back in place
+  // of the data). One university out of many failing stays a line in Activity only (a university the partner took off its list).
+  Object.entries(out.reads || {}).forEach(([partner, t]) => {
+    if (!t || !t.failed || t.failed * 2 < t.asked) return;
+    const who = partnerWord(partner);
+    const page = /unexpected token|not valid json|<html|<!doctype/i.test(t.error) || /answered (401|403|419)\b/.test(t.error);
+    items.push({
+      key: `read:${partner}`, kind: 'error',
+      text: `${who} took the login, but ${t.failed === t.asked ? (t.asked === 1 ? 'the university' : `all ${t.asked} universities`) : `${t.failed} of the ${t.asked} universities`} asked could not be read: ${page ? 'it sent back a page in place of the data (the signed-in session was not accepted).' : plain(t.error)}`,
+      todo: page
+        ? `The login on the ${partner} card is not the cause (it was accepted). If it happens again next Thursday, the partner changed its website and the refresh needs updating by whoever looks after the portal's code. Until then Universities keeps what it read last.`
+        : 'Usually the partner\'s website had a fault for a while. It is tried again next Thursday; until then Universities keeps what it read last. If it keeps failing, check that the partner\'s portal opens and searches in a browser.',
+    });
   });
   (out.noLogin || []).forEach((p) => items.push({ key: `nologin:${p}`, kind: 'login', text: `No login is saved on the ${p} B2B card, so its universities were not read.`, todo: `Open the ${p} card (Partners, B2B partners) and enter its portal username and password.` }));
   // One item for each university kept as it was ("Name: 12 courses before, 3 now"): a new one is told, one told before is not.
@@ -161,11 +177,13 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     return mailed || 'not-sent';
   }
 
-  // Which problem an item is: its own key; else a network fault, an empty or a shrunk answer of the reading is one problem whatever
-  // the words (the website named in them changes from run to run); else its kind and its words without numbers (so "answered 403"
-  // and "answered 404" are the same problem, and "the sheet has no tabs" and "the sheet answered 404" are not).
-  const keyOf = (x) => x.key || (NETWORK.test(String(x.text || '')) ? `${x.kind}:network`
-    : ['empty', 'shrunk', 'overdue'].includes(x.kind) ? x.kind
+  // Which problem an item is: its own key; else an empty, a shrunk or an overdue reading is one problem whatever the words (fix round 2:
+  // the kind is looked at first, so the last error quoted in the words, "ECONNRESET" one run and "answered 404" the next, never makes
+  // it a new problem); else a network fault is one problem whatever the words (the website named in them changes from run to run);
+  // else its kind and its words without numbers (so "answered 403" and "answered 404" are the same problem, and "the sheet has no
+  // tabs" and "the sheet answered 404" are not).
+  const keyOf = (x) => x.key || (['empty', 'shrunk', 'overdue'].includes(x.kind) ? x.kind
+    : NETWORK.test(String(x.text || '')) ? `${x.kind}:network`
       : `${x.kind}:${String(x.text || '').toLowerCase().replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()}`);
   // The problems held for a reading (one written before `items` existed is one item).
   const itemsOf = (p) => (!p ? [] : Array.isArray(p.items) && p.items.length ? p.items : [{ key: p.key || keyOf(p), kind: p.kind, text: p.text, todo: p.todo, since: p.since }]);
@@ -273,4 +291,4 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
   return { ran, check, seed, list, summary, notices, unseen, markSeen, READINGS };
 }
 
-module.exports = { createReadingsHealth, fromPartnerRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS, NETWORK };
+module.exports = { createReadingsHealth, fromPartnerRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS };

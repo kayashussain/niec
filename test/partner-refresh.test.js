@@ -177,3 +177,83 @@ test('an Adventus sign-in page without its form is "changed", not a refused logi
   assert.strictEqual(said.kind, 'changed');
   assert.doesNotMatch(said.text, /refused/);
 });
+
+// Fix round 2 of the review. Made-up answers only; the Adventus sign-in page gives its session cookie (as a real one does, to keep
+// the form's token), so a cookie in the jar proves nothing: the answer to the form decides.
+const adventusSite = ({ post, search }) => async (url, opts = {}) => {
+  if (/auth\/login/.test(url)) return new Response(JSON.stringify({ token: 't', type: 'Bearer' }), { status: 200 });
+  if (/portal\.route2unigroup\.com\/api\/universities/.test(url)) return new Response(JSON.stringify({ data: UNI }), { status: 200 });
+  if (/adventus\.io\/admin\/login/.test(url) && (opts.method || 'GET') === 'GET') {
+    return new Response('<form><input type="hidden" name="_token" value="made-up-token"></form>', { status: 200, headers: { 'Set-Cookie': 'laravel_session=made-up-session; path=/; domain=app.adventus.io; httponly' } });
+  }
+  if (/adventus\.io\/admin\/login/.test(url)) return post();
+  if (/adventus\.io\/search/.test(url)) return search();
+  return new Response('not here', { status: 404 });
+};
+const adventusPages = () => {
+  const dir = tmp();
+  const facts = createFacts(dir);
+  // A Real Dreams page with fewer than 4 courses (a fresh answer of one course is then taken, not kept as "far fewer").
+  const pages = [facts.refreshable().find((p) => p.source.partner === 'Real Dreams' && (p.courseList || []).length < 4), facts.refreshable().find((p) => p.source.partner === 'Adventus')];
+  facts.refreshable = () => pages;
+  const b2b = { all: () => [{ name: 'Real Dreams', applyUser: 'made-up@example.org', applyPassword: 'made-up' }, { name: 'Adventus', applyUser: 'made-up@example.org', applyPassword: 'made-up' }] };
+  return { dir, facts, b2b };
+};
+const neverAsked = () => { throw new Error('never asked'); };
+
+test('fix round 2: an Adventus login sent back to its sign-in page is a refused login, even with a session cookie', async () => {
+  const R = require('../student-details/readings-health');
+  const { dir, facts, b2b } = adventusPages();
+  const fetchImpl = adventusSite({ post: () => new Response('', { status: 302, headers: { Location: 'https://app.adventus.io/admin/login', 'Set-Cookie': 'laravel_session=another-made-up; path=/; domain=app.adventus.io' } }), search: neverAsked });
+  const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl }).run('test');
+  const adv = out.sessionFailed.find((s) => s.partner === 'Adventus');
+  assert.deepStrictEqual([adv && adv.login, out.loginFailed], [true, true], 'marked refused: the next try waits for next Thursday');
+  const said = R.fromPartnerRefresh(out);
+  assert.strictEqual(said.ok, false, 'Real Dreams read well, the refused Adventus login is still told');
+  const item = said.items.find((x) => x.key === 'login:Adventus');
+  assert.match(item.text, /Adventus login on the Adventus B2B card was refused/);
+  assert.match(item.todo, /check the username and password on the Adventus card/i);
+  // A 422 (the form's own "these details are wrong") is refused too.
+  const again = adventusPages();
+  const out2 = await createPartnerRefresh({ ...again, fetchImpl: adventusSite({ post: () => new Response('{}', { status: 422 }), search: neverAsked }) }).run('test');
+  assert.strictEqual(out2.sessionFailed.find((s) => s.partner === 'Adventus').login, true);
+});
+
+test('fix round 2: an Adventus login taken (sent on to its own page) is not refused', async () => {
+  const { dir, facts, b2b } = adventusPages();
+  const fetchImpl = adventusSite({ post: () => new Response('', { status: 302, headers: { Location: 'https://app.adventus.io/admin/dashboard' } }), search: () => new Response(JSON.stringify({ data: { results: { data: [], last_page: 1 } } }), { status: 200 }) });
+  const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl }).run('test');
+  assert.deepStrictEqual([out.sessionFailed, out.loginFailed], [[], false]);
+  assert.ok(out.reads.Adventus.asked >= 1 && out.reads.Adventus.failed === 0, 'asked, none failed');
+});
+
+test('fix round 2: a partner that signs in but whose every reading fails is told, even when another partner read well', async () => {
+  const R = require('../student-details/readings-health');
+  const { dir, facts, b2b } = adventusPages();
+  // Adventus takes the login, then sends its sign-in page back in place of each search answer (the session was not accepted).
+  const fetchImpl = adventusSite({ post: () => new Response('', { status: 302, headers: { Location: '/admin' } }), search: () => new Response('<!DOCTYPE html><html>sign in</html>', { status: 200 }) });
+  const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl }).run('test');
+  assert.strictEqual(out.read, 1, 'Real Dreams read well');
+  assert.ok(out.reads.Adventus.asked >= 1 && out.reads.Adventus.failed === out.reads.Adventus.asked, 'every Adventus reading failed');
+  const said = R.fromPartnerRefresh(out);
+  assert.strictEqual(said.ok, false, 'not a good run');
+  const item = said.items.find((x) => x.key === 'read:Adventus');
+  assert.ok(item, 'one problem for Adventus');
+  assert.strictEqual(item.kind, 'error');
+  assert.match(item.text, /Adventus took the login, but (the university|all \d+ universities) asked could not be read: it sent back a page in place of the data/);
+  assert.match(item.todo, /login on the Adventus card is not the cause/);
+  // A search answering 500 is a fault of the website, in plain words.
+  const again = adventusPages();
+  const out2 = await createPartnerRefresh({ ...again, fetchImpl: adventusSite({ post: () => new Response('', { status: 302, headers: { Location: '/admin' } }), search: () => new Response('oops', { status: 500 }) }) }).run('test');
+  const item2 = R.fromPartnerRefresh(out2).items.find((x) => x.key === 'read:Adventus');
+  assert.match(item2.text, /Adventus answered 500/);
+  assert.match(item2.todo, /tried again next Thursday/);
+});
+
+test('fix round 2: one university out of many failing at a partner stays in Activity only', () => {
+  const R = require('../student-details/readings-health');
+  const said = R.fromPartnerRefresh({ ok: true, read: 9, failed: ['Made-up University (Real Dreams): Route2Uni answered 404'], sessionFailed: [], noLogin: [], shrunk: [], reads: { 'Real Dreams': { asked: 10, failed: 1, error: 'Route2Uni answered 404' } } });
+  assert.deepStrictEqual(said, { ok: true });
+  const half = R.fromPartnerRefresh({ ok: true, read: 2, failed: [], sessionFailed: [], noLogin: [], shrunk: [], reads: { 'Real Dreams': { asked: 4, failed: 2, error: 'Route2Uni answered 404' } } });
+  assert.match(half.items[0].text, /2 of the 4 universities asked could not be read/);
+});

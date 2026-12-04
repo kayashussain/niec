@@ -203,7 +203,21 @@ async function adventusSession(fetchImpl, user, pass) {
   r = await fetchImpl('https://app.adventus.io/admin/login', { method: 'POST', redirect: 'manual', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), Referer: 'https://app.adventus.io/admin/login', Origin: 'https://app.adventus.io' }, body: new URLSearchParams({ _token: token, email: user, password: pass }).toString() });
   take(r);
   if (r.status >= 500) throw new Error(`Adventus answered ${r.status} at its sign-in (a fault on its website).`);
-  if (!jar.laravel_session) throw Object.assign(new Error('Adventus did not accept the login saved on the Adventus card.'), { loginRefused: true });
+  // Fix round 2: whether the login was taken is read from the answer to the form, not from a cookie (the sign-in page itself already
+  // gives the session cookie, so a cookie proves nothing). A login turned down goes back to the sign-in page (or answers 401 or 422);
+  // one taken goes on to another page. Anything else is told as it is, not as a wrong password.
+  const refused = () => Object.assign(new Error('Adventus did not accept the login saved on the Adventus card.'), { loginRefused: true });
+  if (r.status === 401 || r.status === 422) throw refused();
+  if (r.status >= 300 && r.status < 400) {
+    const to = String(r.headers.get('location') || '');
+    let where = '';
+    try { where = new URL(to, 'https://app.adventus.io/admin/login').pathname; } catch (e) { where = to; }
+    if (!to) throw new Error(`Adventus answered ${r.status} at its sign-in without saying where to go next.`);
+    if (/\/login\/?$/i.test(where)) throw refused();
+  } else if (r.status >= 200 && r.status < 300) {
+    // Shown the sign-in form again (some sites answer 200 with the form and its message instead of going back to it).
+    if (/name="_token"/.test(await r.text().catch(() => ''))) throw refused();
+  } else throw new Error(`Adventus answered ${r.status} at its sign-in.`);
   return async (institutions) => {
     const settings = { selected_nationality: 'Nepal', countryOfResidence: null, languageRequirements: null, levels: null, grading_system: null, grading_country_id: null, grading_system_id: null, institutions, cities: [], region: null, campuses: [], disciplines: [], durations: [], delivery: [], prerequisites: null, grade_match: null, education_levels: [], nationality: [], value: null, countries: [{ name: 'United Kingdom (Inc Channel Islands and Isle of Man)', id: 'countries-247', cca3: 'GBR' }], intakes: adventusIntakes() };
     const all = [];
@@ -250,7 +264,9 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
       const pages = facts.refreshable();
       // Version 1.6 (D4): which partners could not be opened at all (a refused login, or the website not reached) and which have no
       // login saved, so readings-health.js can tell Admin in plain words which card to check.
-      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false, sessionFailed: [], noLogin: [] };
+      // Fix round 2: `reads` counts, for each partner that signed in, the universities asked for and how many of them failed (with the
+      // first error), so a partner whose every reading fails after its sign-in is told even when another partner read well.
+      const out = { read: 0, kept: 0, filled: 0, failed: [], skipped: [], shrunk: [], loginFailed: false, sessionFailed: [], noLogin: [], reads: {} };
       // One session per partner, opened the first time it is needed; a partner without a login or that refuses it is not asked again.
       const sessions = {};
       const OPEN = {
@@ -281,7 +297,17 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
           }
         }
         if (!sessions[src.partner]) return null;
-        return READ[src.partner](sessions[src.partner], src);
+        const tally = out.reads[src.partner] || (out.reads[src.partner] = { asked: 0, failed: 0, error: '' });
+        try {
+          const got = await READ[src.partner](sessions[src.partner], src);
+          if (got) tally.asked += 1; // a university this partner has no reference for is not a try
+          return got;
+        } catch (e) {
+          tally.asked += 1;
+          tally.failed += 1;
+          if (!tally.error) tally.error = String((e && e.message) || '');
+          throw e;
+        }
       }
       const filled = (x) => x.levels.reduce((n, L) => n + ['academic', 'english', 'tuition', 'scholarship'].filter((f) => String(L[f] || '').trim()).length, 0)
         + x.courses.reduce((n, c) => n + ['fee', 'duration', 'scholarship', 'english', 'academic'].filter((f) => String(c[f] || '').trim()).length, 0);
