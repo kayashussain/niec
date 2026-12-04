@@ -243,4 +243,58 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS };
 }
 
-module.exports = { buildDemo };
+// Version 1.6: Universities asks for the intake first and shows that intake only (the owner, 4 Dec 2026). The partner pages the code
+// starts with hold January courses only, so the demo adds made-up courses and dates to three pages after the list has been built, so
+// every state can be seen: open, closing soon, closed by its date, a season closed by its CAS date, an intake with no courses, a pathway
+// college with its progression degrees, a course with its own page (made-up example.ac.uk links) and one without, and a course that
+// asks more than its level. Only the demo folder is changed; nothing here is real.
+function seedDemoUniversities(dir, today) {
+  const fs = require('fs');
+  const path = require('path');
+  const { createFacts } = require('../student-details/facts');
+  const { writeFileAtomic } = require('../shared/server-utils');
+  const W = require('../student-details/intake-window');
+  createFacts(dir).list(''); // builds fact-file.json from the starting details, as the server would
+  const file = path.join(dir, 'fact-file.json');
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = (n) => { const t = new Date(`${today}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`; };
+  const [, may, sep] = W.readParts(new Date(`${today}T06:00:00Z`));
+  const find = (name) => data.universities.find((u) => u.name === name && u.profile);
+  const links = {};
+  const slug = (t) => t.toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // A university: some of its courses also start in April/May and September, with fees, lengths, scholarships and dates of each kind.
+  const herts = find('University of Hertfordshire');
+  if (herts) {
+    const P = herts.profile;
+    const base = P.courses.slice(0, 8);
+    const at = (c, i, start, deadline) => ({ ...c, start, deadline, fee: `£${(16500 + i * 250).toLocaleString('en-GB')} a year`, duration: i % 2 ? '12 months' : '36 months', scholarship: i % 3 ? '£2,000 for the first year' : '' });
+    P.courses.push(...base.slice(0, 6).map((c, i) => at(c, i, `${may.names[1]} ${may.year}`, [day(5), day(-3), day(40), day(40), day(12), day(60)][i])));
+    P.courses.push(...base.slice(2, 7).map((c, i) => at(c, i, `${sep.names[2]} ${sep.year}`, day(120 + i))));
+    // one course asks more English than its level's general requirement
+    P.courses[P.courses.length - 1] = { ...P.courses[P.courses.length - 1], english: 'IELTS: 7.0 overall (6.5 in each component)' };
+    P.deadlines.push(`${may.label}: Application deadline ${day(40)}`, `${sep.label}: Application deadline ${day(120)}`);
+    base.slice(0, 4).forEach((c) => { links[`${herts.id}|${c.name.toLowerCase()}`] = `https://www.example.ac.uk/demo/${slug(c.name)}`; });
+  }
+  // A pathway college: April/May courses of each pathway level, and the degrees its students progress to.
+  const essex = find('University of Essex International College');
+  if (essex) {
+    const P = essex.profile;
+    const add = ['International Foundation Year', 'International Year One', 'Pre-Masters'].flatMap((lv) => P.courses.filter((c) => c.level === lv).slice(0, 3))
+      .map((c, i) => ({ ...c, start: `${may.names[1]} ${may.year}`, deadline: day(i % 4 === 0 ? 9 : 45) }));
+    if (add.length) {
+      add.push({ ...add[0], name: 'BSc (Hons) Business Management (progression degree)', level: 'Undergraduate', fee: '£21,450 a year', duration: '36 months' });
+      add.push({ ...add[0], name: 'MSc Data Science (progression degree)', level: 'Postgraduate', fee: '£22,900 a year', duration: '12 months' });
+    }
+    P.courses.push(...add);
+    P.deadlines.push(`${may.label}: Apply by ${day(45)} (most courses)`);
+    add.slice(0, 2).forEach((c) => { links[`${essex.id}|${c.name.toLowerCase()}`] = `https://www.example.ac.uk/demo/${slug(c.name)}`; });
+  }
+  // A university whose January intake is closed by its CAS date.
+  const beds = find('University of Bedfordshire');
+  if (beds) beds.profile.deadlines.push(`Latest CAS issuance: ${day(-2)}`);
+  writeFileAtomic(file, JSON.stringify(data, null, 1));
+  writeFileAtomic(path.join(dir, 'course-links.json'), JSON.stringify(links, null, 1));
+}
+
+module.exports = { buildDemo, seedDemoUniversities };

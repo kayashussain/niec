@@ -375,16 +375,34 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
 
   await t.test('Universities finds a course; a page is read only, nobody changes the dates', async () => {
     const page = await open(admin, '/universities');
+    // Version 1.6 (the owner, 4 Dec 2026): first "Which intake are you looking for?", the suggested intake marked; one press chooses it.
+    await page.waitForSelector('.ic-ask .ic-tile.is-pick');
+    assert.strictEqual(await page.locator('.ic-tile').count(), 3, 'January, April/May and September');
+    assert.strictEqual(await page.locator('.uni-card').count(), 0, 'no list before the intake is chosen');
+    const chosen = await page.locator('.ic-tile.is-pick .ic-tile-name').textContent();
+    await page.locator('.ic-tile.is-pick').click();
     await page.waitForSelector('.uni-card:not(.skeleton)');
+    assert.match(page.url(), /[?&]intake=\d{4}-\d{2}/, 'the intake is in the address');
+    assert.strictEqual(await page.textContent('#usIntakeBar .ic-bar-words b'), chosen, 'the page top names the intake');
     assert.strictEqual(await page.locator('#addForm').count(), 0, 'no university is added by hand');
     await page.fill('#search', 'cyber security');
-    // A board: every matching course of every university, each with Shortlist, without opening the university (the owner, 17 Nov 2026).
-    await page.waitForSelector('.uni-card.is-board .ub-courses li');
+    // A board: every matching course of every university as compact rows, each with Share and Shortlist side by side, without opening
+    // the university (the owner, 17 Nov 2026; version 1.6).
+    await page.waitForSelector('.uni-card.is-board .us-crows .cr-row');
     assert.ok((await page.locator('.uni-card.is-board').count()) > 5, 'many universities teach it');
-    assert.ok((await page.locator('.ub-courses .sl-pick').count()) > 5, 'each course can be shortlisted from the search');
+    assert.ok((await page.locator('.us-crows .cr-row .sl-acts .sl-pick:not(.sl-share)').count()) > 5, 'each course can be shortlisted from the search');
+    assert.strictEqual(await page.locator('.us-crows .cr-row .sl-acts').count(), await page.locator('.us-crows .cr-row .sl-acts .sl-share').count(), 'Share beside each Shortlist');
     assert.match(await page.textContent('#usBar .us-total'), /^\d+ places?$/, 'how many match, above the cards (the search design of 28 Nov 2026)');
     await page.locator('.uni-card.is-board .ub-name').first().click();
     await page.waitForSelector('.doc');
+    assert.strictEqual(await page.locator('.ic-ask').count(), 0, 'the university page keeps the intake chosen, without asking again');
+    assert.ok((await page.textContent('#courses h2')).startsWith(`Courses for ${chosen}`), 'the courses of the intake chosen');
+    if (await page.locator('#upCourseFind').count()) {
+      // the toolbar that stays at the top: a search of the courses and the levels with how many each
+      assert.match(await page.getAttribute('#upCourseFind', 'placeholder'), /^Search \d+ courses?$/);
+      assert.ok((await page.locator('.up-cchip').count()) >= 2, 'All and at least one level');
+      assert.strictEqual(await page.locator('.up-clist .cr-row:not([hidden]).is-closed').count(), 0, 'closed courses are hidden until asked for');
+    }
     await admin.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.click('button:has-text("Copy summary")');
     await page.waitForSelector('.ui-toast.success');
@@ -903,7 +921,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
   await t.test('no accessibility violations on the main pages, in light and dark', { skip: !axeSource && 'axe-core is not installed' }, async () => {
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ baseURL: base, storageState: await admin.storageState(), colorScheme: scheme, viewport: { width: 1440, height: 900 } });
-      for (const url of ['/students', '/dashboard', '/users', '/activity', '/universities', incentiveBase + '/']) {
+      for (const url of ['/students', '/dashboard', '/users', '/activity', '/universities', '/universities?intake=' + require('../student-details/intake-window').suggested(), incentiveBase + '/']) {
         if (url === incentiveBase + '/') await ctx.request.post('/incentive/api/unlock', { data: { password: 'Test Gate Pass 1' } }); // every other page locks it again
         const page = await ctx.newPage();
         await page.goto(url);

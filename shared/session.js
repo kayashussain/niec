@@ -70,7 +70,14 @@
     }
     else if (page === 'my-dashboard') ask('/api/my-dashboard');
     else if (page === 'bookings') ask('/api/bookings');
-    else if (page === 'universities') { if (!backup) ask('/api/facts'); ask('/api/course-watch'); }
+    else if (page === 'universities') {
+      // Version 1.6: the list of the intake chosen, the one in the address, else (not for a student's card) the one chosen in this tab.
+      // With neither, the page first asks "Which intake are you looking for?" and nothing is asked here.
+      let code = q.get('intake') || '';
+      if (!code && !q.get('for')) { try { code = sessionStorage.getItem('sr360Intake') || ''; } catch (e) { code = ''; } }
+      if (!backup && /^\d{4}-\d{2}$/.test(code)) ask('/api/facts?intake=' + code);
+      ask('/api/course-watch');
+    }
     else if (page === 'university') { const u = q.get('u'); if (u && !backup) ask('/api/facts/' + encodeURIComponent(u)); }
     // Any other answer that came inside the page (the Dashboard's partners and chart, for the intake its figures name) is kept for
     // the page's own question too.

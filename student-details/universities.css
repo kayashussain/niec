@@ -95,9 +95,9 @@ html body .up-cm b { color: var(--uv-ink); font-size: 16px; }
 html body .up-cm.is-sch:not(.is-none) b { color: #11602e; }
 html body .up-cm.is-none b { color: var(--uv-grey); font-size: 15px; font-weight: 500; }
 .up-course-deadline { color: #8a4600; }
-html body .up-course .sl-pick { min-height: 32px; border: 1px solid #0071e3; border-radius: 8px; background: #f7f7f7; color: #004a9e; font-weight: 600; line-height: 30px; }
-html body .up-course .sl-pick:hover { background: #e6f0fd; }
-html body .up-course .sl-pick.is-on { border-color: #b7dfc3; background: #e7f6ec; color: #11602e; }
+html body :is(.up-course, .cr-row) .sl-pick { min-height: 32px; border: 1px solid #0071e3; border-radius: 8px; background: #f7f7f7; color: #004a9e; font-weight: 600; line-height: 30px; }
+html body :is(.up-course, .cr-row) .sl-pick:hover { background: #e6f0fd; }
+html body :is(.up-course, .cr-row) .sl-pick.is-on { border-color: #b7dfc3; background: #e7f6ec; color: #11602e; }
 .up-deadlines { border: 1px solid var(--uv-line); border-radius: 10px; background: var(--uv-panel); box-shadow: none; }
 
 /* ---- the Apply window ---- */
@@ -302,4 +302,175 @@ body.us-locked { overflow: hidden; }
   #usModal .us-tab { flex: none; }
   #usModal .us-two { grid-template-columns: minmax(0, 1fr); }
   #usQuick .us-pop { width: min(360px, calc(100vw - 48px)); }
+}
+
+/* 🔴 CSS CHANGED (2026-12-04): Version 1.6, Universities (every account; answers 26 to 28) | from: the list and a university's page
+   showing the automatic window's intake; a university's courses as big cards with a plain search box beside the title; a course search
+   listing three course names per university card; Shortlist alone, or Share alone | to: (1) the question "Which intake are you looking
+   for?" drawn in the page as three large tiles, the suggested one marked, and "Intake: January 2027, Change intake" at the page top;
+   (2) "Finding courses for <student>" with Stop above the search when opened from a student's card, and each university's eligibility
+   answer as a small tag; (3) the courses as a compact list: one row per course (course, starts, length, campus, fee, scholarship, apply
+   by, Share and Shortlist), a toolbar with a search, level chips with counts and Show closed that stays at the top while scrolling, the
+   rows under level headings; the same rows in the course search across the whole width; (4) Share and Shortlist side by side | why:
+   the owner, 4 Dec 2026: mixing intakes confused the teams; finding one course among big cards meant scrolling a long page; Find course
+   from the card must open the approved Universities page. Drawn in the Chrome look by scripts/build-chrome.js. */
+
+/* ---- the intake question ---- */
+.ic-host[hidden] { display: none; }
+.ic-ask { max-width: 1080px; margin: 28px auto 40px; padding: 44px 48px 48px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05); text-align: center; }
+html body .ic-ask .ic-title { margin: 0; color: #1d1d1f; font-size: 34px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.ic-ask .ic-help { max-width: 640px; margin: 10px auto 32px; color: #515154; font-size: 17px; line-height: 1.47; }
+.ic-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; text-align: left; }
+html body .ic-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 196px; margin: 0; padding: 22px 24px; border: 0; border-radius: 18px; background: #f5f5f7; box-shadow: inset 0 0 0 1px #d2d2d7; color: #1d1d1f; font: inherit; text-align: left; cursor: pointer; transition: background-color .1s linear, box-shadow .1s linear; }
+html body .ic-tile:hover { background: #ebebf0; }
+html body .ic-tile.is-pick { background: #e8f1fd; box-shadow: inset 0 0 0 2px #0071e3; }
+html body .ic-tile:focus-visible { outline: 3px solid #0071e3; outline-offset: 3px; }
+.ic-tile-top { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 8px; color: #0058b8; }
+.ic-ico { display: inline-flex; }
+.ic-tag { padding: 3px 10px; border-radius: 980px; background: #0071e3; color: #fff; font-size: 13px; font-weight: 600; }
+.ic-tag.is-student { background: #1d1d1f; }
+.ic-tile-name { color: #1d1d1f; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; }
+.ic-tile-range { color: #515154; font-size: 16px; }
+.ic-tile-note { margin-top: auto; padding-top: 14px; color: #1d1d1f; font-size: 15px; font-weight: 500; }
+.ic-tile-note.is-closed { color: #b42318; }
+.ic-tile-note.is-none { color: #6e6e73; font-weight: 400; }
+/* the intake shown, at the page top */
+.ic-bar { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 14px; border-radius: 980px; background: #fff; box-shadow: 0 0 0 1px #d2d2d7; color: #0058b8; white-space: nowrap; }
+.ic-bar-words { color: #1d1d1f; font-size: 16px; }
+html body .ic-bar-words b { font-size: inherit; font-weight: 600; }
+html body .ic-change { min-height: 34px; padding: 0 14px; border: 0; border-radius: 980px; background: #e8f1fd; color: #0058b8; font-size: 15px; font-weight: 600; cursor: pointer; }
+html body .ic-change:hover { background: #d6e8fc; }
+.us-intake-bar:empty { display: none; }
+#toolbar .ic-bar { margin-right: 6px; }
+
+/* ---- a student's card, "Find course" ---- */
+.us-for { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px 12px 18px; border-radius: 16px; background: #e8f1fd; color: #0058b8; }
+.us-for .us-ico { display: inline-flex; }
+.us-for-words { color: #1d1d1f; font-size: 17px; }
+html body .us-for-words b { font-size: inherit; font-weight: 600; }
+.us-for-bits { color: #515154; }
+.us-for .us-grow { flex: 1; }
+.us-for .us-for-card { color: #0058b8; font-size: 15px; font-weight: 600; text-decoration: none; }
+html body .us-for-stop { min-height: 36px; padding: 0 18px; border: 0; border-radius: 980px; background: #fff; box-shadow: 0 0 0 1px #d2d2d7; color: #1d1d1f; font-size: 15px; font-weight: 600; cursor: pointer; }
+html body .us-for-stop:hover { background: #f5f5f7; }
+#usResults .us-tag.us-elig-tag.is-yes, .cr-tag.us-elig-tag.is-yes { background: #e7f6ec; color: #11602e; }
+#usResults .us-tag.us-elig-tag.is-check, .cr-tag.us-elig-tag.is-check { background: #fff4e8; color: #8a4000; }
+#usResults .us-tag.us-elig-tag.is-no, .cr-tag.us-elig-tag.is-no { background: #f0f0f3; color: #515154; }
+#usResults .us-nocourse { color: #6e6e73; }
+#usResults .us-hidden-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 18px; color: #515154; font-size: 15px; }
+
+/* ---- the course search: a university and its matching courses across the whole width ---- */
+#usResults #cards.is-board { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+html body #usResults .us-card.is-board .us-body { gap: 0; padding: 0; }
+#usResults .us-board-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px 20px; }
+html body #usResults .us-board-head .us-logo { width: 52px; height: 52px; margin: 0; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+#usResults .us-board-head .us-logo img { width: 42px; height: 42px; }
+#usResults .us-board-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html body #usResults .us-board-head .us-foot { gap: 12px; margin: 0; padding: 0; border: 0; }
+#usResults .us-crows { border-top: 1px solid var(--us-line); }
+#usResults .us-card.is-board .ub-more { align-self: flex-start; margin: 6px 20px 12px; }
+
+/* ---- the courses as a compact list (course-rows.js) ---- */
+/* The list measures itself (not the window), so the same rows fit a university's page and the whole width of the course search. The
+   last column is as wide as the buttons the account has: Share and Shortlist, Share alone, or none (view only). */
+.up-clist, #usResults .us-crows { --cr-acts: 0px; container-type: inline-size; }
+.up-clist:has(.cr-row .sl-acts), #usResults .us-crows:has(.cr-row .sl-acts) { --cr-acts: 172px; }
+.up-clist:has(.cr-row .sl-share):not(:has(.cr-row .sl-acts)), #usResults .us-crows:has(.cr-row .sl-share):not(:has(.cr-row .sl-acts)) { --cr-acts: 76px; }
+.cr-head, .cr-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(60px, .6fr) minmax(64px, .6fr) minmax(80px, .8fr) minmax(80px, .9fr) minmax(0, 1fr) minmax(96px, .8fr) var(--cr-acts); align-items: center; column-gap: 14px; padding: 0 20px; }
+.cr-head { min-height: 38px; color: #6e6e73; font-size: 13px; font-weight: 600; }
+.cr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cr-table { position: relative; }
+.cr-row { min-height: 60px; padding-top: 10px; padding-bottom: 10px; border-top: 1px solid rgba(0, 0, 0, .07); color: #1d1d1f; font-size: 14.5px; line-height: 1.35; }
+.cr-row[hidden] { display: none; }
+.cr-row:hover { background: #fafafc; }
+.cr-row.is-closed { color: #6e6e73; }
+.cr-c { min-width: 0; overflow-wrap: break-word; }
+.cr-c.is-none { color: #8e8e93; }
+.cr-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html body .cr-name { color: #1d1d1f; font-size: 16px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+html body a.cr-name { color: #0058b8; }
+html body a.cr-name:hover { text-decoration: underline; }
+.cr-last { white-space: nowrap; }
+.cr-out { display: inline-flex; margin-left: 5px; vertical-align: -1px; }
+html body .cr-row.is-closed .cr-name { color: #515154; }
+.cr-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cr-level { color: #6e6e73; font-size: 13.5px; }
+.cr-tag { padding: 1px 8px; border-radius: 6px; background: #f0f0f3; color: #3a3a3c; font-size: 12.5px; font-weight: 600; }
+.cr-tag.is-warn { background: #fff4e8; color: #8a4000; }
+html body .cr-more { min-height: 22px; margin: 0; padding: 0 8px; border: 0; border-radius: 6px; background: #efeaf6; color: #5b3a99; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+html body .cr-more:hover { background: #e4dcf2; }
+.cr-detail { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; padding: 10px 14px; border-radius: 10px; background: #f5f5f7; font-size: 14px; }
+.cr-detail[hidden] { display: none; }
+.cr-detail-line b { margin-right: 8px; font-weight: 600; }
+.cr-row .cr-fee { font-weight: 600; }
+.cr-row .cr-fee.is-none { font-weight: 400; }
+.cr-row .cr-sch { color: #11602e; }
+.cr-row .cr-sch.is-none, .cr-row.is-closed .cr-sch { color: #8e8e93; }
+.cr-by { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.cr-state { padding: 1px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+.cr-state.is-closed { background: #f0f0f3; color: #515154; }
+.cr-state.is-soon { background: #fff1e5; color: #8a4000; }
+.cr-row .cr-acts { display: flex; justify-content: flex-end; }
+.sl-acts { display: inline-flex; align-items: center; gap: 6px; }
+html body .sl-acts .sl-pick { margin: 0; }
+
+/* ---- a university's courses: the toolbar that stays at the top while scrolling ---- */
+/* The page's paper clips its corners without becoming a box that scrolls by itself, so the toolbar can stay at the top. */
+html body .doc.up-doc { overflow: clip; }
+html body .up-clist .up-ctool { position: sticky; top: var(--up-jump-h, 0px); z-index: 5; margin: 6px 0 4px; padding: 12px 0 0; border-bottom: 1px solid rgba(0, 0, 0, .1); background: #fff; }
+.up-ctool-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 0 12px; }
+.up-cfind { display: flex; flex: 0 1 320px; align-items: center; gap: 8px; min-width: 220px; min-height: 40px; padding: 0 14px; border-radius: 980px; background: #f5f5f7; color: #6e6e73; }
+.up-cfind:focus-within { box-shadow: 0 0 0 2px #0071e3; }
+html body #upCourseFind { flex: 1; width: auto; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 8px 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; color: #1d1d1f; font-size: 15px; }
+html body #upCourseFind:focus, html body #upCourseFind:focus-visible { outline: 0; box-shadow: none !important; }
+.up-cchips { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .up-cchip { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px #d2d2d7; color: #1d1d1f; font-size: 14.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+html body .up-cchip:hover { background: #f5f5f7; }
+html body .up-cchip.is-on { background: #e8f1fd; box-shadow: none; color: #0058b8; font-weight: 600; }
+html body .up-cchip.is-empty { color: #8e8e93; }
+.up-cchip-n { color: #6e6e73; font-size: 13px; font-weight: 500; }
+html body .up-cchip.is-on .up-cchip-n { color: #0058b8; }
+html body .up-cclosed { margin-left: auto; }
+html body .up-cclosed[hidden] { display: none; }
+.up-clist .up-group { margin-top: 22px; }
+.up-clist .up-group[hidden] { display: none; }
+html body .up-clist .up-group-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+html body .up-clist .up-group-head h3 { margin: 0; font-size: 19px; font-weight: 600; }
+.up-group-count { color: #6e6e73; font-size: 14px; }
+.up-cempty { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px 0; color: #515154; font-size: 16px; }
+.up-cempty[hidden] { display: none; }
+.up-cempty p { margin: 0; }
+.up-clist .cr-head, .up-clist .cr-row { padding-left: 0; padding-right: 0; }
+.up-clist .cr-row:hover { background: transparent; }
+
+/* A narrow list (a phone, or a narrow window): each row folds into short lines and the column names go. */
+@container (max-width: 760px) {
+  .cr-head, .up-clist .cr-head { display: none; }
+  .cr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 12px 14px; }
+  .up-clist .cr-row { padding-left: 0; padding-right: 0; }
+  .cr-row .cr-course { flex: 1 1 100%; margin-bottom: 2px; }
+  .cr-row .cr-c:is(.cr-starts, .cr-length, .cr-campus) { color: #515154; font-size: 14px; }
+  .cr-row .cr-c.is-none:is(.cr-starts, .cr-length, .cr-campus, .cr-fee, .cr-sch) { display: none; }
+  .cr-row .cr-sch { flex: 1 1 100%; }
+  .cr-row .cr-by { flex: 1 1 auto; flex-direction: row; align-items: center; margin-top: 4px; }
+  .cr-row .cr-acts { margin: 4px 0 0 auto; }
+  .cr-row .cr-detail { flex: 1 1 100%; }
+}
+@media (max-width: 760px) {
+  .ic-ask { margin: 12px 0 24px; padding: 26px 18px 22px; }
+  html body .ic-ask .ic-title { font-size: 26px; }
+  .ic-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html body .ic-tile { min-height: 0; }
+  .ic-bar { white-space: normal; }
+  .us-for { flex-wrap: wrap; }
+  .up-cfind { flex: 1 1 100%; }
+  html body .up-cclosed { margin-left: 0; }
+  #usResults .us-board-head { grid-template-columns: auto minmax(0, 1fr); }
+  #usResults .us-board-head .us-foot { grid-column: 1 / -1; }
+}
+/* Printing: the toolbar and the actions stay out; each row stays whole on its page. */
+@media print {
+  .up-ctool, .cr-acts, .cr-more, .ic-bar, .us-for { display: none !important; }
+  .cr-head, .cr-row { grid-template-columns: minmax(0, 3fr) repeat(6, minmax(0, 1fr)); }
+  .cr-row { break-inside: avoid; }
 }

@@ -21,6 +21,13 @@
     { season: 'May', main: 4, months: [3, 4, 5] },
     { season: 'September', main: 8, months: [6, 7, 8, 9, 10, 11] },
   ];
+  // How the teams name each season (version 1.6, the owner, 4 Dec 2026: "January, April/May or September of the year"), and the
+  // start months it holds, for the question "Which intake are you looking for?" on Universities.
+  const PEOPLE = {
+    January: { title: 'January', range: 'Courses starting January to March' },
+    May: { title: 'April/May', range: 'Courses starting April to June' },
+    September: { title: 'September', range: 'Courses starting July to December' },
+  };
   // A month written as a word ("jan", "January", "Sept") or as a number in an ISO date ("2027-01").
   const WORDS = ['jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'may', 'june?', 'july?', 'aug(?:ust)?', 'sep(?:t(?:ember)?)?', 'oct(?:ober)?', 'nov(?:ember)?', 'dec(?:ember)?'];
 
@@ -74,6 +81,7 @@
 
   function make(s, year) {
     const months = s.months.slice();
+    const main = SEASONS.find((x) => x.season === s.season).main;
     const alt = `(?:${months.map((m) => WORDS[m]).join('|')})`;
     const iso = `${year}-(?:${months.map((m) => String(m + 1).padStart(2, '0')).join('|')})`;
     const anywhere = new RegExp(`\\b${alt}\\.?\\s*${year}\\b|\\b${iso}\\b`, 'i');
@@ -82,6 +90,10 @@
     return {
       season: s.season, year, months, names: months.map((m) => NAMES[m]),
       label: `${s.season} ${year}`, // "January 2027"
+      // Version 1.6: the season as a short code for an address (?intake=2027-01) and as the teams name it ("April/May 2027").
+      code: `${year}-${String(main + 1).padStart(2, '0')}`,
+      title: `${PEOPLE[s.season].title} ${year}`,
+      range: PEOPLE[s.season].range,
       quarters, // the calendar quarters the season covers (Adventus filters its intakes by quarter)
       // A text that names a month of this intake, anywhere in it ("Apply by ... for the January 2027 intake").
       test: (text) => anywhere.test(String(text == null ? '' : text)),
@@ -124,5 +136,28 @@
     return years.length === 1 ? `${ms.join(', ')} ${years[0]}` : list.join(', ');
   }
 
-  return { of, readParts, label, short, NAMES, SEASONS, TIME_ZONE };
+  // ---- the intake chosen on Universities (version 1.6, the owner, 4 Dec 2026, answer 26) ----
+  // Universities first asks which intake the person is looking for, one tile per season read (readParts), and then shows that intake
+  // only. The season the automatic window gives (answer 10) is the one suggested; the person confirms it or picks another.
+  const choices = (date) => readParts(date);
+  // The season of a code such as "2027-05", when it is one of the seasons read; otherwise null (an old link shows the question again).
+  function byCode(code, date) {
+    const c = String(code || '').trim();
+    if (!/^\d{4}-\d{2}$/.test(c)) return null;
+    return choices(date).find((p) => p.code === c) || null;
+  }
+  const suggested = (date) => of(date).parts[0].code;
+  // The season of a student's intake sheet ("Jan Intake 2027", "May Intake 2027", "Sept 2027"), when it is one of the seasons read.
+  function fromSheet(name, date) {
+    const t = String(name || '');
+    const m = new RegExp(`\\b(${WORDS.join('|')})\\b[^\\d]{0,20}(\\d{4})\\b`, 'i').exec(t);
+    if (!m) return null;
+    const month = WORDS.findIndex((w) => new RegExp(`^${w}$`, 'i').test(m[1]));
+    const s = SEASONS.find((x) => x.months.includes(month));
+    if (!s) return null;
+    const code = `${m[2]}-${String(s.main + 1).padStart(2, '0')}`;
+    return byCode(code, date) ? code : null;
+  }
+
+  return { of, readParts, label, short, choices, byCode, suggested, fromSheet, NAMES, SEASONS, TIME_ZONE };
 }));

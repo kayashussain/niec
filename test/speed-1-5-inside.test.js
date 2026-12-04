@@ -79,6 +79,11 @@ test("every page's answers are questions session.js asks or keeps for it", () =>
   assert.ok(!questionsFor('sheet', '', '/index.html').includes('/api/data'), "All Students' data is not written in");
   assert.ok(!questionsFor('sheet', '', '/index.html').includes('/api/event-tags'), 'nor its Source list');
   assert.ok(!questionsFor('universities', 'backup=x', '/universities.html').includes('/api/facts'), 'an earlier backup asks its own');
+  // Version 1.6: the list of the intake in the address only; none asked before the intake is chosen.
+  const code = require('../student-details/intake-window').suggested();
+  assert.deepStrictEqual(questionsFor('universities', 'intake=' + code, '/universities.html').filter((u) => u.startsWith('/api/facts')), ['/api/facts?intake=' + code]);
+  assert.deepStrictEqual(questionsFor('universities', '', '/universities.html').filter((u) => u.startsWith('/api/facts')), []);
+  assert.deepStrictEqual(questionsFor('universities', 'intake=1999-01', '/universities.html').filter((u) => u.startsWith('/api/facts')), [], 'an intake the system does not read is asked about first');
 });
 
 test('the server sends a page with answers in it never to be kept (no-store), and only for a GET', () => {

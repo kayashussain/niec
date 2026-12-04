@@ -4301,8 +4301,12 @@ function createPortalApi({
       // A course checked on the university's website and not found there carries a warning, for a person to add the link by hand.
       const miss = courseSitemaps ? courseSitemaps.missingFor(uid) : null;
       const linkOf = (c) => links[linkKey(uid, c)] || links[linkKey(uid, c.replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
-      const shape = (block) => parseCourses(block).map((c) => { const link = linkOf(c.course); return { course: c.course, group: c.group, link, notFound: !link && Boolean(miss && miss.courses.has(c.course.toLowerCase())) }; });
-      sendJSON(res, 200, { id: uid, general: shape(uni.courses), intakes: Object.fromEntries((uni.intakes || []).map((i) => [i.name, shape(i.courses)])), canFind: !Teams.isReadOnly(req.user) });
+      const one = (course, group) => { const link = linkOf(course); return { course, group, link, notFound: !link && Boolean(miss && miss.courses.has(course.toLowerCase())) }; };
+      const shape = (block) => parseCourses(block).map((c) => one(c.course, c.group));
+      // Version 1.6 (the owner, 4 Dec 2026, answer 28): a partner's courses too (the page's profile), so every course row of the live
+      // page links to the university's own page for it when the sitemap reading has found it.
+      const profile = uni.profile && !uni.profile.own ? (uni.profile.courses || []).map((c) => one(c.name, c.level)) : [];
+      sendJSON(res, 200, { id: uid, general: shape(uni.courses), intakes: Object.fromEntries((uni.intakes || []).map((i) => [i.name, shape(i.courses)])), profile, canFind: !Teams.isReadOnly(req.user) });
       return true;
     }
     // The partners an application can go through, for the universities asked about (?u=Name&u=Name), with the one to suggest.

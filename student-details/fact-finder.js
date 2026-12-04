@@ -165,13 +165,17 @@
     }
     changed();
   }
+  // Version 1.6 (the owner, 4 Dec 2026, answer 28): Share and Shortlist side by side for everyone who shortlists (Admin, the branches,
+  // the Follow-up Team, a Manager with teams); the Application and Mock Teams keep Share only.
   function button(o) {
     if (state.shareOnly) return shareButton(o);
     const b = h('button', { class: 'sl-pick no-print', type: 'button' }, '');
     b.slOption = o;
     paint(b);
     b.addEventListener('click', () => toggle(o));
-    return b;
+    const both = el('span', 'sl-acts no-print');
+    both.append(shareButton(o), b);
+    return both;
   }
 
   // ---- the tray at the bottom of Universities ----
@@ -429,7 +433,7 @@
   const asYears = (d) => { const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim()); if (!m || +m[1] < 12) return String(d || ''); const y = Math.floor(+m[1] / 12); const r = +m[1] % 12; return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`; };
   // The course's details: what the page gave with the button, then the university's own data for the rest.
   async function detailsOf(o) {
-    const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '' };
+    const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '', link: o.link || '' };
     const P = root.FactPresent;
     if (!P || !o.universityId) return out;
     let uni = null;
@@ -455,11 +459,13 @@
       fee: plainMoney(out.fee || c.fee || firstOf(L.tuition)),
       scholarship: plainMoney(out.scholarship || c.scholarship || firstOf(L.scholarship)),
       deadline: out.deadline || c.deadline || (next && next.when) || '',
+      link: out.link,
     };
   }
-  const SHARE_ROWS = [['University', 'university'], ['Course', 'course'], ['Level', 'level'], ['Intake', 'intake'], ['Course duration', 'duration'], ['Location', 'location'], ['Tuition fee', 'fee'], ['Scholarship', 'scholarship'], ['Apply by', 'deadline']];
+  // Version 1.6 (answer 28): the course's own page on the university's website goes with the details when the system has found it.
+  const SHARE_ROWS = [['University', 'university'], ['Course', 'course'], ['Level', 'level'], ['Intake', 'intake'], ['Course duration', 'duration'], ['Location', 'location'], ['Tuition fee', 'fee'], ['Scholarship', 'scholarship'], ['Apply by', 'deadline'], ['Course page', 'link']];
   function shareButton(o) {
-    const b = h('button', { class: 'sl-pick no-print', type: 'button', title: `Share the details of ${o.course || 'this course'}` }, 'Share');
+    const b = h('button', { class: 'sl-pick sl-share no-print', type: 'button', title: `Share the details of ${o.course || 'this course'}` }, 'Share');
     b.addEventListener('click', () => shareWindow(o));
     return b;
   }
@@ -471,7 +477,12 @@
         wait.remove();
         const table = el('table', 'p-table');
         const tb = el('tbody');
-        SHARE_ROWS.forEach(([label, k]) => { const tr = el('tr'); tr.append(el('th', '', label), el('td', '', d[k] || 'Not given')); tb.append(tr); });
+        SHARE_ROWS.forEach(([label, k]) => {
+          const tr = el('tr');
+          const td = el('td', '', k === 'link' && d[k] ? '' : d[k] || (k === 'link' ? 'Not found yet' : 'Not given'));
+          if (k === 'link' && d[k]) td.append(h('a', { href: d[k], target: '_blank', rel: 'noopener' }, d[k].replace(/^https?:\/\/(www\.)?/, '')));
+          tr.append(el('th', '', label), td); tb.append(tr);
+        });
         table.append(tb);
         // What is copied: only the details that are given, one per line, ready to paste in a message.
         const text = SHARE_ROWS.filter(([, k]) => d[k]).map(([label, k]) => `${label}: ${d[k]}`).join('\n');
@@ -485,7 +496,7 @@
       });
     });
   }
-  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, onChange: (f) => state.listeners.push(f), current: () => state.student };
+  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student, shareOnly: () => state.shareOnly };
   root.OptionActions = { email: emailOptions, assign };
 
   // Looks the course page up on the university's website (the server does the search); resolves to a link or ''.

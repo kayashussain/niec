@@ -34,8 +34,12 @@
   }
   const has = (s) => String(s || '').trim() !== '';
   const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-  const student = () => Boolean(window.Shortlist && window.Shortlist.isStudent());
-  const team = () => !student() && !BACKUP && me.role && !(window.TeamRules && window.TeamRules.isReadOnly(me));
+  // Who shortlists: every account but a read-only Manager (shared/teams.js); a backup is read only. (A student's own login and its
+  // shortlist were removed in version 1.1; their last calls here went in version 1.6.)
+  const team = () => !BACKUP && me.role && !(window.TeamRules && window.TeamRules.isReadOnly(me));
+  // The intake chosen (version 1.6, the owner, 4 Dec 2026, answer 26): intake-choice.js asks for it before the page is drawn.
+  let season = null;
+  const IC = window.IntakeChoice;
   function say(text, error) { const m = $('msg'); m.textContent = text || ''; m.className = 'no-print msg' + (error ? ' error' : ''); }
 
   // Text with "## " headings and "- " bullets, as headings, lists and paragraphs.
@@ -200,9 +204,9 @@
           li.append(name);
           if (c.intakes.length) li.append(el('span', 'course-intakes', c.intakes.join(' · ')));
           // Not found on the university's website by the automatic check (course-sitemap.js): only then does the team look.
-          if (notFound && !student()) li.append(el('span', 'course-warn', 'Course page not found'));
+          if (notFound) li.append(el('span', 'course-warn', 'Course page not found'));
           // The weekly check of the course pages (course-watch.js): a page gone or changed, until Admin confirms it.
-          const w = !student() && watch.warnings.find((x) => String(x.course).toLowerCase() === (c.full || c.course).toLowerCase());
+          const w = watch.warnings.find((x) => String(x.course).toLowerCase() === (c.full || c.course).toLowerCase());
           if (w) {
             const tag = el('span', 'course-warn', { inactive: 'Course page gone', unclear: 'Course page no longer matches', changed: 'Course page changed' }[w.status] || 'Course page to check');
             tag.title = w.note || '';
@@ -215,8 +219,7 @@
             }
           }
           const intake = c.intakes[0] || (view.intakeNames.length === 1 ? view.intakeNames[0] : '');
-          if (student() && window.Shortlist.isLinked()) li.append(window.Shortlist.button(uni, c.full || c.course, intake));
-          else if (team() && window.ShortlistFor) li.append(window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.course, intake, level: g }));
+          if (team() && window.ShortlistFor) li.append(window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.course, intake, level: g }));
           ul.append(li);
         });
         ul.dataset.group = g;
@@ -279,7 +282,7 @@
   const { LEVEL_ORDER, levelOf } = P;
   const PATHWAY_RE = /international college|\bISC\b|study centre|oncampus|pathway|\bINTO\b|\bKaplan\b/i;
   // The intake worked on (intake-window.js: January, May or September, whichever comes next), never a year written into the page.
-  const Q1 = { test: (t) => window.IntakeWindow.of().test(t) };
+  const Q1 = { test: (t) => (season || window.IntakeWindow.of()).test(t) };
   // A course's name without the partner's code at its end: "(NN41)", "(CID921)".
   const cleanName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
   // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": written plainly.
@@ -414,7 +417,7 @@
   function renderProfile() {
     const P0 = uni.profile;
     const view = P.present(uni);
-    const data = P.pageData(uni);
+    const data = P.pageData(uni, season);
     const doc = el('article', 'doc up-doc');
     const city = P0.city || uni.city;
     const campuses = P.campusesOf(uni, data.courses);
@@ -424,13 +427,13 @@
     const deadline = P0.own ? (view.deadlines.find((d) => d.applyBy && Q1.test(d.name)) || view.deadlines.find((d) => d.applyBy) || null) : null;
     // The next date still open (a date that has passed is never shown as "Apply by"), else "Closed".
     // The first application deadline still to come (a deposit or CAS date never stands in for it once the deadline has passed).
-    const liveLines = P0.own ? [] : P.liveDeadlines(uni);
+    const liveLines = P0.own ? [] : P.liveDeadlines(uni, new Date(), season);
     const nextPartner = P.nextApplyBy(liveLines);
     const openOwn = deadline && deadline.applyBy && !deadline.applyBy.closed && typeof deadline.applyBy.days === 'number' && deadline.applyBy.days >= 0 ? deadline : (P0.own ? view.deadlines.find((d) => Q1.test(d.name) && d.applyBy && !d.applyBy.closed && d.applyBy.days >= 0) : null);
     const shortDate = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
     const anyDate = P0.own ? view.deadlines.some((d) => d.applyBy) : liveLines.length > 0;
     // Version 1.1: an intake whose last CAS deadline has passed is closed for this university (the owner, 29 Nov 2026).
-    const deadlineText = data.casClosed && !nextPartner ? `${data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
+    const deadlineText = data.casClosed && !nextPartner ? `${season ? season.title : data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
       : openOwn ? shortDate(openOwn.applyBy.when) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
     const daysText = openOwn ? openOwn.applyBy.days : nextPartner ? nextPartner.days : null;
 
@@ -507,7 +510,7 @@
     const facts = el('section', 'up-facts up-reveal');
     const fact = (label, value, small) => { const f = el('div', 'up-fact'); f.append(el('span', 'up-fact-label', label), el('b', value ? '' : 'is-none', value || 'Not given')); if (small) f.append(el('small', '', small)); facts.append(f); };
     fact('Location', city);
-    fact('Intake', data.intake, campuses.length > 1 ? `${campuses.length} campuses` : null);
+    fact('Intake', data.courses.length || !season ? data.intake : season.title, campuses.length > 1 ? `${campuses.length} campuses` : null);
     fact('Apply by', deadlineText, typeof daysText === 'number' ? (daysText === 0 ? 'Today' : daysText === 1 ? '1 day left' : `${daysText} days left`) : null);
     fact('Tuition from', fees.length ? `${pretty(Math.min(...fees))} a year` : '', data.courses.length ? `${data.courses.length} courses` : null);
     doc.append(facts);
@@ -614,7 +617,10 @@
       if (has(P0.about)) P0.about.split('\n').filter(Boolean).slice(0, 2).forEach((l) => left.append(el('p', 'up-about-text', l)));
       if (has(P0.website)) { const w = el('a', 'up-web', String(P0.website).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')); w.href = /^https?:/.test(P0.website) ? P0.website : 'https://' + P0.website; w.target = '_blank'; w.rel = 'noopener'; left.append(w); }
       a.append(left);
-      if (P0.keyPoints.length) { const ul = el('ul', 'up-points'); P0.keyPoints.forEach((k) => ul.append(el('li', '', k))); a.append(ul); }
+      // A key point about another intake ("73 courses for January 2027" on the September page) is left out (version 1.6).
+      const MONTH_YEAR = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+20\d\d\b/i;
+      const points = P0.keyPoints.filter((k) => !season || !MONTH_YEAR.test(k) || season.test(k));
+      if (points.length) { const ul = el('ul', 'up-points'); points.forEach((k) => ul.append(el('li', '', k))); a.append(ul); }
       doc.append(a);
     }
 
@@ -665,115 +671,21 @@
       doc.append(sec);
     }
 
-    // every January 2027 course, by level
-    if (data.courses.length) {
-      const sec = el('section', 'up-section up-courses');
-      sec.id = 'courses';
-      const top = el('div', 'up-courses-head');
-      top.append(el('h2', '', `Courses for ${data.intake}`));
-      const box = el('input', 'search no-print');
-      box.type = 'search'; box.placeholder = `Search ${data.courses.length} courses`; box.setAttribute('aria-label', 'Search the courses');
-      top.append(box);
-      sec.append(top);
-      let onlyLevels = null; // set when opened from Find universities for one level
-      const groups = LEVEL_ORDER.filter((g) => data.courses.some((c) => c.level === g));
-      const jump = el('div', 'up-jump no-print');
-      groups.forEach((g) => { const a = el('a', '', `${g} · ${data.courses.filter((c) => c.level === g).length}`); a.href = '#lvl-' + g.replace(/\W+/g, '-'); jump.append(a); });
-      if (groups.length > 1) sec.append(jump);
-      groups.forEach((g) => {
-        const items = data.courses.filter((c) => c.level === g).sort((x, y) => x.name.localeCompare(y.name));
-        const block = el('div', 'up-group');
-        block.dataset.level = g;
-        block.id = 'lvl-' + g.replace(/\W+/g, '-');
-        const gh = el('div', 'up-group-head');
-        // A pathway page (its requirement cards are foundation, year one or pre-masters) lists the degrees students progress to:
-        // those are named so, not shown as if the page offered direct entry at that level.
-        const PATHWAYS = ['International Foundation Year', 'International Year One', 'Pre-Masters'];
-        const progression = data.levels.length && data.levels.every((l) => PATHWAYS.includes(catOf(l))) && !PATHWAYS.includes(g);
-        const countEl = el('span', 'up-group-count', `${items.length} course${items.length === 1 ? '' : 's'}`);
-        gh.append(el('h3', '', progression ? `${g} degrees you progress to` : g), countEl);
-        block.append(gh);
-        const grid = el('div', 'up-course-grid');
-        items.forEach((c) => {
-          const card = el('div', 'up-course up-reveal');
-          card.style.setProperty('--d', `${(grid.children.length % 6) * 50}ms`);
-          card.dataset.name = c.name.toLowerCase();
-          card.append(el('b', 'up-course-name', cleanName(c.name)));
-          // Every course says when it starts, where, how long, what it costs and its scholarship (the owner, 20 Nov 2026), and its own
-          // requirement when it asks more than the level's general one (a 7.0 IELTS where the level asks 6.0).
-          const L = levelFor(g);
-          const where = el('div', 'up-course-where');
-          where.append(el('span', 'up-c-intake', shortIntake(c.start || data.intake)), el('span', 'up-c-campus', c.campus || campuses[0] || uni.city || 'UK'));
-          if (c.duration) where.append(el('span', 'up-c-time', years(c.duration)));
-          card.append(where);
-          const fee = tidyMoney(c.fee || firstLine(L.tuition));
-          // "Scholarship of £4,000" in the Scholarship tile reads "£4,000"; "Upto" reads "Up to".
-          const sch = tidyMoney(c.scholarship || firstLine(L.scholarship)).replace(/^scholarships?\s*(of|:|-)?\s*/i, '');
-          const money2 = el('div', 'up-course-money');
-          const tile = (k, v, cls) => { const t = el('div', `up-cm ${cls}`); t.append(el('span', '', k), el('b', '', v || 'Not given')); if (!v) t.classList.add('is-none'); money2.append(t); return t; };
-          // Every course card shows its tuition fee and its scholarship, "Not given" when there is none (the owner, 21 Nov 2026).
-          tile('Tuition fee', fee, 'is-fee');
-          { const full = sch; const short = sch.length > 60 ? (sch.split(/(?<=\))\s|\.\s|;\s/)[0] || sch).slice(0, 70) : sch; const st = tile('Scholarship', short, 'is-sch'); if (short !== full) st.title = full; if (sch && !c.scholarship && L.scholarship) st.title = L.scholarship; }
-          if (money2.children.length === 1) money2.classList.add('is-one');
-          if (money2.children.length) card.append(money2);
-          // Only what asks more: the English tests whose score or band is higher than the level's, the grade when higher.
-          const higherTests = (mine, general) => { if (!String(general || '').trim()) return String(mine || '').split('\n').filter(Boolean); const b = testsOf(general); return String(mine || '').split('\n').filter((line) => { const a = testsOf(line); return Object.keys(a).some((k) => b[k] && (a[k][0] > b[k][0] || (a[k].length > 1 && b[k].length > 1 && a[k][1] > b[k][1]))); }); };
-          const own = [['English', higherTests(c.english, L.english).join('\n'), L.english], ['Entry', c.academic, L.academic]].filter(([k, mine, general]) => differs(mine, general, k));
-          if (own.length) {
-            const req = el('div', 'up-course-req');
-            req.append(el('span', 'up-req-tag', 'Course requirement'));
-            own.forEach(([k, v]) => { const line = el('div', 'up-req-line'); line.append(el('b', '', k), el('span', '', String(v).split('\n').slice(0, 2).join(' · '))); req.append(line); });
-            card.append(req);
-          }
-          const foot = el('div', 'up-course-foot');
-          if (c.deadline) {
-            const d = P.parseDate(c.deadline); const left = d ? P.daysLeft(d.date) : null;
-            foot.append(el('span', `up-course-deadline${left !== null && left < 0 ? ' is-closed' : left !== null && left <= 14 ? ' is-soon' : ''}`, left !== null && left < 0 ? `Closed ${c.deadline.replace(/ \d{4}$/, '')}` : `Apply by ${c.deadline}`));
-          }
-          if (team() && window.ShortlistFor) foot.append(window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.name, intake: String(c.start || data.intake).split(', ')[0], level: g, fee, scholarship: sch, duration: c.duration ? years(c.duration) : '', location: c.campus || campuses[0] || uni.city || '', deadline: c.deadline || '' }));
-          else if (student() && window.Shortlist && window.Shortlist.isLinked()) foot.append(window.Shortlist.button(uni, c.full || c.name, String(c.start || data.intake).split(', ')[0]));
-          if (foot.children.length) card.append(foot);
-          grid.append(card);
-        });
-        block.append(grid);
-        sec.append(block);
-      });
-      const none = el('p', 'up-none', 'No course matches.');
-      none.hidden = true;
-      sec.append(none);
-      box.addEventListener('input', () => {
-        const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
-        let shown = 0;
-        sec.querySelectorAll('.up-group').forEach((b) => { let n = 0; const inLevel = !onlyLevels || onlyLevels.includes(b.dataset.level); const total = b.querySelectorAll('.up-course').length; b.querySelectorAll('.up-course').forEach((c) => { const hit = inLevel && words.every((w) => c.dataset.name.includes(w)); c.hidden = !hit; if (hit) n += 1; }); b.hidden = n === 0; shown += n; const ce = b.querySelector('.up-group-count'); if (ce) ce.textContent = n === total ? `${total} course${total === 1 ? '' : 's'}` : `${n} of ${total} courses`; });
-        sec.querySelectorAll('.up-jump').forEach((x) => { x.hidden = words.length > 0 || Boolean(onlyLevels); });
-        levelNote.hidden = !onlyLevels;
-        none.hidden = shown > 0;
-      });
-      // Opened from Find universities with a subject ("See all"): the search is set to it and the courses come into view.
-      const asked = new URLSearchParams(location.search).get('q');
-      // ... and only the level the student was checked for (the finder's levels are the student card's).
-      const LEVEL_MAP = { Foundation: ['International Foundation Year'], 'International Year 1': ['International Year One'], 'Top-up (final year)': ['Undergraduate'], Undergraduate: ['Undergraduate'], 'Pre-Masters': ['Pre-Masters'], Postgraduate: ['Postgraduate', 'Extended Masters'], 'Masters by Research or PhD': ['Masters by Research', 'PhD'] };
-      onlyLevels = LEVEL_MAP[new URLSearchParams(location.search).get('level')] || null;
-      const levelNote = el('div', 'up-level-note no-print');
-      levelNote.hidden = true;
-      if (onlyLevels) {
-        const all = el('button', 'p-link', 'Show every level');
-        all.type = 'button';
-        all.addEventListener('click', () => { onlyLevels = null; box.dispatchEvent(new Event('input')); });
-        levelNote.append(el('span', '', `Showing ${onlyLevels.join(' and ')} only`), all);
-        top.after(levelNote);
-      }
-      if (onlyLevels && !asked) { box.dispatchEvent(new Event('input')); setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400); }
-      if (asked) { box.value = asked.replace(/[^\w\s-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); box.dispatchEvent(new Event('input')); setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400); }
-      doc.append(sec);
-    }
+    // every course of the intake chosen, as a compact list (version 1.6, the owner, 4 Dec 2026, answer 28)
+    const intakeName = season ? season.title : data.intake;
+    // The intake closed for this university: its CAS date or every apply-by date of it has passed (partner pages), or every intake of
+    // the season on the page's own dates has (direct routes). Every course of it is then closed.
+    const ownSeason = P0.own ? view.deadlines.filter((d) => Q1.test(d.name) && d.applyBy) : [];
+    const allClosed = Boolean(data.casClosed && !nextPartner) || (P0.own ? ownSeason.length > 0 && !openOwn : liveLines.length > 0 && !nextPartner);
+    const uniApply = openOwn ? { when: shortDate(openOwn.applyBy.when), days: openOwn.applyBy.days } : nextPartner ? { when: nextPartner.when, days: nextPartner.days } : null;
+    doc.append(coursesSection({ data, P0, campuses, levelFor, catOf, intakeName, allClosed, uniApply }));
 
     // the deadlines for the intake (the partner's, or the page's own; read automatically, nobody changes them)
     const teamDates = (uni.intakes || []).some((i) => i.editedAt && (i.deadline || i.deadlines));
     if (!P0.own && liveLines.length && !teamDates) {
       const sec = el('section', 'up-section');
       const head = el('div', 'up-courses-head');
-      head.append(el('h2', '', `Deadlines for ${data.intake}`));
+      head.append(el('h2', '', `Deadlines for ${season ? season.title : data.intake}`));
       sec.append(head);
       const ul = el('ul', 'up-deadlines');
       liveLines.forEach((d) => ul.append(el('li', '', d)));
@@ -795,7 +707,179 @@
     const print = el('button', 'btn', 'Print or save as PDF');
     print.type = 'button';
     print.addEventListener('click', () => window.print());
-    bar.replaceChildren(copy, print);
+    bar.replaceChildren(...(season ? [IC.bar(season, changeIntake)] : []), copy, print);
+  }
+
+  // ---- the courses of the intake chosen: a compact list (version 1.6, the owner, 4 Dec 2026, answer 28) ----
+  // A toolbar that stays at the top while the courses are scrolled (a search, the levels with how many courses each, "Show closed"),
+  // then one row per course under its level's heading (course-rows.js). A course closed for the intake is hidden until "Show closed".
+  // On a pathway college's page the degrees are those its students progress to, and are named so (the owner, answer 29).
+  const LIST_ORDER = ['International Foundation Year', 'International Year One', 'Undergraduate', 'Pre-Masters', 'Postgraduate', 'Extended Masters', 'Masters by Research', 'PhD', 'Other courses'];
+  const SHORT_LEVEL = { 'International Foundation Year': 'Foundation', 'International Year One': 'Year One' };
+  const PATHWAY_LEVELS = ['International Foundation Year', 'International Year One', 'Pre-Masters'];
+  // The finder's levels (the student card's) as the page's (a link with ?level=).
+  const LEVEL_MAP = { Foundation: ['International Foundation Year'], 'International Year 1': ['International Year One'], 'Top-up (final year)': ['Undergraduate'], Undergraduate: ['Undergraduate'], 'Pre-Masters': ['Pre-Masters'], Postgraduate: ['Postgraduate', 'Extended Masters'], 'Masters by Research or PhD': ['Masters by Research', 'PhD'] };
+  let courseQuery2 = '';
+  let courseLevel = 'all';
+  let showClosed = false;
+  function linkFor(name) {
+    if (!courseData) return { link: '', notFound: false };
+    const all = [...(courseData.profile || []), ...(courseData.general || []), ...Object.values(courseData.intakes || {}).flat()];
+    const want = String(name || '').toLowerCase();
+    const hit = all.find((c) => c.course.toLowerCase() === want && c.link) || all.find((c) => c.course.toLowerCase() === want);
+    return hit ? { link: hit.link || '', notFound: Boolean(hit.notFound) } : { link: '', notFound: false };
+  }
+  function coursesSection({ data, P0, campuses, levelFor, catOf, intakeName, allClosed, uniApply }) {
+    const R = window.CourseRows;
+    const sec = el('section', 'up-section up-courses up-clist');
+    sec.id = 'courses';
+    const top = el('div', 'up-courses-head');
+    top.append(el('h2', '', `Courses for ${intakeName}${data.courses.length ? ` (${data.courses.length})` : ''}`));
+    sec.append(top);
+    if (!data.courses.length) {
+      // Nothing for this intake: said plainly, never another intake's courses instead (the owner, 4 Dec 2026).
+      const none = el('div', 'up-cempty');
+      none.append(el('p', '', `No courses listed for ${intakeName} yet.`));
+      if (season) { const b = el('button', 'btn no-print', 'Change intake'); b.type = 'button'; b.addEventListener('click', changeIntake); none.append(b); }
+      sec.append(none);
+      return sec;
+    }
+    const college = P0.type === 'college' || PATHWAY_RE.test(uni.name) || (data.levels.length > 0 && data.levels.every((l) => PATHWAY_LEVELS.includes(catOf(l))));
+    const progression = (g) => college && !PATHWAY_LEVELS.includes(g) && g !== 'Other courses';
+    const levelName = (g) => (progression(g) ? `${g} (progression)` : SHORT_LEVEL[g] || g);
+    const groups = [...LIST_ORDER.filter((g) => data.courses.some((c) => c.level === g)), ...[...new Set(data.courses.map((c) => c.level))].filter((g) => !LIST_ORDER.includes(g))];
+    // Only what asks more than the level: the English tests whose score or band is higher, the grade when higher.
+    const higherTests = (mine, general) => { if (!String(general || '').trim()) return String(mine || '').split('\n').filter(Boolean); const b = testsOf(general); return String(mine || '').split('\n').filter((line) => { const a = testsOf(line); return Object.keys(a).some((k) => b[k] && (a[k][0] > b[k][0] || (a[k].length > 1 && b[k].length > 1 && a[k][1] > b[k][1]))); }); };
+    const rows = [];
+    const blocks = groups.map((g) => {
+      const items = data.courses.filter((c) => c.level === g).sort((x, y) => x.name.localeCompare(y.name));
+      const L = levelFor(g);
+      const list = items.map((c) => {
+        const fee = tidyMoney(c.fee || firstLine(L.tuition));
+        const sch = tidyMoney(c.scholarship || firstLine(L.scholarship)).replace(/^scholarships?\s*(of|:|-)?\s*/i, '');
+        const own = [['English', higherTests(c.english, L.english).join('\n'), L.english], ['Entry', c.academic, L.academic]].filter(([k, mine, general]) => differs(mine, general, k));
+        const d = c.deadline ? P.parseDate(c.deadline) : null;
+        const days = d ? P.daysLeft(d.date) : (uniApply ? uniApply.days : null);
+        const state = allClosed ? 'closed' : R.stateOf(days);
+        const { link, notFound } = linkFor(c.full || c.name);
+        const tags = [];
+        if (notFound) tags.push({ text: 'Course page not found', cls: 'is-warn', title: 'The automatic check found no page for it on the university\'s website' });
+        const w = watch.warnings.find((x) => String(x.course).toLowerCase() === (c.full || c.name).toLowerCase());
+        if (w) tags.push({ text: { inactive: 'Course page gone', unclear: 'Course page no longer matches', changed: 'Course page changed' }[w.status] || 'Course page to check', cls: 'is-warn', title: w.note || '' });
+        const starts = String(c.start || '').split(/,\s*/).filter((x) => x && (!season || season.test(x)));
+        const location = c.campus || campuses[0] || uni.city || '';
+        const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.full || c.name, intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? years(c.duration) : '', location, deadline: c.deadline || '', link }) : null;
+        const r = R.row({ name: c.name, link, level: levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length: c.duration, campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy: c.deadline ? c.deadline : (uniApply ? uniApply.when : ''), state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
+        r.dataset.level = g;
+        r.dataset.closed = state === 'closed' ? '1' : '';
+        if (w && watch.admin) {
+          const ok = el('button', 'p-link no-print', 'Checked');
+          ok.type = 'button';
+          ok.addEventListener('click', async () => { let done = false; try { done = (await fetch('/api/course-watch/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: w.key }) })).ok; } catch (e) { /* offline */ } if (!done) { window.NiecUI.toast('That did not work. Try again.', { type: 'error' }); return; } watch.warnings = watch.warnings.filter((x) => x !== w); render(); });
+          (r.querySelector('.cr-sub') || r.querySelector('.cr-words')).append(ok);
+        }
+        rows.push(r);
+        return r;
+      });
+      const block = el('div', 'up-group');
+      block.dataset.level = g;
+      block.id = 'lvl-' + g.replace(/\W+/g, '-');
+      const gh = el('div', 'up-group-head');
+      gh.append(el('h3', '', progression(g) ? `${g} degrees you progress to` : g), el('span', 'up-group-count', ''));
+      block.append(gh, R.table(progression(g) ? `${g} degrees you progress to` : `${g} courses`, list));
+      return block;
+    });
+
+    // the toolbar that stays at the top
+    const tool = el('div', 'up-ctool no-print');
+    const line = el('div', 'up-ctool-line');
+    const find = el('label', 'up-cfind');
+    find.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>'; // a fixed drawing
+    const box = el('input');
+    box.id = 'upCourseFind';
+    box.type = 'search'; box.placeholder = `Search ${data.courses.length} course${data.courses.length === 1 ? '' : 's'}`; box.setAttribute('aria-label', 'Search the courses'); box.autocomplete = 'off';
+    box.value = courseQuery2;
+    find.append(box);
+    const chips = el('div', 'up-cchips');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Level');
+    const chip = (key, label) => { const b = el('button', 'up-cchip'); b.type = 'button'; b.dataset.key = key; b.append(el('span', '', label), el('span', 'up-cchip-n', '')); b.addEventListener('click', () => { courseLevel = key; apply(); }); chips.append(b); return b; };
+    chip('all', 'All');
+    groups.forEach((g) => chip(g, levelName(g)));
+    const closedBtn = el('button', 'up-cchip up-cclosed');
+    closedBtn.type = 'button';
+    closedBtn.addEventListener('click', () => { showClosed = !showClosed; apply(); });
+    line.append(find, chips, closedBtn);
+    tool.append(line, R.head());
+    sec.append(tool);
+    const note = el('div', 'up-level-note no-print');
+    note.hidden = true;
+    sec.append(note, ...blocks);
+    const none = el('div', 'up-cempty no-print');
+    none.hidden = true;
+    sec.append(none);
+
+    function apply() {
+      const words = courseQuery2.toLowerCase().split(/\s+/).filter(Boolean);
+      const hit = (r) => words.every((w) => r.dataset.name.includes(w));
+      const byLevel = {}; let closedN = 0; let shown = 0;
+      rows.forEach((r) => {
+        const closed = r.dataset.closed === '1';
+        if (hit(r) && (showClosed || !closed)) byLevel[r.dataset.level] = (byLevel[r.dataset.level] || 0) + 1;
+        if (hit(r) && closed && (courseLevel === 'all' || r.dataset.level === courseLevel)) closedN += 1;
+        const on = hit(r) && (showClosed || !closed) && (courseLevel === 'all' || r.dataset.level === courseLevel);
+        r.hidden = !on;
+        if (on) shown += 1;
+      });
+      blocks.forEach((b) => {
+        const n = b.querySelectorAll('.cr-row:not([hidden])').length;
+        b.hidden = n === 0;
+        const total = b.querySelectorAll('.cr-row').length;
+        b.querySelector('.up-group-count').textContent = n === total ? `${total} course${total === 1 ? '' : 's'}` : `${n} of ${total}`;
+      });
+      chips.querySelectorAll('.up-cchip').forEach((b) => {
+        const k = b.dataset.key;
+        const n = k === 'all' ? Object.values(byLevel).reduce((a, x) => a + x, 0) : byLevel[k] || 0;
+        b.querySelector('.up-cchip-n').textContent = String(n);
+        b.classList.toggle('is-on', courseLevel === k);
+        b.setAttribute('aria-pressed', String(courseLevel === k));
+        b.classList.toggle('is-empty', !n && courseLevel !== k);
+      });
+      const allClosedN = rows.filter((r) => r.dataset.closed === '1').length;
+      closedBtn.hidden = !allClosedN;
+      closedBtn.replaceChildren(el('span', '', showClosed ? 'Hide closed' : 'Show closed'), el('span', 'up-cchip-n', String(closedN)));
+      closedBtn.classList.toggle('is-on', showClosed);
+      closedBtn.setAttribute('aria-pressed', String(showClosed));
+      none.hidden = shown > 0;
+      if (!shown) {
+        const clear = el('button', 'btn', words.length ? 'Clear the search' : 'Show every level');
+        clear.type = 'button';
+        clear.addEventListener('click', () => { courseQuery2 = ''; box.value = ''; courseLevel = 'all'; apply(); });
+        const msg = !words.length && !showClosed && allClosedN && closedN ? `Every course here is closed for ${intakeName}.` : 'No course matches.';
+        none.replaceChildren(el('p', '', msg), ...(msg.startsWith('Every') ? [] : [clear]));
+        if (msg.startsWith('Every')) { const b = el('button', 'btn', `Show closed (${closedN})`); b.type = 'button'; b.addEventListener('click', () => { showClosed = true; apply(); }); none.append(b); }
+      }
+    }
+    box.addEventListener('input', () => { courseQuery2 = box.value; apply(); });
+    // A link with ?q= (a subject) or ?level= (the student card's level) opens with the search and the level set.
+    const params = new URLSearchParams(location.search);
+    const asked = params.get('q');
+    const lv = (LEVEL_MAP[params.get('level')] || []).find((g) => groups.includes(g));
+    if (asked && !courseQuery2) { courseQuery2 = asked.replace(/[^\w\s-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); box.value = courseQuery2; }
+    if (lv && courseLevel === 'all') courseLevel = lv;
+    apply();
+    if ((asked || lv) && !sec.dataset.scrolled) { sec.dataset.scrolled = '1'; setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400); }
+    return sec;
+  }
+  // Change intake: the question again, in the page, then the page of the intake pressed.
+  async function changeIntake() {
+    const code = await IC.ask($('view'), { highlight: season ? season.code : '' });
+    season = IC.season(code);
+    courseLevel = 'all'; showClosed = false;
+    const back = document.querySelector('a[href^="/universities"]:not([href*="u="])');
+    if (back && !BACKUP) back.href = IC.href('/universities', code);
+    render();
+    window.scrollTo(0, 0);
   }
   // Things come into view as the page is scrolled (each card rises and fades in, a little after the one before), and the amounts in
   // the four tiles count up once. Nothing moves for a reader who asked for less motion; anything not yet shown appears after a moment
@@ -827,8 +911,8 @@
     const P0 = uni.profile;
     const out = [`*${uni.name}*${has(P0.city || uni.city) ? ` (${P0.city || uni.city})` : ''}`];
     if (has(P0.website)) out.push(String(P0.website));
-    out.push(`${data.intake} intake`);
-    (P0.own ? [] : P.liveDeadlines(uni)).slice(0, 3).forEach((d) => out.push(d));
+    out.push(`${season ? season.title : data.intake} intake`);
+    (P0.own ? [] : P.liveDeadlines(uni, new Date(), season)).slice(0, 3).forEach((d) => out.push(d));
     data.levels.forEach((L) => {
       out.push('', `*${L.level}*`);
       [['Tuition fee', L.tuition], ['Scholarship', L.scholarship], ['Entry', L.academic], ['English', L.english]].forEach(([k, v]) => { if (has(v)) out.push(`${k}: ${flat(v)}`); });
@@ -841,7 +925,7 @@
     // Every university in the one page layout (the owner, 20 Nov 2026): a page with no partner profile gets an empty one of its own,
     // so its own requirements, courses and dates show the same way.
     if (!BACKUP) {
-      if (!uni.profile) uni.profile = { own: true, type: PATHWAY_RE.test(uni.name) ? 'college' : 'university', intake: window.IntakeWindow.of().label, logo: '', banner: '', photos: [], video: '', about: '', keyPoints: [], website: uni.website || '', city: uni.city || '', deadlines: [], levels: [], courses: [] };
+      if (!uni.profile) uni.profile = { own: true, type: PATHWAY_RE.test(uni.name) ? 'college' : 'university', intake: (season || window.IntakeWindow.of()).label, logo: '', banner: '', photos: [], video: '', about: '', keyPoints: [], website: uni.website || '', city: uni.city || '', deadlines: [], levels: [], courses: [] };
       renderProfile(); return;
     }
     const view = P.present(uni);
@@ -924,15 +1008,23 @@
       say('Could not load this page. Please reload.', true);
       return;
     }
-    if (window.Shortlist) await window.Shortlist.ready;
     // Four reads that do not depend on each other, fetched together: the page waits for the slowest, not for all four in a row.
     await Promise.all([
       (async () => { if (!BACKUP && window.TeamRules && window.TeamRules.ownTeamBranch(me)) { try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (r.ok) mineHere = (await r.json()).universities[id] || null; } catch (e) { mineHere = null; } } })(),
       (async () => { if (!BACKUP) { try { const r = await fetch('/api/fact-courses?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) courseData = await r.json(); } catch (e) { courseData = null; } } })(),
-      (async () => { if (!BACKUP && !student()) { try { const r = await fetch('/api/course-watch?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) watch = await r.json(); } catch (e) { /* the page works without it */ } } })(),
-      (async () => { if (!BACKUP && !student()) { try { const r = await fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || ''), { cache: 'no-store' }); if (r.ok) applyVia = (await r.json()).entry; } catch (e) { applyVia = null; } } })(),
+      (async () => { if (!BACKUP) { try { const r = await fetch('/api/course-watch?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) watch = await r.json(); } catch (e) { /* the page works without it */ } } })(),
+      (async () => { if (!BACKUP) { try { const r = await fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || ''), { cache: 'no-store' }); if (r.ok) applyVia = (await r.json()).entry; } catch (e) { applyVia = null; } } })(),
     ]);
     if (team() && window.ShortlistFor) { await window.ShortlistFor.ready(); window.ShortlistFor.onChange(render); window.ShortlistFor.tray(); }
+    // Version 1.6: the intake first (the address, else the one chosen in this tab, else the question), then the page of that intake.
+    if (!BACKUP) {
+      let code = IC.current();
+      if (!code) code = await IC.ask($('view'), {});
+      IC.remember(code);
+      season = IC.season(code);
+      const back = document.querySelector('a[href="/universities"]');
+      if (back) back.href = IC.href('/universities', code);
+    }
     render();
   }
   // A bar of quick jumps under the title (the owner, 25 Nov 2026): the page is long, so each of its sections is one press away. It is made from the page's own headings and stays at the top while scrolling.
@@ -941,11 +1033,14 @@
     let timer;
     const short = (t) => String(t || '').replace(/^Courses for .*/, 'Courses').replace(/^Deadlines for .*/, 'Deadlines');
     const build = () => {
-      const heads = [...main.querySelectorAll('h2')].filter((h) => h.offsetParent !== null && !h.closest('.up-jump'));
-      const old = main.querySelector('.up-jump');
-      if (heads.length < 3) { if (old) old.remove(); return; }
+      const heads = [...main.querySelectorAll('h2')].filter((h) => h.offsetParent !== null && !h.closest('.up-jump') && !h.closest('.ic-ask'));
+      // Version 1.6: only the bar made here (nav.up-jump). The courses' row of levels had the same class and was found and removed
+      // instead, so neither bar showed; that row is now the courses' toolbar (.up-ctool).
+      const old = main.querySelector('nav.up-jump');
+      const height = (nav) => document.documentElement.style.setProperty('--up-jump-h', `${nav ? nav.offsetHeight : 0}px`); // the courses' toolbar stays just under it
+      if (heads.length < 3) { if (old) old.remove(); height(null); return; }
       const key = heads.map((h) => short(h.textContent)).join('|');
-      if (old && old.dataset.key === key) return;
+      if (old && old.dataset.key === key) { height(old); return; }
       if (old) old.remove();
       const nav = document.createElement('nav'); nav.className = 'up-jump no-print'; nav.dataset.key = key; nav.setAttribute('aria-label', 'Jump to a section');
       heads.forEach((h, i) => {
@@ -956,6 +1051,7 @@
       });
       const msg = main.querySelector('.msg') || main.querySelector('.page-head');
       if (msg) msg.after(nav); else main.prepend(nav);
+      height(nav);
     };
     new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(build, 250); }).observe(main, { childList: true, subtree: true });
   })();
