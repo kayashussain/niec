@@ -527,7 +527,7 @@
     const label = (t) => el('p', 'us-pane-label', t);
     const lists = el('div');
     if (S.tab === 'type') lists.append(optionList(OPTS.type()));
-    if (S.tab === 'intake') lists.append(label('YEAR'), optionList(OPTS.year()), label('INTAKE'), optionList(OPTS.intake()));
+    if (S.tab === 'intake') lists.append(label('Year'), optionList(OPTS.year()), label('Intake'), optionList(OPTS.intake()));
     if (S.tab === 'mode') lists.append(optionList(OPTS.mode()));
     if (S.tab === 'level') lists.append(optionList(OPTS.level()));
     if (S.tab === 'deadline') {
@@ -552,9 +552,9 @@
       const fb = findBox(ICON.pin, 'From a town or postcode', S.place, (v) => { typed = v; bad.hidden = true; }, use);
       fb.querySelector('input').setAttribute('list', 'usTowns');
       fb.querySelector('input').addEventListener('keydown', (e) => { if (e.key === 'Enter') use.click(); });
-      leftCol.append(label('HOW FAR CAN THE STUDENT TRAVEL?'), fb, bad,
+      leftCol.append(label('How far can the student travel?'), fb, bad,
         seg([['', 'Any'], ['10', '10 mi'], ['25', '25 mi'], ['50', '50 mi'], ['100', '100 mi']], S.radius, (v) => { S.radius = v; S.zoom = 1; $('usRadius').value = v; if (v && S.here) S.sort = 'near'; render(); }),
-        label('COUNTRY'), optionList(OPTS.country()), label('REGION IN ENGLAND'), optionList(OPTS.region()));
+        label('Country'), optionList(OPTS.country()), label('Region in England'), optionList(OPTS.region()));
       const right = el('div', 'us-where-map');
       right.append(mapPanel(372, 450, false));
       cols.append(leftCol, right);
