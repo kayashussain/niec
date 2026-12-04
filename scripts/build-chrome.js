@@ -923,11 +923,11 @@ ${K} body .ev-page :is(#find, .ev-search, #intake, .ev-upload select):not(:focus
 ${A} body .sl-tray .sl-tray-head .td-menu { top: auto; bottom: calc(100% + 6px); }
 ${A} body #usSearch .us-field :is(#usPlace, #usRadius) { background: transparent; box-shadow: none; }
 ${A} body #usSearch .us-field #usPlace::-webkit-calendar-picker-indicator { display: none !important; }
-${A} body :is(#cards, .up-course) .sl-pick:not(.is-on) { border-color: transparent; border-radius: 16px; font-family: var(--cr-title); font-weight: 500; }
-${L} body :is(#cards, .up-course) .sl-pick:not(.is-on) { background: transparent; box-shadow: inset 0 0 0 1px #747775; color: #0b57d0; }
-${L} body :is(#cards, .up-course) .sl-pick:not(.is-on):hover { background: rgba(11, 87, 208, .08); }
-${K} body :is(#cards, .up-course) .sl-pick:not(.is-on) { background: transparent; box-shadow: inset 0 0 0 1px #8e918f; color: #a8c7fa; }
-${K} body :is(#cards, .up-course) .sl-pick:not(.is-on):hover { background: rgba(168, 199, 250, .08); }
+${A} body :is(#cards, .up-course, .cr-row) .sl-pick:not(.is-on) { border-color: transparent; border-radius: 16px; font-family: var(--cr-title); font-weight: 500; }
+${L} body :is(#cards, .up-course, .cr-row) .sl-pick:not(.is-on) { background: transparent; box-shadow: inset 0 0 0 1px #747775; color: #0b57d0; }
+${L} body :is(#cards, .up-course, .cr-row) .sl-pick:not(.is-on):hover { background: rgba(11, 87, 208, .08); }
+${K} body :is(#cards, .up-course, .cr-row) .sl-pick:not(.is-on) { background: transparent; box-shadow: inset 0 0 0 1px #8e918f; color: #a8c7fa; }
+${K} body :is(#cards, .up-course, .cr-row) .sl-pick:not(.is-on):hover { background: rgba(168, 199, 250, .08); }
 ${L} body #usBar .us-soon.is-on { background: #a04100; color: #fff; }
 ${L} body #usBar .us-soon.is-on .us-soon-dot { background: #fff; }
 ${L} body #usBar .us-soon.is-on .us-soon-n { background: #fff; color: #a04100; }
@@ -987,7 +987,7 @@ ${A} body dialog .td-sofar-pills > .td-sofar-sheet { font-size: 15.5px; }
    32px box; no border in either mode on either page (round 4: a 1px see-through edge in light made the Mock Team's Share 2px wider
    on the course search and rewrapped a course name, and on a university page it was drawn in light only, so the one control had two
    heights by mode; the outline is the inset shadow). */
-${A} body :is(#cards, .up-course) .sl-pick { min-height: 32px; line-height: 30px; border-width: 0; }
+${A} body :is(#cards, .up-course, .cr-row) .sl-pick { min-height: 32px; line-height: 30px; border-width: 0; }
 
 /* Partners in dark: the chosen switch item's count in Chrome's blue tint; a window's error in Chrome's dark error red; Apply
    through's row lines Chrome's dark divider. */

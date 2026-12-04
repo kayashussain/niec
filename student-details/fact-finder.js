@@ -133,7 +133,10 @@
 
   // Shortlist / Shortlisted beside a course. The fee, scholarship, deposit and course page are added by the server from Universities.
   // The button changes the moment it is pressed and the server is told behind it; if the server refuses, the button goes back.
-  const found = (o) => state.options.find((x) => optKey(x.universityId, x.course, x.intake) === optKey(o.universityId, o.course, o.intake));
+  // `full` (not kept) is the line a direct route's course was written on ("BSc ...: £19,000"): a course shortlisted before version 1.6's
+  // fix round 2 kept that line as its name, and is still found by it (never shortlisted twice).
+  const found = (o) => state.options.find((x) => optKey(x.universityId, x.course, x.intake) === optKey(o.universityId, o.course, o.intake)
+    || Boolean(o.full && o.full !== o.course && optKey(x.universityId, x.course, x.intake) === optKey(o.universityId, o.full, o.intake)));
   function paint(b) {
     const on = found(b.slOption);
     b.classList.toggle('is-on', Boolean(on));
@@ -165,13 +168,17 @@
     }
     changed();
   }
+  // Version 1.6 (the owner, 4 Dec 2026, answer 28): Share and Shortlist side by side for everyone who shortlists (Admin, the branches,
+  // the Follow-up Team, a Manager with teams); the Application and Mock Teams keep Share only.
   function button(o) {
     if (state.shareOnly) return shareButton(o);
     const b = h('button', { class: 'sl-pick no-print', type: 'button' }, '');
     b.slOption = o;
     paint(b);
     b.addEventListener('click', () => toggle(o));
-    return b;
+    const both = el('span', 'sl-acts no-print');
+    both.append(shareButton(o), b);
+    return both;
   }
 
   // ---- the tray at the bottom of Universities ----
@@ -424,42 +431,49 @@
   // university, the course and what the university page says about it (the fee, the scholarship, the intake, the length, where it is
   // taught and the deadline, when given), with Copy to send them to whoever asked. ----
   const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const firstOf = (v) => String(v || '').split('\n').map((x) => x.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
-  const plainMoney = (v) => String(v || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(of|:|-)?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
-  const asYears = (d) => { const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim()); if (!m || +m[1] < 12) return String(d || ''); const y = Math.floor(+m[1] / 12); const r = +m[1] % 12; return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`; };
   // The course's details: what the page gave with the button, then the university's own data for the rest.
   async function detailsOf(o) {
-    const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '' };
+    const out = { university: o.university || '', course: o.course || '', level: o.level || '', intake: o.intake || '', duration: o.duration || '', location: o.location || '', fee: o.fee || '', scholarship: o.scholarship || '', deadline: o.deadline || '', link: o.link || '' };
     const P = root.FactPresent;
     if (!P || !o.universityId) return out;
     let uni = null;
     try { uni = await api(`/api/facts/${encodeURIComponent(o.universityId)}`); } catch (e) { return out; }
     if (!uni || !uni.name) return out;
-    const data = P.pageData(uni);
+    // Version 1.6, fix round 1: the course of the intake the row was shown for (a May row reads May's course, fee and dates), never
+    // the automatic window's course of the same name. An intake the system does not read gives the automatic window, as before.
+    const season = P.seasonOf(o.intake);
+    const data = P.pageData(uni, season);
     const want = norm(o.course);
     // The same course by its name; a near name only when exactly one course fits it (never another course's fee).
     const exact = data.courses.find((x) => want && (norm(x.full) === want || norm(x.name) === want));
     const near = exact ? [] : data.courses.filter((x) => want.length > 5 && norm(x.name).length > 5 && (norm(x.full).startsWith(want) || want.startsWith(norm(x.name))));
     const c = exact || (near.length === 1 ? near[0] : {});
     const lvl = c.level || o.level || '';
-    const L = data.levels.find((l) => l.level === lvl) || data.levels.find((l) => P.levelOf(l.level) === lvl) || data.levels.find((l) => P.levelOf(l.level) === P.levelOf(lvl)) || {};
+    const L = P.levelCard(data.levels, lvl) || {};
     const fromExtra = (k) => (Array.isArray(L.extra) ? L.extra : []).map(String).find((x) => x.toLowerCase().startsWith(k.toLowerCase() + ':'));
-    const next = P.nextApplyBy ? P.nextApplyBy(P.liveDeadlines ? P.liveDeadlines(uni) : ((uni.profile || {}).deadlines || [])) : null;
+    // The intake's own date: a partner's dates of that season, or a direct route's own dates of it (version 1.6, fix round 2: a direct
+    // route has no partner dates, so Share said "Not given" beside a row that showed its date).
+    const own = uni.profile && uni.profile.own ? P.ownApplyBy(P.present(uni), season) : null;
+    const next = own ? own.open : P.nextApplyBy(P.liveDeadlines(uni, new Date(), season));
+    // The course's start months of that intake ("January and February 2027"), else the intake the row named.
+    const startsHere = String(c.start || '').split(/,\s*/).filter((x) => x.trim() && (!season || season.test(x)));
     return {
       university: out.university || uni.name,
       course: out.course,
       level: out.level || lvl,
-      intake: c.start || out.intake || data.intake || '',
-      duration: asYears(out.duration || c.duration || (fromExtra('Duration') || '').replace(/^duration:\s*/i, '')),
+      intake: (startsHere.length ? P.intakeLabel(startsHere) : '') || out.intake || data.intake || '',
+      duration: P.courseYears(out.duration || c.duration || (fromExtra('Duration') || '').replace(/^duration:\s*/i, '')),
       location: out.location || c.campus || (P.campusesOf(uni, data.courses)[0]) || uni.city || '',
-      fee: plainMoney(out.fee || c.fee || firstOf(L.tuition)),
-      scholarship: plainMoney(out.scholarship || c.scholarship || firstOf(L.scholarship)),
+      fee: P.plainMoney(out.fee || c.fee || L.tuition),
+      scholarship: P.plainMoney(out.scholarship || c.scholarship || L.scholarship),
       deadline: out.deadline || c.deadline || (next && next.when) || '',
+      link: out.link,
     };
   }
-  const SHARE_ROWS = [['University', 'university'], ['Course', 'course'], ['Level', 'level'], ['Intake', 'intake'], ['Course duration', 'duration'], ['Location', 'location'], ['Tuition fee', 'fee'], ['Scholarship', 'scholarship'], ['Apply by', 'deadline']];
+  // Version 1.6 (answer 28): the course's own page on the university's website goes with the details when the system has found it.
+  const SHARE_ROWS = [['University', 'university'], ['Course', 'course'], ['Level', 'level'], ['Intake', 'intake'], ['Course duration', 'duration'], ['Location', 'location'], ['Tuition fee', 'fee'], ['Scholarship', 'scholarship'], ['Apply by', 'deadline'], ['Course page', 'link']];
   function shareButton(o) {
-    const b = h('button', { class: 'sl-pick no-print', type: 'button', title: `Share the details of ${o.course || 'this course'}` }, 'Share');
+    const b = h('button', { class: 'sl-pick sl-share no-print', type: 'button', title: `Share the details of ${o.course || 'this course'}` }, 'Share');
     b.addEventListener('click', () => shareWindow(o));
     return b;
   }
@@ -471,7 +485,12 @@
         wait.remove();
         const table = el('table', 'p-table');
         const tb = el('tbody');
-        SHARE_ROWS.forEach(([label, k]) => { const tr = el('tr'); tr.append(el('th', '', label), el('td', '', d[k] || 'Not given')); tb.append(tr); });
+        SHARE_ROWS.forEach(([label, k]) => {
+          const tr = el('tr');
+          const td = el('td', '', k === 'link' && d[k] ? '' : d[k] || (k === 'link' ? 'Not found yet' : 'Not given'));
+          if (k === 'link' && d[k]) td.append(h('a', { href: d[k], target: '_blank', rel: 'noopener' }, d[k].replace(/^https?:\/\/(www\.)?/, '')));
+          tr.append(el('th', '', label), td); tb.append(tr);
+        });
         table.append(tb);
         // What is copied: only the details that are given, one per line, ready to paste in a message.
         const text = SHARE_ROWS.filter(([, k]) => d[k]).map(([label, k]) => `${label}: ${d[k]}`).join('\n');
@@ -485,7 +504,8 @@
       });
     });
   }
-  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, onChange: (f) => state.listeners.push(f), current: () => state.student };
+  // `details` is what Share shows for a course (also run by the tests, test/version-1-6-universities-fix2.test.js).
+  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student, details: detailsOf };
   root.OptionActions = { email: emailOptions, assign };
 
   // Looks the course page up on the university's website (the server does the search); resolves to a link or ''.

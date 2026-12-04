@@ -138,7 +138,11 @@ test('in the browser: every first question is asked once, early, and used', { ti
   // that intake is the one the Dashboard opens on anyway (the only intake here).
   await visit(OWNER, '/dashboard#' + sheet.id, [...ALL, `/api/applicants?intake=${sid}`, `/api/trends?intake=${sid}`], [`/api/dashboard?intake=${sid}`, `/api/insights?intake=${sid}`]);
   await visit(OWNER, '/student?id=early-3', [...ALL, '/api/cards/early-3', '/api/card-lists'], []);
-  await visit(OWNER, '/universities', [...ALL, '/api/facts', '/api/course-watch'], []);
+  // Version 1.6: with no intake chosen the page first asks which one, so no list comes inside it; with the intake in the address, the
+  // list of that intake does.
+  await visit(OWNER, '/universities', [...ALL, '/api/course-watch'], []);
+  const season = require('../student-details/intake-window').suggested();
+  await visit(OWNER, '/universities?intake=' + season, [...ALL, '/api/facts?intake=' + season, '/api/course-watch'], []);
   await visit(OWNER, '/users', [...ALL, '/api/users', '/api/sessions'], []);
   await visit(OWNER, '/activity', [...ALL, '/api/activity?limit=100&offset=0'], []);
   await visit(OWNER, '/events', [...ALL, '/api/activities'], []);

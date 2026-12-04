@@ -400,6 +400,67 @@
     if (/undergraduate|bachelors_degree|\bbachelor|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bhnd\b|top[- ]?up|\bug\b|foundation degree|\bfda\b|\bfdsc\b|\bmeng\b|\bmsci\b|nursing|associate_degree/.test(head)) return 'Undergraduate';
     return '';
   }
+  // The student card's study levels (Foundation, Postgraduate, ...) as the levels above, and the short names of the long ones, written
+  // once for Universities, a university's page and the course search (version 1.6, fix round 1: they were written twice).
+  const CARD_LEVELS = { Foundation: ['International Foundation Year'], 'International Year 1': ['International Year One'], 'Top-up (final year)': ['Undergraduate'], Undergraduate: ['Undergraduate'], 'Pre-Masters': ['Pre-Masters'], Postgraduate: ['Postgraduate', 'Extended Masters'], 'Masters by Research or PhD': ['Masters by Research', 'PhD'] };
+  const SHORT_LEVEL = { 'International Foundation Year': 'Foundation', 'International Year One': 'Year One' };
+  // A course's details written plainly, the same on every page and in Share (version 1.6, fix round 1: one place, not three):
+  //   courseYears("36 months") -> "3 years", "42 months" -> "3 years 6 months"
+  //   cleanCourseName("BSc Nursing (NN41)") -> "BSc Nursing" (the partner's code at the end left out)
+  //   plainMoney("Gross Fee £16,020") -> "£16,020" (the first line only, without "Gross fee", "Scholarship of" or a slash and dash at the end)
+  //   plainMoney("- Scholarship session: £4,000") -> "Scholarship session: £4,000" (a list dash before it left out, and the word
+  //   "Scholarship" kept when it names something, not the amount; fix round 2)
+  const courseYears = (d) => {
+    const m = /^(\d+)\s*months?$/i.exec(String(d || '').trim());
+    if (!m || +m[1] < 12) return String(d || '');
+    const y = Math.floor(+m[1] / 12); const r = +m[1] % 12;
+    return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`;
+  };
+  const cleanCourseName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  const plainMoney = (v) => (String(v || '').split('\n').map((x) => x.trim().replace(/^[-*\u2022](?:\s+|$)/, '').trim()).filter(Boolean)[0] || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(?:(?:of\b|:|-)\s*|(?=[£$€\d]|up to\b))/i, '').replace(/\s{2,}/g, ' ').trim();
+  // The general card of a level (its fee, scholarship and requirements) for a course of that level, the same on a university's page,
+  // in its course search rows, in Share and in a shortlisted course (version 1.6, fix round 2: each read it its own way, so the same
+  // course could show a scholarship in one place and none in another). By the level's own name, else by what its name says.
+  function levelCard(levels, level) {
+    const list = Array.isArray(levels) ? levels : [];
+    const want = String(level || '').trim();
+    if (!want) return null;
+    return list.find((l) => l.level === want) || list.find((l) => (levelOf(l.level) || '') === want)
+      || list.find((l) => levelOf(l.level) && levelOf(l.level) === levelOf(want)) || null;
+  }
+  // A direct route's "apply by" for an intake, from its own page's dates (present(u).deadlines), the same on its page, in its rows and
+  // in Share (version 1.6, fix round 2: Share read a partner's dates, which a direct route has none of, and said "Not given").
+  //   open:   the first date of the season chosen still to come ({ when, days }, months written short), else null
+  //   any:    some date is written for that season (so "Closed" can be said when none is still open)
+  //   closed: the season has dates and every one has passed
+  // With no season chosen the automatic window's intakes are read, and any intake's date stands in when none of them has one.
+  const shortMonths = (t) => String(t || '').replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, (m) => m.slice(0, 3));
+  function ownApplyBy(view, season = null) {
+    const w = season || focus();
+    const all = ((view && view.deadlines) || []).filter((d) => d && d.applyBy);
+    const mine = all.filter((d) => w.test(d.name));
+    const first = mine[0] || (season ? null : all[0]) || null;
+    const stillOpen = (d) => !d.applyBy.closed && (d.applyBy.days === null || d.applyBy.days >= 0);
+    const open = first && !first.applyBy.closed && typeof first.applyBy.days === 'number' && first.applyBy.days >= 0 ? first : mine.find(stillOpen) || null;
+    return {
+      open: open ? { when: shortMonths(open.applyBy.when), days: open.applyBy.days, intake: open.name } : null,
+      any: season ? mine.length > 0 : all.length > 0,
+      closed: mine.length > 0 && !open,
+    };
+  }
+  // The intake a course search row's Share and Shortlist carry (version 1.6, fix round 2): the course's own first start month, else the
+  // university's start months of the intake chosen ("January and February 2027"), else the intake chosen itself. Never empty while an
+  // intake is chosen, so Share and the student's card read that intake's course, fee and dates, not the automatic window's.
+  function rowIntake(courseIntakes, uniIntakes, season = null) {
+    const own = (courseIntakes || []).find((x) => String(x || '').trim());
+    if (own) return own;
+    const starts = (uniIntakes || []).filter((x) => String(x || '').trim() && (!season || season.test(x)));
+    if (season) return starts.length ? intakeLabel(starts) : season.label;
+    return starts.length === 1 ? starts[0] : '';
+  }
+  // The season of a course's intake ("May 2027", "January and February 2027") among the seasons read, else null: Share and the
+  // shortlisted course read the course of that intake, not the automatic window's (version 1.6, fix round 1).
+  const seasonOf = (intake) => (String(intake || '').trim() ? Window().readParts().find((p) => p.test(intake)) || null : null);
   // The intake Universities works on (intake-window.js): January (Jan to Mar starts), May (Apr to Jun) or September (Jul to Dec),
   // whichever comes next; it was fixed to January, February and March 2027 before (the owner, 20 Nov 2026, and 28 Nov 2026).
   const Window = () => (typeof module === 'object' && module.exports ? require('./intake-window') : self.IntakeWindow);
@@ -446,10 +507,18 @@
   // The season a partner's page shows (the owner, 2 Dec 2026): the first of the seasons read whose application deadline has not
   // passed. While January is open, April/May and September are not mentioned; once January has closed the page moves on to the next
   // season, if that season is on the page (its courses or dates). { part, lines, closed, shut } (closed: every season is closed).
-  function liveSeason(u, now = new Date()) {
+  //
+  // Version 1.6 (the owner, 4 Dec 2026, answer 26): Universities asks which intake the person is looking for. With a season chosen
+  // (`chosen`, a season of intake-window.js) the page shows that season only, its dates and whether it is closed, and never moves on.
+  function liveSeason(u, now = new Date(), chosen = null) {
     const P = u && u.profile;
     if (!P || P.own) return null;
     const parts = Window().readParts(now);
+    if (chosen) {
+      const k = parts.findIndex((p) => p.code === chosen.code);
+      const lines = linesOfSeason(P.deadlines, chosen, k === 0);
+      return { part: chosen, lines, index: Math.max(0, k), chosen: true, shut: seasonClosedBy(lines, now), before: null };
+    }
     const seasons = parts.map((part, k) => ({ part, lines: linesOfSeason(P.deadlines, part, k === 0) }));
     const here = (s) => s.lines.length > 0 || (P.courses || []).some((c) => s.part.test(c.start));
     let pick = 0;
@@ -464,20 +533,31 @@
     return { part: s.part, lines: s.lines, index: pick, shut: seasonClosedBy(s.lines, now), before: before ? { part: before.part, shut: seasonClosedBy(before.lines, now) } : null };
   }
   // The dates a partner's page shows now: those of the season shown.
-  function liveDeadlines(u, now = new Date()) {
-    const s = liveSeason(u, now);
+  function liveDeadlines(u, now = new Date(), chosen = null) {
+    const s = liveSeason(u, now, chosen);
     return s ? s.lines : ((u && u.profile && u.profile.deadlines) || []);
   }
-  function casClosedOf(u, now = new Date()) {
-    const s = liveSeason(u, now);
+  function casClosedOf(u, now = new Date(), chosen = null) {
+    const s = liveSeason(u, now, chosen);
     if (!s) return null;
     // The season shown has closed, or the one before it did (the page moved on to the next season).
     const c = s.shut ? { part: s.part, shut: s.shut } : (s.before && s.before.shut ? s.before : null);
     return c ? { season: c.part.label, when: c.shut.when, by: c.shut.by } : null;
   }
-  function pageData(u) {
+  // Version 1.6: `season` is the intake chosen on Universities (intake-window.js); left out, the automatic window as before.
+  function pageData(u, season = null) {
     const P = u.profile;
-    const w = focus();
+    const w = season || focus();
+    if (P && !P.own && season) {
+      // The chosen season only (the owner, 4 Dec 2026): its courses, its dates, closed or open for it. A course with no start written
+      // belongs to the first season read, as a date line with no intake before it does. Nothing of another season is shown instead.
+      const live = liveSeason(u, new Date(), season);
+      const first = Window().readParts()[0];
+      const courses = (P.courses || []).filter((c) => (String(c.start || '').trim() ? season.test(c.start) : season.code === first.code));
+      const starts = courses.flatMap((c) => String(c.start || '').split(/,\s*/)).filter((x) => season.test(x));
+      const shut = live.shut ? { season: season.label, when: live.shut.when, by: live.shut.by } : null;
+      return { intake: intakeLabel(starts) || season.label, levels: P.levels || [], courses, deadlines: live.lines, season: season.label, chosen: season.code, ...(shut ? { casClosed: shut } : {}) };
+    }
     if (P && !P.own) {
       // The season whose CAS deadline has passed is closed: from 1 January (two seasons in view) its courses go and the next season's
       // stay; with one season in view the courses stay, and the page and its card say the intake is closed.
@@ -525,5 +605,15 @@
     return [...new Set(String(city).split(/,|\/| and /).map((x) => x.trim()).filter((x) => x && x.length < 40))];
   }
 
-  return { present, pageData, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  // What a course name says of its subject (the Universities filters, the owner, 28 Nov 2026), read the same on the server (facts.js)
+  // and on the page (a student's "Subject or course wanted", version 1.6).
+  const SUBJECT_RULES = [['Nursing', /nurs|midwif/i], ['Health', /health|social care|biomedical|physio|paramedic|occupational therap|public health/i],
+    ['Business', /business|management|marketing|\bmba\b|economics|enterprise|hospitality|tourism|human resource|logistics|supply chain/i], ['Accounting and finance', /account|banking|financ/i],
+    ['Computing', /comput|software|cyber|information technology|\bit\b|games|network/i], ['Data science and AI', /\bdata\b|analytics|artificial intelligence|machine learning/i],
+    ['Engineering', /engineer|mechanical|electrical|civil|robot|aerospace|construction|automotive/i], ['Law', /\blaw\b|\bllb\b|\bllm\b|legal|criminolog/i],
+    ['Psychology', /psycholog|counsel/i], ['Art, design and media', /design|\bart\b|\barts\b|fashion|film|media|music|photograph|architecture|animation|journalism/i],
+    ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
+  const subjectsOf = (text) => SUBJECT_RULES.filter(([, re]) => re.test(String(text || ''))).map(([name]) => name);
+
+  return { CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

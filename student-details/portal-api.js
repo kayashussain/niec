@@ -347,20 +347,30 @@ function createPortalApi({
     const group = FactPresent.levelGroup(o.level || '');
     const programs = uni.programs || [];
     const row = programs.find((p) => FactPresent.levelGroup(p.name) === group) || (programs.length === 1 ? programs[0] : null);
-    const firstOf = (v) => String(v || '').split('\n').map((l) => l.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean)[0] || '';
+    // Money read as the rows and Share read it (FactPresent.plainMoney: the first line, without a list dash or "Gross fee").
+    const firstOf = FactPresent.plainMoney;
     const first = (k) => firstOf(row && row[k]);
     const links = courseLinks.all(facts.all());
-    const link = links[linkKey(uni.id, o.course)] || links[linkKey(uni.id, String(o.course || '').replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+    const linkOf = (name) => links[linkKey(uni.id, name)] || links[linkKey(uni.id, String(name || '').replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+    let link = linkOf(o.course);
     // Version 1.1: the fee and scholarship are what the university's page shows now (the course's own fee, else its level's), as the
     // team saw them when they shortlisted; the old table of the page is used only when the page shows none. Before, only the old table
     // was read, so most partner pages gave no fee, and some gave another level's.
     let shown = {};
     try {
-      const d = FactPresent.pageData(uni);
+      // Version 1.6, fix round 1: the page of the option's own intake (a course shortlisted from the April/May list has May's fee,
+      // as its row showed), not the automatic window's course of the same name. An intake not read gives the automatic window.
+      const d = FactPresent.pageData(uni, FactPresent.seasonOf(o.intake));
       const squashName = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const course = (d.courses || []).find((c) => squashName(c.name) === squashName(o.course));
-      const lvl = (d.levels || []).find((l) => FactPresent.levelGroup(l.level || '') === FactPresent.levelGroup((course && course.level) || o.level || ''));
-      shown = { fee: firstOf(course && course.fee) || firstOf(lvl && lvl.tuition), scholarship: firstOf(lvl && lvl.scholarship) };
+      // By its name; an option shortlisted before fix round 2 kept a direct route's course by its written line, and is found by it.
+      const course = (d.courses || []).find((c) => squashName(c.name) === squashName(o.course)) || (d.courses || []).find((c) => c.full && squashName(c.full) === squashName(o.course));
+      // A direct route's course page is kept under the line the course was written on ("BSc ...: £19,000").
+      if (!link && course && course.full && course.full !== course.name) link = linkOf(course.full);
+      // The level's card as the page and Share find it (FactPresent.levelCard), else by its heading as before; the course's own
+      // scholarship first, as its row shows it (version 1.6, fix round 2).
+      const want = (course && course.level) || o.level || '';
+      const lvl = FactPresent.levelCard(d.levels, want) || (d.levels || []).find((l) => FactPresent.levelGroup(l.level || '') === FactPresent.levelGroup(want));
+      shown = { fee: firstOf(course && course.fee) || firstOf(lvl && lvl.tuition), scholarship: firstOf(course && course.scholarship) || firstOf(lvl && lvl.scholarship) };
     } catch (e) { shown = {}; }
     return { fee: shown.fee || first('tuition'), scholarship: shown.scholarship || first('scholarship'), deposit: first('deposit'), link };
   }
@@ -2536,7 +2546,8 @@ function createPortalApi({
       if (!out.error && before) { const after = (cards.get(rowId).options || []).find((o) => o.id === sub); const line = applicationNote(before, after); if (line) cards.addNote(rowId, { kind: 'note', text: line }, by(req)); out = { ...out, card: cards.get(rowId) }; }
     } else if (part === 'options') {
       // The fee, scholarship, deposit and course page come from Universities by themselves (nobody types them).
-      const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level) });
+      // Version 1.6, fix round 1: read for the option's own intake, so a course shortlisted from April/May has May's fee.
+      const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
       { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
       out = cards.addOption(rowId, { ...body, fee: text(body.fee) || auto.fee || '', scholarship: text(body.scholarship) || auto.scholarship || '', deposit: text(body.deposit) || auto.deposit || '', link: text(body.link) || auto.link || '' }, by(req));
       if (!out.error) note(req, [`${who}: added the option ${[out.option.university, out.option.course].filter(Boolean).join(', ')}`]);
@@ -4301,8 +4312,12 @@ function createPortalApi({
       // A course checked on the university's website and not found there carries a warning, for a person to add the link by hand.
       const miss = courseSitemaps ? courseSitemaps.missingFor(uid) : null;
       const linkOf = (c) => links[linkKey(uid, c)] || links[linkKey(uid, c.replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
-      const shape = (block) => parseCourses(block).map((c) => { const link = linkOf(c.course); return { course: c.course, group: c.group, link, notFound: !link && Boolean(miss && miss.courses.has(c.course.toLowerCase())) }; });
-      sendJSON(res, 200, { id: uid, general: shape(uni.courses), intakes: Object.fromEntries((uni.intakes || []).map((i) => [i.name, shape(i.courses)])), canFind: !Teams.isReadOnly(req.user) });
+      const one = (course, group) => { const link = linkOf(course); return { course, group, link, notFound: !link && Boolean(miss && miss.courses.has(course.toLowerCase())) }; };
+      const shape = (block) => parseCourses(block).map((c) => one(c.course, c.group));
+      // Version 1.6 (the owner, 4 Dec 2026, answer 28): a partner's courses too (the page's profile), so every course row of the live
+      // page links to the university's own page for it when the sitemap reading has found it.
+      const profile = uni.profile && !uni.profile.own ? (uni.profile.courses || []).map((c) => one(c.name, c.level)) : [];
+      sendJSON(res, 200, { id: uid, general: shape(uni.courses), intakes: Object.fromEntries((uni.intakes || []).map((i) => [i.name, shape(i.courses)])), profile, canFind: !Teams.isReadOnly(req.user) });
       return true;
     }
     // The partners an application can go through, for the universities asked about (?u=Name&u=Name), with the one to suggest.
@@ -4340,7 +4355,8 @@ function createPortalApi({
     return { ok: true };
   }
 
-  return { handle, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent };
+  // factsForOption: what a shortlisted course carries by itself (read only; also run by the tests).
+  return { handle, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };

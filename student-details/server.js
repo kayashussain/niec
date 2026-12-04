@@ -55,7 +55,8 @@ const {
 } = require('./workbook');
 const { createCards, ROW_ID } = require('./cards');
 const { createMessages } = require('./messages');
-const { createCourseLinks } = require('./course-index');
+const { createCourseLinks, linkKey } = require('./course-index');
+const IntakeWindow = require('./intake-window'); // the seasons Universities offers to choose from (version 1.6)
 const { createCourseFinder } = require('./course-finder');
 const { createCourseWatch } = require('./course-watch');
 const { createPlanning } = require('./planning');
@@ -76,13 +77,14 @@ const FP = require('./fact-present'); // a university page's courses and require
 // One page's courses and requirements, worked out once per version of the page and per day (Universities keeps the same page
 // object until the file changes), so the eligibility check does not rebuild every page on every request.
 const pageMemo = new WeakMap();
-const pageDataOf = (u) => {
+// Version 1.6: one per intake chosen on Universities (`season`), and one for the automatic window.
+const pageDataOf = (u, season = null) => {
   const day = new Date().toISOString().slice(0, 10);
-  const hit = pageMemo.get(u);
-  if (hit && hit.day === day) return hit.data;
-  const data = FP.pageData(u);
-  pageMemo.set(u, { day, data });
-  return data;
+  const key = season ? season.code : '';
+  let hit = pageMemo.get(u);
+  if (!hit || hit.day !== day) { hit = { day, data: new Map() }; pageMemo.set(u, hit); }
+  if (!hit.data.has(key)) hit.data.set(key, FP.pageData(u, season));
+  return hit.data.get(key);
 };
 const { tidyPartners, tidyOfficialRep, tidyNov20, tidyNames } = require('./partner-tidy');
 const { tidyData } = require('./data-tidy');
@@ -149,7 +151,8 @@ const STATIC_FILES = {
   // The portal pages around the sheet: the student card, Follow-up, B2B partners, the decision pages.
   '/sender-setup.js': 'text/javascript; charset=utf-8',
   '/phone-link.js': 'text/javascript; charset=utf-8',
-  '/finder.js': 'text/javascript; charset=utf-8',
+  '/intake-choice.js': 'text/javascript; charset=utf-8', // "Which intake are you looking for?" on Universities (version 1.6)
+  '/course-rows.js': 'text/javascript; charset=utf-8', // the courses as a compact list (version 1.6)
   '/wa.html': 'text/html; charset=utf-8',
   '/pair.html': 'text/html; charset=utf-8',
   '/pair-page.js': 'text/javascript; charset=utf-8',
@@ -1277,7 +1280,20 @@ async function handleFacts(req, res, urlPath) {
       const intakes = w.names.map((m) => `${m} ${w.year}`).filter((m) => d.courses.some((c) => String(c.start || '').includes(m)));
       return sendJSON(res, 200, { name: u.name, intakes: intakes.length ? intakes : [d.intake], levels, campuses: FP.campusesOf(u, d.courses), courses: d.courses.map((c) => ({ name: c.name, level: c.level, campus: c.campus || '', start: c.start || '' })) });
     }
-    if (!id) return sendJSON(res, 200, facts.list((new URL(req.url, 'http://x').searchParams.get('q') || '').slice(0, 100)));
+    // Version 1.6 (the owner, 4 Dec 2026, answer 26): the tiles of "Which intake are you looking for?", and the list of one intake
+    // (?intake=2027-05): each card's courses, deadline and "closed" for that intake only. An intake not read gives the list as before.
+    if (urlPath === '/api/facts/intakes') return sendJSON(res, 200, { suggested: IntakeWindow.suggested(), intakes: facts.intakes() });
+    if (!id) {
+      const q = new URL(req.url, 'http://x').searchParams;
+      const season = IntakeWindow.byCode(q.get('intake'));
+      const list = facts.list((q.get('q') || '').slice(0, 100), season);
+      if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, list);
+      // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
+      const links = courseLinks.all(facts.all());
+      const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, c.replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+      // A direct route's course is found by the line it was written on as well (`full`, version 1.6, fix round 2).
+      return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u)));
+    }
     const uni = facts.get(id);
     return uni ? sendJSON(res, 200, uni) : sendJSON(res, 404, { error: 'No such university.' });
   }
@@ -1959,12 +1975,14 @@ const handle = async (req, res) => {
       const results = []; const without = [];
       // The finder works on what the university page shows (the owner, 20 Nov 2026): the partner's courses of the intake worked on
       // and requirements, or the page's own; each course with its intake and campus, and the university's nearest open deadline.
-      const glance = new Map(facts.list().map((x) => [x.id, x]));
+      // Version 1.6: the intake chosen on Universities (?intake= of the page, sent as `intake`), else the automatic window.
+      const season = IntakeWindow.byCode(body && body.intake);
+      const glance = new Map(facts.list('', season).map((x) => [x.id, x]));
       const universities = facts.all();
       const links = courseLinks.all(universities);
       const topUp = s.level === 'Top-up (final year)';
       for (const u of universities) {
-        const data = pageDataOf(u);
+        const data = pageDataOf(u, season);
         const partner = u.profile && !u.profile.own;
         const rules = partner
           ? rulesFromPage({ programs: data.levels.map((l) => ({ name: l.level, academic: [l.academic, l.extra].filter(Boolean).join('\n'), english: l.english })) })
@@ -2001,7 +2019,7 @@ const handle = async (req, res) => {
       return sendJSON(res, 200, { results, counts, without: without.length, readAt: '' });
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
-    if (urlPath === '/api/facts' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
+    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
     // The student cards and the pages around them (portal-api.js). While the students are not loaded these all answer 503 here,
     // instead of each failing in its own way; Restore, the partners and Universities below and above still work.
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')

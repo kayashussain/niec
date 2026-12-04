@@ -251,10 +251,43 @@ const FactPresent = require('./fact-present');
 const glanceMemo = new WeakMap();
 // ARU College (Anglia Ruskin) and The College, Swansea University are pathway colleges too (the owner, 17 Nov 2026).
 const PATHWAY = /international college|\bISC\b|oncampus|pathway|\bARU College\b|\bThe College\b|\b(ICD|UKIC|UBIC|UGIC|ENUIC|BUIC|ICAS)\b/i;
-function glance(u) {
+// Version 1.6 (the owner, 4 Dec 2026, answer 26): with an intake chosen on Universities (`season`, intake-window.js) a card says what
+// the university has for that intake only: its courses, its nearest deadline, open or closed. Without one, the automatic window.
+function glance(u, season = null) {
   const day = new Date(Date.now() + 345 * 60000).toISOString().slice(0, 10); // the day in Nepal
+  const key = season ? season.code : '';
   const hit = glanceMemo.get(u);
-  if (hit && hit.day === day) return hit.value;
+  if (hit && hit.day === day && hit.values.has(key)) return hit.values.get(key);
+  const value = season ? glanceOf(u, season) : glanceAuto(u);
+  if (hit && hit.day === day) hit.values.set(key, value); else glanceMemo.set(u, { day, values: new Map([[key, value]]) });
+  return value;
+}
+// One chosen intake: the courses of that season, the first apply-by still open of it, and whether it is closed (every date of it has
+// passed, or its last CAS date has).
+function glanceOf(u, season) {
+  let value = { next: null, courseCount: 0, closed: false };
+  try {
+    const data = FactPresent.pageData(u, season);
+    const partner = u.profile && !u.profile.own;
+    let next = null; let closed = false;
+    if (partner) {
+      const lines = FactPresent.liveDeadlines(u, new Date(), season) || [];
+      const n = FactPresent.nextApplyBy(lines);
+      next = n ? { intake: season.label, when: n.when, days: n.days } : null;
+      closed = Boolean(data.casClosed) || (lines.length > 0 && !n);
+    } else {
+      const view = FactPresent.present(u);
+      const mine = view.deadlines.filter((d) => season.test(d.name) && d.applyBy);
+      const open = mine.filter((d) => !d.applyBy.closed && typeof d.applyBy.days === 'number' && d.applyBy.days >= 0).sort((a, b) => a.applyBy.days - b.applyBy.days)[0];
+      // The date written short, as a direct route's page, its rows and Share write it ("4 Dec 2026"; version 1.6, fix round 2).
+      next = open ? { intake: open.name, when: FactPresent.shortMonths(open.applyBy.when), days: open.applyBy.days } : null;
+      closed = mine.length > 0 && !open;
+    }
+    value = { next, closed, courseCount: data.courses.length, ...searchFacts(data.courses.map((c) => ({ name: c.name, level: c.level }))) };
+  } catch (e) { /* the card shows without it */ }
+  return value;
+}
+function glanceAuto(u) {
   let value = { next: null, courseCount: 0 };
   try {
     const view = FactPresent.present(u);
@@ -270,7 +303,6 @@ function glance(u) {
     }
     value = { next, courseCount: view.courses.length, ...searchFacts(u.profile && !u.profile.own ? u.profile.courses.map((c) => ({ name: c.name, level: c.level })) : view.courses.map((c) => ({ name: c.course, level: c.group }))) };
   } catch (e) { /* the card shows without it */ }
-  glanceMemo.set(u, { day, value });
   return value;
 }
 // What the Universities search filters on (the owner, 28 Nov 2026: Qualification, Subject and Study mode, like UCAS), worked out from
@@ -279,12 +311,7 @@ function glance(u) {
 const LEVEL_RULES = [['Pre-Masters', /pre[- ]?master/i], ['Research or PhD', /\b(phd|mphil|mres|doctor|research)\b/i], ['Foundation', /foundation/i],
   ['Year One', /year one|\biy1\b|\biyo\b|international year 1|stage one|integrated year/i], ['Top-up', /top[- ]?up/i],
   ['Postgraduate', /postgrad|master|\bpg\b|\bmba\b|\bmsc\b|\bma\b|\bllm\b|\bmres\b|\bpgdip\b|\bpgce\b/i], ['Undergraduate', /undergrad|bachelor|\bug\b|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bbn\b|\bmeng\b|\bmsci\b/i]];
-const SUBJECT_RULES = [['Nursing', /nurs|midwif/i], ['Health', /health|social care|biomedical|physio|paramedic|occupational therap|public health/i],
-  ['Business', /business|management|marketing|\bmba\b|economics|enterprise|hospitality|tourism|human resource|logistics|supply chain/i], ['Accounting and finance', /account|banking|financ/i],
-  ['Computing', /comput|software|cyber|information technology|\bit\b|games|network/i], ['Data science and AI', /\bdata\b|analytics|artificial intelligence|machine learning/i],
-  ['Engineering', /engineer|mechanical|electrical|civil|robot|aerospace|construction|automotive/i], ['Law', /\blaw\b|\bllb\b|\bllm\b|legal|criminolog/i],
-  ['Psychology', /psycholog|counsel/i], ['Art, design and media', /design|\bart\b|\barts\b|fashion|film|media|music|photograph|architecture|animation|journalism/i],
-  ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
+const SUBJECT_RULES = FactPresent.SUBJECT_RULES; // one list for the server and the page (fact-present.js, version 1.6)
 // A course name that says Top-up or Pre-Masters wins over its heading ("BSc Nursing Studies (Top Up)" under Undergraduate is a top-up).
 const levelOfCourse = (c) => { const name = String(c.name || ''); if (/top[- ]?up/i.test(name)) return 'Top-up'; if (/pre[- ]?master/i.test(name)) return 'Pre-Masters'; const hit = LEVEL_RULES.find(([, re]) => re.test(c.level || '')) || LEVEL_RULES.find(([, re]) => re.test(name)); return hit ? hit[0] : ''; };
 function searchFacts(courses) {
@@ -301,11 +328,12 @@ function searchFacts(courses) {
   });
   return { levels: [...levels], subjects: [...subjects], modes: [...modes] };
 }
-// The intakes a card offers: only those of the season worked on (intake-window.js), from a partner's courses or the page's own.
-const q1Intakes = (u) => {
-  const w = IntakeWindow.of();
+// The intakes a card offers: only those of the season worked on (intake-window.js), or of the season chosen (version 1.6), from a
+// partner's courses or the page's own.
+const q1Intakes = (u, season = null) => {
+  const w = season || IntakeWindow.of();
   // Version 1.1: a partner page's courses as the page shows them (a season closed by its CAS deadline is left out).
-  const names = u.profile && !u.profile.own ? FactPresent.pageData(u).courses.flatMap((c) => String(c.start || '').split(/,\s*/)) : u.intakes.map((i) => i.name);
+  const names = u.profile && !u.profile.own ? FactPresent.pageData(u, season).courses.flatMap((c) => String(c.start || '').split(/,\s*/)) : u.intakes.map((i) => i.name);
   return [...new Set(names.map((n) => String(n).trim()).filter((n) => w.test(n) && w.indexOf(n) >= 0).map((n) => `${w.names[w.indexOf(n)]} ${w.year}`))].sort((a, b) => w.indexOf(a) - w.indexOf(b));
 };
 // A University whose own page has no logo shows the one the partners' pages in the code give for the same name (the owner, 27 Nov
@@ -314,19 +342,41 @@ const logoKey = (n) => String(n || '').toLowerCase().replace(/\(.*?\)/g, ' ').re
 const PARTNER_LOGOS = new Map(Object.values(PARTNERS.profiles || {}).map((p) => [logoKey(p.name), logoUrl(p.logo)]).filter(([k, logo]) => k && logo));
 const logoFor = (u) => (u.profile && u.profile.logo) || PARTNER_LOGOS.get(logoKey(u.name)) || '';
 const partnerLogos = () => [...PARTNER_LOGOS.values()];
-const summary = (u) => ({ id: u.id, name: u.name, city: u.city, intakes: q1Intakes(u), updatedAt: u.updatedAt, kind: (u.profile && u.profile.type === 'college') || PATHWAY.test(u.name) ? 'pathway' : 'university', ...glance(u),
+// With an intake chosen (version 1.6) the card's courses, deadline and "closed" are those of that intake (glanceOf).
+const summary = (u, season = null) => (season ? { id: u.id, name: u.name, city: u.city, intakes: q1Intakes(u, season), updatedAt: u.updatedAt, kind: (u.profile && u.profile.type === 'college') || PATHWAY.test(u.name) ? 'pathway' : 'university', ...glance(u, season),
+  ...(u.profile ? { cover: u.profile.banner || u.profile.photos[0] || '', profileCity: u.profile.city || '' } : {}), ...(logoFor(u) ? { logo: logoFor(u) } : {}) } : summaryAuto(u));
+const summaryAuto = (u) => ({ id: u.id, name: u.name, city: u.city, intakes: q1Intakes(u), updatedAt: u.updatedAt, kind: (u.profile && u.profile.type === 'college') || PATHWAY.test(u.name) ? 'pathway' : 'university', ...glance(u),
   // A page with the partner's January 2027 details counts only those courses, and shows the university's logo on its card.
   ...(u.profile ? { ...(u.profile.own ? {} : { courseCount: u.profile.courses.length, closed: ((FactPresent.liveDeadlines(u) || []).length > 0 && !FactPresent.nextApplyBy(FactPresent.liveDeadlines(u))) || Boolean(FactPresent.casClosedOf(u)) }), cover: u.profile.banner || u.profile.photos[0] || '', profileCity: u.profile.city || '' } : {}), ...(logoFor(u) ? { logo: logoFor(u) } : {}) });
 
-// Course lines of a page: the course list and each intake's, without the "## " sub-headings.
-const courseLines = (u) => (u.profile && !u.profile.own ? u.profile.courses.map((c) => c.name) : [u.courses, ...u.intakes.map((i) => i.courses)])
+// Course lines of a page: the course list and each intake's, without the "## " sub-headings (with an intake chosen, only its courses).
+const inSeason = (season) => (c) => !season || (String(c.start || '').trim() ? season.test(c.start) : season.code === IntakeWindow.readParts()[0].code);
+const courseLines = (u, season = null) => (u.profile && !u.profile.own ? u.profile.courses.filter(inSeason(season)).map((c) => c.name) : [u.courses, ...u.intakes.filter((i) => !season || season.test(i.name)).map((i) => i.courses)])
   .join('\n').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('##') && !/^The course list is under/.test(l));
 
 // The matching courses of a page, each with its level (the "## " heading above it) and the intake it is listed under, so a course
 // can be shortlisted straight from the search (the owner, 17 Nov 2026).
-function matchingCourses(u, words) {
+function matchingCourses(u, words, season = null) {
   const out = [];
   const seen = new Set();
+  // A direct route's course as its own page shows it (FactPresent.pageData): its name without the fee written after it, its level,
+  // its fee and its level's scholarship (version 1.6, fix round 2: the search row read "Accounting and Finance BSc (Hons): £19,000"
+  // as the name, with no fee, where the page and Share read the name and £19,000). `full` keeps the line as written (its course page
+  // is found by it).
+  let shown = null;
+  const asShown = (line) => {
+    if (!shown) {
+      let d = null;
+      try { d = FactPresent.pageData(u, season); } catch (e) { d = { courses: [], levels: [] }; }
+      shown = { levels: d.levels || [], byLine: new Map((d.courses || []).map((c) => [String(c.full || c.name).toLowerCase(), c])) };
+    }
+    const c = shown.byLine.get(line.toLowerCase());
+    const m = /^(.*?):\s*(£[\d,]+.*)$/.exec(line);
+    const name = c ? c.name : m ? m[1].trim() : line;
+    const L = (c && FactPresent.levelCard(shown.levels, c.level)) || {};
+    const starts = c ? String(c.start || '').split(/,\s*/).filter(Boolean) : [];
+    return { course: name, ...(name !== line ? { full: line } : {}), ...(c ? { level: c.level } : {}), fee: (c && c.fee) || (m ? m[2] : '') || L.tuition || '', scholarship: L.scholarship || '', campus: (c && c.campus) || '', starts };
+  };
   const read = (text, intake) => {
     let level = '';
     String(text || '').split('\n').forEach((raw) => {
@@ -338,32 +388,45 @@ function matchingCourses(u, words) {
       const t = l.toLowerCase();
       if (!words.every((w) => t.includes(w))) return;
       const key = t;
-      if (seen.has(key)) { if (intake) { const was = out.find((c) => c.course.toLowerCase() === key); if (was && !was.intakes.includes(intake)) was.intakes.push(intake); } return; }
+      if (seen.has(key)) { if (intake) { const was = out.find((c) => (c.full || c.course).toLowerCase() === key); if (was && !was.intakes.includes(intake)) was.intakes.push(intake); } return; }
       seen.add(key);
-      out.push({ course: l, level, intakes: intake ? [intake] : [] });
+      // A course of the page's general list starts in the page's intakes of the season, as its page row says.
+      const { starts, ...shownRow } = asShown(l);
+      out.push({ level, ...shownRow, intakes: intake ? [intake] : starts });
     });
   };
-  // A page with the partner's January 2027 details lists only those courses (the owner, 20 Nov 2026).
+  // A page with the partner's details lists only those courses (the owner, 20 Nov 2026). Each course says its own start months (version
+  // 1.6: every course was labelled with the page's intake, so a May course read "January 2027"), only those of the intake chosen, and
+  // what a compact row of the search shows: its fee, scholarship, length, campus and apply-by date.
   if (u.profile && !u.profile.own) {
-    u.profile.courses.forEach((c) => { const t = c.name.toLowerCase(); if (words.every((w) => t.includes(w)) && !seen.has(t)) { seen.add(t); out.push({ course: c.name, level: c.level, intakes: [u.profile.intake] }); } });
+    u.profile.courses.filter(inSeason(season)).forEach((c) => {
+      const t = c.name.toLowerCase();
+      if (!words.every((w) => t.includes(w)) || seen.has(t)) return;
+      seen.add(t);
+      const starts = String(c.start || '').split(/,\s*/).map((x) => x.trim()).filter((x) => x && (!season || season.test(x)));
+      // A course with no fee or scholarship of its own shows its level's, as on the university's page and in Share (version 1.6, fix
+      // round 2: the search row said no scholarship where the page said £6,000 for the same course).
+      const L = FactPresent.levelCard(u.profile.levels, c.level) || {};
+      out.push({ course: c.name, level: c.level, intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: c.deadline || '' });
+    });
     return out;
   }
   read(u.courses, '');
-  (u.intakes || []).forEach((i) => read(i.courses, i.name));
+  (u.intakes || []).filter((i) => !season || season.test(i.name)).forEach((i) => read(i.courses, i.name));
   return out;
 }
 
 // Universities matching every word typed, by name, city or any course, so "cyber security" finds who
 // teaches it. `matches` holds up to four of the courses that matched; `matchCount` is how many.
-function searchIn(universities, q) {
+function searchIn(universities, q, season = null) {
   const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
-  if (!words.length) return universities.map(summary);
+  if (!words.length) return universities.map((u) => summary(u, season));
   const hits = [];
   universities.forEach((u) => {
     const head = `${u.name} ${u.city}`.toLowerCase();
     const nameHit = words.every((w) => head.includes(w));
-    const lines = courseLines(u).filter((l) => { const t = l.toLowerCase(); return words.every((w) => t.includes(w)); });
-    if (nameHit || lines.length) hits.push({ ...summary(u), matches: [...new Set(lines)].slice(0, 4), matchCount: new Set(lines).size, nameHit, courses: matchingCourses(u, words).slice(0, 80) });
+    const lines = courseLines(u, season).filter((l) => { const t = l.toLowerCase(); return words.every((w) => t.includes(w)); });
+    if (nameHit || lines.length) hits.push({ ...summary(u, season), matches: [...new Set(lines)].slice(0, 4), matchCount: new Set(lines).size, nameHit, courses: matchingCourses(u, words, season).slice(0, 80) });
   });
   return hits.sort((a, b) => (b.nameHit - a.nameHit) || (b.matchCount - a.matchCount) || a.name.localeCompare(b.name));
 }
@@ -371,11 +434,11 @@ function searchIn(universities, q) {
 
 // The list is ordered by the nearest open deadline, then A to Z (the owner, 20 Nov 2026: no Sort menu).
 const byDeadline = (a, b) => (a.next ? a.next.days : 1e6) - (b.next ? b.next.days : 1e6) || a.name.localeCompare(b.name);
-const listIn = (universities, q = '') => (String(q).trim() ? searchIn(universities, q) : universities.map(summary).sort(byDeadline));
+const listIn = (universities, q = '', season = null) => (String(q).trim() ? searchIn(universities, q, season) : universities.map((u) => summary(u, season)).sort(byDeadline));
 // Pages saved before the overview and fees table existed come back with those empty.
 const getIn = (universities, id) => { const u = universities.find((x) => x.id === id); return u ? { overview: '', programs: [], ...u, logo: logoFor(u) } : null; };
 // Read only list and pages of a given set of universities (a backup), with the same shape and search as the live Universities.
-const viewFacts = (universities) => ({ list: (q) => listIn(universities, q), get: (id) => getIn(universities, id) });
+const viewFacts = (universities) => ({ list: (q, season) => listIn(universities, q, season), get: (id) => getIn(universities, id) });
 
 function createFacts(dir, { now = () => new Date() } = {}) {
   const file = path.join(dir, 'fact-file.json');
@@ -383,7 +446,7 @@ function createFacts(dir, { now = () => new Date() } = {}) {
   // The list is kept in memory and only re-read if the file changed on disk, so opening a page doesn't
   // parse (and check) the whole Universities every time.
   let cache = null; // { mtimeMs, size, data }
-  let listMemo = null; // { universities, day, list }
+  let listMemo = null; // { universities, day, lists: Map(season code -> list) }
   function read() {
     let stat;
     try { stat = fs.statSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; return null; } // first time: start the list (any other error is not a missing file, so the list is never started over a real one)
@@ -505,12 +568,24 @@ function createFacts(dir, { now = () => new Date() } = {}) {
 
   return {
     // The whole list (no search) is worked out once per version of the file and per day (each card's days left change at midnight).
-    list: (q = '') => {
+    // Version 1.6: `season` is the intake chosen on Universities (intake-window.js); each season's list is kept the same way.
+    list: (q = '', season = null) => {
       const universities = load().universities;
-      if (String(q).trim()) return listIn(universities, q);
+      if (String(q).trim()) return listIn(universities, q, season);
       const day = now().toISOString().slice(0, 10);
-      if (!listMemo || listMemo.universities !== universities || listMemo.day !== day) listMemo = { universities, day, list: listIn(universities, '') };
-      return listMemo.list;
+      if (!listMemo || listMemo.universities !== universities || listMemo.day !== day) listMemo = { universities, day, lists: new Map() };
+      const key = season ? season.code : '';
+      if (!listMemo.lists.has(key)) listMemo.lists.set(key, listIn(universities, '', season));
+      return listMemo.lists.get(key);
+    },
+    // The tiles of the question "Which intake are you looking for?" (version 1.6): for each season read, how many universities have
+    // courses for it, how many of those are still open, and whether it is closed everywhere. One request, from the lists kept above.
+    intakes() {
+      return IntakeWindow.choices().map((season) => {
+        const list = this.list('', season).filter((u) => u.courseCount > 0);
+        const open = list.filter((u) => !u.closed).length;
+        return { code: season.code, label: season.label, title: season.title, range: season.range, universities: list.length, open, closedEverywhere: list.length > 0 && open === 0 };
+      });
     },
     // Pages saved before the overview and fees table existed come back with those empty.
     // Every university with all its details (for Admin's backup copy).
@@ -584,7 +659,10 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       if (i === -1 || !data.universities[i].profile) return { error: 'No such page.' };
       const u = data.universities[i];
       const starts = (fresh.courses || []).flatMap((c) => String(c.start || '').split(/,\s*/));
-      const profile = cleanProfile({ ...u.profile, levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: FactPresent.intakeLabel(starts) || u.profile.intake, readAt: now().toISOString() });
+      // The page's intake is the first season read that has courses ("January and February 2027"), never every season at once (version
+      // 1.6: three seasons are read since 2 Dec 2026, and the page read "January, February, May and September 2027").
+      const season = IntakeWindow.readParts(now()).find((p) => starts.some((x) => p.test(x)));
+      const profile = cleanProfile({ ...u.profile, levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: now().toISOString() });
       const universities = [...data.universities];
       universities[i] = { ...u, profile, updatedAt: now().toISOString() };
       write({ ...data, universities });

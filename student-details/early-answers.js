@@ -13,6 +13,8 @@
 // A page with answers in it is never stored by the browser or anything between (Cache-Control: no-store), the same as the answers.
 'use strict';
 
+const IntakeWindow = require('./intake-window');
+
 // Pages that name no list of their own (data-early="page"): their first questions, by the page's file. They are kept for the page by
 // session.js like the others (any answer that came inside the page is).
 const BY_FILE = {
@@ -48,7 +50,8 @@ function questionsFor(page, search, file) {
   else if (page === 'dashboard') out.push('/api/dashboard?intake=', '/api/insights?intake=');
   else if (page === 'my-dashboard') out.push('/api/my-dashboard');
   else if (page === 'bookings') out.push('/api/bookings');
-  else if (page === 'universities') { if (!backup) out.push('/api/facts'); out.push('/api/course-watch'); }
+  // Universities (version 1.6): the list of the intake named in the address; with none the page first asks which intake.
+  else if (page === 'universities') { const code = q.get('intake') || ''; if (!backup && IntakeWindow.byCode(code)) out.push('/api/facts?intake=' + code); out.push('/api/course-watch'); }
   else if (page === 'university') { const u = q.get('u'); if (u && !backup) out.push('/api/facts/' + encodeURIComponent(u)); }
   return out;
 }

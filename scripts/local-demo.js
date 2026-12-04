@@ -50,6 +50,8 @@ if (!keep) {
   // The Mock Team's Bookings (made up): Bikram's link set up, slots Sunday to Friday, and a few mocks booked by made-up students at
   // Mock Stage (one already over and not answered, so the window after a mock shows).
   write('mock-bookings.json', demoBookings(demo.workbook, bikram.id));
+  // Universities with courses and dates of every kind for the intakes after January (version 1.6, scripts/demo-data.js).
+  require('./demo-data').seedDemoUniversities(studentsDir, localDate());
   console.log('Made a fresh demo folder with', demo.workbook.sheets.reduce((n, s) => n + s.rows.length, 0), 'made-up students.');
 }
 

@@ -4,6 +4,13 @@
 // quick lists; every filter chosen shown under the search with a cross, and Clear all; every university as one card, nearest deadline
 // first; with a place, a UK map that zooms to the distance circle with a numbered red pin for each place inside it.
 // The list is kept by the automatic readings only (the owner, 17 Nov 2026): nobody adds a university here.
+//
+// Version 1.6 (the owner, 4 Dec 2026, answers 26 to 28): the page first asks which intake the person is looking for (intake-choice.js)
+// and then shows that intake only: each card's courses, nearest deadline and open or closed are those of the intake. "Find course" on
+// a student's card opens this page for that student (?for=ID): the intake question with the student's own intake marked, then the list
+// with "Finding courses for ..." at the top, the card's level and subject chosen as filters, each university's eligibility answer for
+// the student (POST /api/eligibility) and Shortlist going to that student. The old finder (finder.js) is gone. A course search shows
+// each university's matching courses as compact rows (course-rows.js), with Share and Shortlist side by side (fact-finder.js).
 (function () {
   const $ = (id) => document.getElementById(id);
   const Places = window.UkPlaces;
@@ -11,15 +18,29 @@
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const API = BACKUP ? '/api/restore/snapshot/' + encodeURIComponent(BACKUP) + '/facts' : '/api/facts';
   const media = (u) => (/^https:\/\//.test(String(u || '')) ? `/api/media?u=${encodeURIComponent(u)}` : u); // the server's kept copy (media-cache.js)
-  const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '');
+  const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '') + (season ? '&intake=' + encodeURIComponent(season.code) : '');
   const kindOf = (u) => (u.kind === 'pathway' ? 'Pathway colleges' : 'Universities');
   const LEVELS = ['Foundation', 'Year One', 'Top-up', 'Undergraduate', 'Pre-Masters', 'Postgraduate', 'Research or PhD'];
   const SUBJECTS = ['Nursing', 'Health', 'Business', 'Accounting and finance', 'Computing', 'Data science and AI', 'Engineering', 'Law', 'Psychology', 'Art, design and media', 'Education', 'Pharmacy', 'Science'];
   const MODES = ['Full-time', 'Part-time', 'Online or distance', 'With a placement year'];
-  // The intake worked on (intake-window.js): its months, and the ones listed even when no university has a course in them.
-  const WORKED = window.IntakeWindow.of();
-  const INTAKES = WORKED.names.map((n) => `${n} ${WORKED.year}`);
-  const ALWAYS = WORKED.season === 'January' ? INTAKES.slice(0, 2) : [WORKED.label];
+  // The intake chosen (version 1.6, intake-choice.js) and its start months, the first one listed even when no university has a course in
+  // it. A backup (read only) shows the automatic window as before. The Year list of the old "Year and intake" filter is gone: its second
+  // year never had a university in it, and the year is the intake's.
+  const IC = window.IntakeChoice;
+  let season = null;
+  let MONTHS = [];
+  const setSeason = (s) => { season = s; const w = s || window.IntakeWindow.of(); MONTHS = w.names.map((n) => `${n} ${w.year}`); };
+  setSeason(null);
+  // A student's card, "Find course" (?for=ID): the student, the card's level, and each university's eligibility answer for them.
+  // A refresh of the page starts clean, with no student (the owner, 17 Nov 2026; fact-finder.js takes ?for= off the address then).
+  const reloaded = (() => { try { const n = performance.getEntriesByType('navigation')[0]; return Boolean(n && n.type === 'reload'); } catch (e) { return false; } })();
+  const forId = BACKUP || reloaded ? '' : (new URLSearchParams(location.search).get('for') || '').replace(/[^\w-]/g, '').slice(0, 64);
+  let forStudent = null; // { id, name, sheet, level, subject, profile }
+  let elig = null; // { status: { universityId: 'yes' | 'check' | 'no' }, why: { universityId: text } }
+  const STATUS = { yes: ['Eligible', 'is-yes'], check: ['To check', 'is-check'], no: ['Not eligible', 'is-no'] };
+  // The student card's study levels as the filter's, and as the levels of the courses (fact-present.js).
+  const LEVEL_FILTER = { Foundation: 'Foundation', 'International Year 1': 'Year One', 'Top-up (final year)': 'Top-up', Undergraduate: 'Undergraduate', 'Pre-Masters': 'Pre-Masters', Postgraduate: 'Postgraduate', 'Masters by Research or PhD': 'Research or PhD' };
+  const { CARD_LEVELS: LEVEL_CATS, SHORT_LEVEL } = window.FactPresent; // written once, in fact-present.js
 
   let list = []; // what the server answered (every university, or those matching the search)
   let query = '';
@@ -31,9 +52,9 @@
   const expanded = new Set(); // universities whose whole matching course list is open
 
   // Everything chosen. Lists can hold several choices; a place applies when Search (or Use) is pressed.
-  const S = { place: '', here: null, radius: '', types: [], years: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '',
-    soon: false, onlyMine: false, sort: 'deadline', pop: '', modal: false, tab: 'type', zoom: 1, uniFind: '', subjectFind: '' };
-  const blank = () => Object.assign(S, { place: '', here: null, radius: '', types: [], years: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', sort: 'deadline', zoom: 1 });
+  const S = { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '',
+    soon: false, onlyMine: false, eligible: false, noCourses: false, sort: 'deadline', pop: '', modal: false, tab: 'type', zoom: 1, uniFind: '', subjectFind: '' };
+  const blank = () => Object.assign(S, { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', sort: 'deadline', zoom: 1 });
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -78,8 +99,10 @@
   }
   const awayOf = (u) => { const c = campusesOf(u); return S.here && c.length ? Math.min(...c.map((t) => Places.miles(S.here, t))) : null; };
   const anyOf = (picked, f) => !picked.length || picked.some(f);
+  // A university with no course for the intake chosen is left out until "Show them" (a search by its name still finds it).
+  const hasCourses = (u) => !season || u.courseCount > 0 || Boolean(query && u.nameHit);
   const passes = (skip) => (u) => (skip === 'type' || anyOf(S.types, (x) => x === kindOf(u)))
-    && (skip === 'year' || anyOf(S.years, (x) => x === String(WORKED.year)))
+    && (skip === 'empty' || S.noCourses || hasCourses(u))
     && (skip === 'intake' || anyOf(S.intakes, (x) => (u.intakes || []).includes(x)))
     && (skip === 'mode' || anyOf(S.modes, (x) => (u.modes || []).includes(x)))
     && (skip === 'level' || anyOf(S.levels, (x) => (u.levels || []).includes(x)))
@@ -89,7 +112,7 @@
     && (skip === 'uni' || anyOf(S.unis, (x) => x === u.name))
     && (skip === 'radius' || !S.here || !S.radius || (awayOf(u) !== null && awayOf(u) <= +S.radius))
     && (skip === 'closing' || !S.closing || (u.next && u.next.days <= +S.closing))
-    && (skip === 'page' || ((!S.soon || (u.next && u.next.days <= 14)) && (!S.onlyMine || (mine && mine[u.id]))));
+    && (skip === 'page' || ((!S.soon || (u.next && u.next.days <= 14)) && (!S.onlyMine || (mine && mine[u.id])) && (!S.eligible || (elig && elig.status[u.id] === 'yes'))));
   function shown() {
     const out = list.filter(passes(''));
     const byDeadline = (a, b) => (a.next ? a.next.days : 1e6) - (b.next ? b.next.days : 1e6) || a.name.localeCompare(b.name);
@@ -106,8 +129,7 @@
   }
   const OPTS = {
     type: () => options('types', ['Universities', 'Pathway colleges'], 'type', (u, x) => kindOf(u) === x),
-    year: () => options('years', [String(WORKED.year), String(WORKED.year + 1)], 'year', (u, x) => x === String(WORKED.year)),
-    intake: () => options('intakes', INTAKES, 'intake', (u, x) => (u.intakes || []).includes(x)).filter((o) => o.n || o.on || ALWAYS.includes(o.label)),
+    intake: () => options('intakes', MONTHS, 'intake', (u, x) => (u.intakes || []).includes(x)).filter((o) => o.n || o.on || o.label === MONTHS[0]),
     mode: () => options('modes', MODES, 'mode', (u, x) => (u.modes || []).includes(x)),
     level: () => options('levels', LEVELS, 'level', (u, x) => (u.levels || []).includes(x)),
     subject: () => options('subjects', SUBJECTS.filter((x) => !S.subjectFind || x.toLowerCase().includes(S.subjectFind.toLowerCase())), 'subject', (u, x) => (u.subjects || []).includes(x)),
@@ -116,7 +138,7 @@
     uni: () => options('unis', [...new Set(list.map((u) => u.name))].sort((a, b) => a.localeCompare(b)).filter((x) => !S.uniFind || x.toLowerCase().includes(S.uniFind.toLowerCase())), 'uni', (u, x) => u.name === x,
       (x) => { const u = list.find((v) => v.name === x); return u ? (campusesOf(u)[0] || {}).name || u.city || '' : ''; })
   };
-  const picks = () => ({ type: S.types.length, intake: S.years.length + S.intakes.length, mode: S.modes.length, level: S.levels.length, subject: S.subjects.length, where: S.countries.length + S.regions.length + (S.here ? 1 : 0), uni: S.unis.length, deadline: S.closing ? 1 : 0 });
+  const picks = () => ({ type: S.types.length, intake: S.intakes.length, mode: S.modes.length, level: S.levels.length, subject: S.subjects.length, where: S.countries.length + S.regions.length + (S.here ? 1 : 0), uni: S.unis.length, deadline: S.closing ? 1 : 0 });
 
   // A list of options, Apple style: the name, how many places, a blue tick when chosen.
   function optionList(opts, cls) {
@@ -141,7 +163,7 @@
   }
 
   // ---------- the quick lists under the search ----------
-  const QUICK = [['intake', 'Year and intake'], ['mode', 'Study mode'], ['uni', 'University or college']];
+  const QUICK = [['intake', 'Start month'], ['mode', 'Study mode'], ['uni', 'University or college']];
   function drawQuick() {
     const box = $('usQuick');
     const p = picks();
@@ -173,7 +195,7 @@
     pop.append(el('p', 'us-pop-title', label));
     const body = el('div', 'us-pop-body');
     const fill = () => {
-      if (key === 'intake') body.replaceChildren(optionList(OPTS.year()), optionList(OPTS.intake()));
+      if (key === 'intake') body.replaceChildren(optionList(OPTS.intake()));
       else body.replaceChildren(optionList(OPTS[key](), key === 'uni' ? 'is-scroll' : ''));
     };
     if (key === 'uni') {
@@ -185,7 +207,7 @@
     const foot = el('div', 'us-pop-foot');
     const clear = el('button', 'us-link', 'Clear');
     clear.type = 'button';
-    clear.addEventListener('click', () => { if (key === 'intake') { S.years = []; S.intakes = []; } else S[{ mode: 'modes', uni: 'unis' }[key]] = []; render(); });
+    clear.addEventListener('click', () => { if (key === 'intake') S.intakes = []; else S[{ mode: 'modes', uni: 'unis' }[key]] = []; render(); });
     const done = el('button', 'us-done', 'Done');
     done.type = 'button';
     done.addEventListener('click', () => { S.pop = ''; drawQuick(); });
@@ -213,7 +235,7 @@
     const chips = [];
     const add = (label, remove) => chips.push([label, remove]);
     const drop = (key, v) => () => { S[key] = S[key].filter((x) => x !== v); render(); };
-    [['types'], ['years'], ['intakes'], ['modes'], ['levels'], ['subjects'], ['countries'], ['regions', ', England'], ['unis']].forEach(([key, tail]) => S[key].forEach((v) => add(v + (tail || ''), drop(key, v))));
+    [['types'], ['intakes'], ['modes'], ['levels'], ['subjects'], ['countries'], ['regions', ', England'], ['unis']].forEach(([key, tail]) => S[key].forEach((v) => add(v + (tail || ''), drop(key, v))));
     if (S.here) add((S.radius ? `Within ${S.radius} miles of ` : 'Near ') + S.here.name, () => { S.here = null; S.place = ''; S.radius = ''; $('usPlace').value = ''; $('usRadius').value = ''; if (S.sort === 'near') S.sort = 'deadline'; render(); });
     if (S.closing) add(`Closing within ${S.closing} days`, () => { S.closing = ''; render(); });
     const box = $('usChips');
@@ -262,6 +284,15 @@
         items.push(b);
       }
     }
+    if (elig && forStudent) {
+      const n = list.filter(passes('page')).filter((u) => elig.status[u.id] === 'yes').length;
+      const b = el('button', 'us-mine us-elig' + (S.eligible ? ' is-on' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(S.eligible));
+      b.append(el('span', '', `Eligible for ${firstName(forStudent.name)}`), el('span', 'us-mine-n', String(n)));
+      b.addEventListener('click', () => { S.eligible = !S.eligible; render(); });
+      items.push(b);
+    }
     items.push(el('span', 'us-grow'));
     items.push(el('span', 'us-total', `${rows.length} ${rows.length === 1 ? 'place' : 'places'}`));
     const sl = el('label', 'us-sort', 'Sort');
@@ -281,8 +312,17 @@
       const t = el('span', 'us-by');
       t.append('Apply by ', el('b', '', u.next.when));
       n.append(t, el('span', `us-days ${urgency(u.next.days)}`.trim(), left(u.next.days)));
-    } else n.append(el('span', 'us-none', u.closed ? 'Applications closed' : 'No open deadline'));
+    } else n.append(el('span', 'us-none', u.closed ? `Applications closed${season ? ` for ${season.title}` : ''}` : 'No open deadline'));
     return n;
+  }
+  const firstName = (name) => String(name || '').split(/\s+/)[0] || 'the student';
+  // The student's eligibility answer at this university (version 1.6, from the old finder): Eligible, To check or Not eligible.
+  function eligTag(u) {
+    const st = elig && elig.status[u.id];
+    if (!st) return null;
+    const t = el('span', `us-tag us-elig-tag ${STATUS[st][1]}`, STATUS[st][0]);
+    if (elig.why[u.id]) t.title = elig.why[u.id];
+    return t;
   }
   function mineWords(m) {
     if (m.applications) return `${m.applications} applied, ${m.offers} offer${m.offers === 1 ? '' : 's'}`;
@@ -292,6 +332,8 @@
   const TINTS = ['is-t0', 'is-t1', 'is-t2', 'is-t3', 'is-t4'];
   function tags(u) {
     const t = el('div', 'us-tags');
+    const e = eligTag(u);
+    if (e) t.append(e);
     if (u.kind === 'pathway') t.append(el('span', 'us-tag is-path', 'Pathway college'));
     const a = awayOf(u);
     if (a !== null) t.append(el('span', 'us-tag' + (inside(u) ? ' is-in' : ''), milesText(a) + ' away'));
@@ -312,48 +354,65 @@
     body.append(mono(u), el('h2', 'us-name', u.name));
     const where = (campusesOf(u)[0] || {}).name;
     body.append(el('div', 'us-meta', [u.city || u.profileCity || where || 'Place not given', u.courseCount ? `${u.courseCount} course${u.courseCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')));
-    if (u.intakes && u.intakes.length) body.append(el('div', 'us-meta', 'Starts ' + u.intakes.join(' and ')));
+    if (season && !u.courseCount) body.append(el('div', 'us-meta us-nocourse', `No courses listed for ${season.title} yet`));
+    else if (u.intakes && u.intakes.length) body.append(el('div', 'us-meta', 'Starts ' + u.intakes.join(' and ')));
     const t = tags(u);
     if (t) body.append(t);
     if (u.updatedAt && (Date.now() - new Date(u.updatedAt).getTime()) > 90 * 86400000) body.append(el('div', 'updated', 'Last updated ' + when(u.updatedAt) + ', check it'));
     a.append(body, nextLine(u));
     return a;
   }
-  // A course search ("nursing"): each place lists its matching courses, each with its level and intake and Shortlist for the team,
-  // so nobody opens university after university (the owner, 17 Nov 2026).
+  // A course search ("nursing"): each place lists its matching courses, so nobody opens university after university (the owner, 17 Nov
+  // 2026). Version 1.6: as compact rows across the page (course-rows.js), the same rows as on a university's page: the course (a link to
+  // its own page when found), its start months of the intake chosen, length, campus, fee, scholarship, apply by, Share and Shortlist.
   function boardCard(u, i) {
+    const R = window.CourseRows;
     const c = el('article', 'uni-card is-board us-card');
-    c.append(cover(u, i));
     const body = el('div', 'us-body');
-    body.append(mono(u));
+    const headRow = el('div', 'us-board-head');
+    headRow.append(mono(u));
+    const words = el('div', 'us-board-words');
     const name = el('a', 'ub-name us-name', u.name);
     name.href = uniHref(u);
-    body.append(name, el('div', 'us-meta', [u.city || u.profileCity, `${u.courses.length} matching course${u.courses.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')));
+    words.append(name, el('div', 'us-meta', [u.city || u.profileCity, `${u.courses.length} matching course${u.courses.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')));
     const t = tags(u);
-    if (t) body.append(t);
-    const ul = el('ul', 'ub-courses us-courses');
+    if (t) words.append(t);
+    headRow.append(words, nextLine(u));
+    body.append(headRow);
     const SHOW = 3;
-    u.courses.forEach((co, n) => {
-      const li = el('li');
-      if (n >= SHOW && !expanded.has(u.id)) li.hidden = true;
-      const words = el('div', 'ub-course');
-      words.append(el('span', 'ub-course-name', co.course));
-      const level = co.level && window.FactPresent ? window.FactPresent.levelGroup(co.level) : co.level;
-      const meta = [level, (co.intakes || []).join(', ')].filter(Boolean).join(' · ');
-      if (meta) words.append(el('span', 'ub-meta', meta));
-      li.append(words);
-      if (window.Shortlist && window.Shortlist.isStudent() && window.Shortlist.isLinked()) li.append(window.Shortlist.button({ id: u.id, name: u.name }, co.course, (co.intakes || [])[0] || ''));
-      else if (team) li.append(window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, intake: (co.intakes || [])[0] || (u.intakes.length === 1 ? u.intakes[0] : ''), level: level || '' }));
-      ul.append(li);
+    const catOf = (co) => { const P = window.FactPresent; return P.LEVEL_ORDER.includes(co.level) ? co.level : (P.levelOf(co.course, co.level) || ''); };
+    const wanted = forStudent ? LEVEL_CATS[forStudent.level] || [] : [];
+    const daysTo = (d) => { const P = window.FactPresent; const x = d ? P.parseDate(d) : null; return x ? P.daysLeft(x.date) : null; };
+    const rows = u.courses.map((co) => {
+      const cat = catOf(co);
+      const level = SHORT_LEVEL[cat] || cat || co.level || '';
+      const days = co.deadline ? daysTo(co.deadline) : (u.next ? u.next.days : null);
+      const extra = [];
+      const st = elig && elig.status[u.id];
+      if (st && wanted.includes(cat)) extra.push({ text: STATUS[st][0], cls: `us-elig-tag ${STATUS[st][1]}`, title: elig.why[u.id] || '' });
+      const intake = window.FactPresent.rowIntake(co.intakes, u.intakes, season);
+      // The date the row shows is the date Share gives (version 1.6, fix round 2).
+      const applyBy = co.deadline || (u.next ? u.next.when : '');
+      const P = window.FactPresent;
+      const sch = P.plainMoney(co.scholarship);
+      const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, full: co.full || '', intake, level: level || '', fee: P.plainMoney(co.fee), scholarship: sch, duration: P.courseYears(co.duration), location: co.campus || '', deadline: applyBy, link: co.link || '' }) : null;
+      const r = R.row({ name: co.course, link: co.link || '', level, starts: window.IntakeWindow.short((co.intakes || []).join(', ')) || window.IntakeWindow.short(intake), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: sch, scholarshipFull: sch && sch !== String(co.scholarship || '').trim() ? co.scholarship : '', applyBy, state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
+      return r;
     });
-    body.append(ul);
+    // Closed courses last.
+    rows.sort((a, b) => a.classList.contains('is-closed') - b.classList.contains('is-closed'));
+    rows.forEach((r, n) => { if (n >= SHOW && !expanded.has(u.id)) r.hidden = true; });
+    const list = el('div', 'us-crows');
+    list.append(R.head(), R.table(`Courses at ${u.name}`, rows));
+    body.append(list);
     if (u.courses.length > SHOW && !expanded.has(u.id)) {
       const more = el('button', 'us-link ub-more', `Show all ${u.courses.length}`);
       more.type = 'button';
-      more.addEventListener('click', () => { expanded.add(u.id); ul.querySelectorAll('li[hidden]').forEach((li) => { li.hidden = false; }); more.remove(); });
+      more.addEventListener('click', () => { expanded.add(u.id); rows.forEach((r) => { r.hidden = false; }); more.remove(); });
       body.append(more);
     }
-    c.append(body, nextLine(u));
+    c.append(body);
+    c.dataset.i = String(i);
     return c;
   }
   function skeletons() {
@@ -476,16 +535,28 @@
     if (!rows.length) {
       const empty = el('div', 'ui-empty us-empty');
       empty.append(el('strong', '', list.length ? 'No university matches' : query ? 'No university matches' : 'No universities yet'),
-        el('span', '', list.length ? 'Remove a filter, choose a longer distance, or try another course.' : query ? 'Try a university name, a city or a course such as "data science".' : 'The universities appear here after the first automatic reading.'));
-      if (Object.values(picks()).some(Boolean) || S.soon || S.onlyMine) { const b = el('button', 'us-done', 'Clear all filters'); b.type = 'button'; b.addEventListener('click', () => { S.soon = false; S.onlyMine = false; clearAll(); }); empty.append(b); }
+        el('span', '', season && list.length && !list.some(hasCourses) ? `No university has courses listed for ${season.title} yet. Change the intake at the top.` : list.length ? 'Remove a filter, choose a longer distance, or try another course.' : query ? 'Try a university name, a city or a course such as "data science".' : 'The universities appear here after the first automatic reading.'));
+      if (Object.values(picks()).some(Boolean) || S.soon || S.onlyMine || S.eligible) { const b = el('button', 'us-done', 'Clear all filters'); b.type = 'button'; b.addEventListener('click', () => { S.soon = false; S.onlyMine = false; S.eligible = false; clearAll(); }); empty.append(b); }
       box.replaceChildren(empty);
       return;
     }
     box.replaceChildren(...rows.map((u, i) => (board && u.courses && u.courses.length ? boardCard(u, i) : card(u, i))));
+    // The universities with no course for the intake chosen: said once, under the cards, with a press to show them too.
+    const empty = season ? list.filter(passes('empty')).filter((u) => !hasCourses(u)).length : 0;
+    if (empty) {
+      const line = el('div', 'us-hidden-line');
+      line.append(el('span', '', S.noCourses ? `${empty} ${empty === 1 ? 'university has' : 'universities have'} no courses listed for ${season.title} yet (shown above).`
+        : `${empty} more ${empty === 1 ? 'university has' : 'universities have'} no courses listed for ${season.title} yet.`));
+      const b = el('button', 'us-link', S.noCourses ? 'Hide them' : 'Show them');
+      b.type = 'button';
+      b.addEventListener('click', () => { S.noCourses = !S.noCourses; render(); });
+      line.append(b);
+      box.append(line);
+    }
   }
 
   // ---------- All filters ----------
-  const TABS = [['type', 'Type', 'Universities, pathway colleges, or both.'], ['intake', 'Year and intake', 'When the student starts.'], ['mode', 'Study mode', 'How the student will study.'],
+  const TABS = [['type', 'Type', 'Universities, pathway colleges, or both.'], ['intake', 'Start month', 'The month the course starts, in the intake chosen at the top.'], ['mode', 'Study mode', 'How the student will study.'],
     ['level', 'Qualification', 'The level the student will study at.'], ['subject', 'Subject', 'Places that teach any of the subjects chosen.'],
     ['where', 'Location and distance', 'Country, region, and how far the student can travel.'], ['uni', 'University or college', 'Pick one or more by name.'], ['deadline', 'Application deadline', 'Places still open and closing soon.']];
   let modalLast = null;
@@ -527,7 +598,7 @@
     const label = (t) => el('p', 'us-pane-label', t);
     const lists = el('div');
     if (S.tab === 'type') lists.append(optionList(OPTS.type()));
-    if (S.tab === 'intake') lists.append(label('Year'), optionList(OPTS.year()), label('Intake'), optionList(OPTS.intake()));
+    if (S.tab === 'intake') lists.append(optionList(OPTS.intake()));
     if (S.tab === 'mode') lists.append(optionList(OPTS.mode()));
     if (S.tab === 'level') lists.append(optionList(OPTS.level()));
     if (S.tab === 'deadline') {
@@ -587,6 +658,7 @@
   // ---------- everything ----------
   function render() {
     const rows = shown();
+    drawIntake();
     drawQuick();
     drawChips();
     drawBar(rows);
@@ -598,7 +670,8 @@
   async function load() {
     const seq = ++searchSeq;
     try {
-      const res = await fetch(API + (query ? '?q=' + encodeURIComponent(query) : ''), { cache: 'no-store' });
+      const qs = [query ? 'q=' + encodeURIComponent(query) : '', season ? 'intake=' + encodeURIComponent(season.code) : ''].filter(Boolean).join('&');
+      const res = await fetch(API + (qs ? '?' + qs : ''), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (seq !== searchSeq) return;
@@ -647,9 +720,103 @@
     }
   });
 
-  skeletons();
-  drawQuick();
-  load();
+  // ---------- the intake (version 1.6) ----------
+  // The question is drawn in the page in place of the search and the cards; the page top says the intake with Change intake.
+  const parts = () => [$('usSearch'), $('usBar'), $('count'), $('usResults'), $('usFor')].filter(Boolean);
+  async function chooseIntake(highlight) {
+    parts().forEach((x) => { x.dataset.wasHidden = x.hidden ? '1' : ''; x.hidden = true; });
+    $('usIntakeBar').replaceChildren();
+    const code = await IC.ask($('usIntake'), { highlight, student: forStudent ? { name: forStudent.name, sheet: forStudent.sheet } : null });
+    $('usIntake').hidden = true;
+    $('usIntake').replaceChildren();
+    parts().forEach((x) => { x.hidden = x.dataset.wasHidden === '1'; });
+    if (!season || season.code !== code) { S.intakes = []; S.noCourses = false; expanded.clear(); }
+    setSeason(IC.season(code));
+    window.scrollTo(0, 0);
+    return code;
+  }
+  function drawIntake() {
+    const bar = $('usIntakeBar');
+    if (!season) { bar.replaceChildren(); return; }
+    bar.replaceChildren(IC.bar(season, async () => { await chooseIntake(season.code); skeletons(); if (forStudent) runEligibility(); load(); }));
+  }
+
+  // ---------- a student's card, "Find course" (version 1.6) ----------
+  // The student, their intake (the sheet's name), level, subject and the details the eligibility check reads, from the card.
+  async function readStudent() {
+    try {
+      const r = await fetch('/api/cards/' + encodeURIComponent(forId), { cache: 'no-store' });
+      if (!r.ok) return null;
+      const c = await r.json();
+      const pp = (c.card && c.card.profile) || {};
+      const F = window.CardFields || {};
+      const level = (F.OLDER_STUDY_LEVELS && F.OLDER_STUDY_LEVELS[pp.studyLevel]) || pp.studyLevel || '';
+      return { id: forId, name: (c.student && c.student.name) || 'the student', sheet: (c.student && c.student.intake) || '', level: LEVEL_FILTER[level] ? level : '', subject: pp.subject || '', profile: pp };
+    } catch (e) { return null; }
+  }
+  // Each university's answer for the student at their level (the old finder's check, eligibility.js): Eligible, To check, Not eligible.
+  async function runEligibility() {
+    elig = null;
+    if (!forStudent || !forStudent.level) return;
+    const pp = forStudent.profile;
+    try {
+      const r = await fetch('/api/eligibility', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: forStudent.level, grade: pp.grade || '', gap: pp.gapYears || '', test: pp.englishTest || '', score: pp.englishScore || '', band: pp.englishBand || '', subject: '', intake: season ? season.code : '' }) });
+      if (!r.ok) return;
+      const d = await r.json();
+      elig = { status: {}, why: {} };
+      (d.results || []).forEach((x) => { elig.status[x.id] = x.status; elig.why[x.id] = (x.reasons || []).map((y) => y.text).join('\n'); });
+      if (loadedOnce) render();
+    } catch (e) { elig = null; }
+  }
+  function drawFor() {
+    let bar = $('usFor');
+    if (!forStudent) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = el('section', 'us-for no-print'); bar.id = 'usFor'; bar.setAttribute('aria-label', 'The student'); $('usSearch').before(bar); }
+    const words = el('div', 'us-for-words');
+    words.append('Finding courses for ', el('b', '', forStudent.name));
+    const bits = [season ? season.title : '', forStudent.level || 'No study level on the card'].filter(Boolean);
+    words.append(el('span', 'us-for-bits', ` · ${bits.join(' · ')}`));
+    const open = el('a', 'us-link us-for-card', 'Open the card');
+    open.href = '/student?id=' + encodeURIComponent(forStudent.id);
+    open.target = '_blank'; open.rel = 'noopener';
+    const stop = el('button', 'us-for-stop', 'Stop');
+    stop.type = 'button';
+    stop.title = 'Stop finding courses for this student';
+    stop.addEventListener('click', async () => {
+      // The shortlist's own Stop (fact-finder.js) asks what to do with courses not yet given to the Application Team.
+      if (window.ShortlistFor && window.ShortlistFor.current && window.ShortlistFor.current()) {
+        await window.ShortlistFor.stop();
+        if (window.ShortlistFor.current()) return; // the person pressed Cancel
+      }
+      forStudent = null; elig = null; S.eligible = false;
+      try { const u = new URL(location.href); u.searchParams.delete('for'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* the address stays */ }
+      drawFor();
+      render();
+    });
+    bar.replaceChildren(svg('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'), words, el('span', 'us-grow'), open, stop);
+  }
+
+  async function begin() {
+    if (BACKUP) { skeletons(); drawQuick(); load(); return; }
+    if (forId) {
+      forStudent = await readStudent();
+      if (forStudent) {
+        // The card's level and subject, chosen as filters (they can be taken off like any other).
+        if (forStudent.level) S.levels = [LEVEL_FILTER[forStudent.level]];
+        if (forStudent.subject) S.subjects = window.FactPresent.subjectsOf(forStudent.subject).slice(0, 2);
+      }
+    }
+    // The intake: from the address, else (not for a student) the one chosen in this tab, else the question.
+    let code = new URLSearchParams(location.search).get('intake');
+    code = IC.season(code) ? code : (forStudent ? '' : IC.current());
+    if (code) { IC.remember(code); setSeason(IC.season(code)); } else await chooseIntake(forStudent ? window.IntakeWindow.fromSheet(forStudent.sheet) : '');
+    drawFor();
+    skeletons();
+    drawQuick();
+    if (forStudent) runEligibility();
+    load();
+  }
+  begin();
   // Who is signed in, asked once for both uses below.
   const meP = BACKUP ? Promise.resolve(null) : fetch('/api/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!BACKUP && window.TeamRules) {
@@ -661,39 +828,18 @@
       if (loadedOnce) render();
     }).catch(() => {});
   }
-  // Shortlisting from a course search, and Find for a student. The finder is no longer on Universities (the owner, 28 Nov 2026: the
-  // search and its filters do that job); it opens only from a student's card ("Find course", ?for=ID, filled in from the card) and on a
-  // student's own login, which have no other way to it.
+  // Shortlisting from a course search, and for a student from their card (?for=ID: fact-finder.js reads the student from the address).
   if (!BACKUP) {
     meP.then(async (me) => {
       if (!me) return;
-      const student = me.role === 'student';
       if (window.ShortlistFor && window.ShortlistFor.useMe) window.ShortlistFor.useMe(me);
-      if (!student && window.ShortlistFor && !(window.TeamRules && window.TeamRules.isReadOnly(me))) {
+      if (window.ShortlistFor && !(window.TeamRules && window.TeamRules.isReadOnly(me))) {
         await window.ShortlistFor.ready();
         team = true;
         window.ShortlistFor.tray();
         window.ShortlistFor.onChange(render);
         if (loadedOnce) render();
       }
-      const forId = new URLSearchParams(location.search).get('for');
-      if (!window.Finder || (!student && !forId)) return;
-      const box = document.createElement('div');
-      box.id = 'finderBox';
-      document.querySelector('.page-head').after(box);
-      let prefill = {};
-      if (!student && forId) {
-        try {
-          const c = await (await fetch('/api/cards/' + encodeURIComponent(forId), { cache: 'no-store' })).json();
-          const pp = (c && c.card && c.card.profile) || {};
-          prefill = { level: pp.studyLevel || '', grade: pp.grade || '', gap: pp.gapYears || '', test: pp.englishTest || '', score: pp.englishScore || '', band: pp.englishBand || '', subject: pp.subject || '' };
-        } catch (e) { prefill = {}; }
-      }
-      window.Finder.mount(box, student
-        ? { title: 'Find the universities you can go to', intro: 'Enter your level, your grade, your study gap and your English test. Press "I am interested" on the courses you like.' }
-        : { title: 'Find universities for a student', prefill, shortlist: Boolean(window.ShortlistFor) && !(window.TeamRules && window.TeamRules.isReadOnly(me)) });
-      const shortlist = document.getElementById('shortlist');
-      if (shortlist) box.before(shortlist); // a student's welcome and shortlist first
     }).catch(() => {});
   }
 })();

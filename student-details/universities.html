@@ -26,7 +26,11 @@
         <h1>Universities</h1>
         <p>Deadlines, entry requirements, fees and courses.</p>
       </div>
+      <!-- Version 1.6: the intake shown, with Change intake (intake-choice.js). -->
+      <div class="us-intake-bar" id="usIntakeBar"></div>
     </div>
+    <!-- Version 1.6: "Which intake are you looking for?", drawn here before the list (intake-choice.js). -->
+    <div class="ic-host" id="usIntake" hidden></div>
     <section class="us-search no-print" id="usSearch" aria-label="Search">
       <div class="us-fields">
         <label class="us-field us-what">
@@ -69,7 +73,8 @@
 <script src="teams.js"></script>
 <script src="intake-window.js"></script>
 <script src="fact-present.js"></script>
-<script src="finder.js"></script>
+<script src="intake-choice.js"></script>
+<script src="course-rows.js"></script>
 <script src="fact-finder.js"></script>
 <script src="uk-places.js"></script>
 <script src="universities-page.js"></script>

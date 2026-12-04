@@ -237,11 +237,13 @@ test('the rewritten "next to" rules name the class their page script gives the e
   const pairs = [
     ['shared/theme.css', 'html body .doc-sub > :where(.doc-sub-part) + :where(.doc-sub-part)::before', 'student-details/university-page.js', "'doc-sub-part'", 3],
     ['shared/theme.css', 'html body dialog.td-done-app .td-app-chips span:where(.td-app-chip) + span::before', 'student-details/portal-ui.js', "el('span', 'td-app-chip', x)", 2],
-    ['shared/apple.css', 'html:root body .fd-course-box .fd-courses li:where(.fd-course-item) + li', 'student-details/finder.js', "el('li', 'fd-course-item')", 1],
     ['student-details/events.html', '.ev-band > div:where(.ev-band-cell) + div', 'student-details/events-page.js', "el('div', 'ev-band-cell')", 1],
     ['student-details/phone.css', '.ph-steps b:where(.ph-step-b) + span', 'student-details/pair-page.js', "bb.className = 'ph-step-b'", 1],
     ['student-details/student-card.css', '.lg-dl dt:where(.lg-dt):first-of-type + dd', 'student-details/student-page.js', "el('dt', 'lg-dt', ", 4],
   ];
+  // The old course finder (finder.js, whose list the apple.css rule above it named) is gone in version 1.6: Find course from a card
+  // opens Universities (universities-page.js).
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'student-details', 'finder.js')));
   for (const [cssFile, selector, jsFile, made, times] of pairs) {
     assert.ok(read(cssFile).includes(selector), `${cssFile} has "${selector}"`);
     assert.strictEqual(read(jsFile).split(made).length - 1, times, `${jsFile} gives the class in ${times} place(s): ${made}`);
