@@ -245,7 +245,9 @@ test('a restart stops at once: the live streams of the sheet and of Incentive, a
   assert.ok(Date.now() - t0 < 3000, `stopped in ${Date.now() - t0} ms (the forced exit is at 5 s)`);
 });
 
-test('a view-only account is refused before its save is read', { timeout: 90000 }, async (t) => {
+// Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so its broken body is answered 400 as Admin's is.
+// No account the owner can make is view only any more; the refusal before reading stays for a team's save of a column it may not touch.
+test('the Manager\'s save is read as Admin\'s is', { timeout: 90000 }, async (t) => {
   const s = await startServer(t, tmpDir());
   await s.loginAdmin();
   const made = await s.call('POST', '/api/users', { username: 'boss', name: 'Boss', role: 'manager' });
@@ -253,10 +255,9 @@ test('a view-only account is refused before its save is read', { timeout: 90000 
   const manager = s.client();
   assert.strictEqual((await manager('POST', '/api/login', { username: 'boss', password: made.json.temporaryPassword })).status, 200);
   assert.strictEqual((await manager('POST', '/api/login/new-password', { password: 'Manager-Pass-2026' })).status, 200);
-  // A body that is not even JSON: refused for the account, not for the body, so the body was never read.
+  // A body that is not even JSON: the Manager is not refused for the account, only for the body.
   const r = await manager('POST', '/api/data', '{"sheets": [');
-  assert.strictEqual(r.status, 403);
-  assert.match(r.json.error, /only view/);
+  assert.strictEqual(r.status, 400);
   // Admin's own broken body is still answered 400 as before.
   assert.strictEqual((await s.call('POST', '/api/data', '{"sheets": [')).status, 400);
 });

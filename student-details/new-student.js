@@ -22,7 +22,7 @@
     let lists = { sourceOptions: {}, sourceLabels: F.SOURCE_DETAIL_LABEL, sourceCanAdd: F.SOURCE_CAN_ADD, partners: [], stages: [], departments: [] };
     if (cached && Date.now() - cachedAt < FRESH_MS) { lists = { ...lists, ...cached }; warm().catch(() => {}); }
     else { try { lists = { ...lists, ...(await warm()) }; } catch (e) { /* the form still works with the starting choices */ } }
-    const admin = me && me.role === 'admin';
+    const admin = me && (me.role === 'admin' || me.role === 'manager'); // Admin's rights (version 1.6)
     // An Admin adds to the sheet on screen; any other account's students always go into the current intake.
     const where = admin ? sheetName : (lists.currentIntakeName || '');
     return dialog(where ? `New student for ${where}` : 'New student', (body, close) => {

@@ -283,6 +283,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   const addPage = await asha.newPage();
   const addErrors = []; addPage.on('pageerror', (e) => addErrors.push(e.message));
   await addPage.goto('/student?id=' + id);
+  // Every card opens on Profile (version 1.6, task J); the applications are on the Application tab.
+  await addPage.locator('#sc-tab-application').click();
   await addPage.waitForSelector('.lg-apps');
   await addPage.getByRole('button', { name: '+ Add application' }).click();
   await addPage.locator('dialog[open]').waitFor();

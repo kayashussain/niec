@@ -103,7 +103,9 @@ test('Admin moves only with what the stage needs, never a day written for the pe
   assert.strictEqual(Teams.checkMove('admin', bare, 'Visa Stage', 'Inquiry').message, 'That is not one of the stages.');
   // CAS Issued and the visa stages need the CAS received day; Visa Issued the visa received day too.
   const paid = atStage('Payment Stage', bare);
-  for (const to of ['CAS Issued', 'Visa Lodge', 'Visa Rejected']) assert.deepStrictEqual(Teams.stageNeeds(paid, to, 'Payment Stage').missing, ['CAS RECEIVED DATE'], to);
+  for (const to of ['CAS Issued', 'Visa Lodge']) assert.deepStrictEqual(Teams.stageNeeds(paid, to, 'Payment Stage').missing, ['CAS RECEIVED DATE'], to);
+  // Visa Rejected needs the Visa Refused Date (version 1.6, task J), as Visa Issued needs the Visa Received Date.
+  assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Rejected', 'Payment Stage').missing, ['CAS RECEIVED DATE', 'VISA REFUSED DATE']);
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Issued', 'Payment Stage').missing, ['CAS RECEIVED DATE', 'VISA RECEIVED DATE']);
   // Payment Stage, CAS Stage and Visa Lodge stay possible without their own event's day (a stage is not an event).
   const atMock = atStage('Mock Stage', bare);

@@ -27,8 +27,8 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'PsxemIWIu1', dark: '2Z8bl1jAkD' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'rEtzkakGGj'; // written by scripts/build-chrome.js
+  const STYLE_VERSION = { apple: 'PsxemIWIu1', dark: '4IxbDKG9es' }; // written by scripts/build-dark.js
+  const CHROME_VERSION = 'YIwatSufEk'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -266,7 +266,8 @@
   const ICONS = window.Sr360Icons;
   const LINKS = {
     admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
-    manager: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
+    // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights everywhere, so Admin's menu, in Admin's order.
+    manager: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
     staff: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']],
     followup: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']],
     // A student's own login: nothing (version 1.1, the owner, 29 Nov 2026: no student access; such a login is refused anyway).
@@ -277,7 +278,7 @@
   const kindOf = (me) => {
     if (me.role === 'student') return 'student';
     const deps = me.departments || [];
-    if (me.role === 'admin' || me.role === 'manager') return me.role === 'manager' && deps.length ? (deps.some((d) => !['application', 'mock', 'followup'].includes(d)) ? 'branch' : 'staff') : me.role;
+    if (me.role === 'admin' || me.role === 'manager') return me.role; // the Manager has Admin's menu, teams or not (version 1.6)
     if (deps.some((d) => !['application', 'mock', 'followup'].includes(d))) return 'branch';
     return deps.includes('followup') ? 'followup' : 'staff';
   };
@@ -292,9 +293,11 @@
 // A Manager with no team had no email item before; now everyone has it. Admin keeps Incentive above them.
   const MENU_LINKS = {
     admin: [['users', '/users', 'Users'], ['activity', '/activity', 'Activity']],
+    manager: [['users', '/users', 'Users'], ['activity', '/activity', 'Activity']], // Admin's rights (version 1.6)
   };
   const ACCOUNT_LINKS = {
     admin: [['incentive', '/incentive/', 'Incentive']],
+    manager: [['incentive', '/incentive/', 'Incentive']], // still behind its own password
   };
 
   // The partner pages a person may open besides their own (the same rules as student-details/partner-access.js): the Manager all of
@@ -306,13 +309,12 @@
     // Interview guidelines, in place of Mock interviews (the owner, 26 Nov 2026), for every team to read (the owner, 27 Nov 2026).
     const after = [['guidelines', '/interview-guidelines', 'Interview guidelines']];
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
-    if (me.role === 'admin') return { before: [], after };
-    const manager = me.role === 'manager';
+    if (me.role === 'admin' || me.role === 'manager') return { before: [], after }; // Partners is in their own menu
     const appMock = deps.some((d) => d === 'application' || d === 'mock');
     const branch = deps.some((d) => !['application', 'mock', 'followup'].includes(d));
     const before = [];
     // One "Partners" link for all three lists (the owner, 17 Nov 2026); the page itself shows only the lists this person may open.
-    if (manager || appMock || branch) before.push(['partners', '/partners', 'Partners']);
+    if (appMock || branch) before.push(['partners', '/partners', 'Partners']);
     return { before, after };
   }
 
@@ -393,7 +395,7 @@
     header.querySelector('.niec-nav').innerHTML = links
       .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')
       // Admin's own pages are in the menu too, under their own heading (Users, Activity); Incentive is in the account menu.
-      + ((MENU_LINKS[me.role] || []).length ? `<div class="niec-sep" role="presentation"><span>Admin only</span></div>` + (MENU_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${ICONS[id] || ''}</span><span class="niec-lbl">${label}</span></a>`).join('') : '')
+      + ((MENU_LINKS[me.role] || []).length ? `<div class="niec-sep" role="presentation"><span>${me.role === 'admin' ? 'Admin only' : 'Admin and Manager'}</span></div>` + (MENU_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${ICONS[id] || ''}</span><span class="niec-lbl">${label}</span></a>`).join('') : '')
       ;
     const burger = header.querySelector('.niec-burger');
     const toggle = header.querySelector('.niec-toggle');

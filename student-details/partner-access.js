@@ -36,7 +36,8 @@ function appTeam(user) {
 // Apply through (the owner, 20 Nov 2026): Admin chooses the partner; the Application Team (and the Mock Team's own people) look.
 function partnerAccess(user) {
   const w = Teams.who(user);
-  if (w.role === 'admin') return { direct: 'full', b2b: 'full', agents: 'full', applyThrough: 'full' };
+  // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so the partners in full too.
+  if (w.role === 'admin' || w.role === 'manager') return { direct: 'full', b2b: 'full', agents: 'full', applyThrough: 'full' };
   const manager = w.role === 'manager';
   const appMock = w.departments.some((d) => d === 'application' || d === 'mock');
   const team = appMock ? 'team' : null;
@@ -54,7 +55,7 @@ function partnerAccess(user) {
 const omit = (o, keys) => { const out = { ...o }; keys.forEach((k) => { delete out[k]; }); return out; };
 const LOGIN = ['applyUser', 'applyPassword', 'applyLogin'];
 // Who sees the username and password of a portal: Admin and the Application Team.
-const seesLogins = (user) => Teams.who(user).role === 'admin' || appTeam(user);
+const seesLogins = (user) => Teams.hasAdminRights(user) || appTeam(user);
 const hasLogin = (o) => Boolean(o && (o.applyUser || o.applyPassword || o.applyLogin));
 // A Partner University as an account may see it (one from the list, or the whole record). `login`: the portal login is kept.
 function shapeDirect(u, level, login = false) {

@@ -2,11 +2,11 @@
   const NUM_COLS = new Set([
     'GROSS FEE', 'SCHOLARSHIP', 'FEE AFTER SCHOLARSHIP', 'EARLY BIRD DISCOUNT',
     'ADDITIONAL DISCOUNT', 'TUITION FEE DEPOSIT(1st Installment)',
-    'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'REMAINING TUITION FEE',
+    'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)', 'REMAINING TUITION FEE',
   ]);
   const DATE_COLS = new Set([
     'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'LANGUAGE TEST DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE',
+    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE',
     'MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4',
   ]);
   // Version 1.2: the days missing for a move to `stage`: the step the stage is past (CAS Stage: the payment; CAS Issued: the CAS; Visa
@@ -17,21 +17,22 @@
     const visa = has('VISA RECEIVED DATE');
     const lodged = has('VISA LODGE DATE') || has('VFS ATTENDED DATE') || visa;
     const cas = has('CAS RECEIVED DATE') || lodged;
-    const paid = has('PAYMENT DATE') || has('CAS REQUESTED DATE') || cas || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)'].some((c) => parseNum(row[c]) > 0);
+    const paid = has('PAYMENT DATE') || has('2ND INSTALLMENT DATE') || has('3RD INSTALLMENT DATE') || has('4TH INSTALLMENT DATE') || has('CAS REQUESTED DATE') || cas || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)'].some((c) => parseNum(row[c]) > 0);
     const need = { 'CAS Stage': [[paid, 'Payment Date']], 'CAS Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date']],
       'Visa Lodge': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']],
       'Visa Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [visa, 'Visa Received Date']],
       // Version 1.6: a refused visa was lodged first (the warning was missing for Visa Rejected).
-      'Visa Rejected': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']] }[stage] || [];
+      'Visa Rejected': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [has('VISA REFUSED DATE'), 'Visa Refused Date']] }[stage] || [];
     return need.filter(([ok]) => !ok).map(([, name]) => name);
   }
   // Version 1.2: the days of the events the figures count (a stage is not an event: the saved day is). Only a real date goes in.
   const EVENT_DATE_COLS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE']);
+    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']);
   // Free-text notes: a wider (but still fixed) column than other text.
   const LONG_TEXT_COLS = new Set(['REMARKS', 'FEEDBACK 1', 'FEEDBACK 2', 'FEEDBACK 3', 'FEEDBACK 4']);
   const BADGE_COLS = new Set([
-    'APPLICATION STATUS', 'PRE CAS INTERVIEW', 'NOC', 'MEDICAL REPORT', 'E-VISA',
+    'APPLICATION STATUS', 'PRE CAS INTERVIEW', 'NOC', 'MEDICAL REPORT', 'E-VISA', 'UKVI INTERVIEW', 'UKVI INTERVIEW RESULT',
+    'PAID THROUGH (1ST INSTALLMENT)', 'PAID THROUGH (2ND INSTALLMENT)', 'PAID THROUGH (3RD INSTALLMENT)', 'PAID THROUGH (4TH INSTALLMENT)',
   ]);
   // Rows stay grouped by this column: whichever partner value appeared first in the sheet forms the
   // first block, the next new value forms the next block, and so on, matching the sheet's convention
@@ -52,6 +53,9 @@
     // NOC: Pending or Received; Medical Report: Pending, Booked (the test has a day) or Received (the owner, 15 and 18 Nov 2026).
     'NOC': ['Pending', 'Received'], // (an older "Submitted" in a cell stays selectable)
     'MEDICAL REPORT': window.TeamRules.CHOICES['MEDICAL REPORT'].slice(),
+    // Version 1.6, task J: how each installment was paid, and the UKVI interview (the one list in shared/teams.js CHOICES).
+    ...Object.fromEntries(['PAID THROUGH (1ST INSTALLMENT)', 'PAID THROUGH (2ND INSTALLMENT)', 'PAID THROUGH (3RD INSTALLMENT)', 'PAID THROUGH (4TH INSTALLMENT)', 'UKVI INTERVIEW', 'UKVI INTERVIEW RESULT']
+      .map((c) => [c, window.TeamRules.CHOICES[c].slice()])),
     'STUDENT SOURCE': SOURCE_OPTIONS,
     // Filled from Partner Universities and B2B Partners when the page opens (loadPartnerChoices); a new partner is added there first.
     'UNIVERSITY PARTNER': [],
@@ -107,11 +111,15 @@
     'TUITION FEE DEPOSIT(1st Installment)': '1st Installment Paid (£)',
     'TUITION FEE DEPOSIT(2nd Installment)': '2nd Installment Paid (£)',
     'TUITION FEE DEPOSIT(3rd Installment)': '3rd Installment Paid (£)',
+    'TUITION FEE DEPOSIT(4th Installment)': '4th Installment Paid (£)',
+    'PAYMENT DATE': 'Payment Date (1st Installment)',
+    'UKVI INTERVIEW': 'UKVI Interview',
+    'UKVI INTERVIEW RESULT': 'UKVI Interview Result',
     'REMAINING TUITION FEE': 'Remaining Tuition Fee (£)',
     'PRE CAS INTERVIEW': 'Pre-CAS Interview',
     'E-VISA': 'E-Visa',
   };
-  const KEEP_CAPS = new Set(['CAS', 'NOC', 'UK', 'VFS', 'ID']);
+  const KEEP_CAPS = new Set(['CAS', 'NOC', 'UK', 'VFS', 'ID', 'UKVI']);
   const columnLabel = (col) => COLUMN_LABELS[col] || col.split(' ')
     .map((w) => (KEEP_CAPS.has(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
   // A team always sees the columns it fills in, even where Admin's view hides them.
@@ -1255,7 +1263,7 @@
       { label: 'Rename', action: () => startInlineRename(sheet, tab) },
       { label: 'Duplicate', action: () => duplicateSheet(sheet.id) },
       // Copying a whole sheet out is for Admin only, like Export Excel.
-      ...(document.body.dataset.role === 'admin'
+      ...(['admin', 'manager'].includes(document.body.dataset.role)
         ? [{ label: 'Copy to clipboard', action: () => copySheetToClipboard(sheet.id) }] : []),
       { label: 'Delete', action: () => deleteSheet(sheet.id), danger: true },
     ];
@@ -1378,7 +1386,7 @@
       label.className = 'th-label';
       label.textContent = columnLabel(col);
       if (CALC_COLS[col]) th.title = 'Worked out automatically: ' + (col === 'REMAINING TUITION FEE'
-        ? 'Fee After Scholarship − Early Bird − Additional Discount − 1st − 2nd − 3rd Installment'
+        ? 'Fee After Scholarship − Early Bird − Additional Discount − 1st − 2nd − 3rd − 4th Installment'
         : 'Gross Fee − Scholarship');
       // (A heading is not clicked to sort: the order is the system's own, and the filter is on every column: the owner, 25 Nov 2026.)
       th.appendChild(label);
@@ -1956,7 +1964,7 @@
         td.textContent = formatted;
         td.className = 'num calculated';
         td.title = col === 'REMAINING TUITION FEE'
-          ? 'Auto-calculated: Fee After Scholarship − Early Bird Discount − Additional Discount − 1st Installment − 2nd Installment − 3rd Installment'
+          ? 'Auto-calculated: Fee After Scholarship − Early Bird Discount − Additional Discount − 1st Installment − 2nd Installment − 3rd Installment − 4th Installment'
           : 'Gross Fee minus Scholarship';
       } else if (col === LANGUAGE_TEST_COL) {
         renderLanguageTestCell(td, rowIdx);

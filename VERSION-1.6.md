@@ -188,7 +188,84 @@ kept with the session notes (documents-spec.md).
 | J2 | **Each student's documents:** fixed types per tab (Application: Academics, Passport, English Test Report, Curriculum Vitae, Letter Of Recommendation, Medium Of Instruction, Statement Of Purpose, Additional / Supporting Document; Mock: Pre-CAS Interview Result; Payment: Payment Receipt 1st to 4th Installment; CAS: CAS Letter; Visa: E-Visa, Share Code). Named `Type_Student Name`, never typed. Files up to 200 MB are made 5 MB or smaller in the browser; the server refuses more than 5 MB. Upload replaces the old file at once; View, Download, Upload, no Remove. Each student's own folder outside the data file; Activity records each upload. | Owner. Decision 4 replaced for these documents (answer 34). | new `student-files.js` (store, like the partner agreement files), `portal-api.js` routes, `student-page.js`, a browser shrinker | New stored files (approved). Disk space to be checked on the host before go-live; the files are backed up apart from the daily data copy. Up. |
 | J3 | **Payment tab:** Tuition Fee, Scholarship, Early Bird Discount, Additional Discount (each an amount or a percentage, as the fee maths already reads them), Net Fee, Paid, Remaining Balance; 1st to 4th Installment each with its date, Paid Through (Flywire, Convera, Direct Bank Transfer) and amount; **Add Payment** asks for every value, writes only what was typed, never moves the stage. Today's Payment Date is shown as the 1st Installment's date (no date invented). | Owner (answer 36: no separate Full Fee Payment Discount). | `shared/teams.js` columns and choices, `calc.js` unchanged order, `workbook.js`, `card-fields.js`, `portal-api.js` | New columns (approved): 2nd to 4th installment dates, Paid Through per installment, 4th installment amount. Up. |
 | J4 | **CAS and Visa tabs:** CAS Requested, CAS Received, CAS Letter; Visa Lodged, VFS Attended, UKVI Interview (Yes / No), Interview Result (Pass / Fail, asked with Yes), Visa Received Date (with Pass, or with No) or **Visa Refused Date** (with Fail). Nothing moves the stage; Visa Rejected needs the Visa Refused Date, as Visa Issued needs the Visa Received Date. | Owner (answer 37). | `shared/teams.js` (DATE_ORDER, stage needs), `student-page.js` | New columns (approved): UKVI Interview, Interview Result, Visa Refused Date. Up. |
-| J5 | **Who sees what, enforced by the server:** Admin, the Manager (Admin's rights everywhere, answer 35) and each branch for its own students: all six tabs, edit and upload. Application Team: Profile, Application (edit, upload), Mock (view). Mock Team: Profile, Application (view), Mock (edit mocks, upload only the Pre-CAS Interview Result). Follow-up Team: Profile, Application, Mock, view only (answer 38). Payment, CAS and Visa data are never sent to the teams that do not see those tabs. | Owner. | `shared/teams.js` teamOf / canEdit, `portal-api.js` cardColumns, `header.js` (the Manager's menu) | The Manager can change data from now on. Up. |
+| J5 | **Who sees what, enforced by the server:** Admin, the Manager (Admin's rights everywhere, answer 35) and each branch for its own students: all six tabs, edit and upload. Application Team: Profile, Application (edit, upload), Mock (view). Mock Team: Profile, Application (view), Mock (edit mocks, upload only the Pre-CAS Interview Result). Follow-up Team: Profile, Application, Mock (answer 38); it keeps its own Inquiry work, that is Edit profile, Add note, Find course and Shortlist, only on the students it works on (Inquiry, Defer), and every other student's card is view only (fix round 1, the default the main session chose; the owner may still change it). Payment, CAS and Visa data (values, amounts, dates, and the notes, tasks, checks and remarks that carry them) are never sent to the teams that do not see those tabs. | Owner. | `shared/teams.js` teamOf / canEdit, `portal-api.js` cardColumns, `header.js` (the Manager's menu) | The Manager can change data from now on. Up. |
+
+**Status of J (built 4 Dec 2026, branch `v16-card`, not live):** J1 to J5 built and checked on the demo (every account, light and
+dark, 1440 and 390 wide, the card in the All Students side panel too) and in `test/v16-card.test.js`. What was decided where the
+spec left it open: a tab's badge counts the documents due by the events already recorded (Application's always; the Pre-CAS
+Interview Result once the Pre-CAS Interview is recorded; an installment's receipt once it is paid; the CAS Letter once the CAS is
+received; E-Visa and Share Code once the visa is received), and Profile's badge counts its missing details; with UKVI Interview No
+or empty both the Visa Received and Visa Refused dates are offered (a visa can be refused without an interview), never both kept;
+a field hidden by the UKVI answers is emptied only as part of the confirmed change ("(emptied)" on Check before saving); Undo after
+Add Payment takes the payment back but keeps an uploaded receipt (it can be replaced); the 4th installment counts in the Remaining
+Balance; the Manager may not change, lock or remove an Admin account or Admin's password; the notifications of the live readings
+stay for Admin. A library kept as it came (`student-details/vendor/`, pdf.js, used only to make a big PDF smaller) is served
+unchanged under the `/niec` folder.
+
+**J, fix round 1 (the review of 4 Dec 2026, branch `v16-card-fix1`, not live).** Thirteen findings; eleven fixed, two kept on purpose.
+
+1. Notes (the Timeline): an account without the Payment, CAS and Visa tabs is sent no note line about those columns (a card change
+   keeps only its other lines), no note of a finished payment, CAS or visa task, and no "Payment made on ..." style note; it is sent a
+   payment, CAS or visa task only when the task is its own, it gave it or had it, and then without what the task wrote to those columns.
+   Read time only (`portal-api.js` cardFor): the stored notes are unchanged, so Admin, the Manager and the branch still see every word.
+2. The sheet: `viewFor` and `sheetViewFor` (`shared/teams.js`) leave the Payment, CAS and Visa columns out of every row and out of the
+   list of columns for those teams, its own students included; a Remarks line the portal wrote about a payment, CAS or visa says only
+   what happened and when it was written ("3 Dec 2026: Payment made."). The checks of a payment, CAS or visa day are Admin's and the
+   branch's only. The Follow-up list says "Payment made", "CAS received", "Visa issued" without the day or amount.
+3. A visa task answered "Visa refused" writes the day typed and confirmed as the Visa Refused Date (Visa Rejected needs it).
+4. A payment task records one installment as Add Payment does: which one (the first not recorded is offered), its day (the Payment
+   Date for the 1st, the 2nd to 4th Installment Date for the others), Paid Through and the amount; the 4th installment too. Payment,
+   CAS and visa answers come only from an account that sees those tabs; another team closes such a task with a few words.
+5. The Follow-up Team: see J5 above (`Teams.cardTabs` shortlist, the options route on the server, `student-page.js` canShort).
+6. An amount that is not a number says so ("Tuition Fee: type an amount in numbers."), not "is not a real date".
+7. The Remaining Tuition Fee tooltips name the 4th installment.
+8. **Kept:** with UKVI Interview No or empty, both the Visa Received and the Visa Refused dates are offered. A visa can be refused
+   without an interview, and Visa Rejected needs the Visa Refused Date; hiding it would leave a refused student with nowhere to record
+   the day. Only one of the two is ever kept.
+9. **Kept:** a tab's badge counts a Payment Receipt, the CAS Letter, the E-Visa, the Share Code or the Pre-CAS Interview Result as
+   missing only once its event is recorded (the installment paid, the CAS received, the visa received, the interview recorded). Before
+   the event there is nothing to upload, so counting it would show every new student as missing documents that cannot exist yet.
+10. Undo after Add Payment says that the receipt stays under Documents and Upload there replaces it.
+11. `test/ui.test.js` clicks the card's tabs with the pointer at the place a person clicks (the page drawn at 80%).
+12. The Manager's leftovers removed (`team.manager` branches, `hasAdminRights || isManager`, `const manager = false`, old comments).
+13. pdf.js moved from 3.11.174 (CVE-2024-4367) to pdfjs-dist 4.10.38, the legacy build, loaded as a module only for a big PDF, with
+    `isEvalSupported: false` kept (`student-details/vendor/README.md`).
+
+Tests: `test/v16-card-fix1.test.js` (every route for the Application, Mock and Follow-up Teams and another branch), and the payment and
+visa parts of `test/task-finish.test.js` and `test/task-verify.test.js` (the branch and Admin record them; the Application Team is refused).
+
+**J, fix round 2 (the second review of 4 Dec 2026, branch `v16-card-fix1-fix2`, not live).** Nine findings; seven fixed here, one kept
+on purpose (4), one already fixed on the data branch (8). Everything is read time only: no stored note, message, check or task changes.
+
+1. Message words: the seven words filled in from the Payment, CAS and Visa columns ({payment_date}, {cas_date}, {visa_date},
+   {gross_fee}, {scholarship}, {fee_after_scholarship}, {remaining_fee}; `messages.js` STAGE_WORDS) are not offered by `/api/templates`
+   to an account that never sees those tabs (`Teams.seesStageTabsSomewhere`), are refused in plain words in preview and send (and by the
+   Claude connector's follow-up) on a student whose tabs the account does not see, and are filled in from the row as that account is sent
+   it. A message someone else sent (Admin, the Manager, the branch) whose subject, words or file names hold one of the student's Payment,
+   CAS or Visa values (now, or before a change on the card, written as the message words write them or as the sheet holds them) is sent
+   to such an account as "Message about Payment, CAS or Visa", with a line saying who can read it, on the card's list and when opened
+   (`portal-api.js` messageFor). The person's own messages are always theirs to read.
+2. "Details to check": a team ticks off only a check it is shown (`checksFor`), so a right and a wrong guess of a key answer the same; a
+   ticked payment, CAS or visa check's "Checked and correct" note and its key in `card.checked` are not sent to such an account.
+3. A removed payment, CAS or visa task's note ("Task removed ... Updates: ...") is not sent to an account that would not have been sent
+   the task; a task chosen as Payment or Visa whose words do not say so keeps its first line, without updates that speak of payment, CAS
+   or visa or hold one of the student's values.
+4. **Kept:** the Mock Team's own Dashboard still counts "Payments made" this week. It is a number of the intake only (no student, day or
+   amount), it was there before version 1.6, and the Mock Team uses it to see the students it prepared moving on; it is a step, like the
+   Follow-up list's "Payment made". Nothing of a single student's payment can be read from it.
+5. The Follow-up list says "CAS issued" for CAS Issued and Visa Lodge (answer 38's steps: "Payment made", "CAS issued", "Visa issued");
+   Admin's own list keeps "CAS received" and "Visa lodged" with the day.
+6. The Application tab's empty-list line names only the buttons the account has (the Follow-up Team: Find course and Assign; a view-only
+   card: "Nothing assigned yet.").
+7. The "Mark as done?" window no longer suggests the removed document checklist: a payment task suggests "Paid at the bank, receipt sent
+   by email.", a visa task "Decision letter received by email.", any other "Called the student; they will bring it on Monday.".
+8. Not touched here (Universities asks Apply through only for Admin and the Application Team: fixed on the data branch).
+9. The last two Manager conditions (`appReach`, `teamReach`) removed: the Manager has Admin's rights and is answered before them.
+
+Tests: `test/v16-card-fix2.test.js`: the message words per account (the Application, Mock and Follow-up Teams refused; a branch on its
+own student, Admin and the Manager filled in), the withheld messages, the checks, the removed tasks, the Follow-up wording, and a walk
+of every `/api` route the code names (read from the code at test time, so a new route is walked too) as the Application, Mock and
+Follow-up Teams and a branch, searching every answer for the seeded Payment, CAS and Visa values.
 
 ## Order of work
 

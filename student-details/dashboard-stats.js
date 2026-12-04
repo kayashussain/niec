@@ -92,7 +92,8 @@ function isHeadOfficeSource(source) {
 }
 
 const isStudent = (row) => has(row, 'FIRST NAME') || has(row, 'LAST NAME');
-const INSTALLMENTS = ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)'];
+// Version 1.6, task J: four installments.
+const INSTALLMENTS = ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)'];
 const deposits = (row) => INSTALLMENTS.reduce((sum, c) => sum + parseNum(row[c]), 0);
 
 // The last `n` calendar months up to and including the month of `today`, as "YYYY-MM".
@@ -121,7 +122,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 // answer is remembered by exactly what it reads (the stage and these columns). An empty cell, null and a missing one read the same
 // everywhere below; a number is marked, as an amount reads it differently from its text. The answer is shared: nothing changes it.
 const PROGRESS_COLUMNS = ['MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE',
-  'PAYMENT DATE', ...INSTALLMENTS, 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'CAS REQUESTED DATE'];
+  'PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', ...INSTALLMENTS, 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'CAS REQUESTED DATE'];
 const PROGRESS_SEEN = new Map();
 const progressKeyPart = (v) => (typeof v === 'number' ? `\u0002${v}` : String(v ?? ''));
 function progressOf(row, status) {
@@ -142,7 +143,8 @@ function progressWorkedOut(row, status) {
     offer: has(row, 'OFFER RECEIVED DATE'),
     mock: mockEntered,
     // Version 1.2: a real day, not any text ("pending" in Payment Date is no payment).
-    paid: dated(row, 'PAYMENT DATE') || deposits(row) > 0,
+    // Version 1.6, task J: a later installment's day is a payment too.
+    paid: dated(row, 'PAYMENT DATE') || ['2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE'].some((c) => dated(row, c)) || deposits(row) > 0,
     cas: dated(row, 'CAS RECEIVED DATE'),
     lodged: dated(row, 'VISA LODGE DATE') || dated(row, 'VFS ATTENDED DATE') || status === 'Visa Rejected', // a refusal answers a lodged visa
     visa: dated(row, 'VISA RECEIVED DATE'),

@@ -1,8 +1,9 @@
 // What each account sees and may change on Student Details.
 //
-//   Admin  sees and changes everything (the owner; nobody else can be given this).
-//   Manager sees every student on every sheet (earlier intakes too), and can change nothing, unless they
-//          also work in teams: then they change those teams' students in the current intake only.
+//   Admin  sees and changes everything (the owner; nobody else can be given the Admin role).
+//   Manager has Admin's rights everywhere (the owner, 4 Dec 2026, answer 35): every student on every sheet, every change, every stage
+//          move, the partners and the settings pages Admin sees. One limit: the Manager never changes, locks or removes an Admin
+//          account or Admin's password (shared/accounts.js). Before version 1.6 the Manager could only view.
 //   Branch (Chitwan, Pokhara) sees and changes every column of the students whose Student Source is that branch.
 //   Staff  work in one or more departments (Application, Mock, Follow-up, any mix), in the current (newest)
 //          intake, and in an earlier visible one while it still has students at their stage (CARRY_DEPARTMENTS). A person gets the students, the editable columns and the stage moves of every department they hold.
@@ -130,17 +131,33 @@
 
   // Version 1.6 (strict data, the owner, 4 Dec 2026: "mandatory points so data won't mismatch"): the columns that hold one of a few
   // choices. Anything else is refused by the server, for every account; an empty cell is allowed. (An older NOC "Submitted" stays.)
+  // Version 1.6, task J (the owner, 4 Dec 2026, answers 34 to 37): the installments, how each was paid, and the UKVI interview.
+  const ORDINALS = ['1st', '2nd', '3rd', '4th'];
+  const INSTALLMENTS = [1, 2, 3, 4];
+  // The day of each installment: the 1st is the sheet's own Payment Date (no day copied or invented), the others are new columns.
+  const INSTALLMENT_DATE = (n) => (n === 1 ? 'PAYMENT DATE' : `${ORDINALS[n - 1].toUpperCase()} INSTALLMENT DATE`);
+  const INSTALLMENT_AMOUNT = (n) => `TUITION FEE DEPOSIT(${ORDINALS[n - 1]} Installment)`;
+  const PAID_THROUGH = (n) => `PAID THROUGH (${ORDINALS[n - 1].toUpperCase()} INSTALLMENT)`;
+  const PAID_THROUGH_CHOICES = ['Flywire', 'Convera', 'Direct Bank Transfer'];
   const CHOICES = {
     [STATUS]: ALL_STATUSES,
     'PRE CAS INTERVIEW': ['Passed', 'Fail'],
     NOC: ['Pending', 'Submitted', 'Received'],
     'MEDICAL REPORT': ['Pending', 'Booked', 'Received'],
+    ...Object.fromEntries(INSTALLMENTS.map((n) => [PAID_THROUGH(n), PAID_THROUGH_CHOICES])),
+    'UKVI INTERVIEW': ['Yes', 'No'],
+    'UKVI INTERVIEW RESULT': ['Pass', 'Fail'],
   };
   // A day that cannot be before another one: [the earlier, the later, the words].
   const DATE_ORDER = [
     ['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'The offer cannot be before the application was submitted'],
     ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'The CAS cannot be received before it was requested'],
     ['VISA LODGE DATE', 'VISA RECEIVED DATE', 'The visa cannot be received before it was lodged'],
+    // Version 1.6, task J: an installment is not paid before the one before it; a visa is not refused before it was lodged.
+    ['PAYMENT DATE', '2ND INSTALLMENT DATE', 'The 2nd Installment cannot be paid before the 1st'],
+    ['2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', 'The 3rd Installment cannot be paid before the 2nd'],
+    ['3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'The 4th Installment cannot be paid before the 3rd'],
+    ['VISA LODGE DATE', 'VISA REFUSED DATE', 'The visa cannot be refused before it was lodged'],
   ];
   // A real calendar day as YYYY-MM-DD ('' if none): "2026-03-15", or the sheet's older "3/15/2026" (as dashboard-stats.js isoDate).
   function isoDay(v) {
@@ -173,7 +190,8 @@
   // Admin included. A stage is not an event: nothing here writes a day; a missing day only refuses the move, and the person fills it in.
   //   Past Application Stage (to Mock Stage or later): the university, course, application day and offer (as the Application Team
   //   always had to). CAS Issued and later (Visa Lodge, Visa Issued, Visa Rejected): the CAS received day. Visa Issued: the visa
-  //   received day. PCI Failed: the Pre-CAS Interview recorded as Fail. Past Mock Stage (Payment Stage or later): never with Fail.
+  //   received day. Visa Rejected: the visa refused day (version 1.6, task J). PCI Failed: the Pre-CAS Interview recorded as Fail.
+  //   Past Mock Stage (Payment Stage or later): never with Fail.
   // Moving to Payment Stage, CAS Stage or Visa Lodge without that event's own day stays possible (app.js only warns).
   function stageNeeds(row, to, from = '') {
     to = String(to ?? '').trim(); from = String(from ?? '').trim();
@@ -185,6 +203,7 @@
       ...(passes('Mock Stage') ? APPLICATION_PROOF : []),
       ...(t >= LINE_STAGES.indexOf('CAS Issued') ? ['CAS RECEIVED DATE'] : []),
       ...(to === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
+      ...(to === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []),
     ];
     out.missing = need.filter((c) => (/ DATE$/.test(c) ? !isoDay(row && row[c]) : isBlank(row && row[c])));
     out.failed = passes('Payment Stage') && failedPreCas(row);
@@ -201,7 +220,7 @@
   // What a stage keeps needing while the student is at it (taking one of them away is refused).
   function heldBy(stage) {
     return [...(placeOf(stage) >= LINE_STAGES.indexOf('CAS Issued') ? ['CAS RECEIVED DATE'] : []), ...(stage === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
-      ...(stage === 'PCI Failed' ? ['PRE CAS INTERVIEW'] : [])];
+      ...(stage === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []), ...(stage === 'PCI Failed' ? ['PRE CAS INTERVIEW'] : [])];
   }
   // Version 1.6: the check of one student's changed cells, for every account (`before`: the student as stored, `after`: as they will
   // be saved). Only the cells that differ are looked at, so an older row with gaps can still be changed elsewhere. '' or why it is
@@ -235,6 +254,14 @@
       const a = isoDay(after[early]); const b = isoDay(after[late]);
       if (a && b && b < a) return `${words}: ${label(late)} ${dayWords(b)} is before ${label(early)} ${dayWords(a)}.`;
     }
+    // Version 1.6, task J (answer 37): the Interview Result is asked only with a UKVI interview (Yes).
+    if ((asked('UKVI INTERVIEW RESULT') || asked('UKVI INTERVIEW')) && now('UKVI INTERVIEW RESULT') && now('UKVI INTERVIEW') !== 'Yes') {
+      return 'The UKVI Interview Result is kept only when the UKVI Interview is Yes.';
+    }
+    // Version 1.6, task J (answer 37): a visa is received or refused, never both.
+    if ((asked('VISA RECEIVED DATE') || asked('VISA REFUSED DATE')) && isoDay(after['VISA RECEIVED DATE']) && isoDay(after['VISA REFUSED DATE'])) {
+      return 'A visa is received or refused, not both: clear the Visa Received Date or the Visa Refused Date.';
+    }
     return '';
   }
 
@@ -243,8 +270,11 @@
   const SHOWN_AS = {
     'APPLICATION SUBMISSION DATE': 'Application Submitted', 'OFFER RECEIVED DATE': 'Offer Received', 'CONTACT NUMBER': 'Contact Number (WhatsApp)',
     'LANGUAGE TEST DATE': 'Language Test', 'PRE CAS INTERVIEW': 'Pre-CAS Interview', 'E-VISA': 'E-Visa',
+    'UKVI INTERVIEW': 'UKVI Interview', 'UKVI INTERVIEW RESULT': 'UKVI Interview Result',
+    ...Object.fromEntries([2, 3, 4].map((n) => [INSTALLMENT_DATE(n), `${ORDINALS[n - 1]} Installment Date`])),
+    ...Object.fromEntries(INSTALLMENTS.map((n) => [PAID_THROUGH(n), `Paid Through (${ORDINALS[n - 1]} Installment)`])),
   };
-  const KEEP_CAPS = new Set(['ID', 'NOC', 'CAS', 'UK', 'VFS']);
+  const KEEP_CAPS = new Set(['ID', 'NOC', 'CAS', 'UK', 'VFS', 'UKVI']);
   const label = (col) => (Object.prototype.hasOwnProperty.call(SHOWN_AS, col) ? SHOWN_AS[col] : '') || col.split(' ').map((w) => (KEEP_CAPS.has(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
 
   // Adding a student is not a move (version 1.6, fix round 2, the review of 4 Dec 2026): a student added at a department's own starting
@@ -269,36 +299,38 @@
     // A student's own login sees no student on the sheet and changes nothing (it opens its own portal only, see server.js).
     if (role === 'student') return { role, departments: [] };
     const listed = typeof x === 'object' && Array.isArray(x.departments) ? x.departments : (DEPARTMENTS[role] ? [role] : []);
-    // A Manager can also work in teams (then they can change those teams' students in the current intake).
+    // A Manager can also work in teams (their tasks then come from those teams); their rights are Admin's either way (version 1.6).
     return { role: role === 'manager' ? 'manager' : 'staff', departments: [...new Set(listed.filter((d) => DEPARTMENTS[d]))] };
   }
 
-  // The kind of workspace an account gets: admin, manager (view only), branch, or the one team (application, mock, followup) it works in.
+  // The kind of workspace an account gets: admin, manager (Admin's rights since version 1.6), branch, or the one team it works in.
   // A person in several teams gets 'team' (the work of all of them).
   function kindOf(x) {
     const w = who(x);
     if (w.role === 'admin') return 'admin';
     if (w.role === 'student') return 'student';
-    if (!w.departments.length) return 'manager';
+    if (w.role === 'manager' || !w.departments.length) return 'manager';
     if (w.departments.some((d) => DEPARTMENTS[d].source)) return 'branch';
     return w.departments.length === 1 ? w.departments[0] : 'team';
   }
   const isAdmin = (x) => who(x).role === 'admin';
   const isManager = (x) => who(x).role === 'manager';
-  // A Manager who works in no team can only view.
+  // Admin's rights (version 1.6, the owner, 4 Dec 2026, answer 35: "the Manager has Admin's rights everywhere"): Admin and the Manager.
+  // Every rule about what may be seen or done asks this; isAdmin is kept for who a person is (the Admin account itself, the tasks given
+  // to the head of the consultancy, the office mailbox).
+  const hasAdminRights = (x) => isAdmin(x) || isManager(x);
   const isStudent = (x) => who(x).role === 'student';
-  const isReadOnly = (x) => (isManager(x) && !who(x).departments.length) || isStudent(x);
+  // Only a student's own login is view only (the Manager could only view before version 1.6).
+  const isReadOnly = (x) => isStudent(x);
 
-  // null for Admin (no limits); otherwise what this account may see and do.
+  // null for Admin and the Manager (no limits, version 1.6); otherwise what this account may see and do.
   function teamOf(x) {
     const w = who(x);
-    if (w.role === 'admin') return null;
-    if (w.role === 'student') return { role: 'student', manager: false, readOnly: true, departments: [], statuses: new Set(), editable: new Set(), sources: new Set() };
-    if (w.role === 'manager' && !w.departments.length) return { role: 'manager', manager: true, readOnly: true, departments: [], statuses: null, editable: new Set(), sources: new Set() };
+    if (w.role === 'admin' || w.role === 'manager') return null;
+    if (w.role === 'student') return { role: 'student', readOnly: true, departments: [], statuses: new Set(), editable: new Set(), sources: new Set() };
     const depts = w.departments.map((d) => DEPARTMENTS[d]);
     return {
       role: w.role,
-      manager: w.role === 'manager',
       readOnly: false,
       departments: w.departments,
       statuses: new Set(depts.flatMap((d) => d.statuses)),
@@ -322,7 +354,7 @@
   function seesRow(x, row) { return seesRowOf(teamOf(x), row); }
   // The same, from a team already worked out (teamOf builds its sets each time: once per list, not once per student).
   function seesRowOf(team, row) {
-    if (!team || !team.statuses || team.manager) return true; // Admin and Manager see every student
+    if (!team || !team.statuses) return true; // Admin and the Manager see every student
     return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row);
   }
 
@@ -337,14 +369,10 @@
       // The Application Team changes the Student Source on the student card of a student it has (the owner, 22 Nov 2026).
       // A branch student's Source stays Admin's (the branch finds its students by it).
       if (ownTeamApplication(x) && ['Application Stage', 'Mock Stage'].includes(String(row[STATUS] || '').trim()) && !BRANCH_LIST.some((n) => `${n} Branch` === String(row[SOURCE] || '').trim())) return true;
-      // A Manager who works in a team still only changes that team's stages (they see every student, so this matters here).
-      if (team.manager && !team.statuses.has(String(row[STATUS] || '').trim())) return false;
       return isBlank(row[SOURCE]) && team.departments.includes(row._addedByTeam) && NEW_STUDENT_COLUMNS.includes(col);
     }
     // Their own branch's students: every column but the Student Source.
     if (row && ownedByBranch(team, row)) return col !== SOURCE;
-    // A Manager who also works in a team changes only that team's students (the rest are view only).
-    if (team.manager && row && !team.statuses.has(String(row[STATUS] || '').trim())) return false;
     if (team.editable.has(col)) return true;
     if (!row && team.sources.size) return col !== SOURCE; // asked in general (not about one student)
     return Boolean(row && team.departments.includes(row._addedByTeam) && NEW_STUDENT_COLUMNS.includes(col));
@@ -355,13 +383,11 @@
     const team = teamOf(x);
     if (!team) return true;
     if (team.readOnly) return false;
-    if (row && team.manager && !team.statuses.has(String(row[STATUS] || '').trim()) && !ownedByBranch(team, row)) return false;
     return true;
   }
 
   // Application and Mock staff can delete a student at one of their own stages (a duplicate entry), one at a
-  // time. Admin can delete freely; a view-only Manager cannot. `row` (optional): the student, as the server has
-  // it. A Manager sees every student, so this is what keeps one who works in a team to that team's stages.
+  // time. Admin and the Manager (Admin's rights, version 1.6) delete freely. `row` (optional): the student, as the server has it.
   // The Chitwan Branch (the owner, 27 Nov 2026) also deletes, one at a time, its own student who is still an Inquiry with
   // nothing applied for (a mistake or a duplicate). The other branches delete nobody.
   const DELETE_DEPARTMENTS = ['application', 'mock'];
@@ -473,29 +499,30 @@
   const CARRY_DEPARTMENTS = ['application', 'mock', 'followup'];
   function seesRowOnEarlier(x, row) { return seesRowOnEarlierOf(teamOf(x), row); }
   function seesRowOnEarlierOf(team, row) {
-    if (!team || team.manager) return true;
+    if (!team) return true;
     if (ownedByBranch(team, row)) return true;
     const stage = String((row && row[STATUS]) || '').trim();
     // Only a stage with work keeps an earlier intake open (version 1.6: a PCI Failed student has ended, and would keep it open for ever).
     return team.departments.some((d) => CARRY_DEPARTMENTS.includes(d) && WORK_STATUSES(d).includes(stage));
   }
 
-  // The part of a workbook an account gets. Admin: everything. Manager: every sheet (the earlier intakes
-  // too, hidden or not), all students, view only. Staff: the current intake (the newest visible sheet) with
-  // their departments' students in it, and each earlier visible intake that still has students they work
-  // on (seesRowOnEarlier), with only those students. Sheets keep the workbook's order.
+  // The part of a workbook an account gets. Admin and the Manager: everything. Staff: the current intake (the newest visible sheet)
+  // with their departments' students in it, and each earlier visible intake that still has students they work on (seesRowOnEarlier),
+  // with only those students. Sheets keep the workbook's order. Version 1.6, task J: without the Payment, CAS and Visa columns for an
+  // account that does not see those tabs (withoutStageTabs).
   function viewFor(x, workbook) {
     const team = teamOf(x);
     if (!team) return workbook;
-    if (team.manager) return { ...workbook, sheets: workbook.sheets.map((s) => ({ ...s, hidden: false })) };
     const current = newestSheet(workbook.sheets.filter((s) => !s.hidden));
     return {
       ...workbook,
       sheets: workbook.sheets
         .filter((s) => !s.hidden)
-        .map((s) => (s === current
-          ? { ...s, rows: s.rows.filter((r) => seesRowOf(team, r)) }
-          : { ...s, rows: s.rows.filter((r) => seesRowOnEarlierOf(team, r)) }))
+        .map((s) => ({
+          ...s,
+          ...stageColumnsOf(team, s),
+          rows: s.rows.filter((r) => (s === current ? seesRowOf(team, r) : seesRowOnEarlierOf(team, r))).map((r) => withoutStageTabs(team, r)),
+        }))
         .filter((s) => s.id === (current && current.id) || s.rows.length > 0),
     };
   }
@@ -518,7 +545,7 @@
   // Whether this student is one the team works on (its stage, or a branch's own), as opposed to one it only looks at on All Students.
   function worksOn(x, row) { return worksOnOf(teamOf(x), row); }
   function worksOnOf(team, row) {
-    if (!team || team.manager) return true;
+    if (!team) return true;
     return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row);
   }
   // What the All Students sheet gets (GET /api/data, the live updates and the sheet's saves). The same as viewFor for everyone but
@@ -531,17 +558,20 @@
       ...workbook,
       sheets: workbook.sheets.filter((s) => !s.hidden).map((s) => {
         const end = (s.columns || []).indexOf(last);
-        const shown = new Set(end === -1 ? (s.columns || []) : s.columns.slice(0, end + 1));
+        // Never a Payment, CAS or Visa column, whatever the order of the sheet's columns (version 1.6, task J).
+        const shown = new Set((end === -1 ? (s.columns || []) : s.columns.slice(0, end + 1)).filter((c) => !STAGE_SET().has(c)));
         shown.add(STATUS);
         const kept = TRIMMED ? trimmedFor(`${last}\u0000${[...shown].join('\u0001')}`) : null;
         return {
           ...s,
+          ...stageColumnsOf(team, s),
           rows: s.rows.map((r) => {
-            if (worksOnOf(team, r)) return r;
+            if (worksOnOf(team, r)) return withoutStageTabs(team, r);
             const hit = kept && kept.get(r);
             if (hit) return hit;
             const out = {};
             Object.keys(r).forEach((k) => { if (k.startsWith('_') || shown.has(k)) out[k] = r[k]; });
+            if (typeof out.REMARKS === 'string') out.REMARKS = maskRemark(out.REMARKS);
             if (kept) kept.set(r, out);
             return out;
           }),
@@ -562,7 +592,7 @@
   // Whether this student, on this sheet, is in the part of the workbook the account gets (viewFor), without building the view.
   function inView(x, workbook, sheetId, row) {
     const team = teamOf(x);
-    if (!team || team.manager) return true;
+    if (!team) return true;
     const sheet = ((workbook && workbook.sheets) || []).find((s) => s.id === sheetId);
     if (!sheet || sheet.hidden || !row) return false;
     const current = newestSheet(workbook.sheets.filter((s) => !s.hidden));
@@ -643,12 +673,6 @@
       });
     });
     if (deletes.length > 1) errors.push('You can delete one student at a time.');
-    if (team && team.manager) {
-      const current = newestSheet(baseView.sheets);
-      if (changes.some((c) => c.sheetId !== (current && current.id)) || adds.some((a) => a.sheetId !== (current && current.id)) || deletes.some((d) => d.sheetId !== (current && current.id))) {
-        errors.push('You can only change students in the current intake.');
-      }
-    }
     return { changes, adds, deletes, errors: [...new Set(errors)] };
   }
 
@@ -685,7 +709,81 @@
     return u.taskTeam ? u.taskTeam === 'application' && deps.includes('application') : deps.length === 1 && deps[0] === 'application';
   }
 
+  // ---- The student card's six tabs (version 1.6, task J; the owner, 4 Dec 2026, answers 34, 35 and 38) ----
+  // Profile, Application, Mock, Payment, CAS and Visa. Who opens which students is unchanged (portal-api.js canSee); only the tabs differ:
+  //   Admin, the Manager, and a branch for its own students: all six, edit and upload.
+  //   The Application Team: Profile, Application (edit, upload) and Mock (view and download only).
+  //   The Mock Team: Profile, Application (view and download only) and Mock (edit the mocks, upload the Pre-CAS Interview Result).
+  //   The Follow-up Team: Profile, Application and Mock, view only (answer 38), but on the students it works on (Inquiry and Defer, its
+  //   own list) it keeps its own work: Edit profile, notes, Find course and the Shortlist (fix round 1, the owner's default chosen with
+  //   the main session; the owner may still change it). It never records an application or an offer (portal-api.js, the options route).
+  // An account that does not see Payment, CAS and Visa is never sent their columns or documents (portal-api.js), and the page's own
+  // buttons follow the same answer, so no trick on the page reaches them.
+  const CARD_TABS = ['profile', 'application', 'mock', 'payment', 'cas', 'visa'];
+  const PAYMENT_COLUMNS = ['GROSS FEE', 'SCHOLARSHIP', 'FEE AFTER SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT',
+    ...INSTALLMENTS.map(INSTALLMENT_AMOUNT), 'REMAINING TUITION FEE', ...INSTALLMENTS.flatMap((n) => [INSTALLMENT_DATE(n), PAID_THROUGH(n)])];
+  const CAS_COLUMNS = ['CAS REQUESTED DATE', 'CAS RECEIVED DATE'];
+  const VISA_COLUMNS = ['VISA LODGE DATE', 'VFS ATTENDED DATE', 'UKVI INTERVIEW', 'UKVI INTERVIEW RESULT', 'VISA RECEIVED DATE', 'VISA REFUSED DATE', 'E-VISA', 'UK CONTACT NUMBER'];
+  // The columns only an account with all six tabs is sent on the card.
+  const STAGE_TAB_COLUMNS = Object.freeze([...PAYMENT_COLUMNS, ...CAS_COLUMNS, ...VISA_COLUMNS]);
+  // { tabs: [...], edit: { tab: true }, upload: { tab: true }, shortlist } for this account and this student (`row`: as the server has
+  // it). `changes`: whether the account may change this student at all (portal-api.js canChange); without it every tab is view only.
+  // `shortlist`: Find course and the Shortlist (adding a course, taking one off that is not applied to, giving them to the Application
+  // Team); with the Application tab's edit, or for the Follow-up Team on a student it works on.
+  function cardTabs(x, row, changes = true) {
+    const team = teamOf(x);
+    const all = (yes) => Object.fromEntries(CARD_TABS.map((t) => [t, yes]));
+    if (!team || (row && ownedByBranch(team, row) && !team.readOnly)) return { tabs: CARD_TABS.slice(), edit: all(Boolean(changes)), upload: all(Boolean(changes)), shortlist: Boolean(changes) };
+    const tabs = ['profile', 'application', 'mock'];
+    const may = (dept) => Boolean(changes) && !team.readOnly && team.departments.includes(dept);
+    // A person only in the Follow-up Team changes only the students it works on (Inquiry, Defer); every other student is view only.
+    const followOnly = team.departments.length > 0 && team.departments.every((d) => d === 'followup');
+    const edit = { profile: Boolean(changes) && !team.readOnly && (!followOnly || worksOnOf(team, row)), application: may('application'), mock: may('mock') };
+    const shortlist = edit.application || (team.departments.includes('followup') && edit.profile && worksOnOf(team, row));
+    return { tabs, edit, upload: { profile: false, application: edit.application, mock: edit.mock }, shortlist };
+  }
+  const seesStageTabs = (x, row) => cardTabs(x, row).tabs.includes('payment');
+  // Whether an account sees the Payment, CAS and Visa tabs of any student at all: Admin, the Manager and a branch (on its own students).
+  // The Application, Mock and Follow-up Teams never do (version 1.6, task J, fix round 2: the message words list, /api/templates).
+  const seesStageTabsSomewhere = (x) => { const team = teamOf(x); return !team || (team.sources.size > 0 && !team.readOnly); };
+
+  // ---- Nothing of Payment, CAS and Visa for an account without those tabs (version 1.6, task J, fix round 1; the review of 4 Dec 2026) ----
+  // The card was not the only way: the sheet sent every column of a team's own students (a Mock Team student at PCI Failed came with
+  // the Gross Fee and the Scholarship). The same rule as cardTabs, on the sheet too: a student's Payment, CAS and Visa columns go only to
+  // Admin, the Manager and the student's own branch; the Application, Mock and Follow-up Teams get the student without them, and their
+  // sheet does not list those columns. A branch person's sheet keeps the columns (their own students have them filled in).
+  // A Remark that finishing a payment, CAS or visa task wrote by itself ("4 Dec 2026: Payment made on 20 Nov 2026: 2,500. ...", see
+  // portal-api.js applyPlan) is shown to them as what happened only, without its day, amount or words: "4 Dec 2026: Payment made.".
+  // Nothing stored changes; only what is sent.
+  let stageSet = null;
+  const STAGE_SET = () => stageSet || (stageSet = new Set(STAGE_TAB_COLUMNS));
+  const hidesStage = (team, row) => Boolean(team) && !(row && ownedByBranch(team, row) && !team.readOnly);
+  // The words a payment, CAS or visa task's note starts with (portal-api.js finishPlan).
+  const STAGE_EVENTS = ['Payment made', 'CAS requested', 'CAS received', 'Visa lodged', 'VFS attended', 'Visa received', 'Visa refused'];
+  const STAGE_NOTE = new RegExp(`^(${STAGE_EVENTS.join('|')}) on \\d`);
+  const STAGE_REMARK = new RegExp(`^(\\d{1,2} [A-Za-z]{3,9} \\d{4}): (${STAGE_EVENTS.join('|')}) on \\d`);
+  function maskRemark(v) {
+    const m = STAGE_REMARK.exec(String(v ?? ''));
+    return m ? `${m[1]}: ${m[2]}.` : v;
+  }
+  function withoutStageTabs(team, row) {
+    if (!row || typeof row !== 'object' || !hidesStage(team, row)) return row;
+    const kept = TRIMMED ? trimmedFor('\u0000stage-tabs') : null;
+    const hit = kept && kept.get(row);
+    if (hit) return hit;
+    const out = {};
+    Object.keys(row).forEach((k) => { if (!STAGE_SET().has(k)) out[k] = row[k]; });
+    if (typeof out.REMARKS === 'string') out.REMARKS = maskRemark(out.REMARKS);
+    if (kept) kept.set(row, out);
+    return out;
+  }
+  // The sheet's columns for this account: without Payment, CAS and Visa unless it owns students (a branch).
+  const stageColumnsOf = (team, sheet) => (team && !(team.sources.size && !team.readOnly) && Array.isArray(sheet.columns) ? { columns: sheet.columns.filter((c) => !STAGE_SET().has(c)) } : {});
+  // The same for one student of an account (x: the account), as the card, Today and the follow-up list send it.
+  const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
+
   return {
+    CARD_TABS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,

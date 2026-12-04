@@ -88,7 +88,7 @@ test('Q1: Admin records a payment day on the card: checked, shown, saved only on
   // The preview shows what changes and that the stage stays, and writes nothing.
   const pre = await admin('POST', '/api/cards/pay1/sheet', { fields: { 'PAYMENT DATE': '2025-11-20' }, preview: true });
   assert.strictEqual(pre.status, 200, JSON.stringify(pre.json));
-  assert.deepStrictEqual(pre.json.preview.changes, [{ column: 'PAYMENT DATE', label: 'Payment date', from: '(empty)', to: '20 Nov 2025' }]);
+  assert.deepStrictEqual(pre.json.preview.changes, [{ column: 'PAYMENT DATE', label: 'Payment date (1st installment)', from: '(empty)', to: '20 Nov 2025' }]);
   assert.deepStrictEqual(pre.json.preview.warnings, []);
   assert.match(pre.json.preview.kept[0], /stays Payment Stage/);
   assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '', 'a preview writes nothing');
@@ -109,7 +109,7 @@ test('Q1: Admin records a payment day on the card: checked, shown, saved only on
   assert.strictEqual(row[S], 'Payment Stage', 'a day never moves the stage');
   EVENT_COLS.filter((c) => c !== 'PAYMENT DATE').forEach((c) => assert.strictEqual(row[c], '', `${c} is not filled in`));
   ['TUITION FEE DEPOSIT(1st Installment)', 'REMAINING TUITION FEE'].forEach((c) => assert.strictEqual(row[c], ''));
-  assert.ok(notesOf('pay1').some((n) => /^Changed on the student card: Payment date: \(empty\) → "2025-11-20"/.test(n.text) && /Owner Demo/.test(n.by || '')), 'written in the student\'s notes as every card edit is');
+  assert.ok(notesOf('pay1').some((n) => /^Changed on the student card: Payment date \(1st installment\): \(empty\) → "2025-11-20"/.test(n.text) && /Owner Demo/.test(n.by || '')), 'written in the student\'s notes as every card edit is');
 
   // The visa steps keep their order: a CAS received after the visa lodge day is refused, before it is fine.
   assert.strictEqual((await admin('POST', '/api/cards/pay1/sheet', { fields: { 'VISA LODGE DATE': '2025-11-25' }, confirmed: true })).status, 200);
@@ -185,7 +185,7 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
   const edit = (wb, id, col, value) => { wb.sheets[0].rows.find((r) => r._id === id)[col] = value; return wb; };
 
   // The three values found on 2 Dec: each refused with the student and the column named, nothing written.
-  const cases = [['PAYMENT DATE', 'paid yes', /^Hari Testseven, Payment date: Payment date must be a real date/], ['REMARKS', { note: 'x' }, /^Hari Testseven, Remarks: A cell can only hold text/],
+  const cases = [['PAYMENT DATE', 'paid yes', /^Hari Testseven, Payment date \(1st installment\): Payment date \(1st installment\) must be a real date/], ['REMARKS', { note: 'x' }, /^Hari Testseven, Remarks: A cell can only hold text/],
     ['LAST NAME', 'x'.repeat(100000), /^Hari x+, Last name: A cell can hold up to 5000 characters/]];
   for (const [col, value, words] of cases) {
     const r = await save(edit(await get(), 'new1', col, value));
@@ -227,9 +227,10 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
   assert.ok(rowOf('add1'));
 });
 
-test('the card page: a Payment, CAS and visa box with Check before saving, and the days kept out of the admin door', () => {
+// Version 1.6, task J: the one "Payment, CAS and visa" box became the card's Payment, CAS and Visa tabs, each with its own box.
+test('the card page: the Payment, CAS and Visa tabs with Check before saving, and the days kept out of the admin door', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'student-page.js'), 'utf8');
-  assert.ok(page.includes("box('Payment, CAS and visa', 'lg-payvisa')"));
+  ["box('Payment', 'lg-payment'", "box('CAS', 'lg-cas'", "box('Visa', 'lg-visa'"].forEach((b) => assert.ok(page.includes(b), b));
   assert.ok(page.includes("h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check before saving')"));
   assert.ok(page.includes('await api(url, { fields, preview: true })') && page.includes('await api(url, { fields, confirmed: true })'), 'previewed, then saved only once confirmed');
   const api = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'portal-api.js'), 'utf8');
@@ -252,28 +253,27 @@ test('in the browser: Admin fills in the payment day on the card, checks it, con
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/student?id=pay1');
-  const box = page.locator('.lg-payvisa');
-  await box.waitFor();
-  assert.match(await box.innerText(), /Payment date\s*Not recorded/);
-  // The check line for the missing day opens the same window.
+  await page.locator('#sc-tab-payment').waitFor();
+  // The check line for the missing day opens the Payment tab and its window (version 1.6, task J).
   // At CAS Stage with no payment day, Details to check says so (folded behind its count when a Next step shares the line).
   if (await page.locator('.sc-checks-chip').count()) await page.locator('.sc-checks-chip').click();
   await page.getByRole('button', { name: 'Fill in the day' }).first().click();
-  await page.locator('#pv-payment-date').fill('2025-11-20');
-  assert.match(await page.locator('dialog .lg-form-note').innerText(), /Will change: Payment date\. The stage stays as it is\./);
+  await page.locator('#te-payment-date').fill('2025-11-20');
+  assert.match(await page.locator('dialog .lg-form-note').last().innerText(), /Will change: Payment date \(1st installment\)\. The stage stays as it is\./);
+  assert.strictEqual(await page.locator('#sc-tab-payment').getAttribute('aria-selected'), 'true', 'the Payment tab is open');
   await page.getByRole('button', { name: 'Check before saving' }).click();
   const check = page.locator('dialog .td-done-step');
   await check.waitFor();
   const words = await check.innerText();
-  assert.match(words, /Payment date\s*\(empty\)\s*→\s*20 Nov 2025/);
+  assert.match(words, /Payment date \(1st installment\)\s*\(empty\)\s*→\s*20 Nov 2025/);
   assert.match(words, /Stage: stays CAS Stage/);
   assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '', 'nothing is saved before Yes');
   await page.getByRole('button', { name: 'Yes, this is correct' }).click();
   await page.locator('dialog').waitFor({ state: 'detached' });
-  await page.waitForFunction(() => /20 Nov 2025/.test((document.querySelector('.lg-payvisa') || {}).innerText || ''));
+  await page.waitForFunction(() => /20 Nov 2025/.test((document.querySelector('.lg-payment') || {}).innerText || ''));
   assert.strictEqual(await page.getByRole('button', { name: 'Fill in the day' }).count(), 0, 'the check line has gone with the day saved');
   assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '2025-11-20');
   assert.strictEqual(rowOf('pay1')[S], 'CAS Stage');
-  assert.ok(notesOf('pay1').some((n) => /Payment date: \(empty\) → "2025-11-20"/.test(n.text)));
+  assert.ok(notesOf('pay1').some((n) => /Payment date \(1st installment\): \(empty\) → "2025-11-20"/.test(n.text)));
   assert.deepStrictEqual(errors, []);
 });

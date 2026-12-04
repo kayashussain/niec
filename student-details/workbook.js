@@ -16,9 +16,27 @@ const DEFAULT_COLUMNS = [
   'MOCK SCHEDULE 3', 'FEEDBACK 3', 'MOCK SCHEDULE 4', 'FEEDBACK 4',
   'PRE CAS INTERVIEW', 'MEDICAL REPORT', 'GROSS FEE', 'SCHOLARSHIP', 'FEE AFTER SCHOLARSHIP',
   'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', 'TUITION FEE DEPOSIT(1st Installment)',
-  'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'REMAINING TUITION FEE', 'PAYMENT DATE', 'CAS REQUESTED DATE',
-  'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE',
+  'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)', 'REMAINING TUITION FEE',
+  'PAYMENT DATE', 'PAID THROUGH (1ST INSTALLMENT)', '2ND INSTALLMENT DATE', 'PAID THROUGH (2ND INSTALLMENT)',
+  '3RD INSTALLMENT DATE', 'PAID THROUGH (3RD INSTALLMENT)', '4TH INSTALLMENT DATE', 'PAID THROUGH (4TH INSTALLMENT)', 'CAS REQUESTED DATE',
+  'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'UKVI INTERVIEW', 'UKVI INTERVIEW RESULT', 'VISA RECEIVED DATE', 'VISA REFUSED DATE',
   'E-VISA', 'UK CONTACT NUMBER',
+];
+// Version 1.6, task J (the owner, 4 Dec 2026, approved "Yes, approve all"): the columns of the student card's Payment and Visa tabs.
+// A sheet saved before them gets each one, empty, right after the column named beside it (or at the end when that column is not there);
+// no other column moves and no cell of any student changes. [new column, the column it goes after]
+const TASK_J_COLUMNS = [
+  ['TUITION FEE DEPOSIT(4th Installment)', 'TUITION FEE DEPOSIT(3rd Installment)'],
+  ['PAID THROUGH (1ST INSTALLMENT)', 'PAYMENT DATE'],
+  ['2ND INSTALLMENT DATE', 'PAID THROUGH (1ST INSTALLMENT)'],
+  ['PAID THROUGH (2ND INSTALLMENT)', '2ND INSTALLMENT DATE'],
+  ['3RD INSTALLMENT DATE', 'PAID THROUGH (2ND INSTALLMENT)'],
+  ['PAID THROUGH (3RD INSTALLMENT)', '3RD INSTALLMENT DATE'],
+  ['4TH INSTALLMENT DATE', 'PAID THROUGH (3RD INSTALLMENT)'],
+  ['PAID THROUGH (4TH INSTALLMENT)', '4TH INSTALLMENT DATE'],
+  ['UKVI INTERVIEW', 'VFS ATTENDED DATE'],
+  ['UKVI INTERVIEW RESULT', 'UKVI INTERVIEW'],
+  ['VISA REFUSED DATE', 'VISA RECEIVED DATE'],
 ];
 
 function makeRowId() {
@@ -154,6 +172,12 @@ function addMissingColumns(workbook) {
       const second = sheet.columns.indexOf('TUITION FEE DEPOSIT(2nd Installment)');
       if (second !== -1) sheet.columns.splice(second + 1, 0, THIRD_INSTALLMENT);
     }
+    // Version 1.6, task J: the new Payment and Visa columns, each placed beside its own (see TASK_J_COLUMNS).
+    TASK_J_COLUMNS.forEach(([name, after]) => {
+      if (sheet.columns.includes(name)) return;
+      const i = sheet.columns.indexOf(after);
+      if (i === -1) sheet.columns.push(name); else sheet.columns.splice(i + 1, 0, name);
+    });
     if ((sheet.columnOrderVersion || 0) < COLUMN_ORDER_VERSION) {
       const anchor = sheet.columns.includes('LANGUAGE TEST DATE') ? 'LANGUAGE TEST DATE' : 'STUDENT ID';
       const block = AFTER_LANGUAGE_TEST_COLUMNS.filter((c) => c !== anchor && sheet.columns.includes(c));
@@ -421,6 +445,7 @@ function createHistory(limit = 30, maxBytes = 48 * 1024 * 1024) {
 module.exports = {
   RENAMED_COLUMNS,
   DEFAULT_COLUMNS,
+  TASK_J_COLUMNS,
   blankWorkbook,
   ensureRowIds,
   migrateWorkbook,

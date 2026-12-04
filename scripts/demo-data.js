@@ -151,6 +151,9 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
         if (furthest >= 5) { row['CAS RECEIVED DATE'] = iso(dates.cas); row['MEDICAL REPORT'] = 'Received'; }
         if (furthest >= 6) { row['VISA LODGE DATE'] = iso(dates.lodged); row['VFS ATTENDED DATE'] = iso(dates.lodged + between(1, 5) * DAY); }
         if (furthest >= 7) { row['VISA RECEIVED DATE'] = iso(dates.visa); row['E-VISA'] = 'Received'; }
+        // Version 1.6, task J: a refused visa has the day it was refused (Visa Rejected needs it), a fortnight after it was lodged (no
+        // random number is drawn here, so every other made-up student stays as it was).
+        if (leftKind === 'R' && row['VISA LODGE DATE'] && !row['VISA RECEIVED DATE']) row['VISA REFUSED DATE'] = iso(Math.min(dates.lodged + 14 * DAY, now - DAY));
         const stage = leftKind === 'F' ? 'PCI Failed' : leftKind === 'R' ? 'Visa Rejected' : leftKind === 'W' ? 'Withdrawn' : leftKind === 'H' ? 'Hold' : leftKind === 'D' ? 'Defer'
           : ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'][furthest];
         row['APPLICATION STATUS'] = stage;

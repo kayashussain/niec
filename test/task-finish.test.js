@@ -116,33 +116,58 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   assert.deepStrictEqual(await openReports(), [], 'the same day with another spelling of the place is still the same booking');
   assert.strictEqual((await finish(await give('Check the report', 'medical'), { medical: 'received' })).status, 200);
 
-  // Payment: Payment Date and the first empty deposit; Visa and CAS: the step's date, and the stage moves on (never back).
+  // Payment: the installment's day, how it was paid and its amount; Visa and CAS: the step's date, and the stage moves on (never back).
+  // Version 1.6, task J, fix round 1: a payment, CAS or visa answer writes the Payment, CAS and Visa columns, so only an account that sees
+  // those tabs gives one (Admin, the Manager, the student's own branch). The Application Team is refused and closes such a task with words;
+  // the branch (a team account, so the checks are strict) records them on its own student.
+  {
+    const wbS = (await admin('GET', '/api/data')).json;
+    wbS.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r['STUDENT SOURCE'] = 'Chitwan Branch'; }));
+    assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wbS.revision, sheets: wbS.sheets, activeSheetId: wbS.activeSheetId })).status, 200);
+  }
+  const madeB = (await admin('POST', '/api/users', { username: 'chitwanx', name: 'Chitwan Test', email: '', departments: ['chitwan'] })).json;
+  const branch = person();
+  await branch('POST', '/api/login', { username: 'chitwanx', password: madeB.temporaryPassword }); await branch('POST', '/api/login/new-password', { password: 'Branch-Strong-2026' });
+  const giveB = async (text, tag) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'chitwan', text, tag })).json.card.tasks.find((x) => x.text === text).id;
+  const finishB = (tid, f) => branch('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, finish: { next: 'none', ...f, confirmed: true } });
+  const pTeam = await give('Collect the deposit (team)', 'payment');
+  const refusedTeam = await finish(pTeam, { paid: true, date: today, amount: '5000', through: 'Flywire' });
+  assert.strictEqual(refusedTeam.status, 400, 'the Application Team does not record a payment');
+  assert.match(refusedTeam.json.error, /recorded by Admin on the student card/);
+  assert.strictEqual((await finish(await give('Get the CAS (team)', 'visa'), { step: 'casRequested', date: today })).status, 400, 'nor a CAS or visa step');
+  assert.strictEqual((await finish(pTeam, { note: 'Handed to Admin: the student paid at the office.' })).status, 200, 'the team closes it with a few words');
   // A team records a payment only once there is an offer, and visa steps follow the journey (Payment Stage, then CAS Stage, CAS Issued ...).
-  const pEarly = await give('Collect the deposit early', 'payment');
-  assert.strictEqual((await finish(pEarly, { paid: true, date: today, amount: '5000' })).status, 400, 'no offer recorded yet');
-  const vEarly = await give('Get the CAS too early', 'visa');
-  assert.strictEqual((await finish(vEarly, { step: 'casReceived', date: today })).status, 400, 'visa steps start at Payment Stage');
+  const pEarly = await giveB('Collect the deposit early', 'payment');
+  assert.strictEqual((await finishB(pEarly, { paid: true, date: today, amount: '5000', through: 'Flywire' })).status, 400, 'no offer recorded yet');
+  const vEarly = await giveB('Get the CAS too early', 'visa');
+  assert.strictEqual((await finishB(vEarly, { step: 'casReceived', date: today })).status, 400, 'visa steps start at Payment Stage');
   {
     const wbP = (await admin('GET', '/api/data')).json;
     // (Version 1.6: with the rest of what Payment Stage needs, made up: stage-proof.js.)
-    wbP.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { Object.assign(r, { 'OFFER RECEIVED DATE': add(-1), 'APPLICATION SUBMISSION DATE': r['APPLICATION SUBMISSION DATE'] || add(-20) }); /* the offer on or after the application (version 1.6) */ Object.assign(r, proofFor('Payment Stage', r), { 'APPLICATION STATUS': 'Payment Stage' }); } }));
+    wbP.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { Object.assign(r, { 'OFFER RECEIVED DATE': add(-1), 'APPLICATION SUBMISSION DATE': r['APPLICATION SUBMISSION DATE'] || add(-20) }); /* the offer on or after the application (version 1.6) */ Object.assign(r, proofFor('Payment Stage', r), { 'APPLICATION STATUS': 'Payment Stage' }); ['PAYMENT DATE', 'TUITION FEE DEPOSIT(1st Installment)', 'PAID THROUGH (1ST INSTALLMENT)'].forEach((c) => { r[c] = ''; }); } }));
     { const out = await admin('POST', '/api/data', { baseRevision: wbP.revision, sheets: wbP.sheets, activeSheetId: wbP.activeSheetId }); assert.strictEqual(out.status, 200, JSON.stringify(out.json)); }
   }
-  const p1 = await give('Collect the deposit', 'payment');
-  assert.strictEqual((await finish(p1, { paid: true, date: today, amount: '5,000' })).status, 200);
-  assert.deepStrictEqual([(await row())['PAYMENT DATE'], (await row())['TUITION FEE DEPOSIT(1st Installment)']], [today, '5000']);
-  const p2 = await give('Collect the second payment', 'payment');
-  assert.strictEqual((await finish(p2, { paid: true, date: today, amount: '3000' })).status, 200);
-  assert.strictEqual((await row())['TUITION FEE DEPOSIT(2nd Installment)'], '3000', 'the next installment');
-  const vReq = await give('Ask for the CAS', 'visa');
-  assert.strictEqual((await finish(vReq, { step: 'casRequested', date: add(-1) })).status, 200);
+  const p1 = await giveB('Collect the deposit', 'payment');
+  assert.strictEqual((await finishB(p1, { paid: true, date: today, amount: '5,000' })).status, 400, 'how it was paid is needed');
+  assert.strictEqual((await finishB(p1, { paid: true, date: today, amount: '5,000', through: 'Flywire' })).status, 200);
+  assert.deepStrictEqual([(await row())['PAYMENT DATE'], (await row())['TUITION FEE DEPOSIT(1st Installment)'], (await row())['PAID THROUGH (1ST INSTALLMENT)']], [today, '5000', 'Flywire']);
+  const p2 = await giveB('Collect the second payment', 'payment');
+  assert.strictEqual((await finishB(p2, { paid: true, installment: 1, date: today, amount: '3000', through: 'Convera' })).status, 400, 'an installment already recorded');
+  assert.strictEqual((await finishB(p2, { paid: true, date: today, amount: '3000', through: 'Convera' })).status, 200);
+  assert.deepStrictEqual([(await row())['2ND INSTALLMENT DATE'], (await row())['TUITION FEE DEPOSIT(2nd Installment)'], (await row())['PAID THROUGH (2ND INSTALLMENT)']], [today, '3000', 'Convera'], 'the next installment, with its own day');
+  const p4 = await giveB('Collect the last payment', 'payment');
+  assert.strictEqual((await finishB(p4, { paid: true, installment: 4, date: today, amount: '1000', through: 'Direct Bank Transfer' })).status, 200, 'the 4th installment too');
+  assert.strictEqual((await row())['TUITION FEE DEPOSIT(4th Installment)'], '1000');
+  assert.match((await notes()).join('\n'), /Payment made on .*: 2nd Installment, 3,000, Convera\./);
+  const vReq = await giveB('Ask for the CAS', 'visa');
+  assert.strictEqual((await finishB(vReq, { step: 'casRequested', date: add(-1) })).status, 200);
   assert.strictEqual((await row())['APPLICATION STATUS'], 'CAS Stage', 'requesting the CAS moves the student to CAS Stage');
-  assert.strictEqual((await finish(await give('Visa too soon', 'visa'), { step: 'visa', date: today })).status, 400, 'no jumping over the steps in between');
-  const v1 = await give('Get the CAS', 'visa');
-  assert.strictEqual((await finish(v1, { step: 'casReceived', date: today })).status, 200);
+  assert.strictEqual((await finishB(await giveB('Visa too soon', 'visa'), { step: 'visa', date: today })).status, 400, 'no jumping over the steps in between');
+  const v1 = await giveB('Get the CAS', 'visa');
+  assert.strictEqual((await finishB(v1, { step: 'casReceived', date: today })).status, 200);
   assert.deepStrictEqual([(await row())['CAS RECEIVED DATE'], (await row())['APPLICATION STATUS']], [today, 'CAS Issued']);
-  const v2 = await give('Ask for the CAS again', 'visa');
-  assert.strictEqual((await finish(v2, { step: 'casRequested', date: today })).status, 200);
+  const v2 = await giveB('Ask for the CAS again', 'visa');
+  assert.strictEqual((await finishB(v2, { step: 'casRequested', date: today })).status, 200);
   assert.strictEqual((await row())['APPLICATION STATUS'], 'CAS Issued', 'the stage never moves back');
   assert.match((await notes()).join('\n'), /CAS received on .*\. Stage moved to CAS Issued\./);
 
@@ -237,7 +262,8 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   assert.ok(!(await tasksOf()).some((x) => /Offer request: .*West London Offer University/.test(x.text)), 'no offer request for a university that already gave its offer');
   // Needed to track the student (18 Nov 2026): a payment names its amount, a submitted NOC its number, a booked test its place, and every
   // course given to the team gets an answer, a "not submitted" or refusal saying why.
-  assert.strictEqual((await finishT(await giveT('Collect', 'payment'), { paid: true, date: today })).status, 400, 'a payment needs its amount');
+  const finishAdminT = (tid, f) => admin('POST', `/api/cards/${tId}/tasks/${tid}`, { done: true, finish: { next: 'none', ...f, confirmed: true } }); // (payment, CAS and visa: an account that sees those tabs, fix round 1)
+  assert.strictEqual((await finishAdminT(await giveT('Collect', 'payment'), { paid: true, date: today, through: 'Flywire' })).status, 400, 'a payment needs its amount');
   assert.strictEqual((await finishT(await giveT('Book the test', 'medical'), { medical: 'booked', date: add(4) })).status, 200, 'a booked test needs only its day');
   assert.strictEqual((await rowT())['MEDICAL REPORT'], 'Booked');
   assert.strictEqual((await finishT(await giveT('Medical not booked', 'medical'), { medical: 'pending' })).status, 200);
@@ -386,9 +412,11 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
     assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wbV.revision, sheets: wbV.sheets, activeSheetId: wbV.activeSheetId })).status, 200);
   }
   const v3 = await giveT('Visa decision', 'visa');
-  assert.strictEqual((await finishT(v3, { step: 'refused', date: today })).status, 400, 'a refusal says why');
-  assert.strictEqual((await finishT(v3, { step: 'refused', date: today, note: 'Refused: funds not shown for 28 days.' })).status, 200);
+  assert.strictEqual((await finishT(v3, { step: 'refused', date: today, note: 'Refused: funds not shown for 28 days.' })).status, 400, 'the Application Team does not record a visa decision');
+  assert.strictEqual((await finishAdminT(v3, { step: 'refused', date: today })).status, 400, 'a refusal says why');
+  assert.strictEqual((await finishAdminT(v3, { step: 'refused', date: today, note: 'Refused: funds not shown for 28 days.' })).status, 200);
   assert.strictEqual((await rowT())['APPLICATION STATUS'], 'Visa Rejected');
+  assert.strictEqual((await rowT())['VISA REFUSED DATE'], today, 'the day of the refusal is written (fix round 1: Visa Rejected needs it)');
 
   // The university refuses the offer All Students shows (Thapamogul, East London, 18 Nov 2026): refusing it on the card takes the Offer
   // received day off All Students too, and the application day stays.

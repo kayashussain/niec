@@ -121,6 +121,8 @@ function wrap(handler, rawBase) {
   return function (req, res) {
     const u = req.url || '/';
     if (u === base || u.startsWith(base + '/') || u.startsWith(base + '?')) req.url = u.slice(base.length) || '/';
+    // A library kept as it came (vendor/, the PDF reader of version 1.6) holds no portal address: it is sent exactly as it is, never moved.
+    if (/^\/vendor\//.test(req.url)) return handler(req, res);
     if (req.url === '/__base-path.js') {
       const code = Buffer.from(patchSource(base), 'utf8');
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Content-Length': code.length, 'Cache-Control': 'no-cache' });

@@ -428,15 +428,15 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual(hariRow['APPLICATION STATUS'], 'Inquiry', "the Follow-up Team's students start at Inquiry, whatever was sent");
   assert.strictEqual(hariRow._addedByTeam, 'followup');
   assert.ok(!hariRow['UNIVERSITY NAME'], 'a column the team may not fill in is left out');
-  assert.strictEqual((await manager('POST', '/api/students/new', { fields: { 'FIRST NAME': 'X' } })).status, 403, 'the Manager only views');
+  assert.notStrictEqual((await manager('POST', '/api/students/new', { fields: {} })).status, 403, 'the Manager adds students, as Admin (version 1.6, answer 35)');
 
   // Who sees which card: the same students as on the sheet.
   assert.strictEqual((await app('GET', `/api/cards/${sitaId}`)).status, 200, 'the Application Team sees a student at Application Stage');
   assert.strictEqual((await follow('GET', `/api/cards/${sitaId}`)).status, 404, 'the Follow-up Team does not');
   assert.strictEqual((await app('GET', `/api/cards/${hari.json.id}`)).status, 200, 'the Application Team fills in its details at any stage (1 Dec 2026)');
   assert.strictEqual((await follow('GET', `/api/cards/${hari.json.id}`)).status, 200);
-  assert.strictEqual((await manager('GET', `/api/cards/${sitaId}`)).json.can.edit, false, 'the Manager sees every card, view only');
-  assert.strictEqual((await manager('POST', `/api/cards/${sitaId}/notes`, { text: 'x' })).status, 403);
+  assert.strictEqual((await manager('GET', `/api/cards/${sitaId}`)).json.can.edit, true, 'the Manager sees and changes every card, as Admin (version 1.6, answer 35)');
+  assert.notStrictEqual((await manager('POST', `/api/cards/${sitaId}/notes`, { text: '' })).status, 403);
   assert.strictEqual((await app('GET', '/api/cards/no-such-row')).status, 404);
   assert.deepStrictEqual((await follow('GET', '/api/students/search?q=sita')).json.students, [], 'search only finds the students the account sees');
   assert.strictEqual((await app('GET', '/api/students/search?q=9800000001')).json.students[0].name, 'Sita Sharma');
@@ -512,19 +512,19 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual((await app('GET', '/b2b-partners')).status, 302, 'the page sends the Application Team to Today');
   assert.strictEqual((await app('GET', '/message-templates')).location, '/my-email');
   assert.strictEqual((await app('GET', '/api/b2b')).json.access, 'setup');
-  assert.strictEqual((await manager('GET', '/api/b2b')).json.access, 'commission');
-  assert.strictEqual((await manager('POST', '/api/b2b', { name: 'X' })).status, 403, 'the Manager does not change B2B Partners');
+  assert.strictEqual((await manager('GET', '/api/b2b')).json.access, 'full'); // as Admin (version 1.6, answer 35)
+  assert.notStrictEqual((await manager('POST', '/api/b2b', { name: '' })).status, 403, 'the Manager changes B2B Partners, as Admin (version 1.6, answer 35)');
   const partner = (await admin('POST', '/api/b2b', { name: 'Himal Education Hub' })).json;
   assert.strictEqual(partner.name, 'Himal Education Hub');
     assert.strictEqual((await app('GET', '/api/insights')).status, 403);
   assert.strictEqual((await app('GET', '/api/planning')).status, 403);
   const figuresNow = (await manager('GET', '/api/insights')).json;
   assert.strictEqual(figuresNow.summary.students, 2);
-  assert.strictEqual((await manager('POST', '/api/planning/targets/' + wb.sheets[0].id, { visas: 30 })).status, 403, 'the Manager reads the planning records, Admin writes them');
+  assert.strictEqual((await manager('POST', '/api/planning/targets/' + wb.sheets[0].id, { visas: 30 })).status, 200, 'the Manager writes the planning records, as Admin (version 1.6, answer 35)');
   assert.strictEqual((await admin('POST', '/api/planning/targets/' + wb.sheets[0].id, { visas: 30, byDate: '2027-01-10' })).status, 200);
   assert.strictEqual((await manager('GET', '/api/insights')).json.target.visas, 30, 'a new target shows at once');
   assert.strictEqual((await admin('POST', '/api/planning/spend', { month: '2026-10', source: 'Social Media', amount: 20000 })).status, 200);
-  assert.strictEqual((await manager('GET', '/api/planning')).json.settings.valuePerVisa, undefined, 'the value of a visa is for Admin only');
+  assert.strictEqual((await manager('GET', '/api/planning')).json.settings.valuePerVisa, (await admin('GET', '/api/planning')).json.settings.valuePerVisa, 'the Manager sees the value of a visa, as Admin (version 1.6, answer 35)');
   assert.strictEqual((await follow('GET', '/student')).status, 200, 'a student card opens for every account');
   assert.strictEqual((await follow('GET', '/compose?id=row-1')).location, '/student?id=row-1', 'the old compose page opens the student card');
   assert.strictEqual((await follow('GET', '/follow-ups')).status, 404, 'the Follow-ups page is gone');
@@ -553,11 +553,13 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   // The details of the sheet can be changed from the card, with the rules of the sheet.
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { EMAIL: 'not an address' } })).status, 400);
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'APPLICATION SUBMISSION DATE': '2026-02-30x' } })).status, 400);
-  assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'FIRST NAME': 'Sitaa', EMAIL: 'Sita.New@Example.com', 'APPLICATION SUBMISSION DATE': '2026-11-02', 'GROSS FEE': '1' } })).status, 200);
+  // Version 1.6, task J: the fees are changed on the card's Payment tab, shown first and saved only once confirmed (the 16 Nov rule).
+  assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'FIRST NAME': 'Sitaa', 'GROSS FEE': '1' } })).status, 400, 'a fee is not written before it is confirmed');
+  assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'FIRST NAME': 'Sitaa', EMAIL: 'Sita.New@Example.com', 'APPLICATION SUBMISSION DATE': '2026-11-02' } })).status, 200);
   const edited = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === sitaId);
   assert.deepStrictEqual([edited['FIRST NAME'], edited.EMAIL, edited['APPLICATION SUBMISSION DATE']], ['Sitaa', 'sita.new@example.com', '2026-11-02']);
-  assert.notStrictEqual(edited['GROSS FEE'], '1', 'only the details of the card can be changed from it');
-  assert.strictEqual((await manager('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'FIRST NAME': 'X' } })).status, 403, 'the Manager only views');
+  assert.notStrictEqual(edited['GROSS FEE'], '1', 'nothing of the refused change was written');
+  assert.strictEqual((await manager('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'FIRST NAME': 'Sitaa' } })).status, 200, 'the Manager changes the card, as Admin (version 1.6, answer 35)');
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'CONTACT NUMBER': 'abc' } })).status, 400, 'a phone number that is not a number is refused');
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/sheet`, { fields: { 'CONTACT NUMBER': '+977 982\u2014111-6435' } })).status, 200);
   assert.strictEqual((await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === sitaId)['CONTACT NUMBER'], '9821116435', 'saved as its 10 digits, no dashes');
@@ -567,7 +569,7 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual((await admin('POST', '/api/students/new', { fields: { 'FIRST NAME': 'Dup', 'LAST NAME': 'Fourth', 'CONTACT NUMBER': '+977 981-1111111' } })).status, 409, 'the same phone number with the country code is the same student');
   const withCode = (await admin('POST', '/api/students/bulk', { rows: [{ first: 'Dup', last: 'Fifth', phone: '009779811111111' }], source: 'Walk-in', sourceDetail: '' })).json;
   assert.strictEqual(withCode.results.filter((r) => r.ok).length, 0, 'adding many: the same phone number with the country code is not added again');
-  assert.strictEqual((await manager('GET', '/bulk-add')).status, 302, 'the view-only Manager has no Add many page');
+  assert.strictEqual((await manager('GET', '/bulk-add')).status, 200, 'the Manager has Add many, as Admin (version 1.6, answer 35)');
 
   // Events and marketing: an activity is a tag; students tagged with it are counted; adding many students at once.
   const fair = (await admin('POST', '/api/planning/events', { name: 'UK Education Fair', type: 'Education fair', date: '2026-08-08', endDate: '2026-08-10', place: 'Kathmandu', cost: 240000 })).json;

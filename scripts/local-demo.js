@@ -10,7 +10,7 @@
 //
 // Log in at /login with one of these (demo passwords only, they are nothing to do with the real site):
 //   owner   Admin (sees everything, the Incentive page asks for "Demo Incentive 1")
-//   chief   Manager (the Dashboard and every student, view only)
+//   chief   Manager (Admin's rights everywhere since version 1.6; never an Admin account or Admin's password)
 //   asha    Application Team      bikram   Mock Team      sunita   Follow-up Team
 //   chitwan Chitwan Branch        palpa    Palpa Branch
 //   password for all of them: Demo-Password-2026

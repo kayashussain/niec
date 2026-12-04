@@ -38,7 +38,11 @@ test('the Application Team lists every student on every open intake, the others 
   assert.deepStrictEqual(view.sheets.map((s) => s.id), ['sheet-old', 'sheet-mzzzzzzz'], 'hidden intakes stay hidden');
   const r = rowsOf(view);
   assert.deepStrictEqual(Object.keys(r).sort(), ['a1', 'i1', 'm1', 'o1', 'p1']);
-  assert.strictEqual(r.a1['GROSS FEE'], '14000', 'its own stage is sent as before');
+  // Version 1.6, task J (the owner, 4 Dec 2026, answer 34; fix round 1): its own stage too comes without the Payment, CAS and Visa
+  // columns, and the sheet does not list them.
+  assert.strictEqual(r.a1['NOC NUMBER'], 'N1', 'its own stage is sent as before');
+  assert.ok(!('GROSS FEE' in r.a1), 'but never a Payment, CAS or Visa column');
+  assert.ok(view.sheets.every((s) => !s.columns.includes('GROSS FEE') && !s.columns.includes('VISA RECEIVED DATE')), 'nor in the list of columns');
   assert.strictEqual(r.p1['NOC NUMBER'], 'N3');
   for (const col of ['MOCK SCHEDULE 1', 'PRE CAS INTERVIEW', 'MEDICAL REPORT', 'GROSS FEE', 'VISA RECEIVED DATE']) assert.ok(!(col in r.p1), `${col} is not sent`);
   assert.strictEqual(r.p1[S], 'Payment Stage');
@@ -48,7 +52,8 @@ test('the Application Team lists every student on every open intake, the others 
 test('the Mock Team lists every student, the others only up to the Pre-CAS Interview', () => {
   const r = rowsOf(Teams.sheetViewFor(mock, wb()));
   assert.deepStrictEqual(Object.keys(r).sort(), ['a1', 'i1', 'm1', 'o1', 'p1']);
-  assert.strictEqual(r.m1['GROSS FEE'], '13000', 'its own stage is sent as before');
+  assert.strictEqual(r.m1['PRE CAS INTERVIEW'], 'Pass', 'its own stage is sent as before');
+  assert.ok(!('GROSS FEE' in r.m1), 'without the Payment, CAS and Visa columns (version 1.6, task J)');
   assert.strictEqual(r.p1['PRE CAS INTERVIEW'], 'Pass');
   assert.strictEqual(r.p1['MOCK SCHEDULE 1'], '2026-11-01');
   for (const col of ['MEDICAL REPORT', 'GROSS FEE', 'VISA RECEIVED DATE']) assert.ok(!(col in r.p1), `${col} is not sent`);
@@ -138,7 +143,8 @@ test('on the server: the teams get every student, and a save to another stage\'s
   assert.deepStrictEqual(Object.keys(ar).sort(), ['a1', 'm1', 'p1']);
   assert.strictEqual(ar.p1['NOC NUMBER'], 'N3');
   assert.ok(!('GROSS FEE' in ar.p1) && !('PRE CAS INTERVIEW' in ar.p1));
-  assert.strictEqual(ar.a1['GROSS FEE'], '14000');
+  assert.ok(!('GROSS FEE' in ar.a1), 'its own student without the fee too (version 1.6, task J)');
+  assert.ok(!appView.sheets[0].columns.includes('GROSS FEE'));
 
   const mr = Object.fromEntries((await mockUser('GET', '/api/data')).json.sheets[0].rows.map((r) => [r._id, r]));
   assert.deepStrictEqual(Object.keys(mr).sort(), ['a1', 'm1', 'p1']);

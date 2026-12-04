@@ -109,9 +109,9 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await app('GET', '/api/tasks/unread')).json.count, 1, 'the team that gave it sees the answer as new');
   {
     const seen = (await viewer('GET', '/api/tasks')).json;
-    assert.ok(seen.tasks.some((x) => x.id === headTask.id), 'the view-only Manager sees the task');
-    assert.deepStrictEqual([seen.seesAll, seen.canAssign], [true, false]);
-    assert.strictEqual((await viewer('POST', `/api/cards/${sita}/tasks/${headTask.id}`, { text: 'changed by a viewer' })).status, 403, 'but cannot change it');
+    // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so sees every task and gives tasks too.
+    assert.ok(seen.tasks.some((x) => x.id === headTask.id), 'the Manager sees the task');
+    assert.deepStrictEqual([seen.seesAll, seen.canAssign], [true, true]);
   }
   // Mark all as read on Today is one request, and it only marks tasks this person may see.
   assert.strictEqual((await mock('POST', '/api/tasks/seen', { ids: [headTask.id] })).json.marked, 0, 'another team marks nothing');

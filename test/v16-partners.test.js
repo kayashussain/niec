@@ -137,8 +137,9 @@ test('real server: Delete is refused while students, Apply through or a commissi
   assert.strictEqual(refused.json.inUse, true);
   assert.ok((await admin('GET', `/api/b2b/${partner.id}`)).json.name, 'still there');
 
-  // Only Admin stops working with a partner or deletes one; the Application Team and the Manager are refused.
-  for (const [who, p] of [['asha', asha], ['chief', chief]]) {
+  // Only Admin (and the Manager, with Admin's rights since version 1.6, answer 35) stops working with a partner or deletes one; the
+  // Application Team is refused.
+  for (const [who, p] of [['asha', asha]]) {
     assert.strictEqual((await p('POST', `/api/b2b/${partner.id}/end`, {})).status, 403, `${who}: not Stop working with`);
     assert.strictEqual((await p('POST', `/api/b2b/${partner.id}/delete`, {})).status, 403, `${who}: not Delete`);
     assert.strictEqual((await p('GET', `/api/b2b/${partner.id}`)).json.inUse, undefined, `${who} is not told what refers to it`);
@@ -188,13 +189,13 @@ test('real server: Delete is refused while students, Apply through or a commissi
   assert.deepStrictEqual(rd.json.readings.map((r) => r.id), ['partners', 'navitas', 'sitemaps', 'watch']);
   assert.ok(rd.json.readings.every((r) => r.state === 'off'), 'switched off here');
   assert.strictEqual(rd.json.mail, false, 'no office mailbox in a new installation');
+  assert.strictEqual((await chief('GET', '/api/readings')).status, 200, 'the Manager, as Admin (version 1.6, answer 35)');
+  assert.ok(Array.isArray((await chief('GET', '/api/readings')).json.readings), 'the Manager reads the readings');
   // Fix round 2 of the review of task D: an account without Admin's rights is told "nothing to show" (200, no readings), never refused,
   // so opening Universities leaves no failed request in its console; nothing of the readings or the duplicates is given.
-  for (const p of [chief, asha]) {
-    const none = await p('GET', '/api/readings');
-    assert.strictEqual(none.status, 200);
-    assert.deepStrictEqual(none.json, { readings: null });
-  }
+  const none = await asha('GET', '/api/readings');
+  assert.strictEqual(none.status, 200);
+  assert.deepStrictEqual(none.json, { readings: null });
   const health = (await person()('GET', '/healthz')).json;
   assert.deepStrictEqual(health.readings.map((r) => Object.keys(r).sort()), health.readings.map(() => ['lastGood', 'name', 'state']));
   // the bell answers with no notification yet

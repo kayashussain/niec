@@ -199,7 +199,7 @@ test('F4: a merge keeps the course page checks and the sitemap reading of the re
 
 test('F6: Data readings answer an account without Admin\'s rights with nothing to show, not a refusal', () => {
   const server = read('student-details/server.js');
-  assert.match(server, /if \(urlPath === '\/api\/readings' && req\.method === 'GET'\) \{[\s\S]{0,400}if \(!isAdmin\(req\.user\)\) return sendJSON\(res, 200, \{ readings: null \}\);/);
+  assert.match(server, /if \(urlPath === '\/api\/readings' && req\.method === 'GET'\) \{[\s\S]{0,400}if \(!hasAdminRights\(req\.user\)\) return sendJSON\(res, 200, \{ readings: null \}\);/);
   assert.match(read('student-details/readings-line.js'), /if \(!data \|\| !Array\.isArray\(data\.readings\)\) return;/, 'the page draws no line for it');
 });
 

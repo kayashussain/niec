@@ -197,5 +197,5 @@ test('a team can colour the students it sees, with the listed colours only', () 
 
   const { canColor } = require('../shared/teams');
   assert.ok(canColor('followup', {}) && canColor('application', {}));
-  assert.ok(!canColor({ role: 'manager', departments: [] }, {}), 'a view-only Manager cannot');
+  assert.ok(canColor({ role: 'manager', departments: [] }, {}), 'the Manager, with Admin\'s rights since version 1.6');
 });
