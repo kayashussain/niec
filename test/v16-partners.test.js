@@ -188,8 +188,13 @@ test('real server: Delete is refused while students, Apply through or a commissi
   assert.deepStrictEqual(rd.json.readings.map((r) => r.id), ['partners', 'navitas', 'sitemaps', 'watch']);
   assert.ok(rd.json.readings.every((r) => r.state === 'off'), 'switched off here');
   assert.strictEqual(rd.json.mail, false, 'no office mailbox in a new installation');
-  assert.strictEqual((await chief('GET', '/api/readings')).status, 403);
-  assert.strictEqual((await asha('GET', '/api/readings')).status, 403);
+  // Fix round 2 of the review of task D: an account without Admin's rights is told "nothing to show" (200, no readings), never refused,
+  // so opening Universities leaves no failed request in its console; nothing of the readings or the duplicates is given.
+  for (const p of [chief, asha]) {
+    const none = await p('GET', '/api/readings');
+    assert.strictEqual(none.status, 200);
+    assert.deepStrictEqual(none.json, { readings: null });
+  }
   const health = (await person()('GET', '/healthz')).json;
   assert.deepStrictEqual(health.readings.map((r) => Object.keys(r).sort()), health.readings.map(() => ['lastGood', 'name', 'state']));
   // the bell answers with no notification yet

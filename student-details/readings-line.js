@@ -85,10 +85,13 @@
           const go = el('button', 'btn dup-merge', 'Merge');
           go.type = 'button';
           go.addEventListener('click', async () => {
-            // Fix round 1: what happens to a page the Navitas toolkit reads is said before Admin decides.
-            const kit = pair.keep.toolkit || pair.drop.toolkit
-              ? ` The Navitas toolkit reads this college: from its next reading (Monday or Thursday) it writes its figures, courses and dates into "${pair.keep.name}", which keeps its name; the toolkit's name stays as one of its other names.`
-              : '';
+            // Fix round 1: what happens to a page the Navitas toolkit reads is said before Admin decides. Fix round 2: a kept page that
+            // is not the toolkit's own only has its empty places filled by the toolkit (navitas-toolkit.js syncToolkit).
+            const kit = pair.keep.toolkit
+              ? ` The Navitas toolkit reads this college: its readings keep writing the figures, courses and dates of "${pair.keep.name}", as before.`
+              : pair.drop.toolkit
+                ? ` The Navitas toolkit reads this college: from its next reading (Monday or Thursday) it only fills what "${pair.keep.name}" leaves empty and keeps the intakes' dates as read (a date the team corrected stays); nothing written on the page is replaced. "${pair.keep.name}" keeps its name; the toolkit's name stays as one of its other names.`
+                : '';
             const ok = await window.NiecUI.confirm(`Merge "${pair.drop.name}" into "${pair.keep.name}"? The page added first is kept and only its empty places are filled from the other; the students' options and application tasks on the other page move to it, and the other page is then removed.${kit}`, { title: 'Merge these two pages?', confirmText: 'Merge' });
             if (!ok) return;
             go.disabled = true;

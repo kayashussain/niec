@@ -109,6 +109,31 @@ Fix round 2 of task C (the second review of 4 Dec 2026): Share of a direct route
     Removed: `/api/courses` and `searchCourses` (no page called them; the test now searches as Universities does), the unused
     exports `pageFor` (facts.js) and `readCourses` (navitas-toolkit.js). A branch or the Follow-up Team opening a university's page
     is answered "no Apply through entry" instead of a refusal (no failed request in the console).
+- **D1 to D3, fix round 2** (the second review of 4 Dec 2026, findings F1 to F7; tests `test/v16-data-fix2.test.js`):
+  - F1, a merge and the toolkit: a page Admin kept that is not the toolkit's own (it has other names and its own name is not the
+    sheet's) only has its empty places filled by a reading (`fillGaps`), with the intakes' dates read as every reading reads them
+    (`mergeIntakeDates`: a date the team corrected stays). The team's overview, courses, notes and programme figures are never
+    replaced. The toolkit's own page (the sheet's name) is written as before. The Merge window says which of the two happens.
+    No new stored field.
+  - F2, the scholarship of an "IFP or IY1" degree: each route's amount is the one tied to a scholarship word ("3,000 discount" is
+    £3,000, "Up to 2000 GBP for UG" is "Up to £2,000"); what the line says is paid after it ("Fees after schl", "Net Tuition Fee
+    after scholarship") is never taken (`fact-present.js` `scholarshipAmount`). A route with no scholarship amount is written in
+    full, shortened on the row with the whole on hover; the same amount on both routes is written once. The same on the page, the
+    course search and a shortlisted course. A course row shows a level's scholarship by that amount too (no figure cut in two), and
+    so does the scholarship figure of a level card on the page (found on the demo: the IY1 card showed the fee after it, £14,000).
+  - F3, levels: a "Postgraduate Diploma" (or "Post Graduate Diploma") is postgraduate, not the Pre-Masters; "MSc Nursing" and the
+    like are postgraduate on the card's levels too; a name that starts with its degree's letters ("MSc Foundations in ...") is that
+    degree unless a programme is joined to it ("BSc ... with International Foundation Programme" stays the foundation); "Business
+    with Foundation Year" is undergraduate.
+  - F4, a merge keeps the course page checks: the weekly check's results (`course-watch.json`, a "changed" warning nobody has
+    confirmed) and the sitemap reading's courses not found (`course-sitemaps.json`) of the removed page are kept for the page kept
+    (`moveUniversity` in both; a check the kept page already has is never replaced; a merge during a run is done again on its write).
+  - F5, left for the merge: `cards.js` gained `moveUniversity` (fix round 1) though task D was not to touch `cards.js`; the main
+    session keeps it and merges it with the card branch.
+  - F6: `/api/readings` answers an account without Admin's rights "nothing to show" (200, no readings), so opening Universities
+    leaves no failed request in its console.
+  - F7: a page read by the Navitas toolkit has the Sources line too ("Sources: Navitas toolkit (read 4 Dec)"); the toolkit is never
+    compared in "Partners differ".
 
 ## E. Partners
 

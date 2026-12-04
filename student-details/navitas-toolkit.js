@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic, twiceAWeekDue } = require('../shared/server-utils');
 const { rulesFrom } = require('./eligibility');
-const { mergeIntakeDates } = require('./facts');
+const { mergeIntakeDates, fillGaps } = require('./facts');
 const Levels = require('./levels'); // the course levels, one vocabulary (version 1.6, D1)
 const Names = require('./uni-names'); // one name per university (version 1.6, D2)
 
@@ -436,19 +436,42 @@ function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
     // A page Admin kept when merging two pages (it has other names) keeps its name and its other names; the sheet's name is one of them,
     // so the next reading finds it again. Any other page takes the sheet's name, as before.
     const merged = Array.isArray(page.aliases) && page.aliases.length > 0;
-    const next = { ...page, name: merged ? page.name : fresh.name };
-    if (merged && !Names.namesOf(page).some((n) => n.toLowerCase() === String(fresh.name).toLowerCase())) next.aliases = [...page.aliases, fresh.name];
-    // Version 1.1: a field the sheet leaves blank keeps what the page has (a moved or emptied column in the sheet blanked every page).
-    FIELDS.forEach((k) => { const v = fresh[k]; const blank = v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); if (!blank) next[k] = v; });
-    // Version 1.6 (D1): the September courses are an intake of their own now; the page's general list (where they were before) is then
-    // left empty, so no September course is shown for January.
-    if (typeof fresh.courses === 'string' && !fresh.courses.trim() && (fresh.intakes || []).some((i) => String(i.courses || '').trim())) next.courses = '';
-    // The sheet's intake (its dates and courses), then the page's other intakes.
+    // Fix round 2 of the review of task D (the owner, answer 30: gaps filled, nothing overwritten): a kept page that is not the toolkit's
+    // own (Admin kept the team's page, whose own name is not the sheet's) only has its empty places filled by the reading (fillGaps), and
+    // its intakes' dates read as every reading reads them (mergeIntakeDates: a date the team corrected stays). The team's overview,
+    // courses, notes and programme figures are never replaced. The toolkit's own page (the sheet's name) is written as before.
+    const fillOnly = merged && String(page.name).trim().toLowerCase() !== String(fresh.name).trim().toLowerCase();
     const mine = page.intakes || [];
-    next.intakes = [
-      ...fresh.intakes.map((i) => mergeIntakeDates(mine.find((x) => x.name.toLowerCase() === i.name.toLowerCase()) || {}, i)),
-      ...mine.filter((x) => !fresh.intakes.some((i) => i.name.toLowerCase() === x.name.toLowerCase())),
-    ];
+    const sameIntake = (a) => (b) => String(a.name).toLowerCase() === String(b.name).toLowerCase();
+    let next;
+    if (fillOnly) {
+      next = { ...fillGaps(page, { ...fresh, name: page.name, intakes: [] }), name: page.name };
+      const blankText = (v) => !String(v || '').trim();
+      next.intakes = [
+        ...mine.map((x) => {
+          const i = (fresh.intakes || []).find(sameIntake(x));
+          if (!i) return x;
+          const d = mergeIntakeDates(x, i);
+          const out = { ...x, deadline: d.deadline, deadlines: d.deadlines, editedBy: d.editedBy, editedAt: d.editedAt, autoDeadline: d.autoDeadline, autoDeadlines: d.autoDeadlines };
+          ['requirements', 'courses', 'notes'].forEach((k) => { if (blankText(out[k]) && !blankText(i[k])) out[k] = i[k]; });
+          return out;
+        }),
+        ...(fresh.intakes || []).filter((i) => !mine.some(sameIntake(i))).map((i) => mergeIntakeDates({}, i)),
+      ];
+    } else {
+      next = { ...page, name: merged ? page.name : fresh.name };
+      // Version 1.1: a field the sheet leaves blank keeps what the page has (a moved or emptied column in the sheet blanked every page).
+      FIELDS.forEach((k) => { const v = fresh[k]; const blank = v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); if (!blank) next[k] = v; });
+      // Version 1.6 (D1): the September courses are an intake of their own now; the page's general list (where they were before) is then
+      // left empty, so no September course is shown for January.
+      if (typeof fresh.courses === 'string' && !fresh.courses.trim() && (fresh.intakes || []).some((i) => String(i.courses || '').trim())) next.courses = '';
+      // The sheet's intake (its dates and courses), then the page's other intakes.
+      next.intakes = [
+        ...fresh.intakes.map((i) => mergeIntakeDates(mine.find(sameIntake(i)) || {}, i)),
+        ...mine.filter((x) => !fresh.intakes.some(sameIntake(x))),
+      ];
+    }
+    if (merged && !Names.namesOf(page).some((n) => n.toLowerCase() === String(fresh.name).toLowerCase())) next.aliases = [...page.aliases, fresh.name];
     const cleaned = clean(next, page);
     // The date of the reading is kept on the page only when something changed (the page's date then says when it last changed).
     next.source = { ...(page.source || {}), navitas: { at: reading.fetchedAt || new Date().toISOString() } };

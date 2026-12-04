@@ -415,13 +415,40 @@
     .replace(GBP_AFTER, (m, a) => `£${comma(a)}`)
     .replace(/£\s?(\d{4,}(?:\.\d+)?)\*?(?![\d,])/g, (m, a) => `£${comma(a)}`)
     .replace(/\bfrom:?\s*(\d[\d,]{3,})\*?\s+(?:to:?\s*)?£\s?(\d[\d,]*)/gi, (m, a, b) => `from £${comma(a)} to £${b}`);
+  // The amount of a scholarship line, short ("£3,000", "Up to £2,000", "20%"), else '' (fix round 2 of the review of task D: the first
+  // pound of the line was taken, which on the toolkit's lines is often the fee left to pay, not the scholarship). The amount tied to a
+  // scholarship word is taken first ("3,000 discount", "Scholarship: 1000", "£500 off"), then "2000 GBP for UG", then a lone pound
+  // amount. What the line says the student pays after it ("Fees after schl: 13000", "Net Tuition Fee after scholarship: £14,000") is
+  // never the scholarship and is left out. "Up to" before the amount is kept.
+  const NET_FEE = /\(?\s*(?:net\s+tuition(?:\s+fees?)?|(?:tuition\s+)?fe+s*\s+after|after\s+sch(?:l|olarships?)\b)[^)\n]*\)?/gi;
+  const AMT = '(\\d{1,3}(?:,\\d{3})+|\\d{3,6})(?:\\.\\d+)?';
+  const UPTO = '(up\\s*to:?\\s*)?';
+  const SCH_WORD = '(?:discount|scholarships?|bursary|off|reduction|waiver)';
+  const SCH_AFTER = new RegExp(`${UPTO}£?\\s?${AMT}\\*?\\s*${SCH_WORD}\\b`, 'i');
+  const SCH_BEFORE = new RegExp(`\\b(?:discount|scholarships?|bursary|reduction)\\s*(?:of|:|-)?\\s*${UPTO}£?\\s?${AMT}(?![\\d,]|\\s*%)`, 'i');
+  const SCH_FOR = new RegExp(`${UPTO}£\\s?${AMT}\\*?\\s+(?:for|per|on|towards)\\b`, 'i');
+  const SCH_POUND = new RegExp(`${UPTO}£\\s?${AMT}`, 'i');
+  const SCH_PCT = /(up\s*to:?\s*)?\b(\d{1,2}(?:\.\d+)?)\s*%\s*(?:discount|scholarships?|off|reduction)?/i;
+  function scholarshipAmount(v) {
+    const t = pounds(String(v || '').replace(NET_FEE, ' '));
+    const write = (m) => (m ? `${m[1] ? 'Up to ' : ''}£${comma(m[2])}` : '');
+    const pick = (re) => { const m = re.exec(t); return m && Number(m[2].replace(/,/g, '')) >= 100 ? m : null; };
+    const pct = SCH_PCT.exec(t);
+    return write(pick(SCH_AFTER) || pick(SCH_BEFORE) || pick(SCH_FOR) || pick(SCH_POUND)) || (pct && /%\s*(?:discount|scholarships?|off|reduction)|scholarships?|discount/i.test(t) ? `${pct[1] ? 'Up to ' : ''}${pct[2]}%` : '');
+  }
   function plainMoney(v) {
     const lines = String(v || '').split('\n').map((x) => x.trim().replace(/^[-*\u2022](?:\s+|$)/, '').trim()).filter(Boolean);
     // A pathway college's degree reached through the IFP or the IY1 (levelCard's "IFP: ..." and "IY1: ..." lines): each route's amount,
-    // short, so neither is lost on the page, in Share or on the student's card ("IFP £2,000 · IY1 £1,500"; fix round 1).
+    // short, so neither is lost on the page, in Share or on the student's card ("IFP £2,000 · IY1 £1,500"; fix round 1). The amount is
+    // the scholarship's own (scholarshipAmount, fix round 2): a route whose lines give none is written in full ("IY1: Net Tuition Fee
+    // after scholarship: £14,950"), shortened on the row with the whole on hover, so no other figure is ever shown as the scholarship.
     if (lines.length > 1 && lines.every((x) => /^(IFP|IY1):\s/.test(x))) {
-      const seen = new Set();
-      return lines.map((x) => { const [, k, rest] = /^(IFP|IY1):\s*(.*)$/.exec(x); if (seen.has(k)) return ''; seen.add(k); const amount = (pounds(rest).match(/£[\d,]+(?:\.\d+)?/) || [])[0]; return `${k} ${amount || plainMoney(rest)}`; }).filter(Boolean).join(' · ');
+      const routes = [];
+      lines.forEach((x) => { const [, k, rest] = /^(IFP|IY1):\s*(.*)$/.exec(x); let r = routes.find((y) => y.k === k); if (!r) { r = { k, lines: [] }; routes.push(r); } r.lines.push(rest); });
+      const amounts = routes.map(({ lines: own }) => own.map(scholarshipAmount).find(Boolean) || '');
+      // The same amount on both routes is written once ("Up to £2,000"): nothing is lost, and the row stays short.
+      if (amounts.every(Boolean) && new Set(amounts).size === 1) return amounts[0];
+      return routes.map(({ k, lines: own }, i) => (amounts[i] ? `${k} ${amounts[i]}` : `${k}: ${plainMoney(own[0])}`)).join(' · ');
     }
     let first = lines[0] || '';
     // A range written over two lines ("From £16,620", then "To £19,500") is one figure.
@@ -644,11 +671,15 @@
   //   differences(u, season)  { levels: { level: { tuition|scholarship|academic|english: [{ partner, value, at }] } }, deadline, intake }:
   //                           only where two or more partners give a value and the values differ
   const READABLE = new Set(['Real Dreams', 'Adventus']); // Apply Board's sign-in asks a person to prove they are not a robot
+  // A page the Navitas toolkit reads (u.source.navitas) says so too, last (fix round 2 of the review of task D: a toolkit page had no
+  // Sources line). It is never compared in "Partners differ": the toolkit is the college's own sheet, not a partner's portal.
   function sources(u) {
     const P = u && u.profile;
-    if (!P || P.own || !P.source) return [];
+    const N = u && u.source && u.source.navitas;
+    const kit = N && N.at ? [{ partner: 'Navitas toolkit', at: N.at, main: false, readable: true, toolkit: true }] : [];
+    if (!P || P.own || !P.source) return kit.map((x) => ({ ...x, main: true }));
     const R = P.readings || {};
-    return [P.source, ...(P.others || [])].filter(Boolean).map((x, k) => ({ partner: x.partner, at: (R[x.partner] && R[x.partner].at) || (k === 0 ? P.readAt || '' : ''), main: k === 0, readable: READABLE.has(x.partner) }))
+    return [...[P.source, ...(P.others || [])].filter(Boolean).map((x, k) => ({ partner: x.partner, at: (R[x.partner] && R[x.partner].at) || (k === 0 ? P.readAt || '' : ''), main: k === 0, readable: READABLE.has(x.partner) })), ...kit]
       .filter((x, k, all) => all.findIndex((y) => y.partner === x.partner) === k);
   }
   const sameText = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9£$€.%/]+/g, ' ').replace(/\.(?=\s|$)/g, '').trim();
@@ -657,7 +688,7 @@
     const out = { levels: {}, deadline: [], intake: [] };
     const P = u && u.profile;
     if (!P || P.own || !P.readings) return out;
-    const order = sources(u).map((x) => x.partner);
+    const order = sources(u).filter((x) => !x.toolkit).map((x) => x.partner);
     const read = order.filter((p) => P.readings[p]).map((p) => ({ partner: p, r: P.readings[p] }));
     if (read.length < 2) return out;
     const differ = (list, key) => { const got = list.filter((x) => String(x.value || '').trim()); return new Set(got.map((x) => key(x.value))).size > 1 ? got : []; };
@@ -688,5 +719,5 @@
     ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
   const subjectsOf = (text) => SUBJECT_RULES.filter(([, re]) => re.test(String(text || ''))).map(([name]) => name);
 
-  return { pounds, sources, differences, CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { pounds, scholarshipAmount, sources, differences, CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

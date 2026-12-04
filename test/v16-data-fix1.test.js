@@ -93,11 +93,14 @@ test('finding 2: with two pages of one college the toolkit writes its own page, 
 
   facts.merge('aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'Admin');
   const next = NT.syncToolkit(facts, { pages: [fresh('Read after the merge.')], fetchedAt: '2026-12-07T00:00:00Z' }, { clean });
-  assert.deepStrictEqual([next.updated, next.added, next.refused], [1, 0, []]);
+  // Fix round 2 (F1): nothing on the kept page is empty that the sheet fills, so nothing changes.
+  assert.deepStrictEqual([next.updated, next.unchanged, next.added, next.refused], [0, 1, 0, []]);
   const kept = facts.get('aaaaaaaaaaaa');
   assert.strictEqual(kept.name, 'Riverford International College', 'never renamed');
   assert.deepStrictEqual(kept.aliases, ['Riverford University International College (RUIC)']);
-  assert.ok(/16,?000/.test(kept.programs.find((p) => p.name === 'Foundation').tuition), 'the toolkit keeps its figures up to date on the kept page');
+  // Fix round 2 (F1): the kept page is the team's, so the reading only fills its empty places; the figure filled in by the merge stays.
+  assert.ok(/16,?000/.test(kept.programs.find((p) => p.name === 'Foundation').tuition), 'the figure the merge filled in (the toolkit page\'s) stays');
+  assert.strictEqual(kept.overview, 'Written by the team.');
   assert.strictEqual(facts.all().filter((u) => /Riverford/.test(u.name)).length, 1, 'no new page');
   const again = NT.syncToolkit(facts, { pages: [fresh('Read after the merge.')], fetchedAt: '2026-12-10T00:00:00Z' }, { clean });
   assert.strictEqual(again.unchanged, 1);
@@ -166,7 +169,7 @@ test('finding 7 and 9: the IFP and IY1 cards count the "IFP or IY1" degrees; a p
   assert.strictEqual(Levels.rowLength(Levels.PM), 'PM + Masters');
   assert.strictEqual(Levels.rowLength(Levels.IFP), '4 yrs');
   assert.strictEqual(Levels.rowLength(Levels.IY1), '3 yrs');
-  assert.match(read('student-details/course-rows.js'), /sch\.replace\(\/\^\[\^£\\n\]\{2,60\}\?:\\s\*\(\?=£\)\/, ''\)/, 'a scholarship row shows its amount');
+  assert.match(read('student-details/course-rows.js'), /const label = \/\^\(\[\^£\\n\]\{2,60\}\?\):\\s\*\(\?=£\)\/\.exec\(sch\);/, 'a scholarship row shows its amount');
 });
 
 test('finding 8 and 11: a college with no logo shows its initials in blue (light); Merge keeps the page added first', () => {

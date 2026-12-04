@@ -48,15 +48,18 @@
   // for telling a programme from a degree (isProgramme) and for the programmes a line of a sheet names (programmesIn; fix round 1: the
   // three were written separately and disagreed, so "IMP students" was no programme and "Integrated Masters" was read as the IY1).
   const PROG_RE = {
-    pm: /pre-?\s?masters?\b|graduate diploma(?! in law)|incorporated master|integrated master|\bimm\b|\bpmp\b|\bimp\b/i,
-    ifp: /year zero|\biyz\b|foundation(?! degree)|\bify\b|\bifp\b/i,
+    pm: /pre-?\s?masters?\b|\bgraduate diploma(?! in law)|incorporated master|integrated master|\bimm\b|\bpmp\b|\bimp\b/i,
+    ifp: /year zero|\biyz\b|\bfoundation\b(?! degree)|\bify\b|\bifp\b/i,
     iy1: /year one|year 1\b|first year|\biy1\b|\biyo\b|international year|stage one|level 4 diploma/i,
   };
+  // "Post Graduate" and "Post-graduate" written as one word, so a "Post Graduate Diploma" is never read as a "Graduate Diploma" (a
+  // pre-masters; fix round 2 of the review of task D).
+  const oneWord = (t) => String(t || '').replace(/\bpost[\s-]+graduate\b/gi, 'postgraduate');
   // A course's level from its name (and the partner's level name, `hint`). A pathway ("Foundation Certificate ... transfer to Master of
   // Science ...") is read by what the student starts with, the part before "leading to" or "transfer to"; a foundation that leads to a
   // master's degree is a pre-masters.
   function levelOf(name, hint = '') {
-    const full = String(name || '').toLowerCase();
+    const full = oneWord(name).toLowerCase();
     const parts = full.split(/\b(?:leading to|transfer(?:ring)? to|progress(?:ing|ion)? to)\b/);
     const head = `${parts[0]} ${String(hint || '').toLowerCase()}`;
     const tail = parts.slice(1).join(' ');
@@ -64,13 +67,21 @@
     if (/\bphd\b|doctor|doctorate|\bdba\b|\bmphil\b|\bedd\b/.test(head)) return 'PhD';
     if (/\bmres\b|by research|master of research/.test(head)) return 'Masters by Research';
     if (/extended master|enhanced extended|master'?s?\s*\(extended\)/.test(head) || (/\(extended\)/.test(head) && /\bmaster|\bmsc\b|\bma\b|\bmba\b|\bllm\b/.test(head))) return 'Extended Masters';
-    // "Graduate Diploma in Law" is a postgraduate law conversion, not a pathway.
+    // A name that starts with its degree's letters is that degree (fix round 2 of the review of task D: "MSc Foundations in Clinical
+    // Psychology" was read as a foundation): a Masters' letters the postgraduate degree, a Bachelor's the undergraduate one. Not when the
+    // name joins a programme to it ("BSc Economics with International Foundation Programme" is the foundation, then the degree).
+    const joined = /\b(?:with|via|through|including|plus)\s+(?:an?\s+)?(?:integrated\s+)?(?:international\s+)?(?:foundation|year one|year 1\b|iy1|ifp|pre-?\s?masters?)/.test(head);
+    if (!joined && /^\s*(?:msc|ma|mba|llm|mpa|mph|med|mfa|pgcert|pgdip)\b/.test(head)) return PG;
+    if (!joined && /^\s*(?:bsc|ba|beng|llb|bba|meng|msci|fda|fdsc)\b/.test(head)) return UG;
+    // "Graduate Diploma in Law" is a postgraduate law conversion, not a pathway; a "Postgraduate Diploma" is a postgraduate course.
     if (PROG_RE.pm.test(head)) return PM;
     if (/year zero|\biyz\b/.test(head)) return IFP;
     if (PROG_RE.iy1.test(head)) return IY1;
-    // "BA Business with Foundation Year" is a degree with a first foundation year (undergraduate), not a foundation programme.
-    if (PROG_RE.ifp.test(head) && !/with (an? )?(integrated )?foundation year/.test(head)) return /master/.test(tail) || /master/.test(head) ? PM : IFP;
-    if (/postgraduate|graduate diploma in law|masters_degree|\bmaster|\bmsc\b|\bma\b|\bmba\b|\bllm\b|\bpg\b|\bpgcert|\bpgdip|\bmed\b|\bmpa\b|\bmph\b|graduate_certificate|post_graduate/.test(head)) return PG;
+    // "BA Business with Foundation Year" (or "Business with Foundation Year") is a degree with a first foundation year (undergraduate),
+    // not a foundation programme.
+    if (/with (an? )?(integrated )?foundation year/.test(head)) return UG;
+    if (PROG_RE.ifp.test(head)) return /master/.test(tail) || /master/.test(head) ? PM : IFP;
+    if (/post[\s-]?graduate|graduate diploma in law|masters_degree|\bmaster|\bmsc\b|\bma\b|\bmba\b|\bllm\b|\bpg\b|\bpgcert|\bpgdip|\bmed\b|\bmpa\b|\bmph\b|graduate_certificate|post_graduate/.test(head)) return PG;
     if (/undergraduate|bachelors_degree|\bbachelor|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bhnd\b|top[- ]?up|\bug\b|foundation degree|\bfda\b|\bfdsc\b|\bmeng\b|\bmsci\b|nursing|associate_degree/.test(head)) return UG;
     return '';
   }
@@ -85,7 +96,8 @@
     const t = String(name || '');
     if (/\btop\s*-?\s*up\b|level 6/i.test(t)) return 'Top-up (final year)';
     const own = levelOf(t);
-    if (/nursing|midwif/i.test(t) && ![IFP, IY1, PM, EITHER].includes(own)) return 'Undergraduate';
+    // Nursing and midwifery are undergraduate only where the name says no other level (fix round 2: "MSc Nursing" is postgraduate).
+    if (/nursing|midwif/i.test(t) && (!own || own === UG)) return 'Undergraduate';
     if (/pathway/i.test(t) && ![IFP, IY1, PM, EITHER].includes(own)) return 'Foundation';
     if (own) return CARD_NAME[own] || '';
     if (/\bphd\b|\bmres\b|research|doctor/i.test(t)) return 'Masters by Research or PhD';
@@ -114,7 +126,7 @@
   const isPathwayCollege = (u) => Boolean(u && ((u.profile && u.profile.type === 'college') || PATHWAY_NAME.test(String(u.name || ''))));
   // A name that is a degree (BSc, MSc, ...), not one of the college's programmes: on a pathway college's page it is a degree the student
   // progresses to.
-  const isProgramme = (name) => { const t = String(name || ''); return Object.values(PROG_RE).some((re) => re.test(t)) || /pathway/i.test(t); };
+  const isProgramme = (name) => { const t = oneWord(name); return Object.values(PROG_RE).some((re) => re.test(t)) || /pathway/i.test(t); };
   // A course of a pathway college, read as the programme the student starts on: a programme stays itself; a Bachelor (an undergraduate
   // or top-up degree) is reached through the IFP or the IY1 (which one, when the page's heading does not say, is "Foundation or Year
   // One"); a Master through the Pre-Masters.
@@ -161,7 +173,7 @@
   // Pre-Masters with the Masters).
   const SHEET_WORDS = { ifp: /\bfdn\b/i, iy1: /\bintegrated\b(?!\s+master)/i, pm: /$^/ };
   function programmesIn(line) {
-    const t = String(line || '');
+    const t = oneWord(line);
     const out = new Set(Object.keys(PROG_RE).filter((k) => PROG_RE[k].test(t) || SHEET_WORDS[k].test(t)));
     // A Masters line ("Foundation leading to a Master's") that names a foundation for it is the Pre-Masters only.
     if (out.has('pm') && out.has('ifp') && /master/i.test(t) && !/\bifp\b|\bify\b|foundation\s*(courses|programme|year|,|and|&|\/)/i.test(t)) out.delete('ifp');

@@ -286,6 +286,12 @@
   const Q1 = { test: (t) => (season || window.IntakeWindow.of()).test(t) };
   // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": each line of a level's fee written plainly (a course's fee in its row is
   // written by fact-present.js plainMoney, the first line only).
+  // A level's scholarship figure: the largest of its lines' own amounts ("£3,000", "Up to £2,000", "20%"), else ''.
+  const schFigure = (v) => {
+    const got = String(v || '').split('\n').map(P.scholarshipAmount).filter(Boolean);
+    const num = (x) => Number(((/£([\d,]+)/.exec(x) || [])[1] || '0').replace(/,/g, ''));
+    return got.sort((a, b) => num(b) - num(a))[0] || '';
+  };
   const tidyMoney = (v) => P.pounds(v).replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
   // Read as numbers: "IELTS: 6 overall (no band below 5.5)" and "IELTS: 6.0 overall (5.5 in each component)" are the same rule.
   const TESTS = [['IELTS UKVI', /ielts\s*ukvi/i], ['IELTS', /ielts/i], ['PTE', /\bpte\b/i], ['TOEFL', /toefl/i], ['Duolingo', /duolingo/i]];
@@ -534,7 +540,8 @@
       // "Sources: Real Dreams (read 4 Dec), Adventus (read 1 Dec)": the first is the one the page shows; the others fill its gaps.
       const line = el('p', 'up-sources');
       line.append(el('b', '', 'Sources:'), document.createTextNode(' ' + sources.map((x) => `${x.partner} (${!x.readable ? 'not read by itself' : x.at ? `read ${shortDay(x.at)}` : 'not read yet'})`).join(', ')));
-      line.title = 'The page shows the first partner\'s figures; the others fill only what it leaves empty.';
+      // A college read from the Navitas toolkit says so in the same quiet line (fix round 2 of the review of task D).
+      line.title = sources.length === 1 && sources[0].toolkit ? 'Read by itself from the Navitas toolkit sheet, on Mondays and Thursdays.' : 'The page shows the first partner\'s figures; the others fill only what it leaves empty.';
       doc.append(line);
     }
     if (mineHere && mineHere.students.length) doc.append(mineSection());
@@ -679,7 +686,11 @@
           t.append(el('span', 'up-money-k', k));
           const amounts = money(v);
           if (/\d\*/.test(String(v || ''))) t.title = String(v).trim(); // a starred figure ("15500* GBP"): its whole text on hover
-          t.append(el('b', `up-money-v${amounts.length || has(v) ? '' : ' is-none'}`, amounts.length ? (k === 'Tuition fee' && amounts.length > 1 ? `${pretty(Math.min(...amounts))} to ${pretty(Math.max(...amounts))}` : pretty(k === 'Tuition fee' ? Math.min(...amounts) : Math.max(...amounts))) : (has(v) ? '' : 'Not given')));
+          // The scholarship's figure is its own amount (fact-present.js scholarshipAmount, fix round 2 of the review of task D): the largest
+          // pound on its lines was often the fee left to pay ("Fess after schl.: £14,000"). With no scholarship amount the words say it.
+          const own = k === 'Scholarship' ? schFigure(v) : '';
+          if (k === 'Scholarship') t.append(el('b', `up-money-v${own || has(v) ? '' : ' is-none'}`, own || (has(v) ? '' : 'Not given')));
+          else t.append(el('b', `up-money-v${amounts.length || has(v) ? '' : ' is-none'}`, amounts.length ? (amounts.length > 1 ? `${pretty(Math.min(...amounts))} to ${pretty(Math.max(...amounts))}` : pretty(Math.min(...amounts))) : (has(v) ? '' : 'Not given')));
           // The words under the amount, without a line that only repeats the amount.
           const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|(starts )?from\s*|up to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
           if (extra.length) { const d = el('div', 'up-money-d'); extra.slice(0, 4).forEach((line) => d.append(el('p', '', line.replace(/^[-*•]\s+/, '')))); t.append(d); }

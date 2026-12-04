@@ -95,9 +95,15 @@
     const feeShort = shortOf(fee);
     r.append(cell('fee', feeShort, feeShort !== fee ? fee : (c.fee && fee !== c.fee ? c.fee : '')));
     // A scholarship is shown by its amount: what names it before the amount ("All IY1 courses: £1,500", "Pre-Masters: £2,500") is in the
-    // whole text on hover (fix round 1: a pathway college's rows took three lines for it).
+    // whole text on hover (fix round 1: a pathway college's rows took three lines for it). Never when what is before the amount says it
+    // is the fee left to pay ("Net Tuition Fee after scholarship: £14,000") or names a route of an "IFP or IY1" degree: that figure is
+    // not the scholarship (fix round 2 of the review of task D), so the text is shortened as it is, the whole on hover.
     const sch = plain(c.scholarship);
-    const short = shortOf(sch.replace(/^[^£\n]{2,60}?:\s*(?=£)/, ''));
+    const label = /^([^£\n]{2,60}?):\s*(?=£)/.exec(sch);
+    // A line whose amount is the scholarship's own ("All Foundation courses: 3,000 discount (Fees after schl: 13000)") shows that amount
+    // (F.scholarshipAmount), not the first 28 letters, which cut the figure.
+    const amount = /^(?:IFP|IY1)\b/.test(sch) ? '' : F.scholarshipAmount(sch);
+    const short = amount || shortOf(label && !/\b(?:after|net|fees?)\b|^(?:IFP|IY1)\b/i.test(label[1]) ? sch.slice(label[0].length) : sch);
     r.append(cell('sch', short, c.scholarshipFull || (short !== sch ? sch : '')));
     const by = el('div', 'cr-by');
     if (c.applyBy) by.append(el('span', 'cr-date', c.applyBy));

@@ -1323,6 +1323,10 @@ async function handleFacts(req, res, urlPath) {
     const links = courseLinks.all();
     const moved = Object.entries(links).filter(([k]) => k.startsWith(`${goneId}|`)).map(([k, link]) => [keptId, k.slice(goneId.length + 1), link]);
     if (moved.length) courseLinks.rememberMany(moved);
+    // Fix round 2: the weekly check of the course pages and the sitemap reading keep what they found for the removed page under the page
+    // kept, as the course links above (a "changed" warning nobody has confirmed yet, a course not found on the website).
+    courseWatch.moveUniversity(goneId, keptId);
+    courseSitemaps.moveUniversity(goneId, keptId);
     // Fix round 1: every stored reference to the removed page now points at the page kept: the students' University options and
     // application tasks (cards.js) and the interview guideline files, so the kept page shows the students of both pages and a
     // shortlisted course keeps its fee and its link. A reference saved elsewhere still finds the page through `merged` (facts.resolve).
@@ -1967,7 +1971,9 @@ const handle = async (req, res) => {
     if (urlPath === '/api/demo' && req.method === 'GET') return sendJSON(res, 200, { demo: process.env.SR360_DEMO === '1' });
     // Data readings (version 1.6, D4): each live reading, its state, last runs and problem, for Admin (Universities, Data readings).
     if (urlPath === '/api/readings' && req.method === 'GET') {
-      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Data readings are for Admin.' });
+      // Fix round 2 of the review of task D: an account without Admin's rights opening Universities is told "nothing to show" (no line
+      // is drawn), not refused, so its console shows no failed request. Nothing of the readings is given.
+      if (!isAdmin(req.user)) return sendJSON(res, 200, { readings: null });
       // With the pages that look like one university (version 1.6, D2), for the "Possible duplicates" line beside it (no second request).
       return sendJSON(res, 200, { readings: readingsHealth.list(), mail: Boolean(accounts.emailConfig()), duplicates: facts.duplicates() });
     }
