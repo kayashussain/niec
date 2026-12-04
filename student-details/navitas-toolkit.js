@@ -413,22 +413,31 @@ function pageFrom(c, kit) {
 // intakes, which the team may correct (mergeIntakeDates in facts.js).
 const FIELDS = ['city', 'website', 'overview', 'location', 'programs', 'entryRequirements', 'languageTests', 'courses', 'interview', 'notes', 'process', 'rules'];
 
-// Writes a reading into Universities. Returns { updated, added, unchanged }.
+// Writes a reading into Universities. Returns { updated, added, unchanged, refused }; `refused` lists each college whose page could not
+// be written ({ name, error }), so Admin is told (readings-health.js) instead of the college quietly staying as it was read last.
 function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
-  const out = { updated: 0, added: 0, unchanged: 0 };
+  const out = { updated: 0, added: 0, unchanged: 0, refused: [] };
   if (!reading || !Array.isArray(reading.pages)) return out;
   reading.pages.forEach((fresh) => {
-    // The college's page by its name (the one name rule, uni-names.js), else the toolkit's page of the same college under its old name
-    // (the sheet renamed it).
-    let page = Names.find(facts.all(), fresh.name)
-      || facts.all().find((u) => u.source && u.source.navitas && sameCollege(fresh.name, u.name) && sameCollege(u.name, fresh.name));
+    const all = facts.all();
+    // The college's page (fix round 1): where two pages of one college are in the list (before Admin merges them), the toolkit's own
+    // page (the one it wrote before) first, the one with exactly the sheet's name first among those; else the page of that name by the
+    // one name rule (uni-names.js); else the toolkit's page of the same college under its old name (the sheet renamed it).
+    const exact = (u) => Names.namesOf(u).some((n) => n.trim().toLowerCase() === String(fresh.name).trim().toLowerCase());
+    const mineOf = all.filter((u) => u.source && u.source.navitas && Names.namesOf(u).some((n) => Names.same(n, fresh.name)));
+    let page = mineOf.find(exact) || mineOf[0] || Names.find(all, fresh.name)
+      || all.find((u) => u.source && u.source.navitas && sameCollege(fresh.name, u.name) && sameCollege(u.name, fresh.name));
     if (!page) {
       const made = facts.create(fresh.name, BY);
-      if (made.error) return;
+      if (made.error) { out.refused.push({ name: fresh.name, error: made.error }); return; }
       page = made.university;
       out.added += 1;
     }
-    const next = { ...page, name: fresh.name };
+    // A page Admin kept when merging two pages (it has other names) keeps its name and its other names; the sheet's name is one of them,
+    // so the next reading finds it again. Any other page takes the sheet's name, as before.
+    const merged = Array.isArray(page.aliases) && page.aliases.length > 0;
+    const next = { ...page, name: merged ? page.name : fresh.name };
+    if (merged && !Names.namesOf(page).some((n) => n.toLowerCase() === String(fresh.name).toLowerCase())) next.aliases = [...page.aliases, fresh.name];
     // Version 1.1: a field the sheet leaves blank keeps what the page has (a moved or emptied column in the sheet blanked every page).
     FIELDS.forEach((k) => { const v = fresh[k]; const blank = v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); if (!blank) next[k] = v; });
     // Version 1.6 (D1): the September courses are an intake of their own now; the page's general list (where they were before) is then
@@ -443,10 +452,11 @@ function syncToolkit(facts, reading, { clean = (x) => x } = {}) {
     const cleaned = clean(next, page);
     // The date of the reading is kept on the page only when something changed (the page's date then says when it last changed).
     next.source = { ...(page.source || {}), navitas: { at: reading.fetchedAt || new Date().toISOString() } };
-    const pick = (u) => JSON.stringify(['name', 'intakes', ...FIELDS].map((k) => (k === 'intakes' ? (u.intakes || []).map(({ id, ...i }) => i) : u[k] ?? null)));
+    const pick = (u) => JSON.stringify(['name', 'aliases', 'intakes', ...FIELDS].map((k) => (k === 'intakes' ? (u.intakes || []).map(({ id, ...i }) => i) : u[k] ?? null)));
     if (page.source && page.source.navitas && pick(cleaned) === pick(page)) { out.unchanged += 1; return; }
     const saved = facts.update(page.id, next, BY);
-    if (!saved.error) out.updated += 1;
+    if (saved.error) out.refused.push({ name: fresh.name, error: saved.error });
+    else out.updated += 1;
   });
   return out;
 }
@@ -491,9 +501,11 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
       const fetchedAt = now().toISOString();
       if (!facts) throw new Error('No Universities to write into.');
       const synced = syncToolkit(facts, { pages, fetchedAt }, { clean });
-      write({ fetchedAt, colleges: pages.map((p) => p.name), runs: [{ at: fetchedAt, started, by, ok: true, colleges: pages.length, updated: synced.updated, added: synced.added }, ...(d.runs || [])].slice(0, 20) });
-      console.log(`[navitas toolkit] ${pages.length} UK colleges read; Universities: ${synced.updated} updated, ${synced.added} added, ${synced.unchanged} unchanged`);
-      return { colleges: pages.length, before: (d.colleges || []).length, updated: synced.updated, added: synced.added, unchanged: synced.unchanged };
+      write({ fetchedAt, colleges: pages.map((p) => p.name), runs: [{ at: fetchedAt, started, by, ok: true, colleges: pages.length, updated: synced.updated, added: synced.added, ...(synced.refused.length ? { refused: synced.refused.length } : {}) }, ...(d.runs || [])].slice(0, 20) });
+      console.log(`[navitas toolkit] ${pages.length} UK colleges read; Universities: ${synced.updated} updated, ${synced.added} added, ${synced.unchanged} unchanged, ${synced.refused.length} not written`);
+      // A page that could not be written is told in Activity too (and to Admin through readings-health.js, onRun).
+      if (synced.refused.length) { try { record(synced.refused.map((x) => `The Navitas toolkit could not write ${x.name}: ${x.error}`)); } catch (err) { /* Activity is not essential here */ } }
+      return { colleges: pages.length, before: (d.colleges || []).length, updated: synced.updated, added: synced.added, unchanged: synced.unchanged, refused: synced.refused };
     } catch (e) {
       write({ ...d, runs: [{ at: now().toISOString(), started, by, ok: false, error: e.message }, ...(d.runs || [])].slice(0, 20) });
       console.log(`[navitas toolkit] reading failed: ${e.message}`);
@@ -511,4 +523,4 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
   };
 }
 
-module.exports = { createNavitasToolkit, gridFromHtml, tabsFromHtml, readToolkit, pageFrom, syncToolkit, sameCollege, scholarshipFor, readCourses, DEFAULT_SHEET_ID };
+module.exports = { createNavitasToolkit, gridFromHtml, tabsFromHtml, readToolkit, pageFrom, syncToolkit, sameCollege, scholarshipFor, DEFAULT_SHEET_ID };

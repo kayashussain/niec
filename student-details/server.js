@@ -1308,7 +1308,7 @@ async function handleFacts(req, res, urlPath) {
     const uni = facts.get(id);
     return uni ? sendJSON(res, 200, uni) : sendJSON(res, 404, { error: 'No such university.' });
   }
-  // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The older page is kept and only its empty
+  // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The page added first (listed first) is kept and only its empty
   // places are filled; the other page's id keeps pointing to it (a student's option or a task saved before still opens it), and the
   // course pages found for the other page are kept for the page kept (a link it already has is never replaced).
   if (req.method === 'POST' && urlPath === '/api/facts/merge') {
@@ -1323,8 +1323,17 @@ async function handleFacts(req, res, urlPath) {
     const links = courseLinks.all();
     const moved = Object.entries(links).filter(([k]) => k.startsWith(`${goneId}|`)).map(([k, link]) => [keptId, k.slice(goneId.length + 1), link]);
     if (moved.length) courseLinks.rememberMany(moved);
-    activity.record(req, req.user, 'Edited universities', { app: 'Universities', changes: [`Merged the page ${done.removed.name} into ${done.university.name} (the page kept; its empty places filled, nothing replaced)`] });
-    return sendJSON(res, 200, { university: done.university, removed: { id: goneId, name: done.removed.name } });
+    // Fix round 1: every stored reference to the removed page now points at the page kept: the students' University options and
+    // application tasks (cards.js) and the interview guideline files, so the kept page shows the students of both pages and a
+    // shortlisted course keeps its fee and its link. A reference saved elsewhere still finds the page through `merged` (facts.resolve).
+    const onCards = cards.moveUniversity(goneId, keptId);
+    const onFiles = mockGuidelines.moveUniversity(goneId, keptId, done.removed.name, done.university.name);
+    const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+    activity.record(req, req.user, 'Edited universities', { app: 'Universities', changes: [
+      `Merged the page ${done.removed.name} into ${done.university.name} (the page kept; its empty places filled, nothing replaced)`,
+      `Moved to the page kept: ${plural(onCards.options, 'University option')}, ${plural(onCards.tasks, 'application task')} and ${plural(onFiles.files, 'interview guideline file')}`,
+    ] });
+    return sendJSON(res, 200, { university: done.university, removed: { id: goneId, name: done.removed.name }, moved: { options: onCards.options, tasks: onCards.tasks, files: onFiles.files } });
   }
   if (req.method !== 'POST' || !id || !urlPath.endsWith('/deadlines')) return sendJSON(res, 405, { error: 'Universities is kept up to date by itself. Only the dates of an intake can be changed.' });
   // The dates are read automatically and nobody changes them on the page (the owner, 20 Nov 2026); Admin only, with no button, to put a
@@ -1967,6 +1976,10 @@ const handle = async (req, res) => {
     // Apply through (apply-through.js): the list for Admin and the Application Team; only Admin changes a partner.
     if (urlPath === '/api/apply-through' || urlPath.startsWith('/api/apply-through/')) {
       const level = partnerAccess(req.user).applyThrough;
+      // A university's page asks where it is applied through for everyone who opens it; an account that may not see Apply through (a
+      // branch, the Follow-up Team) is told "no entry", so the page simply has no Apply button and no failed request (fix round 1 of
+      // the review of task D: a 403 in every branch's console). Nothing of the list is given.
+      if (!level && urlPath === '/api/apply-through/find' && req.method === 'GET') return sendJSON(res, 200, { entry: null });
       if (!level) return sendJSON(res, 403, { error: 'Apply through is for Admin and the Application Team.' });
       if (urlPath === '/api/apply-through/find' && req.method === 'GET') {
         const e = applyThrough.find(new URL(req.url, 'http://x').searchParams.get('name') || '');

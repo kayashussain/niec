@@ -463,7 +463,8 @@ const viewFacts = (universities) => ({ list: (q, season) => listIn(universities,
 
 // A page in short, for the list of possible duplicates: its name, city, how many courses and intakes, who changed it last.
 const brief = (u) => ({ id: u.id, name: u.name, city: u.city || (u.profile && u.profile.city) || '', courses: u.profile && !u.profile.own ? u.profile.courses.length : courseLines(u).length,
-  intakes: (u.intakes || []).map((i) => i.name), source: u.profile && u.profile.source ? u.profile.source.partner : (u.source && u.source.navitas ? 'Navitas toolkit' : ''), updatedAt: u.updatedAt || '', updatedBy: u.updatedBy || '' });
+  intakes: (u.intakes || []).map((i) => i.name), source: u.profile && u.profile.source ? u.profile.source.partner : (u.source && u.source.navitas ? 'Navitas toolkit' : ''), toolkit: Boolean(u.source && u.source.navitas),
+  updatedAt: u.updatedAt || '', updatedBy: u.updatedBy || '' });
 // The kept page with its empty places filled from the other (version 1.6, D2): a text, a level row, an intake (or an intake's empty
 // detail), the steps, the rules, the partner's page and each of its empty details. Nothing the kept page has is replaced.
 const blankText = (v) => !String(v || '').trim();
@@ -656,11 +657,11 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     // The id a page is kept under now (its own, or the page it was merged into), else ''.
     resolve: (id) => { const data = load(); if (data.universities.some((u) => u.id === id)) return id; const to = data.merged && data.merged[id]; return to && data.universities.some((u) => u.id === to) ? to : ''; },
     // Version 1.6 (D2): pairs of pages that look like the same university (the one name rule, uni-names.js), for Admin's "Possible
-    // duplicates": the page listed first (the older) is the one Merge keeps. Nothing is merged by itself.
+    // duplicates": the page listed first (added first) is the one Merge keeps. Nothing is merged by itself.
     duplicates() {
       return Names.duplicates(load().universities).map(([keep, drop]) => ({ keep: brief(keep), drop: brief(drop) }));
     },
-    // Admin's Merge of two pages of one university (after a confirm): the older page is kept, its empty places are filled from the other
+    // Admin's Merge of two pages of one university (after a confirm): the page added first (listed first) is kept, its empty places are filled from the other
     // (nothing written is replaced), both names stay known (the other as an alias), and the other page goes. The removed id is kept as
     // pointing to the kept page (`merged`), so whatever saved it still finds the page. { university, removed } or { error }.
     merge(aId, bId, by) {
@@ -793,4 +794,4 @@ function createFacts(dir, { now = () => new Date() } = {}) {
   };
 }
 
-module.exports = { createFacts, viewFacts, partnerLogos, clean, PATHWAY, mergeIntakeDates, fillGaps, pageFor, STARTER_UNIVERSITIES, STARTER_STEPS, OIEG_REPORT };
+module.exports = { createFacts, viewFacts, partnerLogos, clean, PATHWAY, mergeIntakeDates, fillGaps, STARTER_UNIVERSITIES, STARTER_STEPS, OIEG_REPORT };

@@ -28547,6 +28547,9 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .rd-line.is-bad { color: #f2b8b5 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .rd-line.is-bad .rd-dot { background: #b3261e !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .rd-line.is-bad .rd-dot { background: #f2b8b5 !important; }
+/* 🔴 2026-12-04 fix round 1 of the review of task D: a college with no logo shows its initials in Chrome blue on the white logo box in
+   the light look (they were white on white, every team); dark is unchanged. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .up-hero :is(.up-logo, .up-logo span) { color: #0b57d0 !important; }
 /* 🔴 Version 1.6, D2: "Possible duplicates (n)" beside Data readings (amber dot), and its window: each pair side by side, the page kept
    in pale blue. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-line .rd-dot { background: #e8710a !important; }

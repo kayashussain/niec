@@ -71,12 +71,12 @@ Fix round 2 of task C (the second review of 4 Dec 2026): Share of a direct route
   (its list of other spellings is gone; found the same on every page, except that the Oxford Brookes QA campus now finds its own
   place, not the main university), `partner-names.js`, `navitas-toolkit.js`. A new page, or a page renamed, that is a university
   already in the list is refused, naming the page that exists. Admin sees "Possible duplicates (n)" beside Data readings on
-  Universities (no extra request: `/api/readings` carries the pairs); its window shows each pair side by side, the older page marked as
-  kept, and Merge, which asks first. Merge (`POST /api/facts/merge`, Admin only, Activity records it) keeps the older page, fills only
+  Universities (no extra request: `/api/readings` carries the pairs); its window shows each pair side by side, the page added first
+  marked as kept, and Merge, which asks first. Merge (`POST /api/facts/merge`, Admin only, Activity records it) keeps that page, fills only
   its empty places from the other (texts, level rows, intakes, steps, rules, the partner's details; the other partner becomes one more
   partner), keeps the other name as an alias, removes the other page, and keeps the other page's id pointing to the kept page
   (`merged` in fact-file.json), so a student's option or a task saved on it still opens the page kept; its course page links are kept
-  for the kept page (a link it has is never replaced). Student cards are not rewritten. Stored: `aliases` on a merged page and the
+  for the kept page (a link it has is never replaced). Student cards' references are moved to the kept page (fix round 1). Stored: `aliases` on a merged page and the
   `merged` pointers, only after a merge. Tests: `test/v16-one-name.test.js`.
 - **D3, the partners' readings compared.** The Thursday refresh keeps each partner's own last reading of a page beside its figures
   (`profile.readings`: for Real Dreams, Adventus or Apply Board, the read time, each level's fee, scholarship, entry and English, the
@@ -86,6 +86,29 @@ Fix round 2 of task C (the second review of 4 Dec 2026): Share of a direct route
   intake or apply-by date, a small "Partners differ" note opens to each partner's value and read date (`fact-present.js` `sources`,
   `differences`). Apply Board has no reader (its sign-in asks a person to prove they are not a robot): it is listed as "not read by
   itself" and has no reading to compare. Tests: `test/v16-partner-readings.test.js` (two made-up partner answers that differ).
+- **D1 to D3, fix round 1** (the review of 4 Dec 2026, 12 findings; tests `test/v16-data-fix1.test.js`):
+  - Merge moves the references: after the confirm, every University option and application task on a student's card that points at
+    the removed page (`cards.moveUniversity`) and every interview guideline file kept under it (`mockGuidelines.moveUniversity`, its
+    name too) point at the page kept, in one write each; Activity says how many moved. Whatever else saved the old id is read through
+    `facts.resolve`: a shortlisted course's fee and link (`factsForOption`), a course page link typed on a card, the course rows of the
+    page (`/api/fact-courses`) and a branch's students at each university (`universityStudents`, which also finds a name by the one
+    name rule). The student card page itself is not changed (it is being rebuilt on another branch).
+  - The Navitas reading with two pages of one college: a name is found by its exact spelling first (`uni-names.js` `find`), and the
+    reading writes the toolkit's own page; a page kept by a Merge keeps its name and its other names (the sheet's name is added as one);
+    a college whose page refuses the save is counted (`refused`) and told to Admin as a Data readings problem and in Activity. The
+    Merge window says what the toolkit does to a college it reads, and calls the kept page "Kept (added first)".
+  - Pounds: "15500* GBP", "1,500 GBP", "GBP 4,000", "17,520 - 21,430 GBP", "Fee Range From: 17950 £22,450" and a range over two
+    lines are read as pounds and written one way (`fact-present.js` `pounds`, `plainMoney`): "From £15,500", "£17,950 to £22,450".
+    An "IFP or IY1" degree shows and stores both routes' scholarships ("IFP £2,000 · IY1 £1,500"). The IFP and IY1 cards count the
+    "IFP or IY1" degrees. A pathway row stays short (the scholarship by its amount, "3 yrs", "3 to 4 yrs", "PM + Masters"; the rest
+    on hover). A London campus ("University of Sunderland in London", "... London Campus") is the university; "West London" and
+    "East London" stay names.
+  - One reader: `levels.js` holds the programme words used by `levelOf`, `isProgramme` and `programmesIn` ("IMP" is the Pre-Masters,
+    "Integrated Masters" too, "Integrated" alone the IY1), and `cardLevelOf` for the card's study levels, now used by `course-index.js`
+    and `eligibility.js` (each had its own list). `branch-insights.js` and `uni-logos.js` find a university by `uni-names.js`.
+    Removed: `/api/courses` and `searchCourses` (no page called them; the test now searches as Universities does), the unused
+    exports `pageFor` (facts.js) and `readCourses` (navitas-toolkit.js). A branch or the Follow-up Team opening a university's page
+    is answered "no Apply through entry" instead of a refusal (no failed request in the console).
 
 ## E. Partners
 

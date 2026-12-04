@@ -5,8 +5,8 @@
 // opens the window at once. Nothing here changes anything: the readings run by themselves (readings-health.js on the server).
 //
 // Version 1.6 (D2; the owner, answer 30: one name per university): beside it, "Possible duplicates (n)" when two pages look like the
-// same university by the one name rule (uni-names.js). Its window shows each pair side by side, the older page marked as the one kept,
-// and Merge; Merge asks first, then keeps the older page, fills only its empty places from the other, keeps both names, and removes the
+// same university by the one name rule (uni-names.js). Its window shows each pair side by side, the page added first marked as the one kept,
+// and Merge; Merge asks first, then keeps the page added first, fills only its empty places from the other, keeps both names, and removes the
 // other page. Nothing is merged by itself.
 (function () {
   if (new URLSearchParams(location.search).get('backup')) return;
@@ -56,7 +56,7 @@
   let pairs = []; // the pairs still to look at (a merge takes its pair, and any other pair of the page removed, away)
   function duplicates(line) {
     P.dialog('Possible duplicates', (body, close) => {
-      body.append(el('p', 'rd-intro', 'These pages look like the same university by their names. Merge keeps the older page, fills only its empty places from the other (nothing written is replaced), keeps both names so either finds it, and removes the other page. A student\'s option saved on the other page still opens the page kept.'));
+      body.append(el('p', 'rd-intro', 'These pages look like the same university by their names. Merge keeps the page added first, fills only its empty places from the other (nothing written is replaced), keeps both names so either finds it, and removes the other page. The students\' options and application tasks on the other page move to the page kept.'));
       const list = el('div', 'rd-list');
       const side = (u, kept) => {
         const box = el('div', `dup-page${kept ? ' is-kept' : ''}`);
@@ -64,7 +64,7 @@
         name.href = '/universities?u=' + encodeURIComponent(u.id);
         name.target = '_blank';
         name.rel = 'noopener';
-        box.append(el('span', 'dup-role', kept ? 'Kept (older)' : 'Merged into it'), name);
+        box.append(el('span', 'dup-role', kept ? 'Kept (added first)' : 'Merged into it'), name);
         const facts = el('dl', 'rd-facts');
         const fact = (k, v) => { if (!v && v !== 0) return; const d = el('div'); d.append(el('dt', '', k), el('dd', '', String(v))); facts.append(d); };
         fact('City', u.city);
@@ -85,7 +85,11 @@
           const go = el('button', 'btn dup-merge', 'Merge');
           go.type = 'button';
           go.addEventListener('click', async () => {
-            const ok = await window.NiecUI.confirm(`Merge "${pair.drop.name}" into "${pair.keep.name}"? The older page is kept and only its empty places are filled from the other; the other page is then removed.`, { title: 'Merge these two pages?', confirmText: 'Merge' });
+            // Fix round 1: what happens to a page the Navitas toolkit reads is said before Admin decides.
+            const kit = pair.keep.toolkit || pair.drop.toolkit
+              ? ` The Navitas toolkit reads this college: from its next reading (Monday or Thursday) it writes its figures, courses and dates into "${pair.keep.name}", which keeps its name; the toolkit's name stays as one of its other names.`
+              : '';
+            const ok = await window.NiecUI.confirm(`Merge "${pair.drop.name}" into "${pair.keep.name}"? The page added first is kept and only its empty places are filled from the other; the students' options and application tasks on the other page move to it, and the other page is then removed.${kit}`, { title: 'Merge these two pages?', confirmText: 'Merge' });
             if (!ok) return;
             go.disabled = true;
             let answer = null;

@@ -11,24 +11,13 @@ const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('../shared/server-utils');
 const { websiteOf } = require('./university-websites');
+const Levels = require('./levels');
 
-const Fields = require('./card-fields');
 const text = (v) => String(v ?? '').trim();
 const flat = (v) => text(v).split('\n').map((l) => l.replace(/^\s*(?:[-*•]\s+|##\s+)/, '').trim()).filter(Boolean);
 
-// The study level a heading or a course name points to ('' when it cannot be told).
-function levelOf(words) {
-  const t = ` ${String(words || '').toLowerCase()} `;
-  if (/\btop[- ]?up\b/.test(t)) return 'Top-up (final year)';
-  if (/pre[- ]?masters?\b/.test(t)) return 'Pre-Masters';
-  if (/international year (one|1)|\biy1\b|\biyo\b|with international year/.test(t)) return 'International Year 1';
-  if (/\bfoundation\b|\bifp\b|pathway/.test(t)) return 'Foundation';
-  if (/\bphd\b|\bmres\b|doctor|research degree|by research/.test(t)) return 'Masters by Research or PhD';
-  if (/postgraduate|\bpg\b|\bmba\b/.test(t)) return 'Postgraduate'; // an MBA is postgraduate (the owner, 14 Nov 2026)
-  if (/\bmasters?\b|\bmsc\b|\bma\b|\bllm\b|\bmeng\b|\bmph\b|\bpgdip\b|\bpgcert\b|\bmfa\b/.test(t) || /\bMArch\b/.test(String(words || ''))) return 'Postgraduate'; // MArch only as written: the month March is not a degree
-  if (/undergraduate|\bug\b|\bbachelors?\b|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bbba\b|\bbn\b|\(hons\)/.test(t)) return 'Undergraduate';
-  return '';
-}
+// The study level a heading or a course name points to ('' when it cannot be told): the one reader of levels.js (fix round 1).
+const levelOf = (words) => Levels.cardLevelOf(words);
 
 // A line of a course list that is a sentence about the list, not a course.
 const isSentence = (line) => line.length > 150 || /^The (full )?course list/i.test(line) || (/[.]$/.test(line) && line.split(/\s+/).length > 9);
@@ -169,30 +158,6 @@ function buildIndex(universities, links = {}) {
   return out;
 }
 
-// The options matching every word typed (in the course, the university, the city or the heading), best first.
-function searchCourses(index, { q = '', level = '', intake = '', universityId = '', limit = 60 } = {}) {
-  const words = String(q).toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
-  const wantIntake = text(intake).toLowerCase();
-  const hits = [];
-  index.forEach((o) => {
-    if (universityId && o.universityId !== universityId) return;
-    const want = Fields.OLDER_STUDY_LEVELS[level] || level; // a card that still holds MBA looks for postgraduate courses
-    if (want && o.level !== want) return;
-    if (wantIntake && o.intake && !o.intake.toLowerCase().includes(wantIntake)) return;
-    const courseText = o.course.toLowerCase();
-    const rest = `${o.university} ${o.city} ${o.group}`.toLowerCase();
-    let score = 0;
-    for (const w of words) {
-      if (courseText.includes(w)) score += 3;
-      else if (rest.includes(w)) score += 1;
-      else return;
-    }
-    hits.push({ o, score: score - (o.closed ? 5 : 0) });
-  });
-  hits.sort((a, b) => b.score - a.score || a.o.university.localeCompare(b.o.university) || a.o.course.localeCompare(b.o.course));
-  return { total: hits.length, options: hits.slice(0, limit).map((h) => h.o) };
-}
-
 // The links typed for single courses, remembered for the next student.
 // Course pages checked by hand on the university's own website (public pages, nothing private). They show in Universities for every
 // installation that has the university and the course, until someone looks a link up with "Find the course page" (that one is kept).
@@ -265,4 +230,4 @@ function createCourseLinks(dir) {
   };
 }
 
-module.exports = { buildIndex, searchCourses, parseCourses, levelOf, programFor, pickLine, createCourseLinks, linkKey };
+module.exports = { buildIndex, parseCourses, levelOf, programFor, pickLine, createCourseLinks, linkKey };

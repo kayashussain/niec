@@ -1,7 +1,7 @@
 // Version 1.6, D2 (the owner, 4 Dec 2026, answer 30): one name per university. One rule (student-details/uni-names.js) decides when
 // two names are the same university, for Universities, the partner readers, the Navitas toolkit and Apply through. A new page that is
 // the same university written another way is refused, naming the page that exists; two pages already in the list are shown to Admin as
-// "Possible duplicates" and put together only by Admin's Merge (after a confirm), which keeps the older page and fills only its gaps.
+// "Possible duplicates" and put together only by Admin's Merge (after a confirm), which keeps the page added first and fills only its gaps.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -66,7 +66,7 @@ test('a new page that is a university already in the list is refused, naming the
   assert.ok(facts.update(other.id, { ...other, overview: 'A made-up page' }, 'Admin').university);
 });
 
-test('Possible duplicates and Merge: the older page is kept, only its gaps are filled, both names stay, the old id still opens it', () => {
+test('Possible duplicates and Merge: the page added first is kept, only its gaps are filled, both names stay, the old id still opens it', () => {
   const dir = tempDir('one-name-merge-');
   const facts = createFacts(dir);
   facts.create('Placeholder University', 'Admin'); // the file is written at the first change

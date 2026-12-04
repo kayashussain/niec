@@ -478,6 +478,25 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
       if (changed) write({ ...data, cards: next });
       return { changed };
     },
+    // Version 1.6 (D2, fix round 1): Admin merged two pages of one university in Universities (facts.merge). Every University option
+    // and every application task that points at the removed page (`from`) points at the page kept (`to`) from now on, in one write, so
+    // the kept page shows the students of both and a shortlisted course keeps its fee and its link. The name written on the option or
+    // the task stays as it was saved. Nothing else on a card changes. Returns how many options and tasks were moved.
+    moveUniversity(from, to) {
+      const id = /^[a-f0-9]{12}$/;
+      if (!id.test(String(from || '')) || !id.test(String(to || '')) || from === to) return { options: 0, tasks: 0 };
+      const data = load();
+      const next = { ...data.cards };
+      let options = 0; let tasks = 0;
+      Object.entries(next).forEach(([rowId, card]) => {
+        let touched = false;
+        const opts = (card.options || []).map((o) => { if (o.universityId !== from) return o; touched = true; options += 1; return { ...o, universityId: to }; });
+        const list = (card.tasks || []).map((t) => { if (!t.app || t.app.universityId !== from) return t; touched = true; tasks += 1; return { ...t, app: { ...t.app, universityId: to } }; });
+        if (touched) next[rowId] = { ...card, options: opts, tasks: list };
+      });
+      if (options || tasks) write({ ...data, cards: next });
+      return { options, tasks };
+    },
     // A task for a team about this student (Admin and the Manager give them; the team marks it complete or not complete).
     addTask(rowId, input, by) {
       const text = str(input && input.text, LIMITS.text);

@@ -400,7 +400,36 @@
     return `${y} year${y === 1 ? '' : 's'}${r ? ` ${r} month${r === 1 ? '' : 's'}` : ''}`;
   };
   const cleanCourseName = (n) => String(n || '').replace(/\s*\((?:CID)?[A-Z]{1,4}\d{1,4}[A-Z]{0,2}\)/g, '').replace(/\s{2,}/g, ' ').trim();
-  const plainMoney = (v) => (String(v || '').split('\n').map((x) => x.trim().replace(/^[-*\u2022](?:\s+|$)/, '').trim()).filter(Boolean)[0] || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(?:(?:of\b|:|-)\s*|(?=[£$€\d]|up to\b))/i, '').replace(/\s{2,}/g, ' ').trim();
+  // Version 1.6, fix round 1: pounds written the toolkit's and the partners' other ways are read as pounds, and written one way:
+  //   "Starts from 15500* GBP" -> "From £15,500" (the star's condition is in the whole text, shown when the pointer rests on it)
+  //   "All IY1 courses: 1,500 GBP" -> "All IY1 courses: £1,500"; "GBP 4,000" -> "£4,000"; "17,520 - 21,430 GBP" -> "£17,520 to £21,430"
+  //   "Fee Range From: 17950 £22,450" -> "£17,950 to £22,450"; "Fee Ranges From £16,620" then "To £19,500" -> "£16,620 to £19,500"
+  const NUM = '(\\d[\\d,]*(?:\\.\\d+)?)';
+  const comma = (n) => { const x = Number(String(n).replace(/,/g, '')); return Number.isFinite(x) ? x.toLocaleString('en-GB', { maximumFractionDigits: 2 }) : String(n); };
+  const RANGE_GBP = new RegExp(`${NUM}\\*?\\s*(?:-|to)\\s*${NUM}\\*?\\s*GBP\\b`, 'gi');
+  const GBP_BEFORE = new RegExp(`\\bGBP\\s*${NUM}\\*?`, 'gi');
+  const GBP_AFTER = new RegExp(`${NUM}\\*?\\s*GBP\\b`, 'gi');
+  const pounds = (t) => String(t || '')
+    .replace(RANGE_GBP, (m, a, b) => `£${comma(a)} to £${comma(b)}`)
+    .replace(GBP_BEFORE, (m, a) => `£${comma(a)}`)
+    .replace(GBP_AFTER, (m, a) => `£${comma(a)}`)
+    .replace(/£\s?(\d{4,}(?:\.\d+)?)\*?(?![\d,])/g, (m, a) => `£${comma(a)}`)
+    .replace(/\bfrom:?\s*(\d[\d,]{3,})\*?\s+(?:to:?\s*)?£\s?(\d[\d,]*)/gi, (m, a, b) => `from £${comma(a)} to £${b}`);
+  function plainMoney(v) {
+    const lines = String(v || '').split('\n').map((x) => x.trim().replace(/^[-*\u2022](?:\s+|$)/, '').trim()).filter(Boolean);
+    // A pathway college's degree reached through the IFP or the IY1 (levelCard's "IFP: ..." and "IY1: ..." lines): each route's amount,
+    // short, so neither is lost on the page, in Share or on the student's card ("IFP £2,000 · IY1 £1,500"; fix round 1).
+    if (lines.length > 1 && lines.every((x) => /^(IFP|IY1):\s/.test(x))) {
+      const seen = new Set();
+      return lines.map((x) => { const [, k, rest] = /^(IFP|IY1):\s*(.*)$/.exec(x); if (seen.has(k)) return ''; seen.add(k); const amount = (pounds(rest).match(/£[\d,]+(?:\.\d+)?/) || [])[0]; return `${k} ${amount || plainMoney(rest)}`; }).filter(Boolean).join(' · ');
+    }
+    let first = lines[0] || '';
+    // A range written over two lines ("From £16,620", then "To £19,500") is one figure.
+    if (/\bfrom:?\s*(£\s?)?[\d,]+\s*$/i.test(pounds(first)) && /^to:?\s*(£|\d)/i.test(lines[1] || '')) first = `${first} to ${lines[1].replace(/^to:?\s*/i, '')}`;
+    return pounds(first).replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/^scholarships?\s*(?:(?:of\b|:|-)\s*|(?=[£$€\d]|up to\b))/i, '')
+      .replace(/^fee ranges?\s*(?:from:?\s*)?(?=£)/i, '').replace(/^fee ranges?\s+from:?\s*/i, '').replace(/^starts?\s+from\b/i, 'From').replace(/^from\s+(£[\d,.]+ to £)/i, '$1')
+      .replace(/\s{2,}/g, ' ').trim();
+  }
   // The general card of a level (its fee, scholarship and requirements) for a course of that level, the same on a university's page,
   // in its course search rows, in Share and in a shortlisted course (version 1.6, fix round 2: each read it its own way, so the same
   // course could show a scholarship in one place and none in another). By the level's own name, else by what its name says.
@@ -659,5 +688,5 @@
     ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
   const subjectsOf = (text) => SUBJECT_RULES.filter(([, re]) => re.test(String(text || ''))).map(([name]) => name);
 
-  return { sources, differences, CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { pounds, sources, differences, CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

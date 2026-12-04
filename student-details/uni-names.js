@@ -9,7 +9,8 @@
 //   ", University of London" after a member ("Queen Mary, University of London" = "Queen Mary University of London" = "Queen Mary");
 //   a short name everyone uses ("UWE Bristol" = "University of the West of England"; "QMUL", "UEL", "LSBU", ...);
 //   a bracket that only shortens or places it ("(BCUIC)", "(Newcastle)", "(Belfast, Derry, Coleraine)");
-//   "London" as a campus after the name ("Brunel University London" = "Brunel University"; "Regent College London" = "Regent College"),
+//   "London" as a campus after the name ("Brunel University London" = "Brunel University"; "Regent College London" = "Regent College";
+//   "University of Sunderland in London" and "University of Sunderland London Campus" = "University of Sunderland"),
 //   and a town after a comma ("University of the West of England, Bristol").
 // They stay apart when the data says they are different places:
 //   a university and its own pathway college ("University of Greenwich" and "University of Greenwich International College (UGIC)",
@@ -37,6 +38,8 @@
   const STOP = new Set(['the', 'of', 'at', 'in', 'and', 'for', 'university', 'campus', 'uk']);
   // Words that alone do not tell one place from another ("University College London" keeps its "London").
   const GENERIC = new Set(['college', 'international', 'london', 'centre', 'school', 'institute']);
+  // A compass word before "London" makes it part of the name ("University of West London" is not a London campus of a "West" university).
+  const COMPASS = new Set(['east', 'west', 'north', 'south', 'central', 'greater', 'inner', 'outer']);
   const stem = (w) => (w.length > 4 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
 
   // The words that make a university's name, in the order written (before the order is put aside).
@@ -63,14 +66,21 @@
   // The words of a university's identity, sorted ("University of Bangor" -> ["bangor"]).
   function words(name, keepTown = false) {
     const t = tokens(name, keepTown);
-    // "London" as a campus: right after "University" or "College", at the end (or before a provider's mark or "campus").
+    // "London" as a campus: at the end (or before a provider's mark or "campus"), right after "University" or "College", or after a word
+    // of the university's own name, with or without "in" ("University of Sunderland in London", "University of Cumbria London Campus";
+    // fix round 1). It stays where it is part of the name: "University of West London" and "University of East London" (a compass word
+    // before it), "University College London", "London Metropolitan University" and "University of London" itself.
     const out = t.filter((w, i) => {
       if (w !== 'london') return true;
-      const before = t[i - 1];
+      const j = t[i - 1] === 'in' ? i - 2 : i - 1;
+      const before = t[j];
       const after = t.slice(i + 1).filter((x) => !MARKS.has(x) && x !== 'campus');
-      if (!(before === 'university' || before === 'college') || after.length) return true;
-      const rest = t.filter((x, k) => k !== i && !STOP.has(x));
-      return !rest.some((x) => !GENERIC.has(x)); // only "college" left ("University College London"): London is its name
+      if (after.length || !before) return true;
+      if (before === 'university' || before === 'college') {
+        const rest = t.filter((x, k) => k !== i && !STOP.has(x));
+        return !rest.some((x) => !GENERIC.has(x)); // only "college" left ("University College London"): London is its name
+      }
+      return STOP.has(before) || GENERIC.has(before) || COMPASS.has(before) || MARKS.has(before);
     }).filter((w) => !STOP.has(w)).map(stem);
     return [...new Set(out)].sort();
   }
@@ -83,13 +93,18 @@
   const same = (a, b) => Boolean(String(a || '').trim() && String(b || '').trim()) && meets(a, b);
   // Every name a page is known by: its own and its other names (`aliases`, kept when two pages were merged).
   const namesOf = (u) => [u && u.name, ...((u && Array.isArray(u.aliases)) ? u.aliases : [])].filter(Boolean);
-  // The page in `list` that is the university named, else null (its own name first, then its other names).
+  // The page in `list` that is the university named, else null. The page with exactly that name (whatever its capitals) first, then one
+  // with that name among its other names, and only then one whose name is the same university written another way (fix round 1: with
+  // two pages of one college in the list, the page a reader wrote under its own name is the one it finds again).
   function find(list, name) {
     const k = keys(name);
     if (!k.length) return null;
     const all = list || [];
+    const exact = String(name || '').trim().toLowerCase();
+    const isExact = (n) => String(n || '').trim().toLowerCase() === exact;
     const hit = (n) => keys(n).some((x) => k.includes(x));
-    return all.find((u) => key(u.name) === k[0]) || all.find((u) => hit(u.name)) || all.find((u) => namesOf(u).some(hit)) || null;
+    return all.find((u) => isExact(u.name)) || all.find((u) => namesOf(u).some(isExact)) || all.find((u) => key(u.name) === k[0])
+      || all.find((u) => hit(u.name)) || all.find((u) => namesOf(u).some(hit)) || null;
   }
   // Pairs of pages that are the same university by name (or one's other name): [[a, b]], each pair once, the page listed first first.
   function duplicates(list) {

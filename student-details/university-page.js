@@ -286,7 +286,7 @@
   const Q1 = { test: (t) => (season || window.IntakeWindow.of()).test(t) };
   // "£2,000/- per year", "upto £5,000", "Gross Fee £16,020": each line of a level's fee written plainly (a course's fee in its row is
   // written by fact-present.js plainMoney, the first line only).
-  const tidyMoney = (v) => String(v || '').replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
+  const tidyMoney = (v) => P.pounds(v).replace(/\/-/g, '').replace(/\bupto\b/gi, 'Up to').replace(/^gross fee:?\s*/i, '').replace(/\s{2,}/g, ' ').trim();
   // Read as numbers: "IELTS: 6 overall (no band below 5.5)" and "IELTS: 6.0 overall (5.5 in each component)" are the same rule.
   const TESTS = [['IELTS UKVI', /ielts\s*ukvi/i], ['IELTS', /ielts/i], ['PTE', /\bpte\b/i], ['TOEFL', /toefl/i], ['Duolingo', /duolingo/i]];
   const testsOf = (v) => {
@@ -329,7 +329,7 @@
   // showed "Tuition from £3,500", its placement fee): "+ £3,500 placement", "Remaining 6 months: £5,550", "£500 deposit", "£250 per month".
   const OTHER_FEE = /placement|deposit|remaining|instal/i;
   const money = (t) => {
-    const s = String(t || '');
+    const s = P.pounds(t); // "Starts from 15500* GBP" and "1,500 GBP" are pounds too (fix round 1)
     const out = [];
     s.replace(/£\s?\d[\d,]*\d/g, (m, i) => {
       const before = s.slice(Math.max(0, i - 40), i).split(/[\n()/;]/).pop();
@@ -649,7 +649,9 @@
 
     // entry requirements: one card per level
     const catOf = (l) => (LEVEL_ORDER.includes(l.level) ? l.level : (levelOf(l.level) || 'Other courses'));
-    const levels = [...data.levels].filter((l) => P0.own || !data.courses.length || data.courses.some((c) => c.level === catOf(l))).sort((x, y) => { const i = (l) => { const k = LEVEL_ORDER.indexOf(l.level); return k < 0 ? LEVEL_ORDER.indexOf(levelOf(l.level) || 'Other courses') : k; }; return i(x) - i(y); });
+    // A pathway college's "IFP or IY1" degrees are reached through either programme, so they count for the IFP's and the IY1's cards.
+    const viaEither = (lv) => (lv === Lv.IFP || lv === Lv.IY1 ? data.courses.filter((c) => c.level === Lv.EITHER).length : 0);
+    const levels = [...data.levels].filter((l) => P0.own || !data.courses.length || data.courses.some((c) => c.level === catOf(l)) || viaEither(catOf(l)) > 0).sort((x, y) => { const i = (l) => { const k = LEVEL_ORDER.indexOf(l.level); return k < 0 ? LEVEL_ORDER.indexOf(levelOf(l.level) || 'Other courses') : k; }; return i(x) - i(y); });
     if (levels.length) {
       const sec = el('section', 'up-section');
       sec.append(el('h2', '', 'Entry requirements'));
@@ -667,15 +669,19 @@
         const more = data.courses.filter((c) => c.level === lv && (differs(c.english, L.english, 'English') || differs(c.academic, L.academic, 'Entry'))).length;
         // One pill: the number of courses, and how many of them ask more than this card (each says so on its own card).
         if (n) { const a = el('a', 'up-level-link no-print'); a.append(el('span', '', `${n} course${n === 1 ? '' : 's'}`)); if (more && L.english) { a.append(el('em', 'up-level-more', `${more} ask${more === 1 ? 's' : ''} more`)); a.title = 'Each course that asks more shows its own requirement on its card'; } a.href = '#lvl-' + (lv || L.level).replace(/\W+/g, '-'); head.append(a); }
+        // Fix round 1: the degrees the college's list gives through "IFP or IY1" are counted on both cards, linked to their group.
+        const either = viaEither(lv);
+        if (either) { const a = el('a', 'up-level-link no-print'); a.append(el('span', '', `${either} course${either === 1 ? '' : 's'} through IFP or IY1`)); a.title = 'Degrees the college lists for the IFP or the IY1 without saying which'; a.href = '#lvl-' + Lv.EITHER.replace(/\W+/g, '-'); head.append(a); }
         card.append(head);
         const money2 = el('div', 'up-money');
         [['Tuition fee', L.tuition], ['Scholarship', L.scholarship]].forEach(([k, v]) => {
           const t = el('div', 'up-money-tile');
           t.append(el('span', 'up-money-k', k));
           const amounts = money(v);
+          if (/\d\*/.test(String(v || ''))) t.title = String(v).trim(); // a starred figure ("15500* GBP"): its whole text on hover
           t.append(el('b', `up-money-v${amounts.length || has(v) ? '' : ' is-none'}`, amounts.length ? (k === 'Tuition fee' && amounts.length > 1 ? `${pretty(Math.min(...amounts))} to ${pretty(Math.max(...amounts))}` : pretty(k === 'Tuition fee' ? Math.min(...amounts) : Math.max(...amounts))) : (has(v) ? '' : 'Not given')));
           // The words under the amount, without a line that only repeats the amount.
-          const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|up to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
+          const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|(starts )?from\s*|up to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
           if (extra.length) { const d = el('div', 'up-money-d'); extra.slice(0, 4).forEach((line) => d.append(el('p', '', line.replace(/^[-*•]\s+/, '')))); t.append(d); }
           differNote(t, (diff.levels[L.level] || diff.levels[lv] || {})[k === 'Tuition fee' ? 'tuition' : 'scholarship'], true);
           money2.append(t);
@@ -802,8 +808,9 @@
         // the student's card keeps and what the server finds the course's fee by.
         const applyBy = c.deadline ? c.deadline : (uniApply ? uniApply.when : '');
         const actions = team() && window.ShortlistFor ? window.ShortlistFor.button({ universityId: uni.id, university: uni.name, course: c.name, full: c.full || '', intake: starts[0] || data.intake, level: g, fee, scholarship: sch, duration: c.duration ? P.courseYears(c.duration) : '', location, deadline: applyBy, link }) : null;
-        const length = c.duration || (programme(g) && c.progression ? Lv.rowLength(g, durationOf(g)) : '');
-        const r = R.row({ name: c.name, link, level: programme(g) ? Lv.rowLabel(g, c.name) : levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length, campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy, state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
+        const routeRow = !c.duration && programme(g) && c.progression;
+        const length = c.duration || (routeRow ? Lv.rowLength(g, durationOf(g)) : '');
+        const r = R.row({ name: c.name, link, level: programme(g) ? Lv.rowLabel(g, c.name) : levelName(g), starts: shortIntake(starts.join(', ')) || shortIntake(data.intake), length, lengthFull: routeRow ? (g === Lv.EITHER ? Lv.route(g) : Lv.route(g, durationOf(g))) : '', campus: location, fee, scholarship: sch, scholarshipFull: sch && !c.scholarship && L.scholarship ? L.scholarship : '', applyBy, state, more: own.map(([k, v]) => [k, String(v).split('\n').slice(0, 2).join(' · ')]), tags, actions });
         r.dataset.level = g;
         r.dataset.closed = state === 'closed' ? '1' : '';
         if (w && watch.admin) {
@@ -828,7 +835,7 @@
         part('Route:', g === Lv.EITHER ? 'through the IFP (4 years in all) or the IY1 (3 years in all); the college\'s list does not say which for these degrees' : Lv.route(g, durationOf(g)));
         const fee = P.plainMoney(L.tuition);
         part('Starting fee:', fee, String(L.tuition || '').trim() !== fee ? L.tuition : '');
-        const sch = String(L.scholarship || '').split('\n').map((x) => x.replace(/^[-*\u2022]\s+/, '').trim()).filter(Boolean);
+        const sch = String(L.scholarship || '').split('\n').map((x) => P.pounds(x.replace(/^[-*\u2022]\s+/, '').trim())).filter(Boolean);
         part('Scholarship:', sch.slice(0, 2).join('; ') + (sch.length > 2 ? '; ...' : ''), sch.length > 2 ? sch.join('\n') : '');
         if (route.children.length) block.append(route);
       }

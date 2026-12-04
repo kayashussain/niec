@@ -11,7 +11,7 @@ const { spawn } = require('node:child_process');
 const { createCards, cleanProfile } = require('../student-details/cards');
 const Fields = require('../student-details/card-fields');
 const Messages = require('../student-details/messages');
-const { buildIndex, searchCourses, pickLine, levelOf, parseCourses, createCourseLinks, linkKey } = require('../student-details/course-index');
+const { buildIndex, pickLine, levelOf, parseCourses, createCourseLinks, linkKey } = require('../student-details/course-index');
 const { createPlanning } = require('../student-details/planning');
 const { createB2b } = require('../student-details/b2b');
 const { createFacts } = require('../student-details/facts');
@@ -209,9 +209,10 @@ test('every course of the starting Universities can be found with its fee, and a
   const links = createCourseLinks(dir);
   let index = buildIndex(facts.all(), links.all());
   assert.ok(index.length > 1500, `${index.length} courses`);
-  const found = searchCourses(index, { q: 'cyber security', level: 'Postgraduate' });
-  assert.ok(found.total >= 20);
-  const uwl = found.options.find((o) => o.university === 'University of West London' && o.fee === '£17,250');
+  // Version 1.6 (fix round 1): the course search of /api/courses is gone (no page used it); the list itself is what course-watch reads.
+  const found = index.filter((o) => /cyber security/i.test(o.course) && o.level === 'Postgraduate');
+  assert.ok(found.length >= 20);
+  const uwl = found.find((o) => o.university === 'University of West London' && o.fee === '£17,250');
   assert.ok(uwl, 'the plain postgraduate fee of UWL');
   assert.strictEqual(uwl.scholarship, '£3,500');
   assert.ok(index.every((o) => !/^university name$/i.test(o.course)), 'a list of other universities is not a course list');
@@ -458,8 +459,11 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual((await app('GET', '/api/follow-ups')).status, 404, 'the Follow-ups page and its API are gone');
 
   // University options from Universities, and one email with all of them.
-  const courses = (await app('GET', '/api/courses?q=cyber%20security&level=Postgraduate')).json;
-  assert.ok(courses.total >= 20 && courses.options[0].university);
+  // Version 1.6 (fix round 1): found as Universities finds them (/api/facts?q=), /api/courses being gone.
+  assert.strictEqual((await app('GET', '/api/courses?q=cyber%20security')).status, 404, 'the course search no page used is gone');
+  const courseHits = (q) => app('GET', `/api/facts?q=${encodeURIComponent(q)}`).then((r) => r.json.flatMap((u) => (u.courses || []).map((c) => ({ ...c, universityId: u.id, university: u.name }))));
+  const courses = { options: await courseHits('cyber security') };
+  assert.ok(courses.options.length >= 20 && courses.options[0].university);
   const pick = courses.options.find((o) => o.fee);
   for (const o of [pick, courses.options.find((x) => x.universityId !== pick.universityId)]) {
     const added = await app('POST', `/api/cards/${sitaId}/options`, { universityId: o.universityId, university: o.university, course: o.course, level: o.level, intake: o.intake, fee: o.fee, scholarship: o.scholarship, link: 'https://example.org/course' });
@@ -484,7 +488,7 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual(wa.status, 'opened');
   assert.strictEqual((await app('POST', `/api/cards/${sitaId}/messages/send`, { channel: 'email', subject: 'Offer', body: 'Dear {first_name}', to: 'not an address' })).status, 400);
   // A link typed on a card that is not on the university's own website is not shared with every other student.
-  assert.ok(!(await app('GET', `/api/courses?q=${encodeURIComponent(pick.course)}`)).json.options.some((o) => o.linkIsCourse && o.link === 'https://example.org/course'));
+  assert.ok(!(await courseHits(pick.course)).some((o) => o.link === 'https://example.org/course'));
 
   // No saved templates any more (the owner, 17 Nov 2026): the words Follow-up offers, and Admin's office settings.
   const tpl = (await app('GET', '/api/templates')).json;

@@ -435,6 +435,10 @@ html body .up-sources b { margin-right: 2px; color: #1d1d1f; font-size: 13.5px; 
 .up-differ li { margin: 2px 0; color: #3a3a3c; overflow-wrap: anywhere; }
 html body .up-differ li b { margin-right: 2px; color: #1d1d1f; font-size: 13px; font-weight: 600; letter-spacing: 0; }
 .up-differ-at { color: #6e6e73; }
+/* 🔴 2026-12-04 fix round 1 of the review of task D: "read 4 Dec" stays on one line in the facts strip; a level card's course pills
+   (its own courses, and the "IFP or IY1" degrees it also leads to) sit together at the right, after the level's name. */
+.up-differ-at { white-space: nowrap; }
+html body .up-level-head h3 { margin-right: auto; }
 .up-cempty { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px 0; color: #515154; font-size: 16px; }
 .up-cempty[hidden] { display: none; }
 .up-cempty p { margin: 0; }

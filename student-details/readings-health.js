@@ -114,8 +114,16 @@ function fromNavitas(r, before = 0) {
           : 'It is tried again in about 3 hours. Until then Universities keeps the Navitas colleges as they are.',
     };
   }
-  if (before >= 4 && r.colleges < before / 2) return { ok: false, kind: 'shrunk', text: `The toolkit lists ${r.colleges} UK colleges now, ${before} before.`, todo: 'Open the toolkit sheet in a browser and check it. No college page was removed.' };
-  return { ok: true };
+  const items = [];
+  if (before >= 4 && r.colleges < before / 2) items.push({ key: 'shrunk', kind: 'shrunk', text: `The toolkit lists ${r.colleges} UK colleges now, ${before} before.`, todo: 'Open the toolkit sheet in a browser and check it. No college page was removed.' });
+  // Version 1.6 (fix round 1): a college the reading could not write into Universities (its page refused the save, for example because
+  // another page holds the same college under the sheet's name). Each college is a problem of its own; nothing was written for it.
+  (r.refused || []).forEach((x) => items.push({
+    key: `refused:${String(x.name || '').toLowerCase()}`, kind: 'error',
+    text: `The toolkit's figures for ${x.name} could not be written into Universities: ${plain(x.error)}`,
+    todo: 'Open Universities: if Possible duplicates lists two pages of this college, Merge them, and the next reading writes into the page kept. Until then its page stays as it was read last.',
+  }));
+  return together(items);
 }
 function fromSitemaps(r) {
   if (!r) return { ok: false, kind: 'error', text: 'The reading stopped without a result.', todo: 'It is tried again within 6 hours.' };
