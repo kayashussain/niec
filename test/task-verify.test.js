@@ -10,6 +10,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
+const { addAt } = require('./helpers/stage-proof');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -43,12 +44,8 @@ test('answers are checked and confirmed before they are written, and can be put 
   const add = (n) => new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
   const student = async (first, stage, cols = {}) => {
-    const sid = (await admin('POST', '/api/students/new', { stage, fields: { 'FIRST NAME': first, 'LAST NAME': 'Demo', 'CONTACT NUMBER': `98000001${String(first.length).padStart(2, '0')}${first.charCodeAt(0) % 10}` } })).json.id;
-    if (Object.keys(cols).length) {
-      const wb = (await admin('GET', '/api/data')).json;
-      wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === sid) Object.assign(r, cols); }));
-      assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId })).status, 200);
-    }
+    // Version 1.6: added, then given the details (and a later stage with the proof it needs) as Admin does on All Students.
+    const sid = await addAt(admin, stage, { 'FIRST NAME': first, 'LAST NAME': 'Demo', 'CONTACT NUMBER': `98000001${String(first.length).padStart(2, '0')}${first.charCodeAt(0) % 10}` }, cols);
     const give = async (text, tag) => (await admin('POST', `/api/cards/${sid}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === text).id;
     const call = (tid, body) => app('POST', `/api/cards/${sid}/tasks/${tid}`, body && body.finish ? { ...body, finish: { next: 'none', ...body.finish } } : body);
     const card = async () => (await admin('GET', `/api/cards/${sid}`)).json;

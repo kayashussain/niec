@@ -7,6 +7,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
+const { addAt, moveAs } = require('./helpers/stage-proof');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -64,7 +65,8 @@ test('the same task finished twice at once is written once', { timeout: 120000 }
 test('the Application Team: who it can reach, what it can change, and every refusal holds', { timeout: 120000 }, async (t) => {
   const { admin, login } = await start(t);
   const app = await login('asha', ['application']);
-  const mk = async (name, stage, fields = {}) => (await admin('POST', '/api/students/new', { stage, fields: { 'FIRST NAME': name, 'LAST NAME': 'Demo', 'CONTACT NUMBER': '98' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), ...fields } })).json.id;
+  // Version 1.6: a student past Mock Stage is added at Inquiry and moved on with the proof the stage needs; Mock Stage is added straight (stage-proof.js).
+  const mk = async (name, stage, fields = {}) => addAt(admin, stage, { 'FIRST NAME': name, 'LAST NAME': 'Demo', 'CONTACT NUMBER': '98' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), ...fields });
   const inApp = await mk('Anu', 'Application Stage', { 'UNIVERSITY NAME': 'Example University', 'COURSE NAME': 'BSc X' });
   const inMock = await mk('Bina', 'Mock Stage');
   const inPay = await mk('Cara', 'Payment Stage');
@@ -108,7 +110,7 @@ test('the Application Team: who it can reach, what it can change, and every refu
 
   // The notes keep every change with who did it.
   const notes = (await card(admin, inMock)).json.card.notes.map((n) => n.text).join('\n');
-  assert.match(notes, /Course name: \(empty\) \u2192 "BSc Z"/);
+  assert.match(notes, /Course name: \(empty\) \u2192 "BSc Z"/); // version 1.6, fix round 2: added straight at Mock Stage (Teams.ADD_STAGES), no course yet
 
   // Moving on: Application to Mock needs university, course, application day and offer; the sheet's own save refuses without them.
   const sheet = async () => (await app('GET', '/api/data')).json;
@@ -140,10 +142,8 @@ test('a task for a student who has moved on (Payment Stage) still writes the she
   const app = await login('asha', ['application']);
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Mina', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000099' } })).json.id;
   const tid = (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Book the medical test', tag: 'medical' })).json.card.tasks[0].id;
-  // The student moves on to Payment Stage (Admin), the task stays with the Application Team.
-  const d = (await admin('GET', '/api/data')).json;
-  d.sheets[0].rows.find((r) => r._id === id)['APPLICATION STATUS'] = 'Payment Stage';
-  assert.strictEqual((await admin('POST', '/api/data', { sheets: d.sheets, activeSheetId: d.activeSheetId, baseRevision: d.revision })).status, 200);
+  // The student moves on to Payment Stage (Admin, with what the stage needs: version 1.6), the task stays with the Application Team.
+  assert.strictEqual((await moveAs(admin, id, 'Payment Stage')).status, 200);
   const today = (await admin('GET', '/api/tasks')).json.today;
   const day = new Date(Date.parse(today + 'T00:00:00Z') + 5 * 86400000).toISOString().slice(0, 10);
   const done = await app('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, finish: { next: 'none', medical: 'booked', date: day, place: 'IOM Kathmandu', confirmed: true } });

@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const { writeFileAtomic, localDate } = require('../shared/server-utils');
 const { createFileStore } = require('./store');
 const Fields = require('./card-fields');
+const { dayWords } = require('../shared/teams'); // a day as the portal writes it ("1 Sep 2026"), the same words as the sheet's refusals
 
 const LIMITS = { tasks: 200, comments: 200, notes: 500, noteText: 4000, options: 40, messages: 400, short: 300, text: 2000, cards: 50000 };
 // A row id: letters, digits, _ and -, at most 64. Names every plain object already has (toString, constructor, __proto__ ...)
@@ -99,6 +100,20 @@ function cleanOption(input, old = {}) {
     byStudent: input && Object.prototype.hasOwnProperty.call(input, 'byStudent') ? input.byStudent === true : Boolean(old.byStudent),
     addedAt: old.addedAt, addedBy: old.addedBy,
   };
+}
+
+// Version 1.6 (strict data, the owner, 4 Dec 2026): what an application (University option) changed by a person on the card may not be.
+// `before` is the option as stored ({} for a new one), `after` as it will be saved (cleanOption). Only what changed is looked at, so
+// an older option with a gap can still be changed in another way. '' or why it is refused. The answers a task writes (after they were
+// shown and confirmed) and Student Recruit 360's own tidy-ups do not come through here.
+function optionProblem(before, after) {
+  const b = before || {}; const a = after || {};
+  const changed = (k) => String(b[k] || '') !== String(a[k] || '');
+  if (!String(a.university || '').trim() && (changed('university') || !before || !Object.keys(b).length)) return 'Choose the university of this application first.';
+  if (a.offer && a.refused && (changed('offer') || changed('refused'))) return 'An application has an offer or a refusal, not both. Clear one of them first.';
+  if (a.offerType && !a.offer && (changed('offerType') || changed('offer'))) return 'An offer type (Conditional or Unconditional) needs the day of the offer.';
+  if (a.offer && a.applied && a.offer < a.applied && (changed('offer') || changed('applied'))) return `The offer cannot be before the application was submitted: the offer is ${dayWords(a.offer)}, the application ${dayWords(a.applied)}.`;
+  return '';
 }
 
 function cleanFollow(f) {
@@ -710,4 +725,4 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
   };
 }
 
-module.exports = { createCards, cleanProfile, cleanOption, normalize, isoDay, LIMITS, ROW_ID, CLOSED_MESSAGE_LOG, MESSAGE_LOG };
+module.exports = { createCards, cleanProfile, cleanOption, optionProblem, normalize, isoDay, LIMITS, ROW_ID, CLOSED_MESSAGE_LOG, MESSAGE_LOG };

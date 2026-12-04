@@ -54,7 +54,10 @@
     mock: {
       label: 'Mock Team',
       start: 'Mock Stage',
-      statuses: ['Mock Stage'],
+      // Version 1.6 (the owner, 4 Dec 2026): a student the Mock Team moved to PCI Failed stays on its list and its card stays open to it,
+      // but makes no work for it: Today (portal-api.js todayFor) skips every stage that left the way (LEFT_STAGES below), and
+      // WORK_STATUSES below keeps such a student from holding an earlier intake open for the team.
+      statuses: ['Mock Stage', 'PCI Failed'],
       editable: new Set(['REMARKS', ...MOCK_COLUMNS]),
     },
     followup: {
@@ -84,6 +87,9 @@
     // Moving on is refused until the mocks held are written up (see mockReady): one mock is enough when the Pre-CAS is done (the owner,
     // 15 Nov 2026: a student who passed after one mock waited for four dates and four feedbacks).
     { dept: 'mock', from: 'Mock Stage', to: 'Payment Stage', ready: (row) => mockReady(row) },
+    // Version 1.6 (the owner, 4 Dec 2026): a student who failed the pre-CAS interview ends at PCI Failed, only with the Pre-CAS
+    // Interview recorded as Fail (stageNeeds, the same for everyone). Recording Fail never moves the stage by itself.
+    { dept: 'mock', from: 'Mock Stage', to: 'PCI Failed' },
     // (No move back: the Application Team moves a student to Mock Stage, Defer, Withdrawn or Hold, the Mock Team to Payment Stage, Defer, Withdrawn or Hold: the owner, 25 Nov 2026.)
     // The Follow-up Team moves its own students on: an inquiry who decides goes to the Application Team; a student who waits goes to
     // Defer and comes back; one who stops goes to Withdrawn (the owner, 15 Nov 2026: every move waited for Admin).
@@ -108,8 +114,129 @@
     return { missing, failed: String(row['PRE CAS INTERVIEW'] || '').trim().toLowerCase() === 'fail' };
   }
 
-  // Every stage a student can be at (the same list as the Application Status dropdown on the page).
-  const ALL_STATUSES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
+  // Every stage a student can be at, in the order of the Application Status dropdown. Version 1.6: this is the one list of the stages;
+  // the page (app.js), the server and the other lists below read it, so they can no longer drift apart (the owner, 4 Dec 2026).
+  // PCI Failed (the pre-CAS interview failed) sits after Mock Stage, where it happens.
+  const ALL_STATUSES = ['Inquiry', 'Application Stage', 'Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
+  // The way through, in order (the Dashboard's pipeline, the card's journey).
+  const LINE_STAGES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
+  // Off the way: the student left it, for good or for now (the Dashboard's "left" list; the card asks why).
+  const LEFT_STAGES = ['Visa Rejected', 'PCI Failed', 'Defer', 'Hold', 'Withdrawn'];
+  // Ended for good: nothing more is recorded for the student (no application, no offer). Visa Issued is the good end.
+  const ENDED_STAGES = ['Withdrawn', 'Visa Rejected', 'PCI Failed'];
+  // A team's stages that make work for it: its stages but the ended ones (the Mock Team keeps its PCI Failed students on its list,
+  // with nothing to do for them).
+  const WORK_STATUSES = (dept) => (DEPARTMENTS[dept] ? DEPARTMENTS[dept].statuses.filter((s) => !ENDED_STAGES.includes(s)) : []);
+
+  // Version 1.6 (strict data, the owner, 4 Dec 2026: "mandatory points so data won't mismatch"): the columns that hold one of a few
+  // choices. Anything else is refused by the server, for every account; an empty cell is allowed. (An older NOC "Submitted" stays.)
+  const CHOICES = {
+    [STATUS]: ALL_STATUSES,
+    'PRE CAS INTERVIEW': ['Passed', 'Fail'],
+    NOC: ['Pending', 'Submitted', 'Received'],
+    'MEDICAL REPORT': ['Pending', 'Booked', 'Received'],
+  };
+  // A day that cannot be before another one: [the earlier, the later, the words].
+  const DATE_ORDER = [
+    ['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'The offer cannot be before the application was submitted'],
+    ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'The CAS cannot be received before it was requested'],
+    ['VISA LODGE DATE', 'VISA RECEIVED DATE', 'The visa cannot be received before it was lodged'],
+  ];
+  // A real calendar day as YYYY-MM-DD ('' if none): "2026-03-15", or the sheet's older "3/15/2026" (as dashboard-stats.js isoDate).
+  function isoDay(v) {
+    const s = String(v ?? '').trim();
+    const real = (y, m, d) => {
+      const t = new Date(Date.UTC(y, m - 1, d));
+      return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '';
+    };
+    let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (m) return real(+m[1], +m[2], +m[3]);
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+    return m ? real(+m[3], +m[1], +m[2]) : '';
+  }
+  // A day in the words the portal writes every date in ("1 Sep 2026": the day first, the month in words, so it is never read the
+  // wrong way round; app.js displayDate). Used in the refusals here and on the card (cards.js optionProblem), so the page and the
+  // server say the same.
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dayWords(v) {
+    const d = isoDay(v);
+    if (!d) return String(v ?? '').trim();
+    const [y, m, day] = d.split('-').map(Number);
+    return `${day} ${MONTHS[m - 1]} ${y}`;
+  }
+  const APPLICATION_PROOF = ['UNIVERSITY NAME', 'COURSE NAME', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE'];
+  // Where a stage sits on the way: PCI Failed happens at Mock Stage, Visa Rejected after the visa was lodged; -1 off the way (Defer,
+  // Hold, Withdrawn, none: a student there may have stopped at any step, so every step a move passes is checked).
+  const placeOf = (st) => LINE_STAGES.indexOf({ 'PCI Failed': 'Mock Stage', 'Visa Rejected': 'Visa Lodge' }[st] || st);
+  const failedPreCas = (row) => String((row && row['PRE CAS INTERVIEW']) || '').trim().toLowerCase() === 'fail';
+  // What a student needs before the stage `to` (from `from`), with their details as they will be saved: the same for every account,
+  // Admin included. A stage is not an event: nothing here writes a day; a missing day only refuses the move, and the person fills it in.
+  //   Past Application Stage (to Mock Stage or later): the university, course, application day and offer (as the Application Team
+  //   always had to). CAS Issued and later (Visa Lodge, Visa Issued, Visa Rejected): the CAS received day. Visa Issued: the visa
+  //   received day. PCI Failed: the Pre-CAS Interview recorded as Fail. Past Mock Stage (Payment Stage or later): never with Fail.
+  // Moving to Payment Stage, CAS Stage or Visa Lodge without that event's own day stays possible (app.js only warns).
+  function stageNeeds(row, to, from = '') {
+    to = String(to ?? '').trim(); from = String(from ?? '').trim();
+    const out = { missing: [], failed: false, notFail: false };
+    if (!to || to === from) return out;
+    const t = placeOf(to); const f = placeOf(from);
+    const passes = (st) => t >= LINE_STAGES.indexOf(st) && f < LINE_STAGES.indexOf(st);
+    const need = [
+      ...(passes('Mock Stage') ? APPLICATION_PROOF : []),
+      ...(t >= LINE_STAGES.indexOf('CAS Issued') ? ['CAS RECEIVED DATE'] : []),
+      ...(to === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
+    ];
+    out.missing = need.filter((c) => (/ DATE$/.test(c) ? !isoDay(row && row[c]) : isBlank(row && row[c])));
+    out.failed = passes('Payment Stage') && failedPreCas(row);
+    out.notFail = to === 'PCI Failed' && !failedPreCas(row);
+    return out;
+  }
+  // The words for what stageNeeds found ('' when nothing): the server and the page say the same.
+  function needsMessage(needs, to) {
+    if (needs.notFail) return "This student can't go to PCI Failed: the Pre-CAS Interview is not recorded as Fail.";
+    if (needs.failed) return `This student can't go to ${to}: the Pre-CAS Interview is Fail.`;
+    if (needs.missing.length) return `This student can't go to ${to} yet. Please fill these first:\n\n• ${needs.missing.map(label).join('\n• ')}`;
+    return '';
+  }
+  // What a stage keeps needing while the student is at it (taking one of them away is refused).
+  function heldBy(stage) {
+    return [...(placeOf(stage) >= LINE_STAGES.indexOf('CAS Issued') ? ['CAS RECEIVED DATE'] : []), ...(stage === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
+      ...(stage === 'PCI Failed' ? ['PRE CAS INTERVIEW'] : [])];
+  }
+  // Version 1.6: the check of one student's changed cells, for every account (`before`: the student as stored, `after`: as they will
+  // be saved). Only the cells that differ are looked at, so an older row with gaps can still be changed elsewhere. '' or why it is
+  // refused, in the words the person reads. Used by the server (server.js: the sheet, Admin's save; portal-api.js: the card, Add
+  // student, bulk add) and by the page before it saves (app.js), so both say the same.
+  // `kept`: columns an Undo on the card puts back exactly as the server replaced them a moment ago (an older NOC word, an older pair of
+  // days). Only the list and the order of the days are not asked of them again; what the stage needs is always checked, so an Undo
+  // never clears a day the stage needs now, nor takes the Fail from a PCI Failed student (the review of 4 Dec 2026, fix round 2).
+  function rowProblem(before, after, { kept = [] } = {}) {
+    before = before || {}; after = after || {};
+    const was = (c) => String(before[c] ?? '').trim();
+    const now = (c) => String(after[c] ?? '').trim();
+    const changed = new Set([...Object.keys(before), ...Object.keys(after)].filter((c) => !c.startsWith('_') && was(c) !== now(c)));
+    if (!changed.size) return '';
+    const asked = (c) => changed.has(c) && !kept.includes(c); // changed, and not put back as it was
+    for (const col of Object.keys(CHOICES)) {
+      if (asked(col) && now(col) && !CHOICES[col].includes(now(col))) return `${col === STATUS ? 'The stage' : label(col)} must be one of: ${CHOICES[col].join(', ')} (or empty).`;
+    }
+    const at = now(STATUS);
+    if (changed.has(STATUS)) {
+      const said = needsMessage(stageNeeds(after, at, was(STATUS)), at);
+      if (said) return said;
+    } else if (at) {
+      // The stage stays: what it needs may not be taken away.
+      const gone = heldBy(at).filter((c) => changed.has(c) && (c === 'PRE CAS INTERVIEW' ? !failedPreCas(after) : !isoDay(after[c])));
+      if (gone[0] === 'PRE CAS INTERVIEW') return 'The student is at PCI Failed: the Pre-CAS Interview stays Fail. Move the student to another stage first.';
+      if (gone.length) return `The student is at ${at}: the ${label(gone[0])} is needed there. Correct it instead of clearing it, or move the student to another stage first.`;
+    }
+    for (const [early, late, words] of DATE_ORDER) {
+      if (!asked(early) && !asked(late)) continue;
+      const a = isoDay(after[early]); const b = isoDay(after[late]);
+      if (a && b && b < a) return `${words}: ${label(late)} ${dayWords(b)} is before ${label(early)} ${dayWords(a)}.`;
+    }
+    return '';
+  }
 
   const isBlank = (v) => String(v ?? '').trim() === '';
   // A column's name as the sheet shows it, for the messages people read ("Student ID", "Pre-CAS Interview").
@@ -119,6 +246,19 @@
   };
   const KEEP_CAPS = new Set(['ID', 'NOC', 'CAS', 'UK', 'VFS']);
   const label = (col) => (Object.prototype.hasOwnProperty.call(SHOWN_AS, col) ? SHOWN_AS[col] : '') || col.split(' ').map((w) => (KEEP_CAPS.has(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
+
+  // Adding a student is not a move (version 1.6, fix round 2, the review of 4 Dec 2026): a student added at a department's own starting
+  // stage (Inquiry, Application Stage, Mock Stage) counts as already there, so nothing earlier is asked of them; at any other stage the
+  // form must meet what that stage needs. One rule for every account that adds: Admin's Add student and Add many students
+  // (portal-api.js addStudent) and a team's Add student (server.js teamSave). So Admin, like the Mock Team, can add a student who comes
+  // only for the mock interviews at Mock Stage; nobody is created at PCI Failed, CAS Issued, Visa Issued or later.
+  const START_STAGES = Object.freeze(ALL_STATUSES.filter((st) => Object.values(DEPARTMENTS).some((d) => d.start === st)));
+  function addProblem(row) {
+    const at = String((row && row[STATUS]) ?? '').trim();
+    return rowProblem({ [STATUS]: START_STAGES.includes(at) ? at : '' }, row || {});
+  }
+  // The stages Add student offers (Admin): the ones a new student can start at with what the form holds.
+  const ADD_STAGES = ALL_STATUSES.filter((st) => !addProblem({ [STATUS]: st }));
 
   // Normalises "who" into { role: 'admin' | 'manager' | 'staff', departments: [known department names] }.
   function who(x) {
@@ -234,7 +374,8 @@
     if (!team) return true;
     if (team.readOnly) return false;
     const stage = String((row && row[STATUS]) || '').trim();
-    if (team.departments.some((d) => DELETE_DEPARTMENTS.includes(d)) && (!row || team.statuses.has(stage))) return true;
+    // Only at a stage the team works on (a student who ended at PCI Failed is a record, not a duplicate entry: version 1.6).
+    if (team.departments.some((d) => DELETE_DEPARTMENTS.includes(d)) && (!row || (team.statuses.has(stage) && !ENDED_STAGES.includes(stage)))) return true;
     const branches = inquiryDeleters(team);
     if (!branches.length) return false;
     if (!row) return true;
@@ -276,27 +417,16 @@
   // details as they'll be saved. { ok: false, message } refuses it; { ok: true, confirm } asks first.
   function checkMove(x, row, to, from = String((row && row[STATUS]) || '').trim()) {
     const team = teamOf(x);
-    if (!team) return { ok: true };
+    to = String(to ?? '').trim();
+    // Version 1.6: what each stage needs (stageNeeds) holds for every account, Admin included (before, Admin moved freely).
+    const needs = () => { const said = needsMessage(stageNeeds(row || {}, to, from), to); return said ? { ok: false, message: said } : { ok: true }; };
+    if (!team) return to && !ALL_STATUSES.includes(to) ? { ok: false, message: 'That is not one of the stages.' } : needs();
     if (team.readOnly) return { ok: false, message: 'Your account can only view students.' };
     if (row && ownedByBranch(team, row)) { // a branch moves its own students freely, but only to a real stage
-      if (!ALL_STATUSES.includes(String(to ?? '').trim())) return { ok: false, message: 'That is not one of the stages.' };
-      // Leaving Application needs the same details for a branch (university, course, application day, offer).
-      const leave = MOVES.find((m) => m.dept === 'application' && m.from === from && m.to === to && m.mustFill);
-      // A branch can move its students on several steps at once, but never past what proves the step: past Application needs the
-      // application details, CAS Issued and later need the CAS day, Visa Issued the visa day (the review of 21 Nov 2026: a branch moved
-      // a student from Inquiry to Visa Issued with nothing filled in, and they were counted as a visa).
-      const at = (st) => ALL_STATUSES.indexOf(st);
-      // Only the steps this move passes are checked; a student on Defer, Hold or Withdrawn may have stopped at any step, so all are.
-      const f = at(from) >= 0 && at(from) <= at('Visa Issued') ? at(from) : -1;
-      const passes = (st) => to !== from && at(to) >= at(st) && at(to) <= at('Visa Issued') && f < at(st);
-      const proof = [
-        ...(passes('Mock Stage') && !leave ? MOVES[0].mustFill : []),
-        ...(passes('CAS Issued') ? ['CAS RECEIVED DATE'] : []),
-        ...(passes('Visa Issued') ? ['VISA RECEIVED DATE'] : []),
-      ];
-      const lacking = [...new Set([...(leave ? leave.mustFill : []), ...proof])].filter((c) => isBlank(row[c]));
-      if (lacking.length) return { ok: false, message: `This student can't go to ${to} yet. Please fill these first:\n\n• ${lacking.map(label).join('\n• ')}` };
-      return { ok: true };
+      if (!ALL_STATUSES.includes(to)) return { ok: false, message: 'That is not one of the stages.' };
+      // Several steps at once, but never past what proves the step (the review of 21 Nov 2026: a branch moved a student from Inquiry to
+      // Visa Issued with nothing filled in, and they were counted as a visa): stageNeeds, the same rules as everyone's.
+      return needs();
     }
     const move = MOVES.find((m) => team.departments.includes(m.dept) && m.from === from && m.to === to);
     if (!move) {
@@ -311,6 +441,8 @@
         message: `This student can't go to ${to} yet. Please fill these first:\n\n• ${missing.map(label).join('\n• ')}`,
       };
     }
+    const general = needs();
+    if (!general.ok) return general;
     const blanks = (move.warnIfBlank || []).filter((c) => isBlank(row[c]));
     if (blanks.length) {
       return {
@@ -344,7 +476,8 @@
     if (!team || team.manager) return true;
     if (ownedByBranch(team, row)) return true;
     const stage = String((row && row[STATUS]) || '').trim();
-    return team.departments.some((d) => CARRY_DEPARTMENTS.includes(d) && DEPARTMENTS[d].statuses.includes(stage));
+    // Only a stage with work keeps an earlier intake open (version 1.6: a PCI Failed student has ended, and would keep it open for ever).
+    return team.departments.some((d) => CARRY_DEPARTMENTS.includes(d) && WORK_STATUSES(d).includes(stage));
   }
 
   // The part of a workbook an account gets. Admin: everything. Manager: every sheet (the earlier intakes
@@ -553,7 +686,7 @@
   }
 
   return {
-    DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
+    DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn,
   };

@@ -72,7 +72,7 @@
   function stageKind(stage) {
     const v = String(stage || '').toLowerCase();
     if (!v) return 'gray';
-    if (/reject/.test(v)) return 'red';
+    if (/reject|fail/.test(v)) return 'red'; // a refused visa, and (version 1.6) PCI Failed, as on the sheet
     if (/visa issued/.test(v)) return 'green'; // only the finished journey is green: CAS Issued is still on the way
     if (/hold|defer|withdrawn/.test(v)) return 'amber';
     return 'blue';
@@ -775,9 +775,9 @@
         form.append(words.wrap);
         if ((simple && (!oneStep || asks)) || notesOptional) { const l = words.wrap.querySelector('.p-label'); l.replaceChildren(!F5 && (tag === 'noc' || tag === 'medical') ? 'Comments (optional)' : 'Notes (optional)'); words.input.placeholder = 'Anything the next person should know.'; }
         if (noNotes) words.wrap.hidden = true;
-        // Version 1.1: a student who has ended (Withdrawn, Visa Rejected, Visa Issued) has no application or offer to record; the task is
+        // Version 1.1: a student who has ended (Withdrawn, Visa Rejected, PCI Failed (version 1.6), Visa Issued) has no application or offer to record; the task is
         // closed with a few words instead (the server accepts it). Before, such a task could not be closed at all.
-        const endedNow = ['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(String(sheet['APPLICATION STATUS'] || '').trim());
+        const endedNow = ['Withdrawn', 'Visa Rejected', 'PCI Failed', 'Visa Issued'].includes(String(sheet['APPLICATION STATUS'] || '').trim());
         if (endedNow && (tag === 'application' || tag === 'offer' || t.app || (state && (state.courseTask || state.offerTask)))) {
           const baseCheck = check;
           check = () => (Object.keys(read()).length ? baseCheck() : '');

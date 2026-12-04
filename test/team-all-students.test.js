@@ -11,6 +11,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Teams = require('../shared/teams.js');
 const { tempDir } = require('./helpers/temp-dir');
+const { atStage } = require('./helpers/stage-proof');
 
 const S = 'APPLICATION STATUS';
 const COLUMNS = ['REMARKS', 'STUDENT SOURCE', S, 'FIRST NAME', 'NOC NUMBER', 'MOCK SCHEDULE 1', 'PRE CAS INTERVIEW', 'MEDICAL REPORT', 'GROSS FEE', 'VISA RECEIVED DATE'];
@@ -122,8 +123,9 @@ test('on the server: the teams get every student, and a save to another stage\'s
   const blank = Object.fromEntries(sheet.columns.map((c) => [c, '']));
   sheet.rows = [
     { ...blank, _id: 'a1', 'FIRST NAME': 'Asha', [S]: 'Application Stage', 'GROSS FEE': '14000' },
-    { ...blank, _id: 'm1', 'FIRST NAME': 'Mina', [S]: 'Mock Stage', 'MOCK SCHEDULE 1': '2026-12-01', 'GROSS FEE': '13000' },
-    { ...blank, _id: 'p1', 'FIRST NAME': 'Pema', [S]: 'Payment Stage', 'NOC NUMBER': 'N3', 'PRE CAS INTERVIEW': 'Pass', 'GROSS FEE': '12000' },
+    // (Version 1.6: Admin's save holds what each stage needs, and the Pre-CAS result is one of its choices: stage-proof.js.)
+    atStage('Mock Stage', { ...blank, _id: 'm1', 'FIRST NAME': 'Mina', 'MOCK SCHEDULE 1': '2026-12-01', 'GROSS FEE': '13000' }),
+    atStage('Payment Stage', { ...blank, _id: 'p1', 'FIRST NAME': 'Pema', 'NOC NUMBER': 'N3', 'PRE CAS INTERVIEW': 'Passed', 'GROSS FEE': '12000' }),
   ];
   assert.strictEqual((await admin('POST', '/api/data', { sheets: book.sheets, activeSheetId: book.activeSheetId, baseRevision: book.revision })).status, 200);
 
@@ -140,7 +142,7 @@ test('on the server: the teams get every student, and a save to another stage\'s
 
   const mr = Object.fromEntries((await mockUser('GET', '/api/data')).json.sheets[0].rows.map((r) => [r._id, r]));
   assert.deepStrictEqual(Object.keys(mr).sort(), ['a1', 'm1', 'p1']);
-  assert.strictEqual(mr.p1['PRE CAS INTERVIEW'], 'Pass');
+  assert.strictEqual(mr.p1['PRE CAS INTERVIEW'], 'Passed');
   assert.ok(!('GROSS FEE' in mr.p1));
 
   assert.deepStrictEqual((await fu('GET', '/api/data')).json.sheets[0].rows.map((r) => r._id), [], 'the Follow-up Team still sees only its stage');

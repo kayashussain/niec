@@ -8,6 +8,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
+const { addAt } = require('./helpers/stage-proof');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -125,7 +126,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.ok([...app2.wins, ...app2.upcoming].every((x) => x.name !== 'Sita Rai'), 'no student the team cannot see is named');
   // A task handed on to another team in the same task (the owner, 14 Nov 2026): one thread, the hand-on with its reason in the
   // comments, the route kept; the team it was with still sees it and comments; another team cannot hand it on.
-  const relay = (await admin('POST', '/api/students/new', { stage: 'Mock Stage', fields: { 'FIRST NAME': 'Ram', 'LAST NAME': 'Thapa', 'CONTACT NUMBER': '9800000021' } })).json.id;
+  const relay = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Ram', 'LAST NAME': 'Thapa', 'CONTACT NUMBER': '9800000021' }); // version 1.6: with the proof Mock Stage needs
   const given2 = (await admin('POST', `/api/cards/${relay}/tasks`, { team: 'mock', text: 'Run the mock interview' })).json.card.tasks[0];
   // The Application Team may open a Mock Stage student's card (Missing details, the owner, 21 Nov 2026) but not another team's task.
   assert.strictEqual((await app('POST', `/api/cards/${relay}/tasks/${given2.id}`, { handTo: 'application', reason: 'x' })).status, 403, 'a team that never had it cannot hand it on');
@@ -149,7 +150,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   // A person in both the Application and the Mock Team (to follow every student) gets only the tasks of the team chosen under "Gets
   // the tasks of" (the owner, 15 Nov 2026); they still see and work on the students of both teams.
   const both = await login('maya', ['application', 'mock']);
-  const mockStudent = (await admin('POST', '/api/students/new', { stage: 'Mock Stage', fields: { 'FIRST NAME': 'Hari', 'LAST NAME': 'KC', 'CONTACT NUMBER': '9800000031' } })).json.id;
+  const mockStudent = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Hari', 'LAST NAME': 'KC', 'CONTACT NUMBER': '9800000031' });
   const appTask = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'application', text: 'Check the offer letter' })).json.card.tasks[0];
   const mockTask = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'mock', text: 'Run the second mock' })).json.card.tasks.find((x) => x.text === 'Run the second mock');
   const seenBy = async () => (await both('GET', '/api/tasks')).json.tasks.filter((x) => x.forMe && x.studentId === mockStudent).map((x) => x.text).sort();

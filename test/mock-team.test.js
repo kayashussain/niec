@@ -8,6 +8,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const Teams = require('../shared/teams');
+const { atStage } = require('./helpers/stage-proof');
 const { createMockBookings, cleanTeamsLink, cleanWindows, calendarInvite } = require('../student-details/mock-bookings');
 const { createMockGuidelines } = require('../student-details/mock-guidelines');
 const { docxPreview } = require('../student-details/docx-preview');
@@ -190,8 +191,9 @@ test('the Mock Team on the server: its pages, the booking page, the answer, the 
   let wb = (await admin('GET', '/api/data')).json;
   const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
   wb.sheets[0].rows = [
-    { ...blank, _id: 'r1', 'FIRST NAME': 'Sita', 'LAST NAME': 'Example', EMAIL: 'sita@example.com', 'CONTACT NUMBER': '9800000001', [S]: 'Mock Stage', 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'MSc Test' },
-    { ...blank, _id: 'r2', 'FIRST NAME': 'Ram', 'LAST NAME': 'Example', EMAIL: 'ram@example.com', [S]: 'Mock Stage' },
+    // (Version 1.6: a student at Mock Stage has the application details the stage needs, for Admin's save too: stage-proof.js.)
+    atStage('Mock Stage', { ...blank, _id: 'r1', 'FIRST NAME': 'Sita', 'LAST NAME': 'Example', EMAIL: 'sita@example.com', 'CONTACT NUMBER': '9800000001', 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'MSc Test' }),
+    atStage('Mock Stage', { ...blank, _id: 'r2', 'FIRST NAME': 'Ram', 'LAST NAME': 'Example', EMAIL: 'ram@example.com' }),
   ];
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   const mock = await person('bikram', 'staff', ['mock']);

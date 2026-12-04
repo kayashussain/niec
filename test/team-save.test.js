@@ -9,6 +9,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
+const { atStage } = require('./helpers/stage-proof');
 
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,9 +59,9 @@ test('team saves from an old page are checked against the students as they are n
   const manager = await person('chief', 'manager', ['application']);
   const old = (await manager('GET', '/api/data')).json; // the Manager's page, while the student is at Application Stage
 
-  // Admin moves the student on to Visa Stage.
+  // Admin moves the student on to Visa Lodge (version 1.6: a real stage, with the CAS received day it needs; "Visa Stage" is no stage).
   wb = (await admin('GET', '/api/data')).json;
-  wb.sheets[0].rows[0][S] = 'Visa Stage';
+  Object.assign(wb.sheets[0].rows[0], atStage('Visa Lodge', wb.sheets[0].rows[0]));
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
 
   // The Manager's old page sends the student back to Mock Stage and renames the university: neither is saved, and both are named
@@ -72,7 +73,7 @@ test('team saves from an old page are checked against the students as they are n
   assert.ok(r.json.reload);
   assert.deepStrictEqual(r.json.notSaved.map((x) => x.col).sort(), [S, 'UNIVERSITY NAME']);
   let now = (await admin('GET', '/api/data')).json.sheets[0].rows[0];
-  assert.strictEqual(now[S], 'Visa Stage');
+  assert.strictEqual(now[S], 'Visa Lodge');
   assert.strictEqual(now['UNIVERSITY NAME'], 'Test University', 'the old page did not rename it');
 
   // Staff on the current intake: an object in a cell, or a column the sheet doesn't have, is refused.
@@ -151,7 +152,8 @@ test('team saves from an old page are checked against the students as they are n
   assert.ok(!kept.json.notSaved, JSON.stringify(kept.json));
   assert.strictEqual((await admin('GET', '/api/data')).json.sheets[0].rows.find((x) => x._id === 'r2')._color, 'green', 'saved on the earlier intake');
   wb = (await admin('GET', '/api/data')).json;
-  Object.assign(wb.sheets[0].rows.find((x) => x._id === 'r2'), { [S]: 'Mock Stage', 'UNIVERSITY NAME': '', 'COURSE NAME': 'BSc From Asha' });
+  // (Version 1.6: Mock Stage needs the university, course, application day and offer, for Admin too.)
+  Object.assign(wb.sheets[0].rows.find((x) => x._id === 'r2'), { [S]: 'Mock Stage', 'UNIVERSITY NAME': 'Admin University', 'COURSE NAME': 'BSc From Asha', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-09-20' });
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   // The Application Team's sheet lists every student of every open intake (the owner, 29 Nov 2026), so the earlier intake stays on it,
   // view only, until Admin hides it; the card and Today still drop it (viewFor).
@@ -164,13 +166,13 @@ test('team saves from an old page are checked against the students as they are n
   assert.strictEqual(tooLate.status, 200, JSON.stringify(tooLate.json));
   assert.ok(tooLate.json.notSaved.length >= 1 && tooLate.json.notSaved.every((x) => /moved to another stage|can only look at/.test(x.why)), JSON.stringify(tooLate.json));
   now = (await admin('GET', '/api/data')).json.sheets[0].rows.find((x) => x._id === 'r2');
-  assert.strictEqual(now['UNIVERSITY NAME'], '');
+  assert.strictEqual(now['UNIVERSITY NAME'], 'Admin University', 'the late page\'s university is not saved');
   assert.strictEqual(now._color, 'green');
 
   // Presence: staff aren't told who is looking at a student outside their view; Admin sees everyone.
   wb = (await admin('GET', '/api/data')).json;
   const next = wb.sheets.find((x) => x.name === 'Next intake');
-  next.rows = [{ ...blank, _id: 'n1', 'FIRST NAME': 'Visa', [S]: 'Visa Stage' }, { ...blank, _id: 'n2', 'FIRST NAME': 'App', [S]: 'Application Stage' }];
+  next.rows = [atStage('Visa Lodge', { ...blank, _id: 'n1', 'FIRST NAME': 'Visa' }), { ...blank, _id: 'n2', 'FIRST NAME': 'App', [S]: 'Application Stage' }];
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   await admin('POST', '/api/presence', { id: 'admintab', sheetId: next.id, rowId: 'n1', col: 'FIRST NAME' });
   let seen = (await staff('POST', '/api/presence', { id: 'stafftab', sheetId: next.id, rowId: 'n2', col: 'FIRST NAME' })).json.peers;
