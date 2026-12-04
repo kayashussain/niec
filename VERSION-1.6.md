@@ -66,7 +66,21 @@ goes up or down (CLAUDE.md, rule 6). Nothing below writes a date by itself, move
 The System Fast session made seven passes (VERSION-1.4-SPEED.md). This version adds: no old finder loaded on Universities, scripts
 no page needs removed, the dead student-shortlist code removed, each page's script and style weight measured before and after.
 
+## J. The student card, stage by stage, with Documents (from the "Documents" session; CLAUDE.md answers 34 to 38)
+
+The owner designed this card in the "Documents" session (canvas "Student card, stage by stage, with Documents") and asked for it to be
+built here, on the same code as version 1.6, so nothing conflicts. The full specification taken from that session, every answer quoted:
+kept with the session notes (documents-spec.md).
+
+| # | What | Why | Code | Effect |
+|---|---|---|---|---|
+| J1 | **Six tabs:** Profile, Application, Mock, Payment, CAS, Visa; always opens on Profile; the student's details, then Tasks, then the tab's card, then the Timeline; Back / n of 6 / Next. A PCI Failed student's Mock tab shows the Fail; Visa Rejected sits on the Visa tab. | One place per stage; Tasks first. | `student-page.js` render, card styles, `build-chrome.js` | Same data, easier to find. Every team. Up. |
+| J2 | **Each student's documents:** fixed types per tab (Application: Academics, Passport, English Test Report, Curriculum Vitae, Letter Of Recommendation, Medium Of Instruction, Statement Of Purpose, Additional / Supporting Document; Mock: Pre-CAS Interview Result; Payment: Payment Receipt 1st to 4th Installment; CAS: CAS Letter; Visa: E-Visa, Share Code). Named `Type_Student Name`, never typed. Files up to 200 MB are made 5 MB or smaller in the browser; the server refuses more than 5 MB. Upload replaces the old file at once; View, Download, Upload, no Remove. Each student's own folder outside the data file; Activity records each upload. | Owner. Decision 4 replaced for these documents (answer 34). | new `student-files.js` (store, like the partner agreement files), `portal-api.js` routes, `student-page.js`, a browser shrinker | New stored files (approved). Disk space to be checked on the host before go-live; the files are backed up apart from the daily data copy. Up. |
+| J3 | **Payment tab:** Tuition Fee, Scholarship, Early Bird Discount, Additional Discount (each an amount or a percentage, as the fee maths already reads them), Net Fee, Paid, Remaining Balance; 1st to 4th Installment each with its date, Paid Through (Flywire, Convera, Direct Bank Transfer) and amount; **Add Payment** asks for every value, writes only what was typed, never moves the stage. Today's Payment Date is shown as the 1st Installment's date (no date invented). | Owner (answer 36: no separate Full Fee Payment Discount). | `shared/teams.js` columns and choices, `calc.js` unchanged order, `workbook.js`, `card-fields.js`, `portal-api.js` | New columns (approved): 2nd to 4th installment dates, Paid Through per installment, 4th installment amount. Up. |
+| J4 | **CAS and Visa tabs:** CAS Requested, CAS Received, CAS Letter; Visa Lodged, VFS Attended, UKVI Interview (Yes / No), Interview Result (Pass / Fail, asked with Yes), Visa Received Date (with Pass, or with No) or **Visa Refused Date** (with Fail). Nothing moves the stage; Visa Rejected needs the Visa Refused Date, as Visa Issued needs the Visa Received Date. | Owner (answer 37). | `shared/teams.js` (DATE_ORDER, stage needs), `student-page.js` | New columns (approved): UKVI Interview, Interview Result, Visa Refused Date. Up. |
+| J5 | **Who sees what, enforced by the server:** Admin, the Manager (Admin's rights everywhere, answer 35) and each branch for its own students: all six tabs, edit and upload. Application Team: Profile, Application (edit, upload), Mock (view). Mock Team: Profile, Application (view), Mock (edit mocks, upload only the Pre-CAS Interview Result). Follow-up Team: Profile, Application, Mock, view only (answer 38). Payment, CAS and Visa data are never sent to the teams that do not see those tabs. | Owner. | `shared/teams.js` teamOf / canEdit, `portal-api.js` cardColumns, `header.js` (the Manager's menu) | The Manager can change data from now on. Up. |
+
 ## Order of work
 
-A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G → the full check (every team, every page, light and dark, `npm test`)
-→ screenshots for the owner → go-live by GO-LIVE-DATA-SAFETY.md.
+A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,
+every page, the new card, light and dark, `npm test`) → screenshots for the owner → go-live by GO-LIVE-DATA-SAFETY.md.

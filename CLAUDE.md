@@ -89,6 +89,20 @@ Read this before proposing or building any change. README.md explains the system
 33. **A new stage, PCI Failed (pre-CAS interview failed), and strict required data for every team including Admin.** Show numbers
     and the intake switch on All Students made clearer. "Make it lighter, faster; the system is yours now completely."
 
+## The owner's answers (4 Dec 2026, the student documents and card; see VERSION-1.6.md section J)
+
+34. **The student card with stage tabs and each student's documents is approved** (the design of the "Documents" session, canvas
+    "Student card, stage by stage, with Documents"), built in the version 1.6 session on the same code, with PCI Failed, the
+    required-data rules and the Chrome look. This replaces decision 4 for the student's own documents: fixed document types per tab,
+    each file named `Document Type_Student Name`, made 5 MB or smaller, a new upload replaces the old one (View, Download, Upload; no
+    Remove). The removed checklist email and Follow-up page stay removed. The new stored data was approved (4 Dec, "Yes, approve all").
+35. **The Manager has Admin's rights everywhere** (not only on the card).
+36. **Fees have four parts only:** Tuition Fee, Scholarship, Early Bird Discount and Additional Discount, each a fixed amount or a
+    percentage. There is no separate Full Fee Payment Discount (it is entered as the Additional Discount).
+37. **Visa tab:** UKVI Interview Yes or No; with Yes, Interview Result Pass or Fail. Pass asks the Visa Received Date; Fail asks the
+    Visa Refused Date (a new date column). Nothing moves the stage by itself.
+38. **The Follow-up Team sees Profile, Application and Mock on the card, view only.**
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
