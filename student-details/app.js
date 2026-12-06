@@ -340,12 +340,21 @@
 
   // The most recently created sheet. Sheet ids start with their creation time (see makeSheetId); older
   // ids without one (like "sheet-1") count as oldest, and ties go to the sheet further right.
+  // The current intake, as shared/teams.js newestSheet: the one that starts last by the month and year in its name, then the one created
+  // last (6 Dec 2026, evening: an earlier intake added later must never become the current one).
   function newestSheet(list) {
     const createdAt = (sheet) => {
       const m = /^sheet-([0-9a-z]{8})/.exec(sheet.id);
       return m ? parseInt(m[1], 36) : 0;
     };
-    return list.reduce((best, sheet) => (createdAt(sheet) >= createdAt(best) ? sheet : best), list[0]);
+    // The intake a sheet is for, from the month and year in its name ("Jan Intake 2027", "April/May 2027", "Sep 2026"); a sheet named
+    // in some other way has none and counts as older than every dated intake.
+    const startOf = (sheet) => {
+      const m = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W*(?:intake\W*)?(\d{4})/i.exec(String((sheet && sheet.name) || ''));
+      return m ? Number(m[2]) * 12 + ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[1].toLowerCase()) : -Infinity;
+    };
+    const later = (a, b) => (startOf(a) - startOf(b)) || (createdAt(a) - createdAt(b));
+    return list.reduce((best, sheet) => (later(sheet, best) >= 0 ? sheet : best), list[0]);
   }
 
   function makeSheetId() {
