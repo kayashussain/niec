@@ -2055,6 +2055,304 @@ ${A} body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-searc
 }
 `;
 
+// 🔴 CSS CHANGED (2026-12-06): the Follow-up Team's All Students (followup.html) and the windows every team opens (Add student, the
+// Ctrl K quick search, Add email at /my-email and its setup card) | from: the Chrome look (blue buttons, round chips, radio dots for the
+// interest level, the page centred in 1200px and scaled to 88%) | to: the approved canvas "Simple card, every stage", boards F1 to F3 and
+// X1 to X3: IBM Plex Sans on a white page, one green, hairlines, 10px corners, the interest level a small segmented control | why: the
+// owner approved those boards (6 Dec 2026). Same contents, buttons and rights; what each button does is unchanged.
+const FU = 'body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1)';
+const NS = 'body dialog.p-dialog:has(.ns-form):not(#fw0):not(#fw1)';
+const PAL = 'body .fly-pal-back:not(#fw0):not(#fw1)';
+const BK = 'body.sr360-bulk main#page:not(#fw0):not(#fw1)';
+const SS = 'body .ss-card:not(#fw0):not(#fw1)';
+const SW = 'body dialog.p-dialog:has(.ss-card):not(#fw0):not(#fw1)';
+const PLEX_F = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+const SVG = (d, c = '%2369707c', w = '1.8') => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${c}' stroke-width='${w}' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
+const HAND_FOLLOWUP_WIN = `
+${A} ${FU}, ${A} ${FU} :is(h1, h2, h3, p, span, b, i, a, button, input, textarea, select, label, div),
+${A} ${NS}, ${A} ${NS} :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div),
+${A} ${PAL}, ${A} ${PAL} :is(input, button, span, b, small, kbd, div, label),
+${A} ${BK}, ${A} ${BK} :is(h1, h2, p, span, b, a, button, input, select, label, div, summary),
+${A} ${SS}, ${A} ${SS} :is(h2, p, span, b, a, button, input, select, label, div, summary) { font-family: ${PLEX_F}; letter-spacing: 0; }
+/* ---- F1: the page: white, the full width beside the menu, 40px sides, no scaling of its own ---- */
+${L}:has(${FU}), ${L} body:has(main.fu-page) { background-color: #fff; }
+${A} ${FU} > .p-head > div > h1 ~ p#lead, ${A} ${FU} > .p-head > div > h1 ~ p#lead:not(.p-date) { display: block; }
+${A} ${FU} { box-sizing: border-box; max-width: none; width: auto; margin: 0; padding: 0 40px 28px; color: #16181d; }
+${A} ${FU} > * { zoom: 1; }
+${A} ${FU} > .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 0 20px; }
+${A} ${FU} > .p-head h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; color: #16181d; }
+${A} ${FU} > .p-head > div > h1 ~ p#lead { display: block; margin: 6px 0 0; font-size: 14px; line-height: 1.4; font-weight: 400; color: #69707c; }
+${A} ${FU} > .p-head .btn.btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
+${A} ${FU} > .p-head .btn.btn-primary:hover { background: #14532d; color: #fff; }
+${A} ${FU} > .p-head .btn.btn-primary svg { flex: none; width: 16px; height: 16px; }
+${A} ${FU} > :not(.p-head) { margin: 0 0 16px; }
+${A} ${FU} > :not(.p-head):last-child { margin-bottom: 0; }
+${A} ${FU} .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* Panels: white, a hairline, 12px corners, no shadow. */
+${A} ${FU} .fu-panel { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; box-shadow: none; overflow: hidden; }
+/* Tasks for you */
+${A} ${FU} .fu-th { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 56px; box-sizing: border-box; padding: 0 20px; border-bottom: 1px solid #e7e9ee; }
+${A} ${FU} .fu-th h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
+${A} ${FU} .fu-count { display: inline-block; min-width: 0; height: auto; padding: 1px 8px; border-radius: 9px; background: #eef0f3; color: #3d434d; font-size: 12px; line-height: 18px; font-weight: 500; }
+${A} ${FU} .fu-thint { font-size: 13px; font-weight: 400; color: #69707c; }
+${A} ${FU} .fu-task { display: grid; grid-template-columns: 22px 200px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 20px; border-top: 0; border-bottom: 1px solid #eef0f3; font-size: 14px; }
+${A} ${FU} .fu-ck { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; border-radius: 10px; border: 1.5px solid #c4c9d2; background: #fff; box-shadow: none; }
+${A} ${FU} .fu-ck:hover { border-color: #166534; box-shadow: none; }
+${A} ${FU} .fu-task .fu-name { font-size: 14px; font-weight: 600; color: #16181d; }
+${A} ${FU} .fu-small { display: block; font-size: 12px; font-weight: 400; color: #69707c; }
+${A} ${FU} .fu-task-text { font-size: 14px; font-weight: 400; color: #16181d; }
+${A} ${FU} .fu-due { font-size: 12px; font-weight: 400; color: #69707c; }
+${A} ${FU} .fu-due.late { color: #9a3412; }
+${A} ${FU} :is(.fu-task, .fu-act, .fu-quick) .btn, ${A} ${FU} .fu-quick .fu-chip { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 13px; font-weight: 500; box-shadow: none; white-space: nowrap; }
+${A} ${FU} :is(.fu-task, .fu-act, .fu-quick) .btn:hover:not(:disabled), ${A} ${FU} .fu-quick .fu-chip:hover { background: #f4f5f7; color: #16181d; }
+${A} ${FU} :is(.fu-task, .fu-act) .btn.on, ${A} ${FU} :is(.fu-task, .fu-act) .btn.on:hover, ${A} ${FU} .fu-quick .fu-chip[aria-pressed="true"] { border: 0; background: #e6f2ea; color: #14532d; }
+/* An update on a task, opened under its row (board F3). */
+${A} ${FU} .fu-thread { padding: 10px 20px 14px 56px; border-top: 0; border-bottom: 1px solid #eef0f3; background: #fbfcfd; }
+${A} ${FU} .fu-thread :is(.tk-thread, .tk-body, .tk-inner) { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+${A} ${FU} .fu-thread .tk-compose { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
+${A} ${FU} .fu-thread .tk-input { flex: 1; height: 40px; min-height: 40px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; line-height: 20px; box-shadow: none; resize: none; }
+${A} ${FU} .fu-thread .tk-input::placeholder { color: #69707c; opacity: 1; }
+${A} ${FU} .fu-thread .tk-input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${A} ${FU} .fu-thread .tk-send, ${A} ${FU} .fu-thread .tk-send:disabled { flex: none; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; box-shadow: none; opacity: 1; }
+${A} ${FU} .fu-thread .tk-send:disabled { cursor: default; }
+${A} ${FU} .fu-thread .tk-send:hover:not(:disabled) { background: #14532d; }
+${A} ${FU} .fu-thread .tk-list { margin: 0 0 10px; }
+${A} ${FU} .fu-thread .tk-list:not([hidden]) { font-size: 13px; color: #3d434d; }
+/* The Follow Up tabs: one grey track, the chosen tab white. */
+${A} ${FU} .fu-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+${A} ${FU} .fu-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 12px; background: #f0f2f5; border: 0; box-shadow: none; }
+${A} ${FU} .fu-seg button { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #3d434d; font-size: 14px; font-weight: 500; box-shadow: none; }
+${A} ${FU} .fu-seg button:hover { background: rgba(16, 24, 40, .05); color: #16181d; }
+${A} ${FU} .fu-seg button.on, ${A} ${FU} .fu-seg button.on:hover { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
+${A} ${FU} .fu-seg button::after { display: none; }
+${A} ${FU} .fu-seg button i { margin: 0; font-style: normal; font-size: 12px; font-weight: 500; color: #69707c; }
+${A} ${FU} input.fu-search, ${A} ${FU} input.fu-search:not(:focus) { width: 280px; max-width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px 0 36px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff ${SVG('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4')} no-repeat 12px 50% / 16px 16px; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
+${A} ${FU} input.fu-search::placeholder { color: #69707c; opacity: 1; }
+${A} ${FU} input.fu-search:focus { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+/* Interest: small chips with their count. */
+${A} ${FU} .fu-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+${A} ${FU} .fu-tags[hidden] { display: none; }
+${A} ${FU} .fu-tags > span { margin: 0 2px 0 0; font-size: 13px; font-weight: 500; color: #3d434d; }
+${A} ${FU} .fu-tags .fu-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #e7e9ee; background: #fff; color: #3d434d; font-size: 13px; font-weight: 500; box-shadow: none; }
+${A} ${FU} .fu-tags .fu-chip:hover { background: #f4f5f7; }
+${A} ${FU} .fu-tags .fu-chip.on, ${A} ${FU} .fu-tags .fu-chip.on:hover { border-color: #166534; background: #e6f2ea; color: #14532d; }
+${A} ${FU} .fu-tags .fu-chip i { margin: 0; opacity: 1; font-style: normal; font-size: 12px; font-weight: 500; color: #69707c; }
+${A} ${FU} .fu-tags .fu-chip.on i { color: #14532d; }
+/* The list: a table with a hairline under each row, each cell 10px 12px. */
+${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; border: 0; font-size: 13px; color: #16181d; }
+${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
+${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) auto; }
+${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
+${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) auto; }
+${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(170px, .9fr) minmax(110px, .6fr) minmax(220px, 2fr) minmax(150px, auto); }
+${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
+${A} ${FU} .fu-row.head > * { white-space: nowrap; }
+${A} ${FU} #list > .fu-item, ${A} ${FU} #list > .fu-row:not(.head) { border-bottom: 1px solid #eef0f3; contain-intrinsic-size: auto 82px; }
+${A} ${FU} #list > .fu-item:has(> .fu-strip) { border-bottom-color: #e7e9ee; background: #fbfcfd; }
+${A} ${FU} #list > .fu-item:has(> .fu-strip) > .fu-row { border-bottom: 1px solid #eef0f3; }
+${A} ${FU} .fu-num { font-size: 13px; color: #69707c; }
+${A} ${FU} .fu-who { display: flex; align-items: center; gap: 10px; }
+${A} ${FU} .fu-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
+${A} ${FU} .fu-who-text { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); justify-items: start; align-items: baseline; row-gap: 1px; column-gap: 0; min-width: 0; }
+${A} ${FU} .fu-who-text > .fu-name { grid-column: 1 / -1; font-size: 14px; font-weight: 600; color: #16181d; text-align: left; }
+${A} ${FU} .fu-name { min-height: 0; padding: 0; border: 0; background: none; letter-spacing: 0; box-shadow: none; }
+${A} ${FU} .fu-name:hover { color: #166534; text-decoration: underline; }
+${A} ${FU} .fu-who-text > .fu-phone { grid-column: 1; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin: 0; font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; }
+${A} ${FU} .fu-phone a, ${A} ${FU} a.fu-phone { color: #166534; text-decoration: none; }
+${A} ${FU} .fu-phone a:hover, ${A} ${FU} a.fu-phone:hover { text-decoration: underline; }
+${A} ${FU} .fu-who-text > .fu-sub { grid-column: 2; justify-self: stretch; display: block; min-width: 0; margin: 0; font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${A} ${FU} .fu-who-text > :is(.fu-phone, a) + .fu-sub::before { content: "\\00a0·\\00a0"; }
+${A} ${FU} .fu-who-text > .fu-from { grid-column: 1 / -1; display: inline-flex; align-items: center; height: 22px; margin: 3px 4px 0 0; padding: 0 9px; border-radius: 11px; background: #eef0f3; color: #3d434d; font-size: 12px; font-weight: 500; white-space: nowrap; }
+${A} ${FU} .fu-stage { display: inline; padding: 0; border-radius: 0; background: transparent; font-size: 13px; font-weight: 400; color: #16181d; }
+${A} ${FU} .fu-stage.app { color: #166534; }
+${A} ${FU} .fu-stage.hold { color: #9a3412; }
+${A} ${FU} .fu-stage.gone { color: #b42318; }
+${A} ${FU} .fu-pill { display: inline-flex; align-items: center; gap: 0; height: 22px; max-width: 100%; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${A} ${FU} .fu-pill::before { display: none; }
+${A} ${FU} .fu-pill.wait { background: #fdeee3; color: #9a3412; }
+${A} ${FU} .fu-pill.ok { background: #e6f2ea; color: #14532d; }
+${A} ${FU} .fu-pill.view { background: #eef0f3; color: #3d434d; }
+${A} ${FU} .fu-words { margin-top: 4px; font-size: 13px; color: #3d434d; }
+${A} ${FU} .fu-next span { font-size: 13px; font-weight: 400; color: #69707c; }
+${A} ${FU} .fu-next b { font-size: 13px; font-weight: 600; color: #16181d; }
+${A} ${FU} .fu-next b.due { color: #9a3412; }
+/* The interest level: a small segmented control (Interested, Decision Making, Cold). */
+${A} ${FU} .fu-tgv { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 9px; background: #f0f2f5; }
+${A} ${FU} .fu-opt { display: inline-flex; align-items: center; gap: 0; height: 28px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #3d434d; font-size: 12px; font-weight: 500; white-space: nowrap; box-shadow: none; }
+${A} ${FU} .fu-opt::before { display: none; }
+${A} ${FU} .fu-opt:hover:not(:disabled) { background: rgba(16, 24, 40, .05); color: #16181d; }
+${A} ${FU} .fu-opt.on, ${A} ${FU} .fu-opt.on:hover { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
+${A} ${FU} .fu-opt:focus-visible { outline: 2px solid #166534; outline-offset: 1px; border-radius: 7px; }
+${A} ${FU} .fu-act { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
+${A} ${FU} .fu-view { font-size: 13px; color: #69707c; }
+/* Add Note opened in its row (board F2): what they said and the next day side by side, the quick days and the buttons under them. */
+${A} ${FU} .fu-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto 200px; column-gap: 12px; row-gap: 0; align-items: end; padding: 4px 12px 16px 61px; border-top: 0; background: transparent; }
+${A} ${FU} .fu-strip-grid { display: contents; }
+${A} ${FU} .fu-strip:has(select) { grid-template-columns: minmax(0, 1fr) auto minmax(200px, max-content); }
+${A} ${FU} .fu-strip select { padding-right: 36px; background-image: ${SVG('M6 9l6 6 6-6')}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; -webkit-appearance: none; appearance: none; }
+${A} ${FU} .fu-strip label > span { white-space: nowrap; }
+${A} ${FU} .fu-strip-grid > label:first-child { grid-column: 1 / 3; grid-row: 1; }
+${A} ${FU} .fu-strip-grid > label:nth-child(2) { grid-column: 3; grid-row: 1; }
+${A} ${FU} .fu-strip-grid > label:nth-child(2):empty { display: none; }
+${A} ${FU} .fu-strip-grid > .fu-btns { grid-column: 2 / 4; grid-row: 2; justify-self: end; display: flex; flex-direction: row-reverse; gap: 8px; flex-wrap: nowrap; margin-top: 10px; }
+${A} ${FU} .fu-strip:not(:has(> .fu-quick:not([hidden]))) > .fu-strip-grid > .fu-btns { grid-column: 1 / 4; }
+${A} ${FU} .fu-strip > .fu-quick { grid-column: 1; grid-row: 2; align-self: center; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+${A} ${FU} .fu-strip > .fu-quick[hidden] { display: none; }
+${A} ${FU} .fu-strip > :is(.fu-err, .fu-hint) { grid-column: 1 / -1; margin: 8px 0 0; }
+${A} ${FU} .fu-strip > .fu-err[hidden], ${A} ${FU} .fu-strip > .fu-hint[hidden] { display: none; }
+${A} ${FU} .fu-strip label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 500; color: #3d434d; }
+${A} ${FU} .fu-strip label > span { font-size: 13px; font-weight: 500; color: #3d434d; }
+${A} ${FU} .fu-strip .fu-req { font-weight: 500; color: #b42318; }
+${A} ${FU} .fu-quick > span { font-size: 13px; font-weight: 500; color: #3d434d; }
+${A} ${FU} .fu-strip textarea { width: 100%; min-height: 40px; max-height: 220px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; line-height: 20px; box-shadow: none; resize: none; }
+${A} ${FU} .fu-strip :is(input[type="date"], select) { width: 100%; min-width: 0; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; font-size: 14px; box-shadow: none; }
+${A} ${FU} .fu-strip :is(textarea, input, select)::placeholder { color: #69707c; opacity: 1; }
+${A} ${FU} .fu-strip :is(textarea, input[type="date"], select):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${A} ${FU} .fu-strip .p-date-text { left: 12px; font-size: 14px; color: #16181d; }
+${A} ${FU} .fu-strip .p-date.is-empty .p-date-text { color: #69707c; }
+${A} ${FU} .fu-strip .bad { box-shadow: 0 0 0 2px #b42318 inset; }
+${A} ${FU} .fu-btns .btn { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
+${A} ${FU} .fu-btns .btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
+${A} ${FU} .fu-btns .btn.red, ${A} ${FU} .fu-btns .btn.red:hover:not(:disabled) { color: #b42318; }
+${A} ${FU} .fu-btns .btn.btn-primary { border: 0; background: #166534; color: #fff; }
+${A} ${FU} .fu-btns .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; }
+${A} ${FU} .fu-err { font-size: 12px; font-weight: 500; color: #b42318; }
+${A} ${FU} .fu-hint { font-size: 12px; font-weight: 400; color: #69707c; }
+${A} ${FU} .fu-empty { padding: 34px 20px; border: 0; font-size: 14px; color: #69707c; }
+${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
+/* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
+@media (max-width: 1180px) {
+${A} ${FU} .fu-row.live { grid-template-columns: 40px minmax(160px, 337fr) minmax(56px, 77fr) minmax(134px, 161fr) minmax(70px, 122fr) minmax(250px, 339fr) auto; }
+${A} ${FU} .fu-opt { padding: 0 6px; }
+${A} ${FU} .fu-who-text > .fu-phone { white-space: normal; overflow: visible; }
+${A} ${FU} .fu-who-text > .fu-sub { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
+${A} ${FU} .fu-who-text > :is(.fu-phone, a) + .fu-sub::before { content: none; }
+${A} ${FU} .fu-task { grid-template-columns: 22px 160px minmax(0, 1fr) auto auto; }
+${A} ${FU} .fu-strip { padding-left: 52px; }
+}
+/* ---- X1: Add student, the window ---- */
+${A} ${NS} { width: 620px; max-width: calc(100vw - 32px); padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
+${A} ${NS}::backdrop { background: rgba(22, 24, 29, .32); }
+${A} ${NS} .p-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; background: #fff; }
+${A} ${NS} .p-dialog-head h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
+${A} ${NS} .p-dialog-head .p-x { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7 ${SVG('M6 6l12 12M18 6L6 18', '%233d434d', '1.9')} no-repeat center / 16px 16px; color: transparent; font-size: 0; box-shadow: none; }
+${A} ${NS} .p-dialog-head .p-x:hover { background-color: #e4e7ec; }
+${A} ${NS} .p-dialog-body { margin: 0; padding: 0; }
+${A} ${NS} .ns-form { display: flex; flex-direction: column; padding: 18px 20px; }
+${A} ${NS} .ns-form > h3 { margin: 0 0 12px; padding: 0; border: 0; font-size: 12px; line-height: 1.3; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #69707c; }
+${A} ${NS} .ns-form > h3:first-child:has(+ .p-form + h3) { margin-bottom: 6px; }
+${A} ${NS} .ns-form > .p-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; margin: 0; }
+${A} ${NS} .ns-form > .p-form + h3 { margin-top: 16px; }
+${A} ${NS} .ns-form > h3:first-child:has(+ .p-form + h3) + .p-form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+${A} ${NS} .ns-form .p-form > div.p-field:empty { display: none; }
+${A} ${NS} .p-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+${A} ${NS} .p-field[hidden] { display: none; }
+${A} ${NS} .p-label { margin: 0; font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; text-transform: none; color: #3d434d; }
+${A} ${NS} .p-req { font-weight: 500; color: #b42318; }
+${A} ${NS} :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { width: 100%; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
+${A} ${NS} select { padding-right: 36px; background-image: ${SVG('M6 9l6 6 6-6')}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; -webkit-appearance: none; appearance: none; }
+${A} ${NS} :is(input, select, textarea)::placeholder { color: #69707c; opacity: 1; }
+${A} ${NS} :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${A} ${NS} .p-date-text { left: 12px; font-size: 14px; font-weight: 400; color: #16181d; }
+${A} ${NS} .p-date.is-empty .p-date-text { color: #69707c; }
+${A} ${NS} .p-msg:empty { display: none; }
+${A} ${NS} .p-msg:not(:empty) { margin: 0 20px 12px; }
+${A} ${NS} .p-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; background: #fff; }
+${A} ${NS} .p-dialog-foot .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
+${A} ${NS} .p-dialog-foot .btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
+${A} ${NS} .p-dialog-foot .btn.btn-primary { border: 0; background: #166534; color: #fff; }
+${A} ${NS} .p-dialog-foot .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; }
+${A} ${NS} .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* The same frame for the setup for sending when it opens as a window (the Follow-up Team's #setup). */
+${A} ${SW} { padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
+${A} ${SW}::backdrop { background: rgba(22, 24, 29, .32); }
+${A} ${SW} .p-dialog-head { padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; background: #fff; }
+${A} ${SW} .p-dialog-head h2 { margin: 0; font-family: ${PLEX_F}; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
+${A} ${SW} .p-dialog-head .p-x { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7 ${SVG('M6 6l12 12M18 6L6 18', '%233d434d', '1.9')} no-repeat center / 16px 16px; color: transparent; font-size: 0; box-shadow: none; }
+${A} ${SW} > :not(.p-dialog-head) .btn.btn-primary:not(.ss-card .btn), ${A} ${SW} .p-dialog-foot .btn.btn-primary { height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-family: ${PLEX_F}; font-size: 14px; font-weight: 500; box-shadow: none; outline-color: #166534; }
+/* ---- X2: the quick search (Ctrl K) ---- */
+${A} ${PAL} { padding-top: 96px; background: rgba(22, 24, 29, .32); backdrop-filter: none; }
+${A} ${PAL} .fly-pal { width: min(600px, calc(100vw - 32px)); border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); overflow: hidden; }
+${A} ${PAL} .fly-pal-field { display: flex; align-items: center; gap: 10px; height: 56px; box-sizing: border-box; margin: 0; padding: 0 18px; border-bottom: 1px solid #e7e9ee; color: #69707c; font-size: 16px; }
+${A} ${PAL} .fly-pal-field > svg { flex: none; width: 18px; height: 18px; }
+${A} ${PAL} .fly-pal-input, ${A} ${PAL} .fly-pal-input:focus { flex: 1; min-width: 0; width: auto; height: 54px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #16181d; font-size: 16px; font-weight: 400; outline: 0; box-shadow: none; }
+${A} ${PAL} .fly-pal-input::placeholder { color: #69707c; opacity: 1; }
+${A} ${PAL} .fly-pal-input::-webkit-search-cancel-button { display: none; }
+${A} ${PAL} .fly-pal-esc { flex: none; margin-left: auto; padding: 1px 6px; border: 1px solid #e1e4ea; border-radius: 5px; background: #f0f2f5; color: #69707c; font-size: 11px; line-height: 1.5; font-weight: 500; box-shadow: none; }
+${A} ${PAL} .fly-pal-list { padding: 8px; }
+${A} ${PAL} .fly-pal-group { padding: 6px 10px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #69707c; }
+${A} ${PAL} .fly-pal-item { display: flex; align-items: center; gap: 12px; min-height: 42px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; }
+${A} ${PAL} .fly-pal-item:hover { background: #f4f5f7; color: #16181d; }
+${A} ${PAL} .fly-pal-item.on, ${A} ${PAL} .fly-pal-item.on:hover { background: #e6f2ea; color: #14532d; }
+${A} ${PAL} .fly-pal-ico { flex: none; display: grid; font-size: 18px; color: #69707c; }
+${A} ${PAL} .fly-pal-item.on .fly-pal-ico { color: #14532d; }
+${A} ${PAL} .fly-pal-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+${A} ${PAL} .fly-pal-main b { display: block; font-size: 14px; font-weight: 500; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${A} ${PAL} .fly-pal-main small { font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${A} ${PAL} .fly-pal-empty { padding: 14px 10px; font-size: 14px; color: #69707c; }
+${A} ${PAL} .fly-pal-foot { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid #e7e9ee; background: #fafbfc; font-size: 12px; font-weight: 400; color: #69707c; }
+/* ---- X3: Add email (/my-email): the page frame ---- */
+${L}:has(${BK}), ${L} body.sr360-bulk { background-color: #fff; }
+${A} ${BK} { box-sizing: border-box; max-width: none; margin: 0; padding: 0 40px 28px; color: #16181d; }
+${A} ${BK} #view > .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 0 20px; }
+${A} ${BK} #view > .p-head h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; color: #16181d; }
+${A} ${BK} #view > .p-head > div > h1 ~ p.p-sub { display: block; margin: 6px 0 0; font-size: 14px; line-height: 1.4; font-weight: 400; color: #69707c; }
+${A} ${BK} #view > .p-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+/* ---- The setup for sending (board X3), wherever it opens ---- */
+${A} ${SS} { max-width: 920px; margin: 0; padding: 0; border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; color: #16181d; box-shadow: none; overflow: hidden; }
+${A} ${SS} .ss-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: 10px; margin: 0; padding: 20px; border: 0; }
+${A} ${SS} .ss-icon-main { display: none; }
+${A} ${SS} .ss-words { display: contents; }
+${A} ${SS} .ss-words h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
+${A} ${SS} .ss-words p { grid-column: 1 / -1; grid-row: 2; margin: 4px 0 0; font-size: 13px; line-height: 1.4; font-weight: 400; color: #69707c; }
+${A} ${SS} .ss-sum { grid-column: 2; grid-row: 1; justify-self: start; display: inline-flex; align-items: center; height: 22px; margin: 0; padding: 0 9px; border-radius: 11px; background: #fdeee3; color: #9a3412; font-size: 12px; font-weight: 500; white-space: nowrap; }
+${A} ${SS} .ss-sum.is-ok { background: #e6f2ea; color: #14532d; }
+${A} ${SS} .ss-rows { margin: 0; padding: 0; border: 0; }
+${A} ${SS} .ss-item { margin: 0; padding: 16px 20px; border: 0; border-top: 1px solid #eef0f3; background: transparent; }
+${A} ${SS} .ss-row { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0; border: 0; }
+${A} ${SS} .ss-ico { position: relative; flex: none; width: 40px; height: 40px; border-radius: 10px; background-color: #e6f2ea; background-position: center; background-repeat: no-repeat; background-size: 18px 18px; }
+${A} ${SS} .ss-ico-email { background-image: ${SVG('M3 6h18v12H3zM3 7l9 6 9-6', '%2314532d')}; }
+${A} ${SS} .ss-ico-signature { background-image: ${SVG('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', '%2314532d')}; }
+${A} ${SS} .ss-ico-whatsapp { background-image: ${SVG('M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-4-1z', '%2314532d')}; }
+${A} ${SS} .ss-ico .ss-dot { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 8px; background: #b45309; color: #fff; font-size: 10px; line-height: 1; font-weight: 700; }
+${A} ${SS} .ss-ico .ss-dot.is-ok { background: #166534 ${SVG('M5 12l5 5L20 7', '%23fff', '3')} no-repeat center / 10px 10px; color: transparent; font-size: 0; }
+${A} ${SS} .ss-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+${A} ${SS} .ss-text b { font-size: 15px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${A} ${SS} .ss-text span { font-size: 13px; line-height: 1.4; font-weight: 400; color: #9a3412; }
+${A} ${SS} .ss-row:has(.ss-dot.is-ok) .ss-text span { color: #69707c; }
+${A} ${SS} .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
+${A} ${SS} .btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
+${A} ${SS} .ss-row .btn.btn-primary[aria-expanded="false"] { border: 0; background: #e6f2ea; color: #14532d; }
+${A} ${SS} .ss-row .btn.btn-primary[aria-expanded="false"]:hover:not(:disabled) { background: #d5eadb; color: #14532d; }
+${A} ${SS} .ss-row .btn[aria-expanded="true"], ${A} ${SS} .ss-row .btn[aria-expanded="true"]:hover:not(:disabled) { border: 1px solid #e7e9ee; background: #fff; color: #16181d; }
+${A} ${SS} .ss-form .btn.btn-primary { border: 0; background: #166534; color: #fff; }
+${A} ${SS} .ss-form .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; }
+${A} ${SS} .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+${A} ${SS} .ss-form-box:empty { display: none; }
+${A} ${SS} .ss-form-box { margin: 0; padding: 0; border: 0; background: transparent; }
+${A} ${SS} .ss-form { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 0 54px; padding: 0; border: 0; background: transparent; }
+${A} ${SS} .ss-form .p-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; }
+${A} ${SS} .p-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+${A} ${SS} .p-label { margin: 0; font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; text-transform: none; color: #3d434d; }
+${A} ${SS} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { width: 100%; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
+${A} ${SS} textarea { height: auto; padding: 9px 12px; }
+${A} ${SS} :is(input, select, textarea)::placeholder { color: #69707c; opacity: 1; }
+${A} ${SS} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${A} ${SS} .ss-more { margin: 0; padding: 0; border: 0; background: transparent; }
+${A} ${SS} .ss-more > summary { display: flex; align-items: center; gap: 6px; padding: 0; list-style: none; font-size: 13px; font-weight: 500; color: #166534; cursor: pointer; }
+${A} ${SS} .ss-more > summary::-webkit-details-marker { display: none; }
+${A} ${SS} .ss-more > summary::marker { content: ""; }
+${A} ${SS} .ss-more > summary::before { content: ""; flex: none; width: 14px; height: 14px; background: ${SVG('M9 6l6 6-6 6', '%23166534', '2')} no-repeat center / 14px 14px; transition: transform .15s; }
+${A} ${SS} .ss-more[open] > summary::before { transform: rotate(90deg); }
+${A} ${SS} .ss-more > .p-form { margin-top: 12px; }
+${A} ${SS} .ss-form > p { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 400; color: #69707c; }
+${A} ${SS} .ss-form .p-bar { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
+${A} ${SS} .ss-form .p-msg:empty { display: none; }
+${A} ${SS} .ss-copy { display: flex; align-items: flex-start; gap: 10px; margin: 4px 20px 20px; padding: 12px 14px; border: 0; border-radius: 10px; background: #e6f2ea; color: #14532d; font-size: 13px; line-height: 1.5; font-weight: 400; }
+${A} ${SS} .ss-copy > span { color: #14532d; font-size: 13px; line-height: 1.5; }
+${A} ${SS} .ss-copy .ss-copy-ico { flex: none; display: block; width: 16px; height: 16px; margin-top: 2px; padding: 0; border-radius: 0; background: ${SVG('M5 12l5 5L20 7', '%2314532d', '2.2')} no-repeat center / 16px 16px; color: transparent; font-size: 0; }
+`;
+
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
@@ -2442,302 +2740,6 @@ ${A} body .mt-copy-menu .mt-check { font-size: 14px; }
 ${L} body .mt-copy-menu .mt-check input { accent-color: #166534; }
 ${L} body .mt-copy-menu .mt-check input:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 ${A} body .mt-copy-menu .btn { height: 36px; min-height: 36px; }
-// 🔴 CSS CHANGED (2026-12-06): the Follow-up Team's All Students (followup.html) and the windows every team opens (Add student, the
-// Ctrl K quick search, Add email at /my-email and its setup card) | from: the Chrome look (blue buttons, round chips, radio dots for the
-// interest level, the page centred in 1200px and scaled to 88%) | to: the approved canvas "Simple card, every stage", boards F1 to F3 and
-// X1 to X3: IBM Plex Sans on a white page, one green, hairlines, 10px corners, the interest level a small segmented control | why: the
-// owner approved those boards (6 Dec 2026). Same contents, buttons and rights; what each button does is unchanged.
-const FU = 'body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1)';
-const NS = 'body dialog.p-dialog:has(.ns-form):not(#fw0):not(#fw1)';
-const PAL = 'body .fly-pal-back:not(#fw0):not(#fw1)';
-const BK = 'body.sr360-bulk main#page:not(#fw0):not(#fw1)';
-const SS = 'body .ss-card:not(#fw0):not(#fw1)';
-const SW = 'body dialog.p-dialog:has(.ss-card):not(#fw0):not(#fw1)';
-const PLEX_F = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
-const SVG = (d, c = '%2369707c', w = '1.8') => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${c}' stroke-width='${w}' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
-const HAND_FOLLOWUP_WIN = `
-${A} ${FU}, ${A} ${FU} :is(h1, h2, h3, p, span, b, i, a, button, input, textarea, select, label, div),
-${A} ${NS}, ${A} ${NS} :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div),
-${A} ${PAL}, ${A} ${PAL} :is(input, button, span, b, small, kbd, div, label),
-${A} ${BK}, ${A} ${BK} :is(h1, h2, p, span, b, a, button, input, select, label, div, summary),
-${A} ${SS}, ${A} ${SS} :is(h2, p, span, b, a, button, input, select, label, div, summary) { font-family: ${PLEX_F}; letter-spacing: 0; }
-/* ---- F1: the page: white, the full width beside the menu, 40px sides, no scaling of its own ---- */
-${L}:has(${FU}), ${L} body:has(main.fu-page) { background-color: #fff; }
-${A} ${FU} > .p-head > div > h1 ~ p#lead, ${A} ${FU} > .p-head > div > h1 ~ p#lead:not(.p-date) { display: block; }
-${A} ${FU} { box-sizing: border-box; max-width: none; width: auto; margin: 0; padding: 0 40px 28px; color: #16181d; }
-${A} ${FU} > * { zoom: 1; }
-${A} ${FU} > .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 0 20px; }
-${A} ${FU} > .p-head h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; color: #16181d; }
-${A} ${FU} > .p-head > div > h1 ~ p#lead { display: block; margin: 6px 0 0; font-size: 14px; line-height: 1.4; font-weight: 400; color: #69707c; }
-${A} ${FU} > .p-head .btn.btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
-${A} ${FU} > .p-head .btn.btn-primary:hover { background: #14532d; color: #fff; }
-${A} ${FU} > .p-head .btn.btn-primary svg { flex: none; width: 16px; height: 16px; }
-${A} ${FU} > :not(.p-head) { margin: 0 0 16px; }
-${A} ${FU} > :not(.p-head):last-child { margin-bottom: 0; }
-${A} ${FU} .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
-/* Panels: white, a hairline, 12px corners, no shadow. */
-${A} ${FU} .fu-panel { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; box-shadow: none; overflow: hidden; }
-/* Tasks for you */
-${A} ${FU} .fu-th { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 56px; box-sizing: border-box; padding: 0 20px; border-bottom: 1px solid #e7e9ee; }
-${A} ${FU} .fu-th h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
-${A} ${FU} .fu-count { display: inline-block; min-width: 0; height: auto; padding: 1px 8px; border-radius: 9px; background: #eef0f3; color: #3d434d; font-size: 12px; line-height: 18px; font-weight: 500; }
-${A} ${FU} .fu-thint { font-size: 13px; font-weight: 400; color: #69707c; }
-${A} ${FU} .fu-task { display: grid; grid-template-columns: 22px 200px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 20px; border-top: 0; border-bottom: 1px solid #eef0f3; font-size: 14px; }
-${A} ${FU} .fu-ck { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; border-radius: 10px; border: 1.5px solid #c4c9d2; background: #fff; box-shadow: none; }
-${A} ${FU} .fu-ck:hover { border-color: #166534; box-shadow: none; }
-${A} ${FU} .fu-task .fu-name { font-size: 14px; font-weight: 600; color: #16181d; }
-${A} ${FU} .fu-small { display: block; font-size: 12px; font-weight: 400; color: #69707c; }
-${A} ${FU} .fu-task-text { font-size: 14px; font-weight: 400; color: #16181d; }
-${A} ${FU} .fu-due { font-size: 12px; font-weight: 400; color: #69707c; }
-${A} ${FU} .fu-due.late { color: #9a3412; }
-${A} ${FU} :is(.fu-task, .fu-act, .fu-quick) .btn, ${A} ${FU} .fu-quick .fu-chip { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 13px; font-weight: 500; box-shadow: none; white-space: nowrap; }
-${A} ${FU} :is(.fu-task, .fu-act, .fu-quick) .btn:hover:not(:disabled), ${A} ${FU} .fu-quick .fu-chip:hover { background: #f4f5f7; color: #16181d; }
-${A} ${FU} :is(.fu-task, .fu-act) .btn.on, ${A} ${FU} :is(.fu-task, .fu-act) .btn.on:hover, ${A} ${FU} .fu-quick .fu-chip[aria-pressed="true"] { border: 0; background: #e6f2ea; color: #14532d; }
-/* An update on a task, opened under its row (board F3). */
-${A} ${FU} .fu-thread { padding: 10px 20px 14px 56px; border-top: 0; border-bottom: 1px solid #eef0f3; background: #fbfcfd; }
-${A} ${FU} .fu-thread :is(.tk-thread, .tk-body, .tk-inner) { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-${A} ${FU} .fu-thread .tk-compose { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
-${A} ${FU} .fu-thread .tk-input { flex: 1; height: 40px; min-height: 40px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; line-height: 20px; box-shadow: none; resize: none; }
-${A} ${FU} .fu-thread .tk-input::placeholder { color: #69707c; opacity: 1; }
-${A} ${FU} .fu-thread .tk-input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
-${A} ${FU} .fu-thread .tk-send, ${A} ${FU} .fu-thread .tk-send:disabled { flex: none; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; box-shadow: none; opacity: 1; }
-${A} ${FU} .fu-thread .tk-send:disabled { cursor: default; }
-${A} ${FU} .fu-thread .tk-send:hover:not(:disabled) { background: #14532d; }
-${A} ${FU} .fu-thread .tk-list { margin: 0 0 10px; }
-${A} ${FU} .fu-thread .tk-list:not([hidden]) { font-size: 13px; color: #3d434d; }
-/* The Follow Up tabs: one grey track, the chosen tab white. */
-${A} ${FU} .fu-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-${A} ${FU} .fu-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 12px; background: #f0f2f5; border: 0; box-shadow: none; }
-${A} ${FU} .fu-seg button { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #3d434d; font-size: 14px; font-weight: 500; box-shadow: none; }
-${A} ${FU} .fu-seg button:hover { background: rgba(16, 24, 40, .05); color: #16181d; }
-${A} ${FU} .fu-seg button.on, ${A} ${FU} .fu-seg button.on:hover { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
-${A} ${FU} .fu-seg button::after { display: none; }
-${A} ${FU} .fu-seg button i { margin: 0; font-style: normal; font-size: 12px; font-weight: 500; color: #69707c; }
-${A} ${FU} input.fu-search, ${A} ${FU} input.fu-search:not(:focus) { width: 280px; max-width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px 0 36px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff ${SVG('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4')} no-repeat 12px 50% / 16px 16px; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
-${A} ${FU} input.fu-search::placeholder { color: #69707c; opacity: 1; }
-${A} ${FU} input.fu-search:focus { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
-/* Interest: small chips with their count. */
-${A} ${FU} .fu-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-${A} ${FU} .fu-tags[hidden] { display: none; }
-${A} ${FU} .fu-tags > span { margin: 0 2px 0 0; font-size: 13px; font-weight: 500; color: #3d434d; }
-${A} ${FU} .fu-tags .fu-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid #e7e9ee; background: #fff; color: #3d434d; font-size: 13px; font-weight: 500; box-shadow: none; }
-${A} ${FU} .fu-tags .fu-chip:hover { background: #f4f5f7; }
-${A} ${FU} .fu-tags .fu-chip.on, ${A} ${FU} .fu-tags .fu-chip.on:hover { border-color: #166534; background: #e6f2ea; color: #14532d; }
-${A} ${FU} .fu-tags .fu-chip i { margin: 0; opacity: 1; font-style: normal; font-size: 12px; font-weight: 500; color: #69707c; }
-${A} ${FU} .fu-tags .fu-chip.on i { color: #14532d; }
-/* The list: a table with a hairline under each row, each cell 10px 12px. */
-${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; border: 0; font-size: 13px; color: #16181d; }
-${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
-${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) auto; }
-${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
-${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) auto; }
-${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(170px, .9fr) minmax(110px, .6fr) minmax(220px, 2fr) minmax(150px, auto); }
-${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
-${A} ${FU} .fu-row.head > * { white-space: nowrap; }
-${A} ${FU} #list > .fu-item, ${A} ${FU} #list > .fu-row:not(.head) { border-bottom: 1px solid #eef0f3; contain-intrinsic-size: auto 82px; }
-${A} ${FU} #list > .fu-item:has(> .fu-strip) { border-bottom-color: #e7e9ee; background: #fbfcfd; }
-${A} ${FU} #list > .fu-item:has(> .fu-strip) > .fu-row { border-bottom: 1px solid #eef0f3; }
-${A} ${FU} .fu-num { font-size: 13px; color: #69707c; }
-${A} ${FU} .fu-who { display: flex; align-items: center; gap: 10px; }
-${A} ${FU} .fu-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
-${A} ${FU} .fu-who-text { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); justify-items: start; align-items: baseline; row-gap: 1px; column-gap: 0; min-width: 0; }
-${A} ${FU} .fu-who-text > .fu-name { grid-column: 1 / -1; font-size: 14px; font-weight: 600; color: #16181d; text-align: left; }
-${A} ${FU} .fu-name { min-height: 0; padding: 0; border: 0; background: none; letter-spacing: 0; box-shadow: none; }
-${A} ${FU} .fu-name:hover { color: #166534; text-decoration: underline; }
-${A} ${FU} .fu-who-text > .fu-phone { grid-column: 1; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin: 0; font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; }
-${A} ${FU} .fu-phone a, ${A} ${FU} a.fu-phone { color: #166534; text-decoration: none; }
-${A} ${FU} .fu-phone a:hover, ${A} ${FU} a.fu-phone:hover { text-decoration: underline; }
-${A} ${FU} .fu-who-text > .fu-sub { grid-column: 2; justify-self: stretch; display: block; min-width: 0; margin: 0; font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${A} ${FU} .fu-who-text > :is(.fu-phone, a) + .fu-sub::before { content: "\\00a0·\\00a0"; }
-${A} ${FU} .fu-who-text > .fu-from { grid-column: 1 / -1; display: inline-flex; align-items: center; height: 22px; margin: 3px 4px 0 0; padding: 0 9px; border-radius: 11px; background: #eef0f3; color: #3d434d; font-size: 12px; font-weight: 500; white-space: nowrap; }
-${A} ${FU} .fu-stage { display: inline; padding: 0; border-radius: 0; background: transparent; font-size: 13px; font-weight: 400; color: #16181d; }
-${A} ${FU} .fu-stage.app { color: #166534; }
-${A} ${FU} .fu-stage.hold { color: #9a3412; }
-${A} ${FU} .fu-stage.gone { color: #b42318; }
-${A} ${FU} .fu-pill { display: inline-flex; align-items: center; gap: 0; height: 22px; max-width: 100%; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${A} ${FU} .fu-pill::before { display: none; }
-${A} ${FU} .fu-pill.wait { background: #fdeee3; color: #9a3412; }
-${A} ${FU} .fu-pill.ok { background: #e6f2ea; color: #14532d; }
-${A} ${FU} .fu-pill.view { background: #eef0f3; color: #3d434d; }
-${A} ${FU} .fu-words { margin-top: 4px; font-size: 13px; color: #3d434d; }
-${A} ${FU} .fu-next span { font-size: 13px; font-weight: 400; color: #69707c; }
-${A} ${FU} .fu-next b { font-size: 13px; font-weight: 600; color: #16181d; }
-${A} ${FU} .fu-next b.due { color: #9a3412; }
-/* The interest level: a small segmented control (Interested, Decision Making, Cold). */
-${A} ${FU} .fu-tgv { display: flex; flex-direction: row; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 9px; background: #f0f2f5; }
-${A} ${FU} .fu-opt { display: inline-flex; align-items: center; gap: 0; height: 28px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #3d434d; font-size: 12px; font-weight: 500; white-space: nowrap; box-shadow: none; }
-${A} ${FU} .fu-opt::before { display: none; }
-${A} ${FU} .fu-opt:hover:not(:disabled) { background: rgba(16, 24, 40, .05); color: #16181d; }
-${A} ${FU} .fu-opt.on, ${A} ${FU} .fu-opt.on:hover { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
-${A} ${FU} .fu-opt:focus-visible { outline: 2px solid #166534; outline-offset: 1px; border-radius: 7px; }
-${A} ${FU} .fu-act { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
-${A} ${FU} .fu-view { font-size: 13px; color: #69707c; }
-/* Add Note opened in its row (board F2): what they said and the next day side by side, the quick days and the buttons under them. */
-${A} ${FU} .fu-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto 200px; column-gap: 12px; row-gap: 0; align-items: end; padding: 4px 12px 16px 61px; border-top: 0; background: transparent; }
-${A} ${FU} .fu-strip-grid { display: contents; }
-${A} ${FU} .fu-strip:has(select) { grid-template-columns: minmax(0, 1fr) auto minmax(200px, max-content); }
-${A} ${FU} .fu-strip select { padding-right: 36px; background-image: ${SVG('M6 9l6 6 6-6')}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; -webkit-appearance: none; appearance: none; }
-${A} ${FU} .fu-strip label > span { white-space: nowrap; }
-${A} ${FU} .fu-strip-grid > label:first-child { grid-column: 1 / 3; grid-row: 1; }
-${A} ${FU} .fu-strip-grid > label:nth-child(2) { grid-column: 3; grid-row: 1; }
-${A} ${FU} .fu-strip-grid > label:nth-child(2):empty { display: none; }
-${A} ${FU} .fu-strip-grid > .fu-btns { grid-column: 2 / 4; grid-row: 2; justify-self: end; display: flex; flex-direction: row-reverse; gap: 8px; flex-wrap: nowrap; margin-top: 10px; }
-${A} ${FU} .fu-strip:not(:has(> .fu-quick:not([hidden]))) > .fu-strip-grid > .fu-btns { grid-column: 1 / 4; }
-${A} ${FU} .fu-strip > .fu-quick { grid-column: 1; grid-row: 2; align-self: center; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-${A} ${FU} .fu-strip > .fu-quick[hidden] { display: none; }
-${A} ${FU} .fu-strip > :is(.fu-err, .fu-hint) { grid-column: 1 / -1; margin: 8px 0 0; }
-${A} ${FU} .fu-strip > .fu-err[hidden], ${A} ${FU} .fu-strip > .fu-hint[hidden] { display: none; }
-${A} ${FU} .fu-strip label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 500; color: #3d434d; }
-${A} ${FU} .fu-strip label > span { font-size: 13px; font-weight: 500; color: #3d434d; }
-${A} ${FU} .fu-strip .fu-req { font-weight: 500; color: #b42318; }
-${A} ${FU} .fu-quick > span { font-size: 13px; font-weight: 500; color: #3d434d; }
-${A} ${FU} .fu-strip textarea { width: 100%; min-height: 40px; max-height: 220px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; line-height: 20px; box-shadow: none; resize: none; }
-${A} ${FU} .fu-strip :is(input[type="date"], select) { width: 100%; min-width: 0; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; font-size: 14px; box-shadow: none; }
-${A} ${FU} .fu-strip :is(textarea, input, select)::placeholder { color: #69707c; opacity: 1; }
-${A} ${FU} .fu-strip :is(textarea, input[type="date"], select):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
-${A} ${FU} .fu-strip .p-date-text { left: 12px; font-size: 14px; color: #16181d; }
-${A} ${FU} .fu-strip .p-date.is-empty .p-date-text { color: #69707c; }
-${A} ${FU} .fu-strip .bad { box-shadow: 0 0 0 2px #b42318 inset; }
-${A} ${FU} .fu-btns .btn { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
-${A} ${FU} .fu-btns .btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
-${A} ${FU} .fu-btns .btn.red, ${A} ${FU} .fu-btns .btn.red:hover:not(:disabled) { color: #b42318; }
-${A} ${FU} .fu-btns .btn.btn-primary { border: 0; background: #166534; color: #fff; }
-${A} ${FU} .fu-btns .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; }
-${A} ${FU} .fu-err { font-size: 12px; font-weight: 500; color: #b42318; }
-${A} ${FU} .fu-hint { font-size: 12px; font-weight: 400; color: #69707c; }
-${A} ${FU} .fu-empty { padding: 34px 20px; border: 0; font-size: 14px; color: #69707c; }
-${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
-/* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
-@media (max-width: 1180px) {
-${A} ${FU} .fu-row.live { grid-template-columns: 40px minmax(160px, 337fr) minmax(56px, 77fr) minmax(134px, 161fr) minmax(70px, 122fr) minmax(250px, 339fr) auto; }
-${A} ${FU} .fu-opt { padding: 0 6px; }
-${A} ${FU} .fu-who-text > .fu-phone { white-space: normal; overflow: visible; }
-${A} ${FU} .fu-who-text > .fu-sub { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
-${A} ${FU} .fu-who-text > :is(.fu-phone, a) + .fu-sub::before { content: none; }
-${A} ${FU} .fu-task { grid-template-columns: 22px 160px minmax(0, 1fr) auto auto; }
-${A} ${FU} .fu-strip { padding-left: 52px; }
-}
-/* ---- X1: Add student, the window ---- */
-${A} ${NS} { width: 620px; max-width: calc(100vw - 32px); padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
-${A} ${NS}::backdrop { background: rgba(22, 24, 29, .32); }
-${A} ${NS} .p-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; background: #fff; }
-${A} ${NS} .p-dialog-head h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
-${A} ${NS} .p-dialog-head .p-x { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7 ${SVG('M6 6l12 12M18 6L6 18', '%233d434d', '1.9')} no-repeat center / 16px 16px; color: transparent; font-size: 0; box-shadow: none; }
-${A} ${NS} .p-dialog-head .p-x:hover { background-color: #e4e7ec; }
-${A} ${NS} .p-dialog-body { margin: 0; padding: 0; }
-${A} ${NS} .ns-form { display: flex; flex-direction: column; padding: 18px 20px; }
-${A} ${NS} .ns-form > h3 { margin: 0 0 12px; padding: 0; border: 0; font-size: 12px; line-height: 1.3; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #69707c; }
-${A} ${NS} .ns-form > h3:first-child:has(+ .p-form + h3) { margin-bottom: 6px; }
-${A} ${NS} .ns-form > .p-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; margin: 0; }
-${A} ${NS} .ns-form > .p-form + h3 { margin-top: 16px; }
-${A} ${NS} .ns-form > h3:first-child:has(+ .p-form + h3) + .p-form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-${A} ${NS} .ns-form .p-form > div.p-field:empty { display: none; }
-${A} ${NS} .p-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
-${A} ${NS} .p-field[hidden] { display: none; }
-${A} ${NS} .p-label { margin: 0; font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; text-transform: none; color: #3d434d; }
-${A} ${NS} .p-req { font-weight: 500; color: #b42318; }
-${A} ${NS} :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { width: 100%; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
-${A} ${NS} select { padding-right: 36px; background-image: ${SVG('M6 9l6 6 6-6')}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; -webkit-appearance: none; appearance: none; }
-${A} ${NS} :is(input, select, textarea)::placeholder { color: #69707c; opacity: 1; }
-${A} ${NS} :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
-${A} ${NS} .p-date-text { left: 12px; font-size: 14px; font-weight: 400; color: #16181d; }
-${A} ${NS} .p-date.is-empty .p-date-text { color: #69707c; }
-${A} ${NS} .p-msg:empty { display: none; }
-${A} ${NS} .p-msg:not(:empty) { margin: 0 20px 12px; }
-${A} ${NS} .p-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; background: #fff; }
-${A} ${NS} .p-dialog-foot .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
-${A} ${NS} .p-dialog-foot .btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
-${A} ${NS} .p-dialog-foot .btn.btn-primary { border: 0; background: #166534; color: #fff; }
-${A} ${NS} .p-dialog-foot .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; }
-${A} ${NS} .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
-/* The same frame for the setup for sending when it opens as a window (the Follow-up Team's #setup). */
-${A} ${SW} { padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
-${A} ${SW}::backdrop { background: rgba(22, 24, 29, .32); }
-${A} ${SW} .p-dialog-head { padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; background: #fff; }
-${A} ${SW} .p-dialog-head h2 { margin: 0; font-family: ${PLEX_F}; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
-${A} ${SW} .p-dialog-head .p-x { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7 ${SVG('M6 6l12 12M18 6L6 18', '%233d434d', '1.9')} no-repeat center / 16px 16px; color: transparent; font-size: 0; box-shadow: none; }
-${A} ${SW} > :not(.p-dialog-head) .btn.btn-primary:not(.ss-card .btn), ${A} ${SW} .p-dialog-foot .btn.btn-primary { height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-family: ${PLEX_F}; font-size: 14px; font-weight: 500; box-shadow: none; outline-color: #166534; }
-/* ---- X2: the quick search (Ctrl K) ---- */
-${A} ${PAL} { padding-top: 96px; background: rgba(22, 24, 29, .32); backdrop-filter: none; }
-${A} ${PAL} .fly-pal { width: min(600px, calc(100vw - 32px)); border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); overflow: hidden; }
-${A} ${PAL} .fly-pal-field { display: flex; align-items: center; gap: 10px; height: 56px; box-sizing: border-box; margin: 0; padding: 0 18px; border-bottom: 1px solid #e7e9ee; color: #69707c; font-size: 16px; }
-${A} ${PAL} .fly-pal-field > svg { flex: none; width: 18px; height: 18px; }
-${A} ${PAL} .fly-pal-input, ${A} ${PAL} .fly-pal-input:focus { flex: 1; min-width: 0; width: auto; height: 54px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #16181d; font-size: 16px; font-weight: 400; outline: 0; box-shadow: none; }
-${A} ${PAL} .fly-pal-input::placeholder { color: #69707c; opacity: 1; }
-${A} ${PAL} .fly-pal-input::-webkit-search-cancel-button { display: none; }
-${A} ${PAL} .fly-pal-esc { flex: none; margin-left: auto; padding: 1px 6px; border: 1px solid #e1e4ea; border-radius: 5px; background: #f0f2f5; color: #69707c; font-size: 11px; line-height: 1.5; font-weight: 500; box-shadow: none; }
-${A} ${PAL} .fly-pal-list { padding: 8px; }
-${A} ${PAL} .fly-pal-group { padding: 6px 10px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #69707c; }
-${A} ${PAL} .fly-pal-item { display: flex; align-items: center; gap: 12px; min-height: 42px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; }
-${A} ${PAL} .fly-pal-item:hover { background: #f4f5f7; color: #16181d; }
-${A} ${PAL} .fly-pal-item.on, ${A} ${PAL} .fly-pal-item.on:hover { background: #e6f2ea; color: #14532d; }
-${A} ${PAL} .fly-pal-ico { flex: none; display: grid; font-size: 18px; color: #69707c; }
-${A} ${PAL} .fly-pal-item.on .fly-pal-ico { color: #14532d; }
-${A} ${PAL} .fly-pal-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-${A} ${PAL} .fly-pal-main b { display: block; font-size: 14px; font-weight: 500; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${A} ${PAL} .fly-pal-main small { font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${A} ${PAL} .fly-pal-empty { padding: 14px 10px; font-size: 14px; color: #69707c; }
-${A} ${PAL} .fly-pal-foot { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid #e7e9ee; background: #fafbfc; font-size: 12px; font-weight: 400; color: #69707c; }
-/* ---- X3: Add email (/my-email): the page frame ---- */
-${L}:has(${BK}), ${L} body.sr360-bulk { background-color: #fff; }
-${A} ${BK} { box-sizing: border-box; max-width: none; margin: 0; padding: 0 40px 28px; color: #16181d; }
-${A} ${BK} #view > .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 0 20px; }
-${A} ${BK} #view > .p-head h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; color: #16181d; }
-${A} ${BK} #view > .p-head > div > h1 ~ p.p-sub { display: block; margin: 6px 0 0; font-size: 14px; line-height: 1.4; font-weight: 400; color: #69707c; }
-${A} ${BK} #view > .p-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-/* ---- The setup for sending (board X3), wherever it opens ---- */
-${A} ${SS} { max-width: 920px; margin: 0; padding: 0; border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; color: #16181d; box-shadow: none; overflow: hidden; }
-${A} ${SS} .ss-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: 10px; margin: 0; padding: 20px; border: 0; }
-${A} ${SS} .ss-icon-main { display: none; }
-${A} ${SS} .ss-words { display: contents; }
-${A} ${SS} .ss-words h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
-${A} ${SS} .ss-words p { grid-column: 1 / -1; grid-row: 2; margin: 4px 0 0; font-size: 13px; line-height: 1.4; font-weight: 400; color: #69707c; }
-${A} ${SS} .ss-sum { grid-column: 2; grid-row: 1; justify-self: start; display: inline-flex; align-items: center; height: 22px; margin: 0; padding: 0 9px; border-radius: 11px; background: #fdeee3; color: #9a3412; font-size: 12px; font-weight: 500; white-space: nowrap; }
-${A} ${SS} .ss-sum.is-ok { background: #e6f2ea; color: #14532d; }
-${A} ${SS} .ss-rows { margin: 0; padding: 0; border: 0; }
-${A} ${SS} .ss-item { margin: 0; padding: 16px 20px; border: 0; border-top: 1px solid #eef0f3; background: transparent; }
-${A} ${SS} .ss-row { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0; border: 0; }
-${A} ${SS} .ss-ico { position: relative; flex: none; width: 40px; height: 40px; border-radius: 10px; background-color: #e6f2ea; background-position: center; background-repeat: no-repeat; background-size: 18px 18px; }
-${A} ${SS} .ss-ico-email { background-image: ${SVG('M3 6h18v12H3zM3 7l9 6 9-6', '%2314532d')}; }
-${A} ${SS} .ss-ico-signature { background-image: ${SVG('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', '%2314532d')}; }
-${A} ${SS} .ss-ico-whatsapp { background-image: ${SVG('M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-4-1z', '%2314532d')}; }
-${A} ${SS} .ss-ico .ss-dot { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 8px; background: #b45309; color: #fff; font-size: 10px; line-height: 1; font-weight: 700; }
-${A} ${SS} .ss-ico .ss-dot.is-ok { background: #166534 ${SVG('M5 12l5 5L20 7', '%23fff', '3')} no-repeat center / 10px 10px; color: transparent; font-size: 0; }
-${A} ${SS} .ss-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-${A} ${SS} .ss-text b { font-size: 15px; line-height: 1.3; font-weight: 600; color: #16181d; }
-${A} ${SS} .ss-text span { font-size: 13px; line-height: 1.4; font-weight: 400; color: #9a3412; }
-${A} ${SS} .ss-row:has(.ss-dot.is-ok) .ss-text span { color: #69707c; }
-${A} ${SS} .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; white-space: nowrap; }
-${A} ${SS} .btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
-${A} ${SS} .ss-row .btn.btn-primary[aria-expanded="false"] { border: 0; background: #e6f2ea; color: #14532d; }
-${A} ${SS} .ss-row .btn.btn-primary[aria-expanded="false"]:hover:not(:disabled) { background: #d5eadb; color: #14532d; }
-${A} ${SS} .ss-row .btn[aria-expanded="true"], ${A} ${SS} .ss-row .btn[aria-expanded="true"]:hover:not(:disabled) { border: 1px solid #e7e9ee; background: #fff; color: #16181d; }
-${A} ${SS} .ss-form .btn.btn-primary { border: 0; background: #166534; color: #fff; }
-${A} ${SS} .ss-form .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; }
-${A} ${SS} .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
-${A} ${SS} .ss-form-box:empty { display: none; }
-${A} ${SS} .ss-form-box { margin: 0; padding: 0; border: 0; background: transparent; }
-${A} ${SS} .ss-form { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 0 54px; padding: 0; border: 0; background: transparent; }
-${A} ${SS} .ss-form .p-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; }
-${A} ${SS} .p-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
-${A} ${SS} .p-label { margin: 0; font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; text-transform: none; color: #3d434d; }
-${A} ${SS} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { width: 100%; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
-${A} ${SS} textarea { height: auto; padding: 9px 12px; }
-${A} ${SS} :is(input, select, textarea)::placeholder { color: #69707c; opacity: 1; }
-${A} ${SS} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
-${A} ${SS} .ss-more { margin: 0; padding: 0; border: 0; background: transparent; }
-${A} ${SS} .ss-more > summary { display: flex; align-items: center; gap: 6px; padding: 0; list-style: none; font-size: 13px; font-weight: 500; color: #166534; cursor: pointer; }
-${A} ${SS} .ss-more > summary::-webkit-details-marker { display: none; }
-${A} ${SS} .ss-more > summary::marker { content: ""; }
-${A} ${SS} .ss-more > summary::before { content: ""; flex: none; width: 14px; height: 14px; background: ${SVG('M9 6l6 6-6 6', '%23166534', '2')} no-repeat center / 14px 14px; transition: transform .15s; }
-${A} ${SS} .ss-more[open] > summary::before { transform: rotate(90deg); }
-${A} ${SS} .ss-more > .p-form { margin-top: 12px; }
-${A} ${SS} .ss-form > p { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 400; color: #69707c; }
-${A} ${SS} .ss-form .p-bar { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
-${A} ${SS} .ss-form .p-msg:empty { display: none; }
-${A} ${SS} .ss-copy { display: flex; align-items: flex-start; gap: 10px; margin: 4px 20px 20px; padding: 12px 14px; border: 0; border-radius: 10px; background: #e6f2ea; color: #14532d; font-size: 13px; line-height: 1.5; font-weight: 400; }
-${A} ${SS} .ss-copy > span { color: #14532d; font-size: 13px; line-height: 1.5; }
-${A} ${SS} .ss-copy .ss-copy-ico { flex: none; display: block; width: 16px; height: 16px; margin-top: 2px; padding: 0; border-radius: 0; background: ${SVG('M5 12l5 5L20 7', '%2314532d', '2.2')} no-repeat center / 16px 16px; color: transparent; font-size: 0; }
 `;
 
 function boost(css) {
