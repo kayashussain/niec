@@ -132,7 +132,7 @@
     const empty = (title, line, withAdd) => {
       const e = el('div', 'ev-empty');
       e.append(el('b', '', title), el('p', '', line));
-      if (withAdd && data.canEdit) e.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => form(null) }, '+ New event or campaign'));
+      // One "+ New event or campaign" on the page: the one at the top (the owner, 6 Dec 2026).
       return e;
     };
     if (!every.length) { list.replaceChildren(empty('No events or campaigns yet', 'Add the first one to see its cost, inquiries and visas here.', true)); return; }
@@ -168,7 +168,7 @@
     if ((a.perIntake || []).length > 1) left.append(el('p', 'ev-about', `Its students: ${a.perIntake.map((x) => `${number(x.students)} in ${x.name}`).join(', ')}. The figures below count all of them.`));
     const acts = el('div', 'ev-head-acts');
     const tools = data.canEdit ? uploadTools(a) : null;
-    if (data.canEdit) acts.append(h('button', { class: 'btn', type: 'button', onclick: () => form(a) }, 'Edit'), tools.takeBack, tools.button);
+    if (data.canEdit) acts.append(h('button', { class: 'btn', type: 'button', onclick: () => form(a) }, 'Edit'), ...(a.leads ? [tools.takeBack] : []), tools.button); // Remove the inquiries only once a list has added students (the live check of 5 Dec 2026)
     head.append(left, acts);
     const pc = (n) => (a.leads ? `${Math.round((n / a.leads) * 100)}% of inquiries` : '');
     const figs = band([
