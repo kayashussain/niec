@@ -3152,8 +3152,8 @@ ${TL} button.td-bell, ${TL} button.td-bell:hover { background: #fff; color: #3d4
 ${TL} button.td-bell:hover { background: #f4f5f7; }
 ${TL} button.td-bell[aria-expanded="true"], ${TL} button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
 /* The bell as drawn on board W4 (the page's own bell is narrower): the same 18px box, the canvas's bell. */
-${TT} button.td-bell svg { display: none; }
-${TT} button.td-bell::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: ${BELL_ICO} center / 18px 18px no-repeat; mask: ${BELL_ICO} center / 18px 18px no-repeat; }
+${TT} button.td-bell svg, ${A}:is(.app-admin, .app-manager) body:not(#tt9) .dw-page button.td-bell svg { display: none; }
+${A}:is(.app-admin, .app-manager) body:not(#tt9) .dw-page button.td-bell::before, ${TT} button.td-bell::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: ${BELL_ICO} center / 18px 18px no-repeat; mask: ${BELL_ICO} center / 18px 18px no-repeat; }
 ${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
 ${TL} .td-bell-count { background: #b42318; color: #fff; }
 /* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
@@ -3311,13 +3311,14 @@ ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-d
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; display: grid; place-items: center; font-size: 20px; line-height: 1; font-weight: 400; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-x:hover { background: #e4e7ec; color: #16181d; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-body { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px 20px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box) .p-dialog-body { overflow: visible; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-ask { margin: 0 0 -8px; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box { width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box::placeholder { color: #69707c; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find { display: flex; flex-direction: column; margin: 0 -8px; padding: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-row:is(:hover, :focus-visible) { background: #f4f5f7; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(6 * 52px + 8px); margin: 0 -8px; padding: 0 0 8px; overflow-y: auto; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-row { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; height: 52px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(.bt-find-row:is(:hover, :focus-visible), .bt-find-row:first-child) { background: #f4f5f7; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-name { font-size: 14px; line-height: 20px; font-weight: 500; color: #16181d; }
