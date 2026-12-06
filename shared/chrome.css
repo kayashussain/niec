@@ -30267,14 +30267,14 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avata
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #e6f2ea !important; color: #14532d !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #14532d !important; color: #dcfce7 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { font-size: 14px !important; font-weight: 500 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-role { font-size: 12px !important; font-weight: 400 !important; }
+/* The role under the name is 12px as drawn; two more id tests than the live rule that sets every small label to 13px. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa1):not(#qa2) .niec-header .niec-account-role { font-size: 12px !important; font-weight: 400 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-account-role, .niec-caret) { color: #69707c !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { color: #f1f3f5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-account-role, .niec-caret) { color: #9aa1ab !important; }
 /* The account menu: a white panel; the name and username on top, Log out under a line. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu { padding: 6px !important; border-radius: 12px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu { background: #fff !important; color: #16181d !important; border: 1px solid #e1e4ea !important; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu { padding: 6px !important; border-radius: 12px !important; }html.app-chrome:not([data-theme="dark"]):root body .niec-header .niec-menu { background: #fff !important; color: #16181d !important; border: 1px solid #e1e4ea !important; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06) !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu { background: #26282c !important; color: #e8eaed !important; border: 1px solid #3a3d42 !important; box-shadow: 0 12px 32px rgba(0, 0, 0, .5) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu-head { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 10px 14px 12px !important; margin-bottom: 6px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu-head b { font-size: 14px !important; font-weight: 600 !important; }

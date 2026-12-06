@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'dNVJlLptvC' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'mblanHIkP5'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'IZM055KtyM'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -371,10 +371,10 @@
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   // The icons of the approved menu canvas ("Simple card, every stage", boards "Menu · Admin" and "Menu · every team", the owner,
   // 6 Dec 2026), drawn as there: a house, four squares, two people, a ticked circle, a loudspeaker, a cap, a page, one person, a pulse.
-  // Bookings is not on that canvas and keeps its calendar.
+  // Bookings is drawn on the canvas too (board "Menu · every team", the Mock Team's menu): a square calendar.
   const CHROME_ICONS = Object.freeze({
     today: chromeSvg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
-    bookings: chromeSvg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+    bookings: chromeSvg('<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>'),
     sheet: chromeSvg('<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>'),
     factfile: chromeSvg('<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>'),
     dashboard: chromeSvg('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'),
