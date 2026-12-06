@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>All Students · Student Recruit 360</title>
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" type="image/png" href="favicon.png" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="stylesheet" href="header.css" />
@@ -12,26 +13,44 @@
 <link rel="stylesheet" href="style.css" />
 <link rel="stylesheet" href="portal.css" />
 <link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="all-students.css" />
 <!-- The first picture of the page waits until the menu has been drawn (see the marker at the end), so moving between pages never flashes an empty menu. -->
 <link rel="expect" href="#sr360-ready" blocking="render" />
 </head>
 <body class="sr360-sheet">
   <header class="niec-header" data-page="sheet"></header>
   <main class="app-main" id="main">
-  <div class="topbar" role="toolbar" aria-label="All Students">
-    <h1 class="sheet-title">All Students</h1>
-    <input id="search" type="search" placeholder="Search students, universities, status…" aria-label="Search" />
-    <select id="cameFrom" class="came-from" hidden aria-label="Source: where the students came from" title="Show only the students of one source (Social Media, Visitor, a branch ...) or exactly which (a platform, an event or campaign, a branch, an agent)"><option value="">Source: every source</option></select>
-    <div class="toolbar-group">
-      <button id="toggleStats" class="btn stats-toggle" type="button" aria-expanded="false" aria-controls="statusSummary" title="Show or hide the number boxes (Total students, each stage, Conversion rate)">Show numbers</button>
-      <button id="undoBtn" class="btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
-      <button id="redoBtn" class="btn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+  <!-- 🔴 CSS CHANGED (2026-12-06): the top of All Students | from: one toolbar row (title, search, Source, Show numbers, Undo, Redo, Add
+       student, Colour rows, Delete rows, Export Excel) and the intake tabs at the foot | to: the approved design (canvas "Simple card,
+       every stage", row "Your choice: one intake picker"): the title with the intake and its students under it, Export Excel and Add
+       student on the right; one row with the intake picker and + (add an intake), then search, Source and Show numbers; Colour rows,
+       Delete rows, Undo and Redo on the list's own bar; the look in all-students.css -->
+  <div class="topbar as-top" role="toolbar" aria-label="All Students">
+    <div class="as-head">
+      <div class="as-title">
+        <h1 class="sheet-title">All Students</h1>
+        <p class="as-sub" id="asSub"></p>
+      </div>
+      <div class="as-actions">
+        <button id="exportExcel" class="btn as-btn"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export Excel</button>
+        <button id="addRow" class="btn btn-primary as-btn" title="Add a new student: a short form asks where the student came from and the student's details. To add many students at once, open Add student and choose Add many students"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add student</button>
+      </div>
     </div>
-    <div class="toolbar-group">
-      <button id="addRow" class="btn btn-primary" title="Add a new student: a short form asks where the student came from and the student's details. To add many students at once, open Add student and choose Add many students">+ Add student</button>
-      <button id="colorRow" class="btn" aria-haspopup="true" title="Click the row numbers (S.N) of the students first, then pick a colour to mark those rows. Ctrl+Click to pick several"><i class="swatch-dot" aria-hidden="true"></i>Colour rows</button>
-      <button id="delRow" class="btn btn-danger" title="Click the row numbers (S.N) of the students to delete first. Ctrl+Click to pick several">Delete rows</button>
-      <button id="exportExcel" class="btn">Export Excel</button>
+    <div class="as-tools">
+      <div class="as-intake" id="sheetTabs">
+        <button type="button" id="intakePicker" class="as-picker" aria-haspopup="listbox" aria-expanded="false" aria-controls="intakeList"><span class="as-picker-k">Intake</span><span class="as-picker-name" id="intakeName"></span><span class="as-count" id="intakeCount"></span><span class="as-picker-arrow"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <button id="addSheet" class="sheet-add-btn as-add" type="button" title="Add an intake" aria-label="Add an intake"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="as-intake-list" id="intakeList" role="listbox" aria-label="Intakes" hidden>
+          <label class="as-find-intake"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg><input type="search" id="intakeFind" placeholder="Find an intake" aria-label="Find an intake" autocomplete="off" /></label>
+          <div class="as-intake-head">Intakes</div>
+          <div class="as-intake-rows" id="sheetTabsList"></div>
+        </div>
+      </div>
+      <div class="as-find">
+        <label class="as-search"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg><input id="search" type="search" placeholder="Search students" aria-label="Search" /></label>
+        <select id="cameFrom" class="came-from" hidden aria-label="Source: where the students came from" title="Show only the students of one source (Social Media, Visitor, a branch ...) or exactly which (a platform, an event or campaign, a branch, an agent)"><option value="">Source: every source</option></select>
+        <button id="toggleStats" class="btn stats-toggle as-btn" type="button" aria-expanded="false" aria-controls="statusSummary" title="Show or hide the numbers (Total students, Head office, Branches, Agents)"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="as-stats-lbl">Show numbers</span></button>
+      </div>
     </div>
     <span id="teamNote" class="view-only team-note" hidden></span>
     <span id="viewOnly" class="view-only" hidden title="This account can look at students but not change anything">View only</span>
@@ -45,10 +64,21 @@
 
   <div class="status-summary" id="statusSummary" hidden></div>
 
-  <div class="filter-bar" id="filterBar" role="status" hidden>
-    <span id="filterBarText"></span>
-    <button type="button" class="btn" id="clearAllFilters">Clear all filters</button>
-  </div>
+  <section class="as-list" aria-label="Students list">
+    <div class="as-listbar">
+      <span class="as-listcount" id="listCount"></span>
+      <div class="filter-bar" id="filterBar" role="status" hidden>
+        <span id="filterBarText"></span>
+        <button type="button" class="btn" id="clearAllFilters">Clear all filters</button>
+      </div>
+      <div class="as-listtools toolbar-group">
+        <button id="colorRow" class="btn as-tool" aria-haspopup="true" title="Click the row numbers (S.N) of the students first, then pick a colour to mark those rows. Ctrl+Click to pick several"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1 0 1.5-.8 1.5-1.6 0-1.4 1-2.4 2.4-2.4H18a3 3 0 003-3 9 9 0 00-9-9zM7.5 11.5h.01M10.5 7.5h.01M15.5 8.5h.01"/></svg>Colour rows</button>
+        <button id="delRow" class="btn btn-danger as-tool" title="Click the row numbers (S.N) of the students to delete first. Ctrl+Click to pick several"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete rows</button>
+        <span class="as-sep" aria-hidden="true"></span>
+        <button id="undoBtn" class="btn as-tool" title="Undo (Ctrl+Z)" disabled><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg>Undo</button>
+        <button id="redoBtn" class="btn as-tool" title="Redo (Ctrl+Y)" disabled><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg>Redo</button>
+      </div>
+    </div>
 
   <div class="table-wrap" tabindex="0" role="region" aria-label="Students">
     <table id="sheet">
@@ -69,15 +99,11 @@
     </div>
   </div>
 
-  <div class="sheet-tabs" id="sheetTabs">
-    <button id="addSheet" class="sheet-add-btn" title="Add sheet">+</button>
-    <div class="sheet-tabs-list" id="sheetTabsList"></div>
-  </div>
-
   <footer class="footbar">
     <span id="rowCount"></span>
     <!-- 🔴 CSS CHANGED (2026-11-25): the bar under the sheet | from: Shortcuts button and the colour key (Worked out automatically, Same phone number as another student, Deferred but no next sheet to move to) | to: removed for every team (the owner, 25 Nov 2026); the ? key still opens the shortcuts -->
   </footer>
+  </section>
   </main>
 
 <script src="calc.js"></script>

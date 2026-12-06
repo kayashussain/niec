@@ -110,7 +110,7 @@ test('answers are checked and confirmed before they are written, and can be put 
   assert.strictEqual((await b.call(t3, { done: true, finish: { app: 'record', date: add(-40), unis: [{ university: 'Beta University', what: 'conditional' }], confirmed: true } })).status, 400, 'an offer before its application');
   assert.strictEqual((await b.call(t3, { done: true, finish: { app: 'record', date: add(-2), unis: [{ university: 'Beta University' }], confirmed: true } })).status, 400, 'what happened must be chosen');
   assert.strictEqual((await b.call(t3, { done: true, finish: { app: 'record', date: add(1), unis: [{ university: 'Beta University', what: 'conditional' }], confirmed: true } })).status, 400, 'not a day still to come');
-  const c = await student('Chandra', 'CAS Issued', { 'CAS RECEIVED DATE': add(-3), 'VISA LODGE DATE': add(-2), 'OFFER RECEIVED DATE': add(2) });
+  const c = await student('Chandra', 'CAS Stage', { 'CAS RECEIVED DATE': add(-3), 'VISA LODGE DATE': add(-2), 'OFFER RECEIVED DATE': add(2) });
   // (Fix round 1: payment, CAS and visa answers come from an account that sees those tabs; the Application Team is refused them.)
   const callA = (tid, body) => admin('POST', `/api/cards/${c.sid}/tasks/${tid}`, body && body.finish ? { ...body, finish: { next: 'none', ...body.finish } } : body);
   const v1 = await c.give('Lodge the visa', 'visa');

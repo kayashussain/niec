@@ -100,12 +100,14 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
   const mToday = await look(chief, '/today', 'manager');
   // Version 1.6 (answer 35): the Manager has Admin's rights, so its menu is Admin's, Users and Activity included.
   assert.deepStrictEqual(await mToday.locator('.niec-nav a .niec-lbl').allInnerTexts(), ['Today', 'Dashboard', 'All Students', 'Partners', 'Events and marketing', 'Universities', 'Interview guidelines', 'Users', 'Activity']);
-  assert.strictEqual(await mToday.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(248, 250, 253)', 'the Chrome frame');
+  // Today of Admin and the Manager is on a white page (the approved design "Admin's Today in the same look", 6 Dec 2026).
+  assert.strictEqual(await mToday.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', 'the white page of the approved Today');
   const aToday = await admin.newPage();
   await aToday.goto('/today'); await aToday.waitForSelector('.dw-page .dt-col');
   await mToday.waitForSelector('.dw-page .dt-col');
   const col = (p) => p.locator('.dw-page .dt-col').first().evaluate((e) => { const c = getComputedStyle(e); return [c.borderRadius, c.backgroundColor, c.boxShadow].join(' | '); });
   assert.strictEqual(await col(mToday), await col(aToday), 'the Manager\'s task columns as Admin\'s');
+  if (!(await mToday.locator('.dt-to .tdx').count())) assert.strictEqual((await mToday.locator('.dt-to .dt-none-t').textContent()).trim(), 'Nothing is waiting for you', 'nothing assigned: the green tick and its title');
   for (const p of ['/dashboard', '/students', '/partners', '/events', '/universities', '/interview-guidelines']) await (await look(chief, p, 'manager')).close();
 
   // The Follow-up Team: its own All Students in the parts of the teams' Today.
@@ -131,11 +133,11 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
   assert.match(findImg, /^url\("data:image\/svg\+xml/, 'with its magnifier');
   for (const p of ['/universities', '/interview-guidelines']) await (await look(sunita, p, 'follow')).close();
 
-  // Dark: Chrome's dark card and dark blue.
+  // Light mode only (the owner, 5 Dec 2026): a Dark mode chosen before is forgotten, so the page is the light one.
   const fuDark = await look(sunitaDark, '/students', 'follow');
   await fuDark.waitForSelector('#list .fu-row:not(.head)');
-  assert.strictEqual(await fuDark.locator('#list').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(41, 42, 45)', 'dark: the card #292a2d');
-  assert.strictEqual(await fuDark.locator('#views button.on').evaluate((e) => getComputedStyle(e).color), 'rgb(168, 199, 250)', 'dark: the chosen tab #a8c7fa');
+  assert.strictEqual(await fuDark.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'a Dark mode chosen before is forgotten');
+  assert.strictEqual(await fuDark.locator('#views button.on').evaluate((e) => getComputedStyle(e).color), 'rgb(11, 87, 208)', 'the chosen tab in the light blue');
 
   // A person in more than one team: the Chrome look too ('all').
   await (await look(duo, '/students', 'all')).close();
@@ -153,11 +155,11 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
     const chev = () => td.locator('.tdx .tdx-chev').first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e, '::before').borderRightColor]);
     const [chevBg, arrow] = await chev();
     assert.strictEqual(chevBg, 'rgba(0, 0, 0, 0)', 'the arrow on no tint');
-    assert.strictEqual(arrow, dark ? 'rgb(196, 199, 197)' : 'rgb(68, 71, 70)', 'the arrow dark grey in light, light grey in dark');
+    assert.strictEqual(arrow, 'rgb(68, 71, 70)', 'the arrow dark grey (light mode only since 5 Dec 2026, so the same for a Dark mode chosen before)');
     await td.locator('.tdx .tdx-head').first().click();
     await td.waitForSelector('.tdx.is-open .tdx-facts');
     const facts = await td.locator('.tdx.is-open .tdx-facts').evaluate((f) => { const c = getComputedStyle(f); return { bg: c.backgroundColor, frame: c.borderTopStyle, radius: c.borderRadius, lines: [...f.querySelectorAll('.tdx-fact')].map((x) => getComputedStyle(x).borderTopStyle).filter((v) => v !== 'none').length }; });
-    assert.deepStrictEqual(facts, { bg: dark ? 'rgb(32, 33, 36)' : 'rgb(248, 250, 253)', frame: 'none', radius: '12px', lines: 0 }, 'the opened task\'s details one flat tinted part');
+    assert.deepStrictEqual(facts, { bg: 'rgb(248, 250, 253)', frame: 'none', radius: '12px', lines: 0 }, 'the opened task\'s details one flat tinted part');
     await td.close();
   }
 });

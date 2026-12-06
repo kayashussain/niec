@@ -136,7 +136,7 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   assert.match(refusedTeam.json.error, /recorded by Admin on the student card/);
   assert.strictEqual((await finish(await give('Get the CAS (team)', 'visa'), { step: 'casRequested', date: today })).status, 400, 'nor a CAS or visa step');
   assert.strictEqual((await finish(pTeam, { note: 'Handed to Admin: the student paid at the office.' })).status, 200, 'the team closes it with a few words');
-  // A team records a payment only once there is an offer, and visa steps follow the journey (Payment Stage, then CAS Stage, CAS Issued ...).
+  // A team records a payment only once there is an offer, and visa steps follow the journey (Payment Stage, then CAS Stage, Visa Lodge ...; CAS Issued is no stage since 5 Dec 2026).
   const pEarly = await giveB('Collect the deposit early', 'payment');
   assert.strictEqual((await finishB(pEarly, { paid: true, date: today, amount: '5000', through: 'Flywire' })).status, 400, 'no offer recorded yet');
   const vEarly = await giveB('Get the CAS too early', 'visa');
@@ -165,11 +165,13 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   assert.strictEqual((await finishB(await giveB('Visa too soon', 'visa'), { step: 'visa', date: today })).status, 400, 'no jumping over the steps in between');
   const v1 = await giveB('Get the CAS', 'visa');
   assert.strictEqual((await finishB(v1, { step: 'casReceived', date: today })).status, 200);
-  assert.deepStrictEqual([(await row())['CAS RECEIVED DATE'], (await row())['APPLICATION STATUS']], [today, 'CAS Issued']);
+  // CAS Issued is no stage (the owner, 5 Dec 2026): the CAS received day is written and the student stays at CAS Stage.
+  assert.deepStrictEqual([(await row())['CAS RECEIVED DATE'], (await row())['APPLICATION STATUS']], [today, 'CAS Stage']);
   const v2 = await giveB('Ask for the CAS again', 'visa');
   assert.strictEqual((await finishB(v2, { step: 'casRequested', date: today })).status, 200);
-  assert.strictEqual((await row())['APPLICATION STATUS'], 'CAS Issued', 'the stage never moves back');
-  assert.match((await notes()).join('\n'), /CAS received on .*\. Stage moved to CAS Issued\./);
+  assert.strictEqual((await row())['APPLICATION STATUS'], 'CAS Stage', 'the stage never moves back');
+  assert.match((await notes()).join('\n'), /CAS received on /);
+  assert.doesNotMatch((await notes()).join('\n'), /Stage moved to CAS Issued/);
 
   // Guards: a NOC already Submitted never goes back to Pending; the sheet's Remarks shows the latest progress line, but a remark a
   // person typed is never overwritten.
