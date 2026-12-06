@@ -504,14 +504,8 @@
   background: var(--cv-red-s) !important;
   color: var(--cv-red) !important;
 }
-#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-entry.is-logins .ac-mark {
-  background: var(--cv-hair) !important;
-  color: var(--cv-ink2) !important;
-}
-#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-entry.is-accounts .ac-mark {
-  background: var(--cv-purple-s) !important;
-  color: var(--cv-purple) !important;
-}
+/* A person's initials are green whatever they did (board V1: a login and a People change too); red only for a failed login, amber for
+   the system's own work */
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-entry:has(.activity-data) .ac-mark,
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-entry:has(.activity-check) .ac-mark {
   background: var(--cv-amber-s) !important;
@@ -566,7 +560,7 @@
   color: var(--cv-amber) !important;
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-action.cat-logins {
-  background: var(--cv-hair) !important;
+  background: #eef0f3 !important;
   color: var(--cv-ink2) !important;
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-app {
@@ -758,6 +752,49 @@
   height: 16px !important;
   flex: none !important;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316181d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14'/%3E%3C/svg%3E") no-repeat center / 16px 16px !important;
+}
+/* Board V2: on a laptop-wide window the two downloads sit at the right of their card, level with the words, as Back up now does;
+   on a narrow window (browser zoom 125% and up) they stay under the words */
+@media (min-width: 1200px) {
+  #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:first-child > h3 {
+    padding-right: 300px !important;
+  }
+  #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:first-child > p:nth-of-type(2) {
+    padding-right: 300px !important;
+  }
+  #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:first-child > .form-actions:nth-of-type(2) {
+    grid-row: 1 / 4 !important;
+    justify-self: end !important;
+    align-self: center !important;
+    flex-wrap: nowrap !important;
+    margin: 0 20px 0 0 !important;
+  }
+}
+/* Board V2: the off-site state as a small amber pill, "Not switched on", before the grey words */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore #offsiteState.msg.error:has(> .ac-off-pill),
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore #offsiteState:has(> .ac-off-pill) {
+  color: var(--cv-muted) !important;
+}
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore #offsiteState > .ac-off-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 24px !important;
+  padding: 0 9px !important;
+  margin: 0 6px 0 0 !important;
+  border-radius: 12px !important;
+  background: var(--cv-amber-s) !important;
+  color: var(--cv-amber) !important;
+  font: 500 13px/1 var(--cv-font) !important;
+  white-space: nowrap !important;
+  vertical-align: middle !important;
+}
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore #offsiteState > .ac-off-pill::before {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 3px !important;
+  background: currentColor !important;
 }
 /* Off-site copy and Start fresh: the words at the left, the button at the right */
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > #offsiteCard,
