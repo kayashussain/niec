@@ -1882,6 +1882,19 @@ ${A} body:not(#pt0) ${PT} .bp-table :is(th, td).bp-c-login { min-width: 150px; w
 /* How to apply on the row (kept from 5 Dec): Open portal, then the username and the password, wrapping inside its 280px column. */
 ${A} body:not(#pt0) ${PT} .pl-login.is-line { flex-wrap: wrap; gap: 2px 14px; }
 ${A} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-value { max-width: 150px; }
+/* A tight window: Agreement and Main contact give way (partners-list.js, fit), the row's buttons never cut off. */
+${A} body:not(#pt0) ${PT} .bp-card.is-tight .bp-table :is(col, th, td).bp-narrow-hide { display: none; }
+${A} body:not(#pt0) ${PT} .bp-card.is-tighter .bp-table :is(col, th, td).bp-narrow-hide2 { display: none; }
+${A} body:not(#pt0) ${PT} .bp-card.is-tightest .bp-table :is(th, td).bp-c-login { width: 190px; max-width: 190px; min-width: 0; }
+${A} body:not(#pt0) ${PT} .bp-card.is-tightest .bp-table :is(th, td).bp-c-name { min-width: 140px; }
+${A} body:not(#pt0) ${PT} .bp-card.is-tightest .pl-login.is-line .pl-login-value { max-width: 110px; }
+/* A narrow window (zoomed in, the menu unfolded): the page's sides 20px, not 40px, so Apply through keeps its Last changed column in. */
+@media (max-width: 1100px) {
+${A} body:not(.p-student):not(#pt0) ${PT} { padding-left: 20px; padding-right: 20px; }
+}
+/* Open portal and Write email: the canvas's one green (#14532d) with the hairline outline, not Chrome blue (the overseer's live check). */
+${L} body:not(#pt0) ${PT} .pl-login .pl-login-open, ${L} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-open { background: #fff; border: 1px solid #e7e9ee; color: #14532d; }
+${L} body:not(#pt0) ${PT} .pl-login .pl-login-open:hover, ${L} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-open:hover { background: #e6f2ea; color: #14532d; text-decoration: none; }
 ${A} body:not(#pt0) ${PT} .bp-table td.bp-c-agreement { white-space: nowrap; }
 /* The title: Partners, 26px semi-bold, the list's own line under it; the Add button green at the right. */
 ${A} body ${PT} .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0 0 20px; padding: 0; }
@@ -2076,7 +2089,8 @@ ${L} body ${SH} :is(input, select, textarea):not([type="checkbox"]):not([type="r
 ${L} body ${SH} :is(label, .p-field > span, .pu-field > span) { color: #3d434d; }
 ${L} body ${SH} a:not(.btn) { color: #1d4ed8; }
 /* Open portal in the opened partner: outlined, as on the list's row (the live filled blue button took the panel's link colour and lost its words). */
-${L} body:not(#pt0) ${SH} a.bp-portal, ${L} body:not(#pt0) ${SH} a.bp-portal:hover { background: #fff; border: 1px solid #d5d9e0; color: #1d4ed8; box-shadow: none; }
+${L} body:not(#pt0) ${SH} a.bp-portal { background: #fff; border: 1px solid #e7e9ee; color: #14532d; box-shadow: none; }
+${L} body:not(#pt0) ${SH} a.bp-portal:hover { background: #e6f2ea; border: 1px solid #e7e9ee; color: #14532d; box-shadow: none; }
 ${A} body:not(#pt0) ${SH} a.bp-portal { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; text-decoration: none; }
 `;
 
