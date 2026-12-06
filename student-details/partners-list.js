@@ -182,7 +182,7 @@
       if (past.length) {
         const d = el('details', 'bp-past');
         d.open = pastOpen || Boolean(S.q && pastShown.length && !shown.length);
-        d.addEventListener('toggle', () => { pastOpen = d.open; align(); });
+        d.addEventListener('toggle', () => { pastOpen = d.open; fit(); align(); });
         const sum = el('summary', 'bp-past-head');
         sum.append(el('span', '', `Past ${what}`), el('span', 'bp-chip-n', String(S.q ? pastShown.length : past.length)));
         d.append(sum, el('p', 'bp-past-note', `${what === 'universities' ? 'Universities' : what === 'agents' ? 'Agents' : 'Partners'} NIEC stopped working with. They are kept with everything they hold, and the students who went through them keep them on their row and card.`));
@@ -192,7 +192,7 @@
       const card = el('div', 'bp-card');
       card.append(top, ...parts);
       host.replaceChildren(card);
-      align();
+      fit(); align();
     }
     // The working list and Past partners line up (fix round 1 of the review): while both are shown, each column after the name gets the
     // wider of its two natural widths in both tables, and the name takes the rest. Measured in the page's own pixels (the page is
@@ -250,8 +250,19 @@
         shownTables.forEach((t) => { t.classList.remove('is-aligned'); t.querySelectorAll('col').forEach((c) => { c.style.width = ''; }); });
       }
     }
+    // A narrow window (1366 x 768 zoomed in, or the menu unfolded): when the list would be wider than its box, Agreement and Main
+    // contact give way (the partner's panel still shows them), so the row's buttons are never cut off and nothing scrolls sideways.
+    function fit() {
+      const card = host.querySelector('.bp-card');
+      if (!card) return;
+      // Step by step: first Agreement and Main contact, then Campuses (City or country), then How to apply narrower.
+      const STEPS = ['is-tight', 'is-tighter', 'is-tightest'];
+      card.classList.remove(...STEPS);
+      const over = () => [...card.querySelectorAll('.bp-table-wrap')].some((w) => w.getClientRects().length && w.scrollWidth > w.clientWidth + 1);
+      for (const step of STEPS) { if (!over()) break; card.classList.add(step); }
+    }
     let resizeTimer = 0;
-    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(align, 150); });
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { fit(); align(); }, 150); });
     return {
       draw(list) { items = list; paint(); },
       // The row of a partner just saved glows once and comes into view.

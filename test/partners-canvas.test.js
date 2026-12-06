@@ -49,5 +49,13 @@ test('board R1 over the live list: Status, the board columns with How to apply k
   const build = read('scripts/build-chrome.js');
   assert.ok(build.includes('${A} body:not(.p-student):not(#pt0) ${PT} { width: auto; max-width: none;'), 'full width over the live 1200px column');
   assert.ok(build.includes(':is(h1, h2) ~ p, ${A} body:not(#pt0) ${PT} :is(.page-head, .p-head) :is(.pu-intro, #intro) { display: block; }'), 'the line under the title shown');
-  assert.ok(build.includes('a.bp-portal:hover { background: #fff; border: 1px solid #d5d9e0; color: #1d4ed8;'), 'Open portal readable in the panel');
+  assert.ok(build.includes('a.bp-portal { background: #fff; border: 1px solid #e7e9ee; color: #14532d;'), 'Open portal readable in the panel');
+});
+
+test('the live check of wave 4: green Open portal and Write email, and a tight window never cuts the row off', () => {
+  const build = read('scripts/build-chrome.js');
+  assert.ok(build.includes('.pl-login.is-line .pl-login-open { background: #fff; border: 1px solid #e7e9ee; color: #14532d; }'), 'the pills in the one green');
+  assert.ok(build.includes('.bp-card.is-tight .bp-table :is(col, th, td).bp-narrow-hide { display: none; }') && build.includes('.bp-card.is-tighter .bp-table :is(col, th, td).bp-narrow-hide2 { display: none; }'), 'columns give way step by step');
+  const list = read('student-details/partners-list.js');
+  assert.ok(list.includes("const STEPS = ['is-tight', 'is-tighter', 'is-tightest'];") && list.includes('fit(); align();'), 'fit runs after each drawing and on resize');
 });
