@@ -443,6 +443,9 @@
     const way = todayData && todayData.branchTeam ? (x.forMe ? `From ${x.by === me ? 'you' : x.by || 'someone'}` : `With the ${x.teamLabel}`) : '';
     const meta = [metaOf(x), way].filter(Boolean).join(' · ');
     if (meta) main.append(el('p', 'tdx-meta', meta));
+    // Admin's and the Manager's Today: who has the task ("To Asha Demo") or who gave it, kept when the row is opened and closed again.
+    const who = whoOf.get(x.id);
+    if (who && !open) main.append(el('p', 'dt-who', who));
     const w = waitDays(x);
     const later = x.doOn && todayIso && x.doOn > todayIso;
     const age = el('span', `tdx-age${later ? ' is-later' : w >= LATE ? ' is-late' : ''}`, later ? window.Portal.dayLabel(x.doOn, todayIso) : w >= LATE ? `Waiting ${w} days` : w === 0 ? 'New today' : `${w} day${w === 1 ? '' : 's'}`);
@@ -512,6 +515,8 @@
       // Admin and the Manager, in the same look (the owner, 26 Nov 2026): who gave it, the course and how to reach the student, the updates.
       body.classList.add('tdy-body');
       given.classList.add('tdy-given');
+      // A task given to someone also says to whom (the approved design "Admin's Today in the same look", 6 Dec 2026).
+      if (who && who.startsWith('To ')) given.textContent += ` · to ${who.slice(3)}`;
       const top = el('div', 'tdy-top');
       top.append(given);
       body.append(top, factsOf(x), appUpdates(x, thread, n));
@@ -844,6 +849,7 @@
     return box;
   }
   let tasksNow = []; // the tasks as last read (Missing details points at a Medical task)
+  const whoOf = new Map(); // Admin's and the Manager's Today: a task's "To Asha Demo" / "From you", by task id (set by leadPanel)
 
   // ---- Today for Admin, the Manager and a branch (the owner, 27 Nov 2026): two lists of open tasks, nothing else ----
   // "Assigned to you": what this person is to do, the late ones first. "Assigned by you": what they gave to others, under the team
@@ -861,11 +867,9 @@
     const rows = (items, who) => {
       const l = el('div', 'tdx-list');
       items.forEach((x) => {
-        const r = rowFor(x, refresh);
         const words = who(x);
-        const main = r.querySelector('.tdx-main');
-        if (main && words) main.append(el('p', 'dt-who', words));
-        l.append(r);
+        if (words) whoOf.set(x.id, words); else whoOf.delete(x.id);
+        l.append(rowFor(x, refresh));
       });
       return l;
     };
@@ -879,7 +883,18 @@
       const late = items.filter((x) => !later(x) && isLate(x)).length;
       if (late) head.append(el('span', 'dt-late', `${late} late`));
       c.append(head);
-      if (!items.length) c.append(el('p', 'dt-none', none));
+      if (!items.length) {
+        // Nothing for this person (the approved design "Admin's Today in the same look", 6 Dec 2026): a green tick and a short title.
+        const p = el('div', 'dt-none');
+        if (key === 'to') {
+          const ico = el('span', 'dt-none-ico');
+          ico.setAttribute('aria-hidden', 'true');
+          ico.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
+          p.append(ico, el('b', 'dt-none-t', 'Nothing is waiting for you'));
+        }
+        p.append(el('span', 'dt-none-d', none));
+        c.append(p);
+      }
       return c;
     };
 
