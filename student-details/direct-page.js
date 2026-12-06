@@ -94,8 +94,14 @@
   // name). No Sort menu (the owner, 17 Nov 2026).
   const PL = window.PartnersList;
   let list = null;
+  // Board R1 (the owner, 6 Dec 2026): Name, Status, How to apply (kept from 5 Dec: the portal and its login on the row), Campuses,
+  // Agreement, Main contact and Students; the two in the middle give way on a narrow window.
   const COLUMNS = [
     { key: 'login', label: 'How to apply' },
+    { key: 'place', label: 'Campuses' },
+    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
+    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
+    { key: 'students', label: 'Students', cls: 'bp-num-col' },
   ];
   function drawList() {
     addButton(level === 'full' && !BACKUP);
@@ -111,13 +117,16 @@
     const campuses = u.campuses || [];
     const actions = [];
     if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(PL.againButton(API, u, async () => { justSaved = u.id; await loadList(); }));
-    actions.push(btn('btn btn-sm bp-open', 'Open', () => openOne(u.id)));
+    // Board R1: Edit on the row for Admin and the Manager (straight to the form); the row itself opens the university (board R2).
+    const canEdit = !viewer() && !BACKUP;
+    actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? openEditor(u.id) : openOne(u.id))));
     return {
       id: u.id, name: u.name, avatar: logoMark(u), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
-      sub: u.status === 'Ended' ? PL.endedLine(u) : [u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : '', campuses.length ? campuses[0] + (campuses.length > 1 ? ` +${campuses.length - 1}` : '') : '', PL.countLine(st.students, st.visas)].filter(Boolean).join(' · '),
+      sub: u.status === 'Ended' ? PL.endedLine(u) : u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : 'Direct agreement',
       cells: {
         place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
         login: PL.loginCell(u),
+        agreement: PL.agreementText(u.agreementStart, u.agreementEnd),
         contact: PL.contactCell(p, u.contactCount), students: PL.studentsCell(st.students, st.visas),
       },
       search: [p.name, p.email, p.phone, ...campuses].filter(Boolean).join(' '),

@@ -94,7 +94,7 @@
     chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Status');
     const count = el('span', 'bp-count');
     count.setAttribute('aria-live', 'polite');
-    // The approved design (answer 42): the search sits in the row under the title (with the Partners switch); the status chips and the
+    // The approved design (answer 55): the search sits in the row under the title (with the Partners switch); the status chips and the
     // count sit in the top bar of the list's own box, over the table, with Past partners closed at the bottom of the same box.
     const bar = el('div', 'bp-filter');
     bar.append(searchBox);
@@ -111,7 +111,7 @@
       const t = el('table', 'bp-table');
       const head = el('thead');
       const hr = el('tr');
-      const heads = [['Name', 'bp-c-name'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']];
+      const heads = [['Name', 'bp-c-name'], ['Status', 'bp-c-status'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']];
       // One <col> per column, so the working list and Past partners can be given the same widths (align, below).
       const cols = el('colgroup');
       heads.forEach(([, cls]) => cols.append(el('col', cls.split(' ')[0])));
@@ -132,7 +132,10 @@
         if (it.sub) w.append(el('span', 'bp-row-sub', it.sub));
         who.append(w);
         name.append(who);
-        tr.append(name);
+        // The status after the name, as board R1 draws it (the owner, 6 Dec 2026: the board's columns with How to apply after Status).
+        const st = el('td', 'bp-c-status');
+        if (it.status) st.append(el('span', `bp-status ${it.pill || 'amber'}`, it.status));
+        tr.append(name, st);
         columns.forEach((c) => {
           const td = el('td', `bp-c-${c.key} ${c.cls || ''}`.trim());
           const v = (it.cells || {})[c.key];
@@ -168,11 +171,10 @@
         b.addEventListener('click', () => { S.status = label; paint(); });
         return b;
       };
-      chips.replaceChildren(chip('All', working.length), ...(statuses.length > 1 ? statuses.map((s) => chip(s, working.filter((it) => it.status === s).length)) : []));
+      chips.replaceChildren(chip('All', working.length), ...statuses.filter(Boolean).map((s) => chip(s, working.filter((it) => it.status === s).length)));
       const shown = working.filter((it) => (S.status === 'All' || it.status === S.status) && matches(it));
       const pastShown = past.filter(matches);
-      // The approved design (answer 42, board R1): the bar says the order when nothing is filtered (each page lists the busiest first).
-      count.textContent = S.q || S.status !== 'All' ? `${shown.length} of ${working.length}` : (shown.length > 1 ? 'Busiest first' : '');
+      count.textContent = S.q || S.status !== 'All' ? `${shown.length} of ${working.length}` : working.length > 1 ? 'Busiest first' : '';
       const parts = [];
       if (!items.length) parts.push(el('div', 'bp-empty', none));
       else if (shown.length) parts.push(table(shown));
@@ -343,6 +345,13 @@
     }
     return box;
   }
+  // The agreement by months, as board R1 shows it: "Jun 2025 to May 2027" (no dash: the owner asked for none), "Since Jun 2025" or "Until May 2027" (a day that is not a date stays as typed).
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthOf = (v) => { const m = /^(\d{4})-(\d{2})/.exec(String(v || '')); return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : String(v || '').trim(); };
+  function agreementText(start, end) {
+    const a = monthOf(start); const b = monthOf(end);
+    return a && b ? `${a} to ${b}` : a ? `Since ${a}` : b ? `Until ${b}` : '';
+  }
   // The students sent through the partner, with its visas under them.
   const number = (n) => (window.Portal && window.Portal.number ? window.Portal.number(n || 0) : String(n || 0)); // the portal's own way of writing a number
   // "64 students · 21 visas", for the quiet line under a partner's name.
@@ -410,5 +419,5 @@
     return bar;
   }
 
-  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, viewBar, PILL, contactCell, studentsCell, countLine, loginCell, againButton };
+  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, viewBar, PILL, contactCell, studentsCell, countLine, loginCell, againButton, agreementText };
 })();

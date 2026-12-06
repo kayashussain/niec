@@ -118,12 +118,16 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's answer (6 Dec 2026, the Partners design)
 
-42. **The Partners section (Admin) is approved in the fresh design** of the canvas "Simple card, every stage" (claude.ai artifact
+55. **The Partners section (Admin) is approved in the fresh design** of the canvas "Simple card, every stage" (claude.ai artifact
     3QnVpYVQY4dpU1mw1J678W, row "Partners (Admin) in the same look"): board 1, the list as it opens (Universities | B2B partners | Agents |
     Apply through switch with counts, a search, status chips All / Active / Pending / On hold, one row per partner, Past partners closed
     at the bottom), and board 2, a partner opened in the side panel (Application submission, Contacts, Commission by intake, Agreement;
     Stop working with and Edit at the bottom). Same contents and workflow as the live page (answer 32); only the look changes.
     Built after the canvas's menu (answers 43 to 45), on the owner's choice, so Partners never stands alone in a different look.
+    (Numbered 42 at first; 55 since the Simple card also holds 42.) **Columns** (the owner, 6 Dec 2026, multiple choice): board 1's
+    columns (Name, Status, Campuses or City or country, Agreement, Main contact, Students, Edit) with the live **How to apply** column of
+    5 Dec (Open portal, the username and the password with the eye and copy buttons) kept after Status; on Agents, which has no portal,
+    no How to apply column.
 
 ## The owner's answers (6 Dec 2026, the menu)
 

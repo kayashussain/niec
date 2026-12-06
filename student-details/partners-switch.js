@@ -23,7 +23,7 @@
   const working = (list) => list.filter((p) => !p || p.status !== 'Ended').length;
   const count = (x) => (Array.isArray(x) ? working(x) : x && typeof x.choosable === 'number' ? x.choosable : x && Array.isArray(x.partners) ? working(x.partners) + (x.onSheet || []).length : null);
 
-  // The approved design (the owner, 6 Dec 2026, answer 42): the page is called Partners, and the switch is a grey segmented control
+  // The approved design (the owner, 6 Dec 2026, answer 55): the page is called Partners, and the switch is a grey segmented control
   // at the left of one row under the title, the search at the right of the same row (the list's status chips sit in the list's own
   // top bar, partners-list.js). The row is the page's .bp-tools; Apply through has none, so one is made and its search moved into it.
   const nav = document.createElement('nav');
@@ -52,22 +52,22 @@
   // when the page opened.
   let ownBadge = null;
   let ownCount = null;
-  // The line under the title (answer 42, board R1): "Who NIEC works with · 9 universities, 4 B2B partners, 3 agents", the same numbers as
-  // the switch (the lists this account may open; Apply through counts places, not partners, so it is not in the line).
+  const show = (b, n) => { if (!b || n === null) return; b.textContent = n; b.hidden = false; };
+  window.PartnersSwitch = { update(list) { const n = count(list); if (n === null) return; ownCount = n; show(ownBadge, n); } };
+
+  // The line under the title, as board R1 writes it on every tab: "Who NIEC works with · 9 universities, 4 B2B partners, 3 agents"
+  // (the counts of the switch; a list this account cannot open is left out).
   const counts = {};
-  const NOUN = { direct: ['university', 'universities'], b2b: ['B2B partner', 'B2B partners'], agents: ['agent', 'agents'] };
+  const WORDS = { direct: ['university', 'universities'], b2b: ['B2B partner', 'B2B partners'], agents: ['agent', 'agents'] };
   function line() {
-    const head = main.querySelector('.p-head > div') || main.querySelector('.p-head');
-    if (!head) return;
-    const parts = Object.keys(NOUN).filter((k) => typeof counts[k] === 'number').map((k) => `${counts[k]} ${NOUN[k][counts[k] === 1 ? 0 : 1]}`);
-    if (!parts.length) return;
-    let sub = head.querySelector('.pt-sub');
-    if (!sub) { sub = document.createElement('div'); sub.className = 'pt-sub'; const h1 = head.querySelector('h1'); if (h1) h1.after(sub); else head.append(sub); }
-    sub.textContent = `Who NIEC works with · ${parts.join(', ')}`;
+    const head = main.querySelector('.p-head');
+    const p = head && head.querySelector(':scope > div > p, .pu-intro, #intro');
+    if (!p) return;
+    const parts = Object.keys(WORDS).filter((k) => k in counts).map((k) => `${counts[k]} ${WORDS[k][counts[k] === 1 ? 0 : 1]}`);
+    if (parts.length) p.textContent = `Who NIEC works with · ${parts.join(', ')}`;
   }
-  let ownId = null;
-  const show = (b, n, id) => { if (!b || n === null) return; b.textContent = n; b.hidden = false; if (id) { counts[id] = n; line(); } };
-  window.PartnersSwitch = { update(list) { const n = count(list); if (n === null) return; ownCount = n; show(ownBadge, n, ownId); } };
+  const own = window.PartnersSwitch.update;
+  window.PartnersSwitch.update = (list) => { own(list); const t = TABS.find((x) => (x.page || x.id) === here); if (t && ownCount !== null) { counts[t.id] = ownCount; line(); } };
 
   get('/api/partner-access').then((access) => {
     const open = TABS.filter((t) => access && access[t.id]);
@@ -80,8 +80,8 @@
       a.innerHTML = `<span>${t.label}</span><span class="pt-n" hidden></span>`;
       nav.append(a);
       const own = (t.page || t.id) === here;
-      if (own) { ownBadge = a.querySelector('.pt-n'); ownId = t.id; }
-      get(t.api, own).then((d) => show(a.querySelector('.pt-n'), own && ownCount !== null ? ownCount : count(d), t.id));
+      if (own) ownBadge = a.querySelector('.pt-n');
+      get(t.api, own).then((d) => { const n = own && ownCount !== null ? ownCount : count(d); show(a.querySelector('.pt-n'), n); if (n !== null) { counts[t.id] = n; line(); } });
     }
     place();
   });
