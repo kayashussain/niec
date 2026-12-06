@@ -243,7 +243,9 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
   function showOffsite(st) {
     const p = $('offsiteState');
     if (!st || !st.enabled) {
-      p.textContent = 'Not switched on. Every backup is on this server only: if the server or the hosting account is lost, the backups are lost with it.';
+      const pill = document.createElement('span'); // board V2: "Not switched on" as a small amber pill before the words
+      pill.className = 'ac-off-pill'; pill.textContent = 'Not switched on';
+      p.replaceChildren(pill, document.createTextNode(' Every backup is on this server only: if the server or the hosting account is lost, the backups are lost with it.'));
       p.className = 'msg error';
       $('offsiteTest').disabled = true;
       return;
