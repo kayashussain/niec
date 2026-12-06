@@ -1856,6 +1856,7 @@ ${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
 // (answer 44: dark mode is not worked on); laptop only.
 const PT = ':is(main.bp-page, body.sr360-apply-through main.p-page)';
 const SH = '.bp-sheet-wrap';
+const SVG10 = (d, c = '%2369707c', w = '1.8') => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${c}' stroke-width='${w}' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
 const HAND10 = `
 ${A} body ${PT}, ${A} body ${PT} *:not(svg):not(svg *), ${A} body ${SH}, ${A} body ${SH} *:not(svg):not(svg *) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 ${L}:has(main.bp-page), ${L}:has(body.sr360-apply-through), ${L} body.p-body:has(main.bp-page), ${L} body.sr360-apply-through { background: #fff; }
@@ -1867,6 +1868,9 @@ ${A} body ${PT} .p-head h1 { margin: 0; font-size: 26px; font-weight: 600; line-
 ${L} body ${PT} .p-head h1 { color: #16181d; }
 ${A} body ${PT} .p-head :is(p, .pu-intro, #intro) { max-width: 760px; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
 ${L} body ${PT} .p-head :is(p, .pu-intro, #intro) { color: #69707c; }
+/* Board R1: the line under the title, "Who NIEC works with · 9 universities, 4 B2B partners, 3 agents" (partners-switch.js). */
+${A} body ${PT} .p-head .pt-sub { display: block; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
+${L} body ${PT} .p-head .pt-sub { color: #69707c; }
 ${A} body ${PT} .p-head .p-chip { vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 9px; font-size: 12px; font-weight: 500; }
 ${L} body ${PT} .p-head .p-chip { background: #eef0f3; color: #3d434d; border: 0; }
 ${A} body ${PT} .p-head .bp-add { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: none; }
@@ -2015,6 +2019,20 @@ ${L} body ${SH} .bp-funnel-step small { color: #69707c; }
 ${A} body ${SH} .bp-funnel-step i { height: 4px; border-radius: 2px; }
 ${L} body ${SH} .bp-funnel-step i { background: linear-gradient(90deg, #3d434d var(--w, 0%), #e7e9ee var(--w, 0%)); }
 ${L} body ${SH} .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #166534 var(--w, 0%), #e7e9ee var(--w, 0%)); }
+/* Board R2: the opened partner's bar at the bottom of the panel, 68px under a hairline, Stop working with in red words at the left,
+   Edit green at the right; it stays at the bottom of the panel however short or long the partner is. */
+${A} body ${SH} .bp-sheet-body:has(> .bp-detail > .bp-viewbar) { display: flex; flex-direction: column; }
+${A} body ${SH} .bp-detail:has(> .bp-viewbar) { display: flex; flex-direction: column; flex: 1 0 auto; }
+${A} body ${SH} .bp-viewbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; margin: auto -24px 0; padding: 0 24px; box-sizing: border-box; }
+${L} body ${SH} .bp-viewbar { background: #fff; border-top: 1px solid #e7e9ee; }
+${A} body ${SH} .bp-viewbar .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: none; }
+${A} body ${SH} .bp-viewbar .bp-stop-quiet, ${A} body ${SH} .bp-viewbar .bp-again { height: 32px; min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+${L} body ${SH} .bp-viewbar .btn.bp-stop-quiet:not(:disabled), ${L} body ${SH} .bp-viewbar .btn.bp-stop-quiet:not(:disabled):hover { background: transparent; border: 0; color: #b42318; box-shadow: none; }
+${L} body ${SH} .bp-viewbar .btn.bp-stop-quiet:hover { background: #fde8e7; }
+${L} body ${SH} .bp-viewbar .btn.bp-again { background: transparent; border: 0; color: #3d434d; box-shadow: none; }
+${A} body ${SH} .bp-viewbar .bp-stop-quiet::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: ${SVG10('M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', '%23000')} center / 16px no-repeat; mask: ${SVG10('M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', '%23000')} center / 16px no-repeat; }
+${A} body ${SH} .bp-viewbar .bp-view-edit { height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+${A} body ${SH} .bp-viewbar .bp-view-edit::before { content: ""; width: 17px; height: 17px; background: currentColor; -webkit-mask: ${SVG10('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', '%23000', '2')} center / 17px no-repeat; mask: ${SVG10('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', '%23000', '2')} center / 17px no-repeat; }
 /* The Save bar at the bottom of the panel: one white band under a hairline. */
 ${A} body ${SH} :is(.bp-savebar, .pu-savebar) { margin: 0 -24px; padding: 12px 24px; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
 ${L} body ${SH} :is(.bp-panel-head, .bp-step-head, .pu-step-head) { background: #fafbfc; border-bottom: 1px solid #f0f2f5; }

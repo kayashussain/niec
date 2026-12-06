@@ -266,12 +266,11 @@
     const nums = el('div', 'bp-hero-nums');
     [[st.students, st.students === 1 ? 'student' : 'students'], [st.visas, st.visas === 1 ? 'visa' : 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
     hero.append(avatar(p.name, true), words, nums);
-    if (!viewer() && !settingUp()) hero.append(btn('btn btn-primary bp-hero-edit', 'Edit', () => edit(id)));
     page.append(hero);
     const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); page.append(s); return { s, hd }; };
     const none = (t = 'Not entered yet') => el('p', 'bp-none', t);
     if (KIND === 'b2b') {
-      const sec = section('How to apply', submitBox(p));
+      const sec = section('Application submission', submitBox(p)); // the heading of board R2 (answer 42)
       // The Application Team changes the portal link (or email), its username and its password here, and nothing else.
       if (settingUp()) {
         const form = () => {
@@ -350,8 +349,10 @@
       })() : none());
       if (p.notes) section('Notes', el('p', 'bp-notes', p.notes));
     }
+    // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit.
+    if (!viewer() && !settingUp()) page.append(PL.viewBar(API, p, { after: async () => { justSaved = id; closeEditor(); await load(); }, word: WORD.one, edit: () => edit(id) }));
     $('editor').replaceChildren(page);
-    PL.open({ title: WORD.title });
+    PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' });
   }
 
   async function edit(id) {

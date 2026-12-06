@@ -260,10 +260,9 @@
       const nums = el('div', 'bp-hero-nums');
       [[st.students, 'students'], [st.applied, 'applied'], [st.offers, 'offers'], [st.visas, 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', label)); nums.append(d); });
       hero.append(mark, words, nums);
-      if (!viewer()) hero.append(btn('btn btn-primary bp-hero-edit', 'Edit', () => openEditor(u.id)));
       page.append(hero);
       const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); };
-      if (u.applyPortal || u.applyEmail) section('How to apply', submitBox(u));
+      if (u.applyPortal || u.applyEmail) section('Application submission', submitBox(u)); // the heading of board R2 (answer 42)
       const people = (u.contacts || []).filter((c) => c.name || c.phone || c.email);
       if (people.length) {
         const list = el('div', 'bp-people');
@@ -300,8 +299,10 @@
         }
         if (u.notes) section('Notes', el('p', 'bp-notes', u.notes));
       }
+      // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit.
+      if (!viewer() && !BACKUP) page.append(PL.viewBar(API, u, { after: async () => { justSaved = u.id; closeEditor(); await loadList(); }, word: 'university', edit: () => openEditor(u.id) }));
       ed.replaceChildren(page);
-      PL.open({ title: 'Partner Universities' });
+      PL.open({ title: 'University' });
     }).catch((e) => say('listMsg', e.message, true));
   }
 

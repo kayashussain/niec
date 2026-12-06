@@ -52,8 +52,22 @@
   // when the page opened.
   let ownBadge = null;
   let ownCount = null;
-  const show = (b, n) => { if (!b || n === null) return; b.textContent = n; b.hidden = false; };
-  window.PartnersSwitch = { update(list) { const n = count(list); if (n === null) return; ownCount = n; show(ownBadge, n); } };
+  // The line under the title (answer 42, board R1): "Who NIEC works with · 9 universities, 4 B2B partners, 3 agents", the same numbers as
+  // the switch (the lists this account may open; Apply through counts places, not partners, so it is not in the line).
+  const counts = {};
+  const NOUN = { direct: ['university', 'universities'], b2b: ['B2B partner', 'B2B partners'], agents: ['agent', 'agents'] };
+  function line() {
+    const head = main.querySelector('.p-head > div') || main.querySelector('.p-head');
+    if (!head) return;
+    const parts = Object.keys(NOUN).filter((k) => typeof counts[k] === 'number').map((k) => `${counts[k]} ${NOUN[k][counts[k] === 1 ? 0 : 1]}`);
+    if (!parts.length) return;
+    let sub = head.querySelector('.pt-sub');
+    if (!sub) { sub = document.createElement('div'); sub.className = 'pt-sub'; const h1 = head.querySelector('h1'); if (h1) h1.after(sub); else head.append(sub); }
+    sub.textContent = `Who NIEC works with · ${parts.join(', ')}`;
+  }
+  let ownId = null;
+  const show = (b, n, id) => { if (!b || n === null) return; b.textContent = n; b.hidden = false; if (id) { counts[id] = n; line(); } };
+  window.PartnersSwitch = { update(list) { const n = count(list); if (n === null) return; ownCount = n; show(ownBadge, n, ownId); } };
 
   get('/api/partner-access').then((access) => {
     const open = TABS.filter((t) => access && access[t.id]);
@@ -66,8 +80,8 @@
       a.innerHTML = `<span>${t.label}</span><span class="pt-n" hidden></span>`;
       nav.append(a);
       const own = (t.page || t.id) === here;
-      if (own) ownBadge = a.querySelector('.pt-n');
-      get(t.api, own).then((d) => show(a.querySelector('.pt-n'), own && ownCount !== null ? ownCount : count(d)));
+      if (own) { ownBadge = a.querySelector('.pt-n'); ownId = t.id; }
+      get(t.api, own).then((d) => show(a.querySelector('.pt-n'), own && ownCount !== null ? ownCount : count(d), t.id));
     }
     place();
   });

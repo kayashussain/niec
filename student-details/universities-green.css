@@ -157,6 +157,7 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody a.us-card:hov
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-tab { border-radius: 8px !important; color: var(--uv-ink2) !important; font-weight: 400 !important; background: transparent !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-tab:hover { background: var(--uv-track) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-tab.is-on { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; font-weight: 500 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pane { background: var(--uv-card) !important; } /* board U3: the choices on white (a Chrome rule tinted them #f8fafd) */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pane h3 { font-size: 16px !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pane-help { color: var(--uv-muted) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-list { border: 1px solid var(--uv-line) !important; border-radius: 10px !important; background: var(--uv-card) !important; }
@@ -172,7 +173,7 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody a.us-card:hov
 /* ---------- 4. one university: the cover picture, the logo, the name and Apply now, then the facts in one strip ---------- */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-doc { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump a, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump button { background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; color: var(--uv-ink2) !important; font-weight: 400 !important; font-size: 14px !important; box-shadow: none !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump { border-bottom: 1px solid var(--uv-line) !important; gap: 4px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump { border-bottom: 1px solid var(--uv-line) !important; gap: 4px !important; background: var(--uv-card) !important; } /* board U4: white, not the Chrome tint #f8fafd */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump a:hover, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump button:hover { color: var(--uv-ink) !important; background: transparent !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump .is-on, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-jump [aria-current] { color: var(--uv-ink) !important; border-bottom-color: var(--uv-green) !important; font-weight: 500 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-hero { border-radius: 14px 14px 0 0 !important; background: var(--uv-cover) !important; border: 1px solid var(--uv-line) !important; border-bottom: 0 !important; box-shadow: none !important; }

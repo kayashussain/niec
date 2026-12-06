@@ -171,7 +171,8 @@
       chips.replaceChildren(chip('All', working.length), ...(statuses.length > 1 ? statuses.map((s) => chip(s, working.filter((it) => it.status === s).length)) : []));
       const shown = working.filter((it) => (S.status === 'All' || it.status === S.status) && matches(it));
       const pastShown = past.filter(matches);
-      count.textContent = S.q || S.status !== 'All' ? `${shown.length} of ${working.length}` : '';
+      // The approved design (answer 42, board R1): the bar says the order when nothing is filtered (each page lists the busiest first).
+      count.textContent = S.q || S.status !== 'All' ? `${shown.length} of ${working.length}` : (shown.length > 1 ? 'Busiest first' : '');
       const parts = [];
       if (!items.length) parts.push(el('div', 'bp-empty', none));
       else if (shown.length) parts.push(table(shown));
@@ -399,5 +400,15 @@
     return { buttons: out, note };
   }
 
-  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, PILL, contactCell, studentsCell, countLine, loginCell, againButton };
+  // The opened partner's own bar at the bottom of the panel (answer 42, board R2: "Stop working with and Edit at the bottom"): Stop
+  // working with (or Start again on a past partner) at the left in red words, Edit green at the right. The same buttons as before, for
+  // the same accounts (those who may edit); Delete stays in the editor, for a partner added by mistake.
+  function viewBar(api, p, { after, word = 'partner', edit } = {}) {
+    const bar = el('div', 'bp-viewbar');
+    const left = p.status === 'Ended' ? button('btn bp-again', 'Start again', () => again(api, p, after)) : button('btn bp-stop bp-stop-quiet', 'Stop working with', () => stop(api, p, after, word));
+    bar.append(left, button('btn btn-primary bp-view-edit', 'Edit', edit));
+    return bar;
+  }
+
+  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, viewBar, PILL, contactCell, studentsCell, countLine, loginCell, againButton };
 })();
