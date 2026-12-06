@@ -78,7 +78,7 @@
       if (!backup && /^\d{4}-\d{2}$/.test(code)) ask('/api/facts?intake=' + code);
       ask('/api/course-watch');
     }
-    else if (page === 'university') { const u = q.get('u'); if (u && !backup) ask('/api/facts/' + encodeURIComponent(u)); }
+    else if (page === 'university') { const u = q.get('u'); if (u && !backup) { ask('/api/facts/' + encodeURIComponent(u)); ask('/api/fact-courses?university=' + encodeURIComponent(u)); ask('/api/course-watch?university=' + encodeURIComponent(u)); } }
     // Any other answer that came inside the page (the Dashboard's partners and chart, for the intake its figures name) is kept for
     // the page's own question too.
     // What this account may open of the Partners lists is asked by the Partners switch and by Partner Universities' own page: given to

@@ -363,3 +363,48 @@ waiting at once, so less memory in use at busy times.
   another, keeps every safety rule, but it touches the save path that GO-LIVE-DATA-SAFETY.md protects, so it is offered, not done.
   Productivity: up for everyone at busy times. Risk: the save path; it would get its own crash tests first.
 - **The database (SYSTEM-ROADMAP.md step 2)** removes the whole-file write for good.
+
+## The student card and one university's page (6 Dec 2026, evening)
+
+Measured on live, read-only (a branch login), from the cloud: every trip to the server takes about 0.9 s from there.
+
+| Live, before | |
+|---|---|
+| Student card, first visit (nothing kept) | tabs at 6.3 s |
+| Student card, again | tabs at 2.2 s: 0.9 s for the page, then 0.9 s more for `__base-path.js`, the one file the browser may never keep |
+| One university, opened from the list | 3.0 s: the page, then `__base-path.js`, then four questions asked only after every script had run |
+
+What was slow:
+
+1. **`__base-path.js`** (565 bytes; the live portal runs under /niec) was its own file, sent "no-cache" with no ETag, at the top of
+   every page's head, so every page on every visit waited one whole extra trip before its first picture.
+2. **apple.css and chrome.css** (chrome.css 105 KB, the page waits for it) are written in by header.js, which runs only after every
+   style sheet and script before it has arrived: on a first visit they were asked for 3 s late, Roboto after that.
+3. **One university's page** asked its courses, course-page warnings, where it is applied through and (for a branch) its own students
+   only after all its scripts had run: a second trip after the page.
+4. **All Students' side panel** loaded the card's eight files of its own the first time a card was opened.
+
+| # | Change | Code |
+|---|---|---|
+| C1 | The base-path safety net is written into the page (the same code; the page's policy allows it by its hash, found like any other script in the page). `/__base-path.js` still answers for pages opened before. | `student-details/base-path.js`, `test/base-path.test.js` |
+| C2 | Every page with the menu names apple.css, chrome.css (the exact addresses header.js uses, read from header.js) and the Roboto and IBM Plex fonts as `preload` in its head. Only fetched early; used exactly as before. The unused Inter preload is dropped on the card and Universities pages (neither draws in Inter). | `shared/server-utils.js` earlyFetches; `student.html`, `university.html`, `universities.html` |
+| C3 | One university's page arrives with its courses, course warnings, apply-through entry and (a branch only) the branch's students inside it, the same addresses, asked by the same code (early-answers.js); session.js also asks the first two early when they are not inside. | `early-answers.js`, `server.js` servePage, `shared/session.js` |
+| C4 | All Students prefetches (lowest priority, after the page) the card's own files; the Universities list prefetches `university-page.js`. Nothing runs from them. | `index.html`, `universities.html` |
+
+Local demo under /niec, Chromium, network slowed to 400 ms per trip and 6 Mbit/s, median of 3:
+
+| | Before | After |
+|---|---|---|
+| Card, first visit (tabs and fonts) | 2.92 s | 2.47 s |
+| Card, again | 0.88 s | 0.47 s |
+| One university, first visit | 1.80 s | 1.48 s |
+| One university, again | 1.31 s | 0.53 s |
+| All Students side panel, first card | 1.36 s | 0.50 s |
+| All Students side panel, next card | 0.87 s | 0.47 s |
+
+Nothing looks different: every computed value and box of every element compared, old and new, on the card, one university, the
+Universities list and All Students, for Admin, a branch and the Application Team: no difference. No stored data, no answer and no
+behaviour changes. Guarded by `test/speed-card-unis.test.js`.
+
+Left: opening a university from the list is still a page load (an in-page switch would change how the page works); with C1 to C4 it is
+one trip, not three.

@@ -50,7 +50,10 @@ function rewriteText(text, base, kind) {
   out = out.replace(/<base href="\/">/i, '<base href="' + base + '/">');
   if (kind === 'html') {
     // A safety net for addresses a script builds by joining pieces: fetch, XMLHttpRequest and EventSource get the folder added.
-    const patch = '<script src="' + base + '/__base-path.js"></script>';
+    // Written into the page itself (speed, 6 Dec 2026): as its own file (/__base-path.js, kept below for pages opened before) it held
+    // back every page's first picture by one more trip to the server, on every page and every visit, as it could not be kept.
+    // The page's security policy lets it run by its hash (inlineHashes below finds it like any other script in the page).
+    const patch = '<script>' + patchSource(base) + '</script>';
     out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => h + patch) : patch + out;
   }
   return out;

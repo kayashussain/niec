@@ -2365,7 +2365,10 @@ async function servePage(req, res, file) {
   if (html && req.method === 'GET') {
     try {
       // The Mock Team's All Students shows its four numbers from the server (app.js, mockOwn).
-      const more = (page) => (page === 'sheet' && ownTeamMock(req.user) ? ['/api/mock-numbers'] : []);
+      // A branch's page of one university shows the branch's own students there (university-page.js asks it only for a branch).
+      const uni = new URLSearchParams(search);
+      const more = (page) => (page === 'sheet' && ownTeamMock(req.user) ? ['/api/mock-numbers']
+        : page === 'university' && uni.get('u') && !uni.get('backup') && ownTeamBranch(req.user) ? ['/api/branch-universities'] : []);
       const filled = await earlyAnswers.pageWithAnswers(handle, req, html, search, file, more);
       if (filled != null && !res.headersSent) return send(res, 200, filled, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     } catch (e) { console.error('[early answers]', e); }
