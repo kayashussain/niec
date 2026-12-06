@@ -3115,6 +3115,7 @@ const PLEXF = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const SEARCH_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4'/%3E%3C/svg%3E")`;
 const DOWN_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
 const PLUS_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")`;
+const BELL_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4'/%3E%3C/svg%3E")`;
 const CHECK_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E")`;
 // Admin's task rows, for the rows of a team's panel (not the box itself: here the group is the box).
 const TEAM_ROWS = HAND_TODAY.split('\n').filter((l) => l.includes('.dt-col') && !l.startsWith('/*') && !/\.dt-col \{/.test(l))
@@ -3134,7 +3135,8 @@ ${TL} .tda-title h1 { color: #16181d; }
 ${TL} .tda-date { color: #69707c; }
 ${TT} .tda-right { display: flex; align-items: center; gap: 8px; margin: 0; }
 ${TT} .tda-segslot { display: flex; margin: 0; }
-${TT} .tda-search { display: block; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+${TT} .tda-segslot { flex: none; width: auto; min-width: 0; }
+${TT} .tda-search { display: block; flex: none; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 ${TT} .tda-search::before, ${TT} .tda-search::after { content: none; display: none; }
 ${TT} .tda-search input.td-search-input { width: 280px; height: 40px; min-height: 40px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 400; box-shadow: none; background-image: ${SEARCH_ICO}; background-repeat: no-repeat; background-position: 12px center; background-size: 16px 16px; }
 ${TL} .tda-search input.td-search-input { background-color: #fff; color: #16181d; border: 1px solid #e7e9ee; }
@@ -3149,7 +3151,9 @@ ${TT} button.td-bell { position: relative; width: 40px; height: 40px; min-width:
 ${TL} button.td-bell, ${TL} button.td-bell:hover { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
 ${TL} button.td-bell:hover { background: #f4f5f7; }
 ${TL} button.td-bell[aria-expanded="true"], ${TL} button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
-${TT} button.td-bell svg { width: 18px; height: 18px; }
+/* The bell as drawn on board W4 (the page's own bell is narrower): the same 18px box, the canvas's bell. */
+${TT} button.td-bell svg { display: none; }
+${TT} button.td-bell::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: ${BELL_ICO} center / 18px 18px no-repeat; mask: ${BELL_ICO} center / 18px 18px no-repeat; }
 ${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
 ${TL} .td-bell-count { background: #b42318; color: #fff; }
 /* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
