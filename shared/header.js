@@ -27,8 +27,8 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'DSBEQ6ALum' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'HFJfCXRI6Z'; // written by scripts/build-chrome.js
+  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'tqz2affQvJ' }; // written by scripts/build-dark.js
+  const CHROME_VERSION = 'qac1OIgyDv'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
