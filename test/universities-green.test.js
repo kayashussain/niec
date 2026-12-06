@@ -1,0 +1,56 @@
+// The Universities pages in the approved green design (the owner, 6 Dec 2026), and the two faults found on the live site that day:
+// a search ("nursing") drew its results in three narrow columns with a university's name one letter per line, and a short search
+// ("a") built every course row of every matching university at once and froze the page. Checked here without a browser; the
+// screenshots of every state, light and dark, desktop and phone, were reviewed by hand.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+const CSS = read('student-details/universities-green.css');
+const I6 = '#uvBody'.repeat(6);
+
+test('both Universities pages carry the id and link the green sheet last, after the looks header.js adds', () => {
+  for (const page of ['student-details/universities.html', 'student-details/university.html']) {
+    const html = read(page);
+    assert.match(html, /<body id="uvBody"/, `${page}: body id`);
+    const link = html.indexOf('href="universities-green.css"');
+    assert.ok(link > 0, `${page}: green sheet linked`);
+    assert.ok(link > html.indexOf('header.js'), `${page}: after header.js, so after chrome.css and dark.css`);
+  }
+});
+
+test("the server serves the sheet; the typeface is the menu's IBM Plex Sans, already in chrome.css (answer 43)", () => {
+  assert.match(read('student-details/server.js'), /'\/universities-green\.css': 'text\/css/);
+  assert.match(read('shared/chrome.css'), /@font-face \{ font-family: "IBM Plex Sans"/);
+  assert.match(CSS, /--uv-font: "IBM Plex Sans"/);
+});
+
+test('every rule wins over the Chrome look: six ids and !important, except custom properties', () => {
+  const body = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/@font-face/.test(body), 'no second copy of the typeface');
+  const rules = body.match(/[^{}]+\{[^{}]*\}/g) || [];
+  assert.ok(rules.length > 100);
+  for (const r of rules) {
+    const [sel, decls] = r.split('{');
+    for (const s of sel.split(',')) if (s.trim()) assert.ok(s.includes(I6), `six ids: ${s.trim().slice(0, 80)}`);
+    for (const d of decls.replace('}', '').split(';').map((x) => x.trim()).filter(Boolean)) {
+      if (d.startsWith('--')) continue;
+      assert.match(d, /!important$/, `!important: ${sel.trim().slice(0, 60)} { ${d.slice(0, 60)} }`);
+    }
+  }
+});
+
+test('search results stay one column, and a long university name cannot be squeezed to a letter a line', () => {
+  assert.ok(CSS.includes(`${I6} #cards.cards:has(> .is-board)`), 'one column when a board card is in the list, even without is-board on the list');
+  assert.match(CSS, /#cards\.cards:has\(> \.is-board\)[^{]*\{[^}]*grid-template-columns: minmax\(0, ?1fr\) !important/);
+  assert.match(CSS, /\.us-board-words \{[^}]*min-width: 12em !important/);
+});
+
+test('a search builds only the course rows it shows; the rest are built on "Show all"', () => {
+  const js = read('student-details/universities-page.js');
+  assert.match(js, /const rows = \(open \? order : order\.slice\(0, SHOW\)\)\.map\(build\);/);
+  assert.match(js, /expanded\.add\(u\.id\);\s+const rest = order\.slice\(SHOW\)\.map\(build\);/);
+  assert.doesNotMatch(js, /u\.courses\.map\([^)]*\)\.forEach\([^)]*hidden = true/, 'no hidden rows built up front');
+});
