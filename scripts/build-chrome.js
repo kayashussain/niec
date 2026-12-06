@@ -1815,7 +1815,7 @@ ${IG_PAGE} .ig-first { display: inline-flex; align-items: center; gap: 8px; min-
 ${IG_PAGE} .ig-first:hover { background: #14532d; color: #fff; }
 ${IG_PAGE} .ig-first .ig-ico, ${IG_PAGE} .ig-first .ig-ico svg { width: 17px; height: 17px; color: #fff; }
 /* Upload a guideline: a white window, lines under its title and over its buttons */
-${IG_DLG}:has(.ig-win) { padding: 0; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
+${IG_DLG}:has(.ig-win) { width: 560px; max-width: calc(100vw - 48px); padding: 0; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
 ${IG_DLG}:has(.ig-win) .p-dialog-head { margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
 ${IG_DLG}:has(.ig-win) .p-dialog-head h2 { margin: 0; color: #16181d; font: 600 18px ${IG_FONT}; letter-spacing: 0; }
 ${IG_DLG}:has(.ig-win) .p-dialog-head .p-x { width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; }
@@ -2486,6 +2486,22 @@ ${L} body dialog.p-dialog:has(.ev-win) .ev-rv-intake { border-color: #e7e9ee; co
 ${L} body dialog.p-dialog:has(.ev-win) .ev-rv-table td .why { color: #3d434d; }
 ${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name { background: #f0f2f5; color: #16181d; }
 ${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name:hover { background: #e6f2ea; color: #14532d; }
+/* QA 6 Dec (boards E3, E4): the windows' head, close button and foot as drawn. The head 20px 24px over a hairline; the close a plain
+   36px square with 9px corners (it was a grey Chrome circle); the foot a full-width grey strip over a hairline; 16px corners. */
+${A} body dialog.p-dialog:has(.ev-win) { border-radius: 16px; box-shadow: 0 24px 48px rgba(16, 24, 40, .24); }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head { padding: 20px 24px; border-bottom: 1px solid #e7e9ee; }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #3d434d; box-shadow: none; display: grid; place-items: center; }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x:hover { background: #f4f5f7; color: #16181d; }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-body.ev-win { padding: 20px 24px 24px; }
+${A} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { margin: 8px -24px -24px; padding: 16px 24px; border-top: 1px solid #e7e9ee; border-radius: 0 0 16px 16px; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { background: #fafbfc; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-again { color: #3d434d; text-decoration: underline; text-underline-offset: 2px; }
+/* New event or campaign (E3): 600px wide, fields 16px apart, labels dark grey, fields 40px with the board's #d0d5dd line. */
+${A} body dialog.p-dialog:has(.ev-win .p-form-2) { width: 600px; max-width: calc(100vw - 48px); }
+${A} body dialog.p-dialog:has(.ev-win) .p-form-2 { gap: 16px 12px; }
+${L} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(.p-label, .ev-choice-label) { color: #3d434d; }
+${A} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { height: 40px; min-height: 40px; }
+${L} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not(:focus), select:not(:focus), textarea:not(:focus)) { border-color: #d0d5dd; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the Mock Team's Bookings page (Upcoming, Available slots, Setup) in the canvas look | from: the Chrome
@@ -2995,6 +3011,15 @@ ${L}${PT_TODAY} body .dw-page .td-work .td-attn-mid b { color: #16181d; }
 ${L}${PT_TODAY} body .dw-page .td-work .td-attn-mid small { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page .td-work .td-attn-more { margin: 8px 0 0; font-size: 13px; }
 ${L}${PT_TODAY} body .dw-page .td-work .td-attn-more { color: #166534; }
+/* QA 6 Dec (boards D1, D2): live hand rules with one more id (body:not(#qa9) / :not(#qa18)) painted the Waiting pill and "11 late"
+   Chrome grey-blue and the opened task's WhatsApp and Email Chrome blue at 14.5px; the canvas has them orange, red and green. */
+${L}${PT_TODAY} body:not(#td9) .dw-page .dt-head .dt-late { background: #fde8e6; color: #b42318; }
+${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-age.is-late { background: #fdeee3; color: #9a3412; }
+${A}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { color: #166534; }
+/* The opened task: its head and its grey part rounded as one piece (board D2). */
+${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-head { border-radius: 12px 12px 0 0; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-body { border-radius: 0 0 12px 12px; }
 `;
 // 🔴 CSS CHANGED (2026-12-06): the Application Team's, the Mock Team's and a branch's Today, with Missing details, the bell's
 // Notifications and a branch's Assign a task | from: the Chrome look (Google Sans, blue tabs and buttons) | to: the canvas look of
