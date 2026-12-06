@@ -1622,7 +1622,8 @@ ${A} body .niec-header .niec-search .niec-search-lbl { flex: 1 1 auto; }
 ${A} body .niec-header .niec-search .niec-kbd { padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: normal; }
 ${L} body .niec-header .niec-search { background: #fff; border: 1px solid #e1e4ea; color: #69707c; }
 ${L} body .niec-header .niec-search:hover { border-color: #c4c9d1; color: #3d434d; }
-${L} body .niec-header .niec-search .niec-kbd { color: #69707c; background: #f0f2f5; border: 1px solid #e1e4ea; }
+/* #69707c on #f0f2f5 was 4.44:1, under the 4.5:1 the accessibility test asks (CI red on master 7314f31); one shade darker */
+${L} body .niec-header .niec-search .niec-kbd { color: #5f6570; background: #f0f2f5; border: 1px solid #e1e4ea; }
 ${K} body .niec-header .niec-search { background: #26282c; border: 1px solid #3a3d42; color: #9aa1ab; }
 ${K} body .niec-header .niec-search:hover { border-color: #565a61; color: #e8eaed; }
 ${K} body .niec-header .niec-search .niec-kbd { color: #d5d9de; background: #303236; border: 1px solid #3a3d42; }

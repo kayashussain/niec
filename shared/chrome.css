@@ -30223,7 +30223,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-searc
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search .niec-kbd { padding: 1px 6px !important; border-radius: 5px !important; font-size: 11px !important; font-weight: 500 !important; line-height: normal !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search { background: #fff !important; border: 1px solid #e1e4ea !important; color: #69707c !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search:hover { border-color: #c4c9d1 !important; color: #3d434d !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search .niec-kbd { color: #69707c !important; background: #f0f2f5 !important; border: 1px solid #e1e4ea !important; }
+/* #69707c on #f0f2f5 was 4.44:1, under the 4.5:1 the accessibility test asks (CI red on master 7314f31); one shade darker */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search .niec-kbd { color: #5f6570 !important; background: #f0f2f5 !important; border: 1px solid #e1e4ea !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search { background: #26282c !important; border: 1px solid #3a3d42 !important; color: #9aa1ab !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search:hover { border-color: #565a61 !important; color: #e8eaed !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search .niec-kbd { color: #d5d9de !important; background: #303236 !important; border: 1px solid #3a3d42 !important; }
