@@ -1732,7 +1732,7 @@ ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:hover:not
 ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:disabled { background: #e6f2ea; color: #69707c; border-color: #e6f2ea; }
 ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn.btn-danger { background: #fff; color: #9f1d14; border: 1px solid #e7e9ee; }
 ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
-${L} body .ev-page :is(.ev-back, a) { color: #166534; }
+${L} body .ev-page a { color: #166534; }
 ${L} body .ev-page .ev-psub a { color: #1d4ed8; }
 /* The intake picker, the searches and the fields: white, a hairline, 10px corners, a green ring when chosen. */
 ${A} body .ev-page :is(#intake, .ev-search), ${A} body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 10px; box-shadow: none; font-size: 14px; }
@@ -1801,6 +1801,22 @@ ${L} body .ev-page .ev-tile span { color: #3d434d; }
 ${L} body .ev-page .ev-when { color: #3d434d; }
 ${L} body .ev-page .ev-when.wait { color: #9f1d14; }
 ${L} body .ev-page #eventView.ev-dropping { outline: 2px dashed #166534; background: #f3f9f5; }
+/* The page's frame, measured on E1 and E2 (6 Dec 2026, "exactly like the board"): the whole width beside the menu, 28px above, 40px
+   at each side, 28px below; the title 26px semi-bold with its grey line 6px under it; 20px under the title row and the figures, 12px
+   between the figures, 16px under a note. The shared rules that hold a page to a 1200px column and hide its line do not apply here. */
+${A} body:not(.p-student) main.p-page.ev-page { max-width: none; width: auto; margin: 0; padding: 28px 40px 28px; box-sizing: border-box; }
+${A} body main.ev-page .p-head { align-items: flex-end; gap: 24px; margin: 0 0 20px; padding: 0; }
+${A} body main.ev-page .p-head > div > h1 ~ p:not(.p-date):not([class*="date"]) { display: block; margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+${A} body main.ev-page .p-head h1 { margin: 0; }
+${A} body main.ev-page .ev-band { gap: 12px; margin: 0 0 20px; }
+${A} body main.ev-page .ev-note { margin: 0 0 16px; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
+${A} body main.ev-page .ev-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; }
+${L} body main.ev-page .ev-back { color: #3d434d; }
+${A} body main.ev-page #eventView .ev-head.ev-head { align-items: flex-end; gap: 24px; margin: 0 0 20px; display: flex; flex-wrap: nowrap; justify-content: space-between; }
+${A} body main.ev-page #eventView .ev-head-words { flex: 1 1 auto; min-width: 0; }
+${A} body main.ev-page #eventView .ev-head-acts { flex: none; display: flex; gap: 8px; align-items: center; margin-left: auto; }
+${A} body main.ev-page #eventView .ev-head-words h2 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+${A} body main.ev-page #eventView .ev-tags { margin-top: 6px; gap: 6px; }
 /* The windows: white, 12px corners, the canvas's words. */
 ${L} body dialog.p-dialog:has(.ev-win) { background: #fff; color: #16181d; border-radius: 12px; }
 ${A} body dialog.p-dialog:has(.ev-win) .p-dialog-head h2, ${A} body dialog.p-dialog:has(.ev-win) > header h2 { font-size: 18px; font-weight: 600; }
