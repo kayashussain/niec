@@ -105,7 +105,7 @@
 
   function listCard() {
     const card = el('section', 'ig-panel ig-side');
-    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search universities', 'aria-label': 'Search universities', value: q });
+    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search a University', 'aria-label': 'Search a University', value: q });
     const list = el('div', 'ig-list');
     const fill = () => {
       list.replaceChildren();
@@ -148,7 +148,7 @@
   // and the file itself filling the rest of the card.
   function uniCard() {
     const card = el('section', 'ig-panel ig-main');
-    if (!chosen) { card.append(empty('doc', 'Choose a university', 'Its interview guidelines open here.')); return card; }
+    if (!chosen) { card.append(empty('doc', 'Choose a University', 'Its interview guidelines open here.')); return card; }
     const files = filesOf(chosen);
     const ordered = [...data.kinds.flatMap((kind) => files.filter((f) => f.kind === kind)), ...files.filter((f) => !data.kinds.includes(f.kind))];
     const file = ordered.find((f) => f.id === openFile) || ordered[0];
@@ -156,8 +156,8 @@
     const line = file ? `${plural(files.length, 'guideline')} · ${meta(file)}` : 'No guideline yet';
     const head = el('div', 'ig-head');
     head.append(mark(chosen, ' is-big'), h('div', { class: 'ig-head-words' }, el('h2', '', chosen), el('p', '', line)));
-    // With nothing added yet, the one button is "Add the first guideline" below (no second Upload button beside it).
-    if (file) head.append(actions(file));
+    // Upload guideline stays beside the name with nothing added yet too, as on the approved board G3 (the owner, 6 Dec 2026, answer 51).
+    if (data.canUpload || file) head.append(actions(file));
     card.append(head);
     if (!file) {
       let add = null;

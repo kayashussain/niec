@@ -30342,6 +30342,10 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 }
 
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.ig-body { background: #fff !important; }
+/* the page fills the width beside the menu, as on the boards (a rule for every page holds pages at 1200px and centres them) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.ig-body main#page.ig-page { max-width: none !important; width: 100% !important; margin: 0 !important; padding: 28px 40px 28px !important; }
+/* the line under the title stays (a rule for every page hides a line under a page's title) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .p-head > div > h1 ~ p.ig-sub:not(:empty) { display: block !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page :is(h1, h2, h3, p, button, a, input, span, b, label, article), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ig-win), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ig-win) :is(h2, p, button, a, input, span, b, label, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .p-head { align-items: flex-end !important; margin-bottom: 20px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .p-head h1 { margin: 0 !important; font: 600 26px/1.2 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: -.01em !important; color: #16181d !important; }
@@ -30399,7 +30403,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-round:
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-remove { border-color: #f3d3cf !important; color: #b42318 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-remove:hover { border-color: #e9b4ad !important; background: #fdecea !important; color: #b42318 !important; }
 /* The files side by side: the chosen one outlined green */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-files { gap: 8px !important; padding: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-files { gap: 8px !important; padding: 2px !important; flex-wrap: wrap !important; overflow: visible !important; } /* a narrow screen puts the last files on a second line, never out of sight */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-file { min-height: 52px !important; padding: 0 14px 0 8px !important; gap: 10px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; box-shadow: none !important; color: #16181d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-file:hover { background: #f4f5f7 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-file[aria-pressed="true"], html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #page.ig-page .ig-file[aria-pressed="true"]:hover { border-color: #166534 !important; background: #f3f9f5 !important; box-shadow: inset 0 0 0 1px #166534 !important; }

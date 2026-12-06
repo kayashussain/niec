@@ -30,7 +30,7 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, compressedOnce, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate, clientIp,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate, clientIp, stopBackgroundWork,
 } = require('../shared/server-utils');
 const { createAccounts, checkerKeyOk } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
@@ -2448,6 +2448,7 @@ if (process.env.COURSE_WATCH !== 'off') {
 // A restart (pm2, cPanel) lets requests in progress finish, closes the live streams and then exits. Saves are written whole
 // before they are answered, so nothing is half written. A forced exit follows after 5 seconds if something hangs on.
 function shutDown() {
+  stopBackgroundWork(); // no new brotli copy of a file: the stop does not wait for them
   saveRecentRevisions();
   streams.forEach(({ res }) => { try { res.end(); } catch (e) { /* already closed */ } });
   incentive.close(); // the open Incentive tabs' live streams too
