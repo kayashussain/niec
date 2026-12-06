@@ -30638,7 +30638,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:disabled { background: #e6f2ea !important; color: #69707c !important; border-color: #e6f2ea !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn.btn-danger { background: #fff !important; color: #9f1d14 !important; border: 1px solid #e7e9ee !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-back, a) { color: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page a { color: #166534 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-psub a { color: #1d4ed8 !important; }
 /* The intake picker, the searches and the fields: white, a hairline, 10px corners, a green ring when chosen. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#intake, .ev-search), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 10px !important; box-shadow: none !important; font-size: 14px !important; }
@@ -30707,6 +30707,22 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-when { color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-when.wait { color: #9f1d14 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page #eventView.ev-dropping { outline: 2px dashed #166534 !important; background: #f3f9f5 !important; }
+/* The page's frame, measured on E1 and E2 (6 Dec 2026, "exactly like the board"): the whole width beside the menu, 28px above, 40px
+   at each side, 28px below; the title 26px semi-bold with its grey line 6px under it; 20px under the title row and the figures, 12px
+   between the figures, 16px under a note. The shared rules that hold a page to a 1200px column and hide its line do not apply here. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.ev-page { max-width: none !important; width: auto !important; margin: 0 !important; padding: 28px 40px 28px !important; box-sizing: border-box !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .p-head { align-items: flex-end !important; gap: 24px !important; margin: 0 0 20px !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .p-head > div > h1 ~ p:not(.p-date):not([class*="date"]) { display: block !important; margin: 6px 0 0 !important; font-size: 14px !important; line-height: 1.4 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .p-head h1 { margin: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-band { gap: 12px !important; margin: 0 0 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note { margin: 0 0 16px !important; padding: 10px 14px !important; font-size: 14px !important; line-height: 1.45 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-back { display: inline-flex !important; align-items: center !important; gap: 4px !important; margin: 0 0 10px !important; padding: 0 !important; border: 0 !important; background: none !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-back { color: #3d434d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-head.ev-head { align-items: flex-end !important; gap: 24px !important; margin: 0 0 20px !important; display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-head-words { flex: 1 1 auto !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-head-acts { flex: none !important; display: flex !important; gap: 8px !important; align-items: center !important; margin-left: auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-head-words h2 { margin: 0 !important; font-size: 26px !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-tags { margin-top: 6px !important; gap: 6px !important; }
 /* The windows: white, 12px corners, the canvas's words. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) { background: #fff !important; color: #16181d !important; border-radius: 12px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-dialog-head h2, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > header h2 { font-size: 18px !important; font-weight: 600 !important; }

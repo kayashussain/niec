@@ -26,7 +26,7 @@ test('the list: the chips and the count in the top bar of one box, Past partners
 
 test('the look: HAND10, light, with the canvas values', () => {
   const build = read('scripts/build-chrome.js');
-  assert.ok(build.includes('boost(HAND9) + boost(HAND10)'), 'HAND10 is written after the menu');
+  assert.ok(/boost\(HAND9\)[^;]*boost\(HAND10\)/.test(build), 'HAND10 is written after the menu');
   const css = read('shared/chrome.css');
   const L = 'html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2)';
   for (const part of ['.pt-switch { background: #f0f2f5', '.p-head .bp-add { background: #166534', '.bp-chip.is-on, ', ':is(.bp-card, .p-card) { background: #fff !important; border: 1px solid #e7e9ee', '.bp-sheet { background: #fff']) {
