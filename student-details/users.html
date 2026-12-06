@@ -24,7 +24,7 @@
         <h1>Users</h1>
         <p>Who can log in and what they can do<span id="peopleSummary"></span></p>
       </div>
-      <button class="btn btn-primary" type="button" id="addOpen" aria-expanded="false" aria-controls="addCard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 5v14M5 12h14"/></svg>Add a person</button>
+      <button class="btn btn-primary" type="button" id="addOpen" aria-expanded="false" aria-controls="addCard"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg>Add a person</button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Sections">
@@ -37,17 +37,17 @@
       <div class="card" id="addCard" hidden>
         <h2>Add a person</h2>
         <p>They get an email with a temporary password and choose their own at first login.</p>
+        <button type="button" class="us-x" id="addX" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <form id="addForm" autocomplete="off">
           <div class="form">
             <label>Full name <input id="addName" required maxlength="60" placeholder="e.g. Sita Sharma" /></label>
-            <label>Username <input id="addUsername" required maxlength="60" autocapitalize="off" spellcheck="false" placeholder="e.g. sita" /></label>
-            <label>Email address <input id="addEmail" type="email" maxlength="254" placeholder="e.g. sita@example.com" /></label>
+            <label>Username <input id="addUsername" required maxlength="60" autocapitalize="off" spellcheck="false" placeholder="e.g. sita" aria-describedby="addUsernameHint" /><small class="us-field-hint" id="addUsernameHint">Letters and numbers, used to log in.</small></label>
+            <label>Email address <input id="addEmail" type="email" maxlength="254" placeholder="e.g. sita@example.com" aria-describedby="addEmailHint" /><small class="us-field-hint" id="addEmailHint">The temporary password is sent here.</small></label>
           </div>
           <div id="addAccess"></div>
           <div class="form-actions">
             <button class="btn btn-primary" type="submit">Add person</button>
             <button class="btn" type="button" id="addClose">Close</button>
-            <span class="hint">Admin is the owner account only.</span>
           </div>
         </form>
         <div class="msg" id="addMsg" role="status"></div>
@@ -84,11 +84,13 @@
           <h2>Logged-in devices</h2>
           <button class="btn btn-danger" type="button" id="endOthers">Log everyone else out</button>
         </div>
-        <p>Devices logged in now. Logins end after 12 hours.</p>
+        <p>Devices logged in now. A login ends after 12 hours.</p>
+        <input type="search" id="devicesFind" placeholder="Search a name or device" aria-label="Search a name or device" autocomplete="off" />
         <table>
           <thead><tr><th>Person</th><th>Device</th><th>IP address</th><th>Logged in</th><th>Last active</th><th><span class="sr-only">Actions</span></th></tr></thead>
           <tbody id="sessions"><tr><td colspan="6"><div class="sr360-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></td></tr></tbody>
         </table>
+        <div class="us-none" id="devicesNone" hidden>Nobody matches.</div>
         <div class="msg" id="sessionsMsg" role="status"></div>
       </div>
     </section>
@@ -98,6 +100,7 @@
   <dialog id="editDialog">
     <form method="dialog" id="editForm" autocomplete="off">
       <h2>Edit person</h2>
+      <button type="button" class="us-x" id="editX" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="form">
         <label>Full name <input id="editName" required maxlength="60" /></label>
         <label>Email address <input id="editEmail" type="email" maxlength="254" /></label>

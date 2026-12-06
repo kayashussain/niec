@@ -393,7 +393,7 @@
   text-align: left !important;
   border: 0 !important;
   border-bottom: 1px solid var(--cv-hair) !important;
-  font: 400 14px/1.35 var(--cv-font) !important;
+  font: 400 14px/normal var(--cv-font) !important;
   color: var(--cv-ink) !important;
   background: transparent !important;
 }
@@ -415,23 +415,23 @@
 }
 /* People: Name, Team, Status, Last login, Devices (right), actions (right; room for "This is you" and "Edit name or email") */
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(1) {
-  width: 25% !important;
+  width: 28% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(2) {
   width: 16% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(3) {
-  width: 14% !important;
+  width: 15% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(4) {
-  width: 16% !important;
+  width: 17% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(5) {
   width: 8% !important;
   text-align: right !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(6) {
-  width: 21% !important;
+  width: 16% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table td:nth-child(5) {
   text-align: right !important;
@@ -450,14 +450,14 @@
   min-width: 0 !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who b {
-  font: 500 14px/1.3 var(--cv-font) !important;
+  font: 500 14px/normal var(--cv-font) !important;
   color: var(--cv-ink) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who > div > span {
-  font: 400 12px/1.35 var(--cv-font) !important;
+  font: 400 12px/normal var(--cv-font) !important;
   color: var(--cv-muted) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
@@ -697,10 +697,10 @@
   grid-column: 1 / -1 !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(1) {
-  width: 26% !important;
+  width: 27% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(2) {
-  width: 18% !important;
+  width: 19% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(3) {
   width: 13% !important;
@@ -709,7 +709,7 @@
   width: 16% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(5) {
-  width: 16% !important;
+  width: 14% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(6) {
   width: 11% !important;
@@ -862,7 +862,7 @@
   align-items: start !important;
   gap: 12px !important;
   margin: 0 !important;
-  padding: 12px 14px !important;
+  padding: 10px 12px !important;
   border: 1px solid var(--cv-line) !important;
   border-radius: 10px !important;
   background: #ffffff !important;
@@ -881,15 +881,25 @@
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check:has(input:checked),
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check:has(input:checked) {
   border-color: var(--cv-green) !important;
-  background: #f5faf7 !important;
-  box-shadow: 0 0 0 1px var(--cv-green) !important;
+  background: #f6fbf7 !important;
+  box-shadow: none !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check input,
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check input {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: block !important;
   width: 18px !important;
   height: 18px !important;
-  margin: 1px 0 0 !important;
-  accent-color: var(--cv-green) !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid #c4c9d2 !important;
+  border-radius: 5px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check span,
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check span {
@@ -900,12 +910,12 @@
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check b,
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check b {
-  font: 500 14px/1.35 var(--cv-font) !important;
+  font: 500 14px/normal var(--cv-font) !important;
   color: var(--cv-ink) !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check small,
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check small {
-  font: 400 12px/1.4 var(--cv-font) !important;
+  font: 400 12px/normal var(--cv-font) !important;
   color: var(--cv-muted) !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team,
@@ -1103,6 +1113,164 @@
   outline: 2px solid var(--cv-green) !important;
   outline-offset: 2px !important;
 }
+/* ---- QA against boards S1 to S3 (6 Dec 2026): measured with getComputedStyle, CSS px 1:1 with the boards ---- */
+/* An empty message line takes no room under the list */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .msg:empty {
+  display: none !important;
+}
+/* Add a person beside the title: a 17px plus, 8px gap, no margins (board S1) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head #addOpen {
+  margin: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head #addOpen svg {
+  width: 17px !important;
+  height: 17px !important;
+  margin: 0 !important;
+  flex: none !important;
+}
+/* The x at the top right of Add a person and Edit person (board S2): it closes the panel as Close does */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > h2,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editForm > h2 {
+  padding-right: 76px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers .us-x {
+  position: absolute !important;
+  top: 20px !important;
+  right: 20px !important;
+  z-index: 3 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--cv-ink2) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers .us-x:hover {
+  background: var(--cv-hair) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers .us-x:focus-visible {
+  outline: 2px solid var(--cv-green) !important;
+  outline-offset: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers .us-x svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+/* The fields: labels in #3d434d, 16px apart, a grey hint under Username and Email address */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > form > .form,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form {
+  gap: 16px !important;
+  padding-top: 20px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form label,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form label,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access legend,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access legend {
+  color: var(--cv-ink2) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access {
+  margin-top: 16px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .us-field-hint {
+  display: block !important;
+  margin: 0 !important;
+  font: 400 12px/normal var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .us-owner-note,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .us-owner-note {
+  display: block !important;
+  margin: 8px 0 0 !important;
+  font: 400 12px/normal var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+/* The box of each access option: an 18px square, radius 5, grey line; green with a white tick when ticked */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check input:checked,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check input:checked {
+  border: 0 !important;
+  background: var(--cv-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") no-repeat 50% 50% / 14px 14px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check input:disabled,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check input:disabled {
+  background-color: var(--cv-hair) !important;
+  cursor: default !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check input:focus-visible,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check input:focus-visible {
+  outline: 2px solid var(--cv-green) !important;
+  outline-offset: 2px !important;
+}
+/* The footer buttons of both panels: 36px (board S2) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form-actions .btn,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .dialog-actions .btn {
+  height: 36px !important;
+}
+/* ---- Logged-in devices (board S3): the search beside the tabs, the device in 500 with "This device" under your own ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices {
+  position: relative !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices #devicesFind {
+  position: absolute !important;
+  top: -61px !important;
+  right: 0 !important;
+  width: 260px !important;
+  max-width: 40% !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px 0 36px !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--cv-line) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  color: var(--cv-ink) !important;
+  font: 400 14px var(--cv-font) !important;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px 50% / 16px 16px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices #devicesFind::placeholder {
+  color: var(--cv-muted) !important;
+  opacity: 1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices #devicesFind:focus {
+  border-color: var(--cv-green) !important;
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, .14) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > #devicesNone {
+  grid-column: 1 / -1 !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  font-size: 14px !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > #devicesNone[hidden] {
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices .us-device {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices .us-device b {
+  font: 500 14px/normal var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices .us-device span {
+  font: 400 12px/normal var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+
 /* ---- Narrow room (zoomed in): the search goes under the tabs; the hint goes under the chips ---- */
 @media (max-width: 1100px) {
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page {
@@ -1164,5 +1332,9 @@
   #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who b,
   #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who > div > span {
     white-space: normal !important;
+  }
+  /* Edit and the "..." stay on one line; the column takes the room they need */
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions {
+    flex-wrap: nowrap !important;
   }
 }
