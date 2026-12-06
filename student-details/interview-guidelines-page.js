@@ -9,6 +9,9 @@
 // empty states. What can be done is unchanged.
 // 28 Nov 2026 (the owner chose "A, two tall cards"): both cards run to the bottom of the screen; Upload sits beside the page's title;
 // the open University's files sit side by side above the file, which fills the rest of its card.
+// 6 Dec 2026 (the owner approved the canvas "Simple card, every stage", section "Interview guidelines in the same look"): the page in the
+// canvas look (styles in scripts/build-chrome.js, HAND10), a line under the title, " · " between the facts of a file, and the upload
+// arrow on Add the first guideline. The layout and what each team may do are unchanged.
 (function () {
   const { el, h, api } = window.Portal;
   const Portal = window.Portal;
@@ -102,7 +105,7 @@
 
   function listCard() {
     const card = el('section', 'ig-panel ig-side');
-    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search universities', 'aria-label': 'Search universities', value: q });
+    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search a University', 'aria-label': 'Search a University', value: q });
     const list = el('div', 'ig-list');
     const fill = () => {
       list.replaceChildren();
@@ -145,22 +148,21 @@
   // and the file itself filling the rest of the card.
   function uniCard() {
     const card = el('section', 'ig-panel ig-main');
-    if (!chosen) { card.append(empty('doc', 'Choose a university', 'Its interview guidelines open here.')); return card; }
+    if (!chosen) { card.append(empty('doc', 'Choose a University', 'Its interview guidelines open here.')); return card; }
     const files = filesOf(chosen);
     const ordered = [...data.kinds.flatMap((kind) => files.filter((f) => f.kind === kind)), ...files.filter((f) => !data.kinds.includes(f.kind))];
     const file = ordered.find((f) => f.id === openFile) || ordered[0];
     if (file) openFile = file.id;
-    // One short line (the QA review of 6 Dec 2026): who added the open guideline and when; the kind is on its own tab below.
-    const line = file ? meta(file) : '';
+    const line = file ? `${plural(files.length, 'guideline')} · ${meta(file)}` : 'No guideline yet';
     const head = el('div', 'ig-head');
     head.append(mark(chosen, ' is-big'), h('div', { class: 'ig-head-words' }, el('h2', '', chosen), el('p', '', line)));
-    // With nothing added yet, the one button is "Add the first guideline" below (no second Upload button beside it).
-    if (file) head.append(actions(file));
+    // Upload guideline stays beside the name with nothing added yet too, as on the approved board G3 (the owner, 6 Dec 2026, answer 51).
+    if (data.canUpload || file) head.append(actions(file));
     card.append(head);
     if (!file) {
       let add = null;
-      if (data.canUpload) add = h('button', { type: 'button', class: 'btn btn-primary ig-first', onclick: openUpload }, 'Add the first guideline');
-      card.append(empty('doc', 'No guidelines yet', data.canUpload ? '' : '', add));
+      if (data.canUpload) add = h('button', { type: 'button', class: 'btn btn-primary ig-first', onclick: openUpload }, icon('upload'), el('span', '', 'Add the first guideline'));
+      card.append(empty('doc', 'No guidelines yet', data.canUpload ? 'Add the interview guide or questions for this University, so every team can read them.' : 'Nothing has been added for this University.', add));
       return card;
     }
     const row = h('div', { class: 'ig-files', role: 'group', 'aria-label': 'Files' });
@@ -275,7 +277,7 @@
     return sheet;
   }
 
-  const meta = (f) => [f.by || '', f.at ? day(f.at) : ''].filter(Boolean).join(', ');
+  const meta = (f) => `${f.kind}${f.by ? ` · uploaded by ${f.by}` : ''}${f.at ? `, ${day(f.at)}` : ''}`;
 
   // One file in the row above the reader.
   function fileTab(f) {
@@ -339,6 +341,8 @@
   async function load() {
     try {
       data = await api('/api/guidelines');
+      const sub = $('igSub');
+      if (sub) sub.textContent = data.canUpload ? "Each University's interview guides and questions, for every team to read." : "Each University's interview guides and questions. Read and download.";
       // A link from a task on Today names the University (?university=...): it opens that University's files (the owner, 23 Nov 2026).
       const asked = (() => { try { return new URLSearchParams(location.search).get('university') || ''; } catch (e) { return ''; } })().trim().toLowerCase();
       if (!chosen && asked) chosen = (data.universities.find((u) => u.name.toLowerCase() === asked) || {}).name || '';

@@ -286,7 +286,7 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   // Every card opens on Profile (version 1.6, task J); the applications are on the Application tab.
   await addPage.locator('#sc-tab-application').click();
   await addPage.waitForSelector('.lg-apps');
-  await addPage.getByRole('button', { name: '+ Add application' }).click();
+  await addPage.getByRole('button', { name: 'Add application', exact: true }).click();
   await addPage.locator('dialog[open]').waitFor();
   await addPage.locator('dialog[open] input').first().fill('Outside University');
   await addPage.locator('dialog[open] input').nth(1).fill('BSc Outside Course');
@@ -314,11 +314,11 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await wait(500);
   assert.deepStrictEqual((await adminPage.locator('.dt-head h2').allInnerTexts()).map((x) => x.trim()), ['Assigned to you', 'Assigned by you']);
   assert.strictEqual(await adminPage.locator('.dw-tile, .td-tasks, .td-attn:not(.td-work), .td-pulse').count(), 0, 'no day counts, no board and nothing else');
-  // Under the two lists, Admin's work lists (payment, CAS and visa, and details to check): read only, no button in them.
-  assert.strictEqual(await adminPage.locator('div:has(> .dt-cols) + div .td-work').count(), 1, 'the work lists sit under the two task columns');
-  assert.strictEqual(await adminPage.locator('.td-work button').count(), 0, 'read only');
+  // The work lists are no longer under the two lists (the owner, 5 Dec 2026: "remove"): the two task columns only.
+  assert.strictEqual(await adminPage.locator('.td-work').count(), 0, 'no work lists on Today');
   const toMe = await adminPage.locator('.dt-to').innerText();
-  const byMe = await adminPage.locator('.dt-by').innerText();
+  // textContent: the team headings are drawn in small capitals (the approved design "Admin's Today in the same look", 6 Dec 2026).
+  const byMe = await adminPage.locator('.dt-by').textContent();
   assert.ok(toMe.includes('Please approve the extension') && toMe.includes('From ') && !toMe.includes('Check the whole file'), 'a task given to Admin is under Assigned to you, with who gave it');
   assert.ok(byMe.includes('Check the whole file') && byMe.includes('Application Team') && !byMe.includes('Please approve the extension'), 'a task Admin gave is under Assigned by you, under its team');
   // A task opens here, with its buttons.

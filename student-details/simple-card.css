@@ -1,0 +1,330 @@
+/* The Simple card (the owner approved it on 6 Dec 2026, canvas "Simple card, every stage", with Tasks and the progress line of
+   Notes and history): the open student card for every team, light and dark. Loaded last on student.html, after the Chrome look, and
+   every rule hangs on #view#view#view#view#view.nc (set by student-page.js), so no other style sheet changes it and it changes nothing else.
+   IBM Plex Sans (SIL Open Font License, fonts/IBMPlexSans-LICENSE.txt); one green (#14532d); words for actions, no boxes around sections.
+   Not in scripts/build-dark.js or build-chrome.js on purpose: its dark look is written here, at the end. */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+
+#view#view#view#view#view.nc {
+  --nc-ink: #16181d; --nc-ink2: #3d434d; --nc-muted: #69707c; --nc-faint: #9aa1ab;
+  --nc-line: #e7e9ee; --nc-line2: #eef0f3; --nc-rail: #d5d9df; --nc-soft: #f3f6f8; --nc-chip: #e4e7ec;
+  --nc-paper: #ffffff; --nc-green: #14532d; --nc-green2: #166534; --nc-pale: #e6f2ea;
+  --nc-red: #b42318; --nc-pale-red: #fde8e6; --nc-amber: #8a5a00; --nc-star: #c27c0e;
+  --nc-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--nc-font) !important; color: var(--nc-ink) !important; background: var(--nc-paper) !important;
+  max-width: none !important; margin: 0 !important; padding: 0 0 48px !important; letter-spacing: 0 !important;
+}
+html[data-theme="dark"] #view#view#view#view#view.nc {
+  --nc-ink: #e8eaed; --nc-ink2: #c4c9d1; --nc-muted: #9aa1ab; --nc-faint: #757c86;
+  --nc-line: #30353c; --nc-line2: #2a2e34; --nc-rail: #3b4048; --nc-soft: #22262b; --nc-chip: #2c3138;
+  --nc-paper: #181a1e; --nc-green: #7fd19b; --nc-green2: #8fdcaa; --nc-pale: #1f3a2a;
+  --nc-red: #f28b82; --nc-pale-red: #3c2120; --nc-amber: #e0b25c; --nc-star: #e0a43a;
+}
+#view#view#view#view#view.nc *, #view#view#view#view#view.nc *::before, #view#view#view#view#view.nc *::after { box-sizing: border-box !important; }
+#view#view#view#view#view.nc :is(h1, h2, h3, p, dl, dd, ol, ul) { margin: 0 !important; padding: 0 !important; }
+#view#view#view#view#view.nc :is(ol, ul) { list-style: none !important; }
+#view#view#view#view#view.nc :is(button, input, textarea, select, a) { font-family: var(--nc-font) !important; letter-spacing: 0 !important; }
+#view#view#view#view#view.nc svg { width: 18px !important; height: 18px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; flex: none !important; }
+
+/* The page around the card: white, the card is the page (the menu on the left stays the portal's own). */
+body.sr360-card.nc-page, body.sr360-card.nc-page .p-page { background: #ffffff !important; }
+html[data-theme="dark"] body.sr360-card.nc-page, html[data-theme="dark"] body.sr360-card.nc-page .p-page { background: #181a1e !important; }
+body.sr360-card.nc-page .p-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+body.sr360-card.nc-page .p-back, body.sr360-card.nc-page .p-embed-bar { display: none !important; }
+
+/* Words that act (Edit, Find course, View, Download, Upload) and the plain buttons (Call, WhatsApp, Email, Add note). */
+#view#view#view#view#view.nc .nc-link { display: inline-flex !important; align-items: center !important; gap: 6px !important; border: 0 !important; background: transparent !important; padding: 6px 8px !important; margin: -6px -8px !important; border-radius: 8px !important; font: 500 14px var(--nc-font) !important; color: var(--nc-green2) !important; cursor: pointer !important; text-decoration: none !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; white-space: nowrap !important; }
+#view#view#view#view#view.nc .nc-link:hover:not(:disabled) { background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-link.is-quiet { color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-link:disabled { color: var(--nc-faint) !important; cursor: default !important; }
+#view#view#view#view#view.nc .nc-link:focus-visible, #view#view#view#view#view.nc .nc-btn:focus-visible, #view#view#view#view#view.nc .nc-tab:focus-visible, #view#view#view#view#view.nc .nc-chip:focus-visible, #view#view#view#view#view.nc .nc-star:focus-visible { outline: 2px solid var(--nc-green2) !important; outline-offset: 2px !important; }
+#view#view#view#view#view.nc .nc-btn { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; font: 500 14px var(--nc-font) !important; color: var(--nc-ink) !important; cursor: pointer !important; text-decoration: none !important; white-space: nowrap !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-btn svg { width: 17px !important; height: 17px !important; }
+#view#view#view#view#view.nc .nc-btn:hover:not(:disabled) { background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-btn.is-primary { border-color: transparent !important; background: var(--nc-green2) !important; color: #ffffff !important; padding: 0 18px !important; }
+#view#view#view#view#view.nc .nc-btn.is-primary svg { stroke-width: 2 !important; }
+#view#view#view#view#view.nc .nc-btn.is-primary:hover:not(:disabled) { background: var(--nc-green) !important; }
+html[data-theme="dark"] #view#view#view#view#view.nc .nc-btn.is-primary { background: #1f7a45 !important; }
+html[data-theme="dark"] #view#view#view#view#view.nc .nc-btn.is-primary:hover:not(:disabled) { background: #22884d !important; }
+html[data-theme="dark"] #view#view#view#view#view.nc .sc-next-act :is(.btn, button.btn-primary) { background: #1f7a45 !important; color: #ffffff !important; }
+#view#view#view#view#view.nc .nc-btn:disabled { opacity: .55 !important; cursor: default !important; }
+
+/* ---- the top: All Students and Close, then who the student is ---- */
+#view#view#view#view#view.nc .nc-hero { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+#view#view#view#view#view.nc .nc-topbar { display: flex !important; align-items: center !important; justify-content: space-between !important; height: 56px !important; padding: 0 20px 0 28px !important; }
+#view#view#view#view#view.nc .nc-back { display: inline-flex !important; align-items: center !important; gap: 6px !important; font: 500 14px var(--nc-font) !important; color: var(--nc-muted) !important; text-decoration: none !important; }
+#view#view#view#view#view.nc .nc-back:hover { color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-close { width: 40px !important; height: 40px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; color: var(--nc-muted) !important; display: grid !important; place-items: center !important; cursor: pointer !important; padding: 0 !important; }
+#view#view#view#view#view.nc .nc-close svg { width: 20px !important; height: 20px !important; stroke-width: 2 !important; }
+#view#view#view#view#view.nc .nc-close:hover { background: var(--nc-soft) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-head { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 24px !important; padding: 4px 48px 24px !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .nc-who { display: flex !important; gap: 18px !important; align-items: center !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-avatar { width: 60px !important; height: 60px !important; border-radius: 50% !important; background: var(--nc-pale) !important; color: var(--nc-green) !important; display: grid !important; place-items: center !important; font: 600 21px var(--nc-font) !important; flex: none !important; }
+#view#view#view#view#view.nc .nc-who-words { min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-titlerow { display: flex !important; align-items: center !important; gap: 12px !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .nc-name { font: 600 26px/1.2 var(--nc-font) !important; letter-spacing: -.01em !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-pill { display: inline-flex !important; align-items: center !important; height: 26px !important; padding: 0 10px !important; border-radius: 13px !important; background: var(--nc-pale) !important; color: var(--nc-green) !important; font: 500 13px var(--nc-font) !important; white-space: nowrap !important; }
+#view#view#view#view#view.nc .nc-pill:is(.is-lost, .is-bad, .is-rejected, .is-ended) { background: var(--nc-pale-red) !important; color: var(--nc-red) !important; }
+#view#view#view#view#view.nc .nc-meta { display: flex !important; flex-wrap: wrap !important; gap: 6px 24px !important; margin-top: 8px !important; font: 400 14px var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-meta-from { color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-actions { display: flex !important; gap: 8px !important; flex: none !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .nc-reach { display: flex !important; gap: 8px !important; }
+
+/* ---- the six stage tabs: a circle (ticked when done, a green ring where the student is now), the name, and a line under it ---- */
+#view#view#view#view#view.nc .nc-tabs { display: grid !important; grid-template-columns: repeat(var(--nc-tabs, 6), minmax(0, 1fr)) !important; gap: 20px !important; padding: 0 48px !important; border-bottom: 1px solid var(--nc-line) !important; background: transparent !important; overflow: visible !important; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+#view#view#view#view#view.nc .nc-tab { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; padding: 14px 4px 12px !important; text-align: left !important; border: 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important; background: transparent !important; cursor: pointer !important; min-width: 0 !important; height: auto !important; box-shadow: none !important; margin: 0 0 -1px !important; }
+#view#view#view#view#view.nc .nc-tab.is-on { border-bottom-color: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-tab:hover:not(.is-on) { border-bottom-color: var(--nc-line) !important; }
+#view#view#view#view#view.nc .nc-tab-top { display: flex !important; align-items: center !important; gap: 8px !important; font: 500 15px var(--nc-font) !important; color: var(--nc-ink2) !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-tab.is-on .nc-tab-top { font-weight: 600 !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-tab-label { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+#view#view#view#view#view.nc .nc-tab-dot { width: 20px !important; height: 20px !important; border-radius: 50% !important; border: 2px solid #c4c9d1 !important; background: transparent !important; display: grid !important; place-items: center !important; flex: none !important; color: #ffffff !important; }
+html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot { border-color: #4a5058 !important; }
+#view#view#view#view#view.nc .nc-tab-dot.is-now { border-color: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-tab-dot.is-done { border-color: var(--nc-green) !important; background: var(--nc-green) !important; }
+html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color: #0f2a1a !important; }
+#view#view#view#view#view.nc .nc-tab-dot svg { width: 14px !important; height: 14px !important; stroke-width: 2.6 !important; }
+#view#view#view#view#view.nc .nc-tab-sub { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; padding-left: 28px !important; white-space: normal !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-tab-sub.is-bad { color: var(--nc-red) !important; }
+
+/* ---- the body of a tab: sections side by side, then Tasks and Notes and history ---- */
+#view#view#view#view#view.nc .nc-body { padding: 32px 48px !important; display: flex !important; flex-direction: column !important; gap: 40px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; max-width: none !important; }
+#view#view#view#view#view.nc .nc-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 64px !important; align-items: start !important; }
+#view#view#view#view#view.nc .nc-col { display: flex !important; flex-direction: column !important; gap: 40px !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-sec { min-width: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+#view#view#view#view#view.nc .nc-apps-wrap { display: flex !important; flex-direction: column !important; gap: 32px !important; }
+#view#view#view#view#view.nc .nc-sec-head { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 16px !important; margin-bottom: 12px !important; }
+#view#view#view#view#view.nc .nc-sec-head-2 { margin-top: 28px !important; }
+#view#view#view#view#view.nc .nc-sec-head h2 { font: 600 16px var(--nc-font) !important; color: var(--nc-ink) !important; margin-right: auto !important; display: flex !important; align-items: baseline !important; gap: 8px !important; }
+#view#view#view#view#view.nc .nc-sec-head > .nc-link { margin-left: 8px !important; }
+#view#view#view#view#view.nc .nc-sec-sub { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-sec-acts { display: flex !important; align-items: center !important; gap: 24px !important; }
+#view#view#view#view#view.nc .nc-count { font: 400 16px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-new { display: inline-flex !important; align-items: center !important; height: 20px !important; padding: 0 8px !important; border-radius: 10px !important; background: var(--nc-pale-red) !important; color: var(--nc-red) !important; font: 500 12px var(--nc-font) !important; align-self: center !important; }
+#view#view#view#view#view.nc .nc-foot { margin-top: 12px !important; font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-empty { font: 400 14px/1.5 var(--nc-font) !important; color: var(--nc-muted) !important; padding: 4px 0 !important; }
+#view#view#view#view#view.nc .nc-warn { margin-top: 8px !important; font: 400 13px/1.5 var(--nc-font) !important; color: var(--nc-red) !important; }
+#view#view#view#view#view.nc .nc-note { display: flex !important; align-items: center !important; gap: 10px !important; padding: 12px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; border: 0 !important; font: 400 14px var(--nc-font) !important; color: var(--nc-ink2) !important; box-shadow: none !important; margin: 0 !important; }
+
+/* Label and value, one line each: the label 180px wide in grey, the value as it is; Missing in red, Not added in light grey. */
+#view#view#view#view#view.nc .nc-rows { display: block !important; }
+#view#view#view#view#view.nc .nc-row { display: grid !important; grid-template-columns: 180px minmax(0, 1fr) !important; gap: 16px !important; align-items: baseline !important; padding: 9px 0 !important; }
+#view#view#view#view#view.nc .nc-k { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-v { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-v.nc-wrap { white-space: normal !important; }
+#view#view#view#view#view.nc .nc-v a { color: var(--nc-ink) !important; text-decoration: none !important; }
+#view#view#view#view#view.nc .nc-v a:hover { text-decoration: underline !important; }
+#view#view#view#view#view.nc .nc-v.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
+#view#view#view#view#view.nc .is-none { color: var(--nc-faint) !important; }
+#view#view#view#view#view.nc .is-good { color: var(--nc-green) !important; font-weight: 500 !important; }
+#view#view#view#view#view.nc .is-bad { color: var(--nc-red) !important; font-weight: 500 !important; }
+#view#view#view#view#view.nc .is-warn { color: var(--nc-amber) !important; font-weight: 500 !important; }
+#view#view#view#view#view.nc .nc-mock-fb { font: 400 14px/1.5 var(--nc-font) !important; color: var(--nc-ink2) !important; margin-top: 4px !important; white-space: pre-line !important; }
+#view#view#view#view#view.nc .nc-mock-who { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 4px !important; }
+
+/* Documents: the icon (green when added), the name, when it was added; View, Download, Replace or Upload as words. */
+#view#view#view#view#view.nc .nc-docs { display: block !important; }
+#view#view#view#view#view.nc .nc-doc { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center !important; padding: 10px 0 !important; }
+#view#view#view#view#view.nc .nc-doc-ico { color: var(--nc-faint) !important; display: grid !important; }
+#view#view#view#view#view.nc .nc-doc.is-up .nc-doc-ico { color: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-doc-name { font: 400 15px var(--nc-font) !important; color: var(--nc-ink2) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+#view#view#view#view#view.nc .nc-doc.is-up .nc-doc-name { color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-doc-meta { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 2px !important; }
+#view#view#view#view#view.nc .nc-doc-meta.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
+#view#view#view#view#view.nc .nc-doc-acts { display: flex !important; gap: 20px !important; }
+/* A type with two or three files (the owner, 5 Dec 2026): one quiet line per file, "File 2 · Added 6 Dec 2026", with its own View and Download. */
+#view#view#view#view#view.nc .nc-doc-file { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 16px !important; }
+#view#view#view#view#view.nc .nc-doc-file .nc-link { font-size: 13px !important; padding: 2px 6px !important; margin: -2px -6px !important; }
+/* A long list of changed details: its first 3 lines, then "Show N more". */
+#view#view#view#view#view.nc .nc-diff-more { margin-top: 2px !important; font-size: 13px !important; }
+
+/* Fee and installments. */
+#view#view#view#view#view.nc .nc-money { display: block !important; }
+#view#view#view#view#view.nc .nc-money-row { display: flex !important; justify-content: space-between !important; align-items: baseline !important; padding: 8px 0 !important; gap: 16px !important; }
+#view#view#view#view#view.nc .nc-money-row dt { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-money-row dd { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; font-variant-numeric: tabular-nums !important; }
+#view#view#view#view#view.nc .nc-money-row dd.is-none { color: var(--nc-faint) !important; }
+#view#view#view#view#view.nc .nc-money-sum { margin: 8px 0 !important; padding: 6px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-money-row.is-total dt, #view#view#view#view#view.nc .nc-money-row.is-total dd { font-weight: 600 !important; font-size: 15px !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-inst-row { display: grid !important; grid-template-columns: 180px minmax(0, 1fr) auto !important; gap: 16px !important; align-items: baseline !important; padding: 9px 0 !important; }
+#view#view#view#view#view.nc .nc-inst-amt { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; font-variant-numeric: tabular-nums !important; }
+
+/* Universities: the star, the university and course, the days on the right. The priority one on a soft grey ground. */
+#view#view#view#view#view.nc .nc-app-list { display: block !important; }
+#view#view#view#view#view.nc .nc-app { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center !important; padding: 14px 16px 14px 10px !important; border-radius: 12px !important; }
+#view#view#view#view#view.nc .nc-app.is-priority { background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-star { width: 32px !important; height: 32px !important; border: 0 !important; background: transparent !important; color: var(--nc-faint) !important; display: grid !important; place-items: center !important; padding: 0 !important; border-radius: 8px !important; cursor: pointer !important; }
+#view#view#view#view#view.nc .nc-star svg { width: 20px !important; height: 20px !important; stroke-width: 1.6 !important; }
+#view#view#view#view#view.nc .nc-star.is-on { color: var(--nc-star) !important; cursor: default !important; }
+#view#view#view#view#view.nc .nc-star.is-on svg { fill: currentColor !important; stroke: currentColor !important; }
+#view#view#view#view#view.nc .nc-star:disabled:not(.is-on) { cursor: default !important; opacity: .6 !important; }
+#view#view#view#view#view.nc .nc-star:hover:not(:disabled) { color: var(--nc-star) !important; background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-app-name { font: 600 15px var(--nc-font) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-app-pri { font: 500 13px var(--nc-font) !important; color: var(--nc-amber) !important; margin-left: 10px !important; }
+#view#view#view#view#view.nc .nc-app-course { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 3px !important; }
+#view#view#view#view#view.nc .nc-app-right { display: flex !important; align-items: center !important; gap: 28px !important; }
+#view#view#view#view#view.nc .nc-app-dates { text-align: right !important; }
+#view#view#view#view#view.nc .nc-app-date { font: 400 14px var(--nc-font) !important; color: var(--nc-ink2) !important; white-space: nowrap !important; }
+#view#view#view#view#view.nc .nc-app-date.is-quiet { color: var(--nc-muted) !important; font-weight: 400 !important; }
+
+/* The shortlist (courses waiting to be given to the Application Team): the same lines, numbered. */
+#view#view#view#view#view.nc .nc-shortlist .p-chosen { display: block !important; list-style: none !important; padding: 0 !important; margin: 0 !important; counter-reset: nc-short !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-item { display: block !important; padding: 12px 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-item header { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 16px !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-title h3 { font: 600 15px var(--nc-font) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-course { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 3px !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-tools { display: flex !important; gap: 8px !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-sub, #view#view#view#view#view.nc .nc-shortlist .p-chosen-facts { display: flex !important; flex-wrap: wrap !important; gap: 4px 16px !important; margin-top: 6px !important; font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-facts div { display: flex !important; gap: 4px !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-facts a { color: var(--nc-green2) !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-item::before { content: none !important; }
+
+/* Next step and Details to check, under the tabs: one soft grey line. */
+#view#view#view#view#view.nc .sc-next { display: flex !important; align-items: center !important; gap: 16px !important; padding: 14px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
+#view#view#view#view#view.nc .sc-next-ico { color: var(--nc-green) !important; display: grid !important; }
+#view#view#view#view#view.nc .sc-next-words { display: flex !important; flex-direction: column !important; gap: 2px !important; flex: 1 !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .sc-next-words .sc-eyebrow { font: 500 12px var(--nc-font) !important; color: var(--nc-muted) !important; text-transform: none !important; letter-spacing: 0 !important; }
+#view#view#view#view#view.nc .sc-next-words b { font: 600 15px var(--nc-font) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .sc-next-why { font: 400 14px var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .sc-next-act { display: flex !important; align-items: center !important; gap: 12px !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .sc-next-act :is(.btn, button.btn-primary) { height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 0 !important; background: var(--nc-green2) !important; color: #ffffff !important; font: 500 14px var(--nc-font) !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .sc-next-act input[type="date"] { height: 40px !important; padding: 0 12px !important; border-radius: 10px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; color: var(--nc-ink) !important; font: 400 14px var(--nc-font) !important; }
+#view#view#view#view#view.nc .sc-checks { padding: 14px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
+#view#view#view#view#view.nc .sc-checks-head { display: flex !important; align-items: center !important; gap: 10px !important; margin-bottom: 8px !important; color: var(--nc-red) !important; }
+#view#view#view#view#view.nc .sc-checks-head h2 { font: 600 15px var(--nc-font) !important; color: var(--nc-ink) !important; display: flex !important; gap: 8px !important; }
+#view#view#view#view#view.nc .sc-checks-count { color: var(--nc-muted) !important; font-weight: 400 !important; }
+#view#view#view#view#view.nc .sc-checks li { display: flex !important; align-items: center !important; gap: 12px !important; padding: 8px 0 !important; font: 400 14px var(--nc-font) !important; color: var(--nc-ink2) !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .sc-checks-text { flex: 1 !important; min-width: 240px !important; }
+#view#view#view#view#view.nc .sc-checks .btn { height: 32px !important; padding: 0 12px !important; border-radius: 8px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; color: var(--nc-ink) !important; font: 500 13px var(--nc-font) !important; box-shadow: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+#view#view#view#view#view.nc .sc-checks-foot { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 6px !important; }
+#view#view#view#view#view.nc .sc-checks-chip { color: var(--nc-red) !important; }
+
+/* ---- Tasks: the round tick, the task, who gave it to whom and the day, the last word in a soft grey box, the menu ---- */
+#view#view#view#view#view.nc .nc-tasks .td-list { display: block !important; gap: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-tasks .td-more-btn { display: grid !important; place-items: center !important; width: 32px !important; height: 32px !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--nc-muted) !important; opacity: 1 !important; visibility: visible !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-tasks .td-more-btn svg { width: 18px !important; height: 18px !important; fill: currentColor !important; stroke: currentColor !important; opacity: 1 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-more-btn svg * { fill: currentColor !important; stroke: currentColor !important; color: inherit !important; }
+#view#view#view#view#view.nc .nc-tasks .td-more-btn:hover { background: var(--nc-soft) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-task { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) !important; gap: 12px !important; padding: 14px 0 !important; border: 0 !important; border-top: 1px solid var(--nc-line2) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-check { width: 22px !important; height: 22px !important; margin-top: 1px !important; border-radius: 50% !important; border: 2px solid var(--nc-faint) !important; background: transparent !important; padding: 0 !important; display: grid !important; place-items: center !important; color: transparent !important; box-shadow: none !important; cursor: pointer !important; }
+#view#view#view#view#view.nc .nc-tasks .td-check svg { width: 14px !important; height: 14px !important; stroke-width: 2.6 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-check:hover:not(:disabled) { border-color: var(--nc-green) !important; color: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-check:disabled { opacity: .5 !important; cursor: default !important; }
+#view#view#view#view#view.nc .nc-tasks .td-task-mid { min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-task-top { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-head-main { font: 500 15px/1.4 var(--nc-font) !important; color: var(--nc-ink) !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-head-main * { font: inherit !important; color: inherit !important; }
+#view#view#view#view#view.nc .nc-tasks .td-side { display: flex !important; align-items: center !important; gap: 4px !important; flex: none !important; }
+#view#view#view#view#view.nc .nc-tasks .td-side :is(button, .tk-toggle) { border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--nc-muted) !important; font: 500 13px var(--nc-font) !important; height: 32px !important; padding: 0 8px !important; border-radius: 8px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-side :is(button, .tk-toggle):hover { background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-sub { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 10px !important; margin-top: 3px !important; font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-sub * { font-size: 13px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-tag-line { display: inline-flex !important; }
+#view#view#view#view#view.nc .nc-tasks .td-tag { height: 20px !important; padding: 0 8px !important; border-radius: 10px !important; border: 0 !important; background: var(--nc-line2) !important; color: var(--nc-ink2) !important; font: 500 12px var(--nc-font) !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-tasks :is(.td-route, .td-route-meta) { color: var(--nc-muted) !important; display: inline-flex !important; flex-wrap: wrap !important; gap: 4px 8px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-waiting { color: var(--nc-amber) !important; background: transparent !important; padding: 0 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-waiting.is-long { color: var(--nc-red) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-when-pill { color: var(--nc-green2) !important; background: var(--nc-pale) !important; border-radius: 10px !important; padding: 0 8px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last { display: block !important; width: 100% !important; text-align: left !important; margin-top: 8px !important; padding: 8px 12px !important; border: 0 !important; border-radius: 10px !important; background: var(--nc-soft) !important; font: 400 14px/1.5 var(--nc-font) !important; color: var(--nc-ink2) !important; cursor: pointer !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last b { font-weight: 500 !important; color: var(--nc-ink) !important; margin-right: 6px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last span { color: var(--nc-ink2) !important; }
+/* "2 updates · Reply" under the last update (the updates fold on the card, as on the approved board). */
+#view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply { display: inline-flex !important; align-items: center !important; gap: 6px !important; height: auto !important; margin: 6px 0 0 !important; padding: 2px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--nc-green2) !important; font: 500 13px var(--nc-font) !important; cursor: pointer !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply:hover { text-decoration: underline !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply .tk-ico { display: none !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply .tk-new { height: 20px !important; padding: 0 8px !important; border-radius: 10px !important; background: var(--nc-pale-red) !important; color: var(--nc-red) !important; font: 500 12px/20px var(--nc-font) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply span:not(.tk-new):not(.tk-ico) { display: inline !important; }
+
+/* ---- Notes and history: the note box, the filters, and the progress line ---- */
+#view#view#view#view#view.nc .nc-compose { display: flex !important; gap: 10px !important; align-items: flex-start !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
+#view#view#view#view#view.nc .nc-input { flex: 1 !important; min-height: 40px !important; height: 40px !important; padding: 9px 14px !important; border-radius: 10px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; font: 400 14px/20px var(--nc-font) !important; color: var(--nc-ink) !important; outline: 0 !important; resize: vertical !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-input:focus { border-color: var(--nc-green2) !important; }
+#view#view#view#view#view.nc .nc-input::placeholder { color: var(--nc-faint) !important; }
+#view#view#view#view#view.nc .nc-chips { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 14px 0 6px !important; }
+#view#view#view#view#view.nc .nc-chip { height: 30px !important; padding: 0 12px !important; border-radius: 15px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; font: 500 13px var(--nc-font) !important; color: var(--nc-ink2) !important; cursor: pointer !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-chip:hover { background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-chip[aria-pressed="true"] { background: var(--nc-ink) !important; border-color: var(--nc-ink) !important; color: var(--nc-paper) !important; }
+#view#view#view#view#view.nc .nc-tl { display: block !important; margin-top: 4px !important; }
+#view#view#view#view#view.nc .nc-tl-item { display: grid !important; grid-template-columns: 24px minmax(0, 1fr) !important; gap: 12px !important; }
+/* The line runs from the first dot to the last: each item draws the part above its dot and below it. */
+#view#view#view#view#view.nc .nc-tl-rail { position: relative !important; display: flex !important; justify-content: center !important; }
+#view#view#view#view#view.nc .nc-tl-rail::before { content: "" !important; position: absolute !important; top: 0 !important; bottom: 0 !important; left: 50% !important; width: 2px !important; margin-left: -1px !important; background: var(--nc-rail) !important; }
+#view#view#view#view#view.nc .nc-tl-item:first-child .nc-tl-rail::before { top: 20px !important; }
+#view#view#view#view#view.nc .nc-tl-item:last-child .nc-tl-rail::before { bottom: auto !important; height: 20px !important; }
+#view#view#view#view#view.nc .nc-tl-item:only-child .nc-tl-rail::before { display: none !important; }
+#view#view#view#view#view.nc .nc-tl-dot { position: relative !important; margin-top: 14px !important; width: 12px !important; height: 12px !important; border-radius: 50% !important; border: 2px solid var(--nc-muted) !important; background: var(--nc-paper) !important; }
+#view#view#view#view#view.nc .nc-tl-item.is-move .nc-tl-dot { background: var(--nc-green) !important; border-color: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-tl-item:is(.is-task, .is-update, .is-done) .nc-tl-dot { border-color: var(--nc-green2) !important; }
+#view#view#view#view#view.nc .nc-tl-item:is(.is-auto, .is-message) .nc-tl-dot { border-color: #c4c9d1 !important; }
+html[data-theme="dark"] #view#view#view#view#view.nc .nc-tl-item:is(.is-auto, .is-message) .nc-tl-dot { border-color: #4a5058 !important; }
+#view#view#view#view#view.nc .nc-tl-item.is-unseen .nc-tl-dot { box-shadow: 0 0 0 3px var(--nc-pale-red) !important; }
+#view#view#view#view#view.nc .nc-tl-body { padding: 8px 0 10px !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .nc-tl-top { display: flex !important; align-items: flex-start !important; gap: 8px !important; }
+#view#view#view#view#view.nc .nc-tl-what { flex: 1 !important; }
+#view#view#view#view#view.nc .nc-tl-line { display: block !important; font: 400 14px/1.45 var(--nc-font) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-tl-main { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-tl-main a { color: var(--nc-green2) !important; }
+#view#view#view#view#view.nc .nc-tl-item.is-move .nc-tl-main { font-weight: 600 !important; }
+#view#view#view#view#view.nc .nc-tl-line .nc-tl-tag { display: inline-block !important; margin: 0 0 0 8px !important; vertical-align: 1px !important; line-height: 18px !important; }
+#view#view#view#view#view.nc .nc-tl-line .nc-new { margin-left: 6px !important; vertical-align: 1px !important; }
+#view#view#view#view#view.nc .nc-tl-what .nc-tl-lead { display: block !important; margin-top: 2px !important; font: 400 13px/1.45 var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-tl-what .nc-tl-text { margin: 2px 0 0 !important; font: 400 14px/1.45 var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-diff { margin-top: 4px !important; font: 400 13px/1.5 var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-diff-l { color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-tl-what { min-width: 0 !important; font: 400 14px/1.45 var(--nc-font) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-tl-item.is-move .nc-tl-what { font-weight: 600 !important; }
+#view#view#view#view#view.nc .nc-tl-ref { display: block !important; font-weight: 500 !important; }
+#view#view#view#view#view.nc .nc-tl-lead { display: block !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-tl-text { font: inherit !important; color: inherit !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-tl-text a { color: var(--nc-green2) !important; }
+#view#view#view#view#view.nc .nc-tl-tag { flex: none !important; margin-top: 1px !important; font: 400 12px var(--nc-font) !important; color: var(--nc-ink2) !important; background: var(--nc-line2) !important; padding: 1px 8px !important; border-radius: 9px !important; white-space: nowrap !important; }
+#view#view#view#view#view.nc .nc-tl-tag.is-move { background: var(--nc-pale) !important; color: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-tl-more { margin-left: auto !important; flex: none !important; }
+#view#view#view#view#view.nc .nc-tl-more button { border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--nc-muted) !important; width: 28px !important; height: 24px !important; padding: 0 !important; border-radius: 6px !important; }
+#view#view#view#view#view.nc .nc-tl-more button:hover { background: var(--nc-soft) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-tl-by { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 2px !important; }
+#view#view#view#view#view.nc .nc-diff { margin-top: 2px !important; }
+#view#view#view#view#view.nc .nc-diff-row { font: 400 14px/1.45 var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-diff-l { color: var(--nc-muted) !important; }
+
+/* A phone or a narrow side panel: one column, the tabs scroll sideways, the actions wrap. */
+@media (max-width: 900px) {
+  #view#view#view#view#view.nc .nc-topbar { padding: 0 12px 0 16px !important; }
+  #view#view#view#view#view.nc .nc-head { padding: 4px 20px 20px !important; }
+  #view#view#view#view#view.nc .nc-tabs { display: flex !important; padding: 0 20px !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  #view#view#view#view#view.nc .nc-tab { flex: 0 0 auto !important; min-width: 140px !important; }
+  #view#view#view#view#view.nc .nc-body { padding: 24px 20px !important; gap: 32px !important; }
+  #view#view#view#view#view.nc .nc-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 32px !important; }
+  #view#view#view#view#view.nc .nc-row, #view#view#view#view#view.nc .nc-inst-row { grid-template-columns: 140px minmax(0, 1fr) !important; }
+  #view#view#view#view#view.nc .nc-inst-row .nc-inst-amt { grid-column: 2 !important; }
+  #view#view#view#view#view.nc .nc-app { grid-template-columns: 32px minmax(0, 1fr) !important; }
+  #view#view#view#view#view.nc .nc-app-right { grid-column: 2 !important; justify-content: space-between !important; }
+  #view#view#view#view#view.nc .nc-app-dates { text-align: left !important; }
+}
+@media (max-width: 520px) {
+  #view#view#view#view#view.nc .nc-row { grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+  #view#view#view#view#view.nc .nc-actions { width: 100% !important; }
+  #view#view#view#view#view.nc .nc-doc { grid-template-columns: 24px minmax(0, 1fr) !important; }
+  #view#view#view#view#view.nc .nc-doc-acts { grid-column: 2 !important; }
+}
+
+/* The Chrome look sets every h1 and h2 with three ids (:not(#cr0):not(#cr1):not(#cr2));
+   the card's own rules carry five ids (#view five times) so they win over every Chrome rule (at most four). The old back link and embed bar give way to the card's top bar. */
+html body #view#view#view#view#view.nc h1.nc-name { font: 600 26px/1.2 var(--nc-font) !important; letter-spacing: -0.01em !important; color: var(--nc-ink) !important; }
+html body #view#view#view#view#view.nc .nc-sec-head h2 { font: 600 16px/1.3 var(--nc-font) !important; color: var(--nc-ink) !important; }
+html body #view#view#view#view#view.nc h3 { font-family: var(--nc-font) !important; }
+html body.nc-page #back, html body.nc-page #back.p-back, html body.nc-page .p-embed-bar { display: none !important; }
+html:has(body.nc-page), html:has(body.nc-page) body { background: #fff !important; }
+html[data-theme="dark"]:has(body.nc-page), html[data-theme="dark"]:has(body.nc-page) body { background: #181a1e !important; }
+/* In the All Students side panel the card's own X closes the panel; the old Close bar above it gives way (ids beat the Chrome rules). */
+/* The live copy of 6 Dec 2026 draws its own sticky "All Students" and Close bar in the drawer (5 ids and 5 classes): the Simple card has
+   both in its own top bar, so the old bar stays hidden, with more weight than that rule. */
+html body.nc-page .p-embed-bar:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5):not(#nc6), html body.nc-page #back.sc-sheet-back:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) { display: none !important; }
+/* On paper: the facts only. No button, word action, note box, filter chips or contact buttons; the tab strip stays inside the page. */
+@media print {
+  html body #view#view#view#view#view.nc :is(.nc-topbar, .nc-actions, .nc-reach, .nc-btn, .nc-link, .nc-sec-acts, .nc-doc-acts, .nc-compose, .nc-chips, .nc-tl-more, .td-check, .td-side, .td-reply, .sc-next-act, .btn, .nc-app-acts) { display: none !important; }
+  html body #view#view#view#view#view.nc .nc-tabs { display: grid !important; grid-template-columns: repeat(var(--nc-tabs, 6), minmax(0, 1fr)) !important; overflow: visible !important; padding: 0 !important; gap: 8px !important; }
+  html body #view#view#view#view#view.nc .nc-tab { flex: none !important; min-width: 0 !important; }
+  html body #view#view#view#view#view.nc .nc-body { padding: 16px 0 !important; }
+}

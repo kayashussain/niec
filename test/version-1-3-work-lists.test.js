@@ -148,12 +148,12 @@ test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden in
   const id = {};
   [id.noPayDate, id.order, id.offer, id.payment, id.notRequested, id.casWaiting, id.notLodged, id.lodged, id.fresh] = await seed([
     ['Nopay', 'CAS Stage', { ...early }],
-    ['Order', 'CAS Issued', { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-40), 'CAS RECEIVED DATE': day(-50) }],
+    ['Order', 'CAS Stage', { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-40), 'CAS RECEIVED DATE': day(-50) }],
     ['Offer', 'Mock Stage', { 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-12) }],
     ['Payment', 'Payment Stage', { ...early }],
     ['Notreq', 'Payment Stage', { ...early, 'PAYMENT DATE': day(-10) }],
     ['Caswait', 'CAS Stage', { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-20) }],
-    ['Notlodged', 'CAS Issued', { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-35), 'CAS RECEIVED DATE': day(-9) }],
+    ['Notlodged', 'CAS Stage', { ...early, 'PAYMENT DATE': day(-40), 'CAS REQUESTED DATE': day(-35), 'CAS RECEIVED DATE': day(-9) }],
     ['Lodged', 'Visa Lodge', { ...early, 'PAYMENT DATE': day(-60), 'CAS REQUESTED DATE': day(-55), 'CAS RECEIVED DATE': day(-50), 'VISA LODGE DATE': day(-30) }],
     ['Fresh', 'Payment Stage', { ...early, 'PAYMENT DATE': day(-2) }], // paid 2 days ago: not chased yet (the Dashboard's 7 days)
   ]);
@@ -182,11 +182,10 @@ test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden in
   // The Manager sees the same lists; a team does not get them.
   assert.deepStrictEqual((await manager('GET', '/api/today')).json.work, got.work);
   assert.strictEqual((await app('GET', '/api/today')).json.work, undefined);
-  // The page draws them read only, under the two task columns.
+  // The page no longer draws them (the owner, 5 Dec 2026: "remove"): Today is the two task columns only.
   const page = read('student-details/today-page.js');
-  assert.match(page, /page\.append\(head, top, slot, \.\.\.\(dayLook \? \[workSlot\] : \[\]\)/);
-  const fn = page.slice(page.indexOf('function workLists('), page.indexOf('function workLists(') + 400);
-  assert.ok(!/api\(|button/.test(fn), 'no button and no write in the work lists');
+  assert.match(page, /page\.append\(head, top, slot, \.\.\.\(needs \? \[attention\(d\.sections\)\] : \[\]\)\);/);
+  assert.ok(!/workSlot/.test(page), 'no work lists on the page');
 });
 
 test('a branch: its Dashboard draws its Needs attention, and Missing details names days out of order', { timeout: 120000 }, async (t) => {

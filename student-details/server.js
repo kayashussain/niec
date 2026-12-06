@@ -30,9 +30,9 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, compressedOnce, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate, clientIp,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate, clientIp, stopBackgroundWork,
 } = require('../shared/server-utils');
-const { createAccounts } = require('../shared/accounts');
+const { createAccounts, checkerKeyOk } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
   isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
@@ -166,6 +166,7 @@ const STATIC_FILES = {
   '/portal.css': 'text/css; charset=utf-8',
   '/student-card.css': 'text/css; charset=utf-8',
   '/student-look.css': 'text/css; charset=utf-8', // the student card's one look for every person (the owner, 24 Nov 2026)
+  '/simple-card.css': 'text/css; charset=utf-8', // the Simple card, the open student card for every team (the owner, 6 Dec 2026), loaded last
   '/universities.css': 'text/css; charset=utf-8',
   '/universities-green.css': 'text/css; charset=utf-8', // the Universities pages in the approved green design (the owner, 6 Dec 2026); hand-written, not in build-dark.js or build-chrome.js
   '/portal-ui.js': 'text/javascript; charset=utf-8',
@@ -206,6 +207,7 @@ const STATIC_FILES = {
   '/book-page.js': 'text/javascript; charset=utf-8',
   '/book.css': 'text/css; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
+  '/all-students.css': 'text/css; charset=utf-8', // All Students' own look (the owner, 6 Dec 2026)
   // Version 1.6, task J: the card's documents. doc-shrink.js makes a picture or a PDF 5 MB or smaller in the browser; the PDF reader
   // (pdf.js, Apache License 2.0, pinned, see vendor/README.md) is loaded only when a PDF over 5 MB is chosen, never when a page opens.
   '/doc-shrink.js': 'text/javascript; charset=utf-8',
@@ -2048,6 +2050,8 @@ const handle = async (req, res) => {
     // login is ended and Admin is told.
     if (urlPath === '/api/security/automation' && req.method === 'POST') {
       if (securitySettings().blockAutomation !== true) return sendJSON(res, 200, { ended: false });
+      // The owner's own checker (6 Dec 2026): a browser carrying the secret checker key keeps its login (shared/accounts.js).
+      if (checkerKeyOk(req, process.env.SR360_CHECKER_KEY)) return sendJSON(res, 200, { ended: false, checker: true });
       const n = accounts.endSessionOf(req);
       activity.record(req, req.user, 'Logged out', { app: 'Security', changes: ['The page was opened in a browser driven by a program (a script or an AI tool): this login was ended'] });
       readingsHealth.alert({ key: `automation:${req.user.username}`, title: 'An automated browser was used', text: `${req.user.name} (${req.user.username}) opened the portal in a browser driven by a program (a script or an AI tool), from ${clientIp(req) || 'an unknown address'}. That login was ended.`, todo: 'If this was not them, change their password on Users.' }).catch(() => {});
@@ -2444,6 +2448,7 @@ if (process.env.COURSE_WATCH !== 'off') {
 // A restart (pm2, cPanel) lets requests in progress finish, closes the live streams and then exits. Saves are written whole
 // before they are answered, so nothing is half written. A forced exit follows after 5 seconds if something hangs on.
 function shutDown() {
+  stopBackgroundWork(); // no new brotli copy of a file: the stop does not wait for them
   saveRecentRevisions();
   streams.forEach(({ res }) => { try { res.end(); } catch (e) { /* already closed */ } });
   incentive.close(); // the open Incentive tabs' live streams too

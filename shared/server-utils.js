@@ -438,6 +438,20 @@ function stripCssComments(css) {
 // its comments. Each file is kept gzip-compressed, and brotli-compressed too (about a sixth smaller again) once that is ready: brotli
 // at its best is slow, so it is made in the background and gzip is sent until then.
 // A file outside a page (script, style, image) is read once per process, however many servers list it (shared/ is served twice).
+// The brotli copies are made one at a time, and none is begun once the server is stopping (stopBackgroundWork, called by a restart).
+// A job on Node's worker threads cannot be stopped once queued, and a process waits for every queued job before it ends: all of the
+// files queued at once at a start held a restart in the first seconds for up to four seconds (the forced exit is at five).
+const brotliQueue = [];
+let brotliBusy = false;
+let brotliStopped = false;
+function nextBrotli() {
+  if (brotliBusy || brotliStopped || !brotliQueue.length) return;
+  const [data, params, done] = brotliQueue.shift();
+  brotliBusy = true;
+  zlib.brotliCompress(data, { params }, (err, out) => { brotliBusy = false; if (!err) done(out); nextBrotli(); });
+}
+function brotliLater(data, params, done) { if (brotliStopped) return; brotliQueue.push([data, params, done]); nextBrotli(); }
+function stopBackgroundWork() { brotliStopped = true; brotliQueue.length = 0; }
 const STATIC_FILES = new Map(); // absolute path -> entry
 const staticHash = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
 function staticEntry(raw, type, data = raw) {
@@ -447,7 +461,7 @@ function staticEntry(raw, type, data = raw) {
   const entry = { data, hash: staticHash(data), fingerprint: staticHash(raw).slice(0, 10), gz: text ? zlib.gzipSync(data, { level: 9 }) : null, br: null };
   if (text) {
     const params = { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length };
-    zlib.brotliCompress(data, { params }, (err, out) => { if (!err) entry.br = out; });
+    brotliLater(data, params, (out) => { entry.br = out; });
   }
   return entry;
 }
@@ -658,6 +672,8 @@ function readDailyCopy(file) {
 
 module.exports = {
   readRawBody,
+  brotliLater,
+  stopBackgroundWork,
   twiceAWeekDue,
   SECURITY_HEADERS,
   TIME_ZONE,

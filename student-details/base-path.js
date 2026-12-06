@@ -6,7 +6,7 @@
 const zlib = require('zlib');
 const crypto = require('crypto');
 const fs = require('fs');
-const { acceptsEncoding } = require('../shared/server-utils');
+const { acceptsEncoding, brotliLater } = require('../shared/server-utils');
 
 function normalize(raw) {
   let b = String(raw || '').trim().replace(/\\/g, '/');
@@ -113,7 +113,7 @@ function wrap(handler, rawBase) {
     if (kind === 'html') text = markFingerprints(text);
     const raw = Buffer.from(text, 'utf8');
     const entry = { raw, gz: zlib.gzipSync(raw, { level: 9 }), br: null, hashes: kind === 'html' ? inlineHashes(text) : [] };
-    zlib.brotliCompress(raw, BROTLI(raw.length), (err, out) => { if (!err) entry.br = out; });
+    brotliLater(raw, BROTLI(raw.length).params, (out) => { entry.br = out; }); // one at a time (shared/server-utils.js)
     if (moved.size > 1000) moved.clear(); // only a fixed set of files ever has an ETag; this is a safety net
     moved.set(key, entry);
     return entry;

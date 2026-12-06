@@ -176,7 +176,10 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     const shared = names.filter((n) => ORDER.includes(n));
     assert.deepStrictEqual(shared, [...shared].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)), `${label}: in order (${names.join(' ')})`);
     if (theme === 'dark') assert.ok(names.includes('dark.css'), `${label}: the dark sheet`);
-    const sent = await Promise.all(frozen.links.map(async (href) => (await ctx.request.get(href)).text()));
+    // maxRetries: a request sent on a kept-alive socket the server closed at that moment is reset (ECONNRESET, seen on GitHub's
+    // runner); Playwright sends it again, as a browser does. An answer that comes back is checked as before.
+    const getText = async (href) => (await ctx.request.get(href, { maxRetries: 2 })).text();
+    const sent = await Promise.all(frozen.links.map(getText));
     const asWritten = frozen.links.map((href, i) => sources[new URL(href).pathname.replace(/^.*\//, '/')] ?? sent[i]);
     assert.ok(sent.some((css, i) => css !== asWritten[i]), `${label}: the server sends some sheet rewritten`);
     const drawWith = async (sheets) => {
@@ -228,7 +231,8 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     await ctx.close();
     return counts;
   };
-  for (const theme of ['light', 'dark']) {
+  // Light mode only since 5 Dec 2026 (the owner): a Dark mode chosen before is forgotten, so only the light pages are compared.
+  for (const theme of ['light']) {
     for (const [user, url] of [['owner', '/today'], ['owner', '/students'], ['asha', '/today'], ['asha', '/students'], ['asha', '/student?id=' + encodeURIComponent(demo.workbook.sheets[0].rows[3]._id)], ['bikram', '/bookings'], ['chitwan', '/my-dashboard'], ['sunita', '/students'], ['owner', '/universities']]) {
       const counts = await look(user, url, theme);
       // The rule counts the browser read from the sheets as sent equal those of the sheets as written.

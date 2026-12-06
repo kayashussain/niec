@@ -27,6 +27,7 @@ Activity, every window and message), this replaces the Apple values of section 2
 | Colours | frame and page #f8fafd, cards and windows #fff, tints #f0f4f9, controls #e9eef6; words #1f1f1f, second words #444746; hairlines #e1e3e1, #c4c7c5; fields #747775; Google blue #0b57d0 (pressed #0842a0), chosen #d3e3fd with #041e49; Google's red, orange, yellow, green, purple for meanings |
 | Shapes | cards 12px corners with Google's first shadow and no outline; windows 28px; fields 8px; buttons and chips stay pills |
 | Menu | the approved canvas look (answer 43, 6 Dec 2026, `HAND9`): a grey column #f4f5f7 (dark #1c1d20) with a hairline on its right, IBM Plex Sans 14px (`shared/fonts/`, SIL Open Font License), 40px rows with 10px corners, the chosen page #e4e7ec (dark #33363b) and semi-bold; the canvas's mark at the top (answer 45: a 32px green square with SR and the name; folded, the square alone), then Search (opens the quick search, Ctrl K); Admin's pages under a small-capitals heading; the account (green initials circle) at the bottom under one hairline, and "Fold the menu" (an outlined button, double arrow) below it; the menu alone drawn at 100% (232px open, 72px folded) while the page is at 80%; the icons of the menu canvas (a house for Today, four squares for Dashboard, two people for All Students, a ticked circle for Partners, a loudspeaker for Events and marketing, a cap for Universities, a page for Interview guidelines, one person for Users, a pulse for Activity; a calendar for Bookings); the words in a row take the row's 14px (never the page's 15px), the same for every team, drawn in `shared/header.js` |
+| Partners | the approved canvas look (answer 42, 6 Dec 2026, `HAND10`): IBM Plex Sans on a white page at full width; the title Partners (26px semi-bold) with the chosen list's own line under it and a green #166534 Add button; one row under it: the switch (Universities, B2B partners, Agents, Apply through) as a grey segmented control #f0f2f5 at the left, the outlined search at the right; the list in one outlined box (#e7e9ee, 12px corners): status chips and the count in its top bar, a #fafbfc heading row, 56px rows, square green initials, dot labels, outlined Edit, Past partners closed at the bottom of the box; the side panel white with each section outlined under a grey strip, Save green, Stop working with red. Light only (answer 44) |
 | Text fields | 8px corners; a field inside a box of its own (the Universities search, a search pill, a cell on the sheet) keeps that box and shows no second line inside it; the 2px blue ring goes on the box when typing |
 | Tabs | underlined: a 3px blue line under the chosen tab |
 | Choices of one from a few | Material segmented buttons (outlined, the chosen one pale blue); filters are 32px filter chips |
@@ -62,6 +63,28 @@ text button with a green or red dot.
 **After every change to a style file run `node scripts/build-dark.js` and `node scripts/build-chrome.js`**;
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not a
 team's own view and keep their look.
+
+## All Students' own look (the owner, 6 Dec 2026)
+
+Approved on the design canvas "Simple card, every stage" (row "Your choice: one intake picker with + beside it", and the numbers of
+"Show numbers pressed" without the "Also" lines). On All Students only, for every team that opens it; the menu and every other page
+keep the Chrome look.
+
+- **Type and colours:** IBM Plex Sans (self-hosted, `shared/fonts/ibm-plex-sans-*.woff2`, OFL); ink #16181d, mute #69707c, lines #e7e9ee,
+  green #14532d (button #166534, pale #e6f2ea), red #b42318, on a white main area. Dark mode has its own colours in the same file.
+- **The top:** "All Students" with "<intake> · N students" under it; Export Excel and Add student on the right. One row under it: the
+  intake picker (the chosen intake and its number of students; the list opens with Find an intake, newest first, a tick on the chosen
+  one, ⋮ for Admin and the Manager) and + (add an intake) beside it; Search, Source and Show numbers on the right. No Hide button.
+- **The list** sits in its own framed box. Its bar shows "N students", or while something narrows the list one green pill saying what
+  (with Clear all filters), then Colour rows, Delete rows, Undo and Redo.
+- **Show numbers** (Admin, the Manager, a branch): a green Total students box (with Head office, Branches and Agents), then a box for
+  each with Application Stage, Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued; each box switches to its sources
+  (the head office: each source with its details; Branches: each branch; Agents: each agent). The office is read from the Student
+  Source. A number filters the list; pressed again, every student shows. The Application and Mock Teams keep their own four numbers.
+- **The menu is folded each time a page opens** (every page, every team), and nothing about it is remembered.
+- **The code:** `student-details/all-students.css`. It is not in `scripts/build-dark.js`'s list (so chrome.css does not recolour it);
+  every rule carries five id tests (`:root:not(#as0)…:not(#as4) #main`), one more weight than chrome.css. Rules that hide a button for
+  some people (style.css) are repeated at the end of the file with that weight. `test/all-students-design.test.js` checks these.
 
 ## The Universities pages' green look (the owner, 6 Dec 2026)
 
@@ -264,3 +287,12 @@ set to Apple's timings above.
 | Every page | the kit at Apple's timings: quick colour on press, 0.2s page fade, no mouse light, no spring | each page brought to the calm system, one at a time |
 | Today | the greeting, a progress ring of the day, counting numbers, rising rows, confetti for finished tasks | the greeting shine and the confetti to be checked against the calm rule with the owner |
 | Universities (university pages) | cover slideshow with pause, gallery fades, rising cards, counting amounts | moving to the calm system |
+
+## The Simple card (the open student card, approved 6 Dec 2026)
+- One file, `student-details/simple-card.css`, loaded last on `student.html`. It is not built into chrome.css or dark.css. Every rule
+  hangs on `#view#view#view#view#view.nc` (five ids): the Chrome look's strongest rules carry four, so the card always wins.
+- Built and checked for the owner's laptop (1366 x 768, CLAUDE.md "The screen we build for"), at browser zoom 67% to 150% with nothing
+  spilling sideways. The card is not zoomed by `fitCard`; it lays itself out by width.
+- Tasks on the card fold their updates (`taskCard(..., { fold: true })` in portal-ui.js): the last update in grey and "N updates · Reply";
+  Today and every other list keep the open writing box as before.
+- Printing hides every button, word action, the note box and the filter chips; the tab strip stays inside A4.

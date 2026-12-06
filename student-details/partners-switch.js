@@ -1,5 +1,5 @@
 // Partners: Partner Universities, B2B Partners and Agents as one section (the owner, 17 Nov 2026). Each of the three pages keeps its own
-// address and list; this adds the switch at the top ("Universities | B2B partners | Agents", each with how many there are), showing only
+// address and list; this adds the switch under the title ("Universities | B2B partners | Agents", each with how many there are), showing only
 // the lists this account may open (partner-access.js on the server). One list only (a branch) or an earlier backup: no switch.
 (function () {
   if (new URLSearchParams(location.search).get('backup')) return;
@@ -23,13 +23,29 @@
   const working = (list) => list.filter((p) => !p || p.status !== 'Ended').length;
   const count = (x) => (Array.isArray(x) ? working(x) : x && typeof x.choosable === 'number' ? x.choosable : x && Array.isArray(x.partners) ? working(x.partners) + (x.onSheet || []).length : null);
 
-  const bar = document.createElement('div');
-  bar.className = 'pt-bar';
-  bar.innerHTML = '<p class="pt-eyebrow">Partners</p>';
+  // The approved design (the owner, 6 Dec 2026, answer 42): the page is called Partners, and the switch is a grey segmented control
+  // at the left of one row under the title, the search at the right of the same row (the list's status chips sit in the list's own
+  // top bar, partners-list.js). The row is the page's .bp-tools; Apply through has none, so one is made and its search moved into it.
   const nav = document.createElement('nav');
   nav.className = 'p-tabs pt-switch';
   nav.setAttribute('aria-label', 'Partners');
-  bar.append(nav);
+  function place() {
+    const head = main.querySelector('.p-head');
+    let row = main.querySelector('.bp-tools');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'bp-tools';
+      if (head) head.after(row); else main.prepend(row);
+      const q = document.getElementById('q');
+      if (q) row.append(q);
+    }
+    row.classList.add('pt-tools');
+    row.prepend(nav);
+    // The title says Partners (the switch says which list); the page's own line under it says what the chosen list holds.
+    const h1 = head && head.querySelector('h1');
+    const words = h1 && [...h1.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (words) words.textContent = 'Partners ';
+  }
 
   // Version 1.6 (full check, admin 7): the count of this page's own tab follows its list. Each page calls PartnersSwitch.update(list)
   // whenever it has loaded its list again (after Add, Stop working with, Start again, Delete), so the tab no longer keeps the count of
@@ -53,6 +69,6 @@
       if (own) ownBadge = a.querySelector('.pt-n');
       get(t.api, own).then((d) => show(a.querySelector('.pt-n'), own && ownCount !== null ? ownCount : count(d)));
     }
-    main.prepend(bar);
+    place();
   });
 })();

@@ -27,8 +27,8 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'DSBEQ6ALum' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'HFJfCXRI6Z'; // written by scripts/build-chrome.js
+  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'tqz2affQvJ' }; // written by scripts/build-dark.js
+  const CHROME_VERSION = '2hHgyGglye'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -193,7 +193,11 @@
   if (!document.querySelector('.niec-skip')) {
     const skip = document.createElement('a');
     skip.className = 'niec-skip';
-    skip.href = '#';
+    // It points at the main area itself (#main), so a screen reader and the accessibility check know it for a skip link; a bare "#"
+    // made the check count it as content outside every landmark (the tests on GitHub, 6 Dec 2026).
+    const target = document.querySelector('main') || document.querySelector('#page');
+    if (target && !target.id) target.id = 'sr360-main';
+    skip.href = target ? '#' + target.id : '#';
     skip.textContent = 'Skip to content';
     skip.addEventListener('click', (e) => {
       e.preventDefault();
@@ -265,15 +269,12 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
   });
 
-  // The menu is open or closed as the person left it; with nothing saved, open on a laptop or larger screen (1100px and up, so a
-  // 1280px laptop sees the whole menu: the owner, 21 Nov 2026) and closed on a narrower one.
-  try {
-    // The menu always opens unfolded when a page loads (the owner, 6 Dec 2026: "when I refresh the menu automatically folds"; the portal
-    // is desktop only, answer 48). Folding it lasts for that page only; a fold saved by an older version is forgotten.
-    localStorage.removeItem('niecNav');
-    const closed = false;
-    document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open');
-  } catch (e) { /* open */ }
+  // Every page opens with the menu folded (the owner, 6 Dec 2026, approving the All Students design: "always folded"). The arrow at
+  // the foot unfolds it for the page that is open; nothing is remembered, so the next page opens folded again.
+  // 🔴 CSS CHANGED (2026-12-06): the menu on every page | from: open or folded as the person left it (open on 1100px and wider) | to:
+  // folded each time a page opens
+  document.documentElement.setAttribute('data-nav', 'closed');
+  try { localStorage.removeItem('niecNav'); } catch (e) { /* nothing was kept */ }
   const ICONS = window.Sr360Icons;
   const LINKS = {
     admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
@@ -421,7 +422,7 @@
     bound = true;
     if (firstTime) burger.addEventListener('click', () => { const open = !header.classList.contains('menu-open'); header.classList.toggle('menu-open', open); burger.setAttribute('aria-expanded', String(open)); });
     if (firstTime) document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('menu-open')) { header.classList.remove('menu-open'); burger.setAttribute('aria-expanded', 'false'); burger.focus(); } });
-    const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title); }; // a fold lasts for this page only (answer 48)
+    const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title); };
     toggle.setAttribute('aria-expanded', String(document.documentElement.getAttribute('data-nav') !== 'closed'));
     toggle.title = document.documentElement.getAttribute('data-nav') === 'closed' ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title);
     if (firstTime) toggle.addEventListener('click', () => setNav(document.documentElement.getAttribute('data-nav') !== 'closed'));

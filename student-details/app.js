@@ -275,6 +275,21 @@
     const [g, d] = cameFrom.slice(2).split('\u0001');
     return s[0] === g && s[1] === d;
   }
+  // Show numbers (version 1.7, the owner, 6 Dec 2026): every student is from the Head office, a branch or an agent, read from the
+  // Student Source: Branch and Agent are their own; every other source (Social Media, Visitor, Reference, Events and marketing,
+  // Language Classes) came to the head office. A student with no source recorded counts as the head office's.
+  const OFFICE = '\u0002office'; // the name of the office filter where a column's name is asked for (getFilteredSortedIndices)
+  const OFFICE_NAMES = { ho: 'Head office', branch: 'Branches', agent: 'Agents' };
+  let officeFilter = '';
+  const NUMBER_STAGES = ['Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued'];
+  const numbersView = {}; // per office box: 'stages' (as it opens) or 'sources'
+  function officeOf(row) {
+    const s = eventTags.sources && eventTags.sources[row._id];
+    const g = s ? s[0] : String(row['STUDENT SOURCE'] || '').trim();
+    if (g === 'Branch' || / Branch$/.test(g)) return 'branch';
+    if (g === 'Agent') return 'agent';
+    return 'ho';
+  }
   function sourceText(v) {
     if (!v) return '';
     if (v.startsWith('g:')) return sourceName(v.slice(2));
@@ -302,6 +317,7 @@
       // No Source choice for the Application Team (the owner, 22 Nov 2026), nor for a branch, whose students all have its own
       // source (the owner, 27 Nov 2026); shown once it is known who is looking.
       cameFromEl.hidden = !me || sheetLocked() || branchOwn();
+      if (statsOpen) renderStatusSummary(); // the numbers by office and source read these sources
     } catch (e) { /* offline for a moment: the filter keeps what it had */ }
   }
   const undoBtn = $('#undoBtn');
@@ -588,6 +604,7 @@
     if (/(reject|fail)/.test(v)) return 'badge-red'; // a refused visa or a failed interview stands out
     if (/(issued|passed|received|done|submitted)/.test(v)) return 'badge-green';
     if (/(lodge|requested|pending|waiting|inquiry|stage|booked)/.test(v)) return 'badge-blue';
+    if (v === 'hold' || v === 'withdrawn') return 'badge-purple'; // the approved All Students design (the owner, 6 Dec 2026)
     if (/(not|no|fail|reject|hold|defer|withdrawn)/.test(v)) return 'badge-amber';
     return 'badge-gray';
   }
@@ -1167,72 +1184,139 @@
   function studentsOn(sheet) {
     return sheet.rows.reduce((n, r) => n + ((String(r['FIRST NAME'] || '').trim() || String(r['LAST NAME'] || '').trim()) && listed(r) ? 1 : 0), 0);
   }
+  // 🔴 CSS CHANGED (2026-12-06): the intake switch | from: a tab per intake at the foot of the page | to: one intake picker at the top
+  // (the owner approved the design "Your choice: one intake picker with + beside it", 6 Dec 2026): the button names the open intake
+  // and its students; it opens a list of every intake, newest first, with its students and a search box ("Find an intake"); + beside
+  // it adds an intake. Rename, Duplicate, Copy and Delete stay where they were, in each intake's ⋮ (Admin and the Manager). No intake is
+  // hidden from the list (the owner, 6 Dec 2026: no Hide button).
+  const intakePicker = $('#intakePicker');
+  const intakeListEl = $('#intakeList');
+  const intakeFind = $('#intakeFind');
+  const intakeRows = () => [...sheetTabsList.querySelectorAll('.as-intake-row[data-sheet]')];
+  function setIntakeText() {
+    const sheet = sheets.find((x) => x.id === activeSheetId);
+    if (!sheet) return;
+    const n = studentsOn(sheet);
+    const name = $('#intakeName'); const count = $('#intakeCount'); const sub = $('#asSub');
+    if (name.textContent !== sheet.name) name.textContent = sheet.name;
+    if (count.textContent !== String(n)) count.textContent = String(n);
+    // "Intake" is said once: not before a name that already says it ("Jan Intake 2027").
+    intakePicker.querySelector('.as-picker-k').hidden = /intake/i.test(sheet.name);
+    intakePicker.title = `${sheet.name}: ${n} student${n === 1 ? '' : 's'}. Choose another intake`;
+    const line = `${sheet.name} · ${n} student${n === 1 ? '' : 's'}`;
+    if (sub.textContent !== line) sub.textContent = line;
+  }
   function updateSheetCounts() {
     if (!sheetTabsList) return;
-    sheetTabsList.querySelectorAll('.sheet-tab[data-sheet]').forEach((tab) => {
-      const sheet = sheets.find((x) => x.id === tab.dataset.sheet);
-      const out = tab.querySelector('.sheet-tab-count');
+    intakeRows().forEach((row) => {
+      const sheet = sheets.find((x) => x.id === row.dataset.sheet);
+      const out = row.querySelector('.sheet-tab-count');
       if (!sheet || !out) return;
       const n = studentsOn(sheet);
       if (out.textContent !== String(n)) out.textContent = String(n);
-      tab.title = `${sheet.name}: ${n} student${n === 1 ? '' : 's'}`;
+      row.title = `${sheet.name}: ${n} student${n === 1 ? '' : 's'}`;
     });
+    setIntakeText();
   }
+  const TICK = '<svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   function renderSheetTabs() {
     sheetTabsList.innerHTML = '';
-    shownSheets().forEach((sheet) => {
-      const tab = document.createElement('div');
-      tab.className = 'sheet-tab' + (sheet.id === activeSheetId ? ' active' : '');
-      tab.dataset.sheet = sheet.id;
-      if (sheet.id === activeSheetId) tab.setAttribute('aria-current', 'true');
-      tab.tabIndex = 0;
-      tab.addEventListener('keydown', (e) => {
-        if (e.target !== tab) return;
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchSheet(sheet.id); }
-        else if (e.key === 'F2' && !isTeam()) { e.preventDefault(); startInlineRename(sheet, tab); }
+    // Newest first: the intake added last is at the top of the list.
+    [...shownSheets()].reverse().forEach((sheet) => {
+      const on = sheet.id === activeSheetId;
+      const row = document.createElement('div');
+      row.className = 'as-intake-row' + (on ? ' active' : '');
+      row.dataset.sheet = sheet.id;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', String(on));
+      row.tabIndex = -1;
+      row.addEventListener('keydown', (e) => {
+        if (e.target !== row) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseIntake(sheet.id); }
+        else if (e.key === 'F2' && !isTeam()) { e.preventDefault(); startInlineRename(sheet, row); }
       });
-
+      const tick = document.createElement('span');
+      tick.className = 'as-tick';
+      if (on) tick.innerHTML = TICK;
+      row.appendChild(tick);
       const label = document.createElement('span');
       label.className = 'sheet-tab-label';
       label.textContent = sheet.name;
-      tab.appendChild(label);
+      row.appendChild(label);
       const count = document.createElement('span');
       count.className = 'sheet-tab-count';
       count.setAttribute('aria-label', 'students');
-      tab.appendChild(count);
+      row.appendChild(count);
 
       const menuBtn = document.createElement('button');
       menuBtn.type = 'button';
       menuBtn.className = 'sheet-tab-menu-btn';
       menuBtn.textContent = '⋮';
-      menuBtn.title = 'Sheet options';
+      menuBtn.title = 'Intake options';
       menuBtn.setAttribute('aria-label', `Options for ${sheet.name}`);
       menuBtn.setAttribute('aria-haspopup', 'menu');
       menuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        openSheetMenuFor(sheet, menuBtn, tab);
+        openSheetMenuFor(sheet, menuBtn, row);
       });
-      tab.appendChild(menuBtn);
+      row.appendChild(menuBtn);
 
-      tab.addEventListener('click', () => switchSheet(sheet.id));
-      tab.addEventListener('dblclick', () => { if (!isTeam()) startInlineRename(sheet, tab); });
+      row.addEventListener('click', () => chooseIntake(sheet.id));
+      row.addEventListener('dblclick', () => { if (!isTeam()) startInlineRename(sheet, row); });
 
-      sheetTabsList.appendChild(tab);
+      sheetTabsList.appendChild(row);
     });
     updateSheetCounts();
-    // The chosen intake in sight (version 1.6, the owner's screenshots): on a phone the switch scrolls sideways and opened on the oldest
-    // intake, the chosen one off screen. Only the switch's own row moves, never the page.
-    const chosen = sheetTabsList.querySelector('.sheet-tab.active');
-    if (chosen) requestAnimationFrame(() => {
-      for (let box = chosen.parentElement; box && box !== document.body; box = box.parentElement) {
-        if (box.scrollWidth > box.clientWidth + 1 && /(auto|scroll|hidden)/.test(getComputedStyle(box).overflowX)) {
-          const b = box.getBoundingClientRect(); const c = chosen.getBoundingClientRect();
-          if (c.left < b.left || c.right > b.right) box.scrollLeft += c.left - b.left - (b.width - c.width) / 2;
-          break;
-        }
-      }
-    });
+    filterIntakes();
   }
+  function filterIntakes() {
+    const q = intakeFind.value.trim().toLowerCase();
+    intakeRows().forEach((row) => { row.hidden = Boolean(q) && !row.querySelector('.sheet-tab-label').textContent.toLowerCase().includes(q); });
+  }
+  function intakeOpen() { return !intakeListEl.hidden; }
+  function openIntakes() {
+    if (intakeOpen()) return;
+    intakeFind.value = '';
+    filterIntakes();
+    intakeListEl.hidden = false;
+    intakePicker.setAttribute('aria-expanded', 'true');
+    document.addEventListener('mousedown', onIntakeOutside, true);
+    // Typing goes to the search box; the arrow keys move down the intakes from there.
+    requestAnimationFrame(() => intakeFind.focus());
+  }
+  function closeIntakes(focusPicker) {
+    if (!intakeOpen()) return;
+    intakeListEl.hidden = true;
+    intakePicker.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('mousedown', onIntakeOutside, true);
+    if (focusPicker) intakePicker.focus();
+  }
+  // A press outside closes the list; the ⋮ menu of an intake (drawn over the page) and a name being typed belong to it.
+  function onIntakeOutside(e) {
+    if (intakeListEl.contains(e.target) || intakePicker.contains(e.target) || e.target.closest('.sheet-menu')) return;
+    closeIntakes(false);
+  }
+  function chooseIntake(id) {
+    closeIntakes(true);
+    switchSheet(id);
+  }
+  function moveInIntakes(step) {
+    const shown = intakeRows().filter((r) => !r.hidden);
+    if (!shown.length) return;
+    const at = shown.indexOf(document.activeElement);
+    const next = at < 0 ? (step > 0 ? 0 : shown.length - 1) : Math.max(0, Math.min(shown.length - 1, at + step));
+    shown[next].focus();
+  }
+  intakePicker.addEventListener('click', () => (intakeOpen() ? closeIntakes(true) : openIntakes()));
+  intakePicker.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && !intakeOpen()) { e.preventDefault(); openIntakes(); } });
+  intakeFind.addEventListener('input', filterIntakes);
+  intakeListEl.addEventListener('keydown', (e) => {
+    if (e.target.classList && e.target.classList.contains('sheet-tab-input')) return; // a name being typed
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveInIntakes(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (document.activeElement === intakeRows().filter((r) => !r.hidden)[0]) intakeFind.focus(); else moveInIntakes(-1); }
+    else if (e.key === 'Enter' && e.target === intakeFind) { e.preventDefault(); const first = intakeRows().find((r) => !r.hidden); if (first) chooseIntake(first.dataset.sheet); }
+    else if (e.key === 'Escape' && !openSheetMenu) { e.preventDefault(); e.stopPropagation(); closeIntakes(true); }
+  });
 
   function startInlineRename(sheet, tab) {
     const input = document.createElement('input');
@@ -1297,8 +1381,12 @@
 
     document.body.appendChild(menu);
     const rect = window.sr360Pos.rect(btn); // in page pixels, whatever the Text size
-    menu.style.left = Math.min(rect.left, window.sr360Pos.width() - menu.offsetWidth - 8) + 'px';
-    menu.style.top = (rect.top - menu.offsetHeight - 4) + 'px';
+    // Under its ⋮ in the intake picker's list (above it only where the screen ends), over the list (version 1.7: the intakes are a
+    // list that opens downwards, no longer tabs at the foot of the page).
+    menu.style.zIndex = '80';
+    menu.style.left = Math.max(8, Math.min(rect.left + rect.width - menu.offsetWidth, window.sr360Pos.width() - menu.offsetWidth - 8)) + 'px';
+    const below = rect.top + rect.height + 4;
+    menu.style.top = (below + menu.offsetHeight > window.sr360Pos.height() - 8 ? Math.max(8, rect.top - menu.offsetHeight - 4) : below) + 'px';
     openSheetMenu = menu;
     setTimeout(() => document.addEventListener('mousedown', onSheetMenuDocClick, true), 0);
   }
@@ -1571,12 +1659,14 @@
   const SORT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   // `except`: a column whose filter is left out, unsorted (Show numbers counts every stage while the sheet shows one: version 1.6).
   function getFilteredSortedIndices(except = '') {
+    const skip = [].concat(except || []); // a column's name, OFFICE, or a list of them
     const q = searchEl.value.trim().toLowerCase();
     let indices = rows.map((_, i) => i);
     // A team sees only its stage's students (a student it just moved on drops out of its list); the Application and Mock teams see
     // every student (listed).
     if (isTeam()) indices = indices.filter((i) => listed(rows[i]));
     if (cameFrom) indices = indices.filter((i) => sourceMatches(rows[i]));
+    if (officeFilter && !skip.includes(OFFICE)) indices = indices.filter((i) => officeOf(rows[i]) === officeFilter);
     if (q) {
       // A date is found as it is stored and as it is shown in its cell ("9/23/2026" is shown as 09/23/2026).
       const cellText = (r, c) => {
@@ -1588,11 +1678,11 @@
       indices = indices.filter((i) => columns.some((c) => cellText(rows[i], c).includes(q)) || (words.length > 1 && (() => { const all = columns.map((c) => cellText(rows[i], c)).join(' \n '); return words.every((w) => all.includes(w)); })()));
     }
     Object.keys(columnFilters).forEach((col) => {
-      if (col === except) return;
+      if (skip.includes(col)) return;
       const allowed = columnFilters[col];
       indices = indices.filter((i) => allowed.has((rows[i][col] || '').trim()));
     });
-    if (except) return indices;
+    if (skip.length) return indices;
     if (sortCol) {
       const isNum = NUM_COLS.has(sortCol);
       const isDate = DATE_COLS.has(sortCol);
@@ -1713,12 +1803,13 @@
       ? 'Try a different search, or press Clear all filters above.'
       : (isViewOnly() ? 'Students will appear here once they are added.' : 'Click “+ Add student” to add the first one.');
     // The bar above already has Clear all filters whenever a search or a filter is on: never a second button for the same thing.
-    const barShows = Object.keys(columnFilters).length > 0 || searchEl.value.trim() !== '' || Boolean(cameFrom);
+    const barShows = Object.keys(columnFilters).length > 0 || searchEl.value.trim() !== '' || Boolean(cameFrom) || Boolean(officeFilter);
     emptyEl.querySelector('button').hidden = !narrowed || barShows;
   }
   function clearAllFilters() {
     searchEl.value = '';
     cameFrom = ''; cameFromEl.value = '';
+    officeFilter = '';
     columnFilters = {};
     saveFilters();
     renderHeader();
@@ -1732,14 +1823,22 @@
     const bar = $('#filterBar');
     const cols = Object.keys(columnFilters);
     const searching = searchEl.value.trim() !== '';
-    bar.hidden = !cols.length && !searching && !cameFrom;
-    if (bar.hidden) return;
+    bar.hidden = !cols.length && !searching && !cameFrom && !officeFilter;
+    // The list's bar (version 1.7): how many students the list shows, or, while something narrows it, what does.
+    const count = $('#listCount');
+    count.hidden = !bar.hidden;
+    if (bar.hidden) { const n = viewIndices.length; count.textContent = `${n} student${n === 1 ? '' : 's'}`; return; }
+    // Short, so it fits the list's bar as one pill (the approved design: "Showing  Head office · Mock Stage  ×"); the longer
+    // explanation is its tooltip.
     const parts = [];
-    if (cameFrom) parts.push(`Source “${sourceText(cameFrom)}” (in every intake; another intake's students show on its tab)`);
+    if (officeFilter) parts.push(`From ${OFFICE_NAMES[officeFilter]}`);
+    if (cameFrom) parts.push(`Source “${sourceText(cameFrom)}”`);
     if (cols.length) parts.push(`Filtered by ${cols.map(columnLabel).join(', ')}`);
     if (searching) parts.push(`searching for “${searchEl.value.trim()}”`);
     const total = rows.filter((r) => listed(r)).length;
-    $('#filterBarText').textContent = `${parts.join(' and ')}. Showing ${viewIndices.length} of ${total} students.`;
+    const text = $('#filterBarText');
+    text.textContent = `${parts.join(' and ')}. Showing ${viewIndices.length} of ${total} students.`;
+    text.title = cameFrom ? 'The Source stays chosen in every intake: another intake shows its own students of this source when it is chosen.' : '';
   }
 
   // Draws the rows that should be on screen now and removes the ones that scrolled well away.
@@ -2735,7 +2834,8 @@
     }
     if (statsToggle) {
       statsToggle.hidden = false;
-      statsToggle.textContent = statsOpen ? 'Hide numbers' : 'Show numbers';
+      statsToggle.querySelector('.as-stats-lbl').textContent = statsOpen ? 'Hide numbers' : 'Show numbers';
+      statsToggle.classList.toggle('on', statsOpen);
       statsToggle.setAttribute('aria-expanded', String(statsOpen));
     }
     statusSummaryEl.hidden = !statsOpen;
@@ -2745,7 +2845,7 @@
       String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()
     ));
     statusSummaryEl.innerHTML = '';
-    statusSummaryEl.classList.remove('stat-grouped', 'stat-office');
+    statusSummaryEl.classList.remove('stat-grouped', 'as-numbers', 'as-one');
 
     const card = (value, label, extra = '', title = '') => {
       const el = document.createElement('div');
@@ -2796,138 +2896,159 @@
       }).catch(() => {});
       return;
     }
-    // 🔴 CSS CHANGED (2026-12-05): Show numbers for Admin and the Manager | from: groups of boxes by stage | to: one small table, a row for
-    // where the students came from (All, Head Office, Branches, Agents; Not tagged when a student has no Receiving Partner) and a column
-    // per stage (the owner, 5 Dec 2026). Each number is a button: it shows those students (that stage and those Receiving Partners);
-    // pressed again, every student shows again. Counted from the students the search and the other filters leave.
-    if (isOffice()) { officeTable(indices); return; }
-    // 🔴 CSS CHANGED (2026-12-04): Show numbers for the branches | from: one long row of a box per stage | to: three small
-    // groups with a heading each (Working, Head office, Outcome) and All students (Total, Conversion rate); each box a button
-    // Version 1.6 (the owner, 4 Dec 2026): the numbers read by where the students are. Working: the stages the teams work; Head office:
-    // the stages Admin works (CLAUDE.md answer 1); Outcome: where the way ended. A box filters the sheet to its stage (pressed again, or
-    // Total, every stage shows again). The numbers count every stage of the students the search and the other filters leave, so the
-    // other boxes keep their numbers while the sheet shows one stage.
-    statusSummaryEl.classList.add('stat-grouped');
+    // 🔴 CSS CHANGED (2026-12-06): Show numbers for Admin, the Manager and the branches | from: three groups by stage (Working, Head
+    // office, Outcome) and All students (Total, Conversion rate) | to: the approved design (the owner, 6 Dec 2026): Total students with
+    // how many came from the Head office, the branches and the agents, then a box for each of the three with its students at
+    // Application Stage, Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued. Read from the Student Source (officeOf);
+    // each box can also show its sources (Social Media, Visitor, Events and marketing ..., each branch, each agent) with their numbers.
+    // A number filters the list: an office, an office at one stage, or a source (pressed again, every student shows again). The
+    // numbers count the students the search and the other filters leave, whatever office and stage the list shows.
+    statusSummaryEl.classList.add('as-numbers');
     const STAGE = 'APPLICATION STATUS';
     const chosen = columnFilters[STAGE];
-    const counted = chosen ? viewIndicesFor(STAGE) : indices;
-    const byStage = new Map();
-    counted.forEach((i) => { const st = String(rows[i][STAGE] || '').trim(); byStage.set(st, (byStage.get(st) || 0) + 1); });
     const only = chosen && chosen.size === 1 ? [...chosen][0] : null;
-    const pick = (status) => {
-      if (!status || only === status) delete columnFilters[STAGE];
-      else columnFilters[STAGE] = new Set([status]);
+    const counted = getFilteredSortedIndices([STAGE, OFFICE]).filter((i) => String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim());
+    const offices = branchOwn() ? ['branch'] : ['ho', 'branch', 'agent'];
+    statusSummaryEl.classList.toggle('as-one', offices.length === 1);
+    const of = { ho: [], branch: [], agent: [] };
+    counted.forEach((i) => of[officeOf(rows[i])].push(i));
+    const pick = (office, status) => {
+      const same = officeFilter === office && (status ? only === status : !chosen);
+      officeFilter = same ? '' : office;
+      if (same || !status) delete columnFilters[STAGE]; else columnFilters[STAGE] = new Set([status]);
       saveFilters();
       renderHeader();
       renderView();
     };
-    const box = (value, label, status, title) => {
-      const el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'stat-card stat-pick';
-      el.title = title;
-      el.setAttribute('aria-pressed', String(status ? only === status : !chosen));
-      el.innerHTML = `<span class="stat-value"></span><span class="stat-label"></span>`;
-      el.querySelector('.stat-value').textContent = value;
-      el.querySelector('.stat-label').textContent = label;
-      el.addEventListener('click', () => pick(status));
-      return el;
+    const pickSource = (value) => {
+      const same = cameFrom === value;
+      cameFrom = same ? '' : value;
+      if (cameFrom && ![...cameFromEl.options].some((o) => o.value === cameFrom)) cameFromEl.append(new Option(sourceText(cameFrom), cameFrom));
+      cameFromEl.value = cameFrom;
+      officeFilter = '';
+      delete columnFilters[STAGE];
+      saveFilters();
+      renderHeader();
+      renderView();
     };
-    const total = counted.length;
-    const all = group('All students');
-    const totalCard = box(total, 'Total', '', 'Every stage: show every student');
-    totalCard.classList.add('stat-total');
-    const visas = byStage.get('Visa Issued') || 0;
-    const rate = document.createElement('div');
-    rate.className = 'stat-card stat-rate';
-    rate.title = `${visas} Visa Issued out of ${total} students`;
-    rate.innerHTML = `<span class="stat-value">${(total ? (visas / total) * 100 : 0).toFixed(1)}%</span><span class="stat-label">Conversion rate</span>`;
-    all.append(totalCard, rate);
-    const GROUPS = [
-      ['Working', ['Inquiry', 'Application Stage', 'Mock Stage', 'Defer', 'Hold']],
-      ['Head office', ['Payment Stage', 'CAS Stage', 'Visa Lodge']],
-      ['Outcome', ['Visa Issued', 'Visa Rejected', 'PCI Failed', 'Withdrawn']],
-    ];
-    // A stage the groups do not name (one added later) still gets its box, under Working.
-    const named = new Set(GROUPS.flatMap(([, list]) => list));
-    GROUPS[0][1].push(...statusOptions.filter((st) => !named.has(st)));
-    GROUPS.forEach(([title, list]) => {
-      const cards = group(title);
-      list.filter((st) => statusOptions.includes(st)).forEach((st) => {
-        const n = byStage.get(st) || 0;
-        cards.appendChild(box(n, st, st, only === st ? `Showing ${st} only: press again to show every stage` : `Show only the ${n} student${n === 1 ? '' : 's'} at ${st}`));
+    const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+    const ICON = {
+      total: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M22 21a7 7 0 00-4-6.3',
+      ho: 'M4 21V5l8-3v19M12 9h8v12M8 8h.01M8 12h.01M8 16h.01M16 13h.01M16 17h.01M2 21h20',
+      branch: 'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',
+      agent: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M22 11h-6',
+    };
+    const icon = (d) => { const x = el('span', 'as-num-ico'); x.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`; return x; };
+    const sheetName = (sheets.find((x) => x.id === activeSheetId) || {}).name || '';
+
+    // Total students, and how many came from each office (a line each, pressed to show only that office's students).
+    const total = el('section', 'as-num-total');
+    total.setAttribute('aria-label', 'Total students');
+    const th = el('div', 'as-num-head');
+    th.append(icon(ICON.total), el('span', 'as-num-title', 'Total students'));
+    const big = el('button', 'as-num-all');
+    big.type = 'button';
+    big.setAttribute('aria-pressed', String(!officeFilter && !chosen && !cameFrom));
+    big.title = 'Every student: show them all';
+    big.append(el('span', 'as-num-value', String(counted.length)), el('span', 'as-num-sub', sheetName));
+    big.addEventListener('click', () => { officeFilter = ''; delete columnFilters[STAGE]; if (cameFrom) { cameFrom = ''; cameFromEl.value = ''; } saveFilters(); renderHeader(); renderView(); });
+    const split = el('div', 'as-num-split');
+    offices.forEach((o) => {
+      const line = el('button', 'as-num-line');
+      line.type = 'button';
+      line.setAttribute('aria-pressed', String(officeFilter === o && !chosen));
+      line.title = `Show only the ${of[o].length} student${of[o].length === 1 ? '' : 's'} from ${OFFICE_NAMES[o] === 'Head office' ? 'the head office' : 'the ' + OFFICE_NAMES[o].toLowerCase()}`;
+      line.append(el('span', '', OFFICE_NAMES[o]), el('b', '', String(of[o].length)));
+      line.addEventListener('click', () => pick(o, ''));
+      split.appendChild(line);
+    });
+    total.append(th, big, split);
+    statusSummaryEl.appendChild(total);
+
+    // A box for each office: its students at each stage, or its sources.
+    const sourcesOf = (list) => {
+      const groups = new Map();
+      list.forEach((i) => {
+        const s = eventTags.sources && eventTags.sources[rows[i]._id];
+        const g = s ? s[0] : '';
+        const d = s ? s[1] || '' : '';
+        if (!groups.has(g)) groups.set(g, { n: 0, details: new Map() });
+        const x = groups.get(g); x.n += 1;
+        if (d) x.details.set(d, (x.details.get(d) || 0) + 1);
       });
-    });
-  }
-  // Show numbers for Admin and the Manager (the owner, 5 Dec 2026): where the students came from (the Receiving Partner) by stage.
-  // Four boxes (the owner, 5 Dec 2026): All students, Head Office, Branches, Agents; a student with no Receiving Partner counts only in
-  // All students (no "Not tagged" box).
-  const ORIGINS = [['all', 'All students'], ['ho', 'Head Office'], ['br', 'Branches'], ['ag', 'Agents'], ['none', 'Not tagged']];
-  const ORIGIN_STAGES = [['Application Stage', 'Application'], ['Mock Stage', 'Mock'], ['Payment Stage', 'Payment'], ['CAS Stage', 'CAS'], ['Visa Lodge', 'Visa lodged'], ['Visa Issued', 'Visa issued']];
-  const originOf = (row) => { const rp = String(row['RECEIVING PARTNER'] || '').trim(); return !rp ? 'none' : /^head office$/i.test(rp) ? 'ho' : /\sbranch$/i.test(rp) ? 'br' : 'ag'; };
-  function officeTable() {
-    const STAGE = 'APPLICATION STATUS'; const RP = 'RECEIVING PARTNER';
-    statusSummaryEl.classList.add('stat-office');
-    // Counted with every filter but these two, so the other numbers stay while the sheet shows one of them.
-    const keepRp = columnFilters[RP]; delete columnFilters[RP];
-    const base = getFilteredSortedIndices(STAGE).filter((i) => rows[i] && (String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()));
-    if (keepRp) columnFilters[RP] = keepRp;
-    const count = {}; const values = {};
-    ORIGINS.forEach(([o]) => { count[o] = { '': 0 }; values[o] = new Set(); });
-    base.forEach((i) => {
-      const o = originOf(rows[i]); const st = String(rows[i][STAGE] || '').trim();
-      values[o].add(String(rows[i][RP] || '').trim());
-      [o, 'all'].forEach((k) => { count[k][''] += 1; count[k][st] = (count[k][st] || 0) + 1; });
-    });
-    // What is chosen now: one stage (or none) and one row of origins (or none).
-    const stNow = columnFilters[STAGE] && columnFilters[STAGE].size === 1 ? [...columnFilters[STAGE]][0] : '';
-    const rpNow = columnFilters[RP] ? 'F:' + [...columnFilters[RP]].sort().join('|') : '';
-    const multi = Boolean(columnFilters[STAGE] && columnFilters[STAGE].size !== 1); // several stages chosen in the column's own filter: no number is pressed
-    const isNow = (o, st) => !multi && st === stNow && (o === 'all' ? !rpNow : rpNow === 'F:' + [...(values[o].size ? values[o] : [''])].sort().join('|'));
-    const pick = (o, st) => {
-      if (isNow(o, st) && (st || o !== 'all')) { delete columnFilters[STAGE]; delete columnFilters[RP]; }
-      else {
-        if (st) columnFilters[STAGE] = new Set([st]); else delete columnFilters[STAGE];
-        if (o === 'all') delete columnFilters[RP]; else columnFilters[RP] = new Set(values[o].size ? values[o] : ['']);
+      return [...groups.entries()].sort((a, b) => b[1].n - a[1].n || String(a[0]).localeCompare(String(b[0])));
+    };
+    const bar = (n, max, on) => { const b = el('span', 'as-num-bar'); const f = el('i'); f.style.width = (max ? Math.round((n / max) * 100) : 0) + '%'; if (on) f.className = 'on'; b.appendChild(f); return b; };
+    const row = (label, n, max, pressed, title, onClick, cls = '') => {
+      const r = el('button', 'as-num-row' + (cls ? ' ' + cls : ''));
+      r.type = 'button';
+      r.setAttribute('aria-pressed', String(pressed));
+      r.title = title;
+      r.append(el('span', 'as-num-name', label), bar(n, max, pressed), el('span', 'as-num-n' + (n ? '' : ' zero'), String(n)));
+      r.addEventListener('click', onClick);
+      return r;
+    };
+    offices.forEach((o) => {
+      const list = of[o];
+      const box = el('section', 'as-num-card');
+      box.dataset.office = o;
+      box.setAttribute('aria-label', OFFICE_NAMES[o]);
+      const head = el('div', 'as-num-head');
+      const n = el('button', 'as-num-big');
+      n.type = 'button';
+      n.textContent = String(list.length);
+      n.setAttribute('aria-pressed', String(officeFilter === o && !chosen));
+      n.title = `Show only the ${list.length} student${list.length === 1 ? '' : 's'} from ${OFFICE_NAMES[o]}`;
+      n.addEventListener('click', () => pick(o, ''));
+      head.append(icon(ICON[o]), el('span', 'as-num-title', OFFICE_NAMES[o]), n);
+      const view = numbersView[o] || 'stages';
+      const sw = el('div', 'as-num-switch');
+      sw.setAttribute('role', 'group');
+      sw.setAttribute('aria-label', `${OFFICE_NAMES[o]}: show by`);
+      [['stages', 'Stages'], ['sources', o === 'ho' ? 'Sources' : (o === 'branch' ? 'Branches' : 'Agents')]].forEach(([key, label]) => {
+        const b = el('button', '', label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(view === key));
+        b.addEventListener('click', () => { if (numbersView[o] === key) return; numbersView[o] = key; renderStatusSummary(); });
+        sw.appendChild(b);
+      });
+      const rowsBox = el('div', 'as-num-rows');
+      if (view === 'stages') {
+        const counts = NUMBER_STAGES.map((st) => list.filter((i) => String(rows[i][STAGE] || '').trim() === st).length);
+        const max = Math.max(1, ...counts);
+        NUMBER_STAGES.forEach((st, k) => {
+          const on = officeFilter === o && only === st;
+          rowsBox.appendChild(row(st, counts[k], max, on, on ? 'Press again to show every student' : `Show the ${counts[k]} student${counts[k] === 1 ? '' : 's'} from ${OFFICE_NAMES[o]} at ${st}`, () => pick(o, st)));
+        });
+      } else {
+        const groups = sourcesOf(list);
+        const max = Math.max(1, ...groups.map(([, x]) => x.n));
+        // A branch's or an agent's box lists each branch or agent; the head office's lists each source with its details under it.
+        if (o !== 'ho') {
+          const want = o === 'branch' ? 'Branch' : 'Agent';
+          const details = new Map();
+          groups.forEach(([g, x]) => { if (g === want) x.details.forEach((c, d) => details.set(d, c)); });
+          const named = [...details.entries()].sort((a, b) => b[1] - a[1]);
+          const dmax = Math.max(1, ...named.map(([, c]) => c));
+          named.forEach(([d, c]) => { const v = `d:${want}\u0001${d}`; rowsBox.appendChild(row(d, c, dmax, cameFrom === v, `Show the ${c} student${c === 1 ? '' : 's'} of ${d}`, () => pickSource(v))); });
+          const rest = list.length - named.reduce((a, [, c]) => a + c, 0);
+          if (rest > 0) rowsBox.appendChild(row(`${o === 'branch' ? 'Branch' : 'Agent'} not named`, rest, dmax, false, 'The Student Source says no more', () => {}, 'quiet'));
+          if (!named.length && !rest) rowsBox.appendChild(el('p', 'as-num-none', 'No students yet'));
+        } else {
+          groups.forEach(([g, x]) => {
+            const v = 'g:' + g;
+            rowsBox.appendChild(row(g ? sourceName(g) : 'No source recorded', x.n, max, Boolean(g) && cameFrom === v, g ? `Show the ${x.n} student${x.n === 1 ? '' : 's'} from ${sourceName(g)}` : 'These students have no Student Source yet', () => { if (g) pickSource(v); }, g ? '' : 'quiet'));
+            [...x.details.entries()].sort((a, b) => b[1] - a[1]).forEach(([d, c]) => {
+              const dv = `d:${g}\u0001${d}`;
+              rowsBox.appendChild(row(d, c, max, cameFrom === dv, `Show the ${c} student${c === 1 ? '' : 's'} of ${d}`, () => pickSource(dv), 'sub'));
+            });
+          });
+          if (!groups.length) rowsBox.appendChild(el('p', 'as-num-none', 'No students yet'));
+        }
       }
-      saveFilters(); renderHeader(); renderView();
-    };
-    // 🔴 CSS CHANGED (2026-12-05): Show numbers for Admin and the Manager | from: one table | to: four boxes side by side (the owner,
-    // 5 Dec 2026): each box its total in big, then the six stages as lines; every number is a button.
-    const boxes = document.createElement('div');
-    boxes.className = 'stat-boxes';
-    const btn = (o, st, label, cls, inner) => {
-      const n = count[o][st] || 0;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = cls + (n ? '' : ' is-zero');
-      b.setAttribute('aria-pressed', String(isNow(o, st) && (o !== 'all' || Boolean(st)))); // nothing looks pressed while every student shows
-      b.title = isNow(o, st) && (st || o !== 'all') ? 'Showing these students: press again to show everyone' : `Show the ${n} student${n === 1 ? '' : 's'}${o === 'all' ? '' : ' from ' + label}${st ? ' at ' + st : ''}`;
-      inner(b, n);
-      b.addEventListener('click', () => pick(o, st));
-      return b;
-    };
-    ORIGINS.filter(([o]) => o !== 'none').forEach(([o, label]) => {
-      const box = document.createElement('section');
-      box.className = 'stat-box is-' + o;
-      box.setAttribute('aria-label', label);
-      box.appendChild(btn(o, '', label, 'sb-total', (b, n) => {
-        const l = document.createElement('span'); l.className = 'sb-label'; l.textContent = label;
-        const v = document.createElement('span'); v.className = 'sb-num'; v.textContent = String(n);
-        const u = document.createElement('span'); u.className = 'sb-unit'; u.textContent = n === 1 ? 'student' : 'students';
-        b.append(l, v, u);
-      }));
-      const list = document.createElement('div');
-      list.className = 'sb-rows';
-      ORIGIN_STAGES.forEach(([st, l]) => list.appendChild(btn(o, st, label, 'sb-row', (b, n) => {
-        const a = document.createElement('span'); a.textContent = l;
-        const v = document.createElement('b'); v.textContent = String(n);
-        b.append(a, v);
-      })));
-      box.appendChild(list);
-      boxes.appendChild(box);
+      box.append(head, sw, rowsBox);
+      statusSummaryEl.appendChild(box);
     });
-    statusSummaryEl.appendChild(boxes);
   }
   // The rows the sheet would show with every filter but the one on `col` (see getFilteredSortedIndices), students only.
   function viewIndicesFor(col) {
@@ -3615,7 +3736,16 @@
         const select = openSelectCell(td);
         if (!select) return;
         select.focus();
-        if (select.showPicker) { try { select.showPicker(); listPressed = Date.now(); } catch (err) { /* opens on the next press */ } }
+        if (select.showPicker) {
+          // Opened when the button comes up, not while it is down: Chromium 153 (and its headless shell, which the tests on GitHub
+          // run) takes a press that began outside the open list (here on the label the list replaces) and ends outside it as a
+          // click away, and shut the list as soon as it opened. A press already over (a touch) opens it at once.
+          const open = () => { try { select.showPicker(); listPressed = Date.now(); } catch (err) { /* opens on the next press */ } };
+          if (e.buttons & 1) {
+            listPressed = Date.now(); // the list counts as in use from the press (see listOpen)
+            document.addEventListener('mouseup', () => { if (document.activeElement === select) open(); }, { once: true, capture: true });
+          } else open();
+        }
       }
       return;
     }

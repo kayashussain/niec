@@ -163,13 +163,13 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.locator('#body tr:not(.pad-row)').first().locator('td').nth(nameIdx).dblclick();
     await page.waitForSelector('.p-drawer iframe');
     const frame = page.frameLocator('.p-drawer iframe');
-    await frame.locator('.sc-hero h1').waitFor();
-    assert.match(await frame.locator('.sc-hero h1').textContent(), /Student/);
+    await frame.locator('.nc-hero h1').waitFor();
+    assert.match(await frame.locator('.nc-hero h1').textContent(), /Student/);
     // Version 1.6, task J (the owner, 4 Dec 2026, answer 34): the card is in six tabs and always opens on Profile; the profile is a
     // table with one Edit profile button, and the Timeline is a table that shows every event (under every tab).
-    assert.deepStrictEqual(await frame.locator('.sc-tabs [role=tab]').evaluateAll((bs) => bs.map((b) => b.id.replace('sc-tab-', ''))), ['profile', 'application', 'mock', 'payment', 'cas', 'visa']);
+    assert.deepStrictEqual(await frame.locator('.nc-tabs [role=tab]').evaluateAll((bs) => bs.map((b) => b.id.replace('sc-tab-', ''))), ['profile', 'application', 'mock', 'payment', 'cas', 'visa']);
     assert.strictEqual(await frame.locator('#sc-tab-profile').getAttribute('aria-selected'), 'true', 'opens on Profile');
-    await frame.locator('.lg-timeline table').waitFor();
+    await frame.locator('.lg-timeline').waitFor();
     assert.strictEqual(await frame.getByRole('button', { name: 'Edit profile' }).count(), 1, 'one Edit profile for every detail');
     assert.strictEqual(await frame.locator('.sc-row-pen, .sc-name.is-editable').count(), 0, 'no pencil on each line, the name is changed in Edit profile');
     assert.strictEqual(await frame.locator('.sc-tl-all').count(), 0, 'no Show all: the Timeline is never cut short');
@@ -178,7 +178,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     // The card never opens a window asking where the student came from or for missing details (the owner, 20 Nov 2026). The source is
     // rows of the Profile, changed in Edit profile, not a card of its own; under it Application details and Mock interviews (the
     // owner, 22 Nov 2026).
-    await frame.locator('.lg-profile dt', { hasText: 'Student source' }).waitFor();
+    await frame.locator('.lg-profile .nc-k', { hasText: 'Student source' }).waitFor();
     assert.strictEqual(await frame.locator('.lg-source').count(), 0, 'no Student source card of its own');
     // The applications and their details on the Application tab, the mock interviews on the Mock tab.
     // (A click event, not a pointer at a place: the page around the drawer is drawn at 80%, and Playwright measures a place inside the
@@ -206,7 +206,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.strictEqual(await frame.locator('dialog.p-dialog').count(), 0, 'no pop-up when the card opens');
     assert.strictEqual(await frame.locator('.sc-main .sc-source').count(), 0, 'the source is not repeated beside the work');
     // Click the card's top corner (a big, safe target: the page's zoom can shift a click on a thin line a few pixels).
-    await frame.locator('.sc-hero').click({ position: { x: 14, y: 14 } });
+    await frame.locator('.nc-hero .nc-name').click({ position: { x: 6, y: 6 } });
     // The keyboard is in the card now: typing must not reach the cell of the sheet hidden behind it.
     assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.tagName), 'IFRAME');
     await page.keyboard.type('x');
@@ -889,8 +889,10 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.match(await page.textContent('.p-dialog .p-msg'), /WhatsApp number/);
     await page.fill('.p-dialog-body input[placeholder="98XXXXXXXX"]', '9800055501');
     await page.click('.p-dialog-foot .btn-primary');
-    assert.match(await page.textContent('.p-dialog .p-msg'), /Source is needed/);
-    await page.selectOption('.p-dialog-body select >> nth=1', { label: 'Visitor' }); // the Stage, then the Source (no Nationality any more)
+    assert.match(await page.textContent('.p-dialog .p-msg'), /Choose where the student came from/); // reworded on the live copy, 6 Dec 2026
+    // The Stage, then where the student came from (the owner, 5 Dec 2026: Head Office, a branch or an agent), then the Head Office's source.
+    await page.locator('.p-dialog-body select:has(option:text-is("Head Office"))').selectOption({ label: 'Head Office' });
+    await page.locator('.p-dialog-body select:has(option:text-is("Visitor"))').selectOption({ label: 'Visitor' });
     // Name, email, WhatsApp and source are needed (the owner, 20 Nov 2026): the rest is added later on the student card.
     await page.click('.p-dialog-foot .btn-primary');
     await page.waitForFunction(() => document.querySelectorAll('#body tr:not(.pad-row)').length === 3);

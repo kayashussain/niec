@@ -241,7 +241,7 @@
   }
   // The updates of a task. `always` (an open task anyone may write on, the owner, 15 Nov 2026): the latest two updates and the box to
   // write one sit right on the task. Otherwise they fold behind one button ("2", "Update"), and something new opens them by itself.
-  function taskThread(task, { rowId, me, canWrite, unread = 0, teams = [], today = '', always = false }) {
+  function taskThread(task, { rowId, me, canWrite, unread = 0, teams = [], today = '', always = false, fold = false }) {
     const labelOf = (id) => (teams.find((t) => t.id === id) || { label: id === 'head' ? 'Admin' : id }).label;
     const box = el('div', 'tk-thread');
     const list = el('ol', 'tk-list');
@@ -261,7 +261,9 @@
     toggle.append(ico, words, badge);
     const label = () => {
       const n = comments().length;
-      words.textContent = n ? String(n) : (canWrite ? 'Update' : '0');
+      // On the Simple student card the line reads in words under the task ("2 updates · Reply"), as on the approved board.
+      if (fold) words.textContent = n ? `${n} update${n === 1 ? '' : 's'}${canWrite ? ' \u00b7 Reply' : ''}` : (canWrite ? 'Write an update' : 'No updates');
+      else words.textContent = n ? String(n) : (canWrite ? 'Update' : '0');
       words.hidden = fresh > 0; // "2 new" says it all, not "3" beside it
       toggle.title = n ? `${n} update${n === 1 ? '' : 's'}${fresh ? `, ${fresh} new` : ''}` : 'Write an update';
       toggle.setAttribute('aria-label', toggle.title);
@@ -1063,10 +1065,12 @@
     sub.append(route);
     // The updates fold away behind one button at the task's top right ("2 updates", "Add an update", a red "N new"); what is new opens
     // by itself. While folded, the latest update shows as one grey line, so the task still says where it stands.
-    const always = !t.done && Boolean(o.canWrite);
-    const thread = taskThread(t, { rowId: o.rowId, me: o.me, canWrite: o.canWrite && !t.done, unread: o.unread || 0, teams: o.teams, today: o.today, always });
+    // `fold` (the Simple student card, owner 6 Dec 2026): the updates stay folded even for the team that may write, the last update
+    // shows as one grey line and "2 updates · Reply" sits under it; elsewhere the writing box stays open as before.
+    const always = !o.fold && !t.done && Boolean(o.canWrite);
+    const thread = taskThread(t, { rowId: o.rowId, me: o.me, canWrite: o.canWrite && !t.done, unread: o.unread || 0, teams: o.teams, today: o.today, always, fold: Boolean(o.fold) });
     const toggle = always ? null : thread.querySelector('.tk-toggle');
-    if (toggle) side.append(toggle);
+    if (toggle && !o.fold) side.append(toggle);
     else if (o.unread && thread.badge) side.append(thread.badge);
     const menu = taskMenu(o.actions || []);
     if (menu) side.append(menu);
@@ -1079,6 +1083,7 @@
       peek.addEventListener('click', () => toggle.click());
       mid.append(peek);
     }
+    if (toggle && o.fold) { toggle.classList.add('td-reply'); mid.append(toggle); }
     mid.append(thread);
     r.append(tick, mid);
     // From a notification: open the updates and mark the task read.

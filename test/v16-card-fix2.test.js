@@ -240,7 +240,7 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
   assert.ok(!minaNotes.some((x) => /4th installment/.test(x)), 'not Admin\'s own payment task');
 
   // ---- 4. The Follow-up list: the steps of answer 38 ----
-  for (const [id, stage, extra] of [['inq2', 'CAS Issued', { ...SEEN_TOO, 'PAYMENT DATE': '2025-10-11', 'TUITION FEE DEPOSIT(1st Installment)': '2500', 'CAS REQUESTED DATE': '2025-10-12', 'CAS RECEIVED DATE': '2025-10-14' }]]) {
+  for (const [id, stage, extra] of [['inq2', 'CAS Stage', { ...SEEN_TOO, 'PAYMENT DATE': '2025-10-11', 'TUITION FEE DEPOSIT(1st Installment)': '2500', 'CAS REQUESTED DATE': '2025-10-12', 'CAS RECEIVED DATE': '2025-10-14' }]]) {
     const wb = (await owner('GET', '/api/data')).json;
     wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === id) Object.assign(x, extra, proofFor(stage, { ...x, ...extra }), { [S]: stage }); }));
     ok(await owner('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId }), `move ${id}`);
@@ -311,7 +311,12 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
     assert.strictEqual((await c('GET', '/api/me')).status, 200, `${who} is still signed in after the walk`);
     // A branch is sent its own student's values (br1 holds none of these) and the names of the Payment columns.
     for (const [url, text] of sent) {
-      NEEDLES.concat(who === 'mina' ? [] : money('4391')).forEach((n) => assert.ok(!text.includes(n), `${who}: "${n}" is in ${url}: ...${text.slice(Math.max(0, text.indexOf(n) - 160), text.indexOf(n) + 60)}...`));
+      // A number is found as a number: not inside a longer run of letters and digits, such as a university's random id
+      // ("d43163af334c" holds 3163; with 300 random ids in /api/facts that happened on about one run in ten).
+      NEEDLES.concat(who === 'mina' ? [] : money('4391')).forEach((n) => {
+        const at = /^[\d,.]+$/.test(n) ? text.search(new RegExp(`(?<![0-9A-Za-z])${n.replace(/[.]/g, '\\.')}(?![0-9A-Za-z])`)) : text.indexOf(n);
+        assert.ok(at < 0, `${who}: "${n}" is in ${url}: ...${text.slice(Math.max(0, at - 160), at + 60)}...`);
+      });
     }
     assert.ok(sent.length > routes.length / 4, `${who}: ${sent.length} answers searched`);
   }
