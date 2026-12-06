@@ -116,6 +116,16 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answers (6 Dec 2026, All Students; see DESIGN.md "All Students' own look")
+
+42. **All Students is in the approved green design** (canvas "Simple card, every stage", row "Your choice: one intake picker with +
+    beside it"): on All Students only, for every team; the menu and the other pages keep the Chrome look. `student-details/all-students.css`.
+43. **One intake picker (a drop-down) with + beside it; no Hide or Unhide of intakes.**
+44. **Show numbers:** Total students, then Head office, Branches and Agents, read from the **Student Source**, each with Application Stage,
+    Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued, and each opening to its sources in detail (visitor, events and
+    marketing, social media and its platforms; each branch; each agent). A number filters the list. No "Also" lines.
+45. **The menu is always folded when a page opens** (unfolded with the arrow at the bottom; not remembered).
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.

@@ -173,21 +173,22 @@ test('the page warns before it saves, with the server\'s words (app.js)', () => 
 
 // ---- All Students: Show numbers, the intake switch, the heading row ----
 
-test('Show numbers: All students, Working, Head office and Outcome, each box filtering the sheet to its stage; the teams keep their own', () => {
+test('Show numbers (the approved All Students design, 6 Dec 2026): Total students, then the Head office, the Branches and the Agents by Student Source, each at six stages or by its sources; a number filters the list; the teams keep their own', () => {
   const app = read('student-details/app.js');
   const fn = app.slice(app.indexOf('function renderStatusSummary()'), app.indexOf('function viewIndicesFor('));
-  assert.ok(fn.includes("['Working', ['Inquiry', 'Application Stage', 'Mock Stage', 'Defer', 'Hold']]"));
-  assert.ok(fn.includes("['Head office', ['Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge']]"));
-  assert.ok(fn.includes("['Outcome', ['Visa Issued', 'Visa Rejected', 'PCI Failed', 'Withdrawn']]"));
-  assert.ok(fn.includes("const all = group('All students');") && fn.includes('Conversion rate</span>'));
-  assert.ok(fn.includes('else columnFilters[STAGE] = new Set([status]);'), 'a box shows its stage only');
-  assert.ok(fn.includes('if (!status || only === status) delete columnFilters[STAGE];'), 'pressed again, or Total: every stage');
-  assert.ok(fn.includes('const counted = chosen ? viewIndicesFor(STAGE) : indices;'), 'every stage counted while one is shown');
+  assert.ok(app.includes("const NUMBER_STAGES = ['Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued'];"));
+  // The office comes from the Student Source: a branch, an agent, or else the head office.
+  assert.match(app, /function officeOf\(row\) \{\n\s*const s = eventTags\.sources && eventTags\.sources\[row\._id\];/);
+  assert.ok(fn.includes("const offices = branchOwn() ? ['branch'] : ['ho', 'branch', 'agent'];"), 'a branch sees its own box only');
+  assert.ok(fn.includes("const total = el('section', 'as-num-total');") && fn.includes("el('section', 'as-num-card')"));
+  assert.ok(!/Also:|All \d+ shown above/.test(fn), 'no "Also" lines (the owner, 6 Dec 2026)');
+  // A number filters the list; pressed again, every student shows again.
+  assert.ok(fn.includes('if (same || !status) delete columnFilters[STAGE]; else columnFilters[STAGE] = new Set([status]);'));
+  assert.ok(fn.includes('const counted = getFilteredSortedIndices([STAGE, OFFICE])'), 'every office and stage counted while one is shown');
+  // Each box also shows its sources (the head office: each source with its details; a branch or an agent box: each by name).
+  assert.ok(fn.includes("[['stages', 'Stages'], ['sources', o === 'ho' ? 'Sources' : (o === 'branch' ? 'Branches' : 'Agents')]]"));
   // The Application and Mock Teams' own four boxes come first and stay.
-  assert.ok(fn.indexOf('if (appOwn())') < fn.indexOf("classList.add('stat-grouped')") && fn.indexOf('if (mockOwn())') < fn.indexOf("classList.add('stat-grouped')"));
-  // Every stage of the list has its box.
-  const named = ['Inquiry', 'Application Stage', 'Mock Stage', 'Defer', 'Hold', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'PCI Failed', 'Withdrawn'];
-  assert.deepStrictEqual([...named].sort(), [...Teams.ALL_STATUSES].sort());
+  assert.ok(fn.indexOf('if (appOwn())') < fn.indexOf("classList.add('as-numbers')") && fn.indexOf('if (mockOwn())') < fn.indexOf("classList.add('as-numbers')"));
 });
 
 test('the intake switch counts each intake\'s students from the page, and the Chrome look draws segmented buttons and a solid heading row', () => {

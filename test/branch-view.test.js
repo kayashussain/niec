@@ -118,19 +118,23 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
     const p = await open(ctx, '/students');
     await p.waitForSelector('#body td[data-col="FIRST NAME"]');
     await p.locator('#toggleStats').click();
-    await p.waitForSelector('#statusSummary .stat-total');
+    await p.waitForSelector('#statusSummary .as-num-total');
     return p;
   };
-  const numbers = (p) => trimmed(p.locator('#statusSummary .stat-label'));
-  const blue = (p) => p.locator('#statusSummary .stat-total').evaluate((e) => getComputedStyle(e).backgroundColor);
+  const numbers = (p) => trimmed(p.locator('#statusSummary .as-num-card .as-num-name'));
+  const green = (p) => p.locator('#statusSummary .as-num-total').evaluate((e) => getComputedStyle(e).backgroundColor);
   const officeSheet = await look(admin);
   const sheet = await look(branch);
   assert.strictEqual(await sheet.locator('#studentList, .brn').count(), 0, 'no list or number cards of its own');
-  assert.deepStrictEqual(await numbers(sheet), await numbers(officeSheet), 'the same number boxes as Admin');
-  // The same box in the same look (the Admin Chrome design, 4 Dec 2026): Admin is in the Chrome look as the branch, with the Mock
-  // Team's chosen tint for the total.
-  assert.strictEqual(await blue(sheet), 'rgb(11, 87, 208)', 'Total Students in the Chrome look for the branch');
-  assert.strictEqual(await blue(officeSheet), 'rgb(211, 227, 253)', 'and in the Chrome look for Admin');
+  // The approved All Students design (the owner, 6 Dec 2026): Total students, then a box per office with the same six stages. Admin
+  // sees the Head office, the Branches and the Agents; a branch sees its own box only.
+  const stages = ['Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued'];
+  assert.deepStrictEqual(await numbers(officeSheet), [...stages, ...stages, ...stages], 'Admin: three boxes of the six stages');
+  assert.deepStrictEqual(await numbers(sheet), stages, 'the branch: its own box, the same six stages');
+  assert.deepStrictEqual(await trimmed(sheet.locator('#statusSummary .as-num-card .as-num-title')), ['Branches']);
+  // The same green Total box for both (All Students' own look, not the team's).
+  assert.strictEqual(await green(sheet), 'rgb(20, 83, 45)', 'Total students in the approved green for the branch');
+  assert.strictEqual(await green(officeSheet), 'rgb(20, 83, 45)', 'and for Admin');
   const heads = (p) => p.locator('#sheet thead th[data-col]').evaluateAll((list) => list.map((th) => th.dataset.col));
   assert.strictEqual((await heads(sheet))[0], 'APPLICATION STATUS', 'Application Status first, as on Admin\'s sheet');
   assert.deepStrictEqual((await trimmed(sheet.locator('#body td[data-col="FIRST NAME"]'))).filter(Boolean), ['Gita'], 'its own student only');

@@ -1,0 +1,225 @@
+/* All Students' own look (the owner, 6 Dec 2026, approving the design canvas "Simple card, every stage", row "Your choice: one intake
+   picker with + beside it", and Show numbers without "Also" lines): IBM Plex Sans, ink and green on white, the intake picker with +
+   beside it, the list in its own framed box with its bar (count or filter, Colour rows, Delete rows, Undo, Redo), and the numbers as a
+   green Total box and a box each for the Head office, the Branches and the Agents.
+   🔴 CSS CHANGED (2026-12-06): All Students | from: the team's look (Chrome) with intake tabs at the foot | to: this look, on this page only.
+   This file is NOT in scripts/build-dark.js's list on purpose: chrome.css must not recolour it, and its own dark rules are below.
+   Every rule is for #main (the page's main area) and carries five id tests (:not(#as0) ...), one more weight than chrome.css's, so it
+   wins over apple.css and chrome.css on this page and touches no other page. */
+
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('/fonts/ibm-plex-sans-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('/fonts/ibm-plex-sans-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main {
+  --as-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --as-ink: #16181d; --as-ink2: #3d434d; --as-mute: #69707c; --as-faint: #8a919c;
+  --as-line: #e7e9ee; --as-soft: #f0f2f5; --as-head: #fafbfc; --as-panel: #fff; --as-hover: #f5f6f8;
+  --as-green: #14532d; --as-btn: #166534; --as-btn-hover: #14532d; --as-pale: #e6f2ea; --as-pale2: #f1f8f3; --as-bar: #8fbc9f;
+  --as-red: #b42318; --as-pill: #e1e4e9; --as-shadow: 0 12px 32px rgba(16, 24, 40, .16), 0 2px 6px rgba(16, 24, 40, .08);
+  /* The stage colours of the design (the table's badges read these) */
+  --green-bg: #e6f2ea; --green-fg: #14532d; --blue-bg: #e8effb; --blue-fg: #1e429f;
+  --amber-bg: #fdf3e4; --amber-fg: #8a4a05; --gray-bg: #eef0f3; --gray-fg: #3d434d; --red-bg: #fdecea; --red-fg: #b42318;
+  background: var(--as-panel) !important; color: var(--as-ink); font-family: var(--as-font) !important;
+  border-left: 1px solid var(--as-line); padding-bottom: 20px; box-sizing: border-box;
+}
+html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main {
+  --as-ink: #e8eaed; --as-ink2: #c4c8ce; --as-mute: #9aa0a6; --as-faint: #7b828c;
+  --as-line: #2e3238; --as-soft: #24282d; --as-head: #1c1f23; --as-panel: #16181b; --as-hover: #202328;
+  --as-green: #86d4a3; --as-btn: #1f7a43; --as-btn-hover: #23894b; --as-pale: rgba(74, 186, 116, .16); --as-pale2: rgba(74, 186, 116, .10); --as-bar: #3f8a5c;
+  --as-red: #f0857a; --as-pill: #2c3036; --as-shadow: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4);
+  --green-bg: rgba(74, 186, 116, .16); --green-fg: #86d4a3; --blue-bg: rgba(96, 140, 230, .18); --blue-fg: #a9c3f5;
+  --amber-bg: rgba(220, 150, 60, .18); --amber-fg: #f0c088; --gray-bg: #2a2e34; --gray-fg: #c4c8ce; --red-bg: rgba(240, 100, 90, .18); --red-fg: #f4a59c;
+}
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main :is(button, input, select, table, th, td, .btn) { font-family: var(--as-font) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-ico { width: 17px; height: 17px; flex: none; }
+
+/* The top: title and its intake, Export Excel and Add student */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 20px !important; padding: 28px 40px 20px !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; position: relative; flex-wrap: nowrap !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-title { min-width: 0; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .sheet-title { margin: 0 !important; font: 600 26px/1.2 var(--as-font) !important; letter-spacing: -.01em !important; color: var(--as-ink) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-sub { margin: 6px 0 0; font: 400 14px var(--as-font); color: var(--as-mute); min-height: 1.4em; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-actions { display: flex; gap: 8px; flex: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid var(--as-line) !important; background: var(--as-panel) !important; color: var(--as-ink) !important; font: 500 14px var(--as-font) !important; white-space: nowrap; box-shadow: none !important; transform: none !important; order: 0 !important; margin: 0 !important; width: auto !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn:hover:not(:disabled) { background: var(--as-hover) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.btn-primary.as-btn { border-color: transparent !important; background: var(--as-btn) !important; color: #fff !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.btn-primary.as-btn:hover:not(:disabled) { background: var(--as-btn-hover) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.on { border-color: var(--as-btn) !important; background: var(--as-pale) !important; color: var(--as-green) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tool:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-numbers button:focus-visible { outline: 2px solid var(--as-btn) !important; outline-offset: 2px; }
+
+/* The second row: the intake picker with + beside it; search, Source and Show numbers */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake { position: relative; display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; height: auto !important; min-height: 0 !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker { display: inline-flex; align-items: center; gap: 8px; height: 42px; min-width: 230px; padding: 0 12px 0 14px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--as-line); background: var(--as-panel); color: var(--as-ink); cursor: pointer; white-space: nowrap; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker:hover { background: var(--as-hover); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker[aria-expanded="true"] { border-color: var(--as-btn); background: var(--as-pale2); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker-k { font: 500 13px var(--as-font); color: var(--as-mute); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker-name { font: 600 14px var(--as-font); color: var(--as-ink); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-count, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-count { font: 500 12px/18px var(--as-font) !important; color: var(--as-green) !important; background: var(--as-pale) !important; border-radius: 9px; padding: 0 8px; opacity: 1 !important; font-variant-numeric: tabular-nums; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-count:empty { display: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker-arrow { margin-left: auto; display: grid; color: var(--as-ink2); transition: transform .15s ease; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker[aria-expanded="true"] .as-picker-arrow { transform: rotate(180deg); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add.sheet-add-btn { width: 42px !important; height: 42px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; border-radius: 10px !important; border: 1px dashed #c4c9d1 !important; background: var(--as-panel) !important; color: var(--as-ink2) !important; display: grid !important; place-items: center; box-shadow: none !important; font-size: 0 !important; }
+html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add.sheet-add-btn { border-color: #4a5058 !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add.sheet-add-btn:hover { background: var(--as-hover) !important; color: var(--as-ink) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add .as-ico { width: 18px; height: 18px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add[hidden] { display: none !important; }
+
+/* The list of intakes the picker opens */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-list { position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; width: 340px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px; border-radius: 14px; border: 1px solid var(--as-line); background: var(--as-panel); box-shadow: var(--as-shadow); display: flex; flex-direction: column; gap: 4px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-list[hidden] { display: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find-intake { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; margin-bottom: 6px; border-radius: 9px; border: 1px solid var(--as-line); color: var(--as-mute); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find-intake:focus-within { border-color: var(--as-btn); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find-intake .as-ico { width: 16px; height: 16px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find-intake input { flex: 1; min-width: 0; height: 100%; border: 0 !important; outline: 0; padding: 0 !important; background: transparent !important; box-shadow: none !important; font: 400 14px var(--as-font); color: var(--as-ink); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-head { padding: 6px 12px 2px; font: 600 12px var(--as-font); color: var(--as-mute); letter-spacing: .02em; text-transform: uppercase; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-rows { display: flex; flex-direction: column; gap: 2px; max-height: min(360px, 55vh); overflow-y: auto; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px 0 12px; border-radius: 8px; cursor: pointer; font: 400 14px var(--as-font); color: var(--as-ink); outline: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row:hover, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row:focus-visible { background: var(--as-hover); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-btn); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row[aria-selected="true"] { background: var(--as-pale); color: var(--as-green); font-weight: 600; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row[hidden] { display: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tick { width: 16px; height: 16px; flex: none; display: grid; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tick svg { width: 16px; height: 16px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-count { margin-right: auto; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row:not([aria-selected="true"]) .sheet-tab-count { color: var(--as-ink2) !important; background: var(--as-pill) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row[aria-selected="true"] .sheet-tab-count { background: var(--as-panel) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-menu-btn { width: 30px; height: 30px; margin-left: auto; border-radius: 6px !important; border: 0; background: transparent; color: var(--as-mute); display: grid; place-items: center; font-size: 16px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-menu-btn:hover { background: var(--as-soft); color: var(--as-ink); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-input { flex: 1; min-width: 0; height: 30px; border: 1px solid var(--as-btn); border-radius: 6px; padding: 0 8px; font: 500 14px var(--as-font); background: var(--as-panel); color: var(--as-ink); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-empty { padding: 10px 12px; font: 400 13px var(--as-font); color: var(--as-mute); }
+
+/* Search, Source and Show numbers */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-search { display: flex; align-items: center; gap: 8px; height: 40px; width: 250px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--as-line); background: var(--as-panel); color: var(--as-mute); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-search:focus-within { border-color: var(--as-btn); box-shadow: 0 0 0 3px var(--as-pale); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .as-search #search { flex: 1; min-width: 0; width: auto !important; max-width: none !important; height: 100% !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0; background: transparent !important; box-shadow: none !important; font: 400 14px var(--as-font) !important; color: var(--as-ink) !important; order: 0 !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .came-from { order: 0 !important; height: 40px !important; max-width: 300px !important; width: auto !important; margin: 0 !important; padding: 0 36px 0 12px !important; border-radius: 10px !important; border: 1px solid var(--as-line) !important; background-color: var(--as-panel) !important; color: var(--as-ink) !important; font: 500 14px var(--as-font) !important; box-shadow: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .came-from:focus { border-color: var(--as-btn) !important; box-shadow: 0 0 0 3px var(--as-pale) !important; outline: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .came-from[hidden] { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .stats-toggle { padding: 0 14px !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .stats-toggle[hidden] { display: none !important; }
+/* The notes that stay in the top bar: who sees what, view only, and "All changes saved" in the corner */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .team-note, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .view-only { align-self: flex-start; margin: 0 !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .team-note[hidden], :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .view-only[hidden] { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .save-status { position: absolute; top: 12px; right: 40px; min-width: 0; margin: 0 !important; font: 400 12px var(--as-font) !important; color: var(--as-mute); text-align: right; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .save-status.dirty { color: var(--amber-fg); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .save-status.error { color: var(--as-red); }
+
+/* Show numbers: the green Total box, then Head office, Branches and Agents */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers { display: grid !important; grid-template-columns: 220px repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px !important; margin: 0 40px 20px !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers.as-one { grid-template-columns: 220px minmax(0, 1fr); max-width: 760px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers[hidden] { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-numbers button { font: inherit; color: inherit; cursor: pointer; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-total { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding: 16px 20px; border-radius: 12px; background: #14532d; color: #fff; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-head { display: flex; align-items: center; gap: 8px; font: 600 14px var(--as-font); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-ico { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--as-pale); color: var(--as-green); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-ico svg { width: 16px; height: 16px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-total .as-num-ico { background: rgba(255, 255, 255, .16); color: #fff; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-all { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 4px 6px; margin: 4px -6px 0; border: 0; border-radius: 8px; background: transparent; text-align: left; color: #fff !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-all:hover, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-line:hover { background: rgba(255, 255, 255, .1); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-value { font: 600 48px/1.1 var(--as-font); font-variant-numeric: tabular-nums; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-sub { font: 400 13px var(--as-font); color: #d3e8da; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-split { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .2); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-line { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: transparent; font: 400 13px var(--as-font); color: #e6f2ea !important; text-align: left; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-line b { font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-line[aria-pressed="true"] { background: rgba(255, 255, 255, .16); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 20px 14px; border: 1px solid var(--as-line); border-radius: 12px; background: var(--as-panel); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-card .as-num-head { color: var(--as-ink); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-title { flex: 1; min-width: 0; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-big { border: 0; padding: 2px 6px; margin: -2px -6px; border-radius: 8px; background: transparent; font: 600 24px/1 var(--as-font) !important; color: var(--as-ink) !important; font-variant-numeric: tabular-nums; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-big:hover { background: var(--as-hover); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-big[aria-pressed="true"] { background: var(--as-pale); color: var(--as-green) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-switch { display: inline-flex; align-self: flex-start; padding: 3px; gap: 2px; border-radius: 9px; background: var(--as-soft); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-switch button { height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; font: 500 12.5px var(--as-font) !important; color: var(--as-ink2) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-switch button[aria-pressed="true"] { background: var(--as-panel); color: var(--as-ink) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-rows { display: flex; flex-direction: column; gap: 2px; max-height: 330px; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(40px, 1fr) 32px; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; margin: 0 -8px; border: 0; border-radius: 7px; background: transparent; text-align: left; font: 400 13px var(--as-font) !important; color: var(--as-ink2) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row:hover { background: var(--as-hover); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row[aria-pressed="true"] { background: var(--as-pale); color: var(--as-green) !important; font-weight: 600 !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row.sub .as-num-name { padding-left: 14px; color: var(--as-mute); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row.sub[aria-pressed="true"] .as-num-name { color: var(--as-green); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row.quiet { cursor: default; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row.quiet:hover { background: transparent; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-row.quiet .as-num-name { color: var(--as-mute); font-style: italic; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-bar { height: 6px; border-radius: 3px; background: var(--as-soft); overflow: hidden; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-bar i { display: block; height: 6px; border-radius: 3px; background: var(--as-bar); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-bar i.on { background: var(--as-btn); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-n { text-align: right; font: 600 14px var(--as-font); color: var(--as-ink); font-variant-numeric: tabular-nums; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-n.zero { color: var(--as-faint); font-weight: 500; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-num-none { margin: 4px 0; font: 400 13px var(--as-font); color: var(--as-mute); }
+
+/* The list in its own box: the bar, the sheet and the foot */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list { flex: 1 1 380px; min-height: 0; display: flex; flex-direction: column; margin: 0 40px; border: 1px solid var(--as-line); border-radius: 12px; overflow: hidden; background: var(--as-panel); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--as-line); flex: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listcount { font: 500 14px var(--as-font); color: var(--as-ink); white-space: nowrap; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listcount:empty, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listcount[hidden] { display: none; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listbar .filter-bar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 400 14px var(--as-font) !important; color: var(--as-ink2) !important; flex-wrap: nowrap; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listbar .filter-bar[hidden] { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listbar #filterBarText { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border-radius: 14px; background: var(--as-pale); color: var(--as-green); font: 500 13px var(--as-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listbar #clearAllFilters { flex: none; height: 28px !important; min-height: 0 !important; padding: 0 10px !important; border-radius: 8px !important; border: 1px solid var(--as-line) !important; background: var(--as-panel) !important; color: var(--as-ink2) !important; font: 500 13px var(--as-font) !important; box-shadow: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool { display: inline-flex !important; align-items: center !important; gap: 6px !important; height: 32px !important; min-height: 0 !important; padding: 0 10px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; white-space: nowrap; font: 500 13px var(--as-font) !important; color: var(--as-ink2) !important; transform: none !important; margin: 0 !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool .as-ico { width: 16px; height: 16px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool:hover:not(:disabled) { background: var(--as-hover) !important; color: var(--as-ink) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.btn-danger.as-tool { color: var(--as-red) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool:disabled { color: var(--as-faint) !important; opacity: 1 !important; cursor: default; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool[hidden] { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-sep { width: 1px; height: 20px; background: var(--as-line); margin: 0 6px; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list .table-wrap { flex: 1 1 auto !important; min-height: 0; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--as-panel) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list thead th { background: var(--as-head) !important; color: var(--as-mute) !important; font-family: var(--as-font) !important; border-bottom-color: var(--as-line) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list tbody td { border-bottom-color: var(--as-soft); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list .footbar { flex: none; min-height: 40px !important; padding: 0 16px !important; margin: 0 !important; border-top: 1px solid var(--as-line) !important; background: var(--as-head) !important; font: 400 13px var(--as-font) !important; color: var(--as-mute) !important; display: flex; align-items: center; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .conflict-banner:not([hidden]) { margin: 0 40px 12px !important; border-radius: 10px; }
+
+/* Tablets and phones */
+@media (max-width: 1180px) {
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers.as-one { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top { padding: 20px 16px 16px !important; gap: 14px !important; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top > .save-status { right: 16px; top: 6px; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tools, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find { justify-content: flex-start; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-find { width: 100%; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-search { flex: 1 1 200px; width: auto; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers { margin-left: 16px !important; margin-right: 16px !important; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listbar { flex-wrap: wrap; padding: 6px 8px 6px 12px; }
+}
+@media (max-width: 640px) {
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-head { flex-wrap: wrap; align-items: flex-start; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .sheet-title { font-size: 22px !important; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-actions { width: 100%; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-actions .btn.as-btn { flex: 1; justify-content: center; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake { width: 100%; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker { flex: 1; min-width: 0; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .came-from { flex: 1 1 100%; max-width: none !important; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .stats-toggle { flex: 1 1 100%; justify-content: center; }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary.as-numbers.as-one { grid-template-columns: minmax(0, 1fr); }
+  :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool { padding: 0 8px !important; }
+}
+@media (prefers-reduced-motion: reduce) { :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker-arrow { transition: none; } }
+
+/* Who sees which button stays as before (style.css: Export Excel and the intakes' + and ⋮ for Admin and the Manager, Delete rows for
+   those who may delete, nothing to change for a view-only account); repeated here with this file's weight, as its buttons are drawn above. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role="admin"]):not([data-role="manager"]) #exportExcel,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role]) #addRow,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role]) #colorRow,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-viewonly] #colorRow,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-viewonly] #addRow,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-viewonly] #undoBtn,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-viewonly] #redoBtn,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role="admin"]):not([data-candelete]) #delRow,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role="admin"]):not([data-role="manager"]) #addSheet,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role="admin"]):not([data-role="manager"]) .sheet-tab-menu-btn { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-viewonly] #main .as-sep { display: none !important; }
+
+/* The numbers of the Application Team and the Mock Team (their own cards, unchanged) sit in line with the page in this look */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) { margin: 0 40px 20px !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card { flex: 0 0 auto !important; width: auto !important; max-width: none !important; border: 1px solid var(--as-line) !important; border-radius: 12px !important; background: var(--as-panel) !important; box-shadow: none !important; color: var(--as-ink) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card:hover { background: var(--as-hover) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card .stat-value { color: var(--as-ink) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card .stat-label, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-group-title { color: var(--as-mute) !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; max-width: none !important; }
+@media (max-width: 900px) { :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) { margin: 0 16px 16px !important; } }

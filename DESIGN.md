@@ -63,6 +63,28 @@ text button with a green or red dot.
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not a
 team's own view and keep their look.
 
+## All Students' own look (the owner, 6 Dec 2026)
+
+Approved on the design canvas "Simple card, every stage" (row "Your choice: one intake picker with + beside it", and the numbers of
+"Show numbers pressed" without the "Also" lines). On All Students only, for every team that opens it; the menu and every other page
+keep the Chrome look.
+
+- **Type and colours:** IBM Plex Sans (self-hosted, `shared/fonts/ibm-plex-sans-*.woff2`, OFL); ink #16181d, mute #69707c, lines #e7e9ee,
+  green #14532d (button #166534, pale #e6f2ea), red #b42318, on a white main area. Dark mode has its own colours in the same file.
+- **The top:** "All Students" with "<intake> · N students" under it; Export Excel and Add student on the right. One row under it: the
+  intake picker (the chosen intake and its number of students; the list opens with Find an intake, newest first, a tick on the chosen
+  one, ⋮ for Admin and the Manager) and + (add an intake) beside it; Search, Source and Show numbers on the right. No Hide button.
+- **The list** sits in its own framed box. Its bar shows "N students", or while something narrows the list one green pill saying what
+  (with Clear all filters), then Colour rows, Delete rows, Undo and Redo.
+- **Show numbers** (Admin, the Manager, a branch): a green Total students box (with Head office, Branches and Agents), then a box for
+  each with Application Stage, Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued; each box switches to its sources
+  (the head office: each source with its details; Branches: each branch; Agents: each agent). The office is read from the Student
+  Source. A number filters the list; pressed again, every student shows. The Application and Mock Teams keep their own four numbers.
+- **The menu is folded each time a page opens** (every page, every team), and nothing about it is remembered.
+- **The code:** `student-details/all-students.css`. It is not in `scripts/build-dark.js`'s list (so chrome.css does not recolour it);
+  every rule carries five id tests (`:root:not(#as0)…:not(#as4) #main`), one more weight than chrome.css. Rules that hide a button for
+  some people (style.css) are repeated at the end of the file with that weight. `test/all-students-design.test.js` checks these.
+
 ## 0. The prompt (paste this whenever you ask for front-end work)
 
 > You are Apple's own design and web engineering team (the designer, the front-end engineer and the person who signs it off).

@@ -237,7 +237,8 @@ test('in the browser: Undo of an older student is checked, and a student the ser
     page.on('pageerror', (e) => page.errors.push(e.message));
     await page.goto('/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
-    await page.locator('.sheet-tab', { hasText: 'Older intake' }).first().click();
+    await page.locator('#intakePicker').click(); // the intake picker (the approved All Students design, 6 Dec 2026)
+    await page.locator('.as-intake-row', { hasText: 'Older intake' }).first().click();
     await page.waitForSelector('#body td[data-col="FIRST NAME"]:text-is("Legacy")');
     return { ctx, page };
   };
