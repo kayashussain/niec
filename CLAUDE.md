@@ -194,6 +194,12 @@ Read this before proposing or building any change. README.md explains the system
   jobs. The Terminal websocket refuses it (403), so it gives no shell. What works without a shell (the LIVE session, 6 Dec 2026):
   zip a folder to ~/backups (Fileman fileop compress), upload changed files (Fileman/upload_files, overwrite=1), read them back to
   compare byte for byte, and restart by writing `Production/tmp/restart.txt`, then watch `/healthz` for the new code.
+- **Read files back with api2 `Fileman::viewfile` (html-unescape the contents), not UAPI `Fileman/get_file_content`:** the UAPI reader
+  inserts `<meta charset="utf-8">` after anything starting with `<head` (even `<header` in a comment). The files on disk are clean; the
+  "mass charset edit" seen on 6 Dec was this reader, not the server. Large files (chrome.css) are compared by size from `list_files`.
+- **One uploader, one integration branch** (6 Dec 2026): sessions push their own branches; the overseer merges them into
+  `claude/integration-wave<N>`, rebuilds chrome.css and dark.css with the scripts, tests, backs up live (Production and niec to
+  ~/backups), uploads only the changed files, reads them back, restarts and checks every page live; then master = what is live.
 - **The owner's checker** (6 Dec 2026): Security S6 blocks every automated browser. One that sends the header `X-Checker-Key` equal to
   the server's environment variable `SR360_CHECKER_KEY` (24 characters or more, set on the Node app in cPanel, never in code or data)
   may log in and keeps its login; Activity notes the login as the checker's. In a cloud session the key is a network secret for
