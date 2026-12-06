@@ -115,7 +115,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-k { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; }
 #view#view#view#view#view.nc .nc-v { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; min-width: 0 !important; }
 #view#view#view#view#view.nc .nc-v.nc-wrap { white-space: normal !important; }
-#view#view#view#view#view.nc .nc-v a { color: var(--nc-ink) !important; text-decoration: none !important; }
+#view#view#view#view#view.nc .nc-v a { color: var(--nc-ink) !important; text-decoration: none !important; font-weight: 400 !important; } /* WhatsApp regular as the other values (board N1; fix batch A) */
 #view#view#view#view#view.nc .nc-v a:hover { text-decoration: underline !important; }
 #view#view#view#view#view.nc .nc-v.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-none { color: var(--nc-faint) !important; }
@@ -184,7 +184,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 
 /* Next step and Details to check, under the tabs: one soft grey line. */
 #view#view#view#view#view.nc .sc-next { display: flex !important; align-items: center !important; gap: 16px !important; padding: 14px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
-#view#view#view#view#view.nc .sc-next-ico { color: var(--nc-green) !important; display: grid !important; }
+#view#view#view#view#view.nc .sc-next-ico { color: var(--nc-green) !important; display: grid !important; background: var(--nc-pale) !important; } /* the arrow in a pale green circle on every tab, never blue (fix batch A) */
 #view#view#view#view#view.nc .sc-next-words { display: flex !important; flex-direction: column !important; gap: 2px !important; flex: 1 !important; min-width: 0 !important; }
 #view#view#view#view#view.nc .sc-next-words .sc-eyebrow { font: 500 12px var(--nc-font) !important; color: var(--nc-muted) !important; text-transform: none !important; letter-spacing: 0 !important; }
 #view#view#view#view#view.nc .sc-next-words b { font: 600 15px var(--nc-font) !important; color: var(--nc-ink) !important; }
