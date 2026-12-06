@@ -679,7 +679,8 @@
     const pills = F6 ? el('div', 'tda-pills') : bar;
     if (F6) { pills.setAttribute('role', 'tablist'); pills.setAttribute('aria-label', 'Kind of task'); }
     if (F6) bar.append(pills);
-    if (pool.length || (todayData && todayData.mockTeam)) {
+    // The kinds only when there is a task to sort (live QA, 6 Dec 2026: a row of zeros over "Nothing is waiting" said nothing).
+    if (pool.length) {
       const pill = (k, label, n) => {
         const b = h('button', { class: 'tda-pill', type: 'button', role: 'tab', 'aria-selected': String(tagFilter === k) }, label);
         b.append(el('span', 'tda-pill-n', String(n)));
@@ -717,7 +718,8 @@
       } else {
         const next = open.filter(later).sort((a, b) => a.doOn.localeCompare(b.doOn) || taskPriority(b) - taskPriority(a))[0];
         const nMiss = missingAll.length;
-        let line = nMiss ? `Nothing is waiting today. ${plural(nMiss, 'student has', 'students have')} something missing.` : 'Nothing is waiting and no detail is missing.';
+        // One heading and a different line under it (live QA, 6 Dec 2026: the heading's words were said again in the line).
+        let line = nMiss ? `${plural(nMiss, 'student has', 'students have')} something missing.` : 'No detail is missing either.';
         if (next) { const lab = window.Portal.dayLabel(next.doOn, todayIso); line += ` The next task is ${lab === 'Tomorrow' ? 'tomorrow' : `on ${lab}`}: ${titleOf(next)}${next.student ? ` for ${window.Portal.niceName ? window.Portal.niceName(next.student) : next.student}` : ''}.`; }
         const nLater = open.filter(later).length;
         const go = nLater ? h('button', { class: 'tda-pill tda-clear-btn', type: 'button' }, `See Later (${nLater})`) : (nMiss ? h('button', { class: 'tda-pill tda-clear-btn', type: 'button' }, `See Missing details (${nMiss})`) : null);
