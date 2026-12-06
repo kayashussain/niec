@@ -1749,7 +1749,7 @@ ${IG_PAGE} .ig-tab-n, ${IG_PAGE} .ig-tabs > button[aria-pressed="true"] .ig-tab-
 ${IG_PAGE} .ig-search { margin: 0; }
 ${IG_PAGE} .ig-search .ig-ico { left: 12px; color: #69707c; }
 ${IG_PAGE} .ig-search .ig-ico svg { width: 17px; height: 17px; }
-${IG_PAGE} .ig-search input.ig-search-box { min-height: 40px; height: 40px; padding: 0 12px 0 38px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; font: 400 14px ${IG_FONT}; }
+${IG_PAGE} .ig-search input.ig-search-box { min-height: 42px; height: 42px; padding: 0 12px 0 38px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; font: 400 14px ${IG_FONT}; }
 ${IG_PAGE} .ig-search input.ig-search-box::placeholder { color: #69707c; }
 ${IG_PAGE} .ig-search input.ig-search-box:focus { border-color: #166534; box-shadow: 0 0 0 1px #166534; outline: 0; }
 /* The list: letter headings, rows of 48px, the chosen one pale green */
@@ -1763,10 +1763,10 @@ ${IG_PAGE} .ig-uni.is-on .ig-uni-name { color: #16181d; font-weight: 600; }
 ${IG_PAGE} .ig-count { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; display: grid; place-items: center; border-radius: 6px; background: #eef0f3; color: #3d434d; font: 600 12px ${IG_FONT}; }
 ${IG_PAGE} .ig-uni.is-on .ig-count { background: #fff; color: #14532d; }
 /* The letter marks: white squares, green letters; a logo keeps its picture */
-${A} body :is(#page.ig-page, dialog.p-dialog .ig-win) .ig-mark:not(.has-logo), ${A} body :is(#page.ig-page, dialog.p-dialog .ig-win) .ig-uni.is-on .ig-mark:not(.has-logo) { box-sizing: border-box; width: 32px; height: 32px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; color: #14532d; font: 600 12px ${IG_FONT}; }
+${A} body :is(#page.ig-page, dialog.p-dialog .ig-win) .ig-mark:not(.has-logo), ${A} body :is(#page.ig-page, dialog.p-dialog .ig-win) .ig-uni.is-on .ig-mark:not(.has-logo) { box-sizing: border-box; width: 34px; height: 34px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; color: #14532d; font: 600 12px ${IG_FONT}; }
 /* a letter mark keeps the room of a logo, so every name in the list starts at the same place */
-${IG_PAGE} .ig-uni .ig-mark:not(.has-logo) { margin-right: 12px; }
-${IG_PAGE} .ig-mark.has-logo { box-sizing: border-box; width: 44px; height: 32px; padding: 2px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; }
+${IG_PAGE} .ig-uni .ig-mark:not(.has-logo) { margin-right: 10px; }
+${IG_PAGE} .ig-mark.has-logo { box-sizing: border-box; width: 44px; height: 34px; padding: 2px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; }
 ${IG_PAGE} .ig-head .ig-mark.is-big:not(.has-logo) { width: 48px; height: 48px; border-radius: 12px; font-size: 15px; }
 ${IG_PAGE} .ig-head .ig-mark.is-big.has-logo { width: 72px; height: 48px; padding: 4px; border-radius: 12px; }
 ${IG_PAGE} .ig-head .ig-mark.is-big.has-logo img { height: 38px; }
@@ -1841,6 +1841,10 @@ ${IG_DLG} .ig-win .ig-win-foot { gap: 8px; margin: 0 -20px; padding: 14px 20px 1
 ${IG_DLG} .ig-win .ig-win-foot .btn { min-height: 40px; height: 40px; padding: 0 20px; border-radius: 10px; box-shadow: none; font: 500 14px ${IG_FONT}; }
 ${IG_DLG} .ig-win .ig-win-foot .btn:not(.btn-primary), ${IG_DLG} .ig-win .ig-pick { border: 1px solid #e7e9ee; background: #fff; color: #16181d; box-shadow: none; }
 ${IG_DLG} .ig-win .ig-win-foot .btn:not(.btn-primary):hover { border-color: #c4c9d1; background: #f4f5f7; }
+/* G2: Cancel 16px each side, as drawn; the green Upload keeps 20px */
+${IG_DLG} .ig-win .ig-win-foot .btn:not(.btn-primary) { padding: 0 16px; }
+/* G2: the university's name in the window is 600 and dark, the words after it 400 */
+${IG_DLG} .ig-win .ig-win-who p b { color: #16181d; font-weight: 600; }
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary { border: 0; background: #166534; color: #fff; }
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary:hover { background: #14532d; }
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec; color: #69707c; }

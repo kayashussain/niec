@@ -297,8 +297,8 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-cap::b
 html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238fd3a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E") !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-row > .cr-c { min-width: 0 !important; overflow-wrap: break-word !important; -webkit-hyphens: auto !important; hyphens: auto !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-clist .cr-head, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-clist .cr-row { padding-left: 12px !important; padding-right: 12px !important; column-gap: 12px !important; }
-/* one university page at the drawn width (the approved design: 1080 of 1440), so the course table has room */
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .page:has(.up-doc) { max-width: 1360px !important; }
+/* one university page at the drawn width: 1080 of 1440 (board U4), with 40px each side on a narrow window */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .page:has(.up-doc) { max-width: 1160px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 40px !important; padding-right: 40px !important; box-sizing: border-box !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-media:not(.has-both) .up-watch:not(.is-playing) { aspect-ratio: 21 / 9 !important; }
 
 /* The frame of boards U1 and U2 on the merged code of 6 Dec (wave 2). The shared rules of that day put every page in a centred
@@ -313,10 +313,19 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-title { margin: 0 !important; text-align: left !important; line-height: 1.3 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-help { margin: 6px 0 0 !important; text-align: left !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 16px !important; margin: 20px 0 0 !important; max-width: none !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile { padding: 22px 23px !important; text-align: left !important; justify-content: flex-start !important; align-items: stretch !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-name { margin: 8px 0 0 !important; line-height: 1.25 !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-range { margin: 6px 0 0 !important; font-size: 14px !important; line-height: 1.3 !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-note { margin: 22px 0 0 !important; padding: 22px 0 0 !important; border-top: 1px solid var(--uv-hair) !important; font-size: 14px !important; line-height: 1.3 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 22px !important; text-align: left !important; justify-content: flex-start !important; align-items: stretch !important; }
+/* the chosen tile's 2px border: 2.44 page px is 2 screen px at the page's 0.82 zoom (2px draws as 1); the padding gives back the 0.44 */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile.is-pick { border-width: 2.44px !important; padding: 21.56px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-top { display: flex !important; align-items: center !important; gap: 8px !important; min-height: 22px !important; margin: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-ico svg { width: 18px !important; height: 18px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tag { display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 8px !important; font-size: 12px !important; line-height: 1 !important; white-space: nowrap !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page .ic-tile-name { margin: 0 !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-range { margin: 0 !important; font-size: 14px !important; font-weight: 400 !important; line-height: normal !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-note { margin: 14px 0 0 !important; padding: 14px 0 0 !important; border-top: 1px solid var(--uv-hair) !important; font-size: 14px !important; font-weight: 400 !important; line-height: normal !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tiles { margin: 20px 0 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-help { font-weight: 400 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-foot { margin: 20px 0 0 !important; font-size: 13px !important; font-weight: 400 !important; color: var(--uv-muted) !important; text-align: left !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-foot b { font-weight: 500 !important; color: var(--uv-ink2) !important; }
 /* U2: four cards a row on a laptop (the live rule of 6 Dec put three, for its 1200px column); three below 1100px, one card a row for a
    search's board cards (above) and on a narrow window; the map beside three. */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults #cards.cards:not(.is-board):not(:has(> .is-board)) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
@@ -355,3 +364,61 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 /* U2: the "Closing in 14 days" chip with the board's clock in place of the dot */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon { gap: 8px !important; height: 34px !important; padding: 0 12px !important; box-sizing: border-box !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon-dot { width: 16px !important; height: 16px !important; border-radius: 0 !important; flex: none !important; background-color: currentColor !important; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat !important; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat !important; }
+
+/* Measured against boards U1 to U4 on 7 Dec 2026 (Chitwan branch, 1366 x 768). Sizes are the board's, in page px.
+   U2, the intake bar at the right of the title: 42px tall, the words 400 14px, Change intake 32px with 13px words. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-bar { height: 42px !important; min-height: 0 !important; padding: 0 6px 0 14px !important; gap: 10px !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-bar-words { font-size: 14px !important; font-weight: 400 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-bar-words b { font-size: 14px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-change { height: 32px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 13px !important; line-height: 1 !important; }
+/* U2, the search row: fields 52px tall with 14px each side, What takes the room, Where 260px, How far 210px, Search 52px */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch:not([hidden]) { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-fields { display: flex !important; gap: 8px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field { height: 52px !important; min-height: 0 !important; padding: 0 14px !important; gap: 10px !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field.us-what { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field.us-where { flex: 0 1 260px !important; width: 260px !important; min-width: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field.us-far { flex: 0 1 210px !important; width: 210px !important; min-width: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field-words { display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field input, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-field select { height: 20px !important; min-height: 0 !important; line-height: 20px !important; font-weight: 400 !important; padding: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-go { height: 52px !important; min-height: 0 !important; padding: 0 24px !important; font-size: 14px !important; font-weight: 500 !important; flex: none !important; }
+/* U2, All filters and Study mode: 34px, 12px each side, 13px words */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-quick { gap: 8px !important; margin: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-all, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-pill { height: 34px !important; min-height: 0 !important; padding: 0 12px !important; gap: 6px !important; font-size: 13px !important; font-weight: 500 !important; border-radius: 8px !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-all .us-ico, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-all .us-ico svg { width: 15px !important; height: 15px !important; }
+/* U2, the line above the cards: Closing in 14 days (and With your students) 34px, "139 places" 14px */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-soon, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine { height: 34px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 13px !important; border-radius: 8px !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine > span:first-child { font-size: 13px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-soon-n, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine-n { min-width: 22px !important; height: 20px !important; padding: 0 6px !important; border-radius: 6px !important; font-size: 12px !important; display: inline-grid !important; place-items: center !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-total { font-size: 14px !important; }
+/* U2, the cards: compact, a 40px logo (its own picture when it has one) beside the name, the place line 400, Starts on its own line,
+   then Apply by and the days left. The cover pictures are kept on the university's own page (U4), where the board draws them. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 16px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) > .us-cover { display: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) > .us-body { display: grid !important; grid-template-columns: 42px minmax(0, 1fr) !important; column-gap: 12px !important; row-gap: 0 !important; align-content: start !important; padding: 0 !important; flex: 1 1 auto !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-logo { grid-column: 1 !important; grid-row: 1 / span 2 !important; position: static !important; width: 40px !important; height: 40px !important; margin: 0 !important; box-sizing: content-box !important; border-radius: 10px !important; font-size: 13px !important; font-weight: 600 !important; display: grid !important; place-items: center !important; overflow: hidden !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-logo img { width: 34px !important; height: 34px !important; object-fit: contain !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-name { grid-column: 2 !important; grid-row: 1 !important; margin: 0 !important; padding: 0 !important; font-size: 15px !important; line-height: 1.3 !important; letter-spacing: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-meta:nth-child(3) { grid-column: 2 !important; grid-row: 2 !important; margin: 3px 0 0 !important; font-size: 13px !important; font-weight: 400 !important; color: var(--uv-muted) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-meta:nth-child(n+4) { grid-column: 1 / -1 !important; margin: 12px 0 0 !important; min-height: 22px !important; display: flex !important; align-items: center !important; font-size: 13px !important; font-weight: 400 !important; color: var(--uv-ink2) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-body > .us-tags, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-body > .updated { grid-column: 1 / -1 !important; margin: 6px 0 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) > .us-foot { display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; padding: 12px 0 0 !important; margin: 0 !important; border-top: 1px solid var(--uv-hair) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-by, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-by b { font-size: 13px !important; font-weight: 500 !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-days, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults .us-card:not(.is-board) .us-none { display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 8px !important; font-size: 12px !important; line-height: 1 !important; white-space: nowrap !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usResults #cards.cards:not(.is-board):not(:has(> .is-board)) { gap: 14px !important; }
+/* U2, the spaces as drawn: 20px under the title, the search, the line above the cards; an empty message line takes no room */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.us-page > .page-head { margin-bottom: 20px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.us-page > #msg:empty { display: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.us-page > #usBar { margin-top: 20px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.us-page > #usResults { margin-top: 20px !important; }
+/* U4, one university, measured 7 Dec 2026 */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-hero .up-logo, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-hero .up-logo > span { color: #14532d !important; font-weight: 600 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page nav.up-jump a { padding: 10px 12px 12px !important; font-size: 14px !important; font-weight: 400 !important; color: var(--uv-ink2) !important; border-bottom: 2.44px solid transparent !important; text-decoration: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page nav.up-jump a[aria-current] { color: var(--uv-ink) !important; font-weight: 500 !important; border-bottom-color: var(--uv-green) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page nav.up-jump { padding: 0 !important; gap: 4px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page > .page-head > div > a.btn.btn-sm { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; min-height: 0 !important; padding: 0 10px !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page > .page-head > div > a.btn.btn-sm svg { margin: 0 !important; width: 16px !important; height: 16px !important; vertical-align: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .btn.up-tool { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 42px !important; min-height: 0 !important; padding: 0 16px !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-tool-ico, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-tool-ico svg { display: block !important; width: 16px !important; height: 16px !important; flex: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-fact small.up-days { display: inline-flex !important; align-items: center !important; align-self: flex-start !important; width: auto !important; height: 22px !important; margin-top: 6px !important; padding: 0 8px !important; border-radius: 6px !important; font-size: 12px !important; font-weight: 500 !important; line-height: 1 !important; background: var(--uv-grey-s) !important; color: var(--uv-ink2) !important; box-sizing: border-box !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-fact small.up-days.is-urgent { background: var(--uv-red-s) !important; color: var(--uv-red) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-fact small.up-days.is-soon { background: var(--uv-amber-s) !important; color: var(--uv-amber) !important; }

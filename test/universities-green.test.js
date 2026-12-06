@@ -62,3 +62,18 @@ test('the frame of boards U1 and U2 on the merged code: full width, the line und
   assert.match(CSS, /\.ic-ask \{ max-width: 860px !important; margin: 56px auto 0 !important;[^}]*text-align: left !important/);
   assert.match(CSS, /\.ic-tile-note \{[^}]*border-top: 1px solid var\(--uv-hair\) !important/);
 });
+
+test('measured against boards U1, U2 and U4 (7 Dec 2026): the 2px borders show, the question has its two lines, the search hides', () => {
+  assert.match(CSS, /\.ic-tile\.is-pick \{ border-width: 2\.44px !important/, 'the chosen tile shows a 2px border at the 0.82 zoom');
+  const ic = read('student-details/intake-choice.js');
+  assert.match(ic, /el\('p', 'ic-help', 'Universities then shows that intake only/, 'the line under the question, for everyone');
+  assert.match(ic, /el\('p', 'ic-foot', 'The choice stays until you change it with '\)/, 'the foot note under the tiles');
+  assert.match(CSS, /#usSearch:not\(\[hidden\]\) \{ display: flex !important/, 'the search stays hidden while the intake is asked');
+  assert.doesNotMatch(CSS, /#usSearch \{ display:/);
+  assert.match(CSS, /\.us-card:not\(\.is-board\) > \.us-cover \{ display: none !important/, 'compact list cards (U2); covers stay on the university page');
+  assert.match(CSS, /\.page:has\(\.up-doc\) \{ max-width: 1160px !important/, 'one university at 1080 + 40px each side (U4)');
+  const up = read('student-details/university-page.js');
+  assert.match(up, /toolBtn\('copy', 'Copy summary'\)/);
+  assert.match(up, /toolBtn\('print', 'Print or save as PDF'\)/);
+  assert.match(up, /a\.setAttribute\('aria-current', 'true'\)/, 'the section being read is marked in the links under the head');
+});
