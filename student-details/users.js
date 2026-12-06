@@ -17,6 +17,19 @@
   // "14 Nov 2026, 2:19 pm", as every date in Student Recruit 360.
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const when = (iso) => { if (!iso) return 'Never'; const d = new Date(iso); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`; };
+  // Last login as the board S1 writes it (the owner, 6 Dec 2026): "Today, 9:12 am", "Yesterday, 5:20 pm", "4 Dec, 3:02 pm"; another year adds it.
+  const lastLogin = (iso) => {
+    if (!iso) return 'Never';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'Never';
+    const now = new Date();
+    const time = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+    const sameDay = (x, y) => x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (sameDay(d, now)) return `Today, ${time}`;
+    if (sameDay(d, yesterday)) return `Yesterday, ${time}`;
+    return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear()}, ${time}`;
+  };
   const initials = (name) => String(name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   let me = null;
   let people = {}; // user id -> person, for the questions and the edit box
@@ -269,6 +282,9 @@
       }, true);
     }
     $('peopleCount').textContent = users.filter((u) => !u.disabled).length;
+    // The line under the title (board S1): how many people have a login, and how many of them are not disabled.
+    const team = users.filter((u) => u.role !== 'student');
+    $('peopleSummary').textContent = ` \u00b7 ${team.length} ${team.length === 1 ? 'person' : 'people'}, ${team.filter((u) => !u.disabled).length} active`;
     const row = (u) => {
       const self = me && u.id === me.id;
       const notSetUp = !u.disabled && u.mustChangePassword;
@@ -293,7 +309,7 @@
         <td><div class="who"><span class="avatar tone-${toneOf(u)}" aria-hidden="true">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><span>${esc(u.username)}${u.email && u.email.toLowerCase() !== String(u.username || '').toLowerCase() ? ' &middot; ' + esc(u.email) : ''}</span></div></div></td>
         <td data-label="Access"><div class="chips">${accessChips(u)}</div></td>
         <td data-label="Status">${status(u)}</td>
-        <td data-label="Last login">${when(u.lastLoginAt)}</td>
+        <td data-label="Last login">${lastLogin(u.lastLoginAt)}</td>
         <td data-label="Devices">${u.loggedInDevices}</td>
         <td>${actions}</td>
       </tr>`;
