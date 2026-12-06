@@ -1345,3 +1345,33 @@
     flex-wrap: nowrap !important;
   }
 }
+
+/* Zoom 125% to 150% (live check of 7 Dec 2026): the board's column shares (28%, 16%, ...) and the long cells made the auto table
+   wider than the window (980px at 910). Here the table is fixed to the window with shares that fit, words wrap between words,
+   pills and chips wrap inside themselves, headings never break. */
+@media (max-width: 1100px) {
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page :is(#panel-people, #panel-devices) table {
+    table-layout: fixed !important;
+    width: 100% !important;
+  }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(1) { width: 26% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(2) { width: 16% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(3) { width: 18% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(4) { width: 14% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(5) { width: 10% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(6) { width: 16% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(1) { width: 24% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(2) { width: 18% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(3) { width: 18% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(4) { width: 14% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(5) { width: 14% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(6) { width: 12% !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page :is(#panel-people, #panel-devices) td {
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page :is(#panel-people, #panel-devices) th { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page :is(#panel-people, #panel-devices) :is(.pill, .chip) { white-space: normal !important; max-width: 100% !important; height: auto !important; min-height: 22px !important; line-height: 1.25 !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who { min-width: 0 !important; }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions { flex-wrap: wrap !important; }
+}
