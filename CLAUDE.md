@@ -125,6 +125,10 @@ Read this before proposing or building any change. README.md explains the system
     (picture, size, motion, dark version); it may be improved but never removed. See DESIGN.md, "Menu", and `HAND9` in
     `scripts/build-chrome.js`.
 
+44. **Laptop only, light only** (the owner, 6 Dec 2026). The portal is made for laptops: do not design for, check or fix the
+    phone view. Dark mode is not being worked on: do not design for, check or fix dark mode. Reviews and screenshots are of the
+    light look on a laptop screen only.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
