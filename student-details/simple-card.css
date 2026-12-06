@@ -32,6 +32,9 @@ body.sr360-card.nc-page, body.sr360-card.nc-page .p-page { background: #ffffff !
 html[data-theme="dark"] body.sr360-card.nc-page, html[data-theme="dark"] body.sr360-card.nc-page .p-page { background: #181a1e !important; }
 body.sr360-card.nc-page .p-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }
 body.sr360-card.nc-page .p-back, body.sr360-card.nc-page .p-embed-bar { display: none !important; }
+/* The card is the page to the menu's edge, as on boards N1 to N6 and T1 (QA of 6 Dec 2026): the Chrome look's own column for the
+   student page (max-width 1320px, 28px sides, three to five ids) kept the card in a narrower centred column with a gap above its top bar. */
+html body.sr360-card.nc-page main#page.p-page:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4) { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 0 48px !important; }
 
 /* Words that act (Edit, Find course, View, Download, Upload) and the plain buttons (Call, WhatsApp, Email, Add note). */
 #view#view#view#view#view.nc .nc-link { display: inline-flex !important; align-items: center !important; gap: 6px !important; border: 0 !important; background: transparent !important; padding: 6px 8px !important; margin: -6px -8px !important; border-radius: 8px !important; font: 500 14px var(--nc-font) !important; color: var(--nc-green2) !important; cursor: pointer !important; text-decoration: none !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; white-space: nowrap !important; }
@@ -182,7 +185,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 
 /* Next step and Details to check, under the tabs: one soft grey line. */
 #view#view#view#view#view.nc .sc-next { display: flex !important; align-items: center !important; gap: 16px !important; padding: 14px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
-#view#view#view#view#view.nc .sc-next-ico { color: var(--nc-green) !important; display: grid !important; }
+#view#view#view#view#view.nc .sc-next-ico { color: var(--nc-green) !important; display: grid !important; place-items: center !important; width: 36px !important; height: 36px !important; border-radius: 50% !important; background: var(--nc-pale) !important; flex: none !important; }
 #view#view#view#view#view.nc .sc-next-words { display: flex !important; flex-direction: column !important; gap: 2px !important; flex: 1 !important; min-width: 0 !important; }
 #view#view#view#view#view.nc .sc-next-words .sc-eyebrow { font: 500 12px var(--nc-font) !important; color: var(--nc-muted) !important; text-transform: none !important; letter-spacing: 0 !important; }
 #view#view#view#view#view.nc .sc-next-words b { font: 600 15px var(--nc-font) !important; color: var(--nc-ink) !important; }
@@ -229,6 +232,31 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-tasks .td-last { display: block !important; width: 100% !important; text-align: left !important; margin-top: 8px !important; padding: 8px 12px !important; border: 0 !important; border-radius: 10px !important; background: var(--nc-soft) !important; font: 400 14px/1.5 var(--nc-font) !important; color: var(--nc-ink2) !important; cursor: pointer !important; box-shadow: none !important; }
 #view#view#view#view#view.nc .nc-tasks .td-last b { font-weight: 500 !important; color: var(--nc-ink) !important; margin-right: 6px !important; }
 #view#view#view#view#view.nc .nc-tasks .td-last span { color: var(--nc-ink2) !important; }
+/* Board T1: the last update's words first, then "· who" in grey (the markup, shared with Today, puts the name first). */
+#view#view#view#view#view.nc .nc-tasks .td-last { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; column-gap: 4px !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last span { order: 1 !important; min-width: 0 !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last b { order: 2 !important; margin: 0 !important; font-weight: 400 !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last b::before { content: "\00b7\00a0" !important; }
+#view#view#view#view#view.nc .nc-tasks .td-last b::after { content: none !important; }
+/* A task's updates opened on the card (Reply, or something new opens them): the canvas look, not Chrome blue (QA of 6 Dec 2026).
+   Each update a soft grey box like the last update above it; "New" a small red pill like "N new"; the write box outlined; Send green. */
+#view#view#view#view#view.nc .nc-tasks :is(.tk-thread, .tk-body, .tk-inner) { margin: 0 !important; padding: 0 !important; width: auto !important; max-width: 100% !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-empty { padding: 4px 0 0 !important; font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-list { display: flex !important; flex-direction: column !important; gap: 8px !important; margin: 8px 0 0 !important; padding: 0 !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-msg { background: transparent !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-av { background: var(--nc-pale) !important; color: var(--nc-green) !important; font: 600 11px var(--nc-font) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-main { background: var(--nc-soft) !important; border: 0 !important; border-radius: 10px !important; padding: 8px 12px !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-head b { font: 500 13px var(--nc-font) !important; color: var(--nc-ink) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-msg.is-new .tk-head b::after { content: "New" !important; margin-left: 8px !important; padding: 0 8px !important; border-radius: 10px !important; background: var(--nc-pale-red) !important; color: var(--nc-red) !important; font: 500 12px/18px var(--nc-font) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-head time { font: 400 12px var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-tasks :is(.tk-text, .tk-hand) { font: 400 14px/1.45 var(--nc-font) !important; color: var(--nc-ink2) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-compose { display: flex !important; align-items: flex-start !important; gap: 8px !important; margin-top: 8px !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-input { flex: 1 !important; min-height: 36px !important; padding: 7px 12px !important; border: 1px solid var(--nc-line) !important; border-radius: 10px !important; background: var(--nc-paper) !important; font: 400 14px/20px var(--nc-font) !important; color: var(--nc-ink) !important; box-shadow: none !important; outline: 0 !important; resize: none !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-input:focus { border-color: var(--nc-green2) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-send { height: 36px !important; min-height: 36px !important; padding: 0 16px !important; border: 0 !important; border-radius: 10px !important; background: var(--nc-green2) !important; color: #ffffff !important; font: 500 14px var(--nc-font) !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-send:hover:not(:disabled) { background: var(--nc-green) !important; }
+#view#view#view#view#view.nc .nc-tasks .tk-send:disabled { opacity: .55 !important; }
+#view#view#view#view#view.nc .nc-tasks .td-side .tk-new { height: 20px !important; padding: 0 8px !important; border-radius: 10px !important; background: var(--nc-pale-red) !important; color: var(--nc-red) !important; font: 500 12px/20px var(--nc-font) !important; }
 /* "2 updates · Reply" under the last update (the updates fold on the card, as on the approved board). */
 #view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply { display: inline-flex !important; align-items: center !important; gap: 6px !important; height: auto !important; margin: 6px 0 0 !important; padding: 2px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--nc-green2) !important; font: 500 13px var(--nc-font) !important; cursor: pointer !important; }
 #view#view#view#view#view.nc .nc-tasks .tk-toggle.td-reply:hover { text-decoration: underline !important; }
@@ -238,7 +266,9 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 
 /* ---- Notes and history: the note box, the filters, and the progress line ---- */
 #view#view#view#view#view.nc .nc-compose { display: flex !important; gap: 10px !important; align-items: flex-start !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
-#view#view#view#view#view.nc .nc-input { flex: 1 !important; min-height: 40px !important; height: 40px !important; padding: 9px 14px !important; border-radius: 10px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; font: 400 14px/20px var(--nc-font) !important; color: var(--nc-ink) !important; outline: 0 !important; resize: vertical !important; box-shadow: none !important; }
+#view#view#view#view#view.nc .nc-input { flex: 1 !important; min-height: 40px !important; height: 40px !important; padding: 9px 14px !important; border-radius: 10px !important; border: 1px solid var(--nc-line) !important; background: var(--nc-paper) !important; font: 400 14px/20px var(--nc-font) !important; color: var(--nc-ink) !important; outline: 0 !important; resize: none !important; box-shadow: none !important; }
+/* The note box is one line, as on the boards (no resize grip in its corner); it grows with what is typed (Chrome and Edge) up to six lines. */
+@supports (field-sizing: content) { #view#view#view#view#view.nc .nc-input { field-sizing: content !important; height: auto !important; max-height: 140px !important; } }
 #view#view#view#view#view.nc .nc-input:focus { border-color: var(--nc-green2) !important; }
 #view#view#view#view#view.nc .nc-input::placeholder { color: var(--nc-faint) !important; }
 #view#view#view#view#view.nc .nc-chips { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 14px 0 6px !important; }
@@ -328,3 +358,30 @@ html body.nc-page .p-embed-bar:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4)
   html body #view#view#view#view#view.nc .nc-tab { flex: none !important; min-width: 0 !important; }
   html body #view#view#view#view#view.nc .nc-body { padding: 16px 0 !important; }
 }
+
+/* ---- The windows opened from the card (Edit, Update / Record offer, Add application, Add Payment, Edit payment, CAS, Visa, Assign a
+   task, a task's Reschedule ...): the canvas window of boards X1 and H3 (QA of 6 Dec 2026), not Chrome blue. Look only: IBM Plex Sans,
+   a line under the title and over the buttons, a grey square X, outlined fields with 10px corners, green focus, Save green, the kind
+   chips outlined (pale green when chosen). The layout, the fields and what each button does are unchanged. Six ids beat the Chrome look. */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) { padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #ffffff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18) !important; font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; letter-spacing: 0 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5)::backdrop { background: rgba(22, 24, 29, .32) !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, small, time) { font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; letter-spacing: 0 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; background: #ffffff !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head h2 { margin: 0 !important; font-size: 18px !important; line-height: 1.3 !important; font-weight: 600 !important; color: #16181d !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-x { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important; border: 0 !important; border-radius: 10px !important; background: #f4f5f7 !important; color: #3d434d !important; box-shadow: none !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-x:hover { background: #e4e7ec !important; color: #16181d !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-req { color: #b42318 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background-color: #ffffff !important; color: #16181d !important; box-shadow: none !important; font-size: 14px !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 3px solid #e6f2ea !important; outline-offset: 0 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #ffffff !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .btn { height: 40px !important; min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #ffffff !important; color: #16181d !important; box-shadow: none !important; font-size: 14px !important; font-weight: 500 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .btn:hover:not(:disabled) { background: #f4f5f7 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #ffffff !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .btn.btn-danger { color: #b42318 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .btn:disabled { opacity: .55 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-tag { height: 36px !important; padding: 0 14px !important; border-radius: 8px !important; border: 1px solid #e7e9ee !important; background: #ffffff !important; color: #16181d !important; box-shadow: none !important; font-size: 13px !important; font-weight: 500 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-tag::before { content: none !important; display: none !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-tag[aria-checked="true"] { background: #e6f2ea !important; color: #14532d !important; border-color: transparent !important; }

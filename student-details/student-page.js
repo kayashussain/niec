@@ -810,7 +810,8 @@
     const strip = view.querySelector('.nc-tabs');
     if (top && strip && strip.getBoundingClientRect().top < 0) strip.scrollIntoView({ block: 'start' });
     const b = view.querySelector(`#sc-tab-${t}`);
-    if (b && (focus || top)) b.focus({ preventScroll: true });
+    // A tab opened by a link (#payment) is not focused (no focus ring on the board's tab strip); the keys 1 to 6 and the arrows focus it.
+    if (b && focus) b.focus({ preventScroll: true });
   }
   // The Simple card's layout of each tab (the owner, 6 Dec 2026): Profile is the profile on the left and Tasks, then Notes and history,
   // on the right; Application is the universities across the top, then the application details and the documents side by side; Mock,
@@ -1114,11 +1115,11 @@
   }
   const DATE_LIST = (rows) => {
     const dl = el('dl', 'nc-rows');
-    rows.forEach(([label, value, chip]) => {
+    rows.forEach(([label, value, chip, tone]) => {
       const r = el('div', 'nc-row');
       const dd = el('dd', 'nc-v');
       if (chip && value) { dd.textContent = value; if (/is-done/.test(chip)) dd.classList.add('is-good'); if (/is-fail/.test(chip)) dd.classList.add('is-bad'); }
-      else if (value) dd.textContent = isoDay(value) ? day(value) : value;
+      else if (value) { dd.textContent = isoDay(value) ? day(value) : value; if (tone) dd.classList.add(tone); }
       else { dd.textContent = 'Not recorded'; dd.classList.add('is-none'); }
       r.append(el('dt', 'nc-k', label), dd);
       dl.append(r);
@@ -1259,7 +1260,8 @@
   function casBox() {
     const { sec, head } = box('CAS', 'lg-cas');
     if (tabEdit('cas')) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editCas }, 'Edit'));
-    sec.append(DATE_LIST([['CAS Requested', cell('CAS REQUESTED DATE')], ['CAS Received', cell('CAS RECEIVED DATE')]]));
+    // Board N5: "CAS requested", "CAS received" (the day received in green); the window keeps the column names.
+    sec.append(DATE_LIST([['CAS requested', cell('CAS REQUESTED DATE')], ['CAS received', cell('CAS RECEIVED DATE'), '', 'is-good']]));
     return sec;
   }
   // ---- Visa: Visa Lodged, VFS Attended, UKVI Interview (Yes or No); Yes asks the Interview Result; Pass (or No) the Visa Received Date,
@@ -1277,10 +1279,11 @@
     const { sec, head } = box('Visa', 'lg-visa');
     if (tabEdit('visa')) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editVisa }, 'Edit'));
     const ukvi = cell('UKVI INTERVIEW'); const res = cell('UKVI INTERVIEW RESULT');
-    const rows = [['Visa Lodged', cell('VISA LODGE DATE')], ['VFS Attended', cell('VFS ATTENDED DATE')], ['UKVI Interview', ukvi, ukvi === 'Yes' ? 'is-booked' : ' ']];
-    if (ukvi === 'Yes') rows.push(['Interview Result', res, res === 'Pass' ? 'is-done' : res === 'Fail' ? 'is-fail' : ' ']);
-    if (!(ukvi === 'Yes' && res === 'Fail') || cell('VISA RECEIVED DATE')) rows.push(['Visa Received', cell('VISA RECEIVED DATE')]);
-    if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa Refused', cell('VISA REFUSED DATE')]);
+    // Board N6: the labels in sentence case ("Visa lodged", "UKVI interview"), the Visa received day in green; the window keeps the column names.
+    const rows = [['Visa lodged', cell('VISA LODGE DATE')], ['VFS attended', cell('VFS ATTENDED DATE')], ['UKVI interview', ukvi, ukvi === 'Yes' ? 'is-booked' : ' ']];
+    if (ukvi === 'Yes') rows.push(['Interview result', res, res === 'Pass' ? 'is-done' : res === 'Fail' ? 'is-fail' : ' ']);
+    if (!(ukvi === 'Yes' && res === 'Fail') || cell('VISA RECEIVED DATE')) rows.push(['Visa received', cell('VISA RECEIVED DATE'), '', 'is-good']);
+    if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa refused', cell('VISA REFUSED DATE'), '', 'is-bad']);
     // What All Students keeps about the visa besides (typed there): shown when there is something.
     if (cell('E-VISA')) rows.push(['E-Visa (All Students)', cell('E-VISA')]);
     if (cell('UK CONTACT NUMBER')) rows.push(['UK contact number', cell('UK CONTACT NUMBER')]);
@@ -2214,7 +2217,7 @@
     const k = e.key.toLowerCase();
     if (k === 'e' && can()) { e.preventDefault(); editProfile(); }
     else if (k === 'a' && data.can.assign) { e.preventDefault(); assignTask(); }
-    else if (/^[1-6]$/.test(k)) { const t = shownTabs()[Number(k) - 1]; if (t) { e.preventDefault(); selectTab(t[0], { top: true }); } }
+    else if (/^[1-6]$/.test(k)) { const t = shownTabs()[Number(k) - 1]; if (t) { e.preventDefault(); selectTab(t[0], { top: true, focus: true }); } }
     else if (e.key === '?') {
       e.preventDefault();
       dialog('Shortcuts for this card', (body, close) => {
