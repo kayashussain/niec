@@ -3152,7 +3152,8 @@ ${TL} button.td-bell, ${TL} button.td-bell:hover { background: #fff; color: #3d4
 ${TL} button.td-bell:hover { background: #f4f5f7; }
 ${TL} button.td-bell[aria-expanded="true"], ${TL} button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
 /* The bell as drawn on board W4 (the page's own bell is narrower): the same 18px box, the canvas's bell. */
-${TT} button.td-bell svg, ${A}:is(.app-admin, .app-manager) body:not(#tt9) .dw-page button.td-bell svg { display: none; }
+${TT} button.td-bell svg { display: none; }
+${A}:is(.app-admin, .app-manager) body:not(#tt9) .dw-page button.td-bell svg { display: none; }
 ${A}:is(.app-admin, .app-manager) body:not(#tt9) .dw-page button.td-bell::before, ${TT} button.td-bell::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: ${BELL_ICO} center / 18px 18px no-repeat; mask: ${BELL_ICO} center / 18px 18px no-repeat; }
 ${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
 ${TL} .td-bell-count { background: #b42318; color: #fff; }
