@@ -1200,8 +1200,8 @@
     const name = $('#intakeName'); const count = $('#intakeCount'); const sub = $('#asSub');
     if (name.textContent !== sheet.name) name.textContent = sheet.name;
     if (count.textContent !== String(n)) count.textContent = String(n);
-    // "Intake" is said once: not before a name that already says it ("Jan Intake 2027").
-    intakePicker.querySelector('.as-picker-k').hidden = /intake/i.test(sheet.name);
+    // The grey "Intake" label always comes before the intake's name, as on boards P1 to P4 (fix batch A, 6 Dec 2026).
+    intakePicker.querySelector('.as-picker-k').hidden = false;
     intakePicker.title = `${sheet.name}: ${n} student${n === 1 ? '' : 's'}. Choose another intake`;
     const line = `${sheet.name} · ${n} student${n === 1 ? '' : 's'}`;
     if (sub.textContent !== line) sub.textContent = line;

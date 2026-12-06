@@ -2851,7 +2851,7 @@ ${L}${PT_TODAY} body .dw-page .tda-date { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page button.td-bell { position: relative; width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 10px; box-shadow: none; display: grid; place-items: center; }
 ${L}${PT_TODAY} body .dw-page button.td-bell, ${L}${PT_TODAY} body .dw-page button.td-bell:hover { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
 ${L}${PT_TODAY} body .dw-page button.td-bell:hover { background: #f4f5f7; }
-${L}${PT_TODAY} body .dw-page button.td-bell[aria-expanded="true"] { background: #e4e7ec; color: #16181d; border-color: #e4e7ec; }
+${L}${PT_TODAY} body .dw-page button.td-bell[aria-expanded="true"] { background: #e6f2ea; color: #14532d; border-color: #166534; }
 ${A}${PT_TODAY} body .dw-page button.td-bell svg { width: 18px; height: 18px; }
 ${A}${PT_TODAY} body .dw-page .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; text-align: center; box-shadow: none; }
 ${L}${PT_TODAY} body .dw-page .td-bell-count { background: #b42318; color: #fff; }
@@ -3004,6 +3004,9 @@ ${L}${PT_TODAY} body .dw-page .td-work .td-attn-more { color: #166534; }
 const PT_TEAMS = '.app-only';
 const TT = `${A}${PT_TEAMS} body:not(#tt9) .tda-page`;
 const TL = `${L}${PT_TEAMS} body:not(#tt9) .tda-page`;
+// The bell and its Notifications (board W4) are the same for the teams and for Admin's and the Manager's Today (fix batch A).
+const TB = `${A}:is(${PT_TEAMS}, .app-admin, .app-manager) body:not(#tt9) .tda-page`;
+const TBL = `${L}:is(${PT_TEAMS}, .app-admin, .app-manager) body:not(#tt9) .tda-page`;
 const PLEXF = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const SEARCH_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4'/%3E%3C/svg%3E")`;
 const DOWN_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
@@ -3037,40 +3040,55 @@ ${TT} .tda-right .bt-assign { display: inline-flex; align-items: center; gap: 8p
 ${TT} .tda-right .bt-assign::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: ${PLUS_ICO} center / 16px 16px no-repeat; mask: ${PLUS_ICO} center / 16px 16px no-repeat; }
 ${TL} .tda-right .bt-assign { background: #166534; color: #fff; }
 ${TL} .tda-right .bt-assign:hover { background: #14532d; }
-${TT} .td-bell-wrap { position: relative; margin: 0; }
-${TT} button.td-bell { position: relative; width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 10px; box-shadow: none; display: grid; place-items: center; }
-${TL} button.td-bell, ${TL} button.td-bell:hover { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
-${TL} button.td-bell:hover { background: #f4f5f7; }
-${TL} button.td-bell[aria-expanded="true"], ${TL} button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
-${TT} button.td-bell svg { width: 18px; height: 18px; }
-${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
-${TL} .td-bell-count { background: #b42318; color: #fff; }
+${TB} .td-bell-wrap { position: relative; margin: 0; }
+${TB} button.td-bell { position: relative; width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 10px; box-shadow: none; display: grid; place-items: center; }
+${TBL} button.td-bell, ${TBL} button.td-bell:hover { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
+${TBL} button.td-bell:hover { background: #f4f5f7; }
+${TBL} button.td-bell[aria-expanded="true"], ${TBL} button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
+${TB} button.td-bell svg { width: 18px; height: 18px; }
+${TB} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
+${TBL} .td-bell-count { background: #b42318; color: #fff; }
 /* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
-${TT} .td-bell-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
-${TL} .td-bell-pop { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
-${TT} .td-bell-pop .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
-${TT} .td-bell-pop .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
-${TL} .td-bell-pop .td-inbox-head { border-bottom-color: #f0f2f5; }
-${TT} .td-bell-pop .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
-${TL} .td-bell-pop .td-inbox-head h2 { color: #16181d; }
-${TT} .td-bell-pop .td-inbox-list { margin: 0; padding: 0; }
-${TT} .td-bell-pop .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-${TL} .td-bell-pop .td-inbox-sec { color: #69707c; }
-${TT} .td-bell-pop .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
-${TL} .td-bell-pop .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
-${TL} .td-bell-pop .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
-${TT} .td-bell-pop .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
-${TL} .td-bell-pop .td-note-av { background: #e6f2ea; color: #14532d; }
-${TT} .td-bell-pop .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-${TT} .td-bell-pop .td-note-line, ${TT} .td-bell-pop .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
-${TL} .td-bell-pop .td-note-line, ${TL} .td-bell-pop .td-note-line b { color: #3d434d; }
-${TT} .td-bell-pop .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${TT} .td-bell-pop .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
-${TL} .td-bell-pop .td-note-task, ${TL} .td-bell-pop .td-note-task > * { color: #16181d; }
-${TT} .td-bell-pop .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
-${TL} .td-bell-pop .td-note-side, ${TL} .td-bell-pop .td-note-when { color: #69707c; }
-${TT} .td-bell-pop .td-inbox > button:not(.td-note), ${TT} .td-bell-pop .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
-${TL} .td-bell-pop .td-inbox > button:not(.td-note), ${TL} .td-bell-pop .td-inbox > a { color: #166534; }
+${TB} .td-bell-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
+${TBL} .td-bell-pop { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
+${TB} .td-bell-pop .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+${TB} .td-bell-pop .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
+${TBL} .td-bell-pop .td-inbox-head { border-bottom-color: #f0f2f5; }
+${TB} .td-bell-pop .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
+${TBL} .td-bell-pop .td-inbox-head h2 { color: #16181d; }
+${TB} .td-bell-pop .td-inbox-list { margin: 0; padding: 0; }
+${TB} .td-bell-pop .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${TBL} .td-bell-pop .td-inbox-sec { color: #69707c; }
+${TB} .td-bell-pop .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
+${TBL} .td-bell-pop .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
+${TBL} .td-bell-pop .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
+${TB} .td-bell-pop .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+${TBL} .td-bell-pop .td-note-av { background: #e6f2ea; color: #14532d; }
+${TB} .td-bell-pop .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+${TB} .td-bell-pop .td-note-line, ${TB} .td-bell-pop .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-bell-pop .td-note-line, ${TBL} .td-bell-pop .td-note-line b { color: #3d434d; }
+${TB} .td-bell-pop .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${TB} .td-bell-pop .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
+${TBL} .td-bell-pop .td-note-task, ${TBL} .td-bell-pop .td-note-task > * { color: #16181d; }
+${TB} .td-bell-pop .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
+${TBL} .td-bell-pop .td-note-side, ${TBL} .td-bell-pop .td-note-when { color: #69707c; }
+${TB} .td-bell-pop .td-inbox > button:not(.td-note), ${TB} .td-bell-pop .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
+${TBL} .td-bell-pop .td-inbox > button:not(.td-note), ${TBL} .td-bell-pop .td-inbox > a { color: #166534; }
+/* The bell on Admin's and the Manager's Today too (fix batch A, 6 Dec 2026, board W4): the same box; what only they see (new rows, the
+   count beside the title, Mark all as read, a Data readings row) in the same canvas green, a failing reading in red. */
+${TB} .td-bell-pop .td-inbox-head h2 { display: flex; align-items: center; gap: 8px; }
+${TB} .td-bell-pop .td-inbox-count { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; font: 600 12px/20px ${PLEXF}; text-align: center; }
+${TBL} .td-bell-pop .td-inbox-count { background: #b42318; color: #fff; }
+${TB} .td-bell-pop .td-inbox-clear { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 500 13px/18px ${PLEXF}; cursor: pointer; }
+${TBL} .td-bell-pop .td-inbox-clear { color: #166534; }
+${TBL} .td-bell-pop .td-note.is-new { background-color: #f1f8f3; }
+${TBL} .td-bell-pop .td-note.is-new:is(:hover, :focus-visible) { background-color: #e6f2ea; }
+${TBL} .td-bell-pop .td-note.is-new .td-note-line b::before { background: #166534; }
+${TB} .td-bell-pop .td-note-text { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-bell-pop .td-note-text { color: #69707c; }
+${TBL} .td-bell-pop .td-note.is-failing .td-note-av { background: #fdecea; color: #b42318; }
+${TB} .td-bell-pop .td-inbox-empty { margin: 0; padding: 14px 18px 16px; font-size: 14px; line-height: 20px; font-weight: 400; }
+${TBL} .td-bell-pop .td-inbox-empty { color: #69707c; }
 /* Four white tiles (two for a branch). */
 ${TT} .tda-tasks { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
 ${TT} .tda-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
