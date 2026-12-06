@@ -226,7 +226,9 @@
   function palette(links) {
     const back = document.createElement('div');
     back.className = 'fly-pal-back';
-    back.innerHTML = '<div class="fly-pal" role="dialog" aria-label="Quick search"><input class="fly-pal-input" type="search" placeholder="Search a student or go to a page" autocomplete="off" aria-label="Quick search"><div class="fly-pal-list" role="listbox"></div><div class="fly-pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';
+    // Drawn as the approved canvas's board X2 (the owner, 6 Dec 2026): a magnifier and Esc in the search line, the results under a
+    // heading (Pages, Students) with the menu's icon, and the keys in plain words at the bottom. What each key and click does is unchanged.
+    back.innerHTML = '<div class="fly-pal" role="dialog" aria-label="Quick search"><label class="fly-pal-field">' + chromeSvg('<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/>') + '<input class="fly-pal-input" type="search" placeholder="Search a student or go to a page" autocomplete="off" aria-label="Quick search"><kbd class="fly-pal-esc" aria-hidden="true">Esc</kbd></label><div class="fly-pal-list" role="listbox"></div><div class="fly-pal-foot"><span>↑ ↓ choose</span><span>Enter open</span><span>Esc close</span></div></div>';
     document.body.append(back);
     const input = back.querySelector('input');
     const list = back.querySelector('.fly-pal-list');
@@ -236,12 +238,12 @@
     const close = () => { back.remove(); document.removeEventListener('keydown', onKey, true); };
     const go = (it) => { if (!it) return; close(); if (it.card && window.CardDrawer) window.CardDrawer.open(it.card); else location.href = it.href; };
     const draw = () => {
-      list.innerHTML = items.length ? items.map((it, i) => `<button type="button" class="fly-pal-item${i === at ? ' on' : ''}" role="option" data-i="${i}"><span class="fly-pal-kind">${esc(it.kind)}</span><span class="fly-pal-main"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('') : '<div class="fly-pal-empty">Nothing found</div>';
+      list.innerHTML = items.length ? items.map((it, i) => `${i === 0 || items[i - 1].kind !== it.kind ? `<div class="fly-pal-group" aria-hidden="true">${it.kind === 'Page' ? 'Pages' : 'Students'}</div>` : ''}<button type="button" class="fly-pal-item${i === at ? ' on' : ''}" role="option" data-i="${i}" aria-label="${esc(it.kind)}: ${esc(it.title)}"><span class="fly-pal-ico">${it.kind === 'Page' ? (CHROME_ICONS[it.key] || CHROME_ICONS.guidelines) : PAL_PERSON}</span><span class="fly-pal-main"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('') : '<div class="fly-pal-empty">Nothing found</div>';
       const on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     };
     const run = async () => {
       const q = input.value.trim().toLowerCase();
-      const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([, href, label]) => ({ kind: 'Page', title: label, href }));
+      const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([key, href, label]) => ({ kind: 'Page', key, title: label, href }));
       let people = [];
       if (q.length >= 2 && !studentLogin) {
         try { const r = await (await fetch('/api/students/search?q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: '/student?id=' + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
@@ -382,6 +384,7 @@
     users: chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
     activity: chromeSvg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
   });
+  const PAL_PERSON = chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'); // a student in the quick search
   function render(me) {
     const appOwn = ownTeamApplication(me);
     
