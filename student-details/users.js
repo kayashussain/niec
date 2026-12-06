@@ -14,9 +14,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
-  // "14 Nov 2026, 2:19 pm", as every date in Student Recruit 360.
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const when = (iso) => { if (!iso) return 'Never'; const d = new Date(iso); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`; };
   // Last login as the board S1 writes it (the owner, 6 Dec 2026): "Today, 9:12 am", "Yesterday, 5:20 pm", "4 Dec, 3:02 pm"; another year adds it.
   const lastLogin = (iso) => {
     if (!iso) return 'Never';
@@ -30,6 +28,8 @@
     if (sameDay(d, yesterday)) return `Yesterday, ${time}`;
     return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear()}, ${time}`;
   };
+  // Logged-in devices (board S3): "Just now" under a minute, else as Last login ("Today, 9:12 am", "Yesterday, ...", the date).
+  const seen = (iso) => { const t = new Date(iso).getTime(); return iso && Date.now() - t >= 0 && Date.now() - t < 60000 ? 'Just now' : lastLogin(iso); };
   const initials = (name) => String(name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   let me = null;
   let people = {}; // user id -> person, for the questions and the edit box
@@ -56,12 +56,13 @@
       <label class="check"><input type="checkbox" name="${name}-dept" value="${id}"><span><b>${d.label}</b><small>${d.help}</small></span></label>`).join('');
     return `
       <fieldset class="access">
-        <legend>Access (tick all that apply)</legend>
+        <legend>Access: tick all that apply</legend>
         <div class="check-group">
           ${boxes}
           <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except changing, locking or deleting an Admin account.</small></span></label>
           <label class="check check-student" hidden><input type="checkbox" name="${name}-student"><span><b>Student (own portal)</b><small>For a student: their own portal only (their applications, where they are, mock interviews and the interview guides). Sees nothing else, no other student.</small></span></label>
         </div>
+        <small class="us-owner-note">Admin is the owner account only.</small>
         <div class="student-pick" hidden>
           <span><b>Which student is this login for?</b><small>Their choices go to this student's University options, and the Application Team gets a task.</small></span>
           <input type="search" name="${name}-student-q" placeholder="Type the student's name, email or phone" autocomplete="off" aria-label="Find the student" />
@@ -379,6 +380,8 @@
   }
   $('addOpen').addEventListener('click', () => showAdd(true));
   $('addClose').addEventListener('click', () => { showAdd(false); message('addMsg', ''); $('addOpen').focus(); });
+  // The × at the top right of the panel (board S2) closes it as Close does.
+  $('addX').addEventListener('click', () => $('addClose').click());
   // Escape closes the Add a person panel as it closes every other window (live QA, 7 Dec 2026), unless a window over it is open.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || $('addCard').hidden || document.querySelector('dialog[open]') || e.defaultPrevented) return;
@@ -417,6 +420,7 @@
     $('editDialog').showModal();
   }
   $('editCancel').addEventListener('click', () => $('editDialog').close());
+  $('editX').addEventListener('click', () => $('editDialog').close());
   $('editForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!editing) return;
@@ -445,15 +449,26 @@
       return;
     }
     $('devicesCount').textContent = list.length;
-    $('sessions').innerHTML = list.map((s) => `<tr>
-      <td><div class="who"><span class="avatar" aria-hidden="true">${esc(initials(s.user))}</span><div><b>${esc(s.user)}</b>${s.current ? '<span>This device</span>' : ''}</div></div></td>
-      <td data-label="Device">${esc(s.device)}</td>
+    // Board S3: the name with the team in grey under it (the label is "Name (Team)"), the device with "This device" under your own.
+    const split = (label) => { const m = String(label || '').match(/^(.*) \((.*)\)$/); return m ? [m[1], m[2]] : [String(label || ''), '']; };
+    $('sessions').innerHTML = list.map((s) => { const [name, team] = split(s.user); return `<tr data-find="${esc([name, team, s.device, s.ip].join(' ').toLowerCase())}">
+      <td><div class="who"><span class="avatar" aria-hidden="true">${esc(initials(name))}</span><div><b>${esc(name)}</b>${team ? `<span>${esc(team)}</span>` : ''}</div></div></td>
+      <td data-label="Device"><div class="us-device"><b>${esc(s.device)}</b>${s.current ? '<span>This device</span>' : ''}</div></td>
       <td data-label="IP address">${esc(s.ip)}</td>
-      <td data-label="Logged in">${when(s.created)}</td>
-      <td data-label="Last active">${when(s.lastSeen)}</td>
+      <td data-label="Logged in">${seen(s.created)}</td>
+      <td data-label="Last active">${seen(s.lastSeen)}</td>
       <td>${s.current ? '' : s.adminOwn ? '<span class="muted" title="Only Admin logs an Admin account out.">Admin\'s own</span>' : `<div class="actions"><button class="btn btn-sm" data-end="${s.id}">Log out</button></div>`}</td>
-    </tr>`).join('') || '<tr><td class="muted" colspan="6">No one is logged in.</td></tr>';
+    </tr>`; }).join('') || '<tr><td class="muted" colspan="6">No one is logged in.</td></tr>';
+    narrowDevices();
   }
+  // The search above the devices (board S3) narrows the rows on this page; nothing is asked of the server.
+  function narrowDevices() {
+    const q = $('devicesFind').value.trim().toLowerCase();
+    let any = false;
+    $('sessions').querySelectorAll('tr[data-find]').forEach((tr) => { const on = !q || tr.dataset.find.includes(q); tr.hidden = !on; any = any || on; });
+    $('devicesNone').hidden = any || !$('sessions').querySelector('tr[data-find]');
+  }
+  $('devicesFind').addEventListener('input', narrowDevices);
 
   $('sessions').addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-end]');
