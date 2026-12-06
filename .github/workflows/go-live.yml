@@ -1,0 +1,160 @@
+name: Go live
+
+# Puts one commit on the live server, with every data-safety step of GO-LIVE.md done by the server script
+# (scripts/go-live-server.sh): quiet check, counts, dated backups, the new code, restart, checks.
+#
+# Run it from Actions > Go live > Run workflow, or from any Claude session that has this repository (GO-LIVE.md, "For Claude"):
+#   gh api -X POST repos/kayashussain/niec/actions/workflows/go-live.yml/dispatches -f ref=master -f 'inputs[commit]=<full sha>' ...
+#
+# The server's address, login key and folders are GitHub secrets (Settings > Secrets and variables > Actions); they are never
+# in this public repository and never shown in the logs. One-time setup: GO-LIVE.md, "One-time setup".
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Full commit id (or branch name) to put live. It must be on master.'
+        required: true
+        default: master
+      reason:
+        description: 'What this release is (one line, for the record)'
+        required: true
+      data_files_checked:
+        description: 'yes = the changes to the files that rewrite saved data at start were read (GO-LIVE.md step 2) and the owner said yes where needed'
+        required: true
+        default: 'no'
+      dry_run:
+        description: 'yes = only checks, counts and backups; the live code is not changed'
+        required: true
+        default: 'no'
+      live_commit:
+        description: 'Only if the server has no .live-commit note yet: the commit live now (from the Record in GO-LIVE.md)'
+        required: false
+        default: ''
+
+concurrency:
+  group: go-live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  go-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: live
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which commit
+        id: which
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$COMMIT" | grep -Eq '^[A-Za-z0-9._/-]+$' || { echo "Odd commit name"; exit 1; }
+          git fetch -q origin "$COMMIT" 2>/dev/null || true
+          SHA="$(git rev-parse --verify "origin/$COMMIT^{commit}" 2>/dev/null || git rev-parse --verify "$COMMIT^{commit}")"
+          git merge-base --is-ancestor "$SHA" origin/master || { echo "Stopped: $SHA is not on master. Only master goes live (merge the pull request first)."; exit 1; }
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Going live with $(git log -1 --format='%h %s' "$SHA")"
+
+      - name: Check the secrets are set
+        env:
+          HOST: ${{ secrets.LIVE_SSH_HOST }}
+          USER_: ${{ secrets.LIVE_SSH_USER }}
+          KEY: ${{ secrets.LIVE_SSH_KEY }}
+          APP: ${{ secrets.LIVE_APP_DIR }}
+          URL: ${{ secrets.LIVE_HEALTH_URL }}
+        run: |
+          missing=""
+          [ -n "$HOST" ] || missing="$missing LIVE_SSH_HOST"; [ -n "$USER_" ] || missing="$missing LIVE_SSH_USER"
+          [ -n "$KEY" ] || missing="$missing LIVE_SSH_KEY"; [ -n "$APP" ] || missing="$missing LIVE_APP_DIR"; [ -n "$URL" ] || missing="$missing LIVE_HEALTH_URL"
+          if [ -n "$missing" ]; then echo "Stopped: these secrets are not set:$missing (GO-LIVE.md, One-time setup). Nothing was changed."; exit 1; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests of the commit going live
+        run: |
+          git checkout -q "${{ steps.which.outputs.sha }}"
+          for f in gateway/server.js scripts/*.js shared/*.js student-details/*.js counselor-incentive/*.js test/*.js test/helpers/*.js; do node --check "$f"; done
+          npm i --no-save --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1 && npx playwright install --with-deps chromium
+          npm test
+
+      - name: Connect to the server
+        env:
+          KEY: ${{ secrets.LIVE_SSH_KEY }}
+          KNOWN: ${{ secrets.LIVE_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.LIVE_SSH_HOST }}
+          PORT: ${{ secrets.LIVE_SSH_PORT }}
+          USER_: ${{ secrets.LIVE_SSH_USER }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/live && chmod 600 ~/.ssh/live
+          if [ -n "$KNOWN" ]; then printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          else echo "Note: LIVE_SSH_KNOWN_HOSTS is not set; the server's key is taken as it answers now."; ssh-keyscan -p "${PORT:-22}" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          printf 'Host live\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/live\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n' "$HOST" "${PORT:-22}" "$USER_" > ~/.ssh/config
+          ssh -o BatchMode=yes live 'echo "Connected to the server."'
+
+      - name: What changes (files removed, files that change saved data at start)
+        id: diff
+        env:
+          APP: ${{ secrets.LIVE_APP_DIR }}
+          GIVEN_LIVE: ${{ inputs.live_commit }}
+          CHECKED: ${{ inputs.data_files_checked }}
+          SHA: ${{ steps.which.outputs.sha }}
+        run: |
+          set -euo pipefail
+          LIVE="$(ssh -o BatchMode=yes live "cat \"$APP/.live-commit\" 2>/dev/null" || true)"
+          [ -n "$LIVE" ] || LIVE="$GIVEN_LIVE"
+          : > deleted.txt
+          if [ -n "$LIVE" ] && git cat-file -e "$LIVE^{commit}" 2>/dev/null; then
+            echo "Live now: $(git log -1 --format='%h %s' "$LIVE")"
+            git diff --name-only --diff-filter=D "$LIVE" "$SHA" -- student-details shared counselor-incentive > deleted.txt
+            echo "Files this release removes:"; cat deleted.txt
+            DATAFILES="$(git diff --stat "$LIVE" "$SHA" -- student-details/facts.js student-details/fact-seed-partners.json student-details/partner-tidy.js \
+              student-details/data-tidy.js student-details/workbook.js student-details/apply-through.js student-details/apply-through-seed.json \
+              student-details/server.js student-details/version-guard.js student-details/store.js)"
+          else
+            echo "The commit live now is not known (no .live-commit on the server and no live_commit given): no file is removed, and the data files count as changed."
+            DATAFILES="unknown"
+          fi
+          if [ -n "$DATAFILES" ]; then
+            echo "Files that can change saved data at start:"; echo "$DATAFILES"
+            if [ "$CHECKED" != yes ]; then echo "Stopped: read these changes first (GO-LIVE.md step 2), then run again with data_files_checked = yes. Nothing was changed."; exit 1; fi
+          fi
+
+      - name: Build the code package (code only, never data; Unix line ends)
+        env:
+          SHA: ${{ steps.which.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git -c core.autocrlf=false -c core.eol=lf archive --format=tar.gz -o code.tar.gz "$SHA" student-details shared counselor-incentive package.json
+          tar -tzf code.tar.gz | grep -Ev '^(student-details|shared|counselor-incentive)/|^package\.json$' && { echo "Unexpected file in the package"; exit 1; } || true
+          ls -l code.tar.gz
+
+      - name: Go live on the server
+        env:
+          APP: ${{ secrets.LIVE_APP_DIR }}
+          URL: ${{ secrets.LIVE_HEALTH_URL }}
+          DATA: ${{ secrets.LIVE_DATA_DIR }}
+          INCENTIVE: ${{ secrets.LIVE_INCENTIVE_DIR }}
+          SHA: ${{ steps.which.outputs.sha }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          IN="go-live-incoming/$SHA-$GITHUB_RUN_ID"
+          ssh -o BatchMode=yes live "mkdir -p ~/$IN"
+          scp -q -o BatchMode=yes code.tar.gz deleted.txt scripts/data-counts.js scripts/go-live-server.sh "live:~/$IN/"
+          q() { printf "%q" "$1"; }
+          ssh -o BatchMode=yes live "APP_DIR=$(q "$APP") HEALTH_URL=$(q "$URL") DATA_DIR=$(q "$DATA") INCENTIVE_DIR=$(q "$INCENTIVE") NEW_SHA=$SHA INCOMING=\$HOME/$IN DRY_RUN=$(q "$DRY") bash \$HOME/$IN/go-live-server.sh"
+
+      - name: Remove the login key from the runner
+        if: always()
+        run: rm -f ~/.ssh/live

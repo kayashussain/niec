@@ -76,8 +76,8 @@ team and Manager rules, Universities, Incentive, accessibility) run where Playwr
 
 ## Deploying and running it
 
-- The live server is updated through cPanel. Its notes (`LIVE-SERVER.md`) are kept on the owner's computer, not on GitHub.
-- **Before every upload, follow [GO-LIVE-DATA-SAFETY.md](GO-LIVE-DATA-SAFETY.md): no live data may be lost.**
+- The live server (cPanel) is updated by the **Go live** GitHub workflow, from any computer or Claude session: see
+  [GO-LIVE.md](GO-LIVE.md). Its login is a GitHub secret, never in this repository. No live data may be lost.
 
 Both explain accounts, backups, email and what is stored where. Data lives outside the code folder, so an update
 never touches it. `/healthz` answers `{"ok":true}` for an uptime monitor, and `readings` there says whether each live data reading works (version 1.6).
@@ -97,7 +97,7 @@ students (3 Dec 2026): the app ran its busiest test (a save every second, six de
 
 Under `/niec` the portal shares its web address with anything else on the domain. On its own sub-domain (for example
 `portal.<domain>`) nothing else can read its pages. The code already runs at the root of a domain: with `NIEC_BASE_PATH` unset
-nothing is rewritten and the login cookie has `Path=/`. About an hour, at a quiet time, after the backup of GO-LIVE-DATA-SAFETY.md:
+nothing is rewritten and the login cookie has `Path=/`. About an hour, at a quiet time, after the backup of GO-LIVE.md:
 
 1. cPanel › **Domains** (or **Subdomains**): add `portal.<domain>`. Let AutoSSL issue its certificate (cPanel › **SSL/TLS Status**,
    **Run AutoSSL**) and wait until `https://portal.<domain>` shows the padlock.

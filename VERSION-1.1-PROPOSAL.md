@@ -172,7 +172,7 @@ Tick `[x]` to approve, `[-]` to skip.
 - **Two-step login and Mock guides:** removed by you on purpose.
 - **Social features, AI extras, calendars, e-signature:** they add work rather than remove it.
 
-## Release order (each tested, uploaded only after your OK, following GO-LIVE-DATA-SAFETY.md)
+## Release order (each tested, uploaded only after your OK, following GO-LIVE.md)
 
 | Release | Items | Why this order |
 |---|---|---|

@@ -369,4 +369,4 @@ branch's Today in a browser, with its check step and Undo; the media answer; ans
 ## Order of work
 
 A1, A2 → F1, F2 → B2 → C1 to C5 → D1 to D4 → E1, E2 → F3, F4 → G, with J1 to J5 built beside D and G → the full check (every team,
-every page, the new card, light and dark, `npm test`) → screenshots for the owner → go-live by GO-LIVE-DATA-SAFETY.md.
+every page, the new card, light and dark, `npm test`) → screenshots for the owner → go-live by GO-LIVE.md.

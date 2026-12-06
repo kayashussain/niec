@@ -19,7 +19,7 @@ This file holds no keys or passwords. Never write them in git, in this file or i
 **Not in it:** user accounts and their passwords, uploaded files (agreements, interview guideline files, signatures) and the key file
 `mail-key`. After losing the whole server, people's logins are made again on Users, and the mailbox and partner portal passwords are
 typed again (the office one with `node scripts/email.js setup`). `mail-key` lives in the data folder only, next to `mail.json`; the
-monthly ZIP of the whole data folder holds it, so restoring that ZIP brings every sealed password back with it. Keep doing the monthly ZIP of the whole data folder from GO-LIVE-DATA-SAFETY.md (step 2) on your own computer.
+monthly ZIP of the whole data folder holds it, so restoring that ZIP brings every sealed password back with it. Keep doing the monthly ZIP of the whole data folder (the Go live workflow makes one in `~/backups` before every upload, GO-LIVE.md) and keep one on your own computer.
 
 ## 1. Make a bucket (Cloudflare R2, the example here)
 
@@ -85,7 +85,7 @@ line and the portal tries again every five minutes. While the off-site backup is
    It writes `niec-daily-2026-12-01.json.gz`, the same file the server keeps.
 3. To look at it on that computer: `node scripts/local-live.js niec-daily-2026-12-01.json.gz`.
 4. To restore it on the server: copy the `.json.gz` into the data folder's `daily-backups/`, then Admin › Activity › Restore data ›
-   Restore (each part on its own; today's data is saved first). Ask the owner first, as GO-LIVE-DATA-SAFETY.md says.
+   Restore (each part on its own; today's data is saved first). Ask the owner first, as GO-LIVE.md says.
 
 ## Switching it off
 

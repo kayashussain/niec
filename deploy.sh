@@ -3,7 +3,7 @@
 #
 #   ./deploy.sh --backup-done [branch]          (or: SR360_BACKUP_DONE=yes ./deploy.sh [branch])
 #
-# Read GO-LIVE-DATA-SAFETY.md first. The script refuses to run until you confirm the backup of step 2 is made.
+# Read GO-LIVE.md first. The script refuses to run until you confirm the backup of step 2 is made.
 # The new code is tested in a separate temporary folder first; the live folder changes only when every test passes, so a
 # failed test never leaves untested code on disk for the next crash-restart to pick up.
 # Needs Node 18+ and git. Uses pm2 (installed automatically via npm if missing) to keep the app running.
@@ -25,7 +25,7 @@ PORT="${PORT:-8080}"
 DATA_ROOT="${DATA_ROOT:-$HOME/niec-data}"   # data lives OUTSIDE the repo so updates never touch it
 
 cat <<'EOF'
-Before this upload (GO-LIVE-DATA-SAFETY.md, "Before the upload"):
+Before this upload (GO-LIVE.md; the Go live workflow does all of this by itself):
   1. Quiet time: everyone has finished, seen "All changes saved", and closed the portal.
   2. Back up, and keep both copies: Activity -> Restore data -> Back up now (write down the counts), AND a dated ZIP of
      the whole data folder and the Incentive data folder, kept outside the code folder and outside the public web folder.
@@ -87,7 +87,7 @@ command -v pm2 >/dev/null || npm install -g pm2
 after() {
   cat <<'EOF'
 
-After the upload (GO-LIVE-DATA-SAFETY.md, "After the upload"):
+After the upload (GO-LIVE.md):
   1. No app process started before the upload is still running (ask the owner before stopping one).
   2. Open /healthz, then log in.
   3. Compare every count with the ones written down; open a few recently changed students, tasks and university pages.
