@@ -239,3 +239,13 @@ Read this before proposing or building any change. README.md explains the system
     in the same look", boards G1 to G4): IBM Plex Sans, a white page, two white cards with a hairline, the chosen University pale
     green, Upload guideline tonal green, Download outlined, the upload window with lines under its title and over its buttons. The
     layout and what each team may do are unchanged. Styles are `HAND_IG` in `scripts/build-chrome.js`.
+- The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written") is KEPT (answer 8).## The owner's answer (6 Dec 2026, Users, Activity, the Dashboards and Incentive)
+
+54. **Users, Activity, the Dashboards and Incentive are in the approved canvas look** (canvas "Simple card, every stage", rows "Users
+    (Admin only)", "Activity (Admin only)", "Dashboard" and "Incentive in the same look", boards S1 to S3, V1, V2, B1, B2, I1, I2). The
+    owner, going to sleep: "you can actually approve it and tell the live session to actually go for the live, or you can actually go for
+    the live by yourself". Same content, buttons and rights as before; only the look changes; no stored data changes. Styles:
+    `shared/canvas-users.css`, `canvas-activity.css`, `canvas-dashboard.css`, `canvas-incentive.css` (hand-written, linked last, every
+    rule behind the page's body id six times).
+
+
