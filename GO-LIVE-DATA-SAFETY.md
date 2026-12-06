@@ -102,21 +102,6 @@ folder as it is now. Putting a whole file back loses everything entered in it si
 
    Never zip the folder by hand: the local folder holds local data files.
 
-## One command from the cPanel Terminal (6 Dec 2026)
-
-`scripts/go-live-cpanel.sh` does the steps of this file on the server in one command, for one commit of master:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/kayashussain/niec/master/scripts/go-live-cpanel.sh | bash -s <full commit> <code>
-```
-
-The session fills in the commit and the code it expects (the first 8 characters of `versionGuard.codeFingerprint` of that commit).
-It finds the code folder (the one with `student-details/.data-folder`) and the data folder itself, stops before changing anything if a
-check fails, waits for 10 quiet minutes, notes the counts, makes dated ZIPs of the data, Incentive and code folders in `~/backups` and
-tests them, puts in only `student-details`, `shared`, `counselor-incentive` and `package.json`, restarts, waits until `/healthz`
-shows the live folder's new code (it lists older files the release does not have, which also count in that code), compares the
-counts and checks the sign-in page. It never stops a process: the old-process trap is reported, not handled.
-
 ## After the upload
 
 1. Make sure no app process started before the upload is still running (ask the owner before stopping one).
