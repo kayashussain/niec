@@ -70,12 +70,13 @@ test('in the browser: the notice for a student that cannot be opened is fitted l
     await page.close();
   }
 
-  // The card of a student who can be opened is fitted by the same rule, as before.
+  // The card of a student who can be opened is the Simple card (owner, 6 Dec 2026): drawn at its approved sizes and laid out by
+  // width, so it is not zoomed (zoom in the browser must never make it spill sideways).
   const page = await ctx.newPage();
   await page.goto('/student?id=real1');
-  await page.waitForSelector('#view .sc-hero, #view .lg-hero, #view h1');
+  await page.waitForSelector('#view.nc .nc-name');
   const card = await fit(page);
   assert.strictEqual(card.notice, false);
-  assert.strictEqual(card.given, card.wanted, 'the card is fitted');
+  assert.strictEqual(card.given, '', 'the Simple card is not zoomed');
   await ctx.close();
 });

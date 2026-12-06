@@ -243,7 +243,7 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     await (await cellOf(page, 'Chandra', 'FIRST NAME')).dblclick();
     await page.waitForSelector('.p-drawer iframe');
     const frame = page.frameLocator('.p-drawer iframe');
-    await frame.locator('.sc-hero h1').waitFor();
+    await frame.locator('.nc-hero h1').waitFor();
     assert.strictEqual(await page.locator('.p-drawer-nav').count(), 0, 'no Previous / Next bar');
     // As with a form open on the card (Edit profile, a detail being typed).
     const card = page.frames().find((f) => /\/student\?embed=1/.test(f.url()));

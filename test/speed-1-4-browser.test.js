@@ -239,8 +239,9 @@ test('the rewritten "next to" rules name the class their page script gives the e
     ['shared/theme.css', 'html body dialog.td-done-app .td-app-chips span:where(.td-app-chip) + span::before', 'student-details/portal-ui.js', "el('span', 'td-app-chip', x)", 2],
     ['student-details/events.html', '.ev-band > div:where(.ev-band-cell) + div', 'student-details/events-page.js', "el('div', 'ev-band-cell')", 1],
     ['student-details/phone.css', '.ph-steps b:where(.ph-step-b) + span', 'student-details/pair-page.js', "bb.className = 'ph-step-b'", 1],
-    ['student-details/student-card.css', '.lg-dl dt:where(.lg-dt):first-of-type + dd', 'student-details/student-page.js', "el('dt', 'lg-dt', ", 4],
   ];
+  // The card's lists (.lg-dl with .lg-dt) gave way to the Simple card's rows (.nc-row, owner 6 Dec 2026), which use no "next to" rule.
+  assert.ok(!read('student-details/student-page.js').includes("el('dt', 'lg-dt', "));
   // The old course finder (finder.js, whose list the apple.css rule above it named) is gone in version 1.6: Find course from a card
   // opens Universities (universities-page.js).
   assert.ok(!fs.existsSync(path.join(__dirname, '..', 'student-details', 'finder.js')));
@@ -249,7 +250,8 @@ test('the rewritten "next to" rules name the class their page script gives the e
     assert.strictEqual(read(jsFile).split(made).length - 1, times, `${jsFile} gives the class in ${times} place(s): ${made}`);
   }
   // Every label of the card's Profile, Application details and visa days list carries the class (the rule would miss one without it).
-  assert.ok(!/el\('dt', '', (f\.)?label\), dd\)/.test(read('student-details/student-page.js')));
+  // (The card's .lg-dl lists are gone with the Simple card; its money rows have no "next to" rule.)
+  assert.ok(!read('student-details/student-page.js').includes("'lg-dl'"));
   assert.ok(read('student-details/student-look.css').includes('html:root body.p-student #view > :where(:not(:first-child)) { margin-top: 0 !important; }'));
   assert.ok(read('shared/theme.css').includes('.legend, :where(.sheet-tabs) + .footbar, #rowCount { color: var(--text-dim); }'));
   // The generated looks carry the same rules (build-dark.js and build-chrome.js were run after the change).

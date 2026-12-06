@@ -33,10 +33,10 @@ test('one list of the stages: PCI Failed right after Mock Stage, read by the she
   assert.ok(StageLog.SIDE.includes('PCI Failed') && !StageLog.LINE.includes('PCI Failed'));
   // The card asks why the student left: card-fields.js cannot load teams.js, so its list is written there too and kept the same here.
   assert.deepStrictEqual([...Fields.LOST_STAGES].sort(), [...Teams.LEFT_STAGES].sort());
-  // The card's journey and timeline name it.
+  // The card names it: the Mock tab says Failed, and a student at PCI Failed opens on the Mock tab (the Simple card, 6 Dec 2026).
   const page = read('student-details/student-page.js');
   assert.ok(page.includes("stage === 'PCI Failed'"));
-  assert.ok(page.includes("/PCI Failed/.test(t) ? 'PCI Failed'"));
+  assert.ok(page.includes("'PCI Failed': 'mock'"));
 });
 
 test('no second copy of the stage lists or the choices where shared/teams.js is loaded (the review of 4 Dec 2026)', () => {

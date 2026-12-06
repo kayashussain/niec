@@ -228,9 +228,10 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
 });
 
 // Version 1.6, task J: the one "Payment, CAS and visa" box became the card's Payment, CAS and Visa tabs, each with its own box.
+// The Simple card (6 Dec 2026): the Payment tab's box is headed "Fee", as on the approved board.
 test('the card page: the Payment, CAS and Visa tabs with Check before saving, and the days kept out of the admin door', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'student-page.js'), 'utf8');
-  ["box('Payment', 'lg-payment'", "box('CAS', 'lg-cas'", "box('Visa', 'lg-visa'"].forEach((b) => assert.ok(page.includes(b), b));
+  ["box('Fee', 'lg-payment'", "box('CAS', 'lg-cas'", "box('Visa', 'lg-visa'"].forEach((b) => assert.ok(page.includes(b), b));
   assert.ok(page.includes("h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check before saving')"));
   assert.ok(page.includes('await api(url, { fields, preview: true })') && page.includes('await api(url, { fields, confirmed: true })'), 'previewed, then saved only once confirmed');
   const api = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'portal-api.js'), 'utf8');

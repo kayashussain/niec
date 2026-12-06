@@ -249,3 +249,12 @@ set to Apple's timings above.
 | Every page | the kit at Apple's timings: quick colour on press, 0.2s page fade, no mouse light, no spring | each page brought to the calm system, one at a time |
 | Today | the greeting, a progress ring of the day, counting numbers, rising rows, confetti for finished tasks | the greeting shine and the confetti to be checked against the calm rule with the owner |
 | Universities (university pages) | cover slideshow with pause, gallery fades, rising cards, counting amounts | moving to the calm system |
+
+## The Simple card (the open student card, approved 6 Dec 2026)
+- One file, `student-details/simple-card.css`, loaded last on `student.html`. It is not built into chrome.css or dark.css. Every rule
+  hangs on `#view#view#view#view#view.nc` (five ids): the Chrome look's strongest rules carry four, so the card always wins.
+- Built and checked for the owner's laptop (1366 x 768, CLAUDE.md "The screen we build for"), at browser zoom 67% to 150% with nothing
+  spilling sideways. The card is not zoomed by `fitCard`; it lays itself out by width.
+- Tasks on the card fold their updates (`taskCard(..., { fold: true })` in portal-ui.js): the last update in grey and "N updates · Reply";
+  Today and every other list keep the open writing box as before.
+- Printing hides every button, word action, the note box and the filter chips; the tab strip stays inside A4.

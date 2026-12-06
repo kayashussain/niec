@@ -10,7 +10,6 @@
   const embedded = params.get('embed') === '1';
   let data = null; // { student, card, can, me, mail, today }
   let lists = { sourceOptions: {}, partners: [] };
-  let openStages = null; // the stages of the Timeline that are open (kept across redraws)
   let historyFilter = 'all'; // the student's History: everything, the notes only, or the tasks only
   // Named for what they hold (the owner, 17 Nov 2026): Timeline (every step, day by day) and Applications (shortlist and applications).
   // No tabs any more (the owner, 21 Nov 2026, the Ledger design): Applications, the tasks and the Timeline are panels one under
@@ -246,6 +245,10 @@
     compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     alert: '<path d="M12 4l9 15.5H3z"/><path d="M12 10v4M12 17v.01"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -285,95 +288,60 @@
   let firstDraw = true; // the first drawing: a link to #options goes straight to Applications (on the Application tab)
   const icon = (name, cls) => { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true'); if (cls) sv.setAttribute('class', cls); sv.innerHTML = ICONS[name] || ''; return sv; };
 
-  // ---- where the student is on the way from first inquiry to visa: eight named steps under the name ----
-  // Done steps are a blue dot with a tick, the step the student is at has a soft ring, the rest are grey (the owner, 20 Nov 2026).
-  const JOURNEY = [['Inquiry', 'Inquiry'], ['Application Stage', 'Application'], ['Mock Stage', 'Mock interview'], ['Payment Stage', 'Payment'],
-    ['CAS Stage', 'CAS requested'], ['CAS Issued', 'CAS issued'], ['Visa Lodge', 'Visa lodged'], ['Visa Issued', 'Visa issued']];
-  // What each step means, shown in a small card when the mouse is on it (or it has the keyboard).
-  const STEP_HELP = ['The student first asked about studying', 'Applications to universities', 'The mock interview before the CAS', 'Deposit or tuition paid',
-    'The CAS is asked for', 'The CAS is in hand', 'The visa application is lodged', 'The visa is granted'];
-  // The steps that are events (CLAUDE.md answer 2: a stage is not an event). Such a step is ticked only when its day is recorded
-  // (data.steps, sent by the server for every account, without the day); a stage past it alone does not tick it (the full check of
-  // version 1.6). The step the student is at is named by the stage, so "CAS Stage" never reads as "CAS requested" before it was.
-  const STEP_EVENT = { 3: 'paid', 4: 'casAsked', 5: 'cas', 6: 'lodged', 7: 'visa' };
-  const STEP_NOW = { 3: 'Payment Stage', 4: 'CAS Stage' };
-  function journey(stage) {
-    const box = el('div', 'sc-steps-box');
-    const at = JOURNEY.findIndex(([name]) => name === stage);
-    const lost = F.LOST_STAGES.includes(stage);
-    const head = el('div', 'sc-steps-head');
-    const recorded = (i) => !(i in STEP_EVENT) || Boolean((data.steps || {})[STEP_EVENT[i]]);
-    if (at !== -1) head.append(el('span', 'sc-eyebrow', 'Progress'), el('span', 'sc-steps-now', `Step ${at + 1} of ${JOURNEY.length}: `), el('b', '', recorded(at) ? JOURNEY[at][1] : STEP_NOW[at] || JOURNEY[at][1]));
-    // Version 1.6: PCI Failed ends the way at the mock interview (the pre-CAS interview failed), said in plain words.
-    else if (stage === 'PCI Failed') { box.classList.add('is-lost'); head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', 'Ended at the mock interview: the pre-CAS interview failed (PCI Failed)')); }
-    else if (lost) { box.classList.add('is-lost'); head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', `Not moving at the moment: ${stage}`)); }
-    else head.append(el('span', 'sc-eyebrow', 'Progress'), el('b', '', stage ? `Stage: ${stage}` : 'No stage yet'));
-    const ol = el('ol', 'sc-steps');
-    /* 🔴 CSS CHANGED (2026-11-21): --sc-done set here | from: none | to: how far the progress line reaches (0 to 1), drawn from the start when the card appears */
-    ol.style.setProperty('--sc-done', at <= 0 ? '0' : String(at / (JOURNEY.length - 1)));
-    JOURNEY.forEach(([, label], i) => {
-      // A step before the stage whose day is not recorded is not ticked: "Day not recorded" (is-gap).
-      const gap = at !== -1 && i < at && !recorded(i);
-      const state = at === -1 ? '' : i < at ? (gap ? 'is-gap' : 'is-done') : i === at ? 'is-now' : '';
-      const shown = i === at && !recorded(i) && STEP_NOW[i] ? STEP_NOW[i] : label;
-      const li = el('li', state);
-      li.tabIndex = 0;
-      const dot = el('span', 'sc-step-dot');
-      if (state === 'is-done') dot.append(icon('check'));
-      const tip = el('span', 'sc-step-tip');
-      tip.append(el('b', '', shown), el('span', '', STEP_HELP[i]), el('em', '', state === 'is-done' ? 'Done' : gap ? 'Day not recorded' : state === 'is-now' ? 'Here now' : at !== -1 && i === at + 1 ? 'Next' : 'Still to come'));
-      const words = el('span', 'sc-step-label', shown);
-      if (state === 'is-done') words.prepend(icon('check', 'sc-step-tick')); // a finished step has a tick, not only a colour
-      li.append(dot, words, tip);
-      li.setAttribute('aria-label', `${shown}: ${state === 'is-done' ? 'done' : gap ? 'day not recorded' : state === 'is-now' ? 'here now' : 'still to come'}`);
-      if (i === at) li.setAttribute('aria-current', 'step');
-      /* 🔴 CSS CHANGED (2026-11-21): --i set here | from: none | to: the step's number, so the dots light up one after another */
-      li.style.setProperty('--i', String(i));
-      ol.append(li);
-    });
-    box.append(head, ol);
-    return box;
-  }
-
-  // ---- the bar at the top: who the student is, the stage and intake, the actions, and the progress line (a solid panel) ----
+  // ---- the top of the card (the Simple card, the owner, 6 Dec 2026): "All Students" and Close, then who the student is (the
+  // round initials, the name with the stage, one quiet line: intake, phone, email, where the student came from), Call, WhatsApp, Email
+  // and Assign a task. The way through the stages is shown by the six tabs under it (tabStrip), not by a second line of steps.
+  const closeCard = () => { if (embedded) parent.postMessage({ niecCard: 'close' }, location.origin); else location.href = '/students'; };
   function hero() {
     const s = data.student;
-    const c = el('section', 'sc-hero lg-box');
-    const head = el('div', 'sc-head');
-    const av = el('div', 'sc-avatar', initials(s.name));
+    const c = el('section', 'nc-hero');
+    const bar = el('div', 'nc-topbar');
+    const back = h('a', { class: 'nc-back', href: '/students' });
+    back.append(icon('back'), 'All Students');
+    if (embedded) back.addEventListener('click', (e) => { e.preventDefault(); closeCard(); });
+    const x = h('button', { class: 'nc-close', type: 'button', 'aria-label': 'Close the card', title: 'Close' });
+    x.append(icon('close'));
+    x.addEventListener('click', closeCard);
+    bar.append(back, x);
+    const head = el('div', 'nc-head');
+    const left = el('div', 'nc-who');
+    const av = el('div', 'nc-avatar', initials(s.name));
     av.setAttribute('aria-hidden', 'true');
-    av.classList.add(`is-${window.Portal.stageKind(s.stage)}`); // the ring takes the colour family of the stage
-    const who = el('div', 'sc-id');
-    // The Student Card G1 look (the owner, 24 Nov 2026): the name with the stage beside it, then one quiet line: intake, phone, email, source.
-    const titleRow = el('div', 'sc-titlerow');
-    titleRow.append(el('h1', 'sc-name', s.name), stagePill(s.stage));
-    who.append(titleRow);
-    const meta = el('div', 'sc-meta');
-    const metaBit = (txt, ico) => { const m = el('span', 'sc-meta-text'); if (ico) m.append(icon(ico, 'sc-meta-ico')); m.append(txt); meta.append(m); };
-    if (s.intake) metaBit(s.intake);
-    if (s.phone) metaBit(s.phone, 'phone');
-    if (s.email) metaBit(s.email, 'mail');
-    if (s.source) metaBit(s.source, 'pin');
-    who.append(meta);
-    const act = el('div', 'sc-actions');
+    const words = el('div', 'nc-who-words');
+    const titleRow = el('div', 'nc-titlerow');
+    const kind = window.Portal.stageKind(s.stage);
+    titleRow.append(el('h1', 'nc-name', s.name), el('span', `nc-pill is-${kind}`, s.stage || 'No stage'));
+    const meta = el('div', 'nc-meta');
+    if (s.intake) meta.append(el('span', '', s.intake));
+    if (s.phone) meta.append(el('span', '', s.phone));
+    if (s.email) meta.append(el('span', '', s.email));
+    const from = sourceRows();
+    const fromWords = [from[0] && from[0].value, from[1] && from[1].value].filter(Boolean).join(', ');
+    if (fromWords) meta.append(el('span', 'nc-meta-from', `From ${fromWords}`));
+    words.append(titleRow, meta);
+    left.append(av, words);
+    const act = el('div', 'nc-actions');
     const reach = contactBar();
     if (reach) act.append(reach);
-    if (data.can.assign) { const b = h('button', { class: 'btn btn-primary', type: 'button', onclick: assignTask }); b.append(icon('plus', 'sc-btn-ico'), 'Assign a task'); act.append(b); }
-    head.append(av, who, act);
-    c.append(head, journey(s.stage));
+    if (data.can.assign) { const b = h('button', { class: 'nc-btn is-primary', type: 'button', onclick: assignTask }); b.append(icon('plus'), 'Assign a task'); act.append(b); }
+    head.append(left, act);
+    c.append(bar, head);
     return c;
   }
 
   // A panel with its title bar (the owner, 21 Nov 2026: solid panels and tables, as Route2Uni).
+  // The Simple card (6 Dec 2026): a section is a heading (16px) with its actions as green words on the right, no frame.
   function box(title, cls, extra) {
-    const sec = el('section', `lg-box ${cls || ''}`.trim());
-    const head = el('div', 'lg-head');
+    const sec = el('section', `nc-sec ${cls || ''}`.trim());
+    const head = el('div', 'nc-sec-head');
     const t = el('h2', '', title);
-    if (extra) t.append(el('span', 'lg-head-sub', extra));
     head.append(t);
+    if (extra) head.append(el('span', 'nc-sec-sub', extra));
     sec.append(head);
     return { sec, head };
   }
+  // The actions of a section's heading, side by side on the right.
+  const headActs = (head) => { let a = head.querySelector('.nc-sec-acts'); if (!a) { a = el('div', 'nc-sec-acts'); head.append(a); } return a; };
 
   // What is not added yet, as small chips under the facts (G1, the owner, 24 Nov 2026): each chip opens the same Edit window, so the
   // card is not a long list of "Not added". What is missing and needed stays a row, in orange.
@@ -403,12 +371,18 @@
   // ---- the Profile tab: the profile as a table (two to a line) with one Edit profile, and the student source ----
   function profileBox() {
     const { sec, head } = box('Profile', 'lg-profile');
-    if (can()) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editProfile }, 'Edit profile'));
-    const dl = el('dl', 'lg-dl lg-dl-two');
-    FIELDS.forEach((f) => {
+    if (can()) headActs(head).append(h('button', { class: 'nc-link', type: 'button', 'aria-label': 'Edit profile', onclick: editProfile }, 'Edit'));
+    const dl = el('dl', 'nc-rows');
+    const row = (label, fill) => { const r = el('div', 'nc-row'); const dd = el('dd', 'nc-v'); fill(dd); r.append(el('dt', 'nc-k', label), dd); dl.append(r); };
+    const none = (dd, missing) => { dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added'; };
+    // In the order of the approved design: Date of birth, Nationality, Gender, Passport number, Address, WhatsApp (the email is in the
+    // line under the name, so it is a row here only when it is missing).
+    const ORDER = ['dob', 'nationality', 'gender', 'passportNo', 'address', 'CONTACT NUMBER', 'EMAIL'];
+    FIELDS.slice().sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key)).forEach((f) => {
       const v = f.get();
-      const dd = el('dd', '');
-      if (v) {
+      if (f.key === 'EMAIL' && v) return;
+      row(f.label, (dd) => {
+        if (!v) { none(dd, !f.optional); return; }
         const shown = f.show ? f.show(v) : v;
         if (f.link || f.wa) {
           const wa = f.wa ? F.whatsappNumber(v) : '';
@@ -416,17 +390,14 @@
           if (f.wa && wa) a.addEventListener('click', (e) => { e.preventDefault(); window.Portal.whatsapp(wa, data.student.name, '', id); });
           dd.append(a);
         } else dd.textContent = shown;
-      } else if (f.optional) dd.append(el('span', 'lg-none', 'Not added'));
-      else dd.append(el('span', 'lg-missing', 'Missing'));
-      dl.append(el('dt', 'lg-dt', f.label), dd);
+      });
     });
     // The Student source, as rows of the Profile (the owner, 22 Nov 2026: not a card of its own); changed in Edit profile.
-    const row = (label, value, empty) => { empty = empty || 'missing'; const dd = el('dd', ''); if (value) dd.textContent = value; else dd.append(el('span', empty === 'missing' ? 'lg-missing' : 'lg-none', empty === 'missing' ? 'Missing' : 'Not added')); dl.append(el('dt', 'lg-dt', label), dd); };
-    sourceRows().forEach((r) => row(r.label, r.value, 'missing'));
+    sourceRows().forEach((r) => row(r.label, (dd) => { if (r.value) dd.textContent = r.value; else none(dd, true); }));
     const p = profile();
-    if (p.inquiryDate) row('First inquiry', `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`);
+    if (p.inquiryDate) row('First inquiry', (dd) => { dd.textContent = `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`; });
     sec.append(dl);
-    if (p.savedAt) sec.append(el('div', 'lg-foot', `Last saved ${when(p.savedAt)} by ${p.savedBy || 'someone'}`));
+    if (p.savedAt) sec.append(el('div', 'nc-foot', `Last saved ${when(p.savedAt)} by ${p.savedBy || 'someone'}`));
     return sec;
   }
 
@@ -471,21 +442,23 @@
   function detailsList(rows, onEdit) {
     // These come by themselves (University, Course and partner from the Priority application, the medical day from Bookings): a chip, but not an Edit.
     const byThemselves = ['University', 'Course', 'University partner', 'Medical booking date'];
-    const dl = el('dl', 'lg-dl');
-    // Every detail is listed (the owner, 25 Nov 2026): the ones not filled in say Missing in orange, instead of "Not added yet" with a button for each.
+    const dl = el('dl', 'nc-rows');
+    // Every detail is listed (the owner, 25 Nov 2026): the ones not filled in say Missing (red on the Simple card).
     rows.forEach(([label, value]) => {
-      const dd = el('dd', '');
+      const r = el('div', 'nc-row');
+      const dd = el('dd', 'nc-v');
       if (value instanceof Node) dd.append(value);
-      else if (!value) { dd.className = 'lg-missing'; dd.textContent = 'Missing'; }
+      else if (!value) { dd.classList.add('is-missing'); dd.textContent = 'Missing'; }
       else dd.textContent = value;
-      dl.append(el('dt', 'lg-dt', label), dd);
+      r.append(el('dt', 'nc-k', label), dd);
+      dl.append(r);
     });
     return dl;
   }
   function applicationDetails() {
     const r = rowOf();
     const { sec, head } = box('Application details', 'lg-appdetails');
-    if (tabEdit('application') && APP_EDIT.some(mayEdit)) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editApplicationDetails }, 'Edit'));
+    if (tabEdit('application') && APP_EDIT.some(mayEdit)) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editApplicationDetails }, 'Edit'));
     const med = (data.card.medical && data.card.medical.date) || '';
     sec.append(detailsList([
       ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ['University partner', r['UNIVERSITY PARTNER']],
@@ -583,7 +556,7 @@
   function mockInterviews() {
     const r = rowOf();
     const { sec, head } = box('Mock interviews', 'lg-mocks');
-    if (tabEdit('mock') && mayEdit('MOCK SCHEDULE 1')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editMockInterviews }, 'Edit'));
+    if (tabEdit('mock') && mayEdit('MOCK SCHEDULE 1')) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editMockInterviews }, 'Edit'));
     // As the system works (the owner, 24 Nov 2026), in the words of Today for the Mock Team: each mock says whether it is Done, held with
     // no feedback written yet, Booked for a day to come, Not booked (the next one, at Mock Stage) or Not yet; the feedback is plain text,
     // and the Pre-CAS result is Passed, Fail or No result yet. Only the display changes: what is edited and saved is the same.
@@ -600,24 +573,21 @@
     const done = rows.filter((m) => m.fb).length;
     const title = head.querySelector('h2');
     const extraDone = ((data.card && data.card.extraMocks) || []).length;
-    if (title) title.append(el('span', 'lg-head-sub', extraDone ? `${done + extraDone} done` : `${done} of 4 done`));
+    head.insertBefore(el('span', 'nc-sec-sub', extraDone ? `${done + extraDone} done` : `${done} of 4 done`), head.querySelector('.nc-link'));
     // Version 1.6, task J (the owner, 4 Dec 2026): each mock with its own feedback right under it, Mock 1 and Feedback 1 to Mock 4 and
     // Feedback 4 (then Mock 5 to 7 when they were held), and the Pre-CAS Interview line with its result. What was shown before (the
     // state, the day and time, who took it, the answer after it) stays on each mock's line.
-    const list = el('div', 'lg-mock-list lg-mock-seq');
+    // The Simple card: one line per mock, "Mock 1" on the left; on the right what happened ("Done 28 Jun 2026" in green, "Booked ...",
+    // "Not yet" in grey) with the feedback written under it, then who took it.
+    const list = el('div', 'nc-rows lg-mock-list');
     const mockLine = (n, chip, when, fb, bits) => {
-      const row = el('div', `lg-mock-row lg-mock-item ${chip[1]}`.trim());
-      row.append(el('b', 'lg-mock-n', `Mock ${n}`));
-      const body = el('div', 'lg-mock-body');
-      const top = el('div', 'lg-mock-top');
-      top.append(el('span', `lg-mock-chip ${chip[1]}`.trim(), chip[0]));
-      if (when) top.append(el('span', 'lg-mock-when', when));
-      body.append(top);
-      const fbLine = el('div', 'lg-mock-fb');
-      fbLine.append(el('span', 'lg-mock-fb-k', `Feedback ${n}: `));
-      if (fb) fbLine.append(fb); else fbLine.append(el('span', 'lg-none', 'Not written yet'));
-      body.append(fbLine);
-      if (bits.length) body.append(el('div', 'lg-mock-who', bits.join(' · ')));
+      const row = el('div', `nc-row lg-mock-item ${chip[1]}`.trim());
+      row.append(el('dt', 'nc-k', `Mock ${n}`));
+      const body = el('dd', 'nc-v nc-wrap');
+      const tone = chip[1] === 'is-done' ? ' is-good' : chip[1] === 'is-late' ? ' is-warn' : !when && chip[0] === 'Not yet' ? ' is-none' : '';
+      body.append(el('div', `nc-mock-state${tone}`, [chip[0], when].filter(Boolean).join(' ')));
+      if (fb) body.append(el('div', 'nc-mock-fb', fb));
+      if (bits.length) body.append(el('div', 'nc-mock-who', bits.join(', ')));
       row.append(body);
       list.append(row);
     };
@@ -641,17 +611,17 @@
     ((data.card && data.card.extraMocks) || []).forEach((m) => mockLine(m.n, ['Done', 'is-done'], m.day ? day(m.day) : '', m.feedback, m.by ? [`Taken by ${m.by}`] : []));
     const pre = String(r['PRE CAS INTERVIEW'] || '').trim();
     const pciFailed = String((data.student && data.student.stage) || '') === 'PCI Failed';
-    const preRow = el('div', 'lg-mock-row lg-mock-pre');
-    preRow.append(el('b', 'lg-mock-n', 'Pre-CAS Interview'));
-    const preBody = el('div', 'lg-mock-body');
+    const preRow = el('div', 'nc-row lg-mock-pre');
+    preRow.append(el('dt', 'nc-k', 'Pre-CAS interview'));
     const failed = /^fail/i.test(pre) || pciFailed;
-    preBody.append(el('span', `lg-mock-chip ${/^pass/i.test(pre) ? 'is-done' : failed ? 'is-fail' : ''}`.trim(), pre || (pciFailed ? 'Fail' : 'No result yet')));
+    const preBody = el('dd', `nc-v nc-wrap${/^pass/i.test(pre) ? ' is-good' : failed ? ' is-bad' : pre ? '' : ' is-none'}`);
+    preBody.append(el('div', '', /^pass/i.test(pre) ? 'Passed' : pre || (pciFailed ? 'Fail' : 'No result yet')));
     // PCI Failed (version 1.6): the stage says the pre-CAS interview failed; shown here in plain words. Nothing moves by itself.
-    if (pciFailed) preBody.append(el('div', 'lg-mock-who', 'The student is at PCI Failed: the pre-CAS interview failed.'));
+    if (pciFailed) preBody.append(el('div', 'nc-mock-who', 'The student is at PCI Failed: the pre-CAS interview failed.'));
     preRow.append(preBody);
     list.append(preRow);
     sec.append(list);
-    if (!(tabEdit('mock') && mayEdit('MOCK SCHEDULE 1'))) sec.append(el('div', 'lg-foot', 'Written by the Mock Team.'));
+    if (!(tabEdit('mock') && mayEdit('MOCK SCHEDULE 1'))) sec.append(el('div', 'nc-foot', 'Written by the Mock Team.'));
     return sec;
   }
   function editMockInterviews() {
@@ -752,24 +722,61 @@
     return F.DOCUMENT_TYPES.filter((t) => t.tab === tab && docDue(t) && !docOf(t.key)).length;
   }
 
+  // The Simple card (the owner, 6 Dec 2026): what each tab says under its name. Missing details or documents first, in red; then where
+  // the student stands in that step, from what was recorded (a stage is not an event, CLAUDE.md answer 2: a stage alone ticks nothing).
+  function tabState(t) {
+    const ap = t === 'application' ? appStats() : null;
+    const pre = cell('PRE CAS INTERVIEW');
+    const f = data.fees || {};
+    const paidAny = INSTALLMENTS.some(instPaid);
+    const stage = data.student.stage || '';
+    // Done: the event of the step is recorded.
+    const done = {
+      profile: Boolean(stage) && stage !== 'Inquiry',
+      application: Boolean(ap && ap.offers),
+      mock: /^pass/i.test(pre),
+      payment: paidAny,
+      cas: Boolean(cell('CAS RECEIVED DATE')),
+      visa: Boolean(cell('VISA RECEIVED DATE')),
+    }[t];
+    let text = '';
+    let bad = false;
+    if (t === 'profile') text = 'Complete';
+    else if (t === 'application') text = ap.offers ? (ap.offers === 1 ? 'Offer received' : `${ap.offers} offers`) : ap.submitted ? `${ap.submitted} submitted` : 'Not submitted yet';
+    else if (t === 'mock') {
+      const held = [1, 2, 3, 4].filter((n) => cell(`FEEDBACK ${n}`)).length + ((data.card && data.card.extraMocks) || []).length;
+      if (/^pass/i.test(pre)) text = 'Passed';
+      else if (/^fail/i.test(pre) || stage === 'PCI Failed') { text = 'Failed'; bad = true; }
+      else text = held ? `${held} ${held === 1 ? 'mock' : 'mocks'} done` : 'Not yet';
+    } else if (t === 'payment') text = !paidAny ? 'Not paid yet' : f.hasFee ? (f.remaining > 0 ? `${pounds(f.remaining)} left` : 'Paid in full') : 'Paid';
+    else if (t === 'cas') text = cell('CAS RECEIVED DATE') ? 'Received' : cell('CAS REQUESTED DATE') ? 'Requested' : 'Not yet';
+    else if (t === 'visa') {
+      if (cell('VISA REFUSED DATE') || stage === 'Visa Rejected') { text = 'Refused'; bad = true; }
+      else text = cell('VISA RECEIVED DATE') ? 'Issued' : cell('VISA LODGE DATE') ? 'Lodged' : 'Not yet';
+    }
+    const miss = missingOn(t);
+    if (miss) { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`; bad = true; }
+    return { done, text, bad, miss };
+  }
   function tabStrip() {
     const list = shownTabs();
-    const nav = el('div', 'p-tabs sc-tabs');
+    const nav = el('div', 'nc-tabs');
     nav.setAttribute('role', 'tablist');
     nav.setAttribute('aria-label', 'The student, stage by stage');
-    const now = NOW_TAB[data.student.stage] || '';
-    list.forEach(([t, label, ico]) => {
+    nav.style.setProperty('--nc-tabs', String(list.length));
+    const now = NOW_TAB[data.student.stage] || (data.student.stage === 'Inquiry' ? 'profile' : '');
+    list.forEach(([t, label]) => {
       const on = t === currentTab;
-      const b = h('button', { class: `sc-tab${on ? ' is-on' : ''}`, type: 'button', role: 'tab', id: `sc-tab-${t}`, 'aria-controls': 'sc-panel', 'aria-selected': String(on), tabindex: on ? '0' : '-1' });
-      b.append(icon(ico, 'sc-tab-ico'), el('span', 'sc-tab-label', label));
-      const words = [label];
-      const miss = missingOn(t);
-      if (miss) {
-        const said = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`;
-        const bd = el('span', 'sc-tab-badge', String(miss)); bd.title = said; b.append(bd); words.push(said);
-      }
-      if (now === t) { b.append(el('span', 'sc-tab-now', 'Now')); words.push('the student is here now'); }
-      if (words.length > 1) b.setAttribute('aria-label', words.join(', '));
+      const st = tabState(t);
+      const b = h('button', { class: `nc-tab${on ? ' is-on' : ''}`, type: 'button', role: 'tab', id: `sc-tab-${t}`, 'aria-controls': 'sc-panel', 'aria-selected': String(on), tabindex: on ? '0' : '-1' });
+      b.dataset.missing = String(st.miss);
+      const top = el('span', 'nc-tab-top');
+      // A filled circle with a tick: the step is done; a green ring: the student is at this step now; a grey ring: still to come.
+      const dot = el('span', `nc-tab-dot${st.done ? ' is-done' : now === t ? ' is-now' : ''}`);
+      if (st.done) dot.append(icon('check'));
+      top.append(dot, el('span', 'nc-tab-label', label));
+      b.append(top, el('span', `nc-tab-sub${st.bad ? ' is-bad' : ''}`, st.text));
+      b.setAttribute('aria-label', [label, st.done ? 'done' : now === t ? 'the student is here now' : '', st.text].filter(Boolean).join(', '));
       b.addEventListener('click', () => selectTab(t));
       nav.append(b);
     });
@@ -790,37 +797,29 @@
     if (!tabsOf().tabs.includes(t) || !data) return;
     currentTab = t;
     render();
-    const strip = view.querySelector('.sc-tabs');
+    const strip = view.querySelector('.nc-tabs');
     if (top && strip && strip.getBoundingClientRect().top < 0) strip.scrollIntoView({ block: 'start' });
     const b = view.querySelector(`#sc-tab-${t}`);
     if (b && (focus || top)) b.focus({ preventScroll: true });
   }
-  // Back / "n of 6" / Next at the foot of the card.
-  function tabFoot() {
-    const list = shownTabs();
-    const at = list.findIndex(([t]) => t === currentTab);
-    const foot = el('nav', 'sc-tabfoot');
-    foot.setAttribute('aria-label', 'The tabs of this card');
-    const go = (i) => selectTab(list[i][0], { top: true });
-    foot.append(
-      h('button', { class: 'btn', type: 'button', disabled: at <= 0, onclick: () => go(at - 1) }, at > 0 ? `‹ Back: ${list[at - 1][1]}` : '‹ Back'),
-      el('span', 'sc-tabfoot-where', `${at + 1} of ${list.length}`),
-      h('button', { class: 'btn btn-primary', type: 'button', disabled: at >= list.length - 1, onclick: () => go(at + 1) }, at < list.length - 1 ? `Next: ${list[at + 1][1]} ›` : 'Next ›'),
-    );
-    return foot;
-  }
-  function tabCards(t) {
+  // The Simple card's layout of each tab (the owner, 6 Dec 2026): Profile is the profile on the left and Tasks, then Notes and history,
+  // on the right; Application is the universities across the top, then the application details and the documents side by side; Mock,
+  // Payment, CAS and Visa are the tab's details and its documents side by side. Under them, Tasks and Notes and history.
+  const pair = (a, b) => { const g = el('div', 'nc-grid'); g.append(a, b); return g; };
+  function tabCards(t, tasks, history) {
+    const under = [tasks, history].filter(Boolean);
     if (t === 'application') {
-      const ap = appStats();
-      const apps = box('Applications', 'lg-apps', ap.submitted || ap.offers ? `${ap.submitted} submitted, ${ap.offers} ${ap.offers === 1 ? 'offer' : 'offers'}` : '');
-      apps.sec.append(optionsTab());
-      return [apps.sec, applicationDetails(), documentsBox('application')];
+      const apps = el('section', 'nc-sec lg-apps');
+      apps.append(optionsTab());
+      return [apps, pair(applicationDetails(), documentsBox('application')), ...under];
     }
-    if (t === 'mock') return [mockInterviews(), documentsBox('mock')];
-    if (t === 'payment') return [paymentBox(), documentsBox('payment')];
-    if (t === 'cas') return [casBox(), documentsBox('cas')];
-    if (t === 'visa') return [visaBox(), documentsBox('visa')];
-    return [profileBox()];
+    if (t === 'mock') return [pair(mockInterviews(), documentsBox('mock')), ...under];
+    if (t === 'payment') return [pair(paymentBox(), documentsBox('payment')), ...under];
+    if (t === 'cas') return [pair(casBox(), documentsBox('cas')), ...under];
+    if (t === 'visa') return [pair(visaBox(), documentsBox('visa')), ...under];
+    const right = el('div', 'nc-col');
+    right.append(...under);
+    return [pair(profileBox(), right)];
   }
 
   // ---- the documents of a tab: one line per document type, each with View, Download and Upload (no Remove: a new upload replaces) ----
@@ -828,26 +827,27 @@
     const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
     const up = tabUpload(tab);
     const have = types.filter((t) => docOf(t.key)).length;
-    const { sec, head } = box('Documents', 'lg-docs', `${have} of ${types.length} uploaded`);
-    if (up) { const b = h('button', { class: 'btn lg-edit', type: 'button', onclick: () => uploadWindow(tab) }); b.append(icon('upload', 'sc-btn-ico'), 'Upload'); head.append(b); }
-    else head.append(el('span', 'lg-docs-ro', 'View and download only'));
-    const list = el('ul', 'lg-doc-list');
+    // The Simple card: "Documents" with "6 of 8 added"; each document a line with its icon (green when added), its name, when it was
+    // added (or Missing, Optional), and View, Download and Replace (or Upload) as words. A new upload replaces the old file; no Remove.
+    const { sec } = box('Documents', 'lg-docs', `${have} of ${types.length} added${up ? '' : ', view and download only'}`);
+    const list = el('ul', 'nc-docs');
     types.forEach((t) => {
       const d = docOf(t.key);
-      const li = el('li', `lg-doc${d ? ' is-up' : ''}`);
-      const ic = el('span', 'lg-doc-ico'); ic.append(icon('doc'));
-      const words = el('div', 'lg-doc-words');
-      words.append(el('b', 'lg-doc-type', t.name));
-      if (d) words.append(el('span', 'lg-doc-meta', `${d.name} · ${sizeOf(d.size)} · ${d.uploadedBy || 'someone'}, ${day(String(d.uploadedAt || '').slice(0, 10))}`));
-      else words.append(el('span', `lg-doc-meta${docDue(t) ? ' is-missing' : ''}`, docDue(t) ? 'Missing: not uploaded yet' : t.required ? 'Not uploaded yet' : 'Not uploaded yet (not required)'));
-      const acts = el('div', 'lg-doc-acts');
+      const li = el('li', `nc-doc${d ? ' is-up' : ''}`);
+      const ic = el('span', 'nc-doc-ico'); ic.append(icon('file'));
+      const words = el('div', 'nc-doc-words');
+      words.append(el('div', 'nc-doc-name', t.name));
+      if (d) { const m = el('div', 'nc-doc-meta', `Added ${day(String(d.uploadedAt || '').slice(0, 10))}`); m.title = `${d.name}, ${sizeOf(d.size)}, by ${d.uploadedBy || 'someone'}`; words.append(m); }
+      else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
+      else if (!t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
+      const acts = el('div', 'nc-doc-acts');
       if (d) {
         const url = `/api/cards/${encodeURIComponent(id)}/files/${t.key}`;
         // View opens a PDF or a picture in a new tab of the browser; a Word document can only be downloaded.
-        if (['.pdf', '.jpg', '.png'].includes(d.ext)) acts.append(h('a', { class: 'btn btn-sm', href: `${url}?open=1`, target: '_blank', rel: 'noopener' }, 'View'));
-        acts.append(h('a', { class: 'btn btn-sm', href: url, download: d.name }, 'Download'));
+        if (['.pdf', '.jpg', '.png'].includes(d.ext)) acts.append(h('a', { class: 'nc-link', href: `${url}?open=1`, target: '_blank', rel: 'noopener' }, 'View'));
+        acts.append(h('a', { class: 'nc-link', href: url, download: d.name }, 'Download'));
       }
-      if (up) acts.append(h('button', { class: 'btn btn-sm', type: 'button', title: d ? `Upload a new ${t.name} in place of ${d.name}` : `Upload the ${t.name}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
+      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? `Upload a new ${t.name} in place of ${d.name}` : `Upload the ${t.name}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Replace' : 'Upload'));
       li.append(ic, words, acts);
       list.append(li);
     });
@@ -1048,13 +1048,15 @@
     }, { wide: true });
   }
   const DATE_LIST = (rows) => {
-    const dl = el('dl', 'lg-dl');
+    const dl = el('dl', 'nc-rows');
     rows.forEach(([label, value, chip]) => {
-      const dd = el('dd', '');
-      if (chip && value) dd.append(el('span', `lg-mock-chip ${chip}`.trim(), value));
+      const r = el('div', 'nc-row');
+      const dd = el('dd', 'nc-v');
+      if (chip && value) { dd.textContent = value; if (/is-done/.test(chip)) dd.classList.add('is-good'); if (/is-fail/.test(chip)) dd.classList.add('is-bad'); }
       else if (value) dd.textContent = isoDay(value) ? day(value) : value;
-      else dd.append(el('span', 'lg-none', 'Not recorded'));
-      dl.append(el('dt', 'lg-dt', label), dd);
+      else { dd.textContent = 'Not recorded'; dd.classList.add('is-none'); }
+      r.append(el('dt', 'nc-k', label), dd);
+      dl.append(r);
     });
     return dl;
   };
@@ -1071,45 +1073,43 @@
   const editPayment = () => checkedEdit('Payment', PAYMENT_FIELDS(), { savedText: 'Payment saved' });
   function paymentBox() {
     const f = data.fees || {};
-    const paidN = INSTALLMENTS.filter(instPaid).length;
-    const { sec, head } = box('Payment', 'lg-payment', paidN ? `${paidN} ${paidN === 1 ? 'installment' : 'installments'} paid` : 'Nothing paid yet');
+    // The Simple card: "Fee" with Add Payment and Edit payment; the four parts, then Net Fee, Paid and Remaining in a soft grey box; then
+    // "Installments", one line each: the day and how it was paid, and the amount.
+    const { sec, head } = box('Fee', 'lg-payment');
     if (tabEdit('payment')) {
-      const acts = el('div', 'lg-head-acts');
-      const add = h('button', { class: 'btn lg-edit', type: 'button', disabled: INSTALLMENTS.every(instPaid), title: INSTALLMENTS.every(instPaid) ? 'All four installments are recorded: use Edit to correct one' : 'Record a payment the student made' }); add.append(icon('plus', 'sc-btn-ico'), 'Add Payment');
+      const acts = headActs(head);
+      const all = INSTALLMENTS.every(instPaid);
+      const add = h('button', { class: 'nc-link', type: 'button', disabled: all, title: all ? 'All four installments are recorded: use Edit payment to correct one' : 'Record a payment the student made' }, 'Add Payment');
       add.addEventListener('click', addPayment);
-      acts.append(add, h('button', { class: 'btn lg-edit', type: 'button', onclick: editPayment }, 'Edit'));
-      head.append(acts);
+      acts.append(add, h('button', { class: 'nc-link', type: 'button', onclick: editPayment }, 'Edit payment'));
     }
-    const grid = el('div', 'lg-pay');
-    const fee = el('div', 'lg-pay-block');
-    fee.append(el('h3', 'lg-pay-title', 'Fee'));
-    const dl = el('dl', 'lg-dl lg-money');
-    const line = (label, value, cls) => { const dd = el('dd', cls || ''); if (value === null) dd.append(el('span', 'lg-none', 'Not added')); else dd.textContent = value; dl.append(el('dt', `lg-dt ${cls || ''}`.trim(), label), dd); };
-    const minus = (col, n) => (cell(col) ? `− ${pounds(n)}${/%$/.test(cell(col)) ? ` (${cell(col)})` : ''}` : null);
-    line('Tuition Fee', f.hasFee ? pounds(f.tuition) : null);
-    line('Scholarship', minus('SCHOLARSHIP', f.scholarship));
-    line('Early Bird Discount', minus('EARLY BIRD DISCOUNT', f.earlyBird));
-    line('Additional Discount', minus('ADDITIONAL DISCOUNT', f.additional));
-    line('Net Fee', f.hasFee ? pounds(f.net) : null, 'is-total');
-    line('Paid', pounds(f.paid));
-    line('Remaining Balance', f.hasFee ? pounds(f.remaining) : null, 'is-total');
-    fee.append(dl);
-    if ((f.unclear || []).length) fee.append(el('p', 'lg-form-note is-warn', `Not clear: ${f.unclear.map((c) => F.columnLabel ? F.columnLabel(c) : c).join(', ')}. Correct it with Edit, so the Net Fee can be worked out.`));
-    const inst = el('div', 'lg-pay-block');
-    inst.append(el('h3', 'lg-pay-title', 'Installments'));
-    const ul = el('ul', 'lg-inst');
+    const money = el('dl', 'nc-money lg-money');
+    const line = (into, label, value, cls) => { const r = el('div', `nc-money-row ${cls || ''}`.trim()); const dd = el('dd', value === null ? 'is-none' : ''); dd.textContent = value === null ? 'Not added' : value; r.append(el('dt', '', label), dd); into.append(r); };
+    const minus = (col, n) => (cell(col) ? `\u2212${pounds(n)}${/%$/.test(cell(col)) ? ` (${cell(col)})` : ''}` : null);
+    line(money, 'Tuition Fee', f.hasFee ? pounds(f.tuition) : null);
+    line(money, 'Scholarship', minus('SCHOLARSHIP', f.scholarship));
+    line(money, 'Early Bird Discount', minus('EARLY BIRD DISCOUNT', f.earlyBird));
+    line(money, 'Additional Discount', minus('ADDITIONAL DISCOUNT', f.additional));
+    const sum = el('div', 'nc-money-sum');
+    line(sum, 'Net Fee', f.hasFee ? pounds(f.net) : null, 'is-total');
+    line(sum, 'Paid', pounds(f.paid));
+    line(sum, 'Remaining Balance', f.hasFee ? pounds(f.remaining) : null, 'is-total');
+    money.append(sum);
+    sec.append(money);
+    if ((f.unclear || []).length) sec.append(el('p', 'nc-warn', `Not clear: ${f.unclear.map((c) => F.columnLabel ? F.columnLabel(c) : c).join(', ')}. Correct it with Edit payment, so the Net Fee can be worked out.`));
+    const ih = el('div', 'nc-sec-head nc-sec-head-2'); ih.append(el('h2', '', 'Installments'));
+    sec.append(ih);
+    const ul = el('div', 'nc-inst');
     INSTALLMENTS.forEach((i, k) => {
       const paid = instPaid(i);
-      const li = el('li', `lg-inst-row${paid ? ' is-paid' : ''}`);
-      li.append(el('b', 'lg-inst-n', i.label));
+      const r = el('div', `nc-inst-row${paid ? ' is-paid' : ''}`);
+      r.append(el('span', 'nc-k', i.label));
       const d = cell(i.date); const via = cell(i.via); const amt = (f.paidEach || [])[k] || amountOf(cell(i.amount));
-      if (paid) li.append(el('span', 'lg-inst-when', [d ? `Paid ${isoDay(d) ? day(d) : d}` : 'Paid, day not recorded', via].filter(Boolean).join(' · ')), el('span', 'lg-inst-amt', amt ? pounds(amt) : 'Amount not recorded'));
-      else li.append(el('span', 'lg-inst-when is-none', 'Not paid yet'), el('span', 'lg-inst-amt', ''));
-      ul.append(li);
+      if (paid) r.append(el('span', 'nc-v', [d ? (isoDay(d) ? day(d) : d) : 'Paid, day not recorded', via].filter(Boolean).join(', ')), el('span', 'nc-inst-amt', amt ? pounds(amt) : 'Amount not recorded'));
+      else r.append(el('span', 'nc-v is-none', 'Not paid yet'), el('span', 'nc-inst-amt', ''));
+      ul.append(r);
     });
-    inst.append(ul);
-    grid.append(fee, inst);
-    sec.append(grid);
+    sec.append(ul);
     return sec;
   }
   // Add Payment (the owner, 4 Dec 2026): the next installment not paid yet is offered (it can be changed), the Payment Date is empty
@@ -1189,7 +1189,7 @@
   const editCas = () => checkedEdit('CAS', [{ col: 'CAS REQUESTED DATE', label: 'CAS Requested', kind: 'date' }, { col: 'CAS RECEIVED DATE', label: 'CAS Received', kind: 'date' }], { savedText: 'CAS saved' });
   function casBox() {
     const { sec, head } = box('CAS', 'lg-cas');
-    if (tabEdit('cas')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editCas }, 'Edit'));
+    if (tabEdit('cas')) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editCas }, 'Edit'));
     sec.append(DATE_LIST([['CAS Requested', cell('CAS REQUESTED DATE')], ['CAS Received', cell('CAS RECEIVED DATE')]]));
     return sec;
   }
@@ -1206,7 +1206,7 @@
   const editVisa = () => checkedEdit('Visa', VISA_FIELDS(), { savedText: 'Visa saved', help: 'UKVI Interview Yes asks the Interview Result: Pass, then the Visa Received Date; Fail, then the Visa Refused Date. No: the Visa Received Date (or the Visa Refused Date, for a visa refused without an interview). Saving never moves the stage.' });
   function visaBox() {
     const { sec, head } = box('Visa', 'lg-visa');
-    if (tabEdit('visa')) head.append(h('button', { class: 'btn lg-edit', type: 'button', onclick: editVisa }, 'Edit'));
+    if (tabEdit('visa')) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editVisa }, 'Edit'));
     const ukvi = cell('UKVI INTERVIEW'); const res = cell('UKVI INTERVIEW RESULT');
     const rows = [['Visa Lodged', cell('VISA LODGE DATE')], ['VFS Attended', cell('VFS ATTENDED DATE')], ['UKVI Interview', ukvi, ukvi === 'Yes' ? 'is-booked' : ' ']];
     if (ukvi === 'Yes') rows.push(['Interview Result', res, res === 'Pass' ? 'is-done' : res === 'Fail' ? 'is-fail' : ' ']);
@@ -1236,29 +1236,31 @@
     const lastAt = (t) => { const c = t.comments || []; return String(c.length ? c[c.length - 1].at : t.at); };
     // Only the open tasks: a done one is in Notes and history (the owner, 15 Nov 2026). The oldest first, the newest last.
     const tasks = (data.card.tasks || []).filter((t) => !t.done).sort((a, b) => window.Portal.taskPriority(b) - window.Portal.taskPriority(a) || lastAt(b).localeCompare(lastAt(a)));
-    if (!tasks.length) return null;
-    const c = el('section', 'p-card p-tasks');
-    const head = el('div', 'p-card-head');
-    const open = tasks.filter((t) => !t.done).length;
-    // The title with how many are open in grey beside it, and a small red pill only when something is new.
+    // The Simple card: "Tasks" with how many are open, a small red "N new" when someone has written, and "+ Assign a task" as words.
+    const c = el('section', 'nc-sec nc-tasks');
+    const head = el('div', 'nc-sec-head');
+    const open = tasks.length;
     const title = el('h2', '', 'Tasks');
-    title.append(el('span', 'sc-tl-count', String(open)));
+    title.append(el('span', 'nc-count', String(open)));
     head.append(title);
     c.append(head);
     const label = (id) => ((data.taskTeams || []).find((t) => t.id === id) || { label: id }).label;
     const me = (data.me || {}).name || '';
     const unread = data.taskUnread || {};
     const fresh = Object.values(unread).reduce((n, x) => n + x, 0);
-    if (fresh) head.append(el('span', 'td-chip is-new', `${fresh} new`));
+    if (fresh) title.append(el('span', 'nc-new', `${fresh} new`));
+    if (data.can.assign) headActs(head).append(h('button', { class: 'nc-link', type: 'button', onclick: assignTask }, '+ Assign a task'));
     const list = el('div', 'td-list');
     c.append(list);
+    // No open task: the section stays, as on the approved board, with one quiet line.
+    if (!tasks.length) list.append(el('p', 'nc-empty', 'No open tasks.'));
     tasks.forEach((t) => {
       const forMe = (data.can.myTeams || []).includes(t.team) || (t.team === 'head' && (data.me || {}).role === 'admin');
       const mine = data.can.removeAnyTask || forMe;
       const had = (t.route || []).some((x) => (data.can.myTeams || []).includes(x) || (x === 'head' && (data.me || {}).role === 'admin'));
       const reload = async () => { data = await api('/api/cards/' + encodeURIComponent(id)); render(); };
       list.append(window.Portal.taskCard(t, {
-        rowId: id, me, teams: data.taskTeams || [], stage: data.student.stage, unread: unread[t.id] || 0, today: data.today,
+        rowId: id, me, fold: true, teams: data.taskTeams || [], stage: data.student.stage, unread: unread[t.id] || 0, today: data.today,
         canWrite: !data.can.readOnly && (mine || t.by === me || had), mayTick: mine, canChange: !data.can.readOnly && (Boolean(data.can.removeAnyTask) || t.by === me), // the tag: whoever gave it, Admin or the Manager
         student: null, fromName: t.by === me ? 'You' : t.by || 'Someone', toName: forMe && t.team === 'head' ? 'you' : label(t.team),
         actions: [
@@ -1336,9 +1338,12 @@
     cell.append(b);
   }
   function notes() {
-    const wrap = el('section', 'lg-box lg-timeline p-tl');
-    const head = el('div', 'lg-head');
-    const title = el('h2', '', 'Timeline');
+    // The Simple card (the owner, 6 Dec 2026): "Notes and history", a box to write a note with Add note, the filters (All, Notes,
+    // Tasks, Stages, Messages), then everything newest first on one progress line: a filled green dot for a stage move, a ring for a
+    // note, a task or a message, each with a small tag and who and when.
+    const wrap = el('section', 'nc-sec lg-timeline nc-history');
+    const head = el('div', 'nc-sec-head');
+    const title = el('h2', '', 'Notes and history');
     head.append(title);
     wrap.append(head);
     // What is new since this person last opened the student: a small blue dot. Kept in this browser only.
@@ -1348,14 +1353,14 @@
       try { tlLastSeen = localStorage.getItem(key) || ''; localStorage.setItem(key, new Date().toISOString()); } catch (e) { tlLastSeen = ''; }
     }
     if (can()) {
-      const box2 = el('div', 'lg-compose sc-tl-compose');
-      const text = el('textarea', 'lg-input sc-tl-input');
-      text.placeholder = 'Add a note';
+      const box2 = el('div', 'lg-compose nc-compose');
+      const text = el('textarea', 'nc-input sc-tl-input');
+      text.placeholder = 'Write a note';
       text.setAttribute('aria-label', 'Write a note');
       text.maxLength = 4000;
       text.rows = 1;
       text.value = noteDraft;
-      const add = h('button', { class: 'btn btn-primary', type: 'button' }, 'Add note');
+      const add = h('button', { class: 'nc-btn', type: 'button' }, 'Add note');
       text.addEventListener('input', () => { noteDraft = text.value; try { if (noteDraft.trim()) localStorage.setItem(draftKey(), noteDraft); else localStorage.removeItem(draftKey()); } catch (e) { /* not kept */ } });
       text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add.click(); } });
       add.addEventListener('click', async () => {
@@ -1378,7 +1383,7 @@
     const events = data.card.notes.map((n) => ({ kind: n.by === AUTO ? 'auto' : n.kind === 'stage' ? 'stage' : n.kind === 'try' ? 'try' : 'note', at: n.at, by: n.by, text: n.text, note: n }));
     (data.card.tasks || []).forEach((t) => {
       const tag = window.Portal.tagOf(t, data.student.stage);
-      events.push({ kind: 'task', at: t.at, by: t.by, label: 'Task given', lead: `To ${teamName(t.team)}`, text: t.text, tag, tid: t.id, given: true });
+      events.push({ kind: 'task', at: t.at, by: t.by, label: 'Task given', lead: `Given to ${teamName(t.team)}`, ref: t.text, text: '', tag, tid: t.id, given: true });
       (t.comments || []).forEach((c) => {
         if (c.handoff) events.push({ kind: 'task', at: c.at, by: c.by, label: 'Reassigned', lead: `${teamName(c.handoff.from)} to ${teamName(c.handoff.to)}`, ref: t.text, text: c.text || '', tid: t.id });
         else if (c.schedule) events.push({ kind: 'task', at: c.at, by: c.by, label: 'Moved', lead: c.schedule.to ? `Moved to ${window.Portal.dayLabel(c.schedule.to, data.today)}` : 'Moved back to today', ref: t.text, text: c.text || '', tid: t.id });
@@ -1391,72 +1396,71 @@
       events.push({ kind: 'message', at: m.at, by: m.by, label, lead: m.subject || m.template || '', text: '', message: m });
     });
     events.sort((x, y) => String(y.at).localeCompare(String(x.at)));
-    const group = (e) => (['note', 'auto', 'stage', 'try'].includes(e.kind) ? 'note' : e.kind === 'message' ? 'message' : 'task');
+    // A stage moved (a person's "Moved to ..." note, or Student Recruit 360's "Stage moved to ...") is its own kind on the line.
+    const isMove = (e) => e.kind === 'stage' || (e.kind === 'auto' && /Stage moved to /.test(String(e.text || '')));
+    const group = (e) => (isMove(e) ? 'stage' : ['note', 'auto', 'try'].includes(e.kind) ? 'note' : e.kind === 'message' ? 'message' : 'task');
     const present = new Set(events.map(group));
-    if (!present.has(historyFilter)) historyFilter = 'all';
+    if (historyFilter !== 'all' && !present.has(historyFilter)) historyFilter = 'all';
     const remark = data.student.remarks && data.student.remarks !== data.card.autoRemark ? data.student.remarks : '';
     const shown = events.filter((e) => historyFilter === 'all' || group(e) === historyFilter);
-    title.append(el('span', 'lg-head-sub', `${events.length} ${events.length === 1 ? 'event' : 'events'}`));
-    // All, Notes, Tasks, Messages: one segmented switch with the count of each.
-    if (present.size > 1) {
-      const seg = el('div', 'lg-seg');
+    if (events.length) {
+      const seg = el('div', 'nc-chips');
       seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Show');
-      [['all', 'All'], ['note', 'Notes'], ['task', 'Tasks'], ['message', 'Messages']].filter(([k]) => k === 'all' || present.has(k)).forEach(([k, label]) => {
+      [['all', 'All'], ['note', 'Notes'], ['task', 'Tasks'], ['stage', 'Stages'], ['message', 'Messages']].filter(([k]) => k === 'all' || present.has(k)).forEach(([k, label]) => {
         const n = k === 'all' ? events.length : events.filter((e) => group(e) === k).length;
-        const b = h('button', { class: 'lg-seg-btn', type: 'button', 'aria-pressed': String(historyFilter === k) }, `${label} ${n}`);
+        const b = h('button', { class: 'nc-chip', type: 'button', 'aria-pressed': String(historyFilter === k), title: `${n} ${n === 1 ? 'entry' : 'entries'}` }, label);
         b.addEventListener('click', () => { historyFilter = k; render(); });
         seg.append(b);
       });
-      head.append(seg);
+      wrap.append(seg);
     }
-    const table = el('table', 'lg-table lg-tl');
-    const thead = el('thead'); const hr = el('tr');
-    [['When', 'is-when'], ['What', 'is-kind'], ['What happened', ''], ['By', 'is-by'], ['', 'is-more']].forEach(([t, c]) => { const th = el('th', c, t); th.scope = 'col'; if (!t) { const sr = el('span', '', 'Actions'); sr.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap'; th.append(sr); } hr.append(th); });
-    thead.append(hr); table.append(thead);
-    const tb = el('tbody');
     const pad = (n) => String(n).padStart(2, '0');
     const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const todayIso = isoOf(new Date());
+    // "Admin, 9 Sep 2026, 14:20" (Today and Yesterday by name).
     const whenText = (at) => {
       const d = new Date(at);
-      if (Number.isNaN(d.getTime())) return [String(at || ''), ''];
+      if (Number.isNaN(d.getTime())) return String(at || '');
       const iso = isoOf(d);
       const ago = Math.round((Date.parse(todayIso + 'T00:00:00Z') - Date.parse(iso + 'T00:00:00Z')) / 86400000);
-      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : window.Portal.dateText(d, 'en-GB', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) === todayIso.slice(0, 4) ? {} : { year: 'numeric' }) });
-      return [dayWord, window.Portal.dateText(d, undefined, { hour: 'numeric', minute: '2-digit' })];
+      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : window.Portal.dateText(d, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      return `${dayWord}, ${window.Portal.dateText(d, 'en-GB', { hour: '2-digit', minute: '2-digit' })}`;
     };
     const KIND = { note: 'Note', auto: 'Automatic', update: 'Task update', done: 'Task done', stage: 'Stage', try: 'No answer' };
-    const rowFor = (e) => {
-      const tr = el('tr', `is-${e.kind}`);
-      const [d1, d2] = whenText(e.at);
-      const tdW = el('td', 'is-when'); tdW.append(el('b', '', d1), el('span', '', d2)); tdW.title = when(e.at);
-      // Student Card G2: a note the system wrote when details were saved ("Changed on the student card: Label: "a" → "b"; ...") is shown as
-      // one clear line with the names of what changed and a quiet Show changes; anything that does not read exactly so stays as written.
-      // A note saved after 25 Nov 2026 carries the changes as data (note.changes, set only by the server). Text is never read back for them: an older note, or one a person typed, stays exactly as written.
+    const shownVal = (v) => { const t = String(v || ''); return isoDay(t) ? day(t) : t; };
+    const itemFor = (e) => {
       const nc = e.kind === 'note' && e.note && Array.isArray(e.note.changes) && e.note.changes.length ? e.note.changes : null;
-      // A day is shown as the rest of the card shows it ("1 Dec 2026", the full check of version 1.6, finding 11); other values as written.
-      const shownVal = (v) => { const t = String(v || ''); return isoDay(t) ? day(t) : t; };
-      const diff = nc ? { undone: Boolean(e.note.undo), rows: nc.map((c) => ({ label: String(c.label || ''), from: shownVal(c.from), to: shownVal(c.to) })) } : null;
-      const tdK = el('td', 'is-kind'); tdK.append(el('span', `lg-kind is-${e.kind}`, diff ? (diff.undone ? 'Change undone' : 'Details changed') : KIND[e.kind] || e.label || ''));
-      if (tlLastSeen && String(e.at) > tlLastSeen && e.by !== meName) { tr.classList.add('is-unseen'); tdK.title = 'New since you last opened this student'; }
-      const tdT = el('td', 'is-what');
-      if (e.ref) tdT.append(el('b', 'lg-ref', e.ref));
-      if (e.lead) tdT.append(el('span', 'lg-lead', e.lead));
-      if (diff) {
-        // Each change is one plain line, always shown (the owner, 25 Nov 2026): "NOC number: 12345" when it was empty, "NOC number: 111 → 222" when it changed.
-        const list = el('div', 'lg-diff');
-        diff.rows.forEach((r) => {
-          const line = el('div', 'lg-diff-row'); const vals = el('span', 'lg-diff-vals');
-          if (r.from && r.to) vals.append(el('span', 'lg-diff-from', r.from), ' → ', el('span', '', r.to));
-          else if (r.to) vals.append(el('span', '', r.to));
-          else vals.append(el('span', 'lg-diff-from', r.from), ' removed');
-          line.append(el('span', 'lg-diff-l', r.label + ':'), vals); list.append(line);
+      const move = isMove(e);
+      const li = el('li', `nc-tl-item is-${move ? 'move' : e.kind}`);
+      const rail = el('span', 'nc-tl-rail'); rail.append(el('span', 'nc-tl-dot'));
+      const body = el('div', 'nc-tl-body');
+      const top = el('div', 'nc-tl-top');
+      const what = el('div', 'nc-tl-what');
+      // As on the approved board: one line with the main words and its tag right after them, then any detail on a quieter line.
+      // A stage move as written ("Moved to Payment Stage"), a note as written, a task by its own words ("Given to Mock Team" under it).
+      const line = el('div', 'nc-tl-line');
+      const main = el('span', 'nc-tl-main');
+      const extra = [];
+      const textP = () => { const p2 = el('p', 'nc-tl-text'); p2.append(...linked(e.text)); return p2; };
+      if (e.ref) { main.append(e.ref); if (e.lead) extra.push(el('span', 'nc-tl-lead', e.lead)); if (e.text) extra.push(textP()); }
+      else if (nc) {
+        main.append(e.note.undo ? 'Put back' : 'Details changed');
+        const list = el('div', 'nc-diff');
+        nc.forEach((c) => {
+          const from = shownVal(c.from); const to = shownVal(c.to);
+          const row = el('div', 'nc-diff-row');
+          row.append(el('span', 'nc-diff-l', `${String(c.label || '')}: `), from && to ? `${from} \u2192 ${to}` : to || `${from} removed`);
+          list.append(row);
         });
-        if (diff.undone) tdT.append(el('p', 'lg-text', 'Put back:'));
-        tdT.append(list);
-      } else if (e.text) { const p2 = el('p', 'lg-text'); if (e.tag) p2.append(el('span', `td-tag tag-${e.tag}`, window.Portal.tagLabel(e.tag)), ' '); p2.append(...linked(e.text)); tdT.append(p2); }
-      const tdB = el('td', 'is-by', e.kind === 'auto' ? 'Student Recruit 360' : e.by || 'Someone');
-      const tdM = el('td', 'is-more');
+        extra.push(list);
+      } else if (e.text) { main.append(...linked(e.text)); if (e.lead) extra.unshift(el('span', 'nc-tl-lead', e.lead)); }
+      else main.append(e.lead || e.label || '');
+      const tag = move ? 'Stage' : nc ? (e.note.undo ? 'Change undone' : 'Details changed') : KIND[e.kind] || e.label || '';
+      line.append(main, el('span', `nc-tl-tag is-${move ? 'move' : e.kind}`, tag));
+      what.append(line, ...extra);
+      top.append(what);
+      if (tlLastSeen && String(e.at) > tlLastSeen && e.by !== meName) { li.classList.add('is-unseen'); line.append(el('span', 'nc-new', 'New')); }
+      const more = el('div', 'nc-tl-more');
       const items = [];
       if (e.message && e.message.channel === 'email') items.push(['Read the email', () => readMessage(e.message)]);
       const mayReopen = e.task && !data.can.readOnly && (data.can.removeAnyTask || (data.can.myTeams || []).includes(e.task.team) || (e.task.team === 'head' && (data.me || {}).role === 'admin'));
@@ -1469,66 +1473,29 @@
       }]);
       const n = e.note;
       if (n && can() && (n.by === meName || data.can.removeAnyNote)) items.push(['Remove the note', async () => { if (await window.NiecUI.confirm('Remove this note?', { danger: true })) { await save('notes/' + n.id + '/delete', {}, 'Note removed'); render(); } }, true]);
-      if (items.length) moreMenu(tdM, items);
-      tr.append(tdW, tdK, tdT, tdB, tdM);
-      return tr;
+      if (items.length) { moreMenu(more, items); top.append(more); }
+      const by = el('div', 'nc-tl-by', `${e.kind === 'auto' ? 'Student Recruit 360' : e.by || 'Someone'}, ${whenText(e.at)}`);
+      by.title = when(e.at);
+      body.append(top, by);
+      li.append(rail, body);
+      return li;
     };
-    // The Timeline is divided by stage (the owner, 24 Nov 2026): Inquiry, Application, Mock, Payment, CAS and Visa each have their own
-    // section, the current stage open and the others folded with their count and days, so nobody scrolls through everything. An entry is
-    // placed by its day against the days the student moved stage (the "Moved to ..." notes Student Recruit 360 writes); a task's whole thread stays in the
-    // stage where the task was given. What belongs to no stage goes under Earlier.
-    const STAGES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
-    const stageNamed = (txt) => { const t = String(txt || ''); const hit = STAGES.slice().sort((a, b) => b.length - a.length).find((n) => t.includes(n)); return hit || (/PCI Failed/.test(t) ? 'PCI Failed' : /Visa Rejected/.test(t) ? 'Visa Rejected' : /Withdrawn/.test(t) ? 'Withdrawn' : /Defer/.test(t) ? 'Deferred' : /Hold/.test(t) ? 'On hold' : ''); };
-    const moves = [];
-    events.forEach((e) => {
-      if (e.kind === 'stage') { const m = /^(?:Moved to|Back from .+? to)\s+(.+)$/i.exec(String(e.text || '')); const st = stageNamed(m ? m[1] : e.text); if (st) moves.push({ at: String(e.at), stage: st }); }
-      else if (e.kind === 'auto') { const m = /Stage moved to ([A-Za-z ]+?)\./.exec(String(e.text || '')); const st = m && stageNamed(m[1]); if (st) moves.push({ at: String(e.at), stage: st }); }
-    });
-    moves.sort((a, b) => a.at.localeCompare(b.at));
-    const nowStage = data.student.stage || '';
-    const byDate = (at) => {
-      if (!moves.length) return nowStage || 'Earlier';
-      let cur = null; moves.forEach((m) => { if (m.at <= String(at)) cur = m.stage; });
-      if (cur) return cur;
-      const i = STAGES.indexOf(moves[0].stage);
-      return i > 0 ? STAGES[i - 1] : 'Earlier';
-    };
-    const givenStage = new Map();
-    events.forEach((e) => { if (e.given) givenStage.set(e.tid, byDate(e.at)); });
-    events.forEach((e) => { e.stage = (e.tid && givenStage.get(e.tid)) || byDate(e.at); });
-    const order = (st) => { const i = STAGES.indexOf(st); return st === nowStage ? 1000 : i === -1 ? -1 : i; };
-    const groups = new Map();
-    shown.forEach((e) => { if (!groups.has(e.stage)) groups.set(e.stage, []); groups.get(e.stage).push(e); });
-    const showRemark = Boolean(remark) && (historyFilter === 'all' || historyFilter === 'note');
-    if (showRemark && !groups.has('Earlier')) groups.set('Earlier', []);
-    const stageList = [...groups.keys()].sort((a, b) => order(b) - order(a));
-    if (!openStages) openStages = new Set([nowStage]);
-    const dayRange = (list) => { const ds = list.map((e) => new Date(e.at)).filter((d) => !Number.isNaN(d.getTime())).sort((a, b) => a - b); if (!ds.length) return ''; const f = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); return ds.length > 1 && f(ds[0]) !== f(ds[ds.length - 1]) ? `${f(ds[0])} to ${f(ds[ds.length - 1])}` : f(ds[ds.length - 1]); };
-    stageList.forEach((st) => {
-      const list = groups.get(st);
-      const isOpen = openStages.has(st);
-      const trH = el('tr', 'lg-stage-row');
-      const tdH = el('td', 'lg-stage-cell'); tdH.colSpan = 5;
-      const btn = h('button', { class: 'lg-stage-btn', type: 'button', 'aria-expanded': String(isOpen) });
-      const unseen = list.some((e) => tlLastSeen && String(e.at) > tlLastSeen && e.by !== meName);
-      const count = list.length + (st === 'Earlier' && showRemark ? 1 : 0);
-      btn.append(el('span', 'lg-stage-chev'), el('span', 'lg-stage-name', st), st === nowStage ? el('span', 'lg-stage-now', 'Now') : '', unseen ? el('span', 'lg-stage-new', 'New') : '', el('span', 'lg-stage-meta', `${count} ${count === 1 ? 'event' : 'events'}${dayRange(list) ? ` \u00b7 ${dayRange(list)}` : ''}`));
-      const rows = [];
-      btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') !== 'true'; if (open) openStages.add(st); else openStages.delete(st); btn.setAttribute('aria-expanded', String(open)); rows.forEach((r) => { r.hidden = !open; }); });
-      tdH.append(btn); trH.append(tdH); tb.append(trH);
-      list.forEach((e) => { const r = rowFor(e); r.classList.add('lg-stage-body'); r.hidden = !isOpen; rows.push(r); tb.append(r); });
-      if (st === 'Earlier' && showRemark) {
-        const tr = el('tr', 'is-auto lg-stage-body'); tr.hidden = !isOpen;
-        const tdW = el('td', 'is-when'); tdW.append(el('b', '', 'Earlier'));
-        const tdK = el('td', 'is-kind'); tdK.append(el('span', 'lg-kind is-auto', 'Remark'));
-        const tdT = el('td', 'is-what'); tdT.append(el('p', 'lg-text', remark));
-        tr.append(tdW, tdK, tdT, el('td', 'is-by', 'All Students'), el('td', 'is-more'));
-        rows.push(tr); tb.append(tr);
-      }
-    });
-    if (!tb.children.length) { const tr = el('tr'); const td = el('td', 'lg-empty', 'No history yet. Notes, tasks and messages about this student will show here.'); td.colSpan = 5; tr.append(td); tb.append(tr); }
-    table.append(tb);
-    wrap.append(table);
+    const ol = el('ol', 'nc-tl');
+    shown.forEach((e) => ol.append(itemFor(e)));
+    // The Remarks All Students kept before the card had notes, last on the line.
+    if (remark && (historyFilter === 'all' || historyFilter === 'note')) {
+      const li = el('li', 'nc-tl-item is-auto');
+      const rail = el('span', 'nc-tl-rail'); rail.append(el('span', 'nc-tl-dot'));
+      const body = el('div', 'nc-tl-body');
+      const top = el('div', 'nc-tl-top');
+      const what = el('div', 'nc-tl-what');
+      const line = el('div', 'nc-tl-line'); line.append(el('span', 'nc-tl-main', remark), el('span', 'nc-tl-tag is-auto', 'Remark'));
+      what.append(line); top.append(what);
+      body.append(top, el('div', 'nc-tl-by', 'All Students, earlier'));
+      li.append(rail, body); ol.append(li);
+    }
+    if (!ol.children.length) wrap.append(el('p', 'nc-empty', 'No history yet. Notes, tasks and messages about this student will show here.'));
+    else wrap.append(ol);
     return wrap;
   }
 
@@ -1708,7 +1675,7 @@
     const name = `${o.university || 'This university'}${o.course ? ` (${o.course})` : ''}`;
     const days = [o.applied ? `submitted ${day(o.applied)}` : '', o.offer ? `offer ${day(o.offer)}` : ''].filter(Boolean).join(', ');
     const warn = o.sent && !o.applied ? ' It was given to the Application Team; tell them too.' : '';
-    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with + Add application if it was a mistake.`, { danger: true, confirmText: 'Remove' });
+    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with Add application if it was a mistake.`, { danger: true, confirmText: 'Remove' });
     if (!ok) return;
     try {
       if (o.fromSheet) {
@@ -1813,26 +1780,26 @@
   }
 
   function chosenOptions() {
-    const box = el('section', 'p-card');
-    const head = el('div', 'p-card-head');
+    const box = el('section', 'nc-sub nc-shortlist');
+    const head = el('div', 'nc-sec-head');
     const waiting = waitingOptions();
-    { const t = el('h2', '', 'Shortlist'); t.append(el('span', 'sc-tl-count', String(waiting.length))); head.append(t); }
-    const acts = el('div', 'p-card-acts');
+    { const t = el('h2', '', 'Shortlist'); t.append(el('span', 'nc-count', String(waiting.length))); head.append(t); }
+    const acts = el('div', 'nc-sec-acts');
     // Straight to Universities with this student already chosen, so the team shortlists without searching for the student again.
     // target _top: from the half card (an iframe on All Students) Universities opens as the whole page, not inside the card.
-    if (canShort()) acts.append(h('a', { class: 'btn btn-sm', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
+    if (canShort()) acts.append(h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
     // Share options: only for those who may change the student, and only the options still open (never a refused, withdrawn or not
     // submitted university under "the options we have shortlisted for you").
     const openOpts = data.card.options.filter((o) => !o.refused && !o.withdrawn && !o.skipped);
     if (canShort() && openOpts.length) {
-      acts.append(h('button', { class: 'btn btn-sm', type: 'button', title: 'Email these options to the student', onclick: () => window.OptionActions.email(studentRef(), waiting.length ? waiting : openOpts).then((r) => { if (r) refreshCard(); }) }, 'Share options'));
+      acts.append(h('button', { class: 'nc-link', type: 'button', title: 'Email these options to the student', onclick: () => window.OptionActions.email(studentRef(), waiting.length ? waiting : openOpts).then((r) => { if (r) refreshCard(); }) }, 'Share options'));
       // A Hold or Withdrawn student is brought back by Admin before the Follow-up Team sends courses on (answer 40): the button says why.
-      if (waiting.length && canShort() && data.can.sendCourses === false) acts.append(h('button', { class: 'btn btn-sm', type: 'button', disabled: true, title: 'Ask Admin to bring the student back to Inquiry or Defer first.' }, 'Assign to the Application Team (bring back first)'));
-      else if (waiting.length && canShort()) acts.append(h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => window.OptionActions.assign(studentRef(), waitingOptions()).then((r) => { if (r) { sendOrder = null; refreshCard(); } }) }, 'Assign to the Application Team'));
+      if (waiting.length && canShort() && data.can.sendCourses === false) acts.append(h('button', { class: 'nc-link', type: 'button', disabled: true, title: 'Ask Admin to bring the student back to Inquiry or Defer first.' }, 'Assign to the Application Team (bring back first)'));
+      else if (waiting.length && canShort()) acts.append(h('button', { class: 'nc-btn is-primary', type: 'button', onclick: () => window.OptionActions.assign(studentRef(), waitingOptions()).then((r) => { if (r) { sendOrder = null; refreshCard(); } }) }, 'Assign to the Application Team'));
     }
     if (acts.children.length) head.append(acts);
     box.append(head);
-    if (!waiting.length) box.append(el('p', 'p-muted', canShort() ? 'No course waiting to be assigned. Press "Find course" to open Universities with this student chosen.' : 'No course waiting to be assigned.'));
+    if (!waiting.length) box.append(el('p', 'nc-empty', canShort() ? 'No course waiting to be assigned. Press "Find course" to open Universities with this student chosen.' : 'No course waiting to be assigned.'));
     else { const list = el('ol', 'p-chosen'); waiting.forEach((o) => list.append(optionItem(o, waiting))); box.append(list); }
     return box;
   }
@@ -1851,52 +1818,72 @@
       const applied = iso(row['APPLICATION SUBMISSION DATE']); const offer = iso(row['OFFER RECEIVED DATE']);
       if (applied || offer) apps.unshift({ id: '', fromSheet: true, university: sheetUni, course: String(row['COURSE NAME'] || '').trim(), applied, offer });
     }
-    const box = el('section', 'p-card');
-    const offers = apps.filter((o) => o.offer).length;
-    const submitted = apps.filter((o) => o.applied).length;
-    { const head = el('div', 'p-card-head'); const t = el('h2', '', 'Universities applied to'); t.append(el('span', 'sc-tl-count', String(apps.length))); head.append(t);
-      if (canApp()) head.append(h('button', { class: 'btn btn-sm lg-add-app', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, '+ Add application'));
-      box.append(head); }
+    // The Simple card (the owner, 6 Dec 2026): "Universities" with Find course and Add application as words; one line per university:
+    // the star (the priority university, chosen by pressing it), the university with "Priority", the course and the partner under it,
+    // and on the right the days (Submitted, Offer) with Update.
+    const box = el('section', 'nc-sub nc-apps');
+    const head = el('div', 'nc-sec-head');
+    head.append(el('h2', '', 'Universities'));
+    const acts = headActs(head);
+    if (canShort() && !waitingOptions().length) acts.append(h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
+    if (canApp()) acts.append(h('button', { class: 'nc-link', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, 'Add application'));
+    box.append(head);
     // Version 1.6, fix round 2: the hint names only the buttons this account has (the Follow-up Team shortlists; a view-only card has none).
     if (!apps.length) {
-      const hint = canApp() ? 'Nothing assigned yet. Find courses in the Shortlist and press "Assign to the Application Team", or press + Add application for one made outside the portal.'
+      const hint = canApp() ? 'Nothing assigned yet. Find courses in the Shortlist and press "Assign to the Application Team", or press Add application for one made outside the portal.'
         : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.';
-      box.append(el('p', 'p-muted', hint)); return box;
-    }
-    const waitingTeam = apps.filter((o) => o.sent && !o.applied && !o.skipped && !o.withdrawn).length;
-    box.append(el('p', 'p-apps-summary', [`${submitted} submitted`, `${offers} ${offers === 1 ? 'offer' : 'offers'}`, waitingTeam ? `${waitingTeam} with the Application Team` : ''].filter(Boolean).join(' · ')));
-    // The priority university (the owner, 17 Nov 2026): chosen here from the applications; it writes the university and course
-    // on All Students by itself, and can be changed at any time.
-    const live = liveApps();
-    if (canApp() && live.length) {
-      const cur = live.find(isGoingAhead);
-      // One quiet row: the words on the left, the choice on the right (long names end in "..." instead of crowding the row).
-      const row = el('label', 'p-priority');
-      const words = el('span', 'p-priority-text');
-      words.append(el('b', '', 'Priority University')); // it still writes the university and course on All Students, without saying so (the owner, 21 Nov 2026)
-      const sel = document.createElement('select');
-      sel.className = 'p-priority-select';
-      [...(cur ? [] : [['', 'Choose one']]), ...live.map((o) => [o.id, appName(o)])].forEach(([v, t]) => { const op = document.createElement('option'); op.value = v; op.textContent = t; sel.append(op); });
-      sel.value = cur ? cur.id : '';
-      if (cur) sel.title = appName(cur);
-      sel.addEventListener('change', () => { const o = live.find((x) => x.id === sel.value); if (o) goAhead(o); });
-      row.append(words, sel);
-      box.append(row);
+      box.append(el('p', 'nc-empty', hint)); return box;
     }
     const order = (o) => (isGoingAhead(o) ? -1 : o.offer ? 0 : o.applied && !o.refused && !o.withdrawn ? 1 : o.sent && !o.applied && !o.skipped ? 2 : 3);
-    const list = el('ol', 'p-chosen is-apps');
-    apps.slice().sort((a, b) => order(a) - order(b) || Number(a.rank || 99) - Number(b.rank || 99)).forEach((o) => list.append(optionItem(o, [])));
+    const list = el('ol', 'nc-app-list');
+    apps.slice().sort((a, b) => order(a) - order(b) || Number(a.rank || 99) - Number(b.rank || 99)).forEach((o) => list.append(appRow(o)));
     box.append(list);
     return box;
+  }
+  function appRow(o) {
+    const pri = isGoingAhead(o);
+    const live = liveApps().includes(o);
+    const r = el('li', `nc-app${pri ? ' is-priority' : ''}`);
+    const mayStar = canApp() && live && !pri;
+    const star = h('button', { class: `nc-star${pri ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(pri), 'aria-label': pri ? 'The priority university' : 'Make this the priority university', title: pri ? 'The priority university (named on All Students)' : mayStar ? 'Make this the priority university' : '', disabled: !mayStar });
+    star.append(icon('star'));
+    if (mayStar) star.addEventListener('click', () => goAhead(o));
+    const words = el('div', 'nc-app-words');
+    const name = el('div', 'nc-app-name', o.university || o.course);
+    if (pri) name.append(el('span', 'nc-app-pri', 'Priority'));
+    words.append(name);
+    // The partner by its name only (the owner, 21 Nov 2026): "through Adventus", or "direct" when sent to the university itself.
+    const partner = o.partner ? (/^direct$/i.test(o.partner) ? 'direct' : `through ${o.partner}`) : '';
+    const course = [o.university ? o.course : '', partner, o.fromSheet ? 'on All Students' : ''].filter(Boolean).join(', ');
+    if (course) words.append(el('div', 'nc-app-course', course));
+    if (o.reason && (o.refused || o.withdrawn || o.skipped)) words.append(el('div', 'nc-app-course', `Reason: ${o.reason}`));
+    const right = el('div', 'nc-app-right');
+    const dates = el('div', 'nc-app-dates');
+    const line = (text, cls) => dates.append(el('div', `nc-app-date ${cls || ''}`.trim(), text));
+    if (o.sent && !o.applied && !o.skipped) line(`With the Application Team since ${day(o.sent)}`, 'is-quiet');
+    if (o.applied) line(`Submitted ${day(o.applied)}`);
+    if (o.offer) line(`${o.offerType ? o.offerType + ' offer' : 'Offer'} ${day(o.offer)}`, 'is-good');
+    if (o.refused) line(`Refused ${day(o.refused)}`, 'is-bad');
+    if (o.withdrawn) line(`Withdrawn ${day(o.withdrawn)}`, 'is-bad');
+    if (o.skipped) line(`Not submitted (${day(o.skipped)})`, 'is-bad');
+    if (o.applied && !o.offer && !o.refused && !o.withdrawn) line('Waiting for the answer', 'is-quiet');
+    right.append(dates);
+    const answered = o.applied || o.offer || o.refused || o.withdrawn || o.skipped;
+    if (canApp()) right.append(h('button', { class: 'nc-link', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
+    // Remove an application typed wrongly (the owner, 2 Dec 2026): Admin may remove any; a team only one with no day or answer and not
+    // given to the Application Team (the server holds the same rule and says why).
+    if (canApp() && (o.fromSheet || o.id) && (isAdminUser() || (!o.applied && !o.offer && !o.sent))) right.append(h('button', { class: 'nc-link is-quiet', type: 'button', onclick: () => removeApplication(o) }, 'Remove'));
+    r.append(star, words, right);
+    return r;
   }
   // University options (the owner, 17 Nov 2026): the Shortlist (courses waiting to be assigned, with Find course, which opens the
   // whole university page with this student chosen, and Assign to the Application Team), then Applications: every university assigned
   // or applied to, with the course, the day it was submitted and the answer (offer, refused or withdrawn with the reason).
   function optionsTab() {
-    const wrap = el('div', 'p-apps');
+    const wrap = el('div', 'nc-apps-wrap');
     // The student card is the same for everyone; who may shortlist differs. The Application Team does not shortlist, so it sees only the applications.
     const appTeamOnly = (data.can.myTeams || []).length > 0 && (data.can.myTeams || []).every((t) => t === 'application');
-    if (appTeamOnly) wrap.append(applicationsList()); else wrap.append(chosenOptions(), applicationsList());
+    if (appTeamOnly || !waitingOptions().length) wrap.append(applicationsList()); else wrap.append(chosenOptions(), applicationsList());
     return wrap;
   }
 
@@ -1991,8 +1978,9 @@
     const s = data.student;
     const wa = F.whatsappNumber(s.phone);
     if (!s.phone && !s.email) return null;
-    const bar = el('div', 'sc-reach');
-    const btn = (cls, ico, text, attrs) => { const a = h('a', { class: `sc-reach-btn ${cls}`, ...attrs }); const i = el('span', 'sc-reach-ico'); i.append(icon(ico)); a.title = text; a.setAttribute('aria-label', text); a.append(i, el('span', 'sc-reach-text', text)); return a; };
+    const bar = el('div', 'sc-reach nc-reach');
+    // The Simple card: each is a plain outlined button with its icon and its word (Call, WhatsApp, Email).
+    const btn = (cls, ico, text, attrs) => { const a = h('a', { class: `nc-btn ${cls}`, ...attrs }); a.append(icon(ico), text); return a; };
     // Call rings the student from the person's own phone, as WhatsApp does (phone-link.js); with no phone connected it says how.
     if (s.phone) bar.append(btn('is-call', 'phone', 'Call', { href: 'tel:' + String(s.phone).replace(/[^\d+]/g, ''), onclick: (e) => { if (!window.PhoneLink || !wa) return; e.preventDefault(); window.PhoneLink.call({ id, number: wa, name: s.name }); } }));
     if (wa) bar.append(btn('is-wa', 'whatsapp', 'WhatsApp', { href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', onclick: (e) => { e.preventDefault(); window.Portal.whatsapp(wa, s.name, '', id); } }));
@@ -2070,13 +2058,14 @@
   // usual laptop) is scaled to the space there is, so zooming out does not stretch it and zooming in does not make the text huge and the
   // card long. It never goes below 85% (text stays readable); narrower than that the two columns stack (see student-look.css).
   const openDiffs = new Set(); // the change lists a person has opened, kept across a re-render
-  let miniWatch = null; // watches the header, to show the slim bar when it has scrolled away
-  let miniOn = false; // whether the slim bar is showing now (kept across a re-render)
   const CARD_REF_WIDTH = 1480;
   // `width`: the space measured before the card was drawn into it (render), so the new card is laid out once, at its zoom, instead
   // of once at 100% (measuring it straight after drawing) and once more at its zoom. The page always keeps room for its scroll bar
   // (scrollbar-gutter: stable in theme.css), so the space is the same before and after.
   function fitCard(width) {
+    // The Simple card (6 Dec 2026) is drawn at the sizes of its approved design and lays itself out by width (simple-card.css), so it
+    // is not zoomed; the error notice (no #view.nc) still is.
+    if (view.classList.contains('nc')) { [...view.children].forEach((c) => { c.style.zoom = ''; }); return; }
     const w = width || view.clientWidth;
     if (!w) return;
     const z = Math.min(1.5, Math.max(0.85, w / CARD_REF_WIDTH));
@@ -2085,6 +2074,7 @@
   }
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(() => fitCard())).observe(view); /* the next frame: resizing inside the notice made Safari report an error */
   function render() {
+    view.classList.add('nc'); document.body.classList.add('nc-page'); // the Simple card (simple-card.css)
     sheetDaysOnOptions();
     document.title = `${data.student.name} · Student · Student Recruit 360`;
     const keepY = window.scrollY;
@@ -2093,64 +2083,37 @@
     const q = queueBar(); if (q) frag.append(q);
     const heroEl = hero();
     frag.append(heroEl);
-    // Student Card G2: when the header has scrolled away, a slim bar keeps who the student is, the stage and the next step in view
-    // (it only appears then; clicking it goes back to the top). It adds no button that does something the card already does.
-    if (miniWatch) { miniWatch.disconnect(); miniWatch = null; }
-    const nextBox = nextStep(); // built once: the slim bar reads its title, and the Next step box below is this same one
-    // It keeps its on or off state across a re-render (a save, a note, Undo), so it never hides and slides back in.
-    const mini = el('div', miniOn ? 'sc-mini is-on' : 'sc-mini');
-    { const inner = el('button', 'sc-mini-in', ''); inner.type = 'button';
-      inner.append(el('span', 'sc-mini-av', initials(data.student.name)), el('b', 'sc-mini-name', data.student.name), stagePill(data.student.stage));
-      const nxt = nextBox && nextBox.querySelector('.sc-next-words b');
-      if (nxt) inner.append(el('span', 'sc-mini-next', `Next: ${nxt.textContent}`));
-      inner.append(el('span', 'sc-reach-text', ', back to the top of the card')); // the button is named by what it shows, plus this
-      inner.addEventListener('click', () => {
-        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-        const h1 = view.querySelector('.sc-name'); if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } // keyboard focus is not lost when the bar goes away
-      });
-      mini.append(inner); }
-    frag.append(mini);
-    // Version 1.6, task J (the owner, 4 Dec 2026): under the header (and Next step, Details to check), the six tabs; inside the tab
-    // open: Tasks, then the tab's own card, then the Timeline, then Back / "n of 6" / Next.
     if (!tabsOf().tabs.includes(currentTab)) currentTab = 'profile';
-    let top = []; // Next step and Details to check sit full width under the header (G1)
-    // Next step and Details to check share one line (G1): the count on the line opens the list under it.
-    { const n = nextBox; const cb = (data.checks || []).length ? checksBox() : null;
+    // Next step and Details to check (only when there is something) sit under the tabs, a soft grey line each.
+    let top = [];
+    { const n = nextStep(); const cb = (data.checks || []).length ? checksBox() : null;
       if (n && cb) {
         cb.hidden = !openChecks;
-        const chip = h('button', { class: 'sc-checks-chip', type: 'button', 'aria-expanded': String(openChecks) });
-        chip.append(icon('alert'), `${data.checks.length} ${data.checks.length === 1 ? 'detail' : 'details'} to check`);
+        const chip = h('button', { class: 'nc-link sc-checks-chip', type: 'button', 'aria-expanded': String(openChecks) });
+        chip.append(`${data.checks.length} ${data.checks.length === 1 ? 'detail' : 'details'} to check`);
         chip.addEventListener('click', () => { openChecks = cb.hidden; cb.hidden = !openChecks; chip.setAttribute('aria-expanded', String(openChecks)); });
         const act = n.querySelector('.sc-next-act'); if (act) act.prepend(chip); else n.append(chip);
       }
       top = [n, cb].filter(Boolean); }
-    const panel = el('div', 'sc-main sc-panel'); // sc-main: the panels, buttons and Tasks keep the look they had in the right column
+    const panel = el('div', 'nc-body');
     panel.id = 'sc-panel';
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `sc-tab-${currentTab}`);
-    // (The full check of version 1.6: a clear notice with its own space under the tabs, not stray grey words against them.)
-    if (!can()) { const vo = el('div', 'p-notice sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
-    const tc = tasksCard();
-    if (tc) { tc.classList.add('lg-box', 'lg-tasks'); panel.append(tc); }
-    panel.append(...tabCards(currentTab), notes(), tabFoot());
-    frag.append(...top, tabStrip(), panel);
+    if (!can()) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
+    panel.append(...top, ...tabCards(currentTab, tasksCard(), notes()));
+    frag.append(tabStrip(), panel);
     view.replaceChildren(frag);
     fitCard(fitWidth);
     // On a narrow screen the tabs scroll sideways: the tab open is brought into view in the strip (only sideways, the page stays put).
-    { const strip = view.querySelector('.sc-tabs'); const on = strip && strip.querySelector('[aria-selected="true"]');
+    { const strip = view.querySelector('.nc-tabs'); const on = strip && strip.querySelector('[aria-selected="true"]');
       if (on && strip.scrollWidth > strip.clientWidth) { const a = strip.getBoundingClientRect(); const b = on.getBoundingClientRect(); strip.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2); }
       // When the strip scrolls, the side with more tabs fades out, so it is seen that there are more (the full check of version 1.6).
       if (strip) {
         strip.sr360Edges = () => { const more = strip.scrollWidth > strip.clientWidth + 1; strip.classList.toggle('has-more-left', more && strip.scrollLeft > 2); strip.classList.toggle('has-more-right', more && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2); };
         strip.addEventListener('scroll', strip.sr360Edges, { passive: true });
         strip.sr360Edges();
-        if (!tabEdgesWatched) { tabEdgesWatched = true; window.addEventListener('resize', () => { const s2 = view.querySelector('.sc-tabs'); if (s2 && s2.sr360Edges) s2.sr360Edges(); }); }
+        if (!tabEdgesWatched) { tabEdgesWatched = true; window.addEventListener('resize', () => { const s2 = view.querySelector('.nc-tabs'); if (s2 && s2.sr360Edges) s2.sr360Edges(); }); }
       } }
-    if (typeof IntersectionObserver === 'function') {
-      miniWatch = new IntersectionObserver(([en]) => { miniOn = !en.isIntersecting && en.boundingClientRect.top < 0; mini.classList.toggle('is-on', miniOn); }, { threshold: 0 });
-      miniWatch.observe(heroEl);
-    }
     if (keepY) window.scrollTo(0, keepY); // at the top it stays at the top (scrolling there made the browser lay the new card out at once)
     focusForm();
     interactions();

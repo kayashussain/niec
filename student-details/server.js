@@ -166,6 +166,7 @@ const STATIC_FILES = {
   '/portal.css': 'text/css; charset=utf-8',
   '/student-card.css': 'text/css; charset=utf-8',
   '/student-look.css': 'text/css; charset=utf-8', // the student card's one look for every person (the owner, 24 Nov 2026)
+  '/simple-card.css': 'text/css; charset=utf-8', // the Simple card, the open student card for every team (the owner, 6 Dec 2026), loaded last
   '/universities.css': 'text/css; charset=utf-8',
   '/portal-ui.js': 'text/javascript; charset=utf-8',
   '/student.html': 'text/html; charset=utf-8',

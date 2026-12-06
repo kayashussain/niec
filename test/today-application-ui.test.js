@@ -286,7 +286,7 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   // Every card opens on Profile (version 1.6, task J); the applications are on the Application tab.
   await addPage.locator('#sc-tab-application').click();
   await addPage.waitForSelector('.lg-apps');
-  await addPage.getByRole('button', { name: '+ Add application' }).click();
+  await addPage.getByRole('button', { name: 'Add application', exact: true }).click();
   await addPage.locator('dialog[open]').waitFor();
   await addPage.locator('dialog[open] input').first().fill('Outside University');
   await addPage.locator('dialog[open] input').nth(1).fill('BSc Outside Course');

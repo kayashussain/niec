@@ -206,9 +206,9 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   await page.goto('/student?id=chk1');
   await page.waitForSelector('#sc-tab-profile');
   const prof = await page.evaluate(() => ({
-    badge: Number((document.querySelector('#sc-tab-profile .sc-tab-badge') || { textContent: '0' }).textContent),
-    missing: document.querySelectorAll('.lg-profile .lg-missing').length,
-    gender: [...document.querySelectorAll('.lg-profile dt')].find((d) => d.textContent === 'Gender').nextElementSibling.textContent,
+    badge: Number(document.querySelector('#sc-tab-profile').dataset.missing || 0),
+    missing: document.querySelectorAll('.lg-profile .nc-v.is-missing').length,
+    gender: [...document.querySelectorAll('.lg-profile .nc-k')].find((d) => d.textContent === 'Gender').nextElementSibling.textContent,
   }));
   assert.ok(prof.missing > 0);
   assert.strictEqual(prof.badge, prof.missing, JSON.stringify(prof));
@@ -217,11 +217,11 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   const foot = await page.locator('.sc-checks-foot').textContent();
   assert.strictEqual(foot, 'Wrong? Correct it with Edit on the tab it belongs to, or on All Students.');
 
-  // Teams 5: at CAS Stage with no Payment Date, Payment is not ticked ("Day not recorded") and the step is named by the stage.
+  // Teams 5: at CAS Stage with no payment recorded, the Payment tab is not ticked (a stage is not an event), and the stage is named.
   await page.goto('/student?id=gap1');
-  await page.waitForSelector('.sc-steps');
-  const steps = await page.evaluate(() => ({ head: document.querySelector('.sc-steps-head b').textContent, pay: document.querySelectorAll('.sc-steps li')[3].className, ticked: document.querySelectorAll('.sc-steps li')[3].querySelector('.sc-step-tick') !== null }));
-  assert.deepStrictEqual(steps, { head: 'CAS Stage', pay: 'is-gap', ticked: false });
+  await page.waitForSelector('#sc-tab-payment');
+  const steps = await page.evaluate(() => ({ head: document.querySelector('.nc-pill').textContent, ticked: document.querySelector('#sc-tab-payment .nc-tab-dot').classList.contains('is-done') }));
+  assert.deepStrictEqual(steps, { head: 'CAS Stage', ticked: false });
 
   // 10 and 11: money with two decimals; a day in "Details changed" as the card writes days.
   await page.goto('/student?id=cas1');
@@ -230,11 +230,11 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   const money = await page.locator('.lg-money').textContent();
   assert.ok(money.includes('£15,000.00') && money.includes('£5,000.00') && money.includes('£10,000.00'), money);
   await openTab(page, page, 'visa');
-  const diff = await page.locator('.lg-diff').first().textContent();
+  const diff = await page.locator('.nc-diff').first().textContent();
   assert.match(diff, /10 Sept? 2025/);
   assert.ok(!/2025-09-10/.test(diff), diff);
 
-  // 2, 4, 5: the card page on paper: every amount, no button, note box, Back / Next bar or "Skip to content"; the tab strip fits A4.
+  // 2, 4, 5: the card page on paper: every amount, no button, note box, contact buttons or "Skip to content"; the tab strip fits A4.
   await openTab(page, page, 'payment');
   const printedText = async (p) => {
     const pdf = await p.pdf({ format: 'A4' });
@@ -245,10 +245,10 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   await page.setViewportSize({ width: 794, height: 1123 });
   const paper = await page.evaluate(() => {
     const shown = (sel) => [...document.querySelectorAll(sel)].some((n) => n.getClientRects().length > 0);
-    const strip = document.querySelector('.sc-tabs').getBoundingClientRect();
+    const strip = document.querySelector('.nc-tabs').getBoundingClientRect();
     return {
-      buttons: shown('#view .btn'), note: shown('.lg-compose'), foot: shown('.sc-tabfoot'), skip: shown('.niec-skip'), reach: shown('.sc-reach'),
-      tabsInside: [...document.querySelectorAll('.sc-tab')].every((b) => b.getBoundingClientRect().right <= strip.right + 1 && b.getClientRects().length > 0),
+      buttons: shown('#view .btn') || shown('#view .nc-btn') || shown('#view .nc-link'), note: shown('.nc-compose'), foot: false, skip: shown('.niec-skip'), reach: shown('.nc-reach'),
+      tabsInside: [...document.querySelectorAll('.nc-tab')].every((b) => b.getBoundingClientRect().right <= strip.right + 1 && b.getClientRects().length > 0),
       remaining: document.querySelector('.lg-money').textContent.includes('Remaining Balance'),
     };
   });
@@ -295,42 +295,35 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   assert.deepStrictEqual(themes, ['dark', 'light', 'dark', 'dark']);
   await darkCtx.close();
 
-  // 7: on a phone an uploaded document keeps its icon and words on one line; only the buttons go under.
-  const phoneCtx = await ctxFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const phone = await phoneCtx.newPage();
-  await phone.goto('/student?id=cas1');
-  await phone.waitForSelector('#sc-tab-payment');
-  await openTab(phone, phone, 'payment');
-  const line = await phone.evaluate(() => {
-    const li = document.querySelector('li.lg-doc.is-up');
-    const ico = li.querySelector('.lg-doc-ico').getBoundingClientRect();
-    const words = li.querySelector('.lg-doc-words').getBoundingClientRect();
+  // 7, Teams 6 and 7 on the owner's screen (desktop only, 1366 x 768, the owner 6 Dec 2026): an uploaded document keeps its icon and
+  // words on one line; the Follow-up Team's three tabs fit, and View only is a note apart from them.
+  const laptop = await ctxFor({ viewport: { width: 1366, height: 768 } });
+  const lp = await laptop.newPage();
+  await lp.goto('/student?id=cas1');
+  await lp.waitForSelector('#sc-tab-payment');
+  await openTab(lp, lp, 'payment');
+  const line = await lp.evaluate(() => {
+    const li = document.querySelector('li.nc-doc.is-up');
+    const ico = li.querySelector('.nc-doc-ico').getBoundingClientRect();
+    const words = li.querySelector('.nc-doc-words').getBoundingClientRect();
     return { beside: words.left >= ico.right, sameLine: Math.abs(words.top - ico.top) < ico.height };
   });
   assert.deepStrictEqual(line, { beside: true, sameLine: true });
-  // Teams 6 and 7: the Follow-up Team's three tabs all fit 390 wide, and View only is a note apart from them.
-  const appPhone = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  assert.ok((await appPhone.request.post('/api/login', { data: { username: 'sunita', password: PASSWORD } })).ok());
-  const ap = await appPhone.newPage();
+  await laptop.close();
+  const appLaptop = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await appLaptop.request.post('/api/login', { data: { username: 'sunita', password: PASSWORD } })).ok());
+  const ap = await appLaptop.newPage();
   await ap.goto('/student?id=sent1');
   await ap.waitForSelector('#sc-tab-mock');
   await openTab(ap, ap, 'application');
   const strip = await ap.evaluate(() => {
-    const s = document.querySelector('.sc-tabs'); const r = s.getBoundingClientRect();
+    const s = document.querySelector('.nc-tabs'); const r = s.getBoundingClientRect();
     const vo = document.querySelector('.sc-viewonly');
-    return { fits: s.scrollWidth <= s.clientWidth + 1 && [...s.querySelectorAll('.sc-tab')].every((b) => b.getBoundingClientRect().left >= r.left - 1 && b.getBoundingClientRect().right <= r.right + 1), fade: s.classList.contains('has-more-right'), apart: vo ? vo.getBoundingClientRect().top - r.bottom : null };
+    return { fits: s.scrollWidth <= s.clientWidth + 1 && [...s.querySelectorAll('.nc-tab')].every((b) => b.getBoundingClientRect().left >= r.left - 1 && b.getBoundingClientRect().right <= r.right + 1), apart: vo ? vo.getBoundingClientRect().top - r.bottom : null };
   });
   assert.strictEqual(strip.fits, true);
-  assert.strictEqual(strip.fade, false);
   assert.ok(strip.apart >= 10, JSON.stringify(strip));
-  await appPhone.close();
-  // Admin's six tabs at 390 scroll, and the side with more tabs is shown fading.
-  const ownPhone = await ctxFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const op = await ownPhone.newPage();
-  await op.goto('/student?id=cas1');
-  await op.waitForSelector('#sc-tab-visa');
-  assert.strictEqual(await op.evaluate(() => document.querySelector('.sc-tabs').classList.contains('has-more-right')), true);
-  await ownPhone.close();
+  await appLaptop.close();
 
   // 14: Find course for a student whose intake has passed: no tile is called "Their intake", and the words say it has passed.
   await page.goto('/universities?for=cas1');

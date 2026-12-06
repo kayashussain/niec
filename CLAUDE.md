@@ -116,10 +116,30 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answer (6 Dec 2026, the open student card)
+
+42. **The open student card is the Simple card** (canvas "Student card, a fresh design", boards N1 Profile to N6 Visa and T1 "Profile
+    with Tasks and the progress line"), for every team, followed strictly: IBM Plex Sans, one green, words for actions, a tab strip with
+    a tick per tab (ticked only by a recorded event, decision 2) and what is missing in red; Tasks as compact rows (tick, words, who and
+    when, the last update in grey, "N updates · Reply"); Notes and history as one progress line, newest first, with All, Notes, Tasks,
+    Stages and Messages. The 8-step journey line, the Back / Next bar and the slim bar on scrolling are gone. No stored data changed.
+    Styles: `student-details/simple-card.css` (loaded last; every rule on `#view` five times so no Chrome rule beats it). The portal's
+    menu and every other page are unchanged.
+
+## The screen we build for (the owner, 6 Dec 2026): read this before every front-end change
+- **Desktop only.** The owner's laptop is a Dell Inspiron 14 3000: a 14-inch HD screen, 1366 x 768. Every front-end change is built
+  and checked for that screen first, in Chrome on Windows; the same must hold on a Mac (Safari and Chrome) at its usual laptop sizes.
+- **Not built for phones and not checked in both light and dark.** Do not spend work on phone layouts or a second colour mode, and do
+  not go through every page of the system looking for changes: change only what the task names. (Existing phone and dark styles stay;
+  they are not removed, just not the target.)
+- **Zoom in and zoom out must never break the page.** At browser zoom 67% to 150% on that screen (about 2040 to 910 CSS pixels wide,
+  on top of the page's own 80%, decision 14) nothing may spill past the screen sideways, overlap or be cut off; the page stays inside
+  the window and only grows or shrinks. Check this with screenshots at 1366 x 768 and at those zoom widths before saying it is ready.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
-- Before saying it is ready: review every page, window, side panel and opened task, in light and dark, and fix every fault found
+- Before saying it is ready: review every page, window, side panel and opened task of the change on the desktop screen below, and fix every fault found
   (never "left" or "skipped"). Run `npm test`.
 - Ask decisions as **multiple choice** with a "(Recommended)" option and a plain explanation; yes or no before a change.
 - End a proposal with what changes, the effect on data and workflow, and on productivity. Going live: GO-LIVE-DATA-SAFETY.md, one
