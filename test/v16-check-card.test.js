@@ -329,7 +329,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   // 14: Find course for a student whose intake has passed: no tile is called "Their intake", and the words say it has passed.
   await page.goto('/universities?for=cas1');
   await page.waitForSelector('.ic-ask');
-  const ask = await page.evaluate(() => ({ tag: document.querySelectorAll('.ic-tag.is-student').length, help: document.querySelector('.ic-help').textContent }));
+  const ask = await page.evaluate(() => ({ tag: document.querySelectorAll('.ic-tag.is-student').length, help: document.querySelector('.ic-help.ic-for').textContent }));
   assert.strictEqual(ask.tag, 0);
   assert.match(ask.help, /their intake \(Jan Intake 2025\) has passed: the next intake is suggested/);
   assert.deepStrictEqual(errors, []);

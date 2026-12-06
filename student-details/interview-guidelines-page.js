@@ -312,7 +312,7 @@
     });
     const lab = (id, words) => h('label', { class: 'ig-label', for: id }, words);
     body.append(
-      h('div', { class: 'ig-win-who' }, mark(university), el('p', '', `${university}. Every team can read it once it is added.`)),
+      h('div', { class: 'ig-win-who' }, mark(university), h('p', {}, el('b', '', `${university}.`), ' Every team can read it once it is added.')),
       h('div', { class: 'ig-win-row' }, el('div', 'ig-label', 'Kind of guideline'), kind),
       h('div', { class: 'ig-win-row' }, lab('mtTitle', 'Title'), title),
       h('div', { class: 'ig-drop' }, h('span', { class: 'ig-drop-ico' }, icon('upload')), pick, chosenName, file, el('p', 'ig-hint', 'A PDF, a Word document or a picture, up to 10 MB')),

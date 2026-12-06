@@ -63,7 +63,9 @@
       title.id = 'icAskTitle';
       // Fewer words (the owner, 5 Dec 2026): the student's name only, when Universities was opened for one.
       box.append(title);
-      if (student) box.append(el('p', 'ic-help', !theirs && student.sheet ? `For ${student.name}: their intake (${student.sheet}) has passed: the next intake is suggested.` : `For ${student.name}${student.sheet ? ` (${student.sheet})` : ''}`));
+      // The line under the question, for everyone (board U1); from a student's card the student's line follows it.
+      box.append(el('p', 'ic-help', 'Universities then shows that intake only: its courses, its deadlines, open or closed.'));
+      if (student) box.append(el('p', 'ic-help ic-for', !theirs && student.sheet ? `For ${student.name}: their intake (${student.sheet}) has passed: the next intake is suggested.` : `For ${student.name}${student.sheet ? ` (${student.sheet})` : ''}`));
       const tiles = el('div', 'ic-tiles');
       tiles.setAttribute('role', 'group');
       tiles.setAttribute('aria-label', 'Intakes');
@@ -84,6 +86,10 @@
         tiles.append(b);
       });
       box.append(tiles);
+      // The foot note of board U1: how the choice is kept.
+      const foot = el('p', 'ic-foot', 'The choice stays until you change it with ');
+      foot.append(el('b', '', 'Change intake'), ' at the top of the page.');
+      box.append(foot);
       host.replaceChildren(box);
       host.hidden = false;
       const first = tiles.querySelector('.ic-tile.is-pick');
