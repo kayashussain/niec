@@ -92,8 +92,8 @@
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .p-pill-red { background: #fdecea !important; color: #b42318 !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .p-pill-amber { background: #fff3dc !important; color: #8a4b00 !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-target-text { margin: 0 !important; max-width: 300px !important; font-size: 14px !important; font-weight: 400 !important; line-height: 1.45 !important; color: #3d434d !important; }
-#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-target-set { gap: 8px !important; margin-top: 4px !important; }
-#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-target-set input { width: 90px !important; height: 36px !important; min-height: 36px !important; padding: 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; box-shadow: none !important; font-size: 14px !important; color: #16181d !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-target-set { flex-wrap: wrap !important; gap: 8px !important; margin-top: 4px !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-target-set input { width: 170px !important; min-width: 170px !important; flex: none !important; height: 36px !important; min-height: 36px !important; padding: 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; box-shadow: none !important; font-size: 14px !important; color: #16181d !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-target-set input:focus { border-color: #166534 !important; outline: 2px solid rgba(22, 101, 52, .28) !important; outline-offset: 0 !important; }
 
 /* buttons in the cards (Change, Show all) */
@@ -252,9 +252,16 @@
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .dq-table td.strong { font-weight: 600 !important; color: #14532d !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .dq-table tr.is-on td { background: #fafbfc !important; font-weight: 500 !important; }
 
-/* narrower windows (browser zoom 125% to 150% on the laptop): the same steps the page already had */
+/* narrower windows (browser zoom 125% to 150% on the laptop): the five figures stay in one row, as on board B1, a little smaller */
 @media (max-width: 1200px) {
-  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi { padding: 12px 12px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-label { font-size: 12px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-value, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .page .ov-kpi-value { font-size: 24px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-hint { font-size: 12px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs { gap: 4px 6px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs-chip { height: 20px !important; padding: 0 6px !important; font-size: 11px !important; }
+  #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs-text { font-size: 11px !important; }
 }
 @media (max-width: 1100px) {
   #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-row-2, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-row-2:has(> .ov-funnel) { grid-template-columns: minmax(0, 1fr) !important; }
