@@ -358,7 +358,8 @@ const SHARED_FILES = {
   '/fonts/google-sans-latin-ext.woff2': 'font/woff2',
   '/fonts/roboto-latin.woff2': 'font/woff2',
   '/fonts/roboto-latin-ext.woff2': 'font/woff2',
-  // The student card's typeface (the Simple card, the owner, 6 Dec 2026): IBM Plex Sans, SIL Open Font License (fonts/IBMPlexSans-LICENSE.txt).
+  // IBM Plex Sans, SIL Open Font License (fonts/IBMPlexSans-LICENSE.txt): the student card's typeface (the Simple card) and the side
+  // menu's (the approved menu design), both the owner's, 6 Dec 2026.
   '/fonts/ibm-plex-sans-latin.woff2': 'font/woff2',
   '/fonts/ibm-plex-sans-latin-ext.woff2': 'font/woff2',
 };
