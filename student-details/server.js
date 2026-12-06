@@ -30,7 +30,7 @@ setInterval(instanceLock.beat, require('./instance-lock').BEAT_MS).unref();
 process.on('exit', instanceLock.release);
 const {
   sendJSON, send, compressedOnce, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
-  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate,
+  writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate, clientIp,
 } = require('../shared/server-utils');
 const { createAccounts } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
