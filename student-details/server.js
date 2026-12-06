@@ -1914,7 +1914,7 @@ let loopP99Before = null;
 setInterval(() => { loopP99Before = loopDelay.count ? loopDelay.percentile(99) : loopP99Before; loopDelay.reset(); }, 5 * 60 * 1000).unref();
 const loopP99Ms = () => {
   const ns = loopDelay.count ? loopDelay.percentile(99) : loopP99Before;
-  return ns == null ? null : Math.round(ns / 1e5) / 10;
+  return ns == null ? 0 : Math.round(ns / 1e5) / 10; // nothing measured yet (just started): no wait seen, so 0
 };
 let lastDaily = { at: 0, value: null };
 function lastDailyBackupAt() {
