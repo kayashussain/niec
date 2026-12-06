@@ -1902,9 +1902,6 @@ ${A} body ${PT} .p-head h1 { margin: 0; font-size: 26px; font-weight: 600; line-
 ${L} body ${PT} .p-head h1 { color: #16181d; }
 ${A} body ${PT} .p-head :is(p, .pu-intro, #intro) { max-width: 760px; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
 ${L} body ${PT} .p-head :is(p, .pu-intro, #intro) { color: #69707c; }
-/* Board R1: the line under the title, "Who NIEC works with · 9 universities, 4 B2B partners, 3 agents" (partners-switch.js). */
-${A} body ${PT} .p-head .pt-sub { display: block; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
-${L} body ${PT} .p-head .pt-sub { color: #69707c; }
 ${A} body ${PT} .p-head .p-chip { vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 9px; font-size: 12px; font-weight: 500; }
 ${L} body ${PT} .p-head .p-chip { background: #eef0f3; color: #3d434d; border: 0; }
 ${A} body ${PT} .p-head .bp-add { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: none; }
