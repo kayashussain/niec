@@ -3054,6 +3054,7 @@ ${L}${PT_TODAY} body:not(#td9) .dw-page .dt-head .dt-late { background: #fde8e6;
 ${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-age.is-late { background: #fdeee3; color: #9a3412; }
 ${A}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 ${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { color: #166534; }
+${L}${PT_TODAY} body:not(#td9) .dw-page button.td-bell[aria-expanded="true"], ${L}${PT_TODAY} body:not(#td9) .dw-page button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
 /* The opened task: its head and its grey part rounded as one piece (board D2). */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-head { border-radius: 12px 12px 0 0; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-body { border-radius: 0 0 12px 12px; }
