@@ -271,12 +271,14 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
   });
 
-  // Every page opens with the menu folded (the owner, 6 Dec 2026, approving the All Students design: "always folded"). The arrow at
-  // the foot unfolds it for the page that is open; nothing is remembered, so the next page opens folded again.
-  // 🔴 CSS CHANGED (2026-12-06): the menu on every page | from: open or folded as the person left it (open on 1100px and wider) | to:
-  // folded each time a page opens
-  document.documentElement.setAttribute('data-nav', 'closed');
-  try { localStorage.removeItem('niecNav'); } catch (e) { /* nothing was kept */ }
+  // The menu is open or folded as the person left it, and open when nothing is saved (the owner, 6 Dec 2026, evening: "don't
+  // automatically fold the menu option every time ... if any team wants to fold the menu option, they can fold it", as the setting
+  // was before; this replaces answer 49's "always folded"). Fold the menu / Unfold the menu saves the choice for every page.
+  // 🔴 CSS CHANGED (2026-12-06, evening): the menu on every page | from: folded each time a page opens | to: open, or folded if the
+  // person folded it
+  let navSaved = null;
+  try { navSaved = localStorage.getItem('niecNav'); } catch (e) { /* nothing kept: open */ }
+  document.documentElement.setAttribute('data-nav', navSaved === 'closed' ? 'closed' : 'open');
   const ICONS = window.Sr360Icons;
   const LINKS = {
     admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
@@ -428,7 +430,7 @@
     const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title); };
     toggle.setAttribute('aria-expanded', String(document.documentElement.getAttribute('data-nav') !== 'closed'));
     toggle.title = document.documentElement.getAttribute('data-nav') === 'closed' ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title);
-    if (firstTime) toggle.addEventListener('click', () => setNav(document.documentElement.getAttribute('data-nav') !== 'closed'));
+    if (firstTime) toggle.addEventListener('click', () => { const closed = document.documentElement.getAttribute('data-nav') !== 'closed'; setNav(closed); try { localStorage.setItem('niecNav', closed ? 'closed' : 'open'); } catch (e) { /* not kept: this page only */ } });
     // On a phone the menu may not fit: its right edge fades until it is scrolled to the end, as a hint to swipe.
     const edge = () => nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
     if (firstTime) { nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); }
