@@ -31016,6 +31016,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-a
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sep { background: transparent !important; }
 /* Board M1: the account menu is 260px wide and may stand out past the menu's edge. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu { width: 260px !important; max-width: calc(100vw - 24px) !important; }
+/* The live QA of 7 Dec 2026: the menu itself scrolled (overflow-y auto), which also cut the account menu off at its edge. The list
+   of pages scrolls inside the menu now, so the menu shows what stands out past it, as on board M1. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { overflow: visible !important; }
 /* The quick search's and the card's dimmed backdrop also cover the strip kept for the scrollbar at the right (scrollbar-gutter:
    stable), so no white line shows beside the grey. A shadow paints only outside the backdrop, so nothing inside moves. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .fly-pal-back { box-shadow: 48px 0 0 0 rgba(22, 24, 29, .32) !important; }

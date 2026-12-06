@@ -2107,6 +2107,9 @@ ${A} body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-searc
 ${A}[data-nav="closed"] body .niec-header .niec-sep { background: transparent; }
 /* Board M1: the account menu is 260px wide and may stand out past the menu's edge. */
 ${A} body .niec-header .niec-menu { width: 260px; max-width: calc(100vw - 24px); }
+/* The live QA of 7 Dec 2026: the menu itself scrolled (overflow-y auto), which also cut the account menu off at its edge. The list
+   of pages scrolls inside the menu now, so the menu shows what stands out past it, as on board M1. */
+${A} body .niec-header { overflow: visible; }
 /* The quick search's and the card's dimmed backdrop also cover the strip kept for the scrollbar at the right (scrollbar-gutter:
    stable), so no white line shows beside the grey. A shadow paints only outside the backdrop, so nothing inside moves. */
 ${A} body .fly-pal-back { box-shadow: 48px 0 0 0 rgba(22, 24, 29, .32); }
