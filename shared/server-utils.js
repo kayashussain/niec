@@ -487,6 +487,28 @@ function etagMatches(header, hash) {
   });
 }
 
+// Speed (6 Dec 2026): a page that loads the menu (header.js) is given, in its head, the addresses of the files header.js adds only
+// once it runs: the Apple look and the Chrome look (apple.css, chrome.css), and the two fonts every such page draws its words in
+// (Roboto in the Chrome look, IBM Plex Sans in the menu). header.js writes those style sheets into the page only after every style
+// sheet and script before it has arrived and run, so on a first visit chrome.css (105 KB, which the page waits for before its first
+// picture) was asked for two or three round trips late, and its fonts after that, the words showing in a stand-in font meanwhile.
+// "preload" only fetches a file early; the page uses it exactly as before, at the same place, from the same address (the browser
+// keeps the early copy for header.js's own link). A file the page already names in its head is not named twice.
+function earlyFetches(html) {
+  if (!/\bsrc="header\.js"/.test(html)) return '';
+  let src = '';
+  try { src = readStaticFile(path.join(__dirname, 'header.js'), SHARED_FILES['/header.js']).data.toString('utf8'); } catch (e) { return ''; }
+  const apple = (/STYLE_VERSION = \{ apple: '([\w-]+)'/.exec(src) || [])[1];
+  const chrome = (/CHROME_VERSION = '([\w-]+)'/.exec(src) || [])[1];
+  const out = [];
+  if (apple) out.push(`<link rel="preload" href="/apple.css?v=${apple}" as="style" />`);
+  if (chrome) out.push(`<link rel="preload" href="/chrome.css?v=${chrome}" as="style" />`);
+  ['/fonts/roboto-latin.woff2', '/fonts/ibm-plex-sans-latin.woff2'].forEach((f) => {
+    if (!html.includes(`href="${f}"`)) out.push(`<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin />`);
+  });
+  return out.join('\n') + '\n';
+}
+
 // Pages are always re-checked, so a deploy shows on a normal reload, but every script, style and image a page names is addressed as
 // name?v=<fingerprint of its content>: that address never changes until the file does, so the browser keeps it for a year and a
 // repeat visit makes no requests for it at all (a page used to ask the server about every file, every time, which is what made it
@@ -511,7 +533,7 @@ function createStaticServer(root, publicFiles) {
         if (SHARED_FILES['/' + f]) return `${attr}="${f}?v=${readStaticFile(path.join(__dirname, f), SHARED_FILES['/' + f]).fingerprint}"`; // a file in shared/
       } catch (e) { /* left as it was */ }
       return whole;
-    }), 'utf8');
+    }).replace(/<\/head>/i, (end) => earlyFetches(raw.toString('utf8')) + end), 'utf8');
     const entry = staticEntry(raw, type, data);
     cache.set(name, entry);
     return entry;

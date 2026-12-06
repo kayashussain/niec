@@ -52,7 +52,9 @@ function questionsFor(page, search, file) {
   else if (page === 'bookings') out.push('/api/bookings');
   // Universities (version 1.6): the list of the intake named in the address; with none the page first asks which intake.
   else if (page === 'universities') { const code = q.get('intake') || ''; if (!backup && IntakeWindow.byCode(code)) out.push('/api/facts?intake=' + code); out.push('/api/course-watch'); }
-  else if (page === 'university') { const u = q.get('u'); if (u && !backup) out.push('/api/facts/' + encodeURIComponent(u)); }
+  // One university (speed, 6 Dec 2026): its facts, and the courses and course-page warnings the page waits for before it draws
+  // (university-page.js start(), the same addresses); where it is applied through is added once the facts name the university (below).
+  else if (page === 'university') { const u = q.get('u'); if (u && !backup) out.push('/api/facts/' + encodeURIComponent(u), '/api/fact-courses?university=' + encodeURIComponent(u), '/api/course-watch?university=' + encodeURIComponent(u)); }
   return out;
 }
 
@@ -140,6 +142,16 @@ async function pageWithAnswers(handle, req, html, search, file, more) {
       const more = ['/api/applicants?intake=' + encodeURIComponent(selected), '/api/trends?intake=' + encodeURIComponent(selected)];
       const got = await Promise.all(more.map((u) => askInside(handle, req, u).catch(() => null)));
       urls.push(...more); texts.push(...got);
+    }
+  }
+  // One university: where it is applied through is asked by its name, as the page asks it (university-page.js), once the facts are read.
+  if (page === 'university') {
+    const at = urls.findIndex((u) => u.startsWith('/api/facts/'));
+    let name = null;
+    try { const f = at >= 0 ? JSON.parse(texts[at] || 'null') : null; if (f && typeof f === 'object') name = f.name || ''; } catch (e) { name = null; }
+    if (name != null) {
+      const u = '/api/apply-through/find?name=' + encodeURIComponent(name);
+      urls.push(u); texts.push(await askInside(handle, req, u).catch(() => null));
     }
   }
   if (!texts.some((t) => t != null)) return null;
