@@ -408,3 +408,36 @@ behaviour changes. Guarded by `test/speed-card-unis.test.js`.
 
 Left: opening a university from the list is still a page load (an in-page switch would change how the page works); with C1 to C4 it is
 one trip, not three.
+
+## One university's first picture, and Add application (6 Dec 2026, night: speed 2)
+
+Live, read-only (a branch login, a fresh browser each time, three runs): one university's page named its 16 scripts at once, but they
+arrived one after another between 3.7 and 6.5 s, and nothing was drawn until the last had run (the marker of the first picture came
+after them): menu, frame and content all at about 6.0 s. Add application asked for the list of partners only when pressed (about
+0.32 s per ask on live, from the cloud; 0.3 to 2.3 s seen by the live QA).
+
+| # | Change | Code |
+|---|---|---|
+| D1 | The green sheet and the marker of the first picture come right after the menu's scripts (header.js), not after the page's own 11. The browser draws the menu and the page's outline while the rest arrive. Every script is named, fetched and run exactly as before; the green sheet is still the last style sheet (after the Chrome look header.js writes in). | `student-details/university.html` |
+| D2 | The outline of one university (the cover, the four facts, the first section) in the green sheet's greys, at the finished page's width, in `#view`; the page or the intake question takes its place, an error takes it away. | `university.html`, `universities-green.css` (six ids, !important), `university-page.js` say() |
+| D3 | The card asks for the list of partners as it is drawn for an account that may add an application; Add application and the application's Edit use that answer for a minute, then ask again as before. | `student-details/student-page.js` partnerChoices() |
+
+Not used: making the page's scripts `defer`. header.js adds its own copy of motion.js and phone-link.js when the page has not named them
+before it (test/speed-1-5-early.test.js), so they must stay first, and deferring the rest would have run motion.js before the page's
+scripts instead of after.
+
+Local demo under /niec, Chromium, 400 ms per trip and 6 Mbit/s, a fresh browser each time, median of 3:
+
+| | Before (master d046cd5) | After |
+|---|---|---|
+| One university: menu and frame (outline) on screen | 2.61 s (nothing before) | 1.85 s |
+| One university: content | 2.77 s | 2.72 s |
+| Add application: click to window | 0.82 s | 0.07 s |
+
+The finished pages are the same: every computed value and box of every element on the card, one university, the Universities list
+and All Students, for Admin, a branch and the Application Team, equal to master's, except the order of four invisible tags (the moved
+link and marker). Guarded by `test/speed-card-unis.test.js`.
+
+Left: the content of one university still waits for all its scripts (11 files after the menu's). On a connection that fetches six
+files at a time that is about three rounds. Joining the page's own scripts into one file would save two of them; it changes how the
+files are served, so it is left for the owner to decide.
