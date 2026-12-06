@@ -334,7 +334,7 @@
       let pre = null;
       try { pre = await api(`/api/activities/${a.id}/students/remove`, { preview: true }); } catch (e) { say(e.message, true); }
       takeBack.disabled = false;
-      if (pre) dialog('Remove the inquiries this list added', (body, close) => { body.append(removal(a, pre, () => close())); }, { wide: true });
+      if (pre) dialog('Remove the inquiries this list added', (body, close) => { body.classList.add('ev-win'); body.append(removal(a, pre, () => close())); }, { wide: true });
     });
     file.addEventListener('change', () => { const f = file.files && file.files[0]; if (f) useFile(f); });
     // A file dropped on the event: the page shows where it may go while it is held over it.
@@ -395,7 +395,7 @@
   // another file, or nothing when closed.
   function review({ file, rows, pre, sheetId, preview, save }) {
     return dialog('Review the inquiry list', (body, close) => {
-      body.classList.add('ev-rv');
+      body.classList.add('ev-rv', 'ev-win');
       const sub = el('p', 'ev-rv-sub', `${file} · ${rows.length} line${rows.length === 1 ? '' : 's'} · nothing is saved until you confirm`);
       const counts = el('div', 'ev-rv-counts');
       const intake = h('select', { 'aria-label': 'Intake for new inquiries' });
@@ -435,7 +435,7 @@
         [...pre.rows].sort((x, y) => order.indexOf(x.action) - order.indexOf(y.action)).forEach((r) => {
           const tr = h('tr', {});
           const res = el('span', `ev-rv-pill ${TONE[r.action] || 'quiet'}`, WHAT[r.action] || r.action);
-          [el('b', '', r.name || '(no name)'), r.phone || '–', r.email || '–', ['problem', 'joined'].includes(r.action) ? '–' : (r.intake || r.intakeName || '–'), res, el('span', 'why', r.note)].forEach((v) => { const td = h('td', {}); td.append(v); tr.append(td); });
+          [el('b', '', r.name || '(no name)'), r.phone || '-', r.email || '-', ['problem', 'joined'].includes(r.action) ? '-' : (r.intake || r.intakeName || '-'), res, el('span', 'why', r.note)].forEach((v) => { const td = h('td', {}); td.append(v); tr.append(td); });
           tb.append(tr);
         });
         t.append(h('thead', {}, head), tb);
@@ -490,6 +490,7 @@
   // ---- add or change one ----
   function form(a) {
     dialog(a ? 'Edit event or campaign' : 'New event or campaign', (body, close) => {
+      body.classList.add('ev-win');
       const f = {
         name: field('Name', { value: a && a.name, max: 120, wide: true, placeholder: 'e.g. UK Education Fair, Kathmandu' }),
         place: field('Venue or page (optional)', { value: a && a.place, max: 120, placeholder: 'e.g. Hotel Annapurna' }),

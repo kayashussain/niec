@@ -29496,3 +29496,111 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-s
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 0 !important; padding-top: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { border-right: 0 !important; }
 }
+
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(h1, h2, h3, p, span, b, small, i, a, button, input, select, label, div, td, th),
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(h2, h3, p, span, b, small, a, button, input, select, textarea, label, div, td, th) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):has(body .ev-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:has(.ev-page) { background-color: #fff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .p-head h1 { font-size: 26px !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .p-head h1 { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .p-head p { font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.p-head p, .p-muted, .ev-sub, .ev-box-note, .ev-psub, .ev-none) { color: #69707c !important; }
+/* Buttons: the canvas's 40px, 10px corners; the main one green, the others white with a hairline. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn { min-height: 40px !important; height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-sm { min-height: 32px !important; height: 32px !important; padding: 0 12px !important; border-radius: 8px !important; font-size: 13px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn:not(.btn-primary) { background: #fff !important; color: #16181d !important; border: 1px solid #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn:not(.btn-primary):not(.btn-danger) * { color: inherit !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn:not(.btn-primary):hover:not(:disabled) { background: #f4f5f7 !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary { background: #166534 !important; color: #fff !important; border: 1px solid #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; color: #fff !important; border-color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:disabled { background: #e6f2ea !important; color: #69707c !important; border-color: #e6f2ea !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn.btn-danger { background: #fff !important; color: #9f1d14 !important; border: 1px solid #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-back, a) { color: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-psub a { color: #1d4ed8 !important; }
+/* The intake picker, the searches and the fields: white, a hairline, 10px corners, a green ring when chosen. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#intake, .ev-search), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 10px !important; box-shadow: none !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page #intake { height: 40px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#intake, .ev-search), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background-color: #fff !important; color: #16181d !important; border: 1px solid #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#intake, .ev-search):is(:focus, :focus-visible), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 0 !important; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-cur button { box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-cur button { background: #fff !important; color: #3d434d !important; border-color: #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-cur button.on { background: #e6f2ea !important; color: #14532d !important; border-color: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-intake { color: #69707c !important; }
+/* The figure tiles. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > .ev-band-cell { background: #fff !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; box-shadow: none !important; padding: 16px 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > .ev-band-cell > span { font-size: 13px !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > .ev-band-cell > b { font-size: 24px !important; font-weight: 600 !important; line-height: 1.2 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > .ev-band-cell > small { font-size: 12px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > .ev-band-cell > :is(span, small) { color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-band > .ev-band-cell > b { color: #16181d !important; }
+/* The notes: amber for the unlinked social media students, grey otherwise. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-note { background: #f4f5f7 !important; color: #3d434d !important; border: 0 !important; border-radius: 10px !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-note.warn { background: #fff4e0 !important; color: #5c3300 !important; }
+/* Panels: white, a hairline, 12px corners, no shadow; their titles 15px semi-bold. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-box { background: #fff !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-box-title, .ev-box-head h3, .ev-box-head h2) { font-size: 15px !important; font-weight: 600 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-box-title, .ev-box-head h3, .ev-box-head h2) { color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-bar, .ev-box-title, .ev-box-head, .ev-tiles, .ev-tools) { border-color: #e7e9ee !important; }
+/* The chips All, Events, Campaigns. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-chips button { height: 30px !important; min-height: 30px !important; padding: 0 10px !important; border-radius: 15px !important; font-size: 13px !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-chips button { background: #fff !important; color: #3d434d !important; border: 1px solid #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-chips button.on, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-chips button[aria-pressed="true"] { background: #e6f2ea !important; color: #14532d !important; border-color: #166534 !important; }
+/* The list and the student tables. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-table th, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-person.head { background: #fafbfc !important; color: #69707c !important; border-color: #e7e9ee !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-table th, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-person.head > div { font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-table td, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-person { border-color: #f0f2f5 !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-row:hover > td, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-person:not(.head):hover { background: #fafbfc !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-name { font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-name { color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-ico { background: #e6f2ea !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-ico.is-campaign, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-row.is-campaign .ev-ico { background: #e8eefc !important; color: #1d4ed8 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-appl i { background: #eef0f3 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-appl i::after { background: #166534 !important; }
+/* The follow-up pills. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-fu { height: 24px !important; padding: 0 10px !important; border-radius: 12px !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-fu.bad { background: #fdecea !important; color: #9f1d14 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-fu.warn { background: #fff4e0 !important; color: #8a4b00 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-fu.good { background: #e6f2ea !important; color: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-fu.quiet { background: #eef0f3 !important; color: #3d434d !important; }
+/* The opened event: its tags, the bars, Who followed up, the status tiles and the student rows. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tag { height: 24px !important; padding: 0 10px !important; border-radius: 12px !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tag { background: #f0f2f5 !important; color: #3d434d !important; border: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line i { background: #eef0f3 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line.is-0 i::after { background: #86b996 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line:is(.is-1, .is-2) i::after { background: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line > span { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-who-row { border-color: #f0f2f5 !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-who-row.is-none span { color: #9f1d14 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile { border-radius: 10px !important; box-shadow: none !important; font-size: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile { background: #fff !important; border: 1px solid #e7e9ee !important; color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile.on { background: #f3f9f5 !important; border-color: #166534 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile b { font-size: 20px !important; font-weight: 600 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile b { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile.bad b { color: #9f1d14 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile.warn b { color: #8a4b00 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile.good b { color: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile.info b { color: #1d4ed8 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tile span { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-when { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-when.wait { color: #9f1d14 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page #eventView.ev-dropping { outline: 2px dashed #166534 !important; background: #f3f9f5 !important; }
+/* The windows: white, 12px corners, the canvas's words. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) { background: #fff !important; color: #16181d !important; border-radius: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-dialog-head h2, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > header h2 { font-size: 18px !important; font-weight: 600 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { background: #fff !important; border-color: #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-sub, .p-muted, label > span) { color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-rv-table th { background: #fafbfc !important; color: #69707c !important; border-color: #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-rv-table td { border-color: #f0f2f5 !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-rv-again { color: #166534 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill) { border-radius: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).good { background: #e6f2ea !important; color: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).info { background: #e8eefc !important; color: #1d4ed8 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).warn { background: #fff4e0 !important; color: #8a4b00 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).bad { background: #fdecea !important; color: #9f1d14 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).quiet { background: #eef0f3 !important; color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.ev-rv-table, .ev-review) { box-shadow: 0 0 0 1px #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-rv-intake { border-color: #e7e9ee !important; color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-rv-table td .why { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-missing-name { background: #f0f2f5 !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-missing-name:hover { background: #e6f2ea !important; color: #14532d !important; }

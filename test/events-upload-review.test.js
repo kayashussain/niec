@@ -63,3 +63,12 @@ test('the form asks where it ran from one choice list', () => {
   assert.match(f, /Choose where it ran/);
   assert.match(f, /data\.channels/);
 });
+
+// The owner's choice (6 Dec 2026): Events and marketing in the canvas look, one look with the side menu (IBM Plex, one green).
+test('Events and its windows are in the canvas look', () => {
+  const css = fs.readFileSync(path.join(root, 'shared/chrome.css'), 'utf8');
+  assert.match(css, /body \.ev-page[^{]*\{[^}]*font-family: "IBM Plex Sans"/);
+  assert.match(css, /\.btn\.btn-primary \{ background: #166534 !important;/);
+  assert.match(css, /dialog\.p-dialog:has\(\.ev-win\)/);
+  assert.strictEqual((js.match(/'ev-win'/g) || []).length, 3, 'the form, the review and the removal windows');
+});
