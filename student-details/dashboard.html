@@ -47,8 +47,10 @@
 <script src="card-drawer.js"></script>
 <script src="nepal-map.js"></script>
 <script src="dashboard-trends.js"></script>
-<script src="dashboard.js"></script>
+<!-- dashboard-insights.js (window.DashText) before dashboard.js: when the first answers come inside the page and are small, dashboard.js
+     draws before the next script runs, and without DashText it drew nothing (live QA round 3, 7 Dec 2026: Admin's Dashboard stayed grey). -->
 <script src="dashboard-insights.js"></script>
+<script src="dashboard.js"></script>
 <span id="sr360-ready" hidden></span>
 </body>
 </html>
