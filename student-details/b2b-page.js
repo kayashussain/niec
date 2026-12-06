@@ -94,7 +94,8 @@
   // "Add partner" / "Add agent" (Admin only): the name first, then the new partner opens so the rest can be filled in.
   function addButton(show) {
     let b = $('addBtn');
-    if (!b) { b = btn('btn btn-primary bp-add', KIND === 'agents' ? '+ Add agent' : '+ Add partner', addOne); b.id = 'addBtn'; document.querySelector('#listView .p-head').append(b); }
+    // The plus drawn as on board R1, not a typed "+" (Manager QA, 7 Dec 2026).
+    if (!b) { b = btn('btn btn-primary bp-add', KIND === 'agents' ? 'Add agent' : 'Add partner', addOne); b.insertAdjacentHTML('afterbegin', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 5v14M5 12h14"/></svg>'); b.id = 'addBtn'; document.querySelector('#listView .p-head').append(b); }
     b.hidden = !show;
   }
   function addOne() {

@@ -115,7 +115,23 @@
     ]), { id: 'band' }));
     $('note').replaceChildren();
     const unlinked = intake === 'all' ? data.unlinkedSocial : ((data.unlinkedByIntake || {})[intake] || 0);
-    if (unlinked > 0) $('note').append(el('p', 'ev-note warn', `${number(unlinked)} social media ${unlinked === 1 ? 'inquiry' : 'inquiries'}${intake === 'all' ? '' : ` in ${scopeName}`} ${unlinked === 1 ? 'is' : 'are'} not linked to a campaign (and not marked Organic), so ${unlinked === 1 ? 'it is' : 'they are'} in no campaign's cost per inquiry.`));
+    if (unlinked > 0) {
+      // Board E1: a warning triangle, the count in bold, the words, and "Show them" at the right, which lists who they are (each name
+      // opens the card, where the campaign is chosen or Organic is marked).
+      const who = (data.unlinkedStudents || []).filter((x) => intake === 'all' || x.intake === intake);
+      const note = el('div', 'ev-note warn ev-note-row');
+      note.insertAdjacentHTML('afterbegin', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 8v5M12 16.5v.5M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>');
+      const words = el('span'); words.append(el('b', '', `${number(unlinked)} social media ${unlinked === 1 ? 'student' : 'students'}`), ` ${intake === 'all' ? '' : `of ${scopeName} `}${unlinked === 1 ? 'is' : 'are'} on no campaign's list.`);
+      note.append(words);
+      const list = el('p', 'ev-note-who'); list.hidden = true;
+      who.forEach((x, i) => { if (i) list.append(', '); const a = el('a', '', x.name); a.href = 'student?id=' + encodeURIComponent(x.id); list.append(a); });
+      if (who.length) {
+        const more = el('button', 'ev-note-show', 'Show them'); more.type = 'button';
+        more.addEventListener('click', () => { list.hidden = !list.hidden; more.textContent = list.hidden ? 'Show them' : 'Hide them'; });
+        note.append(more);
+      }
+      $('note').append(note, list);
+    }
     // An event with no intake chosen and no students yet belongs to no intake: it is only under All intakes, so say so.
     const loose = intake === 'all' ? 0 : every.filter((a) => !a.intake).length;
     if (loose > 0) $('note').append(el('p', 'ev-note', `${number(loose)} ${loose === 1 ? 'event or campaign has' : 'events and campaigns have'} no intake yet (none chosen and no students yet), so ${loose === 1 ? 'it is' : 'they are'} only under All intakes. Choose the intake with Edit.`));

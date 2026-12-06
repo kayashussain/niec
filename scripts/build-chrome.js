@@ -2471,9 +2471,9 @@ ${L} body dialog.p-dialog:has(.ev-win) .ev-cur button.on { background: #e6f2ea; 
 ${L} body .ev-page .ev-intake { color: #69707c; }
 /* The figure tiles. */
 ${L} body .ev-page .ev-band > .ev-band-cell { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; box-shadow: none; padding: 16px 20px; }
-${A} body .ev-page .ev-band > .ev-band-cell > span { font-size: 13px; font-weight: 400; }
-${A} body .ev-page .ev-band > .ev-band-cell > b { font-size: 24px; font-weight: 600; line-height: 1.2; }
-${A} body .ev-page .ev-band > .ev-band-cell > small { font-size: 12px; font-weight: 400; }
+${A} body .ev-page .ev-band > .ev-band-cell > span { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 13px; font-weight: 400; }
+${A} body .ev-page .ev-band > .ev-band-cell > b { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 24px; font-weight: 600; line-height: 1.2; }
+${A} body .ev-page .ev-band > .ev-band-cell > small { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 400; }
 ${L} body .ev-page .ev-band > .ev-band-cell > :is(span, small) { color: #69707c; }
 ${L} body .ev-page .ev-band > .ev-band-cell > b { color: #16181d; }
 /* The notes: amber for the unlinked social media students, grey otherwise. */
@@ -2536,6 +2536,13 @@ ${A} body main.ev-page .p-head > div > h1 ~ p:not(.p-date):not([class*="date"]) 
 ${A} body main.ev-page .p-head h1 { margin: 0; }
 ${A} body main.ev-page .ev-band { gap: 12px; margin: 0 0 20px; }
 ${A} body main.ev-page .ev-note { margin: 0 0 16px; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
+/* Board E1: the warning band in one row, the triangle, the words, "Show them" at the right (Manager QA, 7 Dec 2026). */
+${A} body main.ev-page .ev-note.ev-note-row { display: flex; align-items: center; gap: 10px; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+${A} body main.ev-page .ev-note.ev-note-row b { font-weight: 600; }
+${A} body main.ev-page .ev-note-row .ev-note-show { margin-left: auto; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; height: auto; font: 500 14px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+${L} body main.ev-page .ev-note-row .ev-note-show { color: #8a4b00; }
+${A} body main.ev-page .ev-note-who { margin: -8px 0 16px; padding: 0 14px; font: 400 14px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+${L} body main.ev-page .ev-note-who a { color: #14532d; }
 ${A} body main.ev-page .ev-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; }
 ${L} body main.ev-page .ev-back { color: #3d434d; }
 ${A} body main.ev-page #eventView .ev-head.ev-head { align-items: flex-end; gap: 24px; margin: 0 0 20px; display: flex; flex-wrap: nowrap; justify-content: space-between; }
@@ -3001,9 +3008,9 @@ ${A}${PT_TODAY} body .dw-page .dt-col { padding: 0; border-radius: 12px; box-sha
 ${L}${PT_TODAY} body .dw-page .dt-col { background: #fff; border: 1px solid #e7e9ee; }
 ${A}${PT_TODAY} body .dw-page .dt-head { display: flex; align-items: center; gap: 10px; height: 56px; box-sizing: border-box; padding: 0 20px; border-bottom: 1px solid; }
 ${L}${PT_TODAY} body .dw-page .dt-head { border-bottom-color: #e7e9ee; }
-${A}${PT_TODAY} body .dw-page .dt-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: 0; }
+${A}${PT_TODAY} body .dw-page .dt-head h2 { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: 0; }
 ${L}${PT_TODAY} body .dw-page .dt-head h2 { color: #16181d; }
-${A}${PT_TODAY} body .dw-page .dt-head .dt-n { min-width: 0; padding: 1px 8px; border-radius: 9px; font-size: 12px; line-height: 18px; font-weight: 500; }
+${A}${PT_TODAY} body .dw-page .dt-head .dt-n { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; min-width: 0; padding: 1px 8px; border-radius: 9px; font-size: 12px; line-height: 18px; font-weight: 500; }
 ${L}${PT_TODAY} body .dw-page .dt-head .dt-n { background: #eef0f3; color: #3d434d; }
 ${A}${PT_TODAY} body .dw-page .dt-late { margin-left: auto; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 ${L}${PT_TODAY} body .dw-page .dt-late { background: #fde8e6; color: #b42318; }
@@ -3017,7 +3024,7 @@ ${A}${PT_TODAY} body .dw-page .dt-none-d { font-size: 13px; font-weight: 400; }
 ${L}${PT_TODAY} body .dw-page .dt-none-t { color: #16181d; }
 ${L}${PT_TODAY} body .dw-page .dt-none-d { color: #69707c; }
 /* The team headings: small capitals with the count. */
-${A}${PT_TODAY} body .dw-page .dt-col .tdx-group { margin: 0; padding: 18px 20px 6px; border: 0; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${A}${PT_TODAY} body .dw-page .dt-col h3.tdx-group, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-group { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; margin: 0; padding: 18px 20px 6px; border: 0; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 ${A}${PT_TODAY} body .dw-page .dt-col .dt-head + .tdx-group { padding-top: 14px; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-group, ${L}${PT_TODAY} body .dw-page .dt-col .tdx-group.is-late { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page .dt-col > .tdx-list:last-child { padding-bottom: 8px; }
@@ -3038,6 +3045,8 @@ ${L}${PT_TODAY} body .dw-page .dt-col .tdx-name { color: #16181d; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task { margin: 2px 0 0; font-size: 14px; line-height: 20px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-task { color: #3d434d; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task .tdx-kind { display: none; }
+/* Manager QA of 7 Dec, board D1: the task's words regular (a shared Chrome rule made its inner span 500). */
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { font-weight: 400; }
 ${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { display: inline; margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta::after { content: ""; display: inline; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who::before { content: " · "; }

@@ -2366,11 +2366,12 @@ function createPortalApi({
     // by themselves, not from an advert) are left out: they belong to no campaign (the owner, 17 Nov 2026).
     let unlinkedSocial = 0;
     const unlinkedByIntake = {}; // the same, per intake (the id of its tab)
+    const unlinkedStudents = []; // who they are, for "Show them" on board E1 (name, card id and intake tab only)
     if (wb) wb.sheets.forEach((sheet) => sheet.rows.forEach((row) => {
       if (!isStudent(row)) return;
       const card = all[row._id];
       const e = card && byName(card.profile.sourceDetail);
-      if (!e) { if (text(row['STUDENT SOURCE']) === 'Social Media' && !(card && card.profile && card.profile.sourceWay === 'Organic')) { unlinkedSocial += 1; unlinkedByIntake[sheet.id] = (unlinkedByIntake[sheet.id] || 0) + 1; } return; }
+      if (!e) { if (text(row['STUDENT SOURCE']) === 'Social Media' && !(card && card.profile && card.profile.sourceWay === 'Organic')) { unlinkedSocial += 1; unlinkedByIntake[sheet.id] = (unlinkedByIntake[sheet.id] || 0) + 1; unlinkedStudents.push({ id: row._id, name: [text(row['FIRST NAME']), text(row['LAST NAME'])].filter(Boolean).join(' ') || 'A student', intake: sheet.id }); } return; }
       e.leads += 1;
       e.perIntake[sheet.id] = (e.perIntake[sheet.id] || 0) + 1;
       const stage = text(row[STATUS]);
@@ -2400,7 +2401,7 @@ function createPortalApi({
       ...(() => { const i = intakeOf(e); return { intake: i.id, intakeName: nameOfSheet(i.id), intakeHow: i.how, chosenIntake: e.intake && order.has(e.intake) ? e.intake : '' }; })(),
       perIntake: Object.entries(e.perIntake).map(([id, n]) => ({ id, name: nameOfSheet(id), students: n })).sort((x, y) => y.students - x.students),
     }));
-    return { list: shaped, unlinkedSocial, unlinkedByIntake };
+    return { list: shaped, unlinkedSocial, unlinkedByIntake, unlinkedStudents };
   }
 
   // ---- one student's card ----
@@ -4481,11 +4482,11 @@ function createPortalApi({
     if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.hasAdminRights(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.hasAdminRights(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
     if (urlPath === '/api/activities' && req.method === 'GET') {
       if (!managers(req, res, 'Events and marketing')) return true;
-      const { list, unlinkedSocial, unlinkedByIntake } = activities(req.user);
+      const { list, unlinkedSocial, unlinkedByIntake, unlinkedStudents } = activities(req.user);
       // The intakes new students from an uploaded list can go into: the current one first.
       const wbNow = getWorkbook(); const cur = currentIntake();
       const intakes = wbNow ? Teams.viewFor(req.user, wbNow).sheets.map((sh) => ({ id: sh.id, name: sh.name })).sort((x, y) => (cur && x.id === cur.id ? -1 : cur && y.id === cur.id ? 1 : 0)) : [];
-      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, marketingChannels: MARKETING_CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
+      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, unlinkedStudents, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, marketingChannels: MARKETING_CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
       return true;
     }
     // The choices of the University Partner column: the Partner Universities and the B2B Partners (names only, no terms), for every
