@@ -102,7 +102,13 @@
     const due = el('span', 'fu-due' + (late ? ' late' : ''), late ? `Due since ${short(t.doOn)}` : t.doOn ? 'Due today' : given ? `Given ${given}` : '');
     const open2 = threads.has(t.id);
     const up = h('button', { class: 'btn' + (open2 ? ' on' : ''), type: 'button', 'aria-expanded': String(open2) }, t.unread ? 'Add update ●' : 'Add update');
-    up.addEventListener('click', () => { if (threads.has(t.id)) threads.delete(t.id); else threads.add(t.id); drawTasks(); });
+    up.addEventListener('click', () => {
+      const opening = !threads.has(t.id);
+      if (opening) threads.add(t.id); else threads.delete(t.id);
+      drawTasks();
+      // Board F3: the box to write the update in is ready to type in when it opens.
+      if (opening) setTimeout(() => { const box = document.querySelector(`.fu-thread[data-thread="${CSS.escape(String(t.id))}"] .tk-input`); if (box) box.focus(); }, 0);
+    });
     if (t.unread) up.setAttribute('aria-label', 'Add update, something new');
     r.append(tick, who, mid, due, up);
     wrap.append(r);
@@ -511,9 +517,12 @@
   // Your email and signature (the student card's Email button sends from them): reached from the card's "set up your email" link.
   function setup() {
     if (location.hash !== '#setup' || !window.SenderSetup) return;
-    window.Portal.dialog('Your email and signature', (body, done) => {
+    // Board X3: titled "Add email", as the account menu's item, with the email box ready to type in.
+    window.Portal.dialog('Add email', (body, done) => {
       const box = el('div'); body.append(box);
-      window.SenderSetup.mount(box, { open: true, only: ['email', 'signature'] }).catch((e) => box.replaceChildren(el('div', 'p-notice bad', e.message)));
+      window.SenderSetup.mount(box, { open: true, only: ['email', 'signature'] })
+        .then(() => { const f = box.querySelector('.ss-form input[type=email], input[type=email]'); if (f) f.focus(); })
+        .catch((e) => box.replaceChildren(el('div', 'p-notice bad', e.message)));
       const foot = el('div', 'p-form-actions'); foot.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => done() }, 'Done'));
       body.append(foot);
     }).then(() => { history.replaceState(null, '', '/students'); });

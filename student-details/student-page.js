@@ -773,7 +773,7 @@
     const nav = el('div', 'nc-tabs');
     nav.setAttribute('role', 'tablist');
     nav.setAttribute('aria-label', 'The student, stage by stage');
-    nav.style.setProperty('--nc-tabs', String(list.length));
+    nav.style.setProperty('--nc-tabs', String(Math.max(6, list.length))); // three tabs keep the board's width, from the left (N1)
     const now = NOW_TAB[data.student.stage] || (data.student.stage === 'Inquiry' ? 'profile' : '');
     list.forEach(([t, label]) => {
       const on = t === currentTab;

@@ -1619,10 +1619,10 @@ ${A} body .niec-header .niec-search { display: flex; align-items: center; gap: 1
 ${A} body .niec-header .niec-search .niec-ico { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; }
 ${A} body .niec-header .niec-search .niec-ico svg { width: 17px; height: 17px; }
 ${A} body .niec-header .niec-search .niec-search-lbl { flex: 1 1 auto; }
-${A} body .niec-header .niec-search .niec-kbd { padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: 16px; }
+${A} body .niec-header .niec-search .niec-kbd { padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: normal; }
 ${L} body .niec-header .niec-search { background: #fff; border: 1px solid #e1e4ea; color: #69707c; }
 ${L} body .niec-header .niec-search:hover { border-color: #c4c9d1; color: #3d434d; }
-${L} body .niec-header .niec-search .niec-kbd { color: #474d57; background: #f0f2f5; border: 1px solid #e1e4ea; }
+${L} body .niec-header .niec-search .niec-kbd { color: #69707c; background: #f0f2f5; border: 1px solid #e1e4ea; }
 ${K} body .niec-header .niec-search { background: #26282c; border: 1px solid #3a3d42; color: #9aa1ab; }
 ${K} body .niec-header .niec-search:hover { border-color: #565a61; color: #e8eaed; }
 ${K} body .niec-header .niec-search .niec-kbd { color: #d5d9de; background: #303236; border: 1px solid #3a3d42; }
@@ -2220,13 +2220,16 @@ ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-bo
 ${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
 ${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
 ${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
-${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(170px, .9fr) minmax(110px, .6fr) minmax(220px, 2fr) minmax(150px, auto); }
+${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax(110px, .6fr) minmax(220px, 1.6fr) minmax(150px, auto); }
+/* Boards F1 to F3: the rows at the board's height (line-height normal, as drawn), the row numbers regular (Follow-up QA, 7 Dec). */
+${A} ${FU} :is(.fu-panel, .fu-bar, .fu-tags) { line-height: normal; }
+${A} ${FU} :is(.fu-panel, .fu-bar, .fu-tags) * { line-height: inherit; }
 ${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
 ${A} ${FU} .fu-row.head > * { white-space: nowrap; }
 ${A} ${FU} #list > .fu-item, ${A} ${FU} #list > .fu-row:not(.head) { border-bottom: 1px solid #eef0f3; contain-intrinsic-size: auto 82px; }
 ${A} ${FU} #list > .fu-item:has(> .fu-strip) { border-bottom-color: #e7e9ee; background: #fbfcfd; }
 ${A} ${FU} #list > .fu-item:has(> .fu-strip) > .fu-row { border-bottom: 1px solid #eef0f3; }
-${A} ${FU} .fu-num { font-size: 13px; color: #69707c; }
+${A} ${FU} .fu-num { font-size: 13px; font-weight: 400; color: #69707c; }
 ${A} ${FU} .fu-who { display: flex; align-items: center; gap: 10px; }
 ${A} ${FU} .fu-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
 ${A} ${FU} .fu-who-text { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); justify-items: start; align-items: baseline; row-gap: 1px; column-gap: 0; min-width: 0; }
@@ -2298,7 +2301,11 @@ ${A} ${FU} .fu-empty { padding: 34px 20px; border: 0; font-size: 14px; color: #6
 ${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {
-${A} ${FU} .fu-row.live { grid-template-columns: 40px minmax(160px, 337fr) minmax(56px, 77fr) minmax(134px, 161fr) minmax(70px, 122fr) minmax(250px, 339fr) auto; }
+${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) auto; }
+/* Follow-up QA of 7 Dec 2026 at 910px: the interest level and the pill kept whole, the two buttons one above the other. */
+${A} ${FU} .fu-tgv { width: auto; }
+${A} ${FU} .fu-act { flex-direction: column; align-items: stretch; }
+${A} ${FU} .fu-act .btn { justify-content: center; }
 ${A} ${FU} .fu-opt { padding: 0 6px; }
 ${A} ${FU} .fu-who-text > .fu-phone { white-space: normal; overflow: visible; }
 ${A} ${FU} .fu-who-text > .fu-sub { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
@@ -2425,7 +2432,9 @@ ${A} ${SS} .ss-form > p { margin: 0; font-size: 13px; line-height: 1.4; font-wei
 ${A} ${SS} .ss-form .p-bar { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
 ${A} ${SS} .ss-form .p-msg:empty { display: none; }
 ${A} ${SS} .ss-copy { display: flex; align-items: flex-start; gap: 10px; margin: 4px 20px 20px; padding: 12px 14px; border: 0; border-radius: 10px; background: #e6f2ea; color: #14532d; font-size: 13px; line-height: 1.5; font-weight: 400; }
-${A} ${SS} .ss-copy > span { color: #14532d; font-size: 13px; line-height: 1.5; }
+${A} ${SS} .ss-copy > span { color: #14532d; font-size: 13px; line-height: 1.5; font-weight: 400; }
+/* Board X3: inside the window the card has no second frame (Follow-up QA, 7 Dec). */
+${A} ${SW} .ss-card { border: 0; max-width: none; }
 ${A} ${SS} .ss-copy .ss-copy-ico { flex: none; display: block; width: 16px; height: 16px; margin-top: 2px; padding: 0; border-radius: 0; background: ${SVG('M5 12l5 5L20 7', '%2314532d', '2.2')} no-repeat center / 16px 16px; color: transparent; font-size: 0; }
 `;
 

@@ -86,7 +86,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .sc-next-act :is(.btn, butt
 #view#view#view#view#view.nc .nc-tab:hover:not(.is-on) { border-bottom-color: var(--nc-line) !important; }
 #view#view#view#view#view.nc .nc-tab-top { display: flex !important; align-items: center !important; gap: 8px !important; font: 500 15px var(--nc-font) !important; color: var(--nc-ink2) !important; min-width: 0 !important; }
 #view#view#view#view#view.nc .nc-tab.is-on .nc-tab-top { font-weight: 600 !important; color: var(--nc-ink) !important; }
-#view#view#view#view#view.nc .nc-tab-label { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+#view#view#view#view#view.nc .nc-tab-label { font-weight: inherit !important; /* the chosen tab's name bold as on N1 */ white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 #view#view#view#view#view.nc .nc-tab-dot { width: 20px !important; height: 20px !important; border-radius: 50% !important; border: 2px solid #c4c9d1 !important; background: transparent !important; display: grid !important; place-items: center !important; flex: none !important; color: #ffffff !important; }
 html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot { border-color: #4a5058 !important; }
 #view#view#view#view#view.nc .nc-tab-dot.is-now { border-color: var(--nc-green) !important; }
