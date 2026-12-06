@@ -28982,11 +28982,11 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search .niec-kbd { color: #9aa1ab !important; background: #303236 !important; border: 1px solid #3a3d42 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search:focus-visible { outline: 2px solid #2f6feb !important; outline-offset: 2px !important; }
 /* Fold menu and the account, at the bottom under one hairline. */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { border-radius: 10px !important; font-size: 14px !important; font-weight: 400 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { color: #69707c !important; background: transparent !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle:hover { background: rgba(22, 24, 29, .05) !important; color: #16181d !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { color: #9aa1ab !important; background: transparent !important; }
-html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle:hover { background: rgba(255, 255, 255, .06) !important; color: #f1f3f5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { border-radius: 10px !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { color: #3d434d !important; background: #fff !important; border: 1px solid #e7e9ee !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle:hover { background: #f0f2f5 !important; color: #16181d !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { color: #c9cdd4 !important; background: #26282c !important; border: 1px solid #3a3d42 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle:hover { background: #303236 !important; color: #f1f3f5 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn { min-height: 52px !important; padding: 0 10px !important; gap: 10px !important; border-radius: 10px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 1px solid #e1e4ea !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 1px solid #303236 !important; }
@@ -29030,25 +29030,39 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu 
 @media (min-width: 901px) {
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { padding: 18px 12px 12px !important; gap: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { margin: 0 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { order: 6 !important; height: 40px !important; margin: auto 0 0 !important; padding: 0 14px !important; gap: 12px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-fold-ico { flex: 0 0 18px !important; width: 18px !important; height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { order: 8 !important; width: 100% !important; height: 40px !important; margin: 8px 0 0 !important; padding: 0 12px !important; gap: 10px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-fold-ico { transform: none !important; flex: 0 0 18px !important; width: 18px !important; height: 18px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-fold-ico svg { width: 18px !important; height: 18px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { order: 7 !important; margin: 8px 0 0 !important; padding: 8px 0 0 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header { padding: 16px 14px 12px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-search { width: 44px !important; padding: 0 !important; justify-content: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { order: 7 !important; margin: auto 0 0 !important; padding: 8px 0 0 !important; }
+/* The menu at the canvas size: the page is drawn at 80% (answer 14), the menu at 100%. Its width is set on the screen (232px open,
+   72px folded); the room the page leaves for it (--side-w, in the page's own size) is that width over the page's zoom. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) { --side-w: calc(232px / var(--sr360-z, 1)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] { --side-w: calc(72px / var(--sr360-z, 1)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { width: 232px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header { width: 72px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-size="small"] body .niec-header { zoom: 1.4925 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-size="medium"] body .niec-header { zoom: 1.25 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-apple[data-size="medium"] body .niec-header { zoom: 1.2195 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header { padding: 16px 12px 12px !important; align-items: center !important; gap: 4px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-search { width: 48px !important; padding: 0 !important; justify-content: center !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav a { width: 44px !important; padding: 0 !important; justify-content: center !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav .niec-badge { position: absolute !important; top: 4px !important; left: 24px !important; min-width: 16px !important; height: 16px !important; padding: 0 4px !important; border-radius: 8px !important; font-size: 10px !important; line-height: 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav { gap: 4px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav a { width: 48px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important; justify-content: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav a .niec-ico, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav a .niec-ico svg { width: 20px !important; height: 20px !important; flex-basis: 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav .niec-badge { position: absolute !important; top: 5px !important; left: auto !important; right: 6px !important; min-width: 16px !important; height: 16px !important; padding: 0 4px !important; border-radius: 8px !important; font-size: 10px !important; line-height: 16px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sep { display: block !important; width: 28px !important; height: 1px !important; margin: 12px auto !important; padding: 0 !important; overflow: hidden !important; color: transparent !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sep { background: #e1e4ea !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sep { background: #303236 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sep span { display: none !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-toggle { width: 44px !important; padding: 0 !important; justify-content: center !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-account { width: 44px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-account-btn { width: 44px !important; min-height: 48px !important; padding: 0 !important; justify-content: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-fold-ico { transform: rotate(180deg) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-toggle { width: 48px !important; padding: 0 !important; justify-content: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-account { width: 48px !important; border-top: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-account-btn { width: 48px !important; min-height: 44px !important; padding: 0 !important; justify-content: center !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-avatar { flex-basis: 36px !important; width: 36px !important; height: 36px !important; font-size: 13px !important; }
 }
 @media (max-width: 900px) {
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search { order: 2 !important; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; justify-content: center !important; flex: 0 0 44px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 0 !important; padding-top: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 0 !important; padding-top: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { border-right: 0 !important; }
 }

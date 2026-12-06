@@ -1608,11 +1608,11 @@ ${K} body .niec-header .niec-search:hover { border-color: #565a61; color: #e8eae
 ${K} body .niec-header .niec-search .niec-kbd { color: #9aa1ab; background: #303236; border: 1px solid #3a3d42; }
 ${A} body .niec-header .niec-search:focus-visible { outline: 2px solid #2f6feb; outline-offset: 2px; }
 /* Fold menu and the account, at the bottom under one hairline. */
-${A} body .niec-header .niec-toggle { border-radius: 10px; font-size: 14px; font-weight: 400; }
-${L} body .niec-header .niec-toggle { color: #69707c; background: transparent; }
-${L} body .niec-header .niec-toggle:hover { background: rgba(22, 24, 29, .05); color: #16181d; }
-${K} body .niec-header .niec-toggle { color: #9aa1ab; background: transparent; }
-${K} body .niec-header .niec-toggle:hover { background: rgba(255, 255, 255, .06); color: #f1f3f5; }
+${A} body .niec-header .niec-toggle { border-radius: 10px; font-size: 14px; font-weight: 500; box-shadow: none; }
+${L} body .niec-header .niec-toggle { color: #3d434d; background: #fff; border: 1px solid #e7e9ee; }
+${L} body .niec-header .niec-toggle:hover { background: #f0f2f5; color: #16181d; }
+${K} body .niec-header .niec-toggle { color: #c9cdd4; background: #26282c; border: 1px solid #3a3d42; }
+${K} body .niec-header .niec-toggle:hover { background: #303236; color: #f1f3f5; }
 ${A} body .niec-header .niec-account-btn { min-height: 52px; padding: 0 10px; gap: 10px; border-radius: 10px; }
 ${L} body .niec-header .niec-account { border-top: 1px solid #e1e4ea; }
 ${K} body .niec-header .niec-account { border-top: 1px solid #303236; }
@@ -1656,27 +1656,41 @@ ${A} body .niec-header .niec-menu a[aria-current="page"] { font-weight: 600; }
 @media (min-width: 901px) {
 ${A} body .niec-header { padding: 18px 12px 12px; gap: 2px; }
 ${A} body .niec-header .niec-nav { margin: 0; }
-${A} body .niec-header .niec-toggle { order: 6; height: 40px; margin: auto 0 0; padding: 0 14px; gap: 12px; }
-${A} body .niec-header .niec-fold-ico { flex: 0 0 18px; width: 18px; height: 18px; }
+${A} body .niec-header .niec-toggle { order: 8; width: 100%; height: 40px; margin: 8px 0 0; padding: 0 12px; gap: 10px; }
+${A} body .niec-header .niec-fold-ico { transform: none; flex: 0 0 18px; width: 18px; height: 18px; }
 ${A} body .niec-header .niec-fold-ico svg { width: 18px; height: 18px; }
-${A} body .niec-header .niec-account { order: 7; margin: 8px 0 0; padding: 8px 0 0; }
-${A}[data-nav="closed"] body .niec-header { padding: 16px 14px 12px; }
-${A}[data-nav="closed"] body .niec-header .niec-search { width: 44px; padding: 0; justify-content: center; }
+${A} body .niec-header .niec-account { order: 7; margin: auto 0 0; padding: 8px 0 0; }
+/* The menu at the canvas size: the page is drawn at 80% (answer 14), the menu at 100%. Its width is set on the screen (232px open,
+   72px folded); the room the page leaves for it (--side-w, in the page's own size) is that width over the page's zoom. */
+${A} { --side-w: calc(232px / var(--sr360-z, 1)); }
+${A}[data-nav="closed"] { --side-w: calc(72px / var(--sr360-z, 1)); }
+${A} body .niec-header { width: 232px; }
+${A}[data-nav="closed"] body .niec-header { width: 72px; }
+${A}[data-size="small"] body .niec-header { zoom: 1.4925; }
+${A}[data-size="medium"] body .niec-header { zoom: 1.25; }
+${A}.app-apple[data-size="medium"] body .niec-header { zoom: 1.2195; }
+${A}[data-nav="closed"] body .niec-header { padding: 16px 12px 12px; align-items: center; gap: 4px; }
+${A}[data-nav="closed"] body .niec-header .niec-search { width: 48px; padding: 0; justify-content: center; }
 ${A}[data-nav="closed"] body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none; }
-${A}[data-nav="closed"] body .niec-header .niec-nav a { width: 44px; padding: 0; justify-content: center; }
-${A}[data-nav="closed"] body .niec-header .niec-nav .niec-badge { position: absolute; top: 4px; left: 24px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 16px; }
+${A}[data-nav="closed"] body .niec-header .niec-nav { gap: 4px; }
+${A}[data-nav="closed"] body .niec-header .niec-nav a { width: 48px; height: 44px; min-height: 44px; padding: 0; justify-content: center; }
+${A}[data-nav="closed"] body .niec-header .niec-nav a .niec-ico, ${A}[data-nav="closed"] body .niec-header .niec-nav a .niec-ico svg { width: 20px; height: 20px; flex-basis: 20px; }
+${A}[data-nav="closed"] body .niec-header .niec-nav .niec-badge { position: absolute; top: 5px; left: auto; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 16px; }
 ${A}[data-nav="closed"] body .niec-header .niec-sep { display: block; width: 28px; height: 1px; margin: 12px auto; padding: 0; overflow: hidden; color: transparent; }
 ${L}[data-nav="closed"] body .niec-header .niec-sep { background: #e1e4ea; }
 ${K}[data-nav="closed"] body .niec-header .niec-sep { background: #303236; }
 ${A}[data-nav="closed"] body .niec-header .niec-sep span { display: none; }
-${A}[data-nav="closed"] body .niec-header .niec-toggle { width: 44px; padding: 0; justify-content: center; }
-${A}[data-nav="closed"] body .niec-header .niec-account { width: 44px; }
-${A}[data-nav="closed"] body .niec-header .niec-account-btn { width: 44px; min-height: 48px; padding: 0; justify-content: center; }
+${A}[data-nav="closed"] body .niec-header .niec-fold-ico { transform: rotate(180deg); }
+${A}[data-nav="closed"] body .niec-header .niec-toggle { width: 48px; padding: 0; justify-content: center; }
+${A}[data-nav="closed"] body .niec-header .niec-account { width: 48px; border-top: 0; }
+${A}[data-nav="closed"] body .niec-header .niec-account-btn { width: 48px; min-height: 44px; padding: 0; justify-content: center; background: transparent; }
+${A}[data-nav="closed"] body .niec-header .niec-avatar { flex-basis: 36px; width: 36px; height: 36px; font-size: 13px; }
 }
 @media (max-width: 900px) {
 ${A} body .niec-header .niec-search { order: 2; width: 44px; height: 44px; margin: 0; padding: 0; justify-content: center; flex: 0 0 44px; }
 ${A} body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none; }
-${A} body .niec-header .niec-account { border-top: 0; padding-top: 0; }
+${A} body .niec-header .niec-account, ${L} body .niec-header .niec-account, ${K} body .niec-header .niec-account { border-top: 0; padding-top: 0; }
+${L} body .niec-header, ${K} body .niec-header { border-right: 0; }
 }
 `;
 

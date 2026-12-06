@@ -120,7 +120,8 @@ Read this before proposing or building any change. README.md explains the system
 
 43. **The side menu is approved as drawn on the canvas** ("Simple card, every stage", boards "Menu · Admin, account menu open" and
     "Menu · every team, and folded") and is built **in that look in full, IBM Plex Sans too**, for every account: a Search button at
-    the top (the quick search of Ctrl K), each team's pages as before, Fold menu and the account at the bottom. **The logo stays**
+    the top (the quick search of Ctrl K), each team's pages as before, the account at the bottom with **"Fold the menu" below the
+    name**, and the menu drawn **at the canvas size** (100%, 232px wide) while the pages stay at 80%. **The logo stays**
     (picture, size, motion, dark version); it may be improved but never removed. See DESIGN.md, "Menu", and `HAND9` in
     `scripts/build-chrome.js`.
 
