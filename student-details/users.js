@@ -274,7 +274,7 @@
       const notSetUp = !u.disabled && u.mustChangePassword;
       // Version 1.6 (answer 35): the Manager has Admin's rights here too, but an Admin account stays Admin's own (the server refuses it).
       const adminsOwn = me && me.role !== 'admin' && u.role === 'admin';
-      const actions = self ? `<div class="actions"><button class="btn btn-sm" data-act="edit" data-id="${u.id}">Edit name or email</button><span class="muted">This is you</span></div>` : adminsOwn ? '<div class="actions"><span class="muted">Only Admin changes this account</span></div>' : `
+      const actions = self ? `<div class="actions"><button class="btn btn-sm" data-act="edit" data-id="${u.id}" aria-label="Edit your name or email">Edit</button><span class="muted">This is you</span></div>` : adminsOwn ? '<div class="actions"><span class="muted">Only Admin changes this account</span></div>' : `
         <div class="actions">
           <button class="btn btn-sm" data-act="edit" data-id="${u.id}">Edit</button>
           <details class="row-more">

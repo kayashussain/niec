@@ -155,7 +155,7 @@
     const setter = () => {
       const row = el('div', 'ov-target-set');
       const input = el('input'); input.type = 'number'; input.min = '1'; input.max = '9999'; input.placeholder = 'Visas aimed for'; input.value = t && t.visas ? t.visas : '';
-      const save = el('button', 'btn btn-sm', t && t.visas ? 'Change' : 'Set the target'); save.type = 'button';
+      const save = el('button', 'btn btn-sm', t && t.visas ? 'Change target' : 'Set the target'); save.type = 'button';
       save.addEventListener('click', async () => { try { await api('/api/planning/targets/' + ins.selected, { visas: input.value, byDate: (t && t.byDate) || '', startDate: (t && !t.startGuessed && t.startDate) || '', note: (t && t.note) || '' }); window.NiecUI.toast('Target saved', { type: 'success' }); load(); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } });
       row.append(input, save);
       return row;
@@ -189,7 +189,7 @@
 
   // ---- the funnel ----
   function funnelCard() {
-    const c = card('ov-funnel', 'The student journey', 'How many reached each step');
+    const c = card('ov-funnel', 'The student journey', 'How many reached each step, from saved dates');
     const max = Math.max(1, ...ins.funnel.map((f) => f.count));
     const list = el('div', 'ov-funnel-list');
     ins.funnel.forEach((f, i) => {
@@ -259,7 +259,7 @@
   // 🔴 CSS CHANGED (2026-11-14): the colours of the source donut | from: navy, bronze and muted blues | to: Apple's system colours (blue, orange, green, indigo, teal, pink, purple, yellow, grey, mint)
   /* 🔴 CSS CHANGED (2026-11-21): the colours of the source donut | from: ten bright system colours | to: calm, as Apple: blue, near-black and greys, with two lighter blues so neighbouring slices still part */
   /* 🔴 CSS CHANGED (2026-11-21): the colours of the source donut | from: blue, black and greys (slices hard to tell apart) | to: the ten Student Recruit 360 chart colours (CLAUDE.md), each slice its own colour */
-  const PALETTE = ['#0071e3', '#d9650b', '#1e8e4a', '#6e47d1', '#0b8a95', '#c2255c', '#b7791f', '#52606d', '#4aa3f0', '#6b8e23'];
+  const PALETTE = ['#166534', '#4b8a63', '#9aa1ac', '#a8cdb5', '#14532d', '#5b616b', '#7fb08f', '#c4c9d2', '#2f6b45', '#d0e4d6'];
   const share = (n, total) => (total ? Math.round((n / total) * 100) : 0);
   function donut(groups, onPick) {
     const total = groups.reduce((n, g) => n + g.students, 0) || 1;

@@ -22,10 +22,11 @@ test('All Students: one intake picker with + beside it, no Hide button, the tool
   assert.ok(!/\.hidden = true;[^\n]*sheet/i.test(app.slice(app.indexOf('function renderSheetTabs'), app.indexOf('function filterIntakes'))), 'the picker hides no intake');
 });
 
-test('the menu is folded each time a page opens, and nothing is remembered', () => {
+test('the menu opens as the person left it, open when nothing is saved (the owner, 6 Dec 2026, evening)', () => {
   const header = read('shared/header.js');
-  assert.ok(header.includes("document.documentElement.setAttribute('data-nav', 'closed');"));
-  assert.ok(!/localStorage\.setItem\('niecNav'/.test(header), 'folding or unfolding is not kept for the next page');
+  assert.ok(header.includes("document.documentElement.setAttribute('data-nav', navSaved === 'closed' ? 'closed' : 'open');"), 'open unless folded before');
+  assert.ok(/localStorage\.setItem\('niecNav'/.test(header), 'Fold the menu / Unfold the menu is kept for every page');
+  assert.ok(!header.includes("document.documentElement.setAttribute('data-nav', 'closed');"), 'never folded by itself');
 });
 
 test('All Students\' own look: its own file, out of the Chrome build, heavier than chrome.css, the same buttons hidden for the same people', () => {

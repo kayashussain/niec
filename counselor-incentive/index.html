@@ -220,23 +220,24 @@
 <link rel="stylesheet" href="theme.css" />
 <!-- The first picture of the page waits until the menu has been drawn (see the marker at the end), so moving between pages never flashes an empty menu. -->
 <link rel="expect" href="#sr360-ready" blocking="render" />
+<link rel="stylesheet" href="canvas-incentive.css" />
 </head>
-<body>
+<body id="cvIncentive">
 <header class="niec-header" data-page="incentive"></header>
 <main class="wrap">
 
   <div class="top">
     <div class="brand">
       <div>
-        <h1>Incentive History</h1>
-        <div class="subtitle">Counselor commissions and company earnings</div>
+        <h1>Incentive</h1>
+        <div class="subtitle">Counsellor commissions and company earnings</div>
       </div>
     </div>
     <div class="toolbar">
       <input id="search" class="search" type="text" placeholder="Search student, university, partner, source…" aria-label="Search students, universities, university partners and student sources">
-      <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
-      <button class="btn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
-      <button class="btn" id="exportExcelBtn" hidden>Export Excel</button>
+      <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg>Undo</button>
+      <button class="btn" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg>Redo</button>
+      <button class="btn" id="exportExcelBtn" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export Excel</button>
       <span class="live"><span class="dot" id="liveDot"></span><span id="liveText">connecting…</span></span>
     </div>
   </div>

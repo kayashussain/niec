@@ -94,8 +94,14 @@
   // name). No Sort menu (the owner, 17 Nov 2026).
   const PL = window.PartnersList;
   let list = null;
+  // Board R1 (the owner, 6 Dec 2026): Name, Status, How to apply (kept from 5 Dec: the portal and its login on the row), Campuses,
+  // Agreement, Main contact and Students; the two in the middle give way on a narrow window.
   const COLUMNS = [
     { key: 'login', label: 'How to apply' },
+    { key: 'place', label: 'Campuses' },
+    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
+    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
+    { key: 'students', label: 'Students', cls: 'bp-num-col' },
   ];
   function drawList() {
     addButton(level === 'full' && !BACKUP);
@@ -111,13 +117,16 @@
     const campuses = u.campuses || [];
     const actions = [];
     if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(PL.againButton(API, u, async () => { justSaved = u.id; await loadList(); }));
-    actions.push(btn('btn btn-sm bp-open', 'Open', () => openOne(u.id)));
+    // Board R1: Edit on the row for Admin and the Manager (straight to the form); the row itself opens the university (board R2).
+    const canEdit = !viewer() && !BACKUP;
+    actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? openEditor(u.id) : openOne(u.id))));
     return {
       id: u.id, name: u.name, avatar: logoMark(u), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
-      sub: u.status === 'Ended' ? PL.endedLine(u) : [u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : '', campuses.length ? campuses[0] + (campuses.length > 1 ? ` +${campuses.length - 1}` : '') : '', PL.countLine(st.students, st.visas)].filter(Boolean).join(' · '),
+      sub: u.status === 'Ended' ? PL.endedLine(u) : u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : 'Direct agreement',
       cells: {
         place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
         login: PL.loginCell(u),
+        agreement: PL.agreementText(u.agreementStart, u.agreementEnd),
         contact: PL.contactCell(p, u.contactCount), students: PL.studentsCell(st.students, st.visas),
       },
       search: [p.name, p.email, p.phone, ...campuses].filter(Boolean).join(' '),
@@ -260,10 +269,9 @@
       const nums = el('div', 'bp-hero-nums');
       [[st.students, 'students'], [st.applied, 'applied'], [st.offers, 'offers'], [st.visas, 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', label)); nums.append(d); });
       hero.append(mark, words, nums);
-      if (!viewer()) hero.append(btn('btn btn-primary bp-hero-edit', 'Edit', () => openEditor(u.id)));
       page.append(hero);
       const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); };
-      if (u.applyPortal || u.applyEmail) section('How to apply', submitBox(u));
+      if (u.applyPortal || u.applyEmail) section('Application submission', submitBox(u)); // the heading of board R2 (answer 42)
       const people = (u.contacts || []).filter((c) => c.name || c.phone || c.email);
       if (people.length) {
         const list = el('div', 'bp-people');
@@ -300,8 +308,10 @@
         }
         if (u.notes) section('Notes', el('p', 'bp-notes', u.notes));
       }
+      // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit.
+      if (!viewer() && !BACKUP) page.append(PL.viewBar(API, u, { after: async () => { justSaved = u.id; closeEditor(); await loadList(); }, word: 'university', edit: () => openEditor(u.id) }));
       ed.replaceChildren(page);
-      PL.open({ title: 'Partner Universities' });
+      PL.open({ title: 'University' });
     }).catch((e) => say('listMsg', e.message, true));
   }
 

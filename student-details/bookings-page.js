@@ -26,6 +26,16 @@
 
   const linkOf = (p) => (p && p.slug ? `${location.origin}/book/${p.slug}` : '');
   const niceTime = (t) => { const [hh, mm] = String(t).split(':').map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`; };
+  // The canvas look (boards K1 to K3, the owner, 6 Dec 2026): words joined by a middle dot, and the board's line icons.
+  const SEP = ' · ';
+  const ICON = { link: 'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1', copy: 'M9 9h11v11H9zM5 15V4h11',
+    mail: 'M3 6h18v12H3zM3 7l9 6 9-6', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12l5 5L20 7', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' };
+  const icon = (d, size = 16, stroke = 1.8) => {
+    const s = el('span', 'bkg-ic');
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    return s;
+  };
 
   function drawTabs() {
     const tabs = $('tabs');
@@ -39,6 +49,8 @@
 
   function draw() {
     drawTabs();
+    const sub = $('bkgSub');
+    if (sub) sub.textContent = data.access === 'own' ? 'Mock Team · mock interviews booked through your link' : 'Mock Team · mock interviews booked through the team\'s links';
     const view = $('view');
     const body = tab === 'slots' ? slotsView() : tab === 'setup' ? setupView() : upcomingView();
     const banner = tab === 'upcoming' ? waitingBanner() : null; // the notice is about Upcoming: it does not sit above Slots or Setup
@@ -67,19 +79,20 @@
     const bar = el('section', 'p-card mt-linkbar');
     if (data.access === 'view') return null;
     if (!me.setUp) {
-      bar.append(el('span', 'mt-linkbar-title', 'My booking link'), el('span', 'mt-linkbar-missing', 'Set up your Teams link and your booking link first.'),
+      bar.append(h('span', { class: 'mt-linkbar-ic' }, icon(ICON.link, 18)), el('span', 'mt-linkbar-title', 'My booking link'), el('span', 'mt-linkbar-missing', 'Set up your Teams link and your booking link first.'),
         h('button', { type: 'button', class: 'btn btn-primary', onclick: () => { tab = 'setup'; draw(); } }, 'Set up'));
       return bar;
     }
     const box = h('input', { class: 'p-input mt-linkbox', readonly: true, value: linkOf(me), 'aria-label': 'My booking link' });
-    const copy = h('button', { type: 'button', class: 'btn btn-primary' }, 'Copy link');
+    const words = el('span', '', 'Copy link');
+    const copy = h('button', { type: 'button', class: 'btn btn-primary' }, icon(ICON.copy, 16, 1.9), words);
     copy.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(linkOf(me)); } catch (e) { box.select(); document.execCommand('copy'); }
-      copy.textContent = 'Copied';
-      setTimeout(() => { copy.textContent = 'Copy link'; }, 1600);
+      words.textContent = 'Copied';
+      setTimeout(() => { words.textContent = 'Copy link'; }, 1600);
     });
-    bar.append(el('span', 'mt-linkbar-title', 'My booking link'), box, copy,
-      el('span', 'mt-linkbar-note', `Teams link set | ${me.minutes || 30} min mocks`));
+    bar.append(h('span', { class: 'mt-linkbar-ic' }, icon(ICON.link, 18)), el('span', 'mt-linkbar-title', 'My booking link'), box, copy,
+      el('span', 'mt-linkbar-note', `Teams link set${SEP}${me.minutes || 30} min mocks`));
     return bar;
   }
 
@@ -94,17 +107,17 @@
     const wrap = el('div', 'mt-upcoming');
     const bar = linkBar();
     if (bar) wrap.append(bar);
-    if (!data.mailReady && data.access !== 'view') wrap.append(el('p', 'mt-note', 'Emails to students are off until Admin sets up the consultancy\'s mailbox. Bookings still work, and each booking shows here.'));
+    if (!data.mailReady && data.access !== 'view') wrap.append(h('p', { class: 'mt-note' }, icon(ICON.mail), 'Emails to students are off until Admin sets up the consultancy\'s mailbox. Bookings still work, and each booking shows here.'));
     const grid = el('div', 'mt-grid');
     // The mocks to come.
     const card = el('section', 'p-card mt-upcoming-card');
-    card.append(el('h2', '', 'Upcoming mocks'));
+    card.append(h('div', { class: 'mt-card-head' }, el('h2', '', 'Upcoming mocks'), ...(data.upcoming.length ? [el('span', 'mt-count', String(data.upcoming.length))] : [])));
     if (!data.upcoming.length) card.append(el('p', 'mt-empty', data.me.setUp ? 'No mock is booked yet. Copy your link and send it to a student.' : 'No mock is booked yet.'));
     else {
       const withOwner = data.access !== 'own';
       const table = el('table', 'mt-table');
       const head = h('tr', {}, h('th', { scope: 'col' }, 'Time'), h('th', { scope: 'col' }, 'Student, University and course'),
-        h('th', { scope: 'col' }, 'Mock'), ...(withOwner ? [h('th', { scope: 'col' }, 'With')] : []), h('th', { scope: 'col' }, h('span', { class: 'p-offscreen' }, 'Join')));
+        h('th', { scope: 'col' }, 'Mock'), ...(withOwner ? [h('th', { scope: 'col' }, 'With')] : []), h('th', { scope: 'col' }, h('span', { class: 'p-offscreen' }, 'Actions')));
       table.append(h('thead', {}, head));
       const body = el('tbody');
       let lastDay = '';
@@ -122,10 +135,10 @@
         body.append(h('tr', {},
           h('td', { class: 'mt-time' }, niceTime(b.time)),
           h('td', { class: 'mt-who' }, monogram(b.name), h('div', { class: 'mt-who-words' }, b.rowId ? h('a', { href: `/student?id=${encodeURIComponent(b.rowId)}` }, b.name) : el('span', '', b.name),
-            b.rowId ? el('small', 'mt-sub', [b.university, b.course].filter(Boolean).join(' | ') || 'No University yet') : el('small', 'mt-unmatched', 'Not matched to a student yet'),
+            b.rowId ? el('small', 'mt-sub', [b.university, b.course].filter(Boolean).join(SEP) || 'No University yet') : el('small', 'mt-unmatched', 'Not matched to a student yet'),
             // The student's stage when it is no longer Mock Stage (full check, teams 11): the team decides whether to keep the mock.
             b.stage ? h('span', { class: 'mt-stage', title: `This student is now at ${b.stage}. Nothing was cancelled.` }, b.stage) : '')),
-          h('td', { class: 'mt-nowrap' }, b.mock ? `Mock ${b.mock} of 4` : '-'),
+          h('td', { class: 'mt-nowrap' }, b.mock ? el('span', 'mt-pill', `Mock ${b.mock} of 4`) : '-'),
           ...(withOwner ? [h('td', {}, b.owner || '-')] : []),
           actions));
       });
@@ -136,17 +149,20 @@
     // Ready for the final interview, and the next mock to book.
     const side = el('div', 'mt-side');
     side.append(listCard('Ready for the final interview', 'Their last mock said "Ready". Next: the University\'s Pre-CAS interview.', data.ready,
-      (s) => `${s.university || 'No University yet'}${s.course ? ` | ${s.course}` : ''} | ${s.held} mock${s.held === 1 ? '' : 's'}`, 'Nobody yet.'));
+      (s) => `${s.university || 'No University yet'}${s.course ? `${SEP}${s.course}` : ''}${SEP}${s.held} mock${s.held === 1 ? '' : 's'}`, 'Nobody yet.'));
     side.append(listCard('Next mock to book', 'Their last mock said "Needs another mock", or they did not join, and nothing is booked yet. Copy your link and send it.', data.next,
-      (s) => `${s.nextMock ? `Mock ${s.nextMock} next${s.nextMock === 4 ? ' (the last)' : ''}` : ''}${s.noShow ? ' | did not join last time' : ''} | ${s.university || 'No University yet'}${s.course ? ` | ${s.course}` : ''}`, 'Nobody is waiting.'));
-    // To look at only: Mock Stage students with no mock booked or held yet, the longest waiting first.
+      (s) => [s.nextMock ? `Mock ${s.nextMock} next${s.nextMock === 4 ? ' (the last)' : ''}` : '', s.noShow ? 'did not join last time' : '', s.university || 'No University yet', s.course].filter(Boolean).join(SEP), 'Nobody is waiting.'));
+    // To look at only: Mock Stage students with no mock booked or held yet, the longest waiting first. As board K1: the University and
+    // course under the name; since when the student is at Mock Stage shows on pointing at the row.
     side.append(listCard('No mock booked yet', 'At Mock Stage with no mock booked or held. Send them your booking link.', data.unbooked || [],
-      (s) => `${s.since ? `At Mock Stage since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'At Mock Stage'} | ${s.university || 'No University yet'}${s.course ? ` | ${s.course}` : ''}`, 'Nobody is waiting.'));
+      (s) => [s.university || 'No University yet', s.course].filter(Boolean).join(SEP), 'Nobody is waiting.',
+      (s) => (s.since ? `At Mock Stage since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'At Mock Stage')));
     grid.append(side);
     wrap.append(grid);
     return wrap;
   }
-  function listCard(title, hint, list, sub, empty) {
+  const SHOWN = 5; // a list card shows five people, then "N more" opens the rest (board K1)
+  function listCard(title, hint, list, sub, empty, tip) {
     const card = el('section', 'p-card mt-list');
     const head = el('div', 'mt-list-head');
     head.append(el('h2', '', title));
@@ -158,8 +174,15 @@
         if (!(await window.NiecUI.confirm(`Take back the "did not join" answer for ${s.name}? The mock will ask again.`, { confirmText: 'Take it back', cancelText: 'Keep it' }))) return;
         try { data = await api(`/api/bookings/${s.bookingId}/reopen`, {}); toast('Taken back. The mock asks again.'); draw(); } catch (e) { toast(e.message, 'error'); }
       } }, 'Undo') : null;
-      card.append(h('div', { class: 'mt-person' }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), el('span', '', sub(s))), ...(undo ? [undo] : [])));
+      const row = h('div', { class: 'mt-person', ...(tip ? { title: tip(s) } : {}) }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), el('span', '', sub(s))), ...(undo ? [undo] : []));
+      if (list.indexOf(s) >= SHOWN) row.hidden = true;
+      card.append(row);
     });
+    if (list.length > SHOWN) {
+      const more = h('button', { type: 'button', class: 'p-link mt-more' }, `${list.length - SHOWN} more`);
+      more.addEventListener('click', () => { card.querySelectorAll('.mt-person[hidden]').forEach((x) => { x.hidden = false; }); more.remove(); });
+      card.append(more);
+    }
     return card;
   }
   async function cancel(b) {
@@ -175,7 +198,7 @@
     dialog(`Mock${b.mock ? ` ${b.mock}` : ''} with ${b.name} has ended`, (body, close) => {
       body.classList.add('mt-ask');
       if (total > 1) body.append(el('p', 'mt-hint', `${i + 1} of ${total} mocks waiting for an answer`));
-      body.append(el('p', 'mt-ask-when', [`${b.dayLabel}, ${niceTime(b.time)}`, b.university, b.course].filter(Boolean).join(' | ')));
+      body.append(el('p', 'mt-ask-when', [`${b.dayLabel}, ${niceTime(b.time)}`, b.university, b.course].filter(Boolean).join(SEP)));
       let joined = null; let result = null;
       const seg = (label, choices, onPick) => {
         const box = el('div', 'mt-ask-row');
@@ -292,16 +315,18 @@
     };
     drawDates();
     const pickDay = h('input', { type: 'date', class: 'p-input', 'aria-label': 'The date', min: new Date().toLocaleDateString('en-CA') });
-    const add = h('button', { type: 'button', class: 'btn' }, 'Add the date');
+    const add = h('button', { type: 'button', class: 'btn mt-tonal' }, 'Add the date');
+    // The date box (the portal writes "Choose a date" in it and opens its calendar) with the board's calendar icon at the right (K2).
+    const dateBox = h('span', { class: 'mt-date' }, pickDay, icon(ICON.cal));
     add.addEventListener('click', () => { if (!pickDay.value) { pickDay.focus(); return; } if (!dates[pickDay.value]) dates[pickDay.value] = []; pickDay.value = ''; drawDates(); });
-    one.append(dateRows, h('div', { class: 'mt-add-date' }, pickDay, add));
+    one.append(dateRows, h('div', { class: 'mt-add-date' }, dateBox, add));
     const rules = el('section', 'p-card mt-list');
     const ahead = h('select', { class: 'p-input', id: 'mtAhead', onchange: (e) => { state.ahead = Number(e.target.value); } }, ...AHEAD.map(([v, l]) => h('option', { value: String(v), ...(v === state.ahead ? { selected: true } : {}) }, l)));
     const notice = h('select', { class: 'p-input', id: 'mtNotice', onchange: (e) => { state.notice = Number(e.target.value); } }, ...NOTICE.map(([v, l]) => h('option', { value: String(v), ...(v === state.notice ? { selected: true } : {}) }, l)));
     rules.append(el('h2', '', 'Booking rules'),
       h('label', { class: 'mt-rule', for: 'mtAhead' }, el('span', '', 'How far ahead students can book'), ahead),
-      h('label', { class: 'mt-rule', for: 'mtNotice' }, el('span', '', 'Last time to book, change or cancel, before the mock'), notice),
-      el('p', 'mt-hint', 'A slot that is booked disappears for everyone else.'));
+      h('label', { class: 'mt-rule', for: 'mtNotice' }, el('span', '', 'Last time to book, change or cancel, before the mock'), notice,
+        el('small', 'mt-rule-note', 'A slot that is booked disappears for everyone else.')));
     side.append(one, rules);
     grid.append(side);
     wrap.append(grid);
@@ -327,7 +352,7 @@
       const z = h('input', { type: 'time', class: 'p-input', value: w[1], step: '300', 'aria-label': `${label}, slot ${i + 1} ends` });
       a.addEventListener('change', () => { w[0] = a.value; });
       z.addEventListener('change', () => { w[1] = z.value; });
-      const x = h('button', { type: 'button', class: 'mt-x', 'aria-label': `Remove this slot on ${label}`, onclick: () => { list.splice(i, 1); redraw(); } }, '×');
+      const x = h('button', { type: 'button', class: 'mt-x', 'aria-label': `Remove this slot on ${label}`, onclick: () => { list.splice(i, 1); redraw(); } }, icon(ICON.x, 14, 1.9));
       slots.append(h('span', { class: 'mt-slot' }, a, el('span', 'mt-to', 'to'), z, x));
     });
     const tools = el('div', 'mt-day-tools');
@@ -340,14 +365,14 @@
       const end = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
       list.push([start, end]);
       redraw();
-    } }, '+'));
-    if (copyTo) {
+    } }, icon(ICON.plus, 16, 1.9)));
+    if (copyTo && list.length) { // a day with no slots has nothing to copy (board K2: Saturday has + only)
       const copy = h('button', { type: 'button', class: 'mt-tool', 'aria-label': `Copy ${label}'s slots to other days`, title: 'Copy to other days', 'aria-haspopup': 'true' });
-      copy.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>';
+      copy.append(icon(ICON.copy));
       copy.addEventListener('click', () => copyMenu(copy, label, dayIndex, copyTo));
       tools.append(copy);
     }
-    if (removeDate) tools.append(h('button', { type: 'button', class: 'mt-tool', 'aria-label': `Remove ${label}`, title: 'Remove this date', onclick: removeDate }, '×'));
+    if (removeDate) tools.append(h('button', { type: 'button', class: 'mt-tool', 'aria-label': `Remove ${label}`, title: 'Remove this date', onclick: removeDate }, icon(ICON.x, 16, 1.9)));
     row.append(slots, tools);
     return row;
   }
@@ -376,9 +401,10 @@
   function setupView() {
     const me = data.me;
     const card = el('section', 'p-card mt-setup');
-    card.append(el('h2', '', 'Set up once, then share your link'),
-      el('p', 'mt-hint', 'No Microsoft 365 administrator and no company email are needed: a Gmail address is fine.'));
-    const step = (n, done, title, ...body) => h('div', { class: 'mt-step' }, h('span', { class: `mt-step-n${done ? ' is-done' : ''}`, 'aria-hidden': 'true' }, done ? '✓' : String(n)), h('div', { class: 'mt-step-body' }, el('h3', '', title), ...body));
+    card.append(h('div', { class: 'mt-setup-head' }, el('h2', '', 'Set up once, then share your link'),
+      el('p', 'mt-hint', 'No Microsoft 365 administrator and no company email are needed: a Gmail address is fine.')));
+    const step = (n, done, title, ...body) => h('div', { class: 'mt-step' }, h('span', { class: `mt-step-n${done ? ' is-done' : ''}`, 'aria-hidden': 'true' }, done ? icon(ICON.check, 15, 2.4) : String(n)), h('div', { class: 'mt-step-body' }, el('h3', '', title), ...body));
+    const field = (...kids) => h('div', { class: 'mt-field' }, ...kids);
     const teams = h('input', { class: 'p-input', id: 'mtTeams', value: me.teams || '', placeholder: 'https://teams.live.com/meet/...', maxlength: '1000' });
     const slug = h('input', { class: 'p-input', id: 'mtSlug', value: me.slug || String(me.name || '').split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]+/g, '-'), maxlength: '40' });
     const shown = h('input', { class: 'p-input', id: 'mtShown', value: me.shown || `${String(me.name || '').split(/\s+/)[0]}, Mock Team`, maxlength: '80' });
@@ -387,13 +413,14 @@
     card.append(
       step(1, Boolean(me.teams), 'Your Microsoft Teams meeting link',
         el('p', 'mt-hint', 'In Teams choose Meet, then Create a meeting link, then Copy, and paste it here. Every mock uses this link, and the Teams lobby keeps the next student waiting until you let them in.'),
-        lab('mtTeams', 'Your Teams meeting link'), teams,
-        el('p', 'mt-hint mt-teams-note', 'To join as the interviewer, sign in to the Teams app with the Microsoft account that made this meeting. Any other account waits in the lobby.')),
+        field(lab('mtTeams', 'Your Teams meeting link'), teams,
+          el('p', 'mt-hint mt-teams-note', 'To join as the interviewer, sign in to the Teams app with the Microsoft account that made this meeting. Any other account waits in the lobby.'))),
       step(2, Boolean(me.slug && me.email), 'Your link, your name and your email',
         h('div', { class: 'mt-three' },
-          h('div', {}, lab('mtSlug', 'Booking link'), h('div', { class: 'mt-prefix' }, el('span', '', `${location.origin}/book/`.replace(/^https?:\/\//, '')), slug)),
-          h('div', {}, lab('mtShown', 'Name students see'), shown),
-          h('div', {}, lab('mtEmail', 'Email for your calendar invites'), email))),
+          field(lab('mtSlug', 'Booking link'), h('div', { class: 'mt-prefix' }, el('span', '', `${location.origin}/book/`.replace(/^https?:\/\//, '')), slug)),
+          h('div', { class: 'mt-two' },
+            field(lab('mtShown', 'Name students see'), shown),
+            field(lab('mtEmail', 'Email for your calendar invites'), email)))),
       step(3, Boolean(me.weekly && Object.keys(me.weekly).length), 'How long, and your slots',
         h('p', { class: 'mt-hint' }, 'Choose them in ', h('button', { type: 'button', class: 'p-link', onclick: () => { tab = 'slots'; draw(); } }, 'Available slots'), '.')),
       step(4, Boolean(me.setUp && me.email), 'Ready', el('p', 'mt-hint', me.setUp ? (me.email ? 'Your link is live. Copy it on Upcoming and send it to a student.' : 'Your link is live. Add your email above to get the calendar invites.') : 'Save this, and your link is live.')),
@@ -409,7 +436,7 @@
       try { data = await api('/api/bookings/setup', { teams: teams.value, slug: slug.value, shown: shown.value, email: email.value }); save.textContent = 'Saved'; toast('Saved. Your booking link is live.'); setTimeout(() => draw(), 700); }
       catch (e) { save.disabled = false; save.textContent = 'Save'; err.textContent = e.message; }
     });
-    card.append(err, h('div', { class: 'p-bar' }, save));
+    card.append(err, h('div', { class: 'p-bar mt-setup-bar' }, save));
     return card;
   }
 
