@@ -149,3 +149,10 @@ Read this before proposing or building any change. README.md explains the system
 - Before every upload follow GO-LIVE-DATA-SAFETY.md: no live data may be lost.
 - The authenticator (two-step login) and the Mock interview guides were removed on purpose; do not bring them back.
 - The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written") is KEPT (answer 8).
+
+## The owner's answer (6 Dec 2026, Interview guidelines)
+
+46. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines
+    in the same look", boards G1 to G4): IBM Plex Sans, a white page, two white cards with a hairline, the chosen University pale
+    green, Upload guideline tonal green, Download outlined, the upload window with lines under its title and over its buttons. The
+    layout and what each team may do are unchanged. Styles are `HAND10` in `scripts/build-chrome.js`.
