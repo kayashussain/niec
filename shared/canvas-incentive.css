@@ -166,3 +166,17 @@
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .sr360-cal .sr360-cal-day.is-on, #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .sr360-cal .sr360-cal-cell.is-on { background: #166534 !important; color: #fff !important; box-shadow: none !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .sr360-cal .sr360-cal-day:hover:not(:disabled):not(.is-on), #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .sr360-cal .sr360-cal-cell:hover:not(:disabled):not(.is-on) { background: #e6f2ea !important; color: #14532d !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-fields .p-date:focus-within { border-color: #166534 !important; }
+
+/* Measured QA of 7 Dec 2026 against board I2: the lines at the board's heights (subtitle 18, the list's words 18 and 15), each
+   heading on one line in a 40px row with 0 12px inside (the board's heading row; the list scrolls sideways as before), and a tab's
+   count 17px (1px 8px around 12px words). The columns, totals and controls are as they were (only the look). */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .top .subtitle { line-height: 18px !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive #tabs .tab .count { line-height: 15px !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet thead th, #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet thead th.num { height: 40px !important; padding: 0 12px !important; white-space: nowrap !important; line-height: 17px !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td { line-height: 18px !important; }
+/* A narrow window (browser zoom 125% to 150% on the laptop): the intake tabs keep one row, the search under them at the right (the
+   tabs had been squeezed into a column of three beside the 360px search). */
+@media (max-width: 1100px) {
+  #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap > #tabs { grid-column: 1 / -1 !important; margin-right: 0 !important; }
+  #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .top input#search { grid-row: 6 !important; grid-column: 1 / -1 !important; }
+}
