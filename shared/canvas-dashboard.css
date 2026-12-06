@@ -429,3 +429,41 @@
 @media (max-width: 1100px) {
   #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-two { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* Measured QA against board B1 (6 Dec 2026): the five figures 160px tall (their label and hint at the font's normal line height, as
+   drawn); the Visa target ring as drawn, its #f0f2f5 track and the visas so far only (the forecast stays in the words beside it),
+   the ring's line 12px at the board's size. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-label, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-hint { line-height: normal !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-ring circle:nth-of-type(2) { display: none !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-ring circle { stroke-width: 12.8px !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-ring circle:nth-of-type(3) { stroke: #166534 !important; }
+/* The comparison chip at 12px as drawn ("▲ 36"): chrome.css sets it 13px with a selector of six ids (its :is() holds #sheet), so this
+   one names #panel-overview too. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .ov-vs-chip { font-size: 12px !important; }
+@media (max-width: 1200px) { #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .ov-vs-chip { font-size: 11px !important; } }
+/* The hidden "· See the students ›" after each figure's hint (theme.css, shown on hover) took room even when unseen and pushed
+   "57% of students" onto two lines, so the five figures were taller than drawn. The board has no such words; the figure keeps its
+   title ("See the N students") and its hover border, and a press opens the students as before. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash button.ov-kpi .ov-kpi-hint::after { content: none !important; display: none !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs { line-height: normal !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs-text { line-height: 15px !important; }
+
+/* Measured QA of a branch's Dashboard against board B2 (6 Dec 2026): the figure's words at 17 and 15px lines; the Needs attention
+   rows at the board's 100px (18 and 17px lines); Conversion's label column 130px and a step at 0 shown as a small green dot; the
+   Ratios boxes 141px (name and note without the extra space) and the ring's number 20px as drawn (the ring's 112 units are drawn at 96px). */
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-fig .bd-fig-label { line-height: 17px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-fig small { line-height: 15px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .md-todo-words > b { line-height: 18px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .md-todo-words > small { line-height: 17px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-step { grid-template-columns: 130px minmax(0, 1fr) 48px 56px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-fill { min-width: 6px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-ringbox > b { margin-top: 0 !important; line-height: 17px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-ringbox > small { margin-top: 0 !important; line-height: 16px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-ring .bd-ring-text { font-size: 23.33px !important; }
+/* The row's lines follow one another as drawn (no 2px grid gap), and each name chip is 28px as the board draws it (26px inside its hairline). */
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .md-todo-words { gap: 0 !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .md-todo-name, #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .md-todo-more { box-sizing: content-box !important; }
+/* How students found us: the ring is 180px (above) but apple.css keeps its column at 140px, so the list's dots and names ran 40px
+   over the ring's right side (the owner, 6 Dec 2026: "the list overlaps the pie chart"). The column now fits the ring. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .dd-donut-wrap { grid-template-columns: 180px minmax(0, 1fr) !important; gap: 24px !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .dd-donut { max-width: 100% !important; }
