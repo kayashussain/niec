@@ -322,4 +322,5 @@ test('a branch\'s Dashboard: each intake\'s figures and Needs attention are the 
     if (!it.m.students) assert.strictEqual(listed.size, 0, `${it.name}: no student, nothing waiting`);
   });
   assert.strictEqual(tab['Sep Intake 2026'].m.offers, 1);
+  assert.strictEqual((await branch('GET', '/api/my-dashboard')).json.branch.branchName, 'Chitwan Branch', 'the subtitle names the branch');
 });

@@ -2205,7 +2205,10 @@ function createPortalApi({
       list.push({ id: row._id, name: nameOf(row), row, card, apps: applicationsOf(row, card), intake: text(sheet.name), moved: movedOf(card) });
     }));
     const cur = currentIntake();
-    return branchInsights(list, today, [...new Set(sheets.map((sh) => text(sh.name)))], cur ? text(cur.name) : undefined);
+    // The branch's own name for the page's subtitle ("Chitwan Branch · its own students"), from its team.
+    const own = user.taskTeam && Teams.DEPARTMENTS[user.taskTeam] && Teams.DEPARTMENTS[user.taskTeam].source ? [user.taskTeam] : teamsOf(user).filter((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source);
+    const branchName = own.map((d) => Teams.DEPARTMENTS[d].label).join(' and ');
+    return { ...branchInsights(list, today, [...new Set(sheets.map((sh) => text(sh.name)))], cur ? text(cur.name) : undefined), branchName };
   }
 
   const WINS = [['VISA RECEIVED DATE', 'Visa received'], ['CAS RECEIVED DATE', 'CAS received'], ['OFFER RECEIVED DATE', 'Offer received'], ['PAYMENT DATE', 'Deposit paid']];

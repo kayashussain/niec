@@ -166,7 +166,11 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
     assert.ok(await dash.locator('.bd-card', { hasText: card }).count() >= 1, card + ' is on the page');
   }
   assert.strictEqual(await dash.locator('.bd-step').count(), 10, 'ten steps from all students to visa received');
-  await dash.locator('.bd-fig', { hasText: 'Applications submitted' }).click();
+  // Board B2 (6 Dec 2026): the figure labels, the subtitle and the Conversion line.
+  assert.deepStrictEqual(await dash.locator('.bd-fig-label').allInnerTexts(), ['Students', 'Applications', 'Offers', 'Mock interviews', 'Interviews passed', 'Deposits paid', 'CAS received', 'Visas received']);
+  assert.match(await dash.locator('.tda-top .tda-date').innerText(), /^Chitwan Branch · its own students$/);
+  assert.match(await dash.locator('.bd-card', { hasText: 'Conversion' }).first().innerText(), /From saved dates only/);
+  await dash.locator('.bd-fig-applications').click();
   assert.match(await dash.locator('dialog.bd-dialog').innerText(), /Gita Demo[\s\S]*Coventry University/);
   await dash.keyboard.press('Escape');
   await dash.locator('dialog.bd-dialog').waitFor({ state: 'detached' });
