@@ -1642,14 +1642,14 @@ ${A} body .niec-header .niec-avatar { flex: 0 0 36px; width: 36px; height: 36px;
 ${L} body .niec-header .niec-avatar { background: #e6f2ea; color: #14532d; }
 ${K} body .niec-header .niec-avatar { background: #14532d; color: #dcfce7; }
 ${A} body .niec-header .niec-account-name { font-size: 14px; font-weight: 500; }
-${A} body .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
+/* The role under the name is 12px as drawn; two more id tests than the live rule that sets every small label to 13px. */
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
 ${L} body .niec-header .niec-account-name { color: #16181d; }
 ${L} body .niec-header :is(.niec-account-role, .niec-caret) { color: #69707c; }
 ${K} body .niec-header .niec-account-name { color: #f1f3f5; }
 ${K} body .niec-header :is(.niec-account-role, .niec-caret) { color: #9aa1ab; }
 /* The account menu: a white panel; the name and username on top, Log out under a line. */
-${A} body .niec-header .niec-menu { padding: 6px; border-radius: 12px; }
-${L} body .niec-header .niec-menu { background: #fff; color: #16181d; border: 1px solid #e1e4ea; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06); }
+${A} body .niec-header .niec-menu { padding: 6px; border-radius: 12px; }${L} body .niec-header .niec-menu { background: #fff; color: #16181d; border: 1px solid #e1e4ea; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06); }
 ${K} body .niec-header .niec-menu { background: #26282c; color: #e8eaed; border: 1px solid #3a3d42; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
 ${A} body .niec-header .niec-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; margin-bottom: 6px; }
 ${A} body .niec-header .niec-menu-head b { font-size: 14px; font-weight: 600; }
