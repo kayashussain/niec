@@ -99,7 +99,9 @@ test('in the browser: an open list stays open while another desk saves, and the 
   await writeStudents();
   // A student is named by its email (student17@example.com is the student with the id undisturbed-17, "Student17 Test").
   const numberOf = (email) => /^student(\d+)@/.exec(email)[1];
-  const onServer = async (email, col) => { const wb = await (await admin.request.get('/api/data')).json(); return wb.sheets[0].rows.find((r) => r._id === 'undisturbed-' + numberOf(email))[col]; };
+  // maxRetries: a read sent on a kept-alive connection the server closed at that moment is reset (ECONNRESET, seen on GitHub's
+  // runner); Playwright sends it again, as a browser does. An answer that comes back is checked as before.
+  const onServer = async (email, col) => { const wb = await (await admin.request.get('/api/data', { maxRetries: 2 })).json(); return wb.sheets[0].rows.find((r) => r._id === 'undisturbed-' + numberOf(email))[col]; };
 
   // Holds the chosen requests of one page until release(). Only those: the rest of the page is never touched.
   const holdBack = async (context, page, patterns) => {

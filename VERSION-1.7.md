@@ -55,5 +55,13 @@ portal itself, not by changing the tests:
 - **"Skip to content" pointed at "#"**, so the accessibility check did not know it was a skip link. It now points at the page's main
   area (`shared/header.js`).
 
+- **A restart in the first seconds after a start took up to four seconds** (the forced exit is at five). At a start, every page file's
+  brotli copy was queued at once on Node's worker threads, and a process ends only after every queued job has run. The copies are
+  now made one at a time, and a restart stops the queue first (`shared/server-utils.js` brotliLater and stopBackgroundWork,
+  `student-details/server.js` shutDown, `student-details/base-path.js`). The stop now takes 0.1 to 0.4 s. The brotli copies are
+  ready a little later after a start (gzip is sent until then, as before); nothing else changes. Test: `test/restart-brotli.test.js`.
+- Three test races, traced to their causes: a payment needle's digits inside a university's random id; a fit read between a resize
+  and its refit; a read sent on a kept-alive connection the server had just closed (Playwright now sends it again, as a browser does).
+
 Checked with the same headless shell (153) and axe-core 4.14.1 as GitHub: `npm test` 786 tests, 786 pass, none skipped. The
 newer local Chromium (158) passes too.
