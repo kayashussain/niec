@@ -1,0 +1,43 @@
+# Overnight report, 6 to 7 Dec 2026 (the overseer, "Admin View" session)
+
+For the owner, to read in the morning. Everything below is live on https://studentrecruit360.com/niec unless it says otherwise.
+
+## How the night was run
+- One session (the overseer) merged, tested, uploaded and checked live. The other sessions each worked on their own branch and
+  reported back; none of them touched the live server. This is what kept anyone from overwriting someone else's upload.
+- Every upload: a zip of the data and of the code in `~/backups` first, the live files compared with the last upload (nothing changed
+  by hand), the changed files uploaded and read back byte for byte, a restart, `/healthz` watched, then a browser check of every Admin
+  page at 1366 x 768, 910 and 2040 px wide (browser zoom 150% and 67% on the laptop). Students on live: 382 in 3 intakes, before and after.
+- `npm test` before every upload, with the accessibility checker installed (822 tests, all passing at the last upload).
+
+## Live versions tonight (code shown by /healthz)
+| Wave | Code | What it brought |
+|---|---|---|
+| 6 | 83e0bae1 | Current intake by start date (All Students opens on April/May 2027 for Admin); card tab line; menu opens unfolded, fold remembered (answer 57) |
+| 7 | 52b8186e | Account menu no longer cut; card tab names whole at 150%; Follow-up list at 150%; Manager/Admin Today fonts; Events warning band with Show them; plus icons on green Add buttons; Escape closes Add a person; an empty target saves nothing |
+| 8 | e68b9650 | Teams' Today rows as boards W1-W3; bell list scrolls on a short window; Assign a task from the card in the H3 look; Bookings columns and narrow layout |
+| 9 | 844a056d | Users, Activity, Incentive lock as boards S1-S3, V1-V2, I1; code review fixes (Partners column widths) |
+| 10 | 31cf6201 | Partners and Events as R1/R2/E1-E3; All Students pills, rows, filter menu in green; Admin Dashboard B1; speed (pages paint one round trip sooner) |
+| 10b | 51f0df52 | Users table never spills at 125-150% zoom |
+| 11 | e78fd740 | Donut beside its list (it overlapped); branch Dashboard B2; Universities U1, U2 (covers kept, answer 50), U4; Interview guidelines |
+| 12 | fbdba18b | Admin's and the Manager's Today as D1 and D2 (rows 80px, opened task within 0.4px); "student cannot be opened" notice in the canvas look |
+
+## Decisions for you (nothing here was changed without you)
+1. **Ctrl K on the menu** is #666d79, one shade darker than the canvas's #69707c: the canvas colour fails the accessibility contrast
+   check (4.45:1, needs 4.5:1). Say if you want the canvas colour back regardless.
+2. **Decision 56** (every team's view in the canvas look) was approved by the overseer overnight under your authority; please confirm.
+3. **Universities filters**: the boards draw Start month and University or college pills; they were removed on 5 Dec and stay removed.
+4. **One university's page**: the board has a white head card with the links under it; live keeps the dark cover hero (answer 50 keeps
+   the covers). A layout change only you can approve.
+5. **Logged-in devices**: many old logins of the Admin account are listed (190+, mostly tonight's checks from the cloud). "Log everyone
+   else out" on Users clears them; it was not pressed.
+6. **Data to look at** (not code): "University Of West London" and "University of West London" both appear; a 2-term Pathway course
+   shows "68 to 72 months"; Kusum Gurung has no Receiving Partner; the Sep Intake 2026 sheet created on 6 Dec morning (all 18 rows
+   Visa Issued, nothing misfiled).
+7. **Follow-up Team and Manager** have no login in the cloud environment, so they were checked on the demo only (both look and work
+   like the boards). Add `NIEC_FOLLOWUP_*` and `NIEC_MANAGER_*` to the environment to have them checked live too.
+
+## Not a fault (checked)
+- A team's new student goes into the newest intake and the page switches there to show the row (the window says which intake).
+- "Delete rows" for the Application Team only deletes students at its own stages; the server refuses the rest.
+- The first open of a page after an upload is slower once (every file has a new version mark); after that the files come from the cache.
