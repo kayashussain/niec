@@ -1556,6 +1556,130 @@ ${A} body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 8px; }
 }
 `;
 
+// 🔴 CSS CHANGED (2026-12-06): the side menu in the approved canvas look (the owner, 6 Dec 2026: canvas "Simple card, every stage",
+// boards "Menu · Admin, account menu open" and "Menu · every team, and folded", the look in full with IBM Plex Sans) | from: Chrome's
+// 48px blue pills (#d3e3fd), Google Sans, Fold menu under the last page, the account menu with a red Log out | to: a grey column
+// (#f4f5f7, a hairline on its right), 40px rows with 10px corners in IBM Plex Sans 14px, the chosen page grey (#e4e7ec) and semi-bold, a
+// Search button at the top (the quick search of Ctrl K), small capital headings over Admin's pages, Fold menu and the account at the
+// bottom under one hairline, a green initials circle, the account menu a white panel with Log out under a line | why: the approved
+// menu design; the logo, its size and its motion are kept as they were (the owner: "don't delete our logo").
+const PLEX = `
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+`;
+const HAND9 = `
+${A} body .niec-header, ${A} body .niec-header :is(a, button, span, b, kbd, .niec-nav a, .niec-name b, .niec-account-name, .niec-sep, .niec-sep span) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${L} body .niec-header { background: #f4f5f7; color: #16181d; box-shadow: none; border-right: 1px solid #e7e9ee; -webkit-backdrop-filter: none; backdrop-filter: none; }
+${K} body .niec-header { background: #1c1d20; color: #e8eaed; box-shadow: none; border-right: 1px solid #303236; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The pages: 40px rows, 10px corners, 14px words; the chosen one grey and semi-bold. */
+${A} body .niec-nav { gap: 2px; }
+${A} body .niec-nav a { min-height: 40px; height: 40px; padding: 0 14px; gap: 12px; border-radius: 10px; font-size: 14px; font-weight: 400; box-shadow: none; }
+${A} body .niec-nav a .niec-ico { flex: 0 0 18px; width: 18px; height: 18px; }
+${A} body .niec-nav a .niec-ico svg { width: 18px; height: 18px; stroke-width: 1.7; }
+${A} body .niec-nav a .niec-lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+${A} body .niec-nav a[aria-current="page"] { font-weight: 600; }
+${L} body .niec-nav a, ${L} body .niec-nav a .niec-ico { color: #3d434d; background: transparent; }
+${L} body .niec-nav a:hover { background: rgba(22, 24, 29, .05); color: #16181d; }
+${L} body .niec-nav a:hover .niec-ico { color: #16181d; }
+${L} body .niec-nav a[aria-current="page"], ${L} body .niec-nav a[aria-current="page"]:hover, ${L} body .niec-nav a[aria-current="page"] .niec-ico { background: #e4e7ec; color: #16181d; }
+${L} body .niec-nav a[aria-current="page"] .niec-ico { background: transparent; }
+${K} body .niec-nav a, ${K} body .niec-nav a .niec-ico { color: #c9cdd4; background: transparent; }
+${K} body .niec-nav a:hover { background: rgba(255, 255, 255, .06); color: #f1f3f5; }
+${K} body .niec-nav a:hover .niec-ico { color: #f1f3f5; }
+${K} body .niec-nav a[aria-current="page"], ${K} body .niec-nav a[aria-current="page"]:hover, ${K} body .niec-nav a[aria-current="page"] .niec-ico { background: #33363b; color: #f1f3f5; }
+${K} body .niec-nav a[aria-current="page"] .niec-ico { background: transparent; }
+/* The red count on Today. */
+${A} body .niec-nav .niec-badge { position: static; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #b42318; color: #fff; font: 600 12px/20px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; text-align: center; box-shadow: none; }
+/* The heading over Admin's pages: small capitals, no line. */
+${A} body .niec-header .niec-sep { margin: 0; padding: 18px 14px 6px; border: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${L} body .niec-header .niec-sep, ${L} body .niec-header .niec-sep span { color: #69707c; border-top-color: transparent; }
+${K} body .niec-header .niec-sep, ${K} body .niec-header .niec-sep span { color: #9aa1ab; border-top-color: transparent; }
+/* Search, at the top: a white field-like button with the keyboard shortcut. */
+${A} body .niec-header .niec-search { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; margin: 0 0 10px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; box-shadow: none; }
+${A} body .niec-header .niec-search .niec-ico { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; }
+${A} body .niec-header .niec-search .niec-ico svg { width: 17px; height: 17px; }
+${A} body .niec-header .niec-search .niec-search-lbl { flex: 1 1 auto; }
+${A} body .niec-header .niec-search .niec-kbd { padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: 16px; }
+${L} body .niec-header .niec-search { background: #fff; border: 1px solid #e1e4ea; color: #69707c; }
+${L} body .niec-header .niec-search:hover { border-color: #c4c9d1; color: #3d434d; }
+${L} body .niec-header .niec-search .niec-kbd { color: #69707c; background: #f0f2f5; border: 1px solid #e1e4ea; }
+${K} body .niec-header .niec-search { background: #26282c; border: 1px solid #3a3d42; color: #9aa1ab; }
+${K} body .niec-header .niec-search:hover { border-color: #565a61; color: #e8eaed; }
+${K} body .niec-header .niec-search .niec-kbd { color: #9aa1ab; background: #303236; border: 1px solid #3a3d42; }
+${A} body .niec-header .niec-search:focus-visible { outline: 2px solid #2f6feb; outline-offset: 2px; }
+/* Fold menu and the account, at the bottom under one hairline. */
+${A} body .niec-header .niec-toggle { border-radius: 10px; font-size: 14px; font-weight: 400; }
+${L} body .niec-header .niec-toggle { color: #69707c; background: transparent; }
+${L} body .niec-header .niec-toggle:hover { background: rgba(22, 24, 29, .05); color: #16181d; }
+${K} body .niec-header .niec-toggle { color: #9aa1ab; background: transparent; }
+${K} body .niec-header .niec-toggle:hover { background: rgba(255, 255, 255, .06); color: #f1f3f5; }
+${A} body .niec-header .niec-account-btn { min-height: 52px; padding: 0 10px; gap: 10px; border-radius: 10px; }
+${L} body .niec-header .niec-account { border-top: 1px solid #e1e4ea; }
+${K} body .niec-header .niec-account { border-top: 1px solid #303236; }
+${L} body .niec-header .niec-account-btn:hover, ${L} body .niec-header .niec-account-btn[aria-expanded="true"] { background: #e4e7ec; }
+${K} body .niec-header .niec-account-btn:hover, ${K} body .niec-header .niec-account-btn[aria-expanded="true"] { background: #33363b; }
+${A} body .niec-header .niec-avatar { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; font-size: 12px; font-weight: 600; background-image: none; }
+${L} body .niec-header .niec-avatar { background: #dcfce7; color: #14532d; }
+${K} body .niec-header .niec-avatar { background: #14532d; color: #dcfce7; }
+${A} body .niec-header .niec-account-name { font-size: 14px; font-weight: 600; }
+${A} body .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
+${L} body .niec-header .niec-account-name { color: #16181d; }
+${L} body .niec-header :is(.niec-account-role, .niec-caret) { color: #69707c; }
+${K} body .niec-header .niec-account-name { color: #f1f3f5; }
+${K} body .niec-header :is(.niec-account-role, .niec-caret) { color: #9aa1ab; }
+/* The account menu: a white panel; the name and username on top, Log out under a line. */
+${A} body .niec-header .niec-menu { padding: 6px; border-radius: 12px; }
+${L} body .niec-header .niec-menu { background: #fff; color: #16181d; border: 1px solid #e1e4ea; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06); }
+${K} body .niec-header .niec-menu { background: #26282c; color: #e8eaed; border: 1px solid #3a3d42; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+${A} body .niec-header .niec-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; margin-bottom: 6px; }
+${A} body .niec-header .niec-menu-head b { font-size: 14px; font-weight: 600; }
+${A} body .niec-header .niec-menu-head span { font-size: 12px; }
+${L} body .niec-header .niec-menu-head { border-bottom: 1px solid #f0f2f5; }
+${L} body .niec-header .niec-menu-head b { color: #16181d; }
+${L} body .niec-header .niec-menu-head span { color: #69707c; }
+${K} body .niec-header .niec-menu-head { border-bottom: 1px solid #3a3d42; }
+${K} body .niec-header .niec-menu-head b { color: #f1f3f5; }
+${K} body .niec-header .niec-menu-head span { color: #9aa1ab; }
+${A} body .niec-header .niec-menu :is(a, button) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; height: auto; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 400; text-align: left; }
+${L} body .niec-header .niec-menu :is(a, button), ${L} body .niec-header .niec-menu .niec-logout { color: #16181d; background: transparent; }
+${L} body .niec-header .niec-menu :is(a, button):hover, ${L} body .niec-header .niec-menu .niec-logout:hover { background: #f0f2f5; color: #16181d; }
+${K} body .niec-header .niec-menu :is(a, button), ${K} body .niec-header .niec-menu .niec-logout { color: #e8eaed; background: transparent; }
+${K} body .niec-header .niec-menu :is(a, button):hover, ${K} body .niec-header .niec-menu .niec-logout:hover { background: #33363b; color: #f1f3f5; }
+${A} body .niec-header .niec-menu .niec-logout { position: relative; margin-top: 13px; border-radius: 8px; }
+${A} body .niec-header .niec-menu .niec-logout::before { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 1px; }
+${L} body .niec-header .niec-menu .niec-logout::before { background: #f0f2f5; }
+${K} body .niec-header .niec-menu .niec-logout::before { background: #3a3d42; }
+${A} body .niec-header .niec-menu .niec-menu-note { font-size: 12px; font-weight: 400; }
+${L} body .niec-header .niec-menu .niec-menu-note { color: #69707c; }
+${K} body .niec-header .niec-menu .niec-menu-note { color: #9aa1ab; }
+${A} body .niec-header .niec-menu a[aria-current="page"] { font-weight: 600; }
+@media (min-width: 901px) {
+${A} body .niec-header { padding: 18px 12px 12px; gap: 2px; }
+${A} body .niec-header .niec-nav { margin: 0; }
+${A} body .niec-header .niec-toggle { order: 6; height: 40px; margin: auto 0 0; padding: 0 14px; gap: 12px; }
+${A} body .niec-header .niec-fold-ico { flex: 0 0 18px; width: 18px; height: 18px; }
+${A} body .niec-header .niec-fold-ico svg { width: 18px; height: 18px; }
+${A} body .niec-header .niec-account { order: 7; margin: 8px 0 0; padding: 8px 0 0; }
+${A}[data-nav="closed"] body .niec-header { padding: 16px 14px 12px; }
+${A}[data-nav="closed"] body .niec-header .niec-search { width: 44px; padding: 0; justify-content: center; }
+${A}[data-nav="closed"] body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none; }
+${A}[data-nav="closed"] body .niec-header .niec-nav a { width: 44px; padding: 0; justify-content: center; }
+${A}[data-nav="closed"] body .niec-header .niec-nav .niec-badge { position: absolute; top: 4px; left: 24px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 16px; }
+${A}[data-nav="closed"] body .niec-header .niec-sep { display: block; width: 28px; height: 1px; margin: 12px auto; padding: 0; overflow: hidden; color: transparent; }
+${L}[data-nav="closed"] body .niec-header .niec-sep { background: #e1e4ea; }
+${K}[data-nav="closed"] body .niec-header .niec-sep { background: #303236; }
+${A}[data-nav="closed"] body .niec-header .niec-sep span { display: none; }
+${A}[data-nav="closed"] body .niec-header .niec-toggle { width: 44px; padding: 0; justify-content: center; }
+${A}[data-nav="closed"] body .niec-header .niec-account { width: 44px; }
+${A}[data-nav="closed"] body .niec-header .niec-account-btn { width: 44px; min-height: 48px; padding: 0; justify-content: center; }
+}
+@media (max-width: 900px) {
+${A} body .niec-header .niec-search { order: 2; width: 44px; height: 44px; margin: 0; padding: 0; justify-content: center; flex: 0 0 44px; }
+${A} body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none; }
+${A} body .niec-header .niec-account { border-top: 0; padding-top: 0; }
+}
+`;
+
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
@@ -1674,7 +1798,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + FIELDS;
+  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + FIELDS + PLEX + boost(HAND9);
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

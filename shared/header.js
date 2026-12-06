@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'DSBEQ6ALum' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'QH4H7qcBxQ'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'p03uDnini7'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -185,6 +185,7 @@
       <span class="niec-name" hidden><b>Student Recruit 360</b></span>
       <span class="niec-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#0070e0" stroke-width="8" stroke-linecap="round" stroke-dasharray="210 41.3" transform="rotate(-40 50 50)"/><path d="M50 29L80 44L50 59L20 44Z" fill="#0070e0"/><path d="M34 54V64C34 70 66 70 66 64V54L50 62Z" fill="#0070e0"/><path d="M80 44V60" stroke="#d9650b" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="63" r="4" fill="#d9650b"/><circle cx="50" cy="10" r="6" fill="#d9650b"/></svg></span>
     </a>
+    <button type="button" class="niec-search" aria-label="Search a student or go to a page" title="Search a student or go to a page"><span class="niec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span><span class="niec-search-lbl">Search</span><kbd class="niec-kbd" aria-hidden="true">Ctrl K</kbd></button>
     <button type="button" class="niec-burger" aria-expanded="false" aria-controls="niecNav"><span class="niec-burger-ico" aria-hidden="true"></span><span class="niec-burger-lbl">Menu</span></button>
     <nav class="niec-nav" id="niecNav" aria-label="Pages"></nav>
     <div class="niec-account"></div>`;
@@ -257,6 +258,10 @@
     run(); input.focus();
   }
   let paletteLinks = [];
+  // The Search button at the top of the menu (the approved menu design, 6 Dec 2026) opens the same quick search as Ctrl K (Cmd K on a Mac).
+  const searchBtn = header.querySelector('.niec-search');
+  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) searchBtn.querySelector('.niec-kbd').textContent = '⌘K';
+  searchBtn.addEventListener('click', () => { if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
   });
@@ -439,7 +444,7 @@
       </button>
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
-        ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}
+        ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}${id === 'incentive' ? '<span class="niec-menu-note">Own password</span>' : ''}</a>`).join('')}
         ${me.role === 'student' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
         ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-theme">Dark mode</button>

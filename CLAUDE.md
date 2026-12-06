@@ -116,6 +116,14 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answers (6 Dec 2026, the menu)
+
+43. **The side menu is approved as drawn on the canvas** ("Simple card, every stage", boards "Menu · Admin, account menu open" and
+    "Menu · every team, and folded") and is built **in that look in full, IBM Plex Sans too**, for every account: a Search button at
+    the top (the quick search of Ctrl K), each team's pages as before, Fold menu and the account at the bottom. **The logo stays**
+    (picture, size, motion, dark version); it may be improved but never removed. See DESIGN.md, "Menu", and `HAND9` in
+    `scripts/build-chrome.js`.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
