@@ -102,8 +102,9 @@
 
   // ---- 2. ups and downs over time ----
   // Each line, and the place of its day in a student's record from /api/trends: [source, inquiry, application, offer, payment, CAS, visa].
-  /* 🔴 CSS CHANGED (2026-11-21): the colours of the lines over time | from: blue, indigo, purple, orange, teal and green | to: calm, as Apple: Inquiries in blue, Applied in near-black, Offers, Paid and CAS in three greys, Visas in green (done) */
-  /* 🔴 CSS CHANGED (2026-11-21): the colours of the lines in Ups and downs | from: blue, black and three greys (Paid and CAS almost invisible) | to: the Student Recruit 360 chart colours (CLAUDE.md): Inquiries teal, Applied blue, Offers purple, Paid orange, CAS amber, Visas green */
+  /* 🔴 CSS CHANGED (2026-12-06): the colours of the lines in Ups and downs | from: the Student Recruit 360 chart colours (teal, blue,
+     purple, orange, amber, green) | to: the approved canvas's one green and greys (board B1): Inquiries #166534, Applied #4b8a63, Offers
+     #9aa1ac (dashed), Paid #7fb08f, CAS #5b616b, Visas #14532d (dotted). Only the colours changed; every number is computed as before. */
   const LINES = [['inq', 'Inquiries', '#166534', 1], ['app', 'Applied', '#4b8a63', 2], ['off', 'Offers', '#9aa1ac', 3], ['pay', 'Paid', '#7fb08f', 4], ['cas', 'CAS', '#5b616b', 5], ['visa', 'Visas', '#14532d', 6]];
   const SOURCES = [['', 'Every source'], ['events', 'Events and marketing (events, campaigns, paid adverts)'], ['social', 'Social media (not paid)'], ['organic', 'Came by itself (visitors, references, classes)'], ['branch', 'Branches'], ['agent', 'Agents and B2B partners'], ['unknown', 'Source not recorded']];
   // The days of one line, for the students of a source (and of one event, campaign, platform, branch or agent in it, when chosen).
