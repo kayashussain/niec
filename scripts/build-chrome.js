@@ -1846,6 +1846,122 @@ ${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
+
+// 🔴 CSS CHANGED (2026-12-06): Events and marketing in the canvas look (the owner, 6 Dec 2026: "same as for this canvas", chosen as
+// multiple choice over Chrome blue; boards E1 to E4 of "Simple card, every stage") | from: Chrome's Google Sans, blue buttons, blue
+// chips and blue bars on this page and its three windows | to: IBM Plex Sans, the canvas's one green (#166534, #14532d, #e6f2ea),
+// grey words #69707c, hairlines #e7e9ee, white panels with 12px corners and no shadow, 10px buttons, the canvas's red, amber and green
+// pills | why: one look with the side menu (answer 43); the layout is unchanged; light only (answer 44).
+const EVENTS = `
+${A} body .ev-page, ${A} body .ev-page :is(h1, h2, h3, p, span, b, small, i, a, button, input, select, label, div, td, th),
+${A} body dialog.p-dialog:has(.ev-win), ${A} body dialog.p-dialog:has(.ev-win) :is(h2, h3, p, span, b, small, a, button, input, select, textarea, label, div, td, th) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${L}:has(body .ev-page), ${L} body:has(.ev-page) { background-color: #fff; }
+${L} body .ev-page { color: #16181d; }
+${A} body .ev-page .p-head h1 { font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+${L} body .ev-page .p-head h1 { color: #16181d; }
+${A} body .ev-page .p-head p { font-size: 14px; font-weight: 400; }
+${L} body .ev-page :is(.p-head p, .p-muted, .ev-sub, .ev-box-note, .ev-psub, .ev-none) { color: #69707c; }
+/* Buttons: the canvas's 40px, 10px corners; the main one green, the others white with a hairline. */
+${A} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn { min-height: 40px; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500; box-shadow: none; }
+${A} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-sm { min-height: 32px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn:not(.btn-primary):not(.btn-danger) * { color: inherit; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn:not(.btn-primary):hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary { background: #166534; color: #fff; border: 1px solid #166534; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:hover:not(:disabled) { background: #14532d; color: #fff; border-color: #14532d; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:disabled { background: #e6f2ea; color: #69707c; border-color: #e6f2ea; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn.btn-danger { background: #fff; color: #9f1d14; border: 1px solid #e7e9ee; }
+${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+${L} body .ev-page :is(.ev-back, a) { color: #166534; }
+${L} body .ev-page .ev-psub a { color: #1d4ed8; }
+/* The intake picker, the searches and the fields: white, a hairline, 10px corners, a green ring when chosen. */
+${A} body .ev-page :is(#intake, .ev-search), ${A} body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 10px; box-shadow: none; font-size: 14px; }
+${A} body .ev-page #intake { height: 40px; font-weight: 500; }
+${L} body .ev-page :is(#intake, .ev-search), ${L} body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background-color: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${L} body .ev-page :is(#intake, .ev-search):is(:focus, :focus-visible), ${L} body dialog.p-dialog:has(.ev-win) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; }
+${A} body dialog.p-dialog:has(.ev-win) .ev-cur button { box-shadow: none; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-cur button { background: #fff; color: #3d434d; border-color: #e7e9ee; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-cur button.on { background: #e6f2ea; color: #14532d; border-color: #166534; }
+${L} body .ev-page .ev-intake { color: #69707c; }
+/* The figure tiles. */
+${L} body .ev-page .ev-band > .ev-band-cell { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; box-shadow: none; padding: 16px 20px; }
+${A} body .ev-page .ev-band > .ev-band-cell > span { font-size: 13px; font-weight: 400; }
+${A} body .ev-page .ev-band > .ev-band-cell > b { font-size: 24px; font-weight: 600; line-height: 1.2; }
+${A} body .ev-page .ev-band > .ev-band-cell > small { font-size: 12px; font-weight: 400; }
+${L} body .ev-page .ev-band > .ev-band-cell > :is(span, small) { color: #69707c; }
+${L} body .ev-page .ev-band > .ev-band-cell > b { color: #16181d; }
+/* The notes: amber for the unlinked social media students, grey otherwise. */
+${L} body .ev-page .ev-note { background: #f4f5f7; color: #3d434d; border: 0; border-radius: 10px; box-shadow: none; }
+${L} body .ev-page .ev-note.warn { background: #fff4e0; color: #5c3300; }
+/* Panels: white, a hairline, 12px corners, no shadow; their titles 15px semi-bold. */
+${L} body .ev-page .ev-box { background: #fff; border: 1px solid #e7e9ee; border-radius: 12px; box-shadow: none; }
+${A} body .ev-page :is(.ev-box-title, .ev-box-head h3, .ev-box-head h2) { font-size: 15px; font-weight: 600; }
+${L} body .ev-page :is(.ev-box-title, .ev-box-head h3, .ev-box-head h2) { color: #16181d; }
+${L} body .ev-page :is(.ev-bar, .ev-box-title, .ev-box-head, .ev-tiles, .ev-tools) { border-color: #e7e9ee; }
+/* The chips All, Events, Campaigns. */
+${A} body .ev-page .ev-chips button { height: 30px; min-height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; font-weight: 500; box-shadow: none; }
+${L} body .ev-page .ev-chips button { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
+${L} body .ev-page .ev-chips button.on, ${L} body .ev-page .ev-chips button[aria-pressed="true"] { background: #e6f2ea; color: #14532d; border-color: #166534; }
+/* The list and the student tables. */
+${L} body .ev-page .ev-table th, ${L} body .ev-page .ev-person.head { background: #fafbfc; color: #69707c; border-color: #e7e9ee; }
+${A} body .ev-page .ev-table th, ${A} body .ev-page .ev-person.head > div { font-size: 13px; font-weight: 500; }
+${L} body .ev-page .ev-table td, ${L} body .ev-page .ev-person { border-color: #f0f2f5; color: #16181d; }
+${L} body .ev-page .ev-row:hover > td, ${L} body .ev-page .ev-person:not(.head):hover { background: #fafbfc; }
+${A} body .ev-page .ev-name { font-size: 14px; font-weight: 500; }
+${L} body .ev-page .ev-name { color: #16181d; }
+${L} body .ev-page .ev-ico { background: #e6f2ea; color: #14532d; }
+${L} body .ev-page .ev-ico.is-campaign, ${L} body .ev-page .ev-row.is-campaign .ev-ico { background: #e8eefc; color: #1d4ed8; }
+${L} body .ev-page .ev-appl i { background: #eef0f3; }
+${L} body .ev-page .ev-appl i::after { background: #166534; }
+/* The follow-up pills. */
+${A} body .ev-page .ev-fu { height: 24px; padding: 0 10px; border-radius: 12px; font-size: 13px; font-weight: 500; }
+${L} body .ev-page .ev-fu.bad { background: #fdecea; color: #9f1d14; }
+${L} body .ev-page .ev-fu.warn { background: #fff4e0; color: #8a4b00; }
+${L} body .ev-page .ev-fu.good { background: #e6f2ea; color: #166534; }
+${L} body .ev-page .ev-fu.quiet { background: #eef0f3; color: #3d434d; }
+/* The opened event: its tags, the bars, Who followed up, the status tiles and the student rows. */
+${A} body .ev-page .ev-tag { height: 24px; padding: 0 10px; border-radius: 12px; font-size: 13px; font-weight: 500; }
+${L} body .ev-page .ev-tag { background: #f0f2f5; color: #3d434d; border: 0; }
+${L} body .ev-page .ev-flow2-line i { background: #eef0f3; }
+${L} body .ev-page .ev-flow2-line.is-0 i::after { background: #86b996; }
+${L} body .ev-page .ev-flow2-line:is(.is-1, .is-2) i::after { background: #166534; }
+${L} body .ev-page .ev-flow2-line > span { color: #3d434d; }
+${L} body .ev-page .ev-who-row { border-color: #f0f2f5; color: #16181d; }
+${L} body .ev-page .ev-who-row.is-none span { color: #9f1d14; }
+${A} body .ev-page .ev-tile { border-radius: 10px; box-shadow: none; font-size: 12px; }
+${L} body .ev-page .ev-tile { background: #fff; border: 1px solid #e7e9ee; color: #3d434d; }
+${L} body .ev-page .ev-tile.on { background: #f3f9f5; border-color: #166534; }
+${A} body .ev-page .ev-tile b { font-size: 20px; font-weight: 600; }
+${L} body .ev-page .ev-tile b { color: #3d434d; }
+${L} body .ev-page .ev-tile.bad b { color: #9f1d14; }
+${L} body .ev-page .ev-tile.warn b { color: #8a4b00; }
+${L} body .ev-page .ev-tile.good b { color: #166534; }
+${L} body .ev-page .ev-tile.info b { color: #1d4ed8; }
+${L} body .ev-page .ev-tile span { color: #3d434d; }
+${L} body .ev-page .ev-when { color: #3d434d; }
+${L} body .ev-page .ev-when.wait { color: #9f1d14; }
+${L} body .ev-page #eventView.ev-dropping { outline: 2px dashed #166534; background: #f3f9f5; }
+/* The windows: white, 12px corners, the canvas's words. */
+${L} body dialog.p-dialog:has(.ev-win) { background: #fff; color: #16181d; border-radius: 12px; }
+${A} body dialog.p-dialog:has(.ev-win) .p-dialog-head h2, ${A} body dialog.p-dialog:has(.ev-win) > header h2 { font-size: 18px; font-weight: 600; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { background: #fff; border-color: #e7e9ee; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-sub, .p-muted, label > span) { color: #69707c; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-table th { background: #fafbfc; color: #69707c; border-color: #e7e9ee; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-table td { border-color: #f0f2f5; color: #16181d; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-again { color: #166534; }
+${A} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill) { border-radius: 12px; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).good { background: #e6f2ea; color: #166534; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).info { background: #e8eefc; color: #1d4ed8; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).warn { background: #fff4e0; color: #8a4b00; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).bad { background: #fdecea; color: #9f1d14; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-count, .ev-rv-pill).quiet { background: #eef0f3; color: #3d434d; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.ev-rv-table, .ev-review) { box-shadow: 0 0 0 1px #e7e9ee; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-intake { border-color: #e7e9ee; color: #3d434d; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-table td .why { color: #3d434d; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name { background: #f0f2f5; color: #16181d; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name:hover { background: #e6f2ea; color: #14532d; }
+`;
+
 function boost(css) {
   const PRE = '(html\\.app-chrome(?::not\\(\\[data-theme="dark"\\]\\)|\\[data-theme="dark"\\])?)(:root)?';
   return css.replace(new RegExp(`^${PRE}`, 'gm'), (m, a, r) => `${a}${r || ''}${BOOST}`)
@@ -2131,7 +2247,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

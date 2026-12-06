@@ -202,6 +202,13 @@ Read this before proposing or building any change. README.md explains the system
     opened in its row"): IBM Plex Sans on a white page, layout unchanged. The Manager's Today (the same page) follows it, its Work lists
     too; the branches' and the teams' Today are not changed. See `HAND_TODAY` in `scripts/build-chrome.js` and CSS-CHANGES.md.
 
+## The owner's answer (6 Dec 2026, Events and marketing)
+
+52. **Events and marketing is in the canvas look** (chosen as multiple choice over Chrome blue): the list, the opened event, New event
+    or campaign, the upload review and the removal window, in IBM Plex Sans and the canvas green, as the side menu, the layout as
+    built from the boards E1 to E4 ("Events and marketing in the same look"). The styles are `EVENTS` in `scripts/build-chrome.js`.
+    The upload review has **no Line column** (line numbers in a file do not stay true when lines are skipped or joined).
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.

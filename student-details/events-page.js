@@ -50,45 +50,51 @@
     items.forEach(([label, value, sub]) => { const d = el('div', 'ev-band-cell'); d.append(el('span', '', label), el('b', '', value)); if (sub) d.append(el('small', '', sub)); b.append(d); });
     return b;
   }
-  // The day it began, as a small calendar leaf.
-  function leaf(a) {
-    const [y, m, d] = String(a.date || '').split('-').map(Number);
-    const box = el('div', 'ev-leaf');
-    box.setAttribute('aria-hidden', 'true');
-    if (!y || !m || !d) { box.append(el('b', '', '?'), el('span', '', 'No date')); return box; }
-    box.append(el('b', '', String(d)), el('span', '', `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`));
-    return box;
+  // How an event's follow-up stands, in a word and a colour: never contacted first, then due, then all done.
+  function followPill(a) {
+    const fresh = (a.follow && a.follow.new) || 0; const due = (a.follow && a.follow.due) || 0;
+    if (fresh) { const s = el('span', 'ev-fu bad', `${number(fresh)} not contacted`); if (due) s.title = `And ${number(due)} with the follow-up due`; return s; }
+    if (due) return el('span', 'ev-fu warn', `${number(due)} follow-up due`);
+    return a.leads ? el('span', 'ev-fu good', 'All followed up') : el('span', 'ev-fu quiet', 'No students yet');
   }
-  // One event or campaign in the list (the owner, 26 Nov 2026): when and where, how far its students got, what it cost, and who still
-  // waits for a follow-up. The whole card opens it.
-  function eventCard(a) {
-    const r = el('article', 'ev-card');
-    r.tabIndex = 0; r.setAttribute('role', 'button'); // its name is the words on the card, so what is seen is what is read out
-    const top = el('div', 'ev-card-top');
-    const words = el('div', 'ev-card-words');
-    words.append(el('div', 'ev-lname', a.name), el('div', 'ev-lmeta', where(a, [ran(a), intake === 'all' ? (a.intakeName || 'No intake yet') : ''])));
-    top.append(leaf(a), words, el('span', `ev-kind${a.kind === 'Marketing' ? ' is-campaign' : ''}`, a.kind === 'Marketing' ? 'Campaign' : 'Event'));
-    const flow = el('div', 'ev-flow');
-    [['Inquiries', a.leads], ['Applied', a.applied], ['Visas', a.visas]].forEach(([label, n], i) => {
-      const line = el('div', `ev-flow-line is-${i}`);
-      const bar = el('i');
-      bar.style.setProperty('--w', n && a.leads ? `${Math.max(4, Math.min(100, Math.round((n / a.leads) * 100)))}%` : '0%');
-      line.append(el('span', '', label), bar, el('b', '', number(n || 0)));
-      flow.append(line);
-    });
-    const money = el('dl', 'ev-sums');
-    [['Cost', a.cost ? rupees(a.cost) : 'Not entered'], ['Per inquiry', a.cost > 0 && a.leads > 0 ? per(a.cost, a.leads) : 'None yet'], ['Per visa', per(a.cost, a.visas)]].forEach(([label, v]) => {
-      const d = el('div', v === 'None yet' || v === 'Not entered' ? 'is-none' : '');
-      d.append(el('dt', '', label), el('dd', '', v));
-      money.append(d);
-    });
-    const wait = waitOf(a);
-    const foot = el('div', 'ev-card-foot');
-    foot.append(el('span', `ev-wait${wait ? ' is-waiting' : a.leads ? ' is-done' : ''}`, wait ? `${number(wait)} to follow up` : a.leads ? 'All followed up' : 'No students yet'), el('span', 'ev-open', 'Open \u203a'));
-    r.append(top, flow, money, foot);
+  const ICON = {
+    Event: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',
+    Marketing: '<path d="M3 10v4l11 5V5zM14 8a4 4 0 010 8"/>',
+  };
+  const icon = (a) => { const s = el('span', `ev-ico${a.kind === 'Marketing' ? ' is-campaign' : ''}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[a.kind === 'Marketing' ? 'Marketing' : 'Event']}</svg>`; return s; };
+  // One event or campaign in the list (the design of 6 Dec 2026, "Events and marketing as it opens: one intake, compact list"): a
+  // row with what and where, when, its cost, how far its students got and who still waits for a follow-up. The name opens it, and so
+  // does a click anywhere on the row.
+  function eventRow(a) {
+    const r = el('tr', 'ev-row');
     const go = () => window.NiecUI.swap(() => { openEvent(a.id); window.scrollTo({ top: 0 }); });
+    const name = el('td');
+    const wrap = el('div', 'ev-namecell');
+    const words = el('div', 'ev-namewords');
+    const sub = [a.kind === 'Marketing' ? 'Campaign' : 'Event', a.channel || 'Other', a.place, intake === 'all' ? (a.intakeName || 'No intake yet') : ''].filter(Boolean).join(' · ');
+    const sl = el('span', 'ev-sub', sub);
+    sl.title = sub;
+    words.append(h('button', { type: 'button', class: 'ev-name', title: a.name, onclick: (e) => { e.stopPropagation(); go(); } }, a.name), sl);
+    wrap.append(icon(a), words);
+    name.append(wrap);
+    const pct = a.leads ? Math.round(((a.applied || 0) / a.leads) * 100) : 0;
+    const applied = el('td', 'num');
+    const ap = el('div', 'ev-appl');
+    const bar = el('i'); bar.style.setProperty('--w', `${pct}%`);
+    ap.append(el('b', '', number(a.applied || 0)), bar, el('span', '', a.leads ? `${pct}%` : ''));
+    applied.append(ap);
+    const cells = [
+      name,
+      el('td', 'ev-when-cell', a.date ? ran(a) : 'No date'),
+      el('td', `num${a.cost ? '' : ' none'}`, a.cost ? rupees(a.cost) : 'Not entered'),
+      el('td', 'num strong', number(a.leads || 0)),
+      applied,
+      el('td', 'num strong', number(a.visas || 0)),
+      el('td', `num${a.cost > 0 && a.visas > 0 ? '' : ' none'}`, a.cost > 0 && a.visas > 0 ? per(a.cost, a.visas) : 'No visa yet'),
+    ];
+    const fu = el('td'); fu.append(followPill(a)); cells.push(fu);
+    r.append(...cells);
     r.addEventListener('click', go);
-    r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     return r;
   }
 
@@ -97,23 +103,26 @@
     const every = data.activities;
     const acts = intake === 'all' ? every : every.filter((a) => a.intake === intake);
     const scopeName = intake === 'all' ? 'all intakes' : intakeName(intake);
-    const t = acts.reduce((s, a) => ({ cost: s.cost + (a.cost || 0), leads: s.leads + a.leads, applied: s.applied + (a.applied || 0), visas: s.visas + a.visas }), { cost: 0, leads: 0, applied: 0, visas: 0 });
+    const t = acts.reduce((s, a) => ({ cost: s.cost + (a.cost || 0), leads: s.leads + a.leads, applied: s.applied + (a.applied || 0), visas: s.visas + a.visas, fresh: s.fresh + ((a.follow && a.follow.new) || 0), due: s.due + ((a.follow && a.follow.due) || 0) }), { cost: 0, leads: 0, applied: 0, visas: 0, fresh: 0, due: 0 });
     const share = (n) => (t.leads ? `${Math.round((n / t.leads) * 100)}% of inquiries` : '');
     const waitingAll = acts.reduce((n, a) => n + waitOf(a), 0);
     $('band').replaceWith(Object.assign(band([
-      ['Total cost', rupees(t.cost) || 'Rs 0', `${acts.length === 1 ? '1 event or campaign' : `${acts.length} events and campaigns`}, ${scopeName}`],
-      ['Inquiries', number(t.leads), waitingAll ? `${number(waitingAll)} to follow up` : (t.leads ? 'All followed up' : '')],
+      ['Spent', rupees(t.cost) || 'Rs 0', `${acts.length === 1 ? '1 event or campaign' : `${acts.length} events and campaigns`}, ${scopeName}`],
+      ['Inquiries', number(t.leads), t.cost > 0 && t.leads > 0 ? `${per(t.cost, t.leads)} for each inquiry` : ''],
       ['Applied', number(t.applied), share(t.applied)],
-      ['Visas', number(t.visas), share(t.visas)],
-      ['Cost per visa', per(t.cost, t.visas), t.leads ? `${per(t.cost, t.leads)} per inquiry` : ''],
+      ['Visas', number(t.visas), t.cost > 0 && t.visas > 0 ? `${per(t.cost, t.visas)} for each visa` : share(t.visas)],
+      ['Waiting for a follow-up', number(waitingAll), waitingAll ? `${number(t.fresh)} never contacted · ${number(t.due)} due` : (t.leads ? 'All followed up' : '')],
     ]), { id: 'band' }));
     $('note').replaceChildren();
     const unlinked = intake === 'all' ? data.unlinkedSocial : ((data.unlinkedByIntake || {})[intake] || 0);
-    if (unlinked > 0) $('note').append(el('p', 'ev-note', `${number(unlinked)} social media ${unlinked === 1 ? 'inquiry' : 'inquiries'}${intake === 'all' ? '' : ` in ${scopeName}`} not linked to a campaign.`));
+    if (unlinked > 0) $('note').append(el('p', 'ev-note warn', `${number(unlinked)} social media ${unlinked === 1 ? 'inquiry' : 'inquiries'}${intake === 'all' ? '' : ` in ${scopeName}`} ${unlinked === 1 ? 'is' : 'are'} not linked to a campaign (and not marked Organic), so ${unlinked === 1 ? 'it is' : 'they are'} in no campaign's cost per inquiry.`));
     // An event with no intake chosen and no students yet belongs to no intake: it is only under All intakes, so say so.
     const loose = intake === 'all' ? 0 : every.filter((a) => !a.intake).length;
     if (loose > 0) $('note').append(el('p', 'ev-note', `${number(loose)} ${loose === 1 ? 'event or campaign has' : 'events and campaigns have'} no intake yet (none chosen and no students yet), so ${loose === 1 ? 'it is' : 'they are'} only under All intakes. Choose the intake with Edit.`));
     $('add').hidden = !data.canEdit;
+    // The counts on the filter chips are of the intake shown.
+    const kinds = { all: acts.length, Marketing: acts.filter((a) => a.kind === 'Marketing').length, Event: acts.filter((a) => a.kind !== 'Marketing').length };
+    document.querySelectorAll('#filter button').forEach((b) => { const i = b.querySelector('i') || b.appendChild(el('i')); i.textContent = String(kinds[b.dataset.f]); });
     const q = find.trim().toLowerCase();
     const shown = (show === 'all' ? acts : acts.filter((a) => (show === 'Marketing' ? a.kind === 'Marketing' : a.kind !== 'Marketing')))
       .filter((a) => !q || `${a.name} ${a.channel || ''} ${a.place || ''}`.toLowerCase().includes(q));
@@ -128,84 +137,123 @@
     };
     if (!every.length) { list.replaceChildren(empty('No events or campaigns yet', 'Add the first one to see its cost, inquiries and visas here.', true)); return; }
     if (!acts.length) { list.replaceChildren(empty(`No events or campaigns for ${scopeName} yet`, 'Choose another intake at the top, or All intakes.', true)); return; }
-    if (!shown.length) { list.replaceChildren(empty(q ? `Nothing matches \u201c${find.trim()}\u201d` : 'Nothing here yet', q ? 'Try another word, or clear the search.' : 'Choose All to see every event and campaign.')); return; }
-    list.replaceChildren(...shown.map(eventCard));
+    if (!shown.length) { list.replaceChildren(empty(q ? `Nothing matches “${find.trim()}”` : 'Nothing here yet', q ? 'Try another word, or clear the search.' : 'Choose All to see every event and campaign.')); return; }
+    const table = h('table', { class: 'ev-table' });
+    const head = h('tr', {});
+    [['Event or campaign', ''], ['When', ''], ['Cost', 'num'], ['Inquiries', 'num'], ['Applied', 'num'], ['Visas', 'num'], ['Per visa', 'num'], ['Follow-up', '']].forEach(([x, c]) => head.append(h('th', { scope: 'col', class: c }, x)));
+    const body = h('tbody', {});
+    body.append(...shown.map(eventRow));
+    table.append(h('thead', {}, head), body);
+    list.replaceChildren(table);
   }
 
-  // ---- one event: its figures, the upload of its students, and its students ----
+  // ---- one event: its figures, its follow-up, and the upload of its students ----
+  // The design of 6 Dec 2026 ("One event opened: its figures and Follow-up"): the name with its tags, Edit and Upload the inquiry list
+  // at the top, four figures, then on the left how far its students got and who followed them up, and on the right the follow-up.
   function openEvent(id) {
     const a = data.activities.find((x) => x.id === id);
     if (!a) return;
     open = a;
     $('listView').hidden = true;
     const v = $('eventView'); v.hidden = false;
-    const back = h('button', { class: 'ev-back', type: 'button', onclick: () => window.NiecUI.swap(closeEvent) });
-    back.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-4px;margin-right:4px"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; back.append('Events and campaigns'); // a chevron icon, not a typed arrow (answer 49)
+    const back = h('button', { class: 'ev-back', type: 'button', onclick: () => window.NiecUI.swap(closeEvent) }, '← Events and marketing');
     const head = el('div', 'ev-head');
-    const left = el('div');
-    left.append(el('h2', '', a.name), el('div', 'ev-lmeta', where(a, [ran(a), a.place, a.intakeName ? `${a.intakeName}${a.intakeHow === 'students' ? ' (from its students)' : ''}` : 'No intake yet'])));
+    const left = el('div', 'ev-head-words');
+    const tags = el('div', 'ev-tags');
+    [a.kind === 'Marketing' ? 'Campaign' : 'Event', [a.channel || 'Other', a.place].filter(Boolean).join(' · '), a.date ? ran(a) : 'No date', a.intakeName ? `${a.intakeName}${a.intakeHow === 'students' ? ' (from its students)' : ''}` : 'No intake yet']
+      .forEach((x) => tags.append(el('span', 'ev-tag', x)));
+    left.append(el('h2', '', a.name), tags);
     if (a.note) left.append(el('p', 'ev-about', a.note));
     // Its students in more than one intake: where they are, so the figures below (every intake) are read right.
     if ((a.perIntake || []).length > 1) left.append(el('p', 'ev-about', `Its students: ${a.perIntake.map((x) => `${number(x.students)} in ${x.name}`).join(', ')}. The figures below count all of them.`));
-    head.append(leaf(a), left);
-    if (data.canEdit) head.append(h('button', { class: 'btn', type: 'button', onclick: () => form(a) }, 'Edit'));
+    const acts = el('div', 'ev-head-acts');
+    const tools = data.canEdit ? uploadTools(a) : null;
+    if (data.canEdit) acts.append(h('button', { class: 'btn', type: 'button', onclick: () => form(a) }, 'Edit'), ...(a.leads ? [tools.takeBack] : []), tools.button); // Remove the inquiries only once a list has added students (the live check of 5 Dec 2026)
+    head.append(left, acts);
     const pc = (n) => (a.leads ? `${Math.round((n / a.leads) * 100)}% of inquiries` : '');
     const figs = band([
-      ['Cost', a.cost ? rupees(a.cost) : 'Not entered', paidIn(a) || (data.canEdit && !a.cost ? 'Add it with Edit' : '')],
-      ['Inquiries', number(a.leads), a.cost > 0 && a.leads > 0 ? `${per(a.cost, a.leads)} each` : ''],
+      ['Total cost', a.cost ? rupees(a.cost) : 'Not entered', paidIn(a) || (data.canEdit && !a.cost ? 'Add it with Edit' : '')],
+      ['Inquiries', number(a.leads), a.cost > 0 && a.leads > 0 ? `${per(a.cost, a.leads)} for each inquiry` : ''],
       ['Applied', number(a.applied), pc(a.applied)],
-      ['Visas', number(a.visas), pc(a.visas)],
-      ['Cost per visa', per(a.cost, a.visas)],
+      ['Visas', number(a.visas), a.cost > 0 && a.visas > 0 ? `${per(a.cost, a.visas)} for each visa` : pc(a.visas)],
     ]);
-    figs.style.marginTop = '22px';
-    const upload = data.canEdit ? uploadPanel(a) : null;
-    const people = el('section', 'ev-section');
-    const ph = el('div', 'ev-section-head'); const pw = el('div');
-    pw.append(el('h3', '', 'Students'), el('p', '', 'Everyone from this event, in every intake. Click a name to open the card.'));
-    ph.append(pw); people.append(ph);
+    // From inquiry to visa: the event's own three figures as bars.
+    const funnel = el('section', 'ev-box ev-side');
+    funnel.append(el('h3', 'ev-box-title', 'From inquiry to visa'));
+    const flow = el('div', 'ev-flow2');
+    [['Inquiries', a.leads], ['Applied', a.applied], ['Visas', a.visas]].forEach(([label, n], k) => {
+      const line = el('div', `ev-flow2-line is-${k}`);
+      const bar = el('i'); bar.style.setProperty('--w', n && a.leads ? `${Math.max(2, Math.min(100, Math.round((n / a.leads) * 100)))}%` : '0%');
+      line.append(el('span', '', label), bar, el('b', '', number(n || 0)));
+      flow.append(line);
+    });
+    funnel.append(flow);
+    const who = el('section', 'ev-box ev-side');
+    who.append(el('h3', 'ev-box-title', 'Who followed up'));
+    const whoList = el('div', 'ev-who'); who.append(whoList);
+    const side = el('div', 'ev-sidecol'); side.append(funnel, who);
+    const people = el('section', 'ev-box ev-follow');
     const listBox = el('div'); listBox.innerHTML = '<div class="sr360-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
     people.append(listBox);
-    v.replaceChildren(back, head, figs, people, ...(upload ? [upload] : []));
-    loadPeople(a, listBox);
+    const cols = el('div', 'ev-cols'); cols.append(side, people);
+    v.replaceChildren(back, head, ...(tools ? [tools.status] : []), figs, cols);
+    if (tools) tools.bindDrop(v);
+    loadPeople(a, listBox, whoList);
   }
   function closeEvent() { open = null; $('eventView').hidden = true; $('eventView').replaceChildren(); $('listView').hidden = false; window.scrollTo({ top: 0 }); }
 
   // Where each student of the event stands in the follow-up (worked out on the server from the stage, the notes and the messages).
-  // The switch above the table: those still waiting (never contacted, or the next follow-up date has come) come first.
+  // The tiles above the table filter it; those never contacted come first.
   const VIEWS = [
-    ['', 'All', () => true],
-    ['wait', 'To follow up', (s) => s.follow === 'new' || s.follow === 'due'],
-    ['ok', 'Followed up', (s) => s.follow === 'ok'],
-    ['applied', 'Applying', (s) => s.follow === 'applied'],
-    ['visa', 'Visa', (s) => s.follow === 'visa'],
-    ['inactive', 'Inactive', (s) => s.follow === 'inactive'],
+    ['', 'All', () => true, ''],
+    ['new', 'Not contacted', (s) => s.follow === 'new', 'bad'],
+    ['due', 'Follow-up due', (s) => s.follow === 'due', 'warn'],
+    ['ok', 'Followed up', (s) => s.follow === 'ok', 'quiet'],
+    ['applied', 'Applying', (s) => s.follow === 'applied', 'info'],
+    ['visa', 'Visa', (s) => s.follow === 'visa', 'good'],
+    ['inactive', 'Inactive', (s) => s.follow === 'inactive', 'quiet'],
   ];
   const FOLLOW_ORDER = ['new', 'due', 'ok', 'applied', 'visa', 'inactive'];
   const ago = (d) => (d === null || d === undefined ? '' : d === 0 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`);
 
-  async function loadPeople(a, box) {
+  async function loadPeople(a, box, whoList) {
     let got;
     try { got = await api(`/api/activities/${a.id}/students`); } catch (e) { box.replaceChildren(el('div', 'p-notice bad', e.message)); return; }
     const list = got.students || [];
-    if (!list.length) { const e = el('div', 'ev-people'); e.append(el('div', 'ev-empty small', 'No students yet. Upload the inquiry list below to start the follow-up.')); box.replaceChildren(e); return; }
-    let state = list.some(VIEWS[1][2]) ? 'wait' : '';
-    const seg = el('div', 'ev-pills');
-    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Show');
-    const segs = VIEWS.filter(([k, , ok]) => !k || list.some(ok)).map(([k, label, ok]) => {
-      const b = h('button', { type: 'button', class: k === state ? 'on' : '' });
-      b.append(label, el('i', '', String(list.filter(ok).length)));
+    // Who followed them up: the person of each student's last contact; those never contacted are "Not yet".
+    if (whoList) {
+      const by = new Map();
+      list.forEach((s) => { const k = s.follow === 'new' ? '' : ((s.lastContact && s.lastContact.by) || 'Not recorded'); by.set(k, (by.get(k) || 0) + 1); });
+      const rows = [...by.entries()].filter(([k]) => k).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+      if (by.get('')) rows.push(['Not yet', by.get('')]);
+      whoList.replaceChildren(...(rows.length ? rows.map(([k, n]) => { const r = el('div', `ev-who-row${k === 'Not yet' ? ' is-none' : ''}`); r.append(el('span', '', k), el('b', '', number(n))); return r; }) : [el('p', 'ev-none ev-who-empty', 'Nobody yet.')]));
+    }
+    const title = el('div', 'ev-box-head');
+    const contacted = list.filter((s) => s.follow !== 'new').length;
+    const converted = list.filter((s) => s.follow === 'applied' || s.follow === 'visa').length;
+    title.append(el('h3', 'ev-box-title', 'Follow-up'), el('span', 'ev-box-note', list.length ? `${number(contacted)} of ${number(list.length)} contacted at least once · ${number(converted)} converted` : ''));
+    if (!list.length) { box.replaceChildren(title, el('div', 'ev-empty small', data.canEdit ? 'No students yet. Upload the inquiry list to start the follow-up.' : 'No students yet.')); return; }
+    let state = list.some(VIEWS[1][2]) ? 'new' : list.some(VIEWS[2][2]) ? 'due' : '';
+    const tiles = el('div', 'ev-tiles');
+    tiles.setAttribute('role', 'group'); tiles.setAttribute('aria-label', 'Show');
+    const tileBtns = VIEWS.slice(1).map(([k, label, ok, tone]) => {
+      const b = h('button', { type: 'button', class: `ev-tile ${tone}${k === state ? ' on' : ''}` });
+      b.append(el('b', '', number(list.filter(ok).length)), el('span', '', label));
       b.setAttribute('aria-pressed', String(k === state));
-      b.addEventListener('click', () => { state = k; segs.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); drawPeople(); });
+      // A second press on the chosen tile shows everyone again.
+      b.addEventListener('click', () => { state = state === k ? '' : k; tileBtns.forEach((x, n) => { const on = VIEWS[n + 1][0] === state; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); drawPeople(); });
       return b;
     });
-    seg.append(...segs);
+    tiles.append(...tileBtns);
     const search = h('input', { class: 'ev-search', type: 'search', placeholder: 'Search a name or phone', 'aria-label': 'Search the students' });
+    const showing = el('span', 'ev-box-note');
     const rows = el('div', 'ev-people');
     const drawPeople = () => {
       const q = search.value.trim().toLowerCase();
       const pick = VIEWS.find((x) => x[0] === state)[2];
       const shown = list.filter((s) => pick(s) && (!q || `${s.name} ${s.phone} ${s.email}`.toLowerCase().includes(q)))
         .sort((x, y) => FOLLOW_ORDER.indexOf(x.follow) - FOLLOW_ORDER.indexOf(y.follow) || (y.days ?? 999) - (x.days ?? 999) || x.name.localeCompare(y.name));
+      showing.textContent = state ? `${VIEWS.find((x) => x[0] === state)[1]}: ${number(shown.length)}` : `Everyone: ${number(shown.length)}`;
       if (!shown.length) { rows.replaceChildren(el('div', 'ev-empty small', q ? 'No student matches.' : 'Nobody here right now.')); return; }
       const hd = el('div', 'ev-person head'); ['Student', 'Stage', 'Last contact', 'Remarks', ''].forEach((x) => hd.append(el('div', '', x)));
       rows.replaceChildren(hd, ...shown.map((s) => {
@@ -263,106 +311,153 @@
     }
     search.addEventListener('input', drawPeople);
     drawPeople();
-    const tools = el('div', 'ev-tools'); tools.append(seg, search);
-    box.replaceChildren(tools, rows);
+    const bar = el('div', 'ev-tools'); bar.append(showing, search);
+    box.replaceChildren(title, tiles, bar, rows);
   }
 
-  function uploadPanel(a) {
-    const p = el('section', 'ev-panel');
-    const intro = el('div'); intro.append(el('h3', '', 'Upload the inquiry list'), el('p', '', 'Excel or CSV, one student per row. Every line is checked before anything is saved.'));
-    const ph = el('div', 'ev-panel-head'); ph.append(intro);
-    p.append(ph);
-    const intake = h('select', {});
-    (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id }, s.name)));
-    // New inquiries go into the event's own intake unless another is chosen.
-    if (a.intake && (data.intakes || []).some((s) => s.id === a.intake)) intake.value = a.intake;
-    const file = h('input', { type: 'file', accept: '.xlsx,.csv' });
-    const row = el('div', 'ev-upload');
-    const l1 = el('label'); l1.append('Intake for new inquiries', intake);
-    // The file is dropped on a soft area or chosen with a click on it, instead of the browser's plain "Choose File" button.
-    const drop = el('label', 'ev-drop');
-    const dropText = el('span', 'ev-drop-words');
-    const sayFile = (name) => { dropText.replaceChildren(el('b', '', name || 'Drop the Excel or CSV file here'), el('span', '', name ? 'Choose another file' : 'or click to choose one')); };
-    sayFile('');
-    drop.append(el('span', 'ev-drop-icon', '\u2191'), dropText, file);
-    ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
-    drop.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!f) return;
-      if (!/\.(xlsx|csv)$/i.test(f.name)) { say('Choose an Excel (.xlsx) or CSV file.', true); return; }
-      try { const dt = new DataTransfer(); dt.items.add(f); file.files = dt.files; } catch { /* an older browser: the click still works */ }
-      useFile(f);
-    });
-    row.append(l1, drop);
-    const out = el('div');
+  // The upload of an event's inquiry list (the design of 6 Dec 2026): Upload the inquiry list at the top of the event chooses the file,
+  // and a file dropped anywhere on the event does the same. Every line is then reviewed in its own window (review, below).
+  function uploadTools(a) {
+    // New inquiries go into the event's own intake unless another is chosen in the review window.
+    const firstIntake = a.intake && (data.intakes || []).some((s) => s.id === a.intake) ? a.intake : '';
+    const file = h('input', { type: 'file', accept: '.xlsx,.csv', hidden: true, 'aria-label': 'The inquiry list (Excel or CSV)' });
+    const button = h('button', { class: 'btn btn-primary', type: 'button', title: 'Excel or CSV, one student per row. Every line is checked before anything is saved.' }, 'Upload the inquiry list');
+    button.addEventListener('click', () => file.click());
+    const status = el('div', 'ev-status');
+    status.append(file);
+    const sayStatus = (node) => { status.replaceChildren(file, ...(node ? [node] : [])); };
     // Take the list back (the owner, 14 Nov 2026): remove the enquiries this list added, to upload a better one, without deleting
     // the event. Only those nobody has worked on go; the review says who stays and why, and a copy of everything is saved first.
-    const takeBack = h('button', { class: 'btn btn-sm', type: 'button' }, 'Remove the inquiries this list added');
+    const takeBack = h('button', { class: 'btn', type: 'button' }, 'Remove the inquiries this list added');
     takeBack.addEventListener('click', async () => {
       takeBack.disabled = true;
-      try { out.replaceChildren(removal(a, await api(`/api/activities/${a.id}/students/remove`, { preview: true }), () => out.replaceChildren())); } catch (e) { say(e.message, true); }
+      let pre = null;
+      try { pre = await api(`/api/activities/${a.id}/students/remove`, { preview: true }); } catch (e) { say(e.message, true); }
       takeBack.disabled = false;
+      if (pre) dialog('Remove the inquiries this list added', (body, close) => { body.classList.add('ev-win'); body.append(removal(a, pre, () => close())); }, { wide: true });
     });
-    if (a.leads) ph.append(takeBack); // only once a list has added students (the live check of 5 Dec 2026)
-    p.append(row, out);
     file.addEventListener('change', () => { const f = file.files && file.files[0]; if (f) useFile(f); });
+    // A file dropped on the event: the page shows where it may go while it is held over it.
+    const bindDrop = (area) => {
+      let depth = 0;
+      area.addEventListener('dragenter', (e) => { if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); depth += 1; area.classList.add('ev-dropping'); });
+      area.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+      area.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) area.classList.remove('ev-dropping'); });
+      area.addEventListener('drop', (e) => {
+        depth = 0; area.classList.remove('ev-dropping');
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        e.preventDefault();
+        if (!/\.(xlsx|csv)$/i.test(f.name)) { say('Choose an Excel (.xlsx) or CSV file.', true); return; }
+        useFile(f);
+      });
+    };
     async function useFile(f) {
-      sayFile(f.name);
-      out.replaceChildren(el('p', 'p-muted', 'Reading the file…'));
-      let lines;
-      try { lines = await window.StudentFile.readFile(f, 1000); } catch (e) { out.replaceChildren(el('div', 'p-notice bad', 'Could not read the file: ' + e.message)); return; }
-      if (!lines.length) { out.replaceChildren(el('div', 'p-notice bad', 'No names were found in that file.')); return; }
-      const rows = lines.map((r) => ({ first: r.first, last: r.last, email: r.email, phone: r.phone, level: r.level || '', intake: r.intake || '', inquiryDate: r.inquiryDate || '', inquiryTime: r.inquiryTime || '', place: r.place || '', extra: r.extra || '' }));
-      let pre;
-      try { pre = await api(`/api/activities/${a.id}/students`, { rows, sheetId: intake.value, preview: true }); } catch (e) { out.replaceChildren(el('div', 'p-notice bad', e.message)); return; }
-      out.replaceChildren(review(pre, async () => {
-        const done = await api(`/api/activities/${a.id}/students`, { rows, sheetId: intake.value });
-        say(`${done.added} added, ${done.linked} linked${done.updated ? `, ${done.updated} given the new details` : ''}`);
-        file.value = ''; sayFile('');
-        await refresh();
-        if (done.failed.length) window.NiecUI.toast('Not done: ' + done.failed.join(' | '), { type: 'error' });
-      }, () => { out.replaceChildren(); file.value = ''; sayFile(''); }));
+      sayStatus(el('p', 'p-muted', `Reading ${f.name}…`));
+      button.disabled = true;
+      const done = await (async () => {
+        let lines;
+        try { lines = await window.StudentFile.readFile(f, 1000); } catch (e) { sayStatus(el('div', 'p-notice bad', 'Could not read the file: ' + e.message)); return null; }
+        if (!lines.length) { sayStatus(el('div', 'p-notice bad', 'No names were found in that file.')); return null; }
+        const rows = lines.map((r) => ({ first: r.first, last: r.last, email: r.email, phone: r.phone, level: r.level || '', intake: r.intake || '', inquiryDate: r.inquiryDate || '', inquiryTime: r.inquiryTime || '', place: r.place || '', extra: r.extra || '' }));
+        let pre;
+        try { pre = await api(`/api/activities/${a.id}/students`, { rows, sheetId: firstIntake, preview: true }); } catch (e) { sayStatus(el('div', 'p-notice bad', e.message)); return null; }
+        sayStatus(null);
+        return review({ file: f.name, rows, pre, sheetId: firstIntake, preview: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId, preview: true }), save: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId }) });
+      })();
+      button.disabled = false;
+      file.value = '';
+      if (done === 'again') { file.click(); return; }
+      if (!done) return;
+      say(`${done.added} added, ${done.linked} linked${done.updated ? `, ${done.updated} given the new details` : ''}`);
+      await refresh();
+      if (done.failed.length) window.NiecUI.toast('Not done: ' + done.failed.join(' | '), { type: 'error' });
     }
-    return p;
+    return { button, takeBack, status, bindDrop };
   }
 
-  const WHAT = { new: 'New', link: 'Match', update: 'Update', already: 'Linked', other: 'Other event', check: 'Check', removed: 'Removed before', joined: 'Joined', problem: 'Skipped' };
-  // The look of each kind of line: the new kinds borrow the colours of the old ones.
-  const LOOK = { check: 'other', removed: 'other', update: 'link', joined: 'already' };
-  function review(pre, onOk, onCancel) {
-    const box = el('div');
-    const c = pre.counts;
-    const counts = el('div', 'ev-counts');
-    [['new', `${c.new} new, added at Inquiry`], ['link', `${c.link} matched on the sheet, will be linked`], ...(c.update ? [['update', `${c.update} already in Student Recruit 360, new details will be added`]] : []), ['already', `${c.already} already linked, nothing new`], ['other', `${c.other} in another event, left as is`], ...(c.check ? [['check', `${c.check} to check (fits another person or two students)`]] : []), ...(c.removed ? [['removed', `${c.removed} removed from the sheet before, not added back`]] : []), ...(c.joined ? [['joined', `${c.joined} repeated in the file, joined to their first line`]] : []), ['problem', `${c.problem} skipped`]]
-      .forEach(([k, t]) => counts.append(el('span', `ev-count ${LOOK[k] || k}`, t)));
-    // Students tagged with this event earlier who are not on this list: they stay as they are, and are named here to be checked.
-    let gone = null;
-    if (pre.missing && pre.missing.length) {
-      gone = el('div', 'p-notice warn ev-missing');
-      const words = el('div');
-      words.append(el('b', '', `${pre.missing.length} ${pre.missing.length === 1 ? 'student was' : 'students were'} on an earlier list but ${pre.missing.length === 1 ? 'is' : 'are'} not in this one.`), el('div', '', 'They stay tagged with this event.'));
-      const names = el('div', 'ev-missing-names');
-      pre.missing.slice(0, 60).forEach((m) => { const b = h('button', { type: 'button', class: 'ev-missing-name', onclick: () => window.CardDrawer.open(m.id) }, m.name); b.title = `${m.intake} \u00b7 ${m.stage || 'no stage'}`; names.append(b); });
-      if (pre.missing.length > 60) names.append(el('span', 'p-muted', `and ${pre.missing.length - 60} more`));
-      words.append(names);
-      gone.append(words);
-    }
-    const list = el('div', 'ev-review');
-    const order = ['problem', 'check', 'removed', 'other', 'link', 'update', 'new', 'joined', 'already'];
-    [...pre.rows].sort((x, y) => order.indexOf(x.action) - order.indexOf(y.action)).forEach((r) => {
-      const line = el('div', 'ev-rline');
-      line.append(el('span', `what ${LOOK[r.action] || r.action}`, WHAT[r.action]), el('b', '', r.name || '(no name)'), el('span', '', r.phone || r.email || '-'), el('span', 'why', r.note));
-      list.append(line);
-    });
-    const doing = c.new + c.link + (c.update || 0);
-    const ok = h('button', { class: 'btn btn-primary', type: 'button' }, doing ? `Confirm: add ${c.new}, link ${c.link}${c.update ? `, update ${c.update}` : ''}` : 'Nothing new to add');
-    ok.disabled = !doing;
-    ok.addEventListener('click', async () => { ok.disabled = true; try { await onOk(); } catch (e) { say(e.message, true); ok.disabled = false; } });
-    const actions = el('div', 'ev-actions'); actions.append(ok, h('button', { class: 'btn', type: 'button', onclick: onCancel }, 'Cancel'), el('span', 'p-muted', 'Nothing is saved until you confirm.'));
-    box.append(counts, ...(gone ? [gone] : []), list, actions);
-    return box;
+  const WHAT = { new: 'New', link: 'Match', update: 'Update', already: 'Already linked', other: 'Other event', check: 'Check', removed: 'Removed before', joined: 'Joined', problem: 'Skipped' };
+  // The colour of each kind of line (the design of 6 Dec 2026): green is added, blue is changed, orange asks for a look, red is not added
+  // back, grey is left as it is.
+  const TONE = { new: 'good', link: 'info', update: 'info', already: 'quiet', joined: 'quiet', problem: 'quiet', other: 'warn', check: 'warn', removed: 'bad' };
+  // The words of the counts, in the order of the design: what is done first, then what is left.
+  const COUNT_WORDS = [['new', 'new'], ['link', 'matched, will be linked'], ['update', 'update'], ['already', 'already linked'], ['other', 'in another event'], ['joined', 'joined'], ['check', 'to check'], ['problem', 'skipped'], ['removed', 'removed before']];
+  // "Add 41, link 3 and update 6": what the main button will do, in plain words.
+  function doWords(c) {
+    const parts = [c.new ? `add ${c.new}` : '', c.link ? `link ${c.link}` : '', c.update ? `update ${c.update}` : ''].filter(Boolean);
+    if (!parts.length) return '';
+    const s = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+    return s[0].toUpperCase() + s.slice(1);
+  }
+  // The review of an uploaded list, in its own window (the design "Upload the inquiry list: every line reviewed first", 6 Dec 2026):
+  // the file, the counts, the intake for new inquiries (a change checks the list again), every line with what will happen to it, and
+  // one button that says what it does. Nothing is saved until it is pressed. Resolves with the server's answer, 'again' for Choose
+  // another file, or nothing when closed.
+  function review({ file, rows, pre, sheetId, preview, save }) {
+    return dialog('Review the inquiry list', (body, close) => {
+      body.classList.add('ev-rv', 'ev-win');
+      const sub = el('p', 'ev-rv-sub', `${file} · ${rows.length} line${rows.length === 1 ? '' : 's'} · nothing is saved until you confirm`);
+      const counts = el('div', 'ev-rv-counts');
+      const intake = h('select', { 'aria-label': 'Intake for new inquiries' });
+      (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id }, s.name)));
+      if (sheetId) intake.value = sheetId;
+      const pick = el('div', 'ev-rv-intake');
+      const lab = el('label'); lab.append('Intake for new inquiries', intake);
+      pick.append(lab, el('span', '', 'A line that names its intake goes into that intake.'));
+      const gone = el('div');
+      const table = el('div', 'ev-rv-table');
+      const foot = el('div', 'ev-rv-foot');
+      const again = h('button', { type: 'button', class: 'ev-rv-again' }, 'Choose another file');
+      again.addEventListener('click', () => close('again'));
+      const ok = h('button', { class: 'btn btn-primary', type: 'button' });
+      foot.append(again, el('span', 'ev-rv-gap'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), ok);
+      const draw = () => {
+        const c = pre.counts;
+        counts.replaceChildren(...COUNT_WORDS.filter(([k]) => c[k]).map(([k, w]) => { const s = el('span', `ev-rv-count ${TONE[k]}`); s.append(el('b', '', String(c[k])), ` ${w}`); return s; }));
+        // Students tagged with this event earlier who are not on this list: they stay as they are, and are named here to be checked.
+        gone.replaceChildren();
+        if (pre.missing && pre.missing.length) {
+          const box = el('div', 'p-notice warn ev-missing');
+          const words = el('div');
+          words.append(el('b', '', `${pre.missing.length} ${pre.missing.length === 1 ? 'student was' : 'students were'} on an earlier list but ${pre.missing.length === 1 ? 'is' : 'are'} not in this one.`), el('div', '', 'They stay tagged with this event.'));
+          const names = el('div', 'ev-missing-names');
+          pre.missing.slice(0, 60).forEach((m) => { const b = h('button', { type: 'button', class: 'ev-missing-name', onclick: () => window.CardDrawer.open(m.id) }, m.name); b.title = `${m.intake} · ${m.stage || 'no stage'}`; names.append(b); });
+          if (pre.missing.length > 60) names.append(el('span', 'p-muted', `and ${pre.missing.length - 60} more`));
+          words.append(names);
+          box.append(words);
+          gone.append(box);
+        }
+        const t = h('table', {});
+        const head = h('tr', {});
+        ['Name', 'Phone', 'Email', 'Intake', 'Result', 'What will happen'].forEach((x) => head.append(h('th', { scope: 'col' }, x)));
+        const tb = h('tbody', {});
+        const order = ['new', 'update', 'link', 'check', 'removed', 'other', 'joined', 'already', 'problem'];
+        [...pre.rows].sort((x, y) => order.indexOf(x.action) - order.indexOf(y.action)).forEach((r) => {
+          const tr = h('tr', {});
+          const res = el('span', `ev-rv-pill ${TONE[r.action] || 'quiet'}`, WHAT[r.action] || r.action);
+          [el('b', '', r.name || '(no name)'), r.phone || '-', r.email || '-', ['problem', 'joined'].includes(r.action) ? '-' : (r.intake || r.intakeName || '-'), res, el('span', 'why', r.note)].forEach((v) => { const td = h('td', {}); td.append(v); tr.append(td); });
+          tb.append(tr);
+        });
+        t.append(h('thead', {}, head), tb);
+        table.replaceChildren(t);
+        const words = doWords(c);
+        ok.textContent = words || 'Nothing new to add';
+        ok.disabled = !words;
+      };
+      intake.addEventListener('change', async () => {
+        ok.disabled = true; intake.disabled = true; body.dataset.checking = '1';
+        try { pre = await preview(intake.value); } catch (e) { say(e.message, true); }
+        intake.disabled = false; delete body.dataset.checking;
+        draw();
+      });
+      ok.addEventListener('click', async () => {
+        const d = body.closest('dialog');
+        ok.disabled = true; ok.textContent = 'Saving…'; if (d) d.dataset.busy = '1';
+        try { const done = await save(intake.value); if (d) delete d.dataset.busy; close(done); } catch (e) { if (d) delete d.dataset.busy; say(e.message, true); draw(); }
+      });
+      draw();
+      body.append(sub, counts, pick, gone, table, foot);
+    }, { wide: true });
   }
 
   // The review before a list's enquiries are removed: who goes, who stays and why.
@@ -395,6 +490,7 @@
   // ---- add or change one ----
   function form(a) {
     dialog(a ? 'Edit event or campaign' : 'New event or campaign', (body, close) => {
+      body.classList.add('ev-win');
       const f = {
         name: field('Name', { value: a && a.name, max: 120, wide: true, placeholder: 'e.g. UK Education Fair, Kathmandu' }),
         place: field('Venue or page (optional)', { value: a && a.place, max: 120, placeholder: 'e.g. Hotel Annapurna' }),
@@ -406,15 +502,12 @@
         intake: field('Intake', { kind: 'select', value: a ? a.chosenIntake : (intake !== 'all' ? intake : ''), choices: [['', 'Not chosen (from its students)'], ...(data.intakes || []).map((x) => [x.id, x.name])], hint: 'Which intake it was run for. Not chosen: the intake most of its students are in.' }),
       };
       let channel = (a && a.channel) || '';
-      const choices = el('div', 'ev-choices');
-      const pills = data.channels.map((c) => {
-        const b = h('button', { type: 'button', class: c === channel ? 'on' : '' }, c);
-        b.setAttribute('aria-pressed', String(c === channel));
-        b.addEventListener('click', () => { channel = c; pills.forEach((p) => { p.classList.toggle('on', p === b); p.setAttribute('aria-pressed', String(p === b)); }); });
-        return b;
-      });
-      choices.append(...pills);
-      const where = el('div', 'p-field ev-where'); where.append(el('span', 'ev-choice-label', 'Where it ran'), choices);
+      // Where it ran: one choice list (the design of 6 Dec 2026). An older entry whose place is no longer offered keeps it as a choice.
+      const whereSel = h('select', { 'aria-required': 'true' });
+      whereSel.append(h('option', { value: '' }, 'Choose where it ran'), ...[...data.channels, ...(channel && !data.channels.includes(channel) ? [channel] : [])].map((c) => h('option', { value: c }, c)));
+      whereSel.value = channel;
+      whereSel.addEventListener('change', () => { channel = whereSel.value; });
+      const where = el('label', 'p-field'); where.append(el('span', 'ev-choice-label', 'Where it ran'), whereSel);
       // The investment in rupees, US dollars or pounds: dollars and pounds are turned into rupees at today's rate when saved.
       let currency = (a && a.costCurrency) || 'NPR';
       const money = el('div', 'ev-money');
@@ -437,7 +530,7 @@
       f.cost.wrap.append(conv);
       money.append(f.cost.wrap);
       const grid = el('div', 'p-form p-form-2');
-      grid.append(f.name.wrap, where, f.place.wrap, money, f.date.wrap, f.endDate.wrap, f.intake.wrap, f.note.wrap);
+      grid.append(f.name.wrap, where, f.place.wrap, f.date.wrap, f.endDate.wrap, f.intake.wrap, money, f.note.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'));
@@ -457,7 +550,7 @@
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
       ok.addEventListener('click', async () => {
         if (ok.disabled) return;
-        if (!channel) { msg.textContent = 'Choose where it ran.'; msg.className = 'p-msg error'; return; }
+        if (!channel) { msg.textContent = 'Choose where it ran.'; msg.className = 'p-msg error'; whereSel.focus(); return; }
         ok.disabled = true;
         try {
           // The older "type" of an entry is sent back as it was, so nothing stored is lost.
