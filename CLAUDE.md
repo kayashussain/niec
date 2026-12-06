@@ -162,6 +162,15 @@ Read this before proposing or building any change. README.md explains the system
     Styles: `student-details/simple-card.css` (loaded last; every rule on `#view` five times so no Chrome rule beats it). The portal's
     menu and every other page are unchanged.
 
+## Approved for the owner overnight (6 Dec 2026, by the overseer session under the owner's authority; owner to confirm)
+
+56. **Every team's view is in the canvas look** (canvas rows "The Application Team's and the Mock Team's Today", "A branch's Today and
+    Assign a task", "The Mock Team's Bookings", "The Follow-up Team's All Students", "Windows every team opens"; boards W1-W4, H1-H3,
+    K1-K4, F1-F3, X1-X3). The owner, going to sleep on 6 Dec: "you can actually approve it ... you have the authority". Approved by the
+    overseer session with five choices: Interest as a small segmented control; the Follow-up subtitle "Your students at Inquiry, Hold,
+    Withdrawn and Defer"; the Bookings subtitle; the canvas mark on /book; the Add email subtitle. Same content, buttons and rights.
+    Styles: HAND_TEAMS_TODAY, HAND_BOOKINGS, HAND_FOLLOWUP_WIN in scripts/build-chrome.js; student-details/book.css (public page).
+
 ## The screen we build for (the owner, 6 Dec 2026): read this before every front-end change
 - **Desktop only.** The owner's laptop is a Dell Inspiron 14 3000: a 14-inch HD screen, 1366 x 768. Every front-end change is built
   and checked for that screen first, in Chrome on Windows; the same must hold on a Mac (Safari and Chrome) at its usual laptop sizes.
