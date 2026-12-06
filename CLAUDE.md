@@ -136,6 +136,22 @@ Read this before proposing or building any change. README.md explains the system
   on top of the page's own 80%, decision 14) nothing may spill past the screen sideways, overlap or be cut off; the page stays inside
   the window and only grows or shrinks. Check this with screenshots at 1366 x 768 and at those zoom widths before saying it is ready.
 
+## Live server and cPanel access from a cloud session (learnt 6 Dec 2026): check this before ever saying "no access"
+- The cloud environment "StudentRecruit360" holds the logins as environment variables: `CPANEL_URL`, `CPANEL_USERNAME`,
+  `CPANEL_PASSWORD`, `NIEC_LIVE_URL` (https://studentrecruit360.com/niec), `NIEC_USERNAME`, `NIEC_PASSWORD`. Never print their values.
+  Allowed hosts: studentrecruit360.com, cpanel.studentrecruit360.com, nestnepal.com, myaccount.nestwebhost.com.
+- **cPanel:** use https://cpanel.studentrecruit360.com (the saved `CPANEL_URL` is an IP address with port 2082, which the network
+  does not allow). Account `studentr`, home `/home2/studentr`. Sign-in works, but cPanel accepts the session for one page only: every
+  later page or API call returns the sign-in page (the session is tied to one IP, and this environment's outgoing address changes).
+  So the Terminal and the API cannot be driven from here this way; a cPanel API token (Manage API Tokens) sent as
+  `Authorization: cpanel studentr:TOKEN` is the way to try, once the owner creates one.
+- **Live portal:** `POST $NIEC_LIVE_URL/api/login` with curl works, and the session cookie (`niec_session`, path `/niec/`) works for
+  later curl requests (`/api/me`, `/healthz`, pages). A Playwright browser is logged out at once: the live pages call
+  `/api/security/automation`, which ends the session of an automated browser. That check is **not in this repository**.
+- **Before any upload, compare the live code with the repository.** On 6 Dec 2026 the live server ran code (healthz `eabf3bad`, up
+  since 09:42 UTC) with `/api/security/automation`, which no GitHub branch holds. Uploading from GitHub would delete it. Ask the owner
+  where that code is before uploading anything.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
