@@ -1164,5 +1164,12 @@
   #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who b,
   #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who > div > span {
     white-space: normal !important;
+    /* break between words only (overflow-wrap: anywhere let the auto table squeeze Name to one letter wide at 910 px:
+       "SK Kayas Hussai n"); a long email still breaks inside, as break-word does not count towards the column's least width */
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who {
+    min-width: 150px !important;
   }
 }
