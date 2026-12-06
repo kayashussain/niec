@@ -1123,3 +1123,23 @@
   border-bottom: 0 !important;
 }
 }
+/* The live code (5-6 Dec): no hint line any more, so the chips take the whole bar; a menu near the foot of the window opens upwards;
+   no note under Admin's own name and email */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list:not(#studentsCard) > .us-tools > #peopleFilter {
+  grid-column: 1 / -1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list:not(#studentsCard):has(> .us-hint) > .us-tools > #peopleFilter {
+  grid-column: 1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more.is-up > .row-menu {
+  top: auto !important;
+  bottom: 38px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editNote:empty {
+  display: none !important;
+}
+/* The line under the title, as on the board (chrome.css hides the line under every title since 5 Dec; the approved board keeps it) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head > div > p {
+  display: block !important;
+  visibility: visible !important;
+}
