@@ -35,8 +35,7 @@ if (!user) {
 
 const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const temp = Array.from(crypto.randomBytes(14), (b) => chars[b % chars.length]).join('');
-// tempIssuedAt: the temporary password works for 72 hours from now (an older date left on the account would end it at once).
-Object.assign(user, { passwordHash: hashPassword(temp), mustChangePassword: true, tempIssuedAt: new Date().toISOString(), disabled: false });
+Object.assign(user, { passwordHash: hashPassword(temp), mustChangePassword: true, disabled: false });
 writeFileAtomic(usersFile, JSON.stringify(data, null, 2));
 
 const sessionsFile = path.join(dir, 'sessions.json');
@@ -52,4 +51,4 @@ fs.appendFileSync(path.join(dir, 'activity.jsonl'), JSON.stringify({
 }) + '\n');
 
 console.log(`Done. Temporary password for ${user.name} (${user.username}): ${temp}`);
-console.log('At the next login they choose a new password. The temporary password works for 72 hours.');
+console.log('At the next login they choose a new password.');

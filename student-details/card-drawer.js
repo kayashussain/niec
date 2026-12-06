@@ -7,8 +7,10 @@
   let current = null;
   function close() {
     if (!current) return;
-    current.back.remove();
-    current.drawer.remove();
+    // The sheet slides out (Motion, motion.js) before it is removed; at once for a reader who asked for less motion and for tests.
+    { const b = current.back; const dr = current.drawer; const kit = window.Motion;
+      if (kit && kit.sheetOut && !kit.reduced()) { dr.style.pointerEvents = 'none'; b.style.pointerEvents = 'none'; kit.sheetOut(dr, b).then(() => { b.remove(); dr.remove(); }, () => { b.remove(); dr.remove(); }); }
+      else { b.remove(); dr.remove(); } }
     if (current.before && document.contains(current.before)) { try { current.before.focus({ preventScroll: true }); } catch (e) { /* the cell is gone: nothing to go back to */ } }
     document.removeEventListener('keydown', current.onKey);
     window.removeEventListener('message', current.onMessage);
@@ -52,6 +54,7 @@
     // double-click on the name) lets go, so nothing typed now lands in a cell hidden behind the card. Closing gives it back.
     const before = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     document.body.append(back, drawer);
+    { const kit = window.Motion; if (kit && kit.sheetIn && !kit.reduced()) kit.sheetIn(drawer, back); } // slides in from the right (motion.js)
     if (before && before.blur) before.blur();
     frame.tabIndex = -1;
     frame.focus({ preventScroll: true });

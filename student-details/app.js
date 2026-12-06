@@ -18,7 +18,7 @@
     const lodged = has('VISA LODGE DATE') || has('VFS ATTENDED DATE') || visa;
     const cas = has('CAS RECEIVED DATE') || lodged;
     const paid = has('PAYMENT DATE') || has('2ND INSTALLMENT DATE') || has('3RD INSTALLMENT DATE') || has('4TH INSTALLMENT DATE') || has('CAS REQUESTED DATE') || cas || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)'].some((c) => parseNum(row[c]) > 0);
-    const need = { 'CAS Stage': [[paid, 'Payment Date']], 'CAS Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date']],
+    const need = { 'CAS Stage': [[paid, 'Payment Date']],
       'Visa Lodge': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']],
       'Visa Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [visa, 'Visa Received Date']],
       // Version 1.6: a refused visa was lodged first (the warning was missing for Visa Rejected).
@@ -2745,7 +2745,7 @@
       String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()
     ));
     statusSummaryEl.innerHTML = '';
-    statusSummaryEl.classList.remove('stat-grouped');
+    statusSummaryEl.classList.remove('stat-grouped', 'stat-office');
 
     const card = (value, label, extra = '', title = '') => {
       const el = document.createElement('div');
@@ -2796,7 +2796,12 @@
       }).catch(() => {});
       return;
     }
-    // 🔴 CSS CHANGED (2026-12-04): Show numbers for Admin, the Manager and the branches | from: one long row of a box per stage | to: three small
+    // 🔴 CSS CHANGED (2026-12-05): Show numbers for Admin and the Manager | from: groups of boxes by stage | to: one small table, a row for
+    // where the students came from (All, Head Office, Branches, Agents; Not tagged when a student has no Receiving Partner) and a column
+    // per stage (the owner, 5 Dec 2026). Each number is a button: it shows those students (that stage and those Receiving Partners);
+    // pressed again, every student shows again. Counted from the students the search and the other filters leave.
+    if (isOffice()) { officeTable(indices); return; }
+    // 🔴 CSS CHANGED (2026-12-04): Show numbers for the branches | from: one long row of a box per stage | to: three small
     // groups with a heading each (Working, Head office, Outcome) and All students (Total, Conversion rate); each box a button
     // Version 1.6 (the owner, 4 Dec 2026): the numbers read by where the students are. Working: the stages the teams work; Head office:
     // the stages Admin works (CLAUDE.md answer 1); Outcome: where the way ended. A box filters the sheet to its stage (pressed again, or
@@ -2840,7 +2845,7 @@
     all.append(totalCard, rate);
     const GROUPS = [
       ['Working', ['Inquiry', 'Application Stage', 'Mock Stage', 'Defer', 'Hold']],
-      ['Head office', ['Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge']],
+      ['Head office', ['Payment Stage', 'CAS Stage', 'Visa Lodge']],
       ['Outcome', ['Visa Issued', 'Visa Rejected', 'PCI Failed', 'Withdrawn']],
     ];
     // A stage the groups do not name (one added later) still gets its box, under Working.
@@ -2853,6 +2858,76 @@
         cards.appendChild(box(n, st, st, only === st ? `Showing ${st} only: press again to show every stage` : `Show only the ${n} student${n === 1 ? '' : 's'} at ${st}`));
       });
     });
+  }
+  // Show numbers for Admin and the Manager (the owner, 5 Dec 2026): where the students came from (the Receiving Partner) by stage.
+  // Four boxes (the owner, 5 Dec 2026): All students, Head Office, Branches, Agents; a student with no Receiving Partner counts only in
+  // All students (no "Not tagged" box).
+  const ORIGINS = [['all', 'All students'], ['ho', 'Head Office'], ['br', 'Branches'], ['ag', 'Agents'], ['none', 'Not tagged']];
+  const ORIGIN_STAGES = [['Application Stage', 'Application'], ['Mock Stage', 'Mock'], ['Payment Stage', 'Payment'], ['CAS Stage', 'CAS'], ['Visa Lodge', 'Visa lodged'], ['Visa Issued', 'Visa issued']];
+  const originOf = (row) => { const rp = String(row['RECEIVING PARTNER'] || '').trim(); return !rp ? 'none' : /^head office$/i.test(rp) ? 'ho' : /\sbranch$/i.test(rp) ? 'br' : 'ag'; };
+  function officeTable() {
+    const STAGE = 'APPLICATION STATUS'; const RP = 'RECEIVING PARTNER';
+    statusSummaryEl.classList.add('stat-office');
+    // Counted with every filter but these two, so the other numbers stay while the sheet shows one of them.
+    const keepRp = columnFilters[RP]; delete columnFilters[RP];
+    const base = getFilteredSortedIndices(STAGE).filter((i) => rows[i] && (String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()));
+    if (keepRp) columnFilters[RP] = keepRp;
+    const count = {}; const values = {};
+    ORIGINS.forEach(([o]) => { count[o] = { '': 0 }; values[o] = new Set(); });
+    base.forEach((i) => {
+      const o = originOf(rows[i]); const st = String(rows[i][STAGE] || '').trim();
+      values[o].add(String(rows[i][RP] || '').trim());
+      [o, 'all'].forEach((k) => { count[k][''] += 1; count[k][st] = (count[k][st] || 0) + 1; });
+    });
+    // What is chosen now: one stage (or none) and one row of origins (or none).
+    const stNow = columnFilters[STAGE] && columnFilters[STAGE].size === 1 ? [...columnFilters[STAGE]][0] : '';
+    const rpNow = columnFilters[RP] ? 'F:' + [...columnFilters[RP]].sort().join('|') : '';
+    const multi = Boolean(columnFilters[STAGE] && columnFilters[STAGE].size !== 1); // several stages chosen in the column's own filter: no number is pressed
+    const isNow = (o, st) => !multi && st === stNow && (o === 'all' ? !rpNow : rpNow === 'F:' + [...(values[o].size ? values[o] : [''])].sort().join('|'));
+    const pick = (o, st) => {
+      if (isNow(o, st) && (st || o !== 'all')) { delete columnFilters[STAGE]; delete columnFilters[RP]; }
+      else {
+        if (st) columnFilters[STAGE] = new Set([st]); else delete columnFilters[STAGE];
+        if (o === 'all') delete columnFilters[RP]; else columnFilters[RP] = new Set(values[o].size ? values[o] : ['']);
+      }
+      saveFilters(); renderHeader(); renderView();
+    };
+    // 🔴 CSS CHANGED (2026-12-05): Show numbers for Admin and the Manager | from: one table | to: four boxes side by side (the owner,
+    // 5 Dec 2026): each box its total in big, then the six stages as lines; every number is a button.
+    const boxes = document.createElement('div');
+    boxes.className = 'stat-boxes';
+    const btn = (o, st, label, cls, inner) => {
+      const n = count[o][st] || 0;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls + (n ? '' : ' is-zero');
+      b.setAttribute('aria-pressed', String(isNow(o, st) && (o !== 'all' || Boolean(st)))); // nothing looks pressed while every student shows
+      b.title = isNow(o, st) && (st || o !== 'all') ? 'Showing these students: press again to show everyone' : `Show the ${n} student${n === 1 ? '' : 's'}${o === 'all' ? '' : ' from ' + label}${st ? ' at ' + st : ''}`;
+      inner(b, n);
+      b.addEventListener('click', () => pick(o, st));
+      return b;
+    };
+    ORIGINS.filter(([o]) => o !== 'none').forEach(([o, label]) => {
+      const box = document.createElement('section');
+      box.className = 'stat-box is-' + o;
+      box.setAttribute('aria-label', label);
+      box.appendChild(btn(o, '', label, 'sb-total', (b, n) => {
+        const l = document.createElement('span'); l.className = 'sb-label'; l.textContent = label;
+        const v = document.createElement('span'); v.className = 'sb-num'; v.textContent = String(n);
+        const u = document.createElement('span'); u.className = 'sb-unit'; u.textContent = n === 1 ? 'student' : 'students';
+        b.append(l, v, u);
+      }));
+      const list = document.createElement('div');
+      list.className = 'sb-rows';
+      ORIGIN_STAGES.forEach(([st, l]) => list.appendChild(btn(o, st, label, 'sb-row', (b, n) => {
+        const a = document.createElement('span'); a.textContent = l;
+        const v = document.createElement('b'); v.textContent = String(n);
+        b.append(a, v);
+      })));
+      box.appendChild(list);
+      boxes.appendChild(box);
+    });
+    statusSummaryEl.appendChild(boxes);
   }
   // The rows the sheet would show with every filter but the one on `col` (see getFilteredSortedIndices), students only.
   function viewIndicesFor(col) {
@@ -3361,6 +3436,11 @@
     }
     const sheetName = (getActiveSheet() || {}).name || 'Export';
     const safeSheetName = sheetName.replace(/[\\/*?:[\]]/g, ' ').slice(0, 31) || 'Export';
+    // Security S3 (the owner, 5 Dec 2026): the server checks who exports and writes it in Activity before the file is made.
+    try {
+      const ok = await fetch('/api/export-log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ intake: sheetName, rows: rows.filter((r) => String(r['FIRST NAME'] || '').trim() || String(r['LAST NAME'] || '').trim()).length }) });
+      if (!ok.ok) { NiecUI.toast('Export is for Admin and the Manager only.', { type: 'error' }); return; }
+    } catch (e) { NiecUI.toast('The export could not be checked. Check the internet and try again.', { type: 'error' }); return; }
 
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Student Recruit 360';
@@ -3658,11 +3738,15 @@
     return ae === document.body || (body.contains(ae) && (!ae.matches('select, input') || (ae.matches('input.date-input') && !ae.value)));
   }
 
+  // Security S3 (the owner, 5 Dec 2026): a team copies at most 20 rows at a time; Admin and the Manager any number.
+  const COPY_ROWS = 20;
+  const tooManyRows = (out) => !isOffice() && out.tsv.split('\n').length > COPY_ROWS;
   document.addEventListener('copy', (e) => {
     if (!gridHasFocus()) return;
     const out = selectionToTsv();
     if (!out) return;
     e.preventDefault();
+    if (tooManyRows(out)) { NiecUI.toast(`Copy at most ${COPY_ROWS} rows at a time.`, { type: 'error' }); return; }
     e.clipboardData.setData('text/plain', out.tsv);
     flashStatus(out.count === 1 ? 'Copied 1 cell' : `Copied ${out.count} cells`);
   });
@@ -3672,6 +3756,7 @@
     const out = selectionToTsv();
     if (!out) return;
     e.preventDefault();
+    if (tooManyRows(out)) { NiecUI.toast(`Cut at most ${COPY_ROWS} rows at a time.`, { type: 'error' }); return; }
     e.clipboardData.setData('text/plain', out.tsv);
     clearSelectedCells();
   });

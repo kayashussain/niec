@@ -124,6 +124,51 @@
   }
 
   // A dialog in the site's look. build(dialog, close) fills it; resolves with what close(value) was given (undefined when dismissed).
+  // ---- "Check before saving", one light summary for every window (the owner, 5 Dec 2026: "make it simple ... so the team would know
+  // what they are saving and read it very easily"): what will be saved as label and new value in two columns (the old value only as a
+  // small "was ..." when there was one), anything to look at first in one amber box, and what does not change on one quiet line.
+  // `blocks`: [{ kind: 'warn' | 'changes' | 'list' | 'quiet', title, items }]. Fills `box` and returns it.
+  function checkSummary(box, blocks) {
+    box.classList.add('ck');
+    box.append(el('h3', 'ck-title td-check-title', 'Check before saving'));
+    blocks.forEach((b) => {
+      const items = (b.items || []).filter((x) => x !== null && x !== undefined && x !== '');
+      if (!items.length) return;
+      if (b.kind === 'warn') {
+        const w = el('div', 'ck-warn');
+        w.append(el('b', '', b.title || 'Check this first'));
+        items.forEach((x) => w.append(x.nodeType ? x : el('p', '', x)));
+        box.append(w);
+        return;
+      }
+      if (b.kind === 'quiet') { box.append(el('p', 'ck-quiet', `${b.title || 'Not changed'}: ${items.map((x) => (x.nodeType ? x.textContent : x)).join(' · ')}`)); return; }
+      const sec = el('div', 'ck-sec');
+      if (b.title) sec.append(el('span', 'ck-sec-title', b.title));
+      const list = el('dl', 'ck-rows');
+      items.forEach((x) => {
+        const row = el('div', 'ck-row');
+        if (x.nodeType) row.append(x);
+        else if (typeof x === 'object') {
+          // Money the same way everywhere (the owner, 5 Dec 2026): "£2,500.00", and no "(£)" in the label.
+          const isMoney = /\(£\)\s*$/.test(String(x.label || ''));
+          const money = (v) => { const n = Number(String(v).replace(/[£,\s]/g, '')); return isMoney && v !== '' && v !== '(empty)' && Number.isFinite(n) ? `${n < 0 ? '-' : ''}£${Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v; };
+          const dd = el('dd');
+          dd.append(el('span', 'ck-new', x.to === '' || x.to === '(empty)' ? 'Emptied' : money(x.to)));
+          if (x.from && x.from !== '(empty)' && x.from !== x.to) dd.append(el('span', 'ck-was', `was ${money(x.from)}`));
+          row.append(el('dt', '', isMoney ? String(x.label).replace(/\s*\(£\)\s*$/, '') : x.label), dd);
+        } else {
+          const t = String(x); const i = t.lastIndexOf(': ');
+          if (i > 0) row.append(el('dt', '', t.slice(0, i)), el('dd', '', t.slice(i + 2)));
+          else row.append(el('dd', 'ck-full', t));
+        }
+        list.append(row);
+      });
+      sec.append(list);
+      box.append(sec);
+    });
+    return box;
+  }
+
   function dialog(title, build, { wide = false } = {}) {
     return new Promise((resolve) => {
       const d = el('dialog', `p-dialog${wide ? ' p-dialog-wide' : ''}`);
@@ -151,6 +196,17 @@
       d.addEventListener('cancel', (e) => { e.preventDefault(); if (!d.dataset.busy) close(); }); // a window marked busy (a save is on its way) cannot be dismissed
       document.body.append(d);
       build(body, close);
+      // A message that a form cannot be saved yet ("Choose where it ran.") is brought into sight: in a long window it was written below
+      // the fold, so Save seemed to do nothing (the live check of 5 Dec 2026). Every window gets this, whatever page made it.
+      const seen = new WeakMap();
+      new MutationObserver(() => {
+        body.querySelectorAll('.p-msg.error, [role="alert"]').forEach((m) => {
+          const text = m.textContent.trim();
+          if (!text || seen.get(m) === text) return;
+          seen.set(m, text);
+          try { m.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* older browsers */ }
+        });
+      }).observe(body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
       d.showModal();
       // The cursor starts in the first box to fill (as on a Mac), not on the close button; a date box is skipped (it would open its
       // calendar), and a window with nothing to fill starts on its main button.
@@ -322,9 +378,11 @@
   function taskRoute(task, { fromName, toName, teams = [] }) {
     const labelOf = (id) => (teams.find((t) => t.id === id) || { label: id === 'head' ? 'Admin' : id }).label;
     const route = el('div', 'td-route');
+    // A small chevron icon between the names, as Chrome draws a path (the QA review of 6 Dec 2026: no typed arrow character).
+    const arrow = () => { const a = el('span', 'td-arrow'); a.setAttribute('aria-label', 'to'); a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.3 6.7 14.6 12l-5.3 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return a; };
     route.append(el('span', 'td-from-who', fromName));
-    (Array.isArray(task.route) ? task.route : []).forEach((id) => route.append(el('span', 'td-arrow', '\u2192'), el('span', 'td-was', labelOf(id))));
-    route.append(el('span', 'td-arrow', '\u2192'), el('span', 'td-to-who', toName));
+    (Array.isArray(task.route) ? task.route : []).forEach((id) => route.append(arrow(), el('span', 'td-was', labelOf(id))));
+    route.append(arrow(), el('span', 'td-to-who', toName));
     return route;
   }
   // Hand a task on to another team, in the same task (the owner, 14 Nov 2026): choose the team and say why. Resolves true once done.
@@ -568,7 +626,8 @@
           const so = el('div', 'p-wide td-sofar');
           // Listed for Admin and the Manager only (the server says): a team records what its task is about (the owner, 21 Nov 2026).
           so.hidden = !(state && state.showSoFar);
-          so.append(el('span', 'p-label', apps.length ? 'Applications so far (press one to record news for it)' : 'No application is recorded yet.'));
+          so.append(el('span', 'p-label', apps.length ? 'Applications' : 'No application is recorded yet.'));
+          if (apps.length) so.append(el('small', 'td-hint', 'Press one to record news for it.'));
           apps.forEach((a) => {
             const line = h('button', { class: 'td-sofar-row', type: 'button', title: 'Record something for this university' });
             line.append(el('b', '', a.university), a.course ? el('span', 'td-sofar-course', a.course) : '');
@@ -586,7 +645,7 @@
           form.append(so);
           // What happened now: one line per university, as many as needed, each with its own answer; one day for all.
           const box = el('div', 'p-wide td-unis');
-          box.append(el('span', 'p-label', tag === 'offer' ? 'Has the student received the offer letter? Choose what the university said' : 'What happened? One line per university'));
+          box.append(el('span', 'p-label', tag === 'offer' ? 'Offer letter' : 'What happened'), el('small', 'td-hint', tag === 'offer' ? 'Choose what the university said.' : 'One line per university.'));
           const rows = [];
           const WHAT = [['submitted', 'Applied'], ['conditional', 'Conditional offer'], ['unconditional', 'Unconditional offer'], ['refused', 'Refused'], ['withdrawn', 'Withdrawn'], ['notsubmitted', 'Not submitted (say why in the note)']];
           const more = h('button', { class: 'btn btn-sm td-uni-more', type: 'button', onclick: () => addRow().uf.input.focus() }, '+ Another university');
@@ -641,7 +700,7 @@
           const on = dateField('On (the day it happened)', today);
           if (tag === 'application') on.input.value = today; // the day the application is submitted is today unless it is changed (the owner, 18 Nov 2026)
           on.wrap.hidden = true; // every line has its own day above; this one is only the fallback for a line left without one
-          form.append(el('p', 'p-muted p-small p-wide', (state.assigned || []).length ? 'The universities and courses are filled in, each with its own day (today to start with: change it for an offer that came earlier). Each starts as Applied: press ✗ beside one the student is not eligible for, and say why in the note.' : 'Leave the lines empty if there is nothing to record: only the note is saved.'));
+          form.append(el('p', 'p-muted p-small p-wide', (state.assigned || []).length ? 'Each university starts as Applied today. Change the day if needed. Press ✗ for one the student cannot apply to, and say why in the note.' : 'Nothing to record? Leave these empty: only the note is saved.'));
           const filled = () => rows.map((x) => ({ university: x.uf.input.value.trim(), course: x.cf.input.value.trim(), what: x.what.input.value, date: x.dayF.input.value })).filter((x) => x.university || x.what);
           read = () => (filled().length ? { app: 'record', date: on.input.value, unis: filled() } : {});
           check = () => {
@@ -794,9 +853,10 @@
         if (F5 && !simple && dlgHead && !stepNo) { stepNo = el('span', 'td-done-stepno', 'Step 1 of 2'); dlgHead.insertBefore(stepNo, dlgHead.querySelector('.p-x')); }
         // What was done: needed when the task records nothing else (the owner, 17 Nov 2026), so the next person knows.
         const minNote = (state && state.minNote) || 8;
-        const words = field(asks ? 'What was done? (required unless you record something above)' : 'What was done?', { kind: 'area', max: 2000, wide: true, placeholder: tag === 'application' ? 'e.g. Application ID 12345.' : tag === 'noc' ? 'e.g. Documents uploaded.' : tag === 'medical' ? 'e.g. The student will bring the report on Monday.'
+        const words = field('What was done?', { kind: 'area', max: 2000, wide: true, placeholder: tag === 'application' ? 'e.g. Application ID 12345.' : tag === 'noc' ? 'e.g. Documents uploaded.' : tag === 'medical' ? 'e.g. The student will bring the report on Monday.'
           // Version 1.6, fix round 2: no document checklist (decisions 4 and 7); a suggestion for the task's own kind.
           : tag === 'payment' ? 'e.g. Paid at the bank, receipt sent by email.' : tag === 'visa' ? 'e.g. Decision letter received by email.' : 'e.g. Called the student; they will bring it on Monday.' });
+        if (asks) words.wrap.append(el('small', 'td-hint', 'Needed if you record nothing above.'));
         words.input.rows = 2; words.input.dataset.words = '1'; words.input.dataset.was = words.input.placeholder;
         form.append(words.wrap);
         if ((simple && (!oneStep || asks)) || notesOptional) { const l = words.wrap.querySelector('.p-label'); l.replaceChildren(!F5 && (tag === 'noc' || tag === 'medical') ? 'Comments (optional)' : 'Notes (optional)'); words.input.placeholder = 'Anything the next person should know.'; }
@@ -852,33 +912,15 @@
       // Step 2: exactly what will be saved, from the server, to be confirmed.
       function review(p, answers) {
         sure.replaceChildren();
-        sure.append(el('h3', 'td-check-title', 'Check before saving'));
-        const block = (title, items, cls) => {
-          if (!items.length) return;
-          const b = el('div', `td-check-block ${cls || ''}`);
-          b.append(el('span', 'p-label', title));
-          const ul = el('ul', 'td-check-list');
-          items.forEach((x) => ul.append(x.nodeType ? x : el('li', '', x)));
-          b.append(ul);
-          sure.append(b);
-        };
-        // The Application Team's check is drawn as F5 draws it (the owner, 24 Nov 2026): each line in two columns, what on the left and
-        // the value on the right ("University of Greenwich (BSc Computing) ...... Applied on 23 Nov 2026").
-        const F5look = Boolean(dlg && dlg.classList.contains('td-done-app'));
-        const two = (left, right) => { const li = el('li', 'td-check-two'); li.append(el('span', 'td-check-l', left), el('span', 'td-check-r', right)); return li; };
-        const split = (s, at) => { const i = at(s); return F5look && i > 0 ? two(s.slice(0, i), s.slice(i + 2)) : s; };
-        block('Please look at this first', p.warnings, 'is-warn');
-        block('Changes on All Students', p.changes.map((c) => {
-          const li = el('li', `td-check-change${F5look ? ' td-check-two' : ''}`);
-          const from = el('span', c.from === '(empty)' ? 'td-check-from is-empty' : 'td-check-from', c.from); const arrow = el('span', 'td-check-arrow', '→'); const to = el('span', 'td-check-to', c.to);
-          if (F5look) { const r = el('span', 'td-check-r'); r.append(from, arrow, to); li.append(el('b', 'td-check-l', c.label), r); } else li.append(el('b', '', c.label), from, arrow, to);
-          return li;
-        }));
-        block('University options', p.options.map((s) => split(s, (x) => x.lastIndexOf(': '))));
-        block('A new task for the team', [...(p.remind ? [p.remind] : []), ...(p.offerTasks || [])]);
-        block('Stays as it is', p.kept.map((s) => split(s, (x) => (/^(University|Course): /.test(x) ? x.indexOf(': ') : -1))), 'is-quiet');
-        block('Note on the student', p.note ? [p.note + (p.remarks && !F5look ? ' (also shown in Remarks)' : '')] : []);
-        if (!p.changes.length && !p.options.length && !p.remind) sure.append(el('p', 'p-muted', `Nothing changes on All Students. The task is marked done${p.note ? ' and the note is saved' : ''}.`));
+        checkSummary(sure, [
+          { kind: 'warn', title: 'Check this first', items: p.warnings || [] },
+          { kind: 'changes', title: 'What will be saved', items: p.changes || [] },
+          { kind: 'list', title: 'University options', items: p.options || [] },
+          { kind: 'list', title: 'A new task for the team', items: [...(p.remind ? [p.remind] : []), ...(p.offerTasks || [])] },
+          { kind: 'list', title: 'Note on the student', items: p.note ? [p.note] : [] },
+          { kind: 'quiet', title: 'Not changed', items: p.kept || [] },
+        ]);
+        if (!p.changes.length && !p.options.length && !p.remind) sure.append(el('p', 'ck-quiet', `Nothing changes on All Students. The task is marked done${p.note ? ' and the note is saved' : ''}.`));
         const foot = el('div', 'p-dialog-foot');
         const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, this is correct');
         yes.addEventListener('click', () => { answer = { ...answers, confirmed: true }; close(true); });
@@ -1180,5 +1222,5 @@
     if (root.PhoneLink) { root.PhoneLink.openChat({ id, number, name, text }); return; }
     window.open(`https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`, '_blank', 'noopener');
   }
-  root.Portal = { dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
+  root.Portal = { checkSummary, dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
 })(this);

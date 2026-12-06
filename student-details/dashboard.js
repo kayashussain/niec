@@ -62,7 +62,7 @@
     const line = el('span', 'ov-vs');
     if (was === null || was === undefined) { line.append(el('span', 'ov-vs-text', `No fair comparison: dates are missing in ${p.label}`)); return line; }
     const by = now - was;
-    line.append(el('span', `ov-vs-chip${by > 0 ? ' up' : by < 0 ? ' down' : ''}`, by ? `${by > 0 ? '▲' : '▼'} ${num(Math.abs(by))}` : 'Same'),
+    line.append(el('span', `ov-vs-chip${by > 0 ? ' up' : by < 0 ? ' down' : ''}`, by ? `${by > 0 ? '+' : '−'}${num(Math.abs(by))}` : 'Same'),
       el('span', 'ov-vs-text', `${p.label}: ${num(was)}${p.running ? ' by then' : ''}`));
     return line;
   }
@@ -83,7 +83,7 @@
       { label: 'Applied', key: 'applied', value: s.applied, color: COLORS.applied, hint: `${pct(s.toApplication)} of students` },
       { label: 'Offers', key: 'offers', value: s.offers, color: COLORS.offer, hint: `${pct(s.toOffer)} of applicants` },
       { label: 'Paid', key: 'paid', value: s.paid, color: COLORS.paid, hint: `${pct(s.toPayment)} of offers` },
-      { label: 'Visas', key: 'visas', value: s.visas, color: COLORS.visa, hint: ins.target && ins.target.visas ? `target ${ins.target.visas}` : `${pct(s.visaSuccess)} of decisions` },
+      { label: 'Visas', key: 'visas', value: s.visas, color: COLORS.visa, hint: ins.target && ins.target.visas ? `target ${ins.target.visas}` : (s.visaSuccess === null || s.visaSuccess === undefined ? 'No visa decision yet' : `${pct(s.visaSuccess)} of decisions`) },
     ];
     // Who is behind each figure, by the same rules as the figure.
     const who = {
@@ -363,6 +363,86 @@
   }
 
   // ---- the page: only what the head of the consultancy needs ----
+
+  // ---- decisions (the owner, 5 Dec 2026: "data I want for decision making", as UKVI tracks its own): what to act on first, why
+  // students are lost and what they wanted that could not be offered, and how long each step takes. The server already works these
+  // out (insights-engine.js: findings, lost, speed); this page only draws them.
+  const PRIORITY = { P1: 'Act now', P2: 'This week', P3: 'Worth a look' };
+  function actCard() {
+    const list = (ins.findings || []).slice(0, 5);
+    const c = card('dq-act', 'What to act on', list.length ? 'The most important first, from your own students' : 'Nothing needs action from the figures so far');
+    if (!list.length) return c;
+    const box = el('ol', 'dq-list');
+    list.forEach((x) => {
+      const li = el('li', 'dq-item');
+      const top = el('div', 'dq-top');
+      top.append(el('span', `dq-pri dq-${String(x.priority || 'P3').toLowerCase()}`, PRIORITY[x.priority] || 'Worth a look'), el('span', 'dq-area', x.area || ''));
+      li.append(top, el('b', 'dq-title', x.title || ''));
+      const ev = Array.isArray(x.evidence) ? x.evidence[0] : x.evidence;
+      if (ev) li.append(el('p', 'dq-ev', ev));
+      if (x.decision) li.append(el('p', 'dq-do', x.decision));
+      box.append(li);
+    });
+    c.append(box);
+    return c;
+  }
+  function meterRows(rows) {
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    const box = el('div', 'dq-meters');
+    rows.forEach((r) => {
+      const row = el('div', 'dq-meter');
+      const track = el('span', 'dq-track'); const fill = el('i'); fill.style.width = Math.max(2, (r.n / max) * 100) + '%'; track.append(fill);
+      row.append(el('span', 'dq-label', r.label), track, el('span', 'dq-num', r.text));
+      box.append(row);
+    });
+    return box;
+  }
+  function lostCard() {
+    const lost = ins.lost || { total: 0, reasons: [], wanted: [] };
+    const named = (lost.reasons || []).filter((r) => r.label && !/not recorded/i.test(r.label));
+    const c = card('dq-lost', 'Why students are lost', lost.total ? `${num(lost.total)} lost, withdrawn or refused in ${ins.scope || 'this intake'}` : 'No student lost in this intake');
+    if (!lost.total) return c;
+    if (named.length) c.append(meterRows(named.slice(0, 6).map((r) => ({ label: r.label, n: r.count, text: `${num(r.count)} (${pct(r.percent)})` }))));
+    else c.append(el('p', 'ov-empty', 'No reasons recorded yet.'));
+    const wanted = (lost.wanted || []).slice(0, 5);
+    if (wanted.length) {
+      c.append(el('h3', 'dq-sub', 'Asked for, but not offered'));
+      const ul = el('ul', 'dq-wanted');
+      wanted.forEach((w) => ul.append(el('li', '', `${num(w.count)} × ${w.subject}${w.level ? ` (${w.level})` : ''}`)));
+      c.append(ul);
+    }
+    return c;
+  }
+  function speedCard() {
+    const sp = (ins.speed || []).filter((g) => g && g.label);
+    const known = sp.filter((g) => g.median !== null && g.median !== undefined);
+    const c = card('dq-speed', 'How long each step takes', known.length ? 'Typical days between two steps (the middle student)' : 'Not enough dated steps yet');
+    if (!known.length) return c;
+    c.append(meterRows(sp.map((g) => ({ label: g.label, n: g.median || 0, text: g.median === null || g.median === undefined ? 'Too few' : `${num(g.median)} ${g.median === 1 ? 'day' : 'days'}` }))));
+    return c;
+  }
+  // Visa outcomes intake by intake, as UKVI reports its own figures: lodged, issued, refused, still waiting, and the share of the
+  // decisions that were a visa. The intake chosen above is marked.
+  function visaCard() {
+    const list = (ins.compare || []).filter((x) => x.lodged || x.visas || x.refused);
+    const c = card('dq-visa', 'Visa outcomes by intake', list.length ? 'Lodged, issued, refused and still waiting; success is the share of decisions that were a visa' : 'No visa lodged yet in any intake');
+    if (!list.length) return c;
+    const t = el('table', 'dq-table');
+    const head = el('tr');
+    ['Intake', 'Lodged', 'Issued', 'Refused', 'Waiting', 'Success'].forEach((h, i) => head.append(el('th', i ? 'num' : '', h)));
+    t.append(head);
+    list.forEach((x) => {
+      const tr = el('tr', x.id === ins.selected ? 'is-on' : '');
+      const waiting = Math.max(0, (x.lodged || 0) - (x.visas || 0) - (x.refused || 0));
+      const decided = (x.visas || 0) + (x.refused || 0);
+      tr.append(el('td', '', x.label), el('td', 'num', num(x.lodged || 0)), el('td', 'num', num(x.visas || 0)), el('td', 'num', num(x.refused || 0)), el('td', 'num', num(waiting)),
+        el('td', 'num strong', decided ? `${Math.round(((x.visas || 0) / decided) * 100)}%` : 'No decision'));
+      t.append(tr);
+    });
+    c.append(t);
+    return c;
+  }
+
   function draw() {
     if (!ins || !dash || !window.DashText) return;
     const page = el('div', 'ov');
@@ -372,6 +452,9 @@
     const T = trends && window.DashboardTrends;
     const row = (cls, ...cards) => { const r = el('div', cls); r.append(...cards); page.append(r); };
     row('ov-row ov-row-2', funnelCard(), targetCard());
+    row('ov-row', actCard());
+    row('ov-row ov-row-2', lostCard(), speedCard());
+    row('ov-row', visaCard());
     if (T) row('ov-row', T.overTime(trends));
     row('ov-row ov-row-2', originCard(), partnersCard());
     // Universities: only those recorded on the students (a blank University Name is not a row).
@@ -403,7 +486,7 @@
       apps = a; trends = tr; isAdmin = adm;
       picker.replaceChildren(...i.intakes.map((x) => { const o = el('option', '', x.name); o.value = x.id; return o; }));
       picker.value = selected;
-      updated.textContent = `As of ${window.Portal.day(ins.today)}.`;
+      updated.textContent = `As of ${window.Portal.day(ins.today)}`;
       document.getElementById('page').classList.remove('first-load');
       draw();
     } catch (e) {

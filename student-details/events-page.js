@@ -109,7 +109,7 @@
     ]), { id: 'band' }));
     $('note').replaceChildren();
     const unlinked = intake === 'all' ? data.unlinkedSocial : ((data.unlinkedByIntake || {})[intake] || 0);
-    if (unlinked > 0) $('note').append(el('p', 'ev-note', `${number(unlinked)} social media ${unlinked === 1 ? 'inquiry' : 'inquiries'}${intake === 'all' ? '' : ` in ${scopeName}`} ${unlinked === 1 ? 'is' : 'are'} not linked to a campaign (and not marked Organic), so ${unlinked === 1 ? 'it is' : 'they are'} in no campaign's cost per inquiry.`));
+    if (unlinked > 0) $('note').append(el('p', 'ev-note', `${number(unlinked)} social media ${unlinked === 1 ? 'inquiry' : 'inquiries'}${intake === 'all' ? '' : ` in ${scopeName}`} not linked to a campaign.`));
     // An event with no intake chosen and no students yet belongs to no intake: it is only under All intakes, so say so.
     const loose = intake === 'all' ? 0 : every.filter((a) => !a.intake).length;
     if (loose > 0) $('note').append(el('p', 'ev-note', `${number(loose)} ${loose === 1 ? 'event or campaign has' : 'events and campaigns have'} no intake yet (none chosen and no students yet), so ${loose === 1 ? 'it is' : 'they are'} only under All intakes. Choose the intake with Edit.`));
@@ -123,7 +123,7 @@
     const empty = (title, line, withAdd) => {
       const e = el('div', 'ev-empty');
       e.append(el('b', '', title), el('p', '', line));
-      if (withAdd && data.canEdit) e.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => form(null) }, '+ New event or campaign'));
+      // One "+ New event or campaign" on the page: the one at the top (the owner, 6 Dec 2026).
       return e;
     };
     if (!every.length) { list.replaceChildren(empty('No events or campaigns yet', 'Add the first one to see its cost, inquiries and visas here.', true)); return; }
@@ -139,7 +139,8 @@
     open = a;
     $('listView').hidden = true;
     const v = $('eventView'); v.hidden = false;
-    const back = h('button', { class: 'ev-back', type: 'button', onclick: () => window.NiecUI.swap(closeEvent) }, '← Events and campaigns');
+    const back = h('button', { class: 'ev-back', type: 'button', onclick: () => window.NiecUI.swap(closeEvent) });
+    back.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-4px;margin-right:4px"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; back.append('Events and campaigns'); // a chevron icon, not a typed arrow (answer 49)
     const head = el('div', 'ev-head');
     const left = el('div');
     left.append(el('h2', '', a.name), el('div', 'ev-lmeta', where(a, [ran(a), a.place, a.intakeName ? `${a.intakeName}${a.intakeHow === 'students' ? ' (from its students)' : ''}` : 'No intake yet'])));
@@ -304,7 +305,7 @@
       try { out.replaceChildren(removal(a, await api(`/api/activities/${a.id}/students/remove`, { preview: true }), () => out.replaceChildren())); } catch (e) { say(e.message, true); }
       takeBack.disabled = false;
     });
-    ph.append(takeBack);
+    if (a.leads) ph.append(takeBack); // only once a list has added students (the live check of 5 Dec 2026)
     p.append(row, out);
     file.addEventListener('change', () => { const f = file.files && file.files[0]; if (f) useFile(f); });
     async function useFile(f) {

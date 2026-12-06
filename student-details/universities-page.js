@@ -26,7 +26,8 @@
   const kindOf = (u) => (u.kind === 'pathway' ? 'Pathway colleges' : 'Universities');
   const LEVELS = window.Levels.FILTERS; // one vocabulary of course levels (levels.js, version 1.6, D1)
   const SUBJECTS = ['Nursing', 'Health', 'Business', 'Accounting and finance', 'Computing', 'Data science and AI', 'Engineering', 'Law', 'Psychology', 'Art, design and media', 'Education', 'Pharmacy', 'Science'];
-  const MODES = ['Full-time', 'Part-time', 'Online or distance', 'With a placement year'];
+  // A student visa needs full-time study on campus (the owner, 5 Dec 2026): no Part-time or Online choice, and such courses are left out.
+  const MODES = ['Full-time', 'With a placement year'];
   // The intake chosen (version 1.6, intake-choice.js) and its start months, the first one listed even when no university has a course in
   // it. A backup (read only) shows the automatic window as before. The Year list of the old "Year and intake" filter is gone: its second
   // year never had a university in it, and the year is the intake's.
@@ -56,9 +57,9 @@
   const expanded = new Set(); // universities whose whole matching course list is open
 
   // Everything chosen. Lists can hold several choices; a place applies when Search (or Use) is pressed.
-  const S = { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '',
-    soon: false, onlyMine: false, eligible: false, noCourses: false, sort: 'deadline', pop: '', modal: false, tab: 'type', zoom: 1, uniFind: '', subjectFind: '' };
-  const blank = () => Object.assign(S, { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', sort: 'deadline', zoom: 1 });
+  const S = { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', eng: { test: '', overall: '', band: '' },
+    soon: false, onlyMine: false, eligible: false, noCourses: false, sort: 'deadline', sortPicked: false, pop: '', modal: false, tab: 'type', zoom: 1, uniFind: '', subjectFind: '' };
+  const blank = () => Object.assign(S, { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', eng: { test: '', overall: '', band: '' }, sort: 'deadline', sortPicked: false, zoom: 1 });
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -105,24 +106,78 @@
   const anyOf = (picked, f) => !picked.length || picked.some(f);
   // A university with no course for the intake chosen is left out until "Show them" (a search by its name still finds it).
   const hasCourses = (u) => !season || u.courseCount > 0 || Boolean(query && u.nameHit);
-  const passes = (skip) => (u) => (skip === 'type' || anyOf(S.types, (x) => x === kindOf(u)))
-    && (skip === 'empty' || S.noCourses || hasCourses(u))
-    && (skip === 'intake' || anyOf(S.intakes, (x) => (u.intakes || []).includes(x)))
+  // A course search (the owner, 5 Dec 2026: Postgraduate and "engineering" listed a Foundation course): the level, subject, study mode
+  // and start month are each course's own (the server says them in `f`), and a university is shown when one of its courses meets every
+  // filter chosen; only those courses are listed. Without a search the university's own levels, subjects, modes and months count.
+  const tagsOf = (co) => co.f || { levels: [], subjects: [], modes: [] };
+  const monthsOf = (u, co) => {
+    const w = season || window.IntakeWindow.of();
+    const named = (co.intakes || []).map((n) => { const k = w.indexOf(String(n)); return k >= 0 ? `${w.names[k]} ${w.year}` : ''; }).filter(Boolean);
+    return named.length ? named : (u.intakes || []);
+  };
+  const inSearch = (u) => Boolean(query) && Array.isArray(u.courses) && u.courses.length > 0;
+  const courseOk = (skip) => (u, co) => (!co.f || tagsOf(co).modes.includes('Full-time'))
+    && (skip === 'level' || anyOf(S.levels, (x) => tagsOf(co).levels.includes(x)))
+    && (skip === 'mode' || anyOf(S.modes, (x) => tagsOf(co).modes.includes(x)))
+    && (skip === 'subject' || anyOf(S.subjects, (x) => tagsOf(co).subjects.includes(x)))
+    && (skip === 'intake' || anyOf(S.intakes, (x) => monthsOf(u, co).includes(x)));
+  const courseFiltersOn = () => S.levels.length + S.modes.length + S.subjects.length + S.intakes.length > 0;
+  // A university found by its name only (no course matched the words) is judged by its own levels, subjects, modes and months.
+  const coursesPass = (skip) => (u) => (inSearch(u) ? u.courses.some((co) => courseOk(skip)(u, co)) : uniPass(skip)(u));
+  const uniPass = (skip) => (u) => (skip === 'intake' || anyOf(S.intakes, (x) => (u.intakes || []).includes(x)))
     && (skip === 'mode' || anyOf(S.modes, (x) => (u.modes || []).includes(x)))
     && (skip === 'level' || anyOf(S.levels, (x) => (u.levels || []).includes(x)))
-    && (skip === 'subject' || anyOf(S.subjects, (x) => (u.subjects || []).includes(x)))
+    && (skip === 'subject' || anyOf(S.subjects, (x) => (u.subjects || []).includes(x)));
+  // How many places a filter's choice would show: a course search counts the universities with a course of that choice that meets the
+  // other filters too.
+  const hasChoice = (key, test) => (u, x) => (inSearch(u) ? u.courses.some((co) => courseOk(key)(u, co) && test(u, co, x)) : true);
+  // The English test filter (the owner, 5 Dec 2026): the student's test, overall score and lowest band against each university's
+  // requirement for the levels chosen (any level when none is). A place that gives no requirement for that test is left out and
+  // counted, so the team knows to check its page.
+  const ENG_TESTS = [['IELTS', 'IELTS'], ['PTE', 'PTE'], ['DUOLINGO', 'Duolingo']];
+  const CARD_OF_FILTER = { Foundation: 'Foundation', 'Year One': 'International Year 1', 'Top-up': 'Top-up (final year)', Undergraduate: 'Undergraduate', 'Pre-Masters': 'Pre-Masters', Postgraduate: 'Postgraduate', 'Research or PhD': 'Masters by Research or PhD' };
+  let ENG = null; let engFor = ''; let engFocus = '';
+  function loadEnglish() {
+    const code = season ? season.code : '';
+    if (ENG && engFor === code) return;
+    engFor = code; ENG = null;
+    fetch('/api/facts/english' + (code ? '?intake=' + encodeURIComponent(code) : ''), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((d) => { if (engFor === code) { ENG = d || {}; render(); } }).catch(() => { ENG = {}; render(); });
+  }
+  const engNeed = (u) => {
+    const r = ENG && ENG[u.id];
+    if (!r) return null;
+    const want = S.levels.length ? S.levels.map((x) => CARD_OF_FILTER[x]).filter(Boolean) : Object.keys(r);
+    const needs = want.map((l) => r[l] && r[l][S.eng.test]).filter(Boolean);
+    return needs.length ? needs : null;
+  };
+  const engOk = (u) => {
+    if (!S.eng.test || !(Number(S.eng.overall) > 0)) return true;
+    loadEnglish(); // read once per intake chosen (nothing happens when it is already read)
+    if (!ENG) return true; // still being read: nothing is left out meanwhile
+    const needs = engNeed(u);
+    if (!needs) return false;
+    const o = Number(S.eng.overall); const b = Number(S.eng.band);
+    return needs.some(([need, band]) => o >= need && (!(b > 0) || band === null || b >= band));
+  };
+  const passes = (skip) => (u) => (skip === 'type' || anyOf(S.types, (x) => x === kindOf(u)))
+    && (skip === 'english' || engOk(u))
+    && (skip === 'empty' || S.noCourses || hasCourses(u))
+    && coursesPass(skip)(u)
     && (skip === 'country' || anyOf(S.countries, (x) => campusesOf(u).some((c) => c.country === x)))
     && (skip === 'region' || anyOf(S.regions, (x) => campusesOf(u).some((c) => c.region === x)))
     && (skip === 'uni' || anyOf(S.unis, (x) => x === u.name))
     && (skip === 'radius' || !S.here || !S.radius || (awayOf(u) !== null && awayOf(u) <= +S.radius))
     && (skip === 'closing' || !S.closing || (u.next && u.next.days <= +S.closing))
     && (skip === 'page' || ((!S.soon || (u.next && u.next.days <= 14)) && (!S.onlyMine || (mine && mine[u.id])) && (!S.eligible || (elig && elig.status[u.id] === 'yes'))));
+  // A search is shown best match first until the person picks another order; "Closing date" then really sorts by the deadline.
+  const order = () => (S.sort === 'match' ? (query ? 'match' : 'deadline') : (query && !S.sortPicked && S.sort === 'deadline' ? 'match' : S.sort));
   function shown() {
-    const out = list.filter(passes(''));
+    const out = list.filter(passes('')).map((u) => (inSearch(u) ? { ...u, courses: u.courses.filter((co) => courseOk('')(u, co)) } : u));
     const byDeadline = (a, b) => (a.next ? a.next.days : 1e6) - (b.next ? b.next.days : 1e6) || a.name.localeCompare(b.name);
-    if (S.sort === 'near' && S.here) return out.sort((a, b) => (awayOf(a) ?? 1e6) - (awayOf(b) ?? 1e6) || byDeadline(a, b));
-    if (S.sort === 'az') return out.sort((a, b) => a.name.localeCompare(b.name));
-    return query ? out : out.sort(byDeadline); // a search keeps the server's order (best match first)
+    const by = order();
+    if (by === 'near' && S.here) return out.sort((a, b) => (awayOf(a) ?? 1e6) - (awayOf(b) ?? 1e6) || byDeadline(a, b));
+    if (by === 'az') return out.sort((a, b) => a.name.localeCompare(b.name));
+    return by === 'match' ? out : out.sort(byDeadline); // best match is the server's order
   }
   const inside = (u) => Boolean(S.here && S.radius) && awayOf(u) !== null && awayOf(u) <= +S.radius;
 
@@ -133,16 +188,80 @@
   }
   const OPTS = {
     type: () => options('types', ['Universities', 'Pathway colleges'], 'type', (u, x) => kindOf(u) === x),
-    intake: () => options('intakes', MONTHS, 'intake', (u, x) => (u.intakes || []).includes(x)).filter((o) => o.n || o.on || o.label === MONTHS[0]),
-    mode: () => options('modes', MODES, 'mode', (u, x) => (u.modes || []).includes(x)),
-    level: () => options('levels', LEVELS, 'level', (u, x) => (u.levels || []).includes(x)),
-    subject: () => options('subjects', SUBJECTS.filter((x) => !S.subjectFind || x.toLowerCase().includes(S.subjectFind.toLowerCase())), 'subject', (u, x) => (u.subjects || []).includes(x)),
+    intake: () => options('intakes', MONTHS, 'intake', (u, x) => (inSearch(u) ? hasChoice('intake', (v, co, y) => monthsOf(v, co).includes(y))(u, x) : (u.intakes || []).includes(x))).filter((o) => o.n || o.on || o.label === MONTHS[0]),
+    mode: () => options('modes', MODES, 'mode', (u, x) => (inSearch(u) ? hasChoice('mode', (v, co, y) => tagsOf(co).modes.includes(y))(u, x) : (u.modes || []).includes(x))),
+    level: () => options('levels', LEVELS, 'level', (u, x) => (inSearch(u) ? hasChoice('level', (v, co, y) => tagsOf(co).levels.includes(y))(u, x) : (u.levels || []).includes(x))),
+    subject: () => options('subjects', SUBJECTS.filter((x) => !S.subjectFind || x.toLowerCase().includes(S.subjectFind.toLowerCase())), 'subject', (u, x) => (inSearch(u) ? hasChoice('subject', (v, co, y) => tagsOf(co).subjects.includes(y))(u, x) : (u.subjects || []).includes(x))),
     country: () => options('countries', Places.COUNTRIES, 'country', (u, x) => campusesOf(u).some((c) => c.country === x)),
     region: () => options('regions', Places.REGIONS, 'region', (u, x) => campusesOf(u).some((c) => c.region === x)),
     uni: () => options('unis', [...new Set(list.map((u) => u.name))].sort((a, b) => a.localeCompare(b)).filter((x) => !S.uniFind || x.toLowerCase().includes(S.uniFind.toLowerCase())), 'uni', (u, x) => u.name === x,
       (x) => { const u = list.find((v) => v.name === x); return u ? (campusesOf(u)[0] || {}).name || u.city || '' : ''; })
   };
-  const picks = () => ({ type: S.types.length, intake: S.intakes.length, mode: S.modes.length, level: S.levels.length, subject: S.subjects.length, where: S.countries.length + S.regions.length + (S.here ? 1 : 0), uni: S.unis.length, deadline: S.closing ? 1 : 0 });
+  const picks = () => ({ type: S.types.length, mode: S.modes.length, level: S.levels.length, subject: S.subjects.length, where: S.countries.length + S.regions.length + (S.here ? 1 : 0), english: S.eng.test && Number(S.eng.overall) > 0 ? 1 : 0 });
+  // The English test panel: the test, the overall score and the lowest band (in the quick list and in All filters).
+  // The English test panel (the owner, 5 Dec 2026: clearer): 1. the test, as three cards with their score ranges; 2. the student's
+  // overall score and lowest part, each with a hint; 3. one plain line saying how many places accept it, and a Clear.
+  const ENG_INFO = { IELTS: { range: '0 to 9', step: '0.5', ph: ['6.5', '6.0'], part: 'band' }, PTE: { range: '10 to 90', step: '1', ph: ['58', '50'], part: 'score' }, DUOLINGO: { range: '10 to 160', step: '5', ph: ['110', '95'], part: 'subscore' } };
+  function englishPanel() {
+    const box = el('div', 'us-eng');
+    const info = ENG_INFO[S.eng.test] || null;
+    const testName = info ? ENG_TESTS.find(([k]) => k === S.eng.test)[1] : '';
+    box.append(el('p', 'us-eng-step', 'Test'));
+    const cards = el('div', 'us-eng-tests');
+    cards.setAttribute('role', 'radiogroup');
+    cards.setAttribute('aria-label', 'English test');
+    ENG_TESTS.forEach(([k, label]) => {
+      const b = el('button', 'us-eng-test' + (S.eng.test === k ? ' is-on' : ''));
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(S.eng.test === k));
+      b.append(el('span', 'us-eng-test-name', label), el('span', 'us-eng-test-range', 'Scores ' + ENG_INFO[k].range));
+      b.addEventListener('click', () => { S.eng.test = S.eng.test === k ? '' : k; if (S.eng.test) loadEnglish(); render(); });
+      cards.append(b);
+    });
+    box.append(cards);
+    box.append(el('p', 'us-eng-step' + (info ? '' : ' is-off'), 'Score'));
+    const field = (label, key, ph, hint) => {
+      const w = el('label', 'us-eng-field');
+      const i = el('input');
+      i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.step = info ? info.step : '1';
+      i.placeholder = ph ? 'e.g. ' + ph : ''; i.value = S.eng[key];
+      i.disabled = !info;
+      i.dataset.engKey = key;
+      // Saved when the box is left or Enter is pressed; the cursor goes on to the box it moved to (the page is drawn again in between).
+      // The page is drawn again at once and the cursor put straight into the box it moved to, so no key typed meanwhile is lost.
+      const save = (next) => { if (i.value.trim() === S.eng[key]) return; S.eng[key] = i.value.trim(); engFocus = ''; render(); const to = next && document.querySelector(`[data-eng-key="${next}"]`); if (to) { to.focus(); } };
+      i.addEventListener('focusout', (e) => save(e.relatedTarget && e.relatedTarget.dataset ? e.relatedTarget.dataset.engKey : ''));
+      i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(key); } });
+      w.append(el('span', 'us-eng-label', label), i, el('span', 'us-eng-hint', hint));
+      return w;
+    };
+    const row = el('div', 'us-eng-row');
+    row.append(field('Overall score', 'overall', info && info.ph[0], ''),
+      field(info ? `Lowest ${info.part}` : 'Lowest band', 'band', info && info.ph[1], 'Lowest of the four parts'));
+    box.append(row);
+    // 3. The answer, in one line.
+    const o = Number(S.eng.overall);
+    if (info && o > 0) {
+      const res = el('div', 'us-eng-result');
+      if (!ENG) res.append(el('span', '', 'Reading the English requirements...'));
+      else {
+        const ok = list.filter(passes('')).length;
+        const silent = list.filter(passes('english')).filter((u) => !engNeed(u)).length;
+        const b = Number(S.eng.band);
+        res.append(el('b', '', `${ok} ${ok === 1 ? 'place accepts' : 'places accept'} ${testName} ${S.eng.overall}${b > 0 ? ` with no ${info.part} below ${S.eng.band}` : ''}.`));
+        if (silent) res.append(el('span', '', `${silent} more ${silent === 1 ? 'does' : 'do'} not state a ${testName} score: check their pages.`));
+      }
+      box.append(res);
+    } else box.append(el('p', 'us-eng-note', info ? 'Type the overall score to see the places that accept it.' : ''));
+    if (S.eng.test) {
+      const clear = el('button', 'us-link us-eng-clear', 'Clear English test');
+      clear.type = 'button';
+      clear.addEventListener('click', () => { S.eng = { test: '', overall: '', band: '' }; render(); });
+      box.append(clear);
+    }
+    return box;
+  }
 
   // A list of options, Apple style: the name, how many places, a blue tick when chosen.
   function optionList(opts, cls) {
@@ -167,7 +286,8 @@
   }
 
   // ---------- the quick lists under the search ----------
-  const QUICK = [['intake', 'Start month'], ['mode', 'Study mode'], ['uni', 'University or college']];
+  // The owner, 5 Dec 2026: no Start month (the intake is chosen at the top), no University or college (the main search finds it).
+  const QUICK = [['mode', 'Study mode']]; // English test only inside All filters (the owner, 5 Dec 2026)
   function drawQuick() {
     const box = $('usQuick');
     const p = picks();
@@ -199,7 +319,7 @@
     pop.append(el('p', 'us-pop-title', label));
     const body = el('div', 'us-pop-body');
     const fill = () => {
-      if (key === 'intake') body.replaceChildren(optionList(OPTS.intake()));
+      if (key === 'english') body.replaceChildren(englishPanel());
       else body.replaceChildren(optionList(OPTS[key](), key === 'uni' ? 'is-scroll' : ''));
     };
     if (key === 'uni') {
@@ -211,7 +331,7 @@
     const foot = el('div', 'us-pop-foot');
     const clear = el('button', 'us-link', 'Clear');
     clear.type = 'button';
-    clear.addEventListener('click', () => { if (key === 'intake') S.intakes = []; else S[{ mode: 'modes', uni: 'unis' }[key]] = []; render(); });
+    clear.addEventListener('click', () => { if (key === 'english') S.eng = { test: '', overall: '', band: '' }; else S[{ mode: 'modes', uni: 'unis' }[key]] = []; render(); });
     const done = el('button', 'us-done', 'Done');
     done.type = 'button';
     done.addEventListener('click', () => { S.pop = ''; drawQuick(); });
@@ -241,7 +361,7 @@
     const drop = (key, v) => () => { S[key] = S[key].filter((x) => x !== v); render(); };
     [['types'], ['intakes'], ['modes'], ['levels'], ['subjects'], ['countries'], ['regions', ', England'], ['unis']].forEach(([key, tail]) => S[key].forEach((v) => add(v + (tail || ''), drop(key, v))));
     if (S.here) add((S.radius ? `Within ${S.radius} miles of ` : 'Near ') + S.here.name, () => { S.here = null; S.place = ''; S.radius = ''; $('usPlace').value = ''; $('usRadius').value = ''; if (S.sort === 'near') S.sort = 'deadline'; render(); });
-    if (S.closing) add(`Closing within ${S.closing} days`, () => { S.closing = ''; render(); });
+    if (S.eng.test && Number(S.eng.overall) > 0) add(`${ENG_TESTS.find(([k]) => k === S.eng.test)[1]} ${S.eng.overall} overall${Number(S.eng.band) > 0 ? `, lowest band ${S.eng.band}` : ''}`, () => { S.eng = { test: '', overall: '', band: '' }; render(); });
     const box = $('usChips');
     box.hidden = !chips.length;
     if (!chips.length) { box.replaceChildren(); return; }
@@ -301,9 +421,9 @@
     items.push(el('span', 'us-total', `${rows.length} ${rows.length === 1 ? 'place' : 'places'}`));
     const sl = el('label', 'us-sort', 'Sort');
     const sel = el('select');
-    [['deadline', 'Closing date']].concat(S.here ? [['near', 'Nearest first']] : []).concat([['az', 'A to Z']]).forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); });
-    sel.value = S.sort === 'near' && !S.here ? 'deadline' : S.sort;
-    sel.addEventListener('change', () => { S.sort = sel.value; render(); });
+    (query ? [['match', 'Best match']] : []).concat([['deadline', 'Closing date']]).concat(S.here ? [['near', 'Nearest first']] : []).concat([['az', 'A to Z']]).forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); });
+    sel.value = order() === 'near' && !S.here ? 'deadline' : order();
+    sel.addEventListener('change', () => { S.sort = sel.value; S.sortPicked = true; render(); });
     sl.append(sel);
     items.push(sl);
     bar.replaceChildren(...items);
@@ -339,6 +459,8 @@
     const e = eligTag(u);
     if (e) t.append(e);
     if (u.kind === 'pathway') t.append(el('span', 'us-tag is-path', 'Pathway college'));
+    // No partner to apply through yet (the owner, 5 Dec 2026): NIEC finds a representative before applying there.
+    if (u.noPartner) t.append(el('span', 'us-tag is-nopartner', 'No active partner'));
     const a = awayOf(u);
     if (a !== null) t.append(el('span', 'us-tag' + (inside(u) ? ' is-in' : ''), milesText(a) + ' away'));
     if (mine && mine[u.id]) t.append(el('span', 'us-tag is-mine', 'Your students: ' + mineWords(mine[u.id])));
@@ -572,9 +694,11 @@
   }
 
   // ---------- All filters ----------
-  const TABS = [['type', 'Type', 'Universities, pathway colleges, or both.'], ['intake', 'Start month', 'The month the course starts, in the intake chosen at the top.'], ['mode', 'Study mode', 'How the student will study.'],
+  // The owner, 5 Dec 2026: no Start month, University or college or Application deadline; an English test filter instead.
+  const TABS = [['type', 'Type', 'Universities, pathway colleges, or both.'], ['mode', 'Study mode', 'Full-time study, as a student visa needs.'],
     ['level', 'Qualification', 'The level the student will study at.'], ['subject', 'Subject', 'Places that teach any of the subjects chosen.'],
-    ['where', 'Location and distance', 'Country, region, and how far the student can travel.'], ['uni', 'University or college', 'Pick one or more by name.'], ['deadline', 'Application deadline', 'Places still open and closing soon.']];
+    ['english', 'English test', ''],
+    ['where', 'Location and distance', 'Country, region, and how far the student can travel.']];
   let modalLast = null;
   function openModal(tab) { modalLast = document.activeElement; S.modal = true; S.tab = tab; drawModal(); const first = $('usModal').querySelector('.us-tab.is-on'); if (first) first.focus(); }
   function closeModal() { S.modal = false; $('usModal').hidden = true; $('usModal').replaceChildren(); document.body.classList.remove('us-locked'); if (modalLast && modalLast.focus) modalLast.focus(); }
@@ -617,6 +741,7 @@
     if (S.tab === 'intake') lists.append(optionList(OPTS.intake()));
     if (S.tab === 'mode') lists.append(optionList(OPTS.mode()));
     if (S.tab === 'level') lists.append(optionList(OPTS.level()));
+    if (S.tab === 'english') lists.append(englishPanel());
     if (S.tab === 'deadline') {
       const base = list.filter(passes('closing'));
       lists.append(optionList([['', 'Any time'], ['7', 'Within 7 days'], ['14', 'Within 14 days'], ['30', 'Within 30 days']].map(([v, t]) => ({ label: t, n: base.filter((u) => !v || (u.next && u.next.days <= +v)).length, on: S.closing === v, toggle: () => { S.closing = v; render(); } }))));

@@ -87,7 +87,7 @@
   }
   const dayOf = (v) => (window.Portal && /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? window.Portal.day(v) : String(v || ''));
   const PILL = window.PartnersList.PILL; // the colour of each status (partners-list.js)
-  const openOne = (id) => (viewer() ? openView(id) : openEditor(id));
+  const openOne = (id) => (BACKUP ? openEditor(id) : openView(id));
 
   // Version 1.6 (E1, the owner, answer 32): one row per university in a compact list (partners-list.js), with a search and a status
   // filter at the top; the ones NIEC stopped working with under "Past universities". The busiest first (the most students, then by
@@ -95,10 +95,7 @@
   const PL = window.PartnersList;
   let list = null;
   const COLUMNS = [
-    { key: 'place', label: 'Campuses' },
-    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
-    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
-    { key: 'students', label: 'Students', cls: 'bp-num-col' },
+    { key: 'login', label: 'How to apply' },
   ];
   function drawList() {
     addButton(level === 'full' && !BACKUP);
@@ -113,15 +110,14 @@
     const p = u.contact || {};
     const campuses = u.campuses || [];
     const actions = [];
-    if (u.applyPortal) actions.push(openLink('Portal ↗', u.applyPortal, 'bp-row-link'));
     if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(PL.againButton(API, u, async () => { justSaved = u.id; await loadList(); }));
-    actions.push(btn('btn btn-sm bp-open', viewer() ? 'Open' : BACKUP ? 'Open' : 'Edit', () => openOne(u.id)));
+    actions.push(btn('btn btn-sm bp-open', 'Open', () => openOne(u.id)));
     return {
       id: u.id, name: u.name, avatar: logoMark(u), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
-      sub: u.status === 'Ended' ? PL.endedLine(u) : u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : '',
+      sub: u.status === 'Ended' ? PL.endedLine(u) : [u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : '', campuses.length ? campuses[0] + (campuses.length > 1 ? ` +${campuses.length - 1}` : '') : '', PL.countLine(st.students, st.visas)].filter(Boolean).join(' · '),
       cells: {
         place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
-        agreement: [u.agreementStart ? 'Started ' + dayOf(u.agreementStart) : '', u.agreementEnd ? 'ends ' + dayOf(u.agreementEnd) : ''].filter(Boolean).join(', '),
+        login: PL.loginCell(u),
         contact: PL.contactCell(p, u.contactCount), students: PL.studentsCell(st.students, st.visas),
       },
       search: [p.name, p.email, p.phone, ...campuses].filter(Boolean).join(' '),
@@ -202,7 +198,7 @@
       top.append(w);
       box.append(top, line('To', el('code', 'bp-value', u.applyEmail), copy(u.applyEmail, 'To')));
       if (u.applyCc) box.append(line('CC', el('code', 'bp-value', u.applyCc), copy(u.applyCc, 'CC')));
-    } else box.append(el('div', 'bp-none', viewer() ? 'How to apply is not entered yet' : 'How to apply is not entered yet'));
+    } else box.append(el('div', 'bp-none', viewer() ? 'Not entered yet' : 'Not entered yet'));
     return box;
   }
 
@@ -245,30 +241,64 @@
     return { node, values: () => rows.map((r) => Object.fromEntries(Object.entries(r.inputs).map(([k, i]) => [k, i.value]))) };
   }
 
-  // ---- a university, read only (everyone but Admin) ----
+  // ---- a university at a glance (everyone; Admin presses Edit) ----
+  // The owner, 6 Dec 2026: as B2B Partners shows a partner, as Chrome shows a site in its Password Manager: the logo, the name and the
+  // figures at the top, then How to apply, Contacts as people, Campuses, Commission and Agreement; a part with nothing in it is left out.
   function openView(id) {
     api(API + '/' + id).then((u) => {
       const ed = $('editor');
-      const page = el('div', 'pu-view');
-      const head = el('div', 'pu-ed-head'); head.append(el('h2', '', u.name), el('span', `bp-status ${PILL[u.status] || 'green'}`, u.status || 'Active')); page.append(head);
-      if (u.status === 'Ended') page.append(el('p', 'bp-ended', PL.endedLine(u)));
-      const fun = funnel(u); if (fun) page.append(fun);
-      const box = (title, ...nodes) => { const s = el('section', 'pu-step'); const hd = el('div', 'pu-step-head'); const w = el('div'); w.append(el('h3', '', title)); hd.append(w); s.append(hd, ...nodes); page.append(s); };
-      const lines = (items) => { const d = el('div', 'pu-lines'); items.forEach((x) => d.append(x instanceof Node ? x : el('span', '', x))); return d; };
-      const none = (t = 'Not entered yet') => el('span', 'pu-none', t);
-      box('Campuses', (u.campuses || []).length ? lines(u.campuses.map((c) => [c.name, c.city].filter(Boolean).join(', '))) : none());
-      const sub = el('div', 'pu-submit');
-      if (u.applyPortal) { const a = el('a', 'pu-portal', 'Open portal ↗'); a.href = u.applyPortal; a.target = '_blank'; a.rel = 'noopener noreferrer'; sub.append(a); }
-      else if (u.applyEmail) { const a = el('a', 'pu-portal', u.applyEmail); a.href = mailtoOf(u.applyEmail, u.applyCc); sub.append(a); if (u.applyCc) sub.append(el('span', 'pu-cc', `CC: ${u.applyCc}`)); }
-      else sub.append(none());
-      box('Application submission', sub);
-      box('Contacts', (u.contacts || []).length ? lines(u.contacts.map((c) => { const d = el('div', 'pu-lines'); if (c.name) d.append(el('b', '', c.name)); if (c.phone) d.append(el('span', '', c.phone)); if (c.email) { const a = el('a', 'pu-link', c.email); a.href = 'mailto:' + c.email; d.append(a); } return d; })) : none());
-      box('Agreement', lines([u.agreementStart ? 'Started ' + window.Portal.day(u.agreementStart) : 'Start not entered', u.agreementEnd ? 'Ends ' + window.Portal.day(u.agreementEnd) : ''].filter(Boolean)));
-      // The Manager also sees the commission and the agreement files; a team never receives them.
-      if (level === 'commission') {
-        box('Commission', (u.slabs || []).length ? lines(u.slabs.map((x) => [x.level, x.students, x.commission].filter(Boolean).join(' · '))) : none(), ...(u.paymentTerms ? [el('p', 'pu-hint', 'Payment terms: ' + u.paymentTerms)] : []));
-        box('Agreement files', (u.agreements || []).length ? lines(u.agreements.map((a) => { const l = el('a', 'pu-link', a.name); l.href = `/api/direct/${u.id}/files/${a.id}`; return l; })) : none('No files'));
-        if (u.notes) box('Notes', el('p', '', u.notes));
+      const st = statOf(u);
+      const page = el('div', 'bp-detail pu-view');
+      const hero = el('header', 'bp-hero');
+      const mark = logoMark(u); mark.classList.add('is-big');
+      const words = el('div');
+      const title = el('div', 'bp-hero-title');
+      title.append(el('h2', '', u.name), el('span', `bp-status ${PILL[u.status] || 'green'}`, u.status || 'Active'));
+      const campuses = (u.campuses || []).map((c) => [...new Set([c.name, c.city].filter(Boolean).map((x) => String(x).trim()))].join(', ')).filter(Boolean);
+      words.append(title, el('p', 'bp-hero-sub', [campuses[0] || '', u.agreementStart ? 'Started ' + window.Portal.day(u.agreementStart) : ''].filter(Boolean).join(' · ')));
+      if (u.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(u)));
+      const nums = el('div', 'bp-hero-nums');
+      [[st.students, 'students'], [st.applied, 'applied'], [st.offers, 'offers'], [st.visas, 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', label)); nums.append(d); });
+      hero.append(mark, words, nums);
+      if (!viewer()) hero.append(btn('btn btn-primary bp-hero-edit', 'Edit', () => openEditor(u.id)));
+      page.append(hero);
+      const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); };
+      if (u.applyPortal || u.applyEmail) section('How to apply', submitBox(u));
+      const people = (u.contacts || []).filter((c) => c.name || c.phone || c.email);
+      if (people.length) {
+        const list = el('div', 'bp-people');
+        people.forEach((c) => {
+          const row = el('div', 'bp-person');
+          const w = el('div', 'bp-lines');
+          const nameOnly = String(c.name || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+          const role = (String(c.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
+          if (nameOnly) w.append(el('span', 'bp-strong', nameOnly));
+          if (role) w.append(el('span', 'bp-muted', role));
+          const links = el('div', 'bp-links');
+          if (c.phone) { const a = el('a', 'bp-link', c.phone); a.href = 'tel:' + c.phone.replace(/[^\d+]/g, ''); links.append(a); }
+          if (c.email) { const a = el('a', 'bp-link', c.email); a.href = 'mailto:' + c.email; links.append(a); }
+          if (links.childNodes.length) w.append(links);
+          const av = el('span', 'bp-avatar', initialsOf(nameOnly || c.email || '?'));
+          row.append(av, w);
+          list.append(row);
+        });
+        section('Contacts', list);
+      }
+      if (campuses.length > 1) { const l = el('div', 'pu-campuses'); campuses.forEach((c) => l.append(el('span', 'pu-campus', c))); section('Campuses', l); }
+      // Admin and the Manager also see the commission and the agreement files; a team never receives them.
+      if (level === 'commission' || level === 'full') {
+        if ((u.slabs || []).length || u.paymentTerms) {
+          const l = el('div', 'bp-people');
+          (u.slabs || []).forEach((x) => { const d = el('div', 'bp-person'); const w = el('div', 'bp-lines'); w.append(el('span', 'bp-strong', x.commission || ''), el('span', 'bp-muted', [x.level, x.students ? x.students + ' students' : ''].filter(Boolean).join(' · '))); d.append(w); l.append(d); });
+          if (u.paymentTerms) l.append(el('p', 'bp-notes', u.paymentTerms));
+          section('Commission', l);
+        }
+        if ((u.agreements || []).length) {
+          const l = el('div', 'bp-lines');
+          u.agreements.forEach((a) => { const link = el('a', 'bp-link', a.name); link.href = `/api/direct/${u.id}/files/${a.id}`; l.append(link); });
+          section('Agreement files', l);
+        }
+        if (u.notes) section('Notes', el('p', 'bp-notes', u.notes));
       }
       ed.replaceChildren(page);
       PL.open({ title: 'Partner Universities' });
@@ -293,8 +323,7 @@
     form.append(head, el('p', 'pu-saved', [st.students ? `${plural(st.visas, 'visa')} from ${plural(st.students, 'student')}` : '', saved].filter(Boolean).join(' · ')));
     if (uni.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(uni)}. The students who went through it keep it on their row and card.`));
     // How to apply and the students at a glance, as on its card before (Open portal, the login with copy buttons; applied, offers, visas).
-    if (uni.applyPortal || uni.applyEmail) form.append(submitBox(uni));
-    { const fun = funnel(uni); if (fun) form.append(fun); }
+
 
     // 1. The university: its name, its campuses and when the agreement started. (Status, how it is held, when it ends
     // and notes are no longer asked: a partner is always active. Anything stored in them is kept as it is.)
@@ -310,7 +339,7 @@
     s1.append(g1, campusHead, campuses.node);
 
     // 2. Application submission: one box, a link or an email; the login only for a link.
-    const s2 = step(2, 'Application submission', 'The portal link or email, and the portal login. Only Admin and the Application Team see the login.');
+    const s2 = step(2, 'How to apply', '');
     f.apply = text(uni.applyPortal || uni.applyEmail, 600, 'e.g. https://apply.university.ac.uk  or  admissions@university.ac.uk');
     f.apply.inputMode = 'url';
     const kind = el('span', 'pu-kind');
@@ -335,7 +364,7 @@
       const v = f.apply.value.trim();
       const isEmail = EMAIL.test(v);
       kind.hidden = !v;
-      kind.textContent = isEmail ? 'Email: applications are sent to these addresses (To), with CC below' : 'Portal link: add the login details below';
+      kind.textContent = '';
       login.hidden = !v || isEmail;
       ccField.hidden = !isEmail;
       applyField.firstChild.textContent = isEmail ? 'To (one or more emails, separated by commas)' : 'Portal link or email';
@@ -344,12 +373,12 @@
     s2.append(g2, login);
 
     // 3. Contacts
-    const s3 = step(3, 'Contacts', 'The first one shows on the list.');
+    const s3 = step(3, 'Contacts', '');
     const contacts = repeater([['name', 'Name', 'e.g. Sam Taylor (Regional Manager)'], ['phone', 'Phone', 'e.g. +44 7700 900000'], ['email', 'Email', 'name@university.ac.uk']], uni.contacts, 'Add a contact');
     s3.append(contacts.node);
 
     // 4. Commission and payment
-    const s5 = step(4, 'Commission and payment', 'One row per band, e.g. UG, "1 to 10", "15%".');
+    const s5 = step(4, 'Commission', '');
     const slabs = repeater([['level', 'Level', 'UG, PG or All'], ['students', 'Students enrolled', 'e.g. 1 to 10'], ['commission', 'Commission', 'e.g. 15% or £1,500']], uni.slabs, 'Add a commission band');
     f.paymentTerms = area(uni.paymentTerms, 'When and how commission is paid.');
     const pay = el('div', 'pu-fields'); pay.style.marginTop = '16px';
@@ -357,7 +386,7 @@
     s5.append(slabs.node, pay);
 
     // 6. Agreement files: uploaded and removed at once (they are not part of Save).
-    const s6 = step(5, 'Agreement files', 'PDF, Word or image, up to 10 MB.');
+    const s6 = step(5, 'Agreement files', '');
     const fileList = el('div', 'pu-files');
     const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
     function drawFiles() {
@@ -397,7 +426,7 @@
 
     const bar = el('div', 'pu-savebar');
     const save = el('button', 'btn btn-primary', 'Save'); save.type = 'submit';
-    const close = btn('btn', 'Cancel', closeEditor);
+    const close = btn('btn', 'Cancel', () => (BACKUP ? closeEditor() : openView(uni.id)));
     const msg = el('div', 'msg grow'); msg.id = 'editMsg'; msg.setAttribute('role', 'status');
     bar.append(save, close, msg);
     // Version 1.6 (E2, the owner, answer 32): Stop working with (kept under Past universities with its files, nothing lost) or Start

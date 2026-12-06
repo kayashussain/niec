@@ -1,4 +1,7 @@
 // The Activity page (activity.html, Admin only): the record of every login and change, with filters.
+
+// No file paths on the screen (the owner, 5 Dec 2026): "Saved in version-backups/2026-12-05T18..." reads as code. The words stay.
+const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s*\((?:version-backups|backups)\/[^)]*\)/g, '').replace(/\b(?:version-backups|backups)\/\S+/g, 'the copy').replace(/\s›\s[a-z]?[0-9a-f]{8,}(?=\s›|\s*$)/gi, '');
 // The server does the filtering and paging (see createActivityLog in shared/server-utils.js).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -52,9 +55,9 @@
         ${e.app ? `<span class="activity-app">${esc(e.app)}</span>` : ''}
         <span class="activity-time" title="${esc(when(e.time))}">${esc(clock(e.time))}</span>
       </div>
-      <div class="activity-device">${esc(e.device)}${e.ip ? ` &middot; ${esc(e.ip)}` : ''}</div>
+      ${e.device && !/^unknown device$/i.test(String(e.device).trim()) ? `<div class="activity-device">${esc(e.device)}${e.ip ? ` &middot; ${esc(e.ip)}` : ''}</div>` : ''}
       ${e.note ? `<div class="activity-note">${esc(e.note)}</div>` : ''}
-      ${Array.isArray(e.changes) && e.changes.length ? `<ul class="activity-changes">${e.changes.slice(0, 6).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>${e.changes.length > 6 ? `<details class="activity-more"><summary>Show ${e.changes.length - 6} more</summary><ul class="activity-changes">${e.changes.slice(6).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}` : ''}
+      ${Array.isArray(e.changes) && e.changes.length ? `<ul class="activity-changes">${e.changes.slice(0, 6).map((c) => `<li>${esc(plainLine(c))}</li>`).join('')}</ul>${e.changes.length > 6 ? `<details class="activity-more"><summary>Show ${e.changes.length - 6} more</summary><ul class="activity-changes">${e.changes.slice(6).map((c) => `<li>${esc(plainLine(c))}</li>`).join('')}</ul></details>` : ''}` : ''}
       </div>
     </div>`;
   }
@@ -240,7 +243,7 @@
   function showOffsite(st) {
     const p = $('offsiteState');
     if (!st || !st.enabled) {
-      p.textContent = 'Not switched on. Every backup is on this server only: if the server or the hosting account is lost, the backups are lost with it. The steps to switch it on are in OFFSITE-BACKUP.md.';
+      p.textContent = 'Not switched on. Every backup is on this server only: if the server or the hosting account is lost, the backups are lost with it.';
       p.className = 'msg error';
       $('offsiteTest').disabled = true;
       return;
