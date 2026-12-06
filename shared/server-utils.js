@@ -362,7 +362,9 @@ const SHARED_FILES = {
   '/fonts/ibm-plex-sans-latin.woff2': 'font/woff2',
   '/fonts/ibm-plex-sans-latin-ext.woff2': 'font/woff2',
 };
-const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2']);
+const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2',
+  // The booking page (no login) is in the canvas look with IBM Plex Sans (the owner, 6 Dec 2026, board K4).
+  '/fonts/ibm-plex-sans-latin.woff2', '/fonts/ibm-plex-sans-latin-ext.woff2']);
 
 // Does the browser take this content encoding ("br", "gzip")? An encoding it lists with q=0 is one it refuses.
 function acceptsEncoding(req, name) {

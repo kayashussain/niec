@@ -4,98 +4,106 @@
    time, grey pills (#e8e8ed) for the rest. */
 /* 🔴 CSS CHANGED (2026-11-22): the student's booking page (new file) | from: no booking page | to: one card in the middle of a page: at the left the consultancy's logo, who the mock is with, "Mock interview", how long and "Online, Microsoft Teams"; in the middle a month calendar with the free days, at the right the free times of the chosen day, under them name, email, phone and the Book button */
 /* 🔴 CSS CHANGED (2026-11-24): the student's booking page in the Apple look | from: a grey card with dark outlines, outlined day and time boxes, dark-outlined fields, 10px corners | to: a white card with 22px corners and a soft shadow on a light page, round grey day circles (the chosen day blue), soft grey time pills (the chosen time blue), calm grey fields with a blue focus ring, grey round arrows, a blue Book pill; the card glides in once */
+/* 🔴 CSS CHANGED (2026-12-06): the student's booking page in the canvas look | from: the Apple look (a 22px card with a soft shadow, the
+   picture logo, round grey day circles and a blue chosen day, grey time pills, blue Book pill, grey fields) | to: exactly the approved
+   board K4BookingPage of the canvas "Simple card, every stage": IBM Plex Sans on #f4f5f7, one white card 1080px wide with a hairline,
+   16px corners and a faint shadow; at the left the canvas mark (green square "SR", "Student Recruit 360"), who the mock is with, "Mock
+   interview" 28px, the length and "Online, Microsoft Teams" with line icons; the free days pale green with green numbers, the chosen
+   day green, the other days grey numbers; the times white with a hairline, the chosen one pale green with a green edge; the fields 40px
+   with 10px corners; the green Book button on its own line at the right | why: the owner approved the board (6 Dec 2026). The page
+   loads before any login, so this file carries all of its look; the font is served without a login (shared/server-utils.js). */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400 600; font-display: swap; src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400 600; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
-.bk-body { min-height: 100vh; background: #f5f5f7; color: #1d1d1f; font: 400 17px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: -.022em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-.bk-page { max-width: 1080px; margin: 0 auto; padding: 56px 20px 72px; }
-.bk-wait { color: #636366; text-align: center; }
-.bk-card { display: grid; grid-template-columns: 320px minmax(0, 1fr); background: #fff; border: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 16px 48px rgba(0, 0, 0, .08); }
-.bk-card.bk-done { grid-template-columns: minmax(0, 1fr); max-width: 640px; margin: 0 auto; }
-.bk-about { padding: 36px 32px; border-right: 1px solid #e5e5ea; background: #fbfbfd; display: flex; flex-direction: column; gap: 10px; }
+.bk-body { min-height: 100vh; background: #f4f5f7; color: #16181d; font: 400 14px/1.4 "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.bk-body button, .bk-body input { font-family: inherit; }
+.bk-body button { cursor: pointer; }
+.bk-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 32px 24px; }
+.bk-wait { color: #69707c; text-align: center; }
+.bk-ic { display: inline-grid; place-items: center; flex: none; line-height: 0; }
+.bk-ic svg { display: block; }
+
+/* The card. */
+.bk-card { width: 1080px; max-width: 100%; display: grid; grid-template-columns: 320px minmax(0, 1fr); background: #fff; border: 1px solid #e7e9ee; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(16, 24, 40, .06); }
+.bk-card.bk-done { width: 640px; grid-template-columns: minmax(0, 1fr); }
+
+/* At the left: the mark, who, what, how long, where. */
+.bk-about { padding: 32px; border-right: 1px solid #e7e9ee; background: #fff; display: flex; flex-direction: column; gap: 10px; }
 .bk-about p { margin: 0; }
-.bk-about h1, .bk-done h1 { margin: 4px 0 0; font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -.03em; }
-.bk-logo { height: 52px; width: auto; align-self: flex-start; margin-bottom: 8px; }
-.bk-dim { color: #636366; font-size: 15px; line-height: 1.5; font-weight: 400; }
-.bk-main { padding: 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.bk-two { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; }
-.bk-cal h2, .bk-times h2 { margin: 0; font-size: 21px; line-height: 25px; font-weight: 700; letter-spacing: -.02em; }
-.bk-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.bk-month { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
-.bk-nav { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #e8e8ed; color: #1d1d1f; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; transition: background-color .1s linear; }
-.bk-nav:hover:not(:disabled) { background: #dcdce2; }
-.bk-nav:disabled { opacity: .35; cursor: default; }
-.bk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; text-align: center; }
-.bk-dow { font-size: 13px; font-weight: 500; color: #636366; padding-bottom: 4px; }
-.bk-day { height: 44px; border-radius: 999px; border: 0; background: transparent; color: #636366; font: inherit; font-size: 16px; font-weight: 400; }
-.bk-day.is-free { background: #e8e8ed; color: #1d1d1f; font-weight: 600; cursor: pointer; transition: background-color .1s linear; }
-.bk-day.is-free:hover { background: #dcdce2; }
-.bk-day.is-on, .bk-day.is-on:hover { background: #0071e3; color: #fff; }
-.bk-tz { margin: 12px 0 0; color: #636366; font-size: 14px; font-weight: 400; }
-.bk-times { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
-.bk-time { min-height: 46px; border-radius: 12px; border: 0; background: #f5f5f7; color: #1d1d1f; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color .1s linear; }
-.bk-time:hover { background: #e8e8ed; }
-.bk-time.is-on, .bk-time.is-on:hover { background: #0071e3; color: #fff; }
-/* 🔴 CSS CHANGED (2026-11-22): the booking form after the review | from: the Book button beside the Phone box | to: name, email and phone in one row, the Book button on its own line at the right */
-.bk-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 14px; padding-top: 22px; border-top: 1px solid #e5e5ea; }
-.bk-form > .bk-go { grid-column: 1 / -1; justify-self: end; }
-.bk-form:has(> .bk-go:only-child) > .bk-go { justify-self: start; }
-.bk-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #636366; }
-.bk-form label b { color: #b42318; }
-.bk-form input { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #f5f5f7; box-shadow: inset 0 0 0 1px #e5e5ea; color: #1d1d1f; font: inherit; font-size: 16px; font-weight: 400; transition: box-shadow .32s cubic-bezier(.4, 0, .6, 1); }
-.bk-form input:focus { outline: 0; box-shadow: inset 0 0 0 2px #0071e3; }
-.bk-go:focus-visible, .bk-day:focus-visible, .bk-time:focus-visible, .bk-plain:focus-visible, .bk-nav:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
-.bk-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 26px; border: 0; border-radius: 980px; background: #0071e3; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; align-self: end; transition: background-color .1s linear; }
-.bk-go:hover { background: #0066cc; }
-.bk-go:active { opacity: .85; }
-.bk-go:disabled { opacity: .6; cursor: default; }
-.bk-msg { margin: 0; min-height: 1.4em; color: #b42318; font-size: 15px; font-weight: 500; }
-.bk-tick { margin: 0; width: 44px; height: 44px; border-radius: 50%; background: #1e8e4a; color: #fff; display: grid; place-items: center; font-size: 22px; }
-.bk-facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 14px; margin: 0; padding: 18px 20px; background: #f5f5f7; border: 0; border-radius: 14px; font-size: 15px; }
-.bk-facts dt { color: #636366; font-weight: 400; }
-.bk-facts dd { margin: 0; font-weight: 600; }
-.bk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.bk-plain { min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px; background: #e8e8ed; color: #1d1d1f; font: inherit; font-weight: 500; cursor: pointer; transition: background-color .1s linear; }
-.bk-plain:hover { background: #dcdce2; }
-.bk-danger { color: #b42318; }
-.bk-now { margin: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .bk-card { animation: bk-in .5s cubic-bezier(.16, 1, .3, 1) both; }
-  @keyframes bk-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-}
-@media (max-width: 820px) {
-  .bk-card, .bk-two, .bk-form { grid-template-columns: minmax(0, 1fr); }
-  .bk-about { border-right: 0; border-bottom: 1px solid #e5e5ea; }
-  .bk-page { padding: 24px 14px 48px; }
-}
-/* 🔴 CSS CHANGED (2026-11-24): the student's booking page, final touches | from: content stuck to the top of an empty page, the day heading squeezed into 2 lines, the meeting details in large black words | to: the card centred on tall screens, a slightly smaller day heading, the meeting details in 16px medium */
-.bk-page { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
-.bk-times h2 { font-size: 19px; line-height: 23px; }
-.bk-about h1 ~ p:not(.bk-dim) { font-size: 16px; font-weight: 500; }
-/* 🔴 CSS CHANGED (2026-11-24): the booked page: the Join button | from: at the far right under the details | to: at the left, under the details it belongs to */
+.bk-logo { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
+.bk-mark { width: 32px; height: 32px; flex: none; border-radius: 8px; background: #14532d; color: #fff; display: grid; place-items: center; font: 600 13px "IBM Plex Sans", system-ui, sans-serif; }
+.bk-brand { font: 600 15px "IBM Plex Sans", system-ui, sans-serif; color: #16181d; }
+.bk-dim { color: #69707c; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.bk-about > p.bk-dim:first-of-type { line-height: 1.4; }
+.bk-about h1, .bk-done h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: #16181d; }
+.bk-about p.bk-meta { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #3d434d; }
+.bk-about > p.bk-dim:last-child { margin-top: 8px; }
+
+/* At the right: the calendar, the times, the fields, Book. */
+.bk-main { padding: 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.bk-picker { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.bk-two { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; }
+.bk-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.bk-cal h2 { white-space: nowrap; margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: #16181d; }
+.bk-month { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.bk-nav { width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #3d434d; display: grid; place-items: center; }
+.bk-nav:hover:not(:disabled) { background: #f4f5f7; }
+.bk-nav:disabled { color: #c4c9d2; cursor: default; }
+.bk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.bk-dow { text-align: center; font-size: 12px; font-weight: 500; color: #69707c; padding-bottom: 4px; }
+.bk-day { height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a3a9b3; font-size: 15px; font-weight: 400; }
+.bk-day:disabled { cursor: default; }
+.bk-day.is-free { background: #e6f2ea; color: #14532d; font-weight: 600; }
+.bk-day.is-free:hover { background: #d7eadd; }
+.bk-day.is-on, .bk-day.is-on:hover { background: #166534; color: #fff; font-weight: 600; }
+.bk-tz { margin: 10px 0 0; font-size: 12px; font-weight: 400; color: #69707c; }
+.bk-times { display: flex; flex-direction: column; gap: 8px; }
+.bk-times h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; line-height: 1.3; color: #16181d; }
+.bk-times .bk-dim { font-size: 13px; }
+.bk-time { height: 44px; padding: 0; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 600; }
+.bk-time:hover { background: #f4f5f7; }
+.bk-time.is-on, .bk-time.is-on:hover { border-color: #166534; background: #e6f2ea; color: #14532d; }
+.bk-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 18px; border-top: 1px solid #e7e9ee; }
+.bk-form label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 500; color: #3d434d; }
+.bk-form label b { color: #b42318; font-weight: 500; }
+.bk-form input { height: 40px; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; font-weight: 400; }
+.bk-form input::placeholder { color: #69707c; opacity: 1; }
+.bk-form input:focus { outline: 0; border-color: #166534; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; }
+.bk-go-row { display: flex; justify-content: flex-end; }
+.bk-go { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; flex: none; text-decoration: none; }
+.bk-go:hover { background: #14532d; }
+.bk-go:disabled { background: #eef0f3; color: #9aa1ab; cursor: default; }
+.bk-go:focus-visible, .bk-day:focus-visible, .bk-time:focus-visible, .bk-plain:focus-visible, .bk-nav:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+.bk-msg { margin: 0; color: #b42318; font-size: 13px; font-weight: 500; }
+.bk-msg:empty { display: none; }
+
+/* The booking from the email (/booking/<code>), and the pages that say a link is not open: the same card and words. */
+.bk-done .bk-main { gap: 16px; }
+.bk-done .bk-logo { margin: 0 0 8px; }
+.bk-tick { margin: 0; width: 36px; height: 36px; border-radius: 18px; background: #166534; color: #fff; display: grid; place-items: center; font-size: 18px; }
+.bk-facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 14px; margin: 0; padding: 16px 18px; background: #f7f8fa; border: 1px solid #e7e9ee; border-radius: 12px; font-size: 14px; }
+.bk-facts dt { color: #69707c; font-weight: 400; }
+.bk-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .bk-card.bk-done .bk-go { align-self: flex-start; }
-/* 🔴 CSS CHANGED (2026-11-24): the student's booking page on a phone | from: "Pick a day" and "November 2026" broke onto two lines, a tall About block | to: both stay on one line (smaller), a tighter About block */
-@media (max-width: 820px) {
-  .bk-cal h2 { font-size: 19px; white-space: nowrap; }
-  .bk-month { font-size: 15px; white-space: nowrap; gap: 6px; }
-  .bk-about { padding: 24px 22px; }
-  .bk-main { padding: 22px; }
-  .bk-about h1, .bk-done h1 { font-size: 28px; line-height: 32px; }
+.bk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-plain { height: 40px; padding: 0 16px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; }
+.bk-plain:hover { background: #f4f5f7; }
+.bk-plain.bk-danger { color: #b42318; }
+.bk-main > .bk-plain { align-self: flex-start; }
+.bk-now { margin: 0; }
+
+/* A laptop at a large zoom (150%, about 910px): the same card, the left part and the times a little narrower, so nothing wraps. */
+@media (max-width: 1140px) {
+  .bk-card { grid-template-columns: 260px minmax(0, 1fr); }
+  .bk-about, .bk-main { padding: 24px; }
+  .bk-two { grid-template-columns: minmax(0, 1fr) 170px; gap: 20px; }
 }
-/* 🔴 CSS CHANGED (2026-11-24): the student's booking page, from the independent review | from: a heavy shadow, Book blue and ready before a time is chosen, a small Book pill and small month arrows on a phone, the line right under the last time | to: a lighter shadow, Book greyed until a time is chosen, a full width Book and 44px month arrows on a phone, space above the line */
-.bk-card { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 32px rgba(0, 0, 0, .06); }
-.bk-times { padding-bottom: 8px; }
-.bk-go:disabled { background: #e8e8ed; color: #8e8e93; opacity: 1; cursor: default; }
-@media (max-width: 820px) {
-  .bk-nav { width: 44px; height: 44px; }
-  .bk-form > .bk-go, .bk-form:has(> .bk-go:only-child) > .bk-go { justify-self: stretch; width: 100%; }
-  .bk-times { padding-bottom: 16px; }
+/* A narrow window (not a design target, decision 44): one column, nothing cut. */
+@media (max-width: 900px) {
+  .bk-card, .bk-two, .bk-form { grid-template-columns: minmax(0, 1fr); }
+  .bk-about { border-right: 0; border-bottom: 1px solid #e7e9ee; }
+  .bk-page { padding: 16px; }
+  .bk-go-row .bk-go { width: 100%; justify-content: center; }
 }
-/* 🔴 CSS CHANGED (2026-11-24): the student's booking page, the line "Times are in Nepal time." | from: tight against the line below it | to: a little space around it */
-.bk-tz { margin: 14px 0 10px; }
-/* 🔴 CSS CHANGED (2026-11-24): the student's booking page, a very long name | from: a long "With" name ran out of its grey box on a phone | to: long words break so they stay inside */
-.bk-facts dd { overflow-wrap: anywhere; }
-/* 🔴 CSS CHANGED (2026-11-24): the student's booking page, from the fourth independent review | from: the name, email and phone boxes grey on grey with a very faint edge; on a phone the long introduction pushed the calendar down | to: a clear edge on the boxes; on a phone the introduction sentence is left out so the calendar is higher */
-.bk-form input { box-shadow: inset 0 0 0 1px #c7c7cc; }
-.bk-form input::placeholder { color: #8e8e93; }
-@media (max-width: 820px) { .bk-about > p.bk-dim:last-child { display: none; } }

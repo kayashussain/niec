@@ -2186,6 +2186,260 @@ ${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name { background: #f0f2f5; c
 ${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name:hover { background: #e6f2ea; color: #14532d; }
 `;
 
+// 🔴 CSS CHANGED (2026-12-06): the Mock Team's Bookings page (Upcoming, Available slots, Setup) in the canvas look | from: the Chrome
+// look (Google Sans, blue tabs with a line, blue buttons, grey cards with a shadow, the page in the shared 1200px column) | to: exactly
+// the approved boards K1BookingsUpcoming, K2BookingsSlots and K3BookingsSetup of the canvas "Simple card, every stage": IBM Plex Sans on
+// a white page the whole width beside the menu, the title 26px with its grey line, the three parts as a grey segmented switch at the
+// right, white cards with a hairline and 12px corners, one green (#166534), tonal green Join in Teams, red Cancel, line icons | why: the
+// owner approved the boards (6 Dec 2026, "not even a corner, not even a letter"). Same contents, buttons and rights; only the look.
+const HAND_BOOKINGS = `
+${A} body main#page.bkg-page, ${A} body main#page.bkg-page :is(h1, h2, h3, p, span, b, small, a, button, input, select, label, div, td, th),
+${A} body dialog.p-dialog:has(.mt-ask), ${A} body dialog.p-dialog:has(.mt-ask) :is(h2, h3, p, span, b, small, a, button, input, select, textarea, label, div),
+${A} body .mt-copy-menu, ${A} body .mt-copy-menu :is(small, label, button, input) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${L}:has(body main#page.bkg-page), ${L} body:has(main#page.bkg-page) { background-color: #fff; }
+${L} body main#page.bkg-page { color: #16181d; background: transparent; }
+/* The frame: the whole width beside the menu, 28px above, 40px at each side (as Events, boards E1 and E2). */
+${A} body:not(.p-student) main#page.p-page.bkg-page { max-width: none; width: auto; margin: 0; padding: 28px 40px 28px; box-sizing: border-box; }
+${A} body main#page.bkg-page .p-head { display: flex; flex-wrap: nowrap; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0 0 20px; padding: 0; border: 0; }
+${A} body main#page.bkg-page .p-head > div:first-child { min-width: 0; }
+${A} body main#page.bkg-page .p-head > div::before, ${A} body main#page.bkg-page .p-head > div::after { content: none; display: none; }
+${A} body main#page.bkg-page .p-head h1 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+${L} body main#page.bkg-page .p-head h1 { color: #16181d; }
+${A} body main#page.bkg-page .p-head > div > h1 ~ p.bkg-sub { display: block; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.4; }
+${L} body main#page.bkg-page .p-head p.bkg-sub { color: #69707c; }
+/* The three parts: a grey switch, the open part white with a soft shadow. */
+${A} body main#page.bkg-page #tabs.p-tabs { display: inline-flex; flex: none; align-items: center; gap: 2px; width: auto; height: auto; min-height: 0; margin: 0; padding: 4px; border: 0; border-radius: 12px; box-shadow: none; overflow: visible; }
+${L} body main#page.bkg-page #tabs.p-tabs { background: #f0f2f5; }
+${A} body main#page.bkg-page #tabs .seg-thumb { display: none; }
+${A} body main#page.bkg-page #tabs > button { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; min-width: 0; margin: 0; padding: 0 14px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; line-height: 1; box-shadow: none; white-space: nowrap; }
+${A} body main#page.bkg-page #tabs > button::before, ${A} body main#page.bkg-page #tabs > button::after { content: none; display: none; }
+${L} body main#page.bkg-page #tabs > button { background: transparent; color: #3d434d; }
+${L} body main#page.bkg-page #tabs > button:hover { background: rgba(255,255,255,.6); color: #16181d; }
+${A} body main#page.bkg-page #tabs > button[aria-selected="true"] { font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.14); }
+${L} body main#page.bkg-page #tabs > button[aria-selected="true"] { background: #fff; color: #16181d; }
+${L} body main#page.bkg-page #tabs > button:focus-visible { outline: 2px solid #166534; outline-offset: 1px; }
+/* The view: its parts 16px apart. */
+${A} body main#page.bkg-page #view { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
+${A} body main#page.bkg-page :is(.mt-upcoming, .mt-slots) { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+${A} body main#page.bkg-page :is(.mt-upcoming, .mt-slots, #view) > * { margin: 0; order: 0; }
+${A} body main#page.bkg-page .p-card { margin: 0; padding: 0; border-radius: 12px; box-shadow: none; overflow: hidden; }
+${L} body main#page.bkg-page .p-card { background: #fff; border: 1px solid #e7e9ee; }
+${A} body main#page.bkg-page .p-card::before, ${A} body main#page.bkg-page .p-card::after { content: none; display: none; }
+${A} body main#page.bkg-page .mt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; margin: 0; }
+${A} body main#page.bkg-page .mt-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+${A} body main#page.bkg-page .mt-side > .p-card { margin: 0; }
+${A} body main#page.bkg-page .bkg-ic { display: inline-grid; place-items: center; flex: none; line-height: 0; }
+${A} body main#page.bkg-page .bkg-ic svg { display: block; flex: none; }
+/* Buttons: 40px, 10px corners, the main one green; grey while nothing is to be saved. */
+${A} body main#page.bkg-page .btn, ${A} body dialog.p-dialog:has(.mt-ask) .btn, ${A} body .mt-copy-menu .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: none; text-decoration: none; }
+${L} body main#page.bkg-page .btn:not(.btn-primary), ${L} body dialog.p-dialog:has(.mt-ask) .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${L} body main#page.bkg-page .btn.btn-primary, ${L} body dialog.p-dialog:has(.mt-ask) .btn.btn-primary, ${L} body .mt-copy-menu .btn.btn-primary { background: #166534; color: #fff; border: 0; }
+${L} body main#page.bkg-page .btn.btn-primary:hover:not(:disabled), ${L} body dialog.p-dialog:has(.mt-ask) .btn.btn-primary:hover:not(:disabled), ${L} body .mt-copy-menu .btn.btn-primary:hover { background: #14532d; color: #fff; }
+${L} body main#page.bkg-page .btn.btn-primary:disabled, ${L} body dialog.p-dialog:has(.mt-ask) .btn.btn-primary:disabled { background: #eef0f3; color: #9aa1ab; border: 0; opacity: 1; }
+${L} body main#page.bkg-page .btn.mt-tonal { background: #e6f2ea; color: #14532d; border: 0; box-shadow: none; }
+${L} body main#page.bkg-page .btn.mt-tonal:hover { background: #d7eadd; color: #14532d; }
+${L} body main#page.bkg-page .btn:focus-visible, ${L} body dialog.p-dialog:has(.mt-ask) .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* Fields: white, a hairline, 10px corners, a green ring when chosen. */
+${A} body main#page.bkg-page :is(input.p-input, select.p-input) { height: 40px; min-height: 40px; padding: 0 12px; border-radius: 10px; box-shadow: none; font-size: 14px; font-weight: 400; line-height: normal; }
+${L} body main#page.bkg-page :is(input.p-input, select.p-input) { background-color: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${L} body main#page.bkg-page input.p-input::placeholder { color: #69707c; opacity: 1; }
+${L} body main#page.bkg-page :is(input.p-input, select.p-input):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; }
+${A} body main#page.bkg-page select.p-input { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
+${A} body main#page.bkg-page .p-msg:empty { display: none; }
+${A} body main#page.bkg-page .p-link { font-size: 13px; font-weight: 500; }
+${A} body main#page.bkg-page :is(.mt-count, .mt-pill) { display: inline-flex; align-items: center; min-width: 0; border: 0; box-shadow: none; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+${A} body main#page.bkg-page .mt-count { height: auto; padding: 0 8px; border-radius: 9px; }
+${A} body main#page.bkg-page .mt-pill { height: 22px; padding: 0 9px; border-radius: 11px; }
+${L} body main#page.bkg-page :is(.mt-count, .mt-pill) { background: #eef0f3; color: #3d434d; }
+/* K1: the booking link bar. */
+${A} body main#page.bkg-page .mt-linkbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; padding: 12px 16px; }
+${A} body main#page.bkg-page .mt-linkbar-ic { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; }
+${L} body main#page.bkg-page .mt-linkbar-ic { background: #e6f2ea; color: #14532d; }
+${A} body main#page.bkg-page .mt-linkbar-title { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+${L} body main#page.bkg-page .mt-linkbar-title { color: #16181d; }
+${A} body main#page.bkg-page input.mt-linkbox { flex: 1 1 auto; width: auto; min-width: 0; }
+${L} body main#page.bkg-page input.mt-linkbox { background: #f7f8fa; color: #16181d; }
+${A} body main#page.bkg-page .mt-linkbar .btn { flex: none; }
+${A} body main#page.bkg-page .mt-linkbar-note { flex: none; font-size: 12px; font-weight: 400; white-space: nowrap; }
+${A} body main#page.bkg-page .mt-linkbar-missing { flex: 1 1 auto; min-width: 0; font-size: 14px; }
+${L} body main#page.bkg-page .mt-linkbar-note { color: #69707c; }
+${L} body main#page.bkg-page .mt-linkbar-missing { color: #854d0e; }
+/* K1: the note about the mailbox, amber, with the envelope. */
+${A} body main#page.bkg-page p.mt-note { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border: 0; border-radius: 10px; box-shadow: none; font-size: 13px; font-weight: 400; line-height: 1.45; }
+${L} body main#page.bkg-page p.mt-note { background: #fdf6e7; color: #854d0e; }
+/* The banner after a mock has ended (not on a board): the same white card, an amber dot. */
+${A} body main#page.bkg-page .mt-banner { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-radius: 12px; box-shadow: none; }
+${L} body main#page.bkg-page .mt-banner { background: #fff; border: 1px solid #e7e9ee; }
+${A} body main#page.bkg-page .mt-banner-words { font-size: 14px; font-weight: 600; }
+${L} body main#page.bkg-page .mt-banner-dot { background: #d97706; }
+/* K1: Upcoming mocks. */
+${A} body main#page.bkg-page .mt-card-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 20px; box-sizing: border-box; }
+${L} body main#page.bkg-page .mt-card-head { border-bottom: 1px solid #e7e9ee; }
+${A} body main#page.bkg-page .p-card :is(h2, .mt-card-head h2) { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+${L} body main#page.bkg-page .p-card h2 { color: #16181d; }
+${A} body main#page.bkg-page .mt-upcoming-card > .mt-empty { margin: 0; padding: 16px 20px; }
+${A} body main#page.bkg-page .mt-table-wrap { margin: 0; padding: 0 8px 8px; overflow-x: auto; }
+${A} body main#page.bkg-page table.mt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+${A} body main#page.bkg-page .mt-table thead { position: static; display: table-header-group; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; margin: 0; }
+${A} body main#page.bkg-page .mt-table thead th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; white-space: nowrap; background: transparent; }
+${L} body main#page.bkg-page .mt-table thead th { color: #69707c; border: 0; border-bottom: 1px solid #e7e9ee; }
+${A} body main#page.bkg-page .mt-table tr.mt-day th { padding: 14px 12px 6px; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: transparent; }
+${L} body main#page.bkg-page .mt-table tr.mt-day th { color: #69707c; border: 0; }
+${A} body main#page.bkg-page .mt-table td { padding: 10px 12px; vertical-align: middle; background: transparent; }
+${L} body main#page.bkg-page .mt-table td { border: 0; border-bottom: 1px solid #eef0f3; }
+${L} body main#page.bkg-page .mt-table tbody tr:hover td { background: transparent; }
+${A} body main#page.bkg-page .mt-table .mt-time { font-size: 14px; font-weight: 600; white-space: nowrap; }
+${L} body main#page.bkg-page .mt-table .mt-time { color: #16181d; }
+${A} body main#page.bkg-page .mt-who > span.mt-av { float: left; display: grid; place-items: center; width: 32px; height: 32px; margin: 2px 10px 0 0; border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 1; }
+${L} body main#page.bkg-page :is(.mt-who, .mt-person) span.mt-av { background: #e6f2ea; color: #14532d; }
+${A} body main#page.bkg-page .mt-who-words { display: flex; flex-direction: column; gap: 1px; overflow: hidden; min-width: 0; }
+${A} body main#page.bkg-page .mt-who-words > a, ${A} body main#page.bkg-page .mt-who-words > span:not(.mt-stage) { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; text-decoration: none; }
+${L} body main#page.bkg-page .mt-who-words > a, ${L} body main#page.bkg-page .mt-who-words > span:not(.mt-stage) { color: #16181d; }
+${L} body main#page.bkg-page .mt-who-words > a:hover { color: #166534; text-decoration: underline; }
+${A} body main#page.bkg-page .mt-who-words > small { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; }
+${L} body main#page.bkg-page .mt-who-words > small.mt-sub { color: #69707c; }
+${L} body main#page.bkg-page .mt-who-words > small.mt-unmatched { color: #854d0e; }
+${A} body main#page.bkg-page .mt-stage { align-self: flex-start; margin-top: 3px; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 500; line-height: 18px; }
+${L} body main#page.bkg-page .mt-stage { background: #fdf6e7; color: #854d0e; }
+${A} body main#page.bkg-page .mt-table td.mt-actions { text-align: right; white-space: nowrap; }
+${A} body main#page.bkg-page .mt-table a.btn.mt-join { box-shadow: none; display: inline-flex; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; vertical-align: middle; }
+${L} body main#page.bkg-page .mt-table a.btn.mt-join:not(.btn-primary) { background: #e6f2ea; color: #14532d; border: 0; }
+${L} body main#page.bkg-page .mt-table a.btn.mt-join:not(.btn-primary):hover { background: #d7eadd; color: #14532d; }
+${L} body main#page.bkg-page .mt-table a.btn.mt-join.btn-primary { background: #166534; color: #fff; border: 0; }
+${A} body main#page.bkg-page .mt-table button.mt-cancel { height: 32px; min-height: 32px; margin: 0 0 0 4px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 500; text-decoration: none; vertical-align: middle; }
+${L} body main#page.bkg-page .mt-table button.mt-cancel { color: #b42318; background: transparent; }
+${L} body main#page.bkg-page .mt-table button.mt-cancel:hover { background: #fdecea; color: #b42318; }
+${A} body main#page.bkg-page .mt-muted { font-size: 13px; font-weight: 400; }
+${L} body main#page.bkg-page .mt-muted { color: #69707c; }
+/* K1: the cards at the right. */
+${A} body main#page.bkg-page .p-card.mt-list { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; }
+${A} body main#page.bkg-page .mt-list .mt-list-head { display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 8px; margin: 0; }
+${A} body main#page.bkg-page .mt-side .p-card h2 { font-size: 15px; }
+${A} body main#page.bkg-page .p-card :is(p.mt-hint, .mt-hint) { margin: 0; font-size: 13px; font-weight: 400; line-height: 1.35; }
+${L} body main#page.bkg-page .p-card .mt-hint { color: #69707c; }
+${A} body main#page.bkg-page .p-card p.mt-empty { margin: 0; font-size: 13px; font-weight: 500; }
+${L} body main#page.bkg-page .p-card p.mt-empty { color: #3d434d; }
+${A} body main#page.bkg-page .mt-person { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 0; padding: 8px 0; }
+${L} body main#page.bkg-page .mt-person { border: 0; border-top: 1px solid #eef0f3; }
+${A} body main#page.bkg-page .mt-list > .mt-person:not([hidden]) ~ .mt-person { margin-top: -6px; }
+${A} body main#page.bkg-page .mt-list > .mt-hint + .mt-person, ${A} body main#page.bkg-page .mt-list > .mt-person:first-of-type { margin-top: 4px; }
+${A} body main#page.bkg-page .mt-person[hidden] { display: none; }
+${A} body main#page.bkg-page .mt-person span.mt-av { float: none; display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 1; }
+${A} body main#page.bkg-page .mt-person-words { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+${A} body main#page.bkg-page .mt-person-words > a { font-size: 13px; font-weight: 500; line-height: 1.35; text-decoration: none; }
+${L} body main#page.bkg-page .mt-person-words > a { color: #16181d; }
+${L} body main#page.bkg-page .mt-person-words > a:hover { color: #166534; text-decoration: underline; }
+${A} body main#page.bkg-page .mt-person-words > span { overflow: hidden; font-size: 12px; font-weight: 400; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; }
+${L} body main#page.bkg-page .mt-person-words > span { color: #69707c; }
+${A} body main#page.bkg-page .mt-person .mt-undo { flex: none; }
+${A} body main#page.bkg-page button.mt-more { align-self: flex-start; height: auto; min-height: 0; margin: 0; padding: 2px 0 0; border: 0; background: transparent; font-size: 13px; font-weight: 500; text-decoration: none; }
+${L} body main#page.bkg-page button.mt-more { color: #166534; background: transparent; }
+${L} body main#page.bkg-page button.mt-more:hover { text-decoration: underline; }
+/* K2: Weekly slots. */
+${A} body main#page.bkg-page .mt-week > .mt-list-head { display: flex; align-items: center; flex-wrap: nowrap; justify-content: flex-start; gap: 12px; min-height: 60px; margin: 0; padding: 0 20px; box-sizing: border-box; }
+${A} body main#page.bkg-page .mt-week > .mt-list-head > h2 { flex: 1 1 auto; min-width: 0; }
+${A} body main#page.bkg-page label.mt-inline { display: flex; align-items: center; flex-wrap: nowrap; gap: 12px; margin: 0; font-size: 13px; font-weight: 500; white-space: nowrap; }
+${L} body main#page.bkg-page label.mt-inline { color: #3d434d; }
+${A} body main#page.bkg-page label.mt-inline select.p-input { width: auto; min-width: 0; height: 36px; min-height: 36px; padding: 0 40px 0 12px; font-size: 14px; font-weight: 500; background-position: right 10px center; }
+${A} body main#page.bkg-page .mt-week > .mt-list-head .btn { height: 36px; min-height: 36px; }
+${A} body main#page.bkg-page .mt-week > p.mt-hint { margin: 0; padding: 0 20px 12px; }
+${A} body main#page.bkg-page .mt-days { display: flex; flex-direction: column; margin: 0; }
+${A} body main#page.bkg-page .mt-day-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 16px; align-items: start; margin: 0; padding: 14px 20px; }
+${L} body main#page.bkg-page .mt-day-row { border: 0; border-top: 1px solid #eef0f3; }
+${A} body main#page.bkg-page .mt-day-name { padding-top: 8px; font-size: 14px; font-weight: 600; line-height: 20px; }
+${L} body main#page.bkg-page .mt-day-name { color: #16181d; }
+${A} body main#page.bkg-page .mt-day-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
+${A} body main#page.bkg-page .mt-day-slots > .mt-muted { font-size: 13px; }
+${A} body main#page.bkg-page .mt-slot { width: auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px 0 10px; border-radius: 8px; box-sizing: border-box; }
+${L} body main#page.bkg-page .mt-slot { background: #fff; border: 1px solid #e7e9ee; }
+${A} body main#page.bkg-page .mt-slot input.p-input[type="time"] { width: auto; min-width: 0; height: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 13px; font-weight: 500; font-variant-numeric: normal; field-sizing: content; }
+${L} body main#page.bkg-page .mt-slot input.p-input[type="time"] { color: #16181d; background: transparent; border: 0; }
+${L} body main#page.bkg-page .mt-slot input.p-input[type="time"]:focus { box-shadow: none; background: #e6f2ea; }
+${A} body main#page.bkg-page .mt-slot input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+${A} body main#page.bkg-page .mt-slot input[type="time"]::-webkit-datetime-edit { padding: 0; }
+${A} body main#page.bkg-page .mt-slot input[type="time"]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+${A} body main#page.bkg-page .mt-to { font-size: 12px; font-weight: 400; }
+${L} body main#page.bkg-page .mt-to { color: #69707c; }
+${A} body main#page.bkg-page button.mt-x { display: grid; place-items: center; width: 28px; height: 28px; min-height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; box-shadow: none; }
+${L} body main#page.bkg-page button.mt-x { background: transparent; color: #69707c; }
+${L} body main#page.bkg-page button.mt-x:hover { background: #f0f2f5; color: #16181d; }
+${A} body main#page.bkg-page .mt-day-tools { display: flex; gap: 6px; padding: 0; }
+${A} body main#page.bkg-page button.mt-tool { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; margin: 0; padding: 0; border-radius: 10px; box-shadow: none; }
+${L} body main#page.bkg-page button.mt-tool { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
+${L} body main#page.bkg-page button.mt-tool:hover { background: #f4f5f7; color: #16181d; }
+${L} body main#page.bkg-page :is(button.mt-tool, button.mt-x):focus-visible { outline: 2px solid #166534; outline-offset: 1px; }
+/* K2: Slots for one date, and the booking rules. */
+${A} body main#page.bkg-page .mt-slots .mt-side > .p-card.mt-list:first-child { gap: 10px; }
+${A} body main#page.bkg-page .mt-slots .mt-side > .p-card.mt-list:last-child { gap: 14px; }
+${A} body main#page.bkg-page .mt-slots .mt-side .p-card p.mt-empty { font-weight: 400; }
+${A} body main#page.bkg-page .mt-side .mt-days:empty { display: none; }
+${A} body main#page.bkg-page .mt-side .mt-day-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 10px 0 0; }
+${A} body main#page.bkg-page .mt-side .mt-day-row > .mt-day-name { grid-column: 1; grid-row: 1; }
+${A} body main#page.bkg-page .mt-side .mt-day-row > .mt-day-tools { grid-column: 2; grid-row: 1; }
+${A} body main#page.bkg-page .mt-side .mt-day-row > .mt-day-slots { grid-column: 1 / -1; grid-row: 2; }
+${A} body main#page.bkg-page .mt-add-date { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; }
+${A} body main#page.bkg-page .mt-date { position: relative; display: inline-flex; flex: none; }
+${A} body main#page.bkg-page .mt-date > .p-date { display: inline-flex; position: relative; width: 142px; }
+${A} body main#page.bkg-page .mt-date input.p-input[type="date"] { width: 142px; min-width: 0; padding: 0 36px 0 12px; cursor: pointer; }
+${A} body main#page.bkg-page .mt-date input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+${A} body main#page.bkg-page .mt-date .p-date-text { left: 13px; right: 36px; font-size: 14px; font-weight: 400; }
+${L} body main#page.bkg-page .mt-date .p-date.is-empty .p-date-text { color: #69707c; }
+${L} body main#page.bkg-page .mt-date .p-date:not(.is-empty) .p-date-text { color: #16181d; }
+${A} body main#page.bkg-page .mt-date > .bkg-ic { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+${L} body main#page.bkg-page .mt-date > .bkg-ic { color: #69707c; }
+${A} body main#page.bkg-page label.mt-rule { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 13px; font-weight: 500; }
+${L} body main#page.bkg-page label.mt-rule > span { color: #3d434d; }
+${A} body main#page.bkg-page label.mt-rule > span { font-size: 13px; font-weight: 500; line-height: 1.35; }
+${A} body main#page.bkg-page label.mt-rule select.p-input { width: 100%; }
+${A} body main#page.bkg-page small.mt-rule-note { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; }
+${L} body main#page.bkg-page small.mt-rule-note { color: #69707c; }
+/* K3: Setup, four steps in one card 900px wide. */
+${A} body main#page.bkg-page .p-card.mt-setup { max-width: 900px; padding: 0; }
+${A} body main#page.bkg-page .mt-setup-head { padding: 18px 20px; }
+${A} body main#page.bkg-page .mt-setup-head > p.mt-hint { margin: 4px 0 0; }
+${A} body main#page.bkg-page .mt-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; margin: 0; padding: 18px 20px; }
+${L} body main#page.bkg-page .mt-step { border: 0; border-top: 1px solid #eef0f3; }
+${A} body main#page.bkg-page .mt-step-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; box-sizing: border-box; font-size: 13px; font-weight: 600; line-height: 1; }
+${L} body main#page.bkg-page .mt-step-n { background: #fff; border: 1.5px solid #c4c9d2; color: #3d434d; }
+${L} body main#page.bkg-page .mt-step-n.is-done { background: #166534; border: 0; color: #fff; }
+${A} body main#page.bkg-page .mt-step-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+${A} body main#page.bkg-page .mt-step-body > h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: 0; text-transform: none; }
+${L} body main#page.bkg-page .mt-step-body > h3 { color: #16181d; }
+${A} body main#page.bkg-page .mt-step-body > h3 + p.mt-hint { margin-top: -6px; }
+${A} body main#page.bkg-page .mt-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+${A} body main#page.bkg-page .mt-field > label.mt-label { display: block; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.35; }
+${L} body main#page.bkg-page .mt-field > label.mt-label { color: #3d434d; }
+${A} body main#page.bkg-page .mt-field > input.p-input { width: 100%; margin: 0; box-sizing: border-box; }
+${A} body main#page.bkg-page .mt-field > p.mt-teams-note { margin: 0; font-size: 12px; }
+${A} body main#page.bkg-page .mt-three { display: flex; flex-direction: column; gap: 10px; }
+${A} body main#page.bkg-page .mt-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+${A} body main#page.bkg-page .mt-prefix { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 10px; box-sizing: border-box; overflow: hidden; }
+${L} body main#page.bkg-page .mt-prefix { background: #f7f8fa; border: 1px solid #e7e9ee; box-shadow: none; }
+${L} body main#page.bkg-page .mt-prefix:focus-within { border-color: #166534; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; }
+${A} body main#page.bkg-page .mt-prefix > span { flex: none; font-size: 14px; font-weight: 400; white-space: nowrap; }
+${L} body main#page.bkg-page .mt-prefix > span { color: #16181d; }
+${A} body main#page.bkg-page .mt-prefix > input.p-input { flex: 1 1 auto; width: auto; min-width: 0; height: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+${L} body main#page.bkg-page .mt-prefix > input.p-input { background: transparent; border: 0; box-shadow: none; }
+${A} body main#page.bkg-page .mt-step-body .p-link { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+${L} body main#page.bkg-page .mt-step-body .p-link { color: #166534; }
+${A} body main#page.bkg-page .mt-setup > .p-msg { margin: 0; padding: 0 20px 12px; }
+${A} body main#page.bkg-page .p-bar.mt-setup-bar { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px 20px 18px; }
+${L} body main#page.bkg-page .p-bar.mt-setup-bar { border: 0; border-top: 1px solid #eef0f3; background: transparent; }
+${A} body main#page.bkg-page .p-bar.mt-setup-bar .btn { padding: 0 18px; }
+/* The window after a mock, and the copy menu: the same green, the same fields. */
+${A} body dialog.p-dialog:has(.mt-ask) { border-radius: 14px; }
+${L} body dialog.p-dialog:has(.mt-ask) .mt-seg button[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: #166534; }
+${L} body dialog.p-dialog:has(.mt-ask) :is(textarea, select).p-input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; }
+${A} body .mt-copy-menu { border-radius: 12px; box-shadow: 0 4px 20px rgba(16,24,40,.10); }
+${L} body .mt-copy-menu { background: #fff; border: 1px solid #e7e9ee; }
+${A} body .mt-copy-menu small { font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+${L} body .mt-copy-menu small { color: #69707c; }
+${A} body .mt-copy-menu .mt-check { font-size: 14px; }
+${L} body .mt-copy-menu .mt-check input { accent-color: #166534; }
+${L} body .mt-copy-menu .mt-check input:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+${A} body .mt-copy-menu .btn { height: 36px; min-height: 36px; }
+`;
+
 function boost(css) {
   const PRE = '(html\\.app-chrome(?::not\\(\\[data-theme="dark"\\]\\)|\\[data-theme="dark"\\])?)(:root)?';
   return css.replace(new RegExp(`^${PRE}`, 'gm'), (m, a, r) => `${a}${r || ''}${BOOST}`)
@@ -2474,7 +2728,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
