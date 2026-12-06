@@ -3256,6 +3256,57 @@ ${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-age.is-late { background: #
 ${A}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 ${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { color: #166534; }
 ${L}${PT_TODAY} body:not(#td9) .dw-page button.td-bell[aria-expanded="true"], ${L}${PT_TODAY} body:not(#td9) .dw-page button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
+/* Measured QA of 7 Dec against boards D1 and D2 (every line at the font's normal height, as drawn): the date, the list titles and the
+   empty message; the team heading's count after an 8px gap, regular capitals; and the rows 80px. The grey line ("Application Stage ·
+   Jan 2027 intake") and "To Asha Demo" sat on a line box of .tdx-main's own 17px font (about 20px tall for 15px words), 4px over the
+   board, and "To ..." 2px above it; .tdx-main now takes the grey line's 12px, and both parts are inline-blocks on one top line. */
+/* The lines are the board's measured heights in px ("normal" rounds differently at the page's 80%): date 18, list title 20, empty
+   title 19 and words 17, team heading 15, name and task 18, the grey line 15. */
+${A}${PT_TODAY} body .dw-page .tda-date { line-height: 18px; }
+${A}${PT_TODAY} body .dw-page .dt-head h2 { line-height: 20px; }
+${A}${PT_TODAY} body .dw-page .dt-none-t { line-height: 19px; }
+${A}${PT_TODAY} body .dw-page .dt-none-d { line-height: 17px; }
+${A}${PT_TODAY} body .dw-page .dt-col h3.tdx-group { display: flex; align-items: center; gap: 8px; line-height: 15px; }
+${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-name, .tdx-task) { line-height: 18px; }
+${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { line-height: 15px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-group-n { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-main { font-size: 12px; line-height: 15px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-task + :is(.tdx-meta, .dt-who), ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who { display: inline-block; vertical-align: top; margin-top: 2px; }
+/* The arrow as drawn (an 18px line chevron, stroke 1.8: a 6.5px corner with a 1.4px line in #69707c, as the teams' Today), and the
+   space before "· To Asha Demo" kept (a leading space at the start of an inline-block is dropped). */
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-chev::before { width: 6.5px; height: 6.5px; border-width: 1.4px; }
+${L}${PT_TODAY} body .dw-page .dt-col .tdx-chev::before { border-color: #69707c; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who::before { content: "\\00a0· "; }
+/* The opened task (board D2): its lines at the board's heights (who gave it 17, the facts' labels 15 and values 18, Updates 17), and
+   a fact's value 3px under its label (a shared rule added 3px more). */
+${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-given, .tdy-given) { line-height: 17px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-label { line-height: 15px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-fact .tdx-value { margin-top: 0; line-height: 18px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdy-upd-head { line-height: 17px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdy-upd-body { margin: 0; padding: 0; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-list > .tdx.is-open + .tdx { border-top-width: 0 !important; }
+/* The updates of an opened task in the canvas palette (board T1's update: a soft box, 10px corners, 8px 12px, 14px #3d434d, the
+   writer and time in grey), white on the opened task's grey as its contact facts; everyone's initials green (no Chrome blue), the
+   name 13px semi-bold. Same updates, order, "Show all" and answer box as before; nothing is written by itself (answer 8). */
+${A}${PT_TODAY} body .dw-page .dt-col .tk-list { display: flex; flex-direction: column; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-msg { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; margin: 0; padding: 0; border: 0; background: none; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-av, ${A}${PT_TODAY} body .dw-page .dt-col .tk-av.mine { width: 28px; height: 28px; min-width: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; line-height: 1; box-shadow: none; }
+${L}${PT_TODAY} body .dw-page .dt-col .tk-av, ${L}${PT_TODAY} body .dw-page .dt-col .tk-av.mine { background: #e6f2ea; color: #14532d; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-head { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 12px; line-height: 15px; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-head b { font-size: 13px; line-height: 17px; font-weight: 600; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-head time { font-size: 12px; line-height: 15px; font-weight: 400; }
+${L}${PT_TODAY} body .dw-page .dt-col .tk-head b { color: #16181d; }
+${L}${PT_TODAY} body .dw-page .dt-col .tk-head time { color: #69707c; }
+${A}${PT_TODAY} body .dw-page .dt-col :is(.tk-text, .tk-hand) { margin: 0; padding: 8px 12px; border: 0; border-radius: 10px; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-hand + .tk-text { margin-top: -4px; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0; }
+${L}${PT_TODAY} body .dw-page .dt-col :is(.tk-text, .tk-hand), ${L}${PT_TODAY} body .dw-page .dt-col .tk-msg.is-posted .tk-text, ${L}${PT_TODAY} body .dw-page .dt-col .tk-av.mine ~ .tk-main .tk-text { background: #fff; color: #3d434d; }
+${L}${PT_TODAY} body .dw-page .dt-col .tk-hand { color: #69707c; }
+${L}${PT_TODAY} body .dw-page .dt-col .tk-msg.is-new .tk-text { box-shadow: inset 3px 0 0 #166534; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-earlier-row { margin: 0; padding: 0; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-earlier { margin: 0; padding: 4px 0; border: 0; background: none; font-size: 13px; font-weight: 500; text-decoration: none; box-shadow: none; }
+${L}${PT_TODAY} body .dw-page .dt-col .tk-earlier { color: #166534; }
+${A}${PT_TODAY} body .dw-page .dt-col .tk-empty { display: none; }
 /* The opened task: its head and its grey part rounded as one piece (board D2). */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-head { border-radius: 12px 12px 0 0; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-body { border-radius: 0 0 12px 12px; }
