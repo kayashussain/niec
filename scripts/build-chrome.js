@@ -1666,9 +1666,7 @@ ${A} { --side-w: calc(232px / var(--sr360-z, 1)); }
 ${A}[data-nav="closed"] { --side-w: calc(72px / var(--sr360-z, 1)); }
 ${A} body .niec-header { width: 232px; }
 ${A}[data-nav="closed"] body .niec-header { width: 72px; }
-${A}[data-size="small"] body .niec-header { zoom: 1.4925; }
-${A}[data-size="medium"] body .niec-header { zoom: 1.25; }
-${A}.app-apple[data-size="medium"] body .niec-header { zoom: 1.2195; }
+${A} body .niec-header { zoom: calc(1 / var(--sr360-z, 1)); }
 ${A}[data-nav="closed"] body .niec-header { padding: 16px 12px 12px; align-items: center; gap: 4px; }
 ${A}[data-nav="closed"] body .niec-header .niec-search { width: 48px; padding: 0; justify-content: center; }
 ${A}[data-nav="closed"] body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none; }
