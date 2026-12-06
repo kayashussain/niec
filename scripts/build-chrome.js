@@ -1653,7 +1653,7 @@ ${A} body .niec-header .niec-menu { padding: 6px; border-radius: 12px; }${L} bod
 ${K} body .niec-header .niec-menu { background: #26282c; color: #e8eaed; border: 1px solid #3a3d42; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
 ${A} body .niec-header .niec-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; margin-bottom: 6px; }
 ${A} body .niec-header .niec-menu-head b { font-size: 14px; font-weight: 600; }
-${A} body .niec-header .niec-menu-head span { font-size: 12px; }
+${A} body .niec-header .niec-menu-head span { font-size: 12px; font-weight: 400; }
 ${L} body .niec-header .niec-menu-head { border-bottom: 1px solid #f0f2f5; }
 ${L} body .niec-header .niec-menu-head b { color: #16181d; }
 ${L} body .niec-header .niec-menu-head span { color: #69707c; }
@@ -2660,6 +2660,10 @@ ${A} body main#page.bkg-page .p-card { margin: 0; padding: 0; border-radius: 12p
 ${L} body main#page.bkg-page .p-card { background: #fff; border: 1px solid #e7e9ee; }
 ${A} body main#page.bkg-page .p-card::before, ${A} body main#page.bkg-page .p-card::after { content: none; display: none; }
 ${A} body main#page.bkg-page .mt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; margin: 0; }
+/* App and Mock QA of 7 Dec: on a narrow window (zoom 125% to 150%) the side lists go under the table, so the table is whole. */
+@media (max-width: 1240px) {
+${A} body main#page.bkg-page .mt-grid { grid-template-columns: minmax(0, 1fr); }
+}
 ${A} body main#page.bkg-page .mt-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 ${A} body main#page.bkg-page .mt-side > .p-card { margin: 0; }
 ${A} body main#page.bkg-page .bkg-ic { display: inline-grid; place-items: center; flex: none; line-height: 0; }
@@ -2717,6 +2721,10 @@ ${A} body main#page.bkg-page table.mt-table { width: 100%; border-collapse: coll
 ${A} body main#page.bkg-page .mt-table thead { position: static; display: table-header-group; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; margin: 0; }
 ${A} body main#page.bkg-page .mt-table thead th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; white-space: nowrap; background: transparent; }
 ${L} body main#page.bkg-page .mt-table thead th { color: #69707c; border: 0; border-bottom: 1px solid #e7e9ee; }
+/* Board K1: the Upcoming mocks columns as drawn (Time, Student, Mock, the actions). */
+${A} body main#page.bkg-page .mt-table thead th:nth-child(1) { width: 12%; }
+${A} body main#page.bkg-page .mt-table thead th:nth-child(3) { width: 14.5%; }
+${A} body main#page.bkg-page .mt-table thead th:nth-child(4) { width: 27%; }
 ${A} body main#page.bkg-page .mt-table tr.mt-day th { padding: 14px 12px 6px; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: transparent; }
 ${L} body main#page.bkg-page .mt-table tr.mt-day th { color: #69707c; border: 0; }
 ${A} body main#page.bkg-page .mt-table td { padding: 10px 12px; vertical-align: middle; background: transparent; }
@@ -2784,7 +2792,7 @@ ${A} body main#page.bkg-page .mt-day-name { padding-top: 8px; font-size: 14px; f
 ${L} body main#page.bkg-page .mt-day-name { color: #16181d; }
 ${A} body main#page.bkg-page .mt-day-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
 ${A} body main#page.bkg-page .mt-day-slots > .mt-muted { font-size: 13px; }
-${A} body main#page.bkg-page .mt-slot { width: auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px 0 10px; border-radius: 8px; box-sizing: border-box; }
+${A} body main#page.bkg-page .mt-slot { width: auto; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 4px 0 10px; border-radius: 8px; box-sizing: border-box; }
 ${L} body main#page.bkg-page .mt-slot { background: #fff; border: 1px solid #e7e9ee; }
 ${A} body main#page.bkg-page .mt-slot input.p-input[type="time"] { width: auto; min-width: 0; height: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 13px; font-weight: 500; font-variant-numeric: normal; field-sizing: content; }
 ${L} body main#page.bkg-page .mt-slot input.p-input[type="time"] { color: #16181d; background: transparent; border: 0; }
@@ -3057,6 +3065,9 @@ ${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { display: inline;
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta::after { content: ""; display: inline; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who::before { content: " · "; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task + :is(.tdx-meta, .dt-who) { display: inline-block; margin-top: 2px; }
+/* Admin QA of 7 Dec 2026, board D1: rows 80px, the lines at line-height normal (14px lines 18px, the grey line 15px). */
+${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-main, .tdx-name-line, .tdx-name, .tdx-task, .tdx-meta, .dt-who) { line-height: normal; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-task + :is(.tdx-meta, .dt-who), ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who { vertical-align: top; }
 ${L}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-late, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { grid-column: 3; grid-row: auto; justify-self: end; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; line-height: 1; font-weight: 500; white-space: nowrap; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-age { background: #eef0f3; color: #3d434d; }
@@ -3217,7 +3228,8 @@ ${A}:is(.app-admin, .app-manager) body:not(#tt9) .dw-page button.td-bell::before
 ${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
 ${TL} .td-bell-count { background: #b42318; color: #fff; }
 /* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
-${TBA} { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
+${TBA} { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden auto; /* scrolls on a short window (zoom 150%) */ }
+${TBA} :is(.td-note-line, .td-note-task) { line-height: normal; } /* board W4: rows 58px */
 ${TBL} { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
 ${TBA} .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
 ${TBA} .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
@@ -3282,10 +3294,10 @@ ${TT} .tda-tiles.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 ${TT} .tda-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 14px 16px; border-radius: 12px; box-shadow: none; text-align: left; }
 ${TL} .tda-tile { background: #fff; border: 1px solid #e7e9ee; }
 ${TL} .tda-tile:hover { background: #f8f9fb; border-color: #e7e9ee; }
-${TT} .tda-tile-k { display: block; margin: 0; padding: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+${TT} .tda-tile-k { display: block; margin: 0; padding: 0; font-size: 13px; line-height: 17px; font-weight: 500; }
 ${TT} .tda-tile-k::before { content: none; display: none; }
 ${TT} .tda-tile-n { display: block; margin: 6px 0 0; font-size: 28px; line-height: 1; font-weight: 600; }
-${TT} .tda-tile-s { display: block; margin: 6px 0 0; font-size: 12px; line-height: 16px; font-weight: 400; }
+${TT} .tda-tile-s { display: block; margin: 6px 0 0; font-size: 12px; line-height: 15px; font-weight: 400; }
 ${TL} .tda-tile-k { color: #3d434d; }
 ${TL} .tda-tile-n { color: #16181d; }
 ${TL} .tda-tile:is(.is-late, .is-miss) .tda-tile-n { color: #9a3412; }
@@ -3322,6 +3334,15 @@ ${TT} .tda-panel { margin: 0; padding: 0; border: 0; border-radius: 0; box-shado
 /* A hairline between the rows (boards W1 to W3; Admin's rule hangs on .tdx-list inside its column, here the panel is the list). */
 ${TL} .tda-panel > .tdx + .tdx { border-top: 1px solid #eef0f3; }
 ${TEAM_ROWS}
+/* App and Mock QA of 7 Dec 2026, boards W1 to W3: rows at the board's height (line-height normal), the chevron as drawn, the opened
+   Missing details row square at its head with a white box rounded 10px. */
+${TT} .tda-panel :is(.tdx-name-line, .tdx-name, .tdx-task, .tdx-meta) { line-height: normal; }
+${TT} .tda-panel .tdx-main { line-height: normal; }
+${TT} .tda-panel .tdx-task + .tdx-meta, ${TT} .tda-panel .tdx-meta { display: block; margin: 2px 0 0; }
+${TL} .tda-panel .tdx-chev::before { border-color: #69707c; }
+${TT} .tda-panel .tdx-chev::before { width: 6.5px; height: 6.5px; border-width: 1.4px; }
+${TT} .tda-panel .tdx-miss.is-open > .tdx-head { border-radius: 0; }
+${TT} .tda-panel .tdx-miss > .tdx-body { border-radius: 10px; }
 /* Rows: the "Something new" dot on the initials; the hint under the Waiting pill; Missing details' count as an orange pill. */
 ${TT} .tda-panel .tdx-new { position: static; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 2px 0 0; border: 0; border-radius: 4px; }
 ${TL} .tda-panel .tdx-new { background: #166534; }
@@ -3377,50 +3398,50 @@ ${TT} .tda-clear-line { margin: 0; font-size: 13px; line-height: 1.4; font-weigh
 ${TL} .tda-clear-title { color: #16181d; }
 ${TL} .tda-clear-line { color: #69707c; }
 /* A branch's Assign a task: the canvas window (lines under the title and over the buttons), the student list, then who and what. */
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) { width: 560px; max-width: calc(100vw - 48px); margin: auto; padding: 0; border: 0; border-radius: 14px; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); font-family: ${PLEXF}; letter-spacing: 0; overflow: hidden; }
-${L}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) { background: #fff; color: #16181d; }
-${L}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about)::backdrop { background: rgba(22, 24, 29, .32); }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(h2, p, span, b, button, input, select, textarea, label, div) { font-family: ${PLEXF}; letter-spacing: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-head h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; display: grid; place-items: center; font-size: 20px; line-height: 1; font-weight: 400; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-x:hover { background: #e4e7ec; color: #16181d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-body { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px 20px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) { width: 560px; max-width: calc(100vw - 48px); margin: auto; padding: 0; border: 0; border-radius: 14px; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); font-family: ${PLEXF}; letter-spacing: 0; overflow: hidden; }
+${L}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) { background: #fff; color: #16181d; }
+${L}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign)::backdrop { background: rgba(22, 24, 29, .32); }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) :is(h2, p, span, b, button, input, select, textarea, label, div) { font-family: ${PLEXF}; letter-spacing: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-head h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; display: grid; place-items: center; font-size: 20px; line-height: 1; font-weight: 400; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-x:hover { background: #e4e7ec; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-body { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px 20px; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box) .p-dialog-body { overflow: visible; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-ask { margin: 0 0 -8px; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box { width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box::placeholder { color: #69707c; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(6 * 52px + 8px); margin: 0 -8px; padding: 0 0 8px; overflow-y: auto; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-row { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; height: 52px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(.bt-find-row:is(:hover, :focus-visible), .bt-find-row:first-child) { background: #f4f5f7; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-name { font-size: 14px; line-height: 20px; font-weight: 500; color: #16181d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-about .bt-row-name { font-weight: 600; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-meta { font-size: 12px; line-height: 16px; font-weight: 400; color: #69707c; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-about { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: #f4f5f7; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-change { margin-left: auto; padding: 0 4px; border: 0; background: transparent; box-shadow: none; color: #166534; font-size: 14px; font-weight: 500; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-form { display: flex; flex-direction: column; align-items: stretch; gap: 16px; margin: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-form[hidden], ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-field[hidden] { display: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-label { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; text-transform: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-req { color: #b42318; font-weight: 500; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(select, textarea) { width: 100%; box-sizing: border-box; margin: 0; border-radius: 10px; border: 1px solid #e7e9ee; background-color: #fff; color: #16181d; font-size: 14px; box-shadow: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) select { align-self: stretch; width: 100%; min-width: 100%; height: 40px; min-height: 40px; padding: 0 36px 0 12px; -webkit-appearance: none; appearance: none; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) textarea { padding: 9px 12px; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(select, textarea):focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag { display: inline-flex; align-items: center; height: 36px; min-height: 36px; margin: 0; padding: 0 14px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; box-shadow: none; font-size: 13px; line-height: 18px; font-weight: 500; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag::before { content: none; display: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag:hover { background: #f8f9fb; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: transparent; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-msg:empty, ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-goes:empty { display: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 0 -20px -18px; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; box-shadow: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn.btn-primary { background: #166534; color: #fff; border: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn.btn-primary:hover { background: #14532d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find-ask { margin: 0 0 -8px; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box { font-weight: 400; width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box::placeholder { color: #69707c; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(6 * 52px + 8px); margin: 0 -8px; padding: 0 0 8px; overflow-y: auto; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find-row { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; height: 52px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) :is(.bt-find-row:is(:hover, :focus-visible), .bt-find-row:first-child) { background: #f4f5f7; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-row-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-row-name { font-size: 14px; line-height: 18px; font-weight: 500; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-about .bt-row-name { font-weight: 600; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-row-meta { font-size: 12px; line-height: 15px; font-weight: 400; color: #69707c; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-about { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: #f4f5f7; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-change { margin-left: auto; padding: 1px 6px; border: 0; background: transparent; box-shadow: none; color: #166534; font-size: 14px; font-weight: 500; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-form { display: flex; flex-direction: column; align-items: stretch; gap: 16px; margin: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-form[hidden], ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-field[hidden] { display: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-label { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; text-transform: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-req { color: #b42318; font-weight: 500; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) :is(select, textarea) { width: 100%; box-sizing: border-box; margin: 0; border-radius: 10px; border: 1px solid #e7e9ee; background-color: #fff; color: #16181d; font-size: 14px; box-shadow: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) select { align-self: stretch; width: 100%; min-width: 100%; height: 40px; min-height: 40px; padding: 0 36px 0 12px; -webkit-appearance: none; appearance: none; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) textarea { padding: 9px 12px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) :is(select, textarea):focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag { display: inline-flex; align-items: center; height: 36px; min-height: 36px; margin: 0; padding: 0 14px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; box-shadow: none; font-size: 13px; line-height: 18px; font-weight: 500; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag::before { content: none; display: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag:hover { background: #f8f9fb; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: transparent; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-msg:empty, ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-goes:empty { display: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 0 -20px -18px; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; box-shadow: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary { background: #166534; color: #fff; border: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary:hover { background: #14532d; }
 /* Narrower windows (browser zoom in): the tiles go two by two and the search box gives way, nothing spills sideways. */
 @media (max-width: 1180px) {
 ${TT} .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
