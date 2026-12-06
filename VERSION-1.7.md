@@ -48,7 +48,10 @@ portal itself, not by changing the tests:
 - **A sheet's dropdown opened and closed at once in Chromium 153**, the build the GitHub runner downloads. The press began on the
   cell's label, which the dropdown replaces, and that browser took the end of the same press as a click away. The list now opens
   when the mouse button comes up; a touch opens it at once as before (`student-details/app.js`). Anyone using that Chrome version had
-  the same fault.
+  the same fault. **This changes how every team's sheet dropdowns open** (All Students and every sheet with a dropdown cell, for
+  every team): the list now appears when the mouse button is released rather than when it is pressed, which on a normal click
+  looks the same. Typing into a cell and opening a dropdown from the keyboard are unchanged; the tests for both still pass
+  (`test/ui.test.js`: "an edit is confirmed, saved and still there after a reload" and "a dropdown cell is a label until used; the keyboard opens it").
 - **"Skip to content" pointed at "#"**, so the accessibility check did not know it was a skip link. It now points at the page's main
   area (`shared/header.js`).
 
