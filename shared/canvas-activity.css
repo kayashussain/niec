@@ -467,7 +467,7 @@
   font: 600 13px/1.4 var(--cv-font) !important;
   color: var(--cv-ink2) !important;
 }
-#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .ac-day span::before {
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .ac-day span.ac-after::before {
   content: "\00a0\00b7\00a0" !important;
 }
 /* An entry: the mark, who, what (a small pill), then the device and the time in their own columns at the right */
@@ -1103,4 +1103,12 @@
   padding: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+
+/* Little room (zoomed in, the menu open): the small words beside a number go on to a second line instead of being cut */
+@media (max-width: 1100px) {
+  #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .summary .tile-sub {
+    white-space: normal !important;
+    overflow: visible !important;
+  }
 }

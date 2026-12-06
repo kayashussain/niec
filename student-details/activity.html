@@ -34,7 +34,7 @@
     <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity">
     <div class="summary" id="summary" aria-label="Summary">
       <div class="tile"><span class="tile-value" id="sLogins">-</span><span class="tile-label">Logins today</span><span class="tile-sub" id="sLoginsWeek"></span></div>
-      <div class="tile"><span class="tile-value" id="sPeople">-</span><span class="tile-label">People active today</span></div>
+      <div class="tile"><span class="tile-value" id="sPeople">-</span><span class="tile-label">People active today</span><span class="tile-sub" id="sPeopleOf"></span></div>
       <div class="tile"><span class="tile-value" id="sChanges">-</span><span class="tile-label">Changes today</span><span class="tile-sub" id="sChangesWeek"></span></div>
       <div class="tile" id="failedTile"><span class="tile-value" id="sFailed">-</span><span class="tile-label">Failed logins today</span><span class="tile-sub" id="sFailedWeek"></span></div>
     </div>
@@ -56,10 +56,10 @@
         <label class="grow">Search <input type="search" id="fSearch" placeholder="Student name, column, device..." /></label>
       </div>
       <div class="filter-row presets">
-        <button class="btn btn-sm" type="button" data-range="today">Today</button>
-        <button class="btn btn-sm" type="button" data-range="7">Last 7 days</button>
-        <button class="btn btn-sm" type="button" data-range="30">Last 30 days</button>
-        <button class="btn btn-sm" type="button" data-range="all">All time</button>
+        <button class="btn btn-sm" type="button" data-range="today" aria-pressed="false">Today</button>
+        <button class="btn btn-sm" type="button" data-range="7" aria-pressed="false">Last 7 days</button>
+        <button class="btn btn-sm" type="button" data-range="30" aria-pressed="false">Last 30 days</button>
+        <button class="btn btn-sm" type="button" data-range="all" aria-pressed="false">All time</button>
         <span class="spacer"></span>
         <button class="btn btn-sm" type="button" id="refresh">Refresh</button>
         <button class="btn btn-sm btn-danger" type="button" id="clear">Clear activity</button>

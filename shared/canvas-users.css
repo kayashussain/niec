@@ -1143,3 +1143,26 @@
   display: block !important;
   visibility: visible !important;
 }
+
+/* The counts after the line under the title ("· 9 people, 8 active") read as the same grey line (board S1) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head p #peopleSummary {
+  font: inherit !important;
+  color: inherit !important;
+  background: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Little room (zoomed in, the menu open): the columns take the width their words need, so no heading or team name is cut */
+@media (max-width: 1100px) {
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page table {
+    table-layout: auto !important;
+  }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page th {
+    width: auto !important;
+  }
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who b,
+  #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who > div > span {
+    white-space: normal !important;
+  }
+}

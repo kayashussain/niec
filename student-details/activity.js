@@ -38,8 +38,10 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
     const d = new Date(iso);
     const now = new Date();
     const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    const word = dayKey(d) === dayKey(now) ? 'Today' : dayKey(d) === dayKey(before) ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday: 'long' });
-    return `<h3 class="ac-day"><b>${word}</b><span>${dayKey(d)}</span></h3>`;
+    // Board V1: "Today · Sun 6 Dec", "Yesterday · Sat 5 Dec", then "Fri 4 Dec" (another year adds it).
+    const word = dayKey(d) === dayKey(now) ? 'Today' : dayKey(d) === dayKey(before) ? 'Yesterday' : '';
+    const day = `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear()}`;
+    return `<h3 class="ac-day">${word ? `<b>${word}</b><span class="ac-after">${day}</span>` : `<span>${day}</span>`}</h3>`;
   }
   const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
   const mark = (name) => String(name || '?').replace(/\(.*?\)/g, ' ').split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
@@ -81,6 +83,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
     $('sLogins').textContent = s.today.logins;
     $('sLoginsWeek').textContent = `${s.week.logins} in the last 7 days`;
     $('sPeople').textContent = s.today.people;
+    $('sPeopleOf').textContent = peopleWithLogin == null ? '' : `of ${peopleWithLogin}`;
     $('sChanges').textContent = s.today.changes;
     $('sChangesWeek').textContent = `${s.week.changes} in the last 7 days`;
     $('sFailed').textContent = s.today.failedLogins;
@@ -88,7 +91,25 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
     $('failedTile').classList.toggle('alert', s.today.failedLogins > 0);
   }
 
+  // "People active today N of M" (board V1): M is everyone with a login, read once from the Users list.
+  let peopleWithLogin = null;
+  fetch('/api/users', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((list) => {
+    if (!Array.isArray(list)) return;
+    peopleWithLogin = list.filter((u) => u.role !== 'student').length;
+    if ($('sPeople').textContent !== '-') $('sPeopleOf').textContent = `of ${peopleWithLogin}`;
+  }).catch(() => {});
+
+  // The quick range that matches the dates shown is selected (board V1: "Today" when the list shows today).
+  function markRange() {
+    const today = new Date();
+    const back = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return dateInput(d); };
+    const from = $('fFrom').value; const to = $('fTo').value;
+    const on = !from && !to ? 'all' : to !== dateInput(today) ? '' : from === back(0) ? 'today' : from === back(6) ? '7' : from === back(29) ? '30' : '';
+    document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === on)));
+  }
+
   async function load(more = false) {
+    if (!more) markRange();
     const mine = (loading += 1);
     try {
       const res = await fetch('/api/activity?' + params(more ? events.length : 0), { cache: 'no-store' });
