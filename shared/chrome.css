@@ -30798,6 +30798,19 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-pa
 /* How to apply on the row (kept from 5 Dec): Open portal, then the username and the password, wrapping inside its 280px column. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .pl-login.is-line { flex-wrap: wrap !important; gap: 2px 14px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .pl-login.is-line .pl-login-value { max-width: 150px !important; }
+/* A tight window: Agreement and Main contact give way (partners-list.js, fit), the row's buttons never cut off. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-card.is-tight .bp-table :is(col, th, td).bp-narrow-hide { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-card.is-tighter .bp-table :is(col, th, td).bp-narrow-hide2 { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-card.is-tightest .bp-table :is(th, td).bp-c-login { width: 190px !important; max-width: 190px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-card.is-tightest .bp-table :is(th, td).bp-c-name { min-width: 140px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-card.is-tightest .pl-login.is-line .pl-login-value { max-width: 110px !important; }
+/* A narrow window (zoomed in, the menu unfolded): the page's sides 20px, not 40px, so Apply through keeps its Last changed column in. */
+@media (max-width: 1100px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) { padding-left: 20px !important; padding-right: 20px !important; }
+}
+/* Open portal and Write email: the canvas's one green (#14532d) with the hairline outline, not Chrome blue (the overseer's live check). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .pl-login .pl-login-open, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .pl-login.is-line .pl-login-open { background: #fff !important; border: 1px solid #e7e9ee !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .pl-login .pl-login-open:hover, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .pl-login.is-line .pl-login-open:hover { background: #e6f2ea !important; color: #14532d !important; text-decoration: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-table td.bp-c-agreement { white-space: nowrap !important; }
 /* The title: Partners, 26px semi-bold, the list's own line under it; the Add button green at the right. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .p-head { display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 24px !important; margin: 0 0 20px !important; padding: 0 !important; }
@@ -30992,7 +31005,8 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(label, .p-field > span, .pu-field > span) { color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap a:not(.btn) { color: #1d4ed8 !important; }
 /* Open portal in the opened partner: outlined, as on the list's row (the live filled blue button took the panel's link colour and lost its words). */
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal:hover { background: #fff !important; border: 1px solid #d5d9e0 !important; color: #1d4ed8 !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal { background: #fff !important; border: 1px solid #e7e9ee !important; color: #14532d !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal:hover { background: #e6f2ea !important; border: 1px solid #e7e9ee !important; color: #14532d !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal { display: inline-flex !important; align-items: center !important; height: 32px !important; min-height: 32px !important; padding: 0 14px !important; border-radius: 16px !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; scrollbar-width: none !important; }

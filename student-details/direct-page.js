@@ -98,7 +98,7 @@
   // Agreement, Main contact and Students; the two in the middle give way on a narrow window.
   const COLUMNS = [
     { key: 'login', label: 'How to apply' },
-    { key: 'place', label: 'Campuses' },
+    { key: 'place', label: 'Campuses', cls: 'bp-narrow-hide2' },
     { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
     { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
     { key: 'students', label: 'Students', cls: 'bp-num-col' },
