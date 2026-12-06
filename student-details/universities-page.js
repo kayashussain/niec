@@ -419,7 +419,7 @@
     }
     items.push(el('span', 'us-grow'));
     items.push(el('span', 'us-total', `${rows.length} ${rows.length === 1 ? 'place' : 'places'}`));
-    const sl = el('label', 'us-sort', 'Sort');
+    const sl = el('label', 'us-sort', 'Sort:');
     const sel = el('select');
     (query ? [['match', 'Best match']] : []).concat([['deadline', 'Closing date']]).concat(S.here ? [['near', 'Nearest first']] : []).concat([['az', 'A to Z']]).forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); });
     sel.value = order() === 'near' && !S.here ? 'deadline' : order();
