@@ -124,5 +124,9 @@
 <script src="card-drawer.js"></script>
 <script src="app.js"></script>
 <span id="sr360-ready" hidden></span>
+<!-- Speed (6 Dec 2026): the files a student's card needs beyond this page's own, fetched at the lowest priority once the page is in, so the
+     first card opened in the side panel does not wait for them. Nothing runs from here; the card page loads them itself as before. -->
+<link rel="prefetch" href="student-card.css" as="style" /><link rel="prefetch" href="student-look.css" as="style" /><link rel="prefetch" href="simple-card.css" as="style" />
+<link rel="prefetch" href="intake-window.js" as="script" /><link rel="prefetch" href="fact-finder.js" as="script" /><link rel="prefetch" href="assign-task.js" as="script" /><link rel="prefetch" href="doc-shrink.js" as="script" /><link rel="prefetch" href="student-page.js" as="script" />
 </body>
 </html>

@@ -40,7 +40,8 @@ test('a request under /niec is answered as /, and the answer is moved', async ()
   const get = (p) => new Promise((resolve) => http.get({ port, path: p }, (r) => { let b = ''; r.on('data', (c) => (b += c)); r.on('end', () => resolve({ r, b })); }));
   const page = await get('/niec/');
   assert.deepStrictEqual(seen, ['/']);
-  assert.ok(page.b.includes('href="/niec/students"') && page.b.includes('/niec/__base-path.js'));
+  assert.ok(page.b.includes('href="/niec/students"') && /<head[^>]*><script>\(function\(\)\{var B="\/niec"/.test(page.b), 'the safety net is written into the page (speed: no trip of its own)');
+  assert.ok(!page.b.includes('__base-path.js'));
   assert.ok(/Path=\/niec\//.test(page.r.headers['set-cookie'][0]));
   assert.strictEqual(page.r.headers['content-length'], String(Buffer.byteLength(page.b)));
   const go = await get('/niec/go');
@@ -70,7 +71,9 @@ test('every browser script still loads after its addresses are moved', () => {
   const files = browserFiles();
   assert.ok(files.length > 60, 'found the browser files');
   for (const [f, text] of files) {
-    const moved = scripts(f, rewriteText(text, '/niec', f.split('.').pop()));
+    // A page also gets the safety net written in at the top of its head (speed, 6 Dec 2026): checked on its own, then set aside.
+    let moved = scripts(f, rewriteText(text, '/niec', f.split('.').pop()));
+    if (f.endsWith('.html')) { assert.ok(moved[0].startsWith('(function(){var B="/niec"'), f + ': the safety net first'); new vm.Script(moved[0]); moved = moved.slice(1); }
     const before = scripts(f, text);
     assert.strictEqual(moved.length, before.length, f);
     before.forEach((code, i) => {
@@ -174,7 +177,7 @@ test('under the folder browser files are sent compressed, with an ETag, and "not
 
   const page = await get('/niec/', { 'accept-encoding': 'gzip' });
   const html = zlib.gunzipSync(page.body).toString();
-  assert.ok(html.includes('/niec/__base-path.js'), 'the page is moved');
+  assert.ok(html.includes('<script>(function(){var B="/niec"'), 'the page is moved');
   const mark = page.r.headers.etag.slice(1, -1).split('.').pop();
   assert.match(html, new RegExp(`src="app\\.js\\?v=[\\w-]{10}\\.${mark}"`), 'the fingerprint of each file names the move too');
   // The login page's own scripts are moved too, so the policy allows them by their new hashes (asked twice: made, then kept).

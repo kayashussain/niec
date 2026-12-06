@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Universities · Student Recruit 360</title>
-<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" type="image/png" href="favicon.png" />
 <link rel="stylesheet" href="header.css" />
 <link rel="stylesheet" href="ui.css" />
@@ -83,5 +82,7 @@
 <!-- The approved green design of the Universities pages (the owner, 6 Dec 2026): linked last, after the Chrome look. -->
 <link rel="stylesheet" href="universities-green.css" />
 <span id="sr360-ready" hidden></span>
+<!-- Speed (6 Dec 2026): the one script a university's own page needs beyond this page's, fetched at the lowest priority once the page is in. -->
+<link rel="prefetch" href="university-page.js" as="script" />
 </body>
 </html>
