@@ -172,7 +172,9 @@
     open = a;
     $('listView').hidden = true;
     const v = $('eventView'); v.hidden = false;
-    const back = h('button', { class: 'ev-back', type: 'button', onclick: () => window.NiecUI.swap(closeEvent) }, '← Events and marketing');
+    const back = h('button', { class: 'ev-back', type: 'button', onclick: () => window.NiecUI.swap(closeEvent) }, 'Events and marketing');
+    // Board E2: a line chevron before the words (not an arrow character).
+    back.insertAdjacentHTML('afterbegin', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M15 6l-6 6 6 6"/></svg>');
     const head = el('div', 'ev-head');
     const left = el('div', 'ev-head-words');
     const tags = el('div', 'ev-tags');
@@ -292,6 +294,7 @@
         const act = el('div', 'ev-pact');
         if (s.canNote) {
           const add = h('button', { class: 'btn btn-sm', type: 'button', title: `Write a note on ${s.name}'s card` }, 'Note');
+          add.insertAdjacentHTML('afterbegin', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"/></svg>'); // board E2: a plus before Note
           add.addEventListener('click', () => quickNote(r, s, add));
           act.append(add);
         }
@@ -338,6 +341,7 @@
     const firstIntake = a.intake && (data.intakes || []).some((s) => s.id === a.intake) ? a.intake : '';
     const file = h('input', { type: 'file', accept: '.xlsx,.csv', hidden: true, 'aria-label': 'The inquiry list (Excel or CSV)' });
     const button = h('button', { class: 'btn btn-primary', type: 'button', title: 'Excel or CSV, one student per row. Every line is checked before anything is saved.' }, 'Upload the inquiry list');
+    button.insertAdjacentHTML('afterbegin', '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>'); // board E2: the upload icon
     button.addEventListener('click', () => file.click());
     const status = el('div', 'ev-status');
     status.append(file);
