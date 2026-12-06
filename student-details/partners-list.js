@@ -241,8 +241,12 @@
       }
       shownTables.forEach((t) => {
         const cols = t.querySelectorAll('col');
-        // A column hidden on a narrow screen is 0 wide (it has no cells to show).
-        w.forEach((x, i) => { if (i && cols[i]) cols[i].style.width = `${x}px`; });
+        // A column hidden on a narrow window (fit(), or portal.css under 1100px) has its cells taken out of the table, so the cells
+        // after it move one column to the left while its <col> stays: the widths go, in order, to the columns the shown cells fill
+        // (the same columns are hidden in both tables), and the <col>s left over at the end are 0 wide.
+        const shownAt = [...t.querySelectorAll('thead th')].map((th, i) => (th.getClientRects().length ? i : -1)).filter((i) => i >= 0);
+        shownAt.forEach((i, j) => { if (j && cols[j]) cols[j].style.width = `${w[i]}px`; });
+        for (let j = shownAt.length; j < cols.length; j += 1) cols[j].style.width = '0px'; // never a share of the room (fixed layout)
         t.classList.add('is-aligned');
       });
       // A last look: if a table still came out wider than its box (a cell that does not shrink), each keeps its own widths.

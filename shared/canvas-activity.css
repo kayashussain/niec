@@ -309,7 +309,7 @@
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .filters select,
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .filters input {
-  height: 40px !important;
+  height: 36px !important;
   min-height: 0 !important;
   box-sizing: border-box !important;
   margin: 0 !important;
@@ -369,12 +369,12 @@
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .filters .presets [data-range] {
   height: 30px !important;
-  padding: 0 12px !important;
-  border-radius: 15px !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
   border: 1px solid var(--cv-line) !important;
   background: #ffffff !important;
   color: var(--cv-ink) !important;
-  font: 500 13px/1 var(--cv-font) !important;
+  font: 500 14px/1 var(--cv-font) !important;
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .filters .presets [data-range]:hover {
   background: var(--cv-soft) !important;
@@ -386,13 +386,11 @@
   background: var(--cv-green-s) !important;
   color: var(--cv-green-t) !important;
 }
-#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity #refresh {
-  width: 84px !important;
-  padding: 0 !important;
-}
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity #refresh,
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity #clear {
-  width: 124px !important;
-  padding: 0 !important;
+  width: auto !important;
+  height: 32px !important;
+  padding: 0 14px !important;
 }
 /* The list: under the bar, the heading hidden (the tab names it), the count moved into the bar */
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .card.filters + .card {
@@ -1111,4 +1109,29 @@
     white-space: normal !important;
     overflow: visible !important;
   }
+}
+
+/* QA against board V2 (6 Dec 2026): every button of the Restore data cards is 36px; the Restore table's View and Restore stay 32px */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:not(:last-child) .btn {
+  height: 36px !important;
+}
+/* Board V1: the search over the list stays 40px (the selects and the dates are 36px) */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .filters input[type="search"] {
+  height: 40px !important;
+}
+/* Board V2: "Right now: ..." goes on in the same grey line as "Saved every day ...", two lines in all, as drawn */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:first-child > #restoreIntro {
+  padding-bottom: 18px !important;
+}
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:first-child #restoreIntro > #restoreNow {
+  display: inline !important;
+  padding: 0 !important;
+  font: inherit !important;
+  color: inherit !important;
+}
+/* Board V2's titles and lines are at the font's own line height (16px titles 21px, 13px lines 17px) */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card h2,
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:first-child > h3,
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card p {
+  line-height: normal !important;
 }

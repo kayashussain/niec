@@ -236,7 +236,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `Server error ${res.status}`);
       const n = json.now;
-      $('restoreNow').textContent = `Right now: ${n.students == null ? '?' : n.students} students, ${n.facts} universities in Universities, ${n.partners} Partner Universities.`;
+      $('restoreNow').textContent = `Right now: ${n.students == null ? '?' : n.students} students, ${n.facts} universities, ${n.partners} partners.`; // board V2's words
       const body = $('backupRows');
       if (!json.backups.length) { body.replaceChildren(Object.assign(el('tr'), {})); const td = el('td', 'muted', 'No backups yet.'); td.colSpan = 6; body.firstChild.append(td); return; }
       body.replaceChildren(...json.backups.map((b) => {
@@ -266,7 +266,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
     if (!st || !st.enabled) {
       const pill = document.createElement('span'); // board V2: "Not switched on" as a small amber pill before the words
       pill.className = 'ac-off-pill'; pill.textContent = 'Not switched on';
-      p.replaceChildren(pill, document.createTextNode(' Every backup is on this server only: if the server or the hosting account is lost, the backups are lost with it.'));
+      p.replaceChildren(pill, document.createTextNode(' Every backup is on this server only. The steps are in OFFSITE-BACKUP.md.')); // board V2's words
       p.className = 'msg error';
       $('offsiteTest').disabled = true;
       return;
