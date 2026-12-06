@@ -1053,7 +1053,7 @@
   }
 
   function addSheet() {
-    confirmChange(addSheetNow);
+    confirmChange(addSheetNow, null, 'Add a new intake? It opens as an empty sheet that you can rename.'); // said plainly (live QA, 7 Dec 2026)
   }
 
   function addSheetNow() {

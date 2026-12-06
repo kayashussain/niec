@@ -156,7 +156,7 @@
       const row = el('div', 'ov-target-set');
       const input = el('input'); input.type = 'number'; input.min = '1'; input.max = '9999'; input.placeholder = 'Visas aimed for'; input.value = t && t.visas ? t.visas : '';
       const save = el('button', 'btn btn-sm', t && t.visas ? 'Change target' : 'Set the target'); save.type = 'button';
-      save.addEventListener('click', async () => { try { await api('/api/planning/targets/' + ins.selected, { visas: input.value, byDate: (t && t.byDate) || '', startDate: (t && !t.startGuessed && t.startDate) || '', note: (t && t.note) || '' }); window.NiecUI.toast('Target saved', { type: 'success' }); load(); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } });
+      save.addEventListener('click', async () => { if (!String(input.value).trim()) { window.NiecUI.toast('Type the number of visas first.', { type: 'error' }); input.focus(); return; } /* an empty box saved nothing but said "Target saved" (live QA, 7 Dec 2026) */ try { await api('/api/planning/targets/' + ins.selected, { visas: input.value, byDate: (t && t.byDate) || '', startDate: (t && !t.startGuessed && t.startDate) || '', note: (t && t.note) || '' }); window.NiecUI.toast('Target saved', { type: 'success' }); load(); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } });
       row.append(input, save);
       return row;
     };

@@ -379,6 +379,11 @@
   }
   $('addOpen').addEventListener('click', () => showAdd(true));
   $('addClose').addEventListener('click', () => { showAdd(false); message('addMsg', ''); $('addOpen').focus(); });
+  // Escape closes the Add a person panel as it closes every other window (live QA, 7 Dec 2026), unless a window over it is open.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || $('addCard').hidden || document.querySelector('dialog[open]') || e.defaultPrevented) return;
+    e.preventDefault(); $('addClose').click();
+  });
   $('addForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     message('addMsg', '');
