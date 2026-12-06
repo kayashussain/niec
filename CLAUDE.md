@@ -116,6 +116,25 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answers (6 Dec 2026, the menu)
+
+43. **The side menu is approved as drawn on the canvas** ("Simple card, every stage", boards "Menu · Admin, account menu open" and
+    "Menu · every team, and folded") and is built **in that look in full, IBM Plex Sans too**, for every account: a Search button at
+    the top (the quick search of Ctrl K), each team's pages as before, the account at the bottom with **"Fold the menu" below the
+    name**, and the menu drawn **at the canvas size** (100%, 232px wide) while the pages stay at 80%. **The logo stays**
+    (picture, size, motion, dark version); it may be improved but never removed. See DESIGN.md, "Menu", and `HAND9` in
+    `scripts/build-chrome.js`.
+
+44. **Laptop only, light only** (the owner, 6 Dec 2026). The portal is made for laptops: do not design for, check or fix the
+    phone view. Dark mode is not being worked on: do not design for, check or fix dark mode. Reviews and screenshots are of the
+    light look on a laptop screen only.
+
+45. **The menu is exactly the canvas, the mark too** (the owner, 6 Dec 2026: "remove the logo and give me the logo that has been
+    mentioned in the canvas… nothing that you can change or modify"). The side menu shows the canvas's mark (a 32px green square #14532d
+    with white "SR" and "Student Recruit 360" beside it; folded, the 36px square alone) in place of the picture logo; this replaces
+    answer 43's "the logo stays" for the menu. Every row, icon, colour and size is the canvas's (boards "Menu · Admin", "Menu · every
+    team" and "Intake picker, menu unfolded / folded"); measure against the canvas drawn with IBM Plex, never by eye.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
