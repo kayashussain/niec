@@ -30490,6 +30490,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ig-win 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ig-win .ig-win-foot .btn-primary:hover { background: #14532d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec !important; color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .p-dialog-body.ig-win { padding-bottom: 0 !important; }
+/* Live QA round 3 (7 Dec 2026): an Apple-look rule wrote "Mock Team" above the title for the Mock Team only; board G1 has no such line. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-mock body #page.mt-page .p-head > div:first-child:has(#igSub)::before { content: none !important; display: none !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .p-page:has(.dw-page) { max-width: none !important; padding: 0 40px 28px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager):has(.dw-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body:has(.dw-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .p-page:has(.dw-page) { background: #fff !important; }

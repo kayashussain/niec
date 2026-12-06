@@ -1849,6 +1849,8 @@ ${IG_DLG} .ig-win .ig-win-foot .btn-primary { border: 0; background: #166534; co
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary:hover { background: #14532d; }
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec; color: #69707c; }
 ${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
+/* Live QA round 3 (7 Dec 2026): an Apple-look rule wrote "Mock Team" above the title for the Mock Team only; board G1 has no such line. */
+${A}.app-mock body #page.mt-page .p-head > div:first-child:has(#igSub)::before { content: none; display: none; }
 `;
 
 // 🔴 STYLE CHANGED (2026-12-06, answer 55, see CSS-CHANGES.md): the Partners pages (Partner Universities, B2B Partners, Agents, Apply

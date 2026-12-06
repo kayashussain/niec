@@ -580,10 +580,12 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
         'Record every serious inquiry with Add student on the day it comes in, even if the student never applies.', 'Inquiries recorded each week, and the share that go on to apply.', 'Medium');
     }
   }
-  if (plan.spend.length === 0 && n >= MIN_SAMPLE) {
-    add('P2', 'Marketing', 'No marketing spend is recorded', ['The spend table on the Channels page is empty.'],
-      'Without what each channel cost, the cost of a lead, an application and a visa cannot be worked out, so the budget cannot be moved to what works.',
-      'Enter the spend of each month by source (adverts, events, printing, agent payments) on the Channels page. Ten minutes a month.', 'Months with spend recorded.', 'High');
+  // Costs are entered on Events and marketing now (each event or campaign has its cost); the old Channels page is gone (live QA, 7 Dec 2026).
+  const costedEvents = (plan.events || []).filter((e) => Number(e && e.cost) > 0).length;
+  if (plan.spend.length === 0 && costedEvents === 0 && n >= MIN_SAMPLE) {
+    add('P2', 'Marketing', 'No marketing cost is recorded', ['No event or campaign on Events and marketing has its cost entered.'],
+      'Without what each event and campaign cost, the cost of a lead, an application and a visa cannot be worked out, so the budget cannot be moved to what works.',
+      'Enter the cost of each event and campaign on Events and marketing (adverts, events, printing). A few minutes each.', 'Events and campaigns with their cost entered.', 'High');
   } else if (channels.spendTotal > 0) {
     const paidFor = channels.sources.filter((s) => s.spend > 0);
     const noVisa = paidFor.filter((s) => s.students >= MIN_SAMPLE && s.visas === 0 && s.active === 0);
