@@ -2996,6 +2996,230 @@ ${L}${PT_TODAY} body .dw-page .td-work .td-attn-mid small { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page .td-work .td-attn-more { margin: 8px 0 0; font-size: 13px; }
 ${L}${PT_TODAY} body .dw-page .td-work .td-attn-more { color: #166534; }
 `;
+// 🔴 CSS CHANGED (2026-12-06): the Application Team's, the Mock Team's and a branch's Today, with Missing details, the bell's
+// Notifications and a branch's Assign a task | from: the Chrome look (Google Sans, blue tabs and buttons) | to: the canvas look of
+// boards W1 to W4 and H1 to H3 ("Simple card, every stage", approved by the overseer for the owner, 6 Dec 2026, answer 56): IBM Plex
+// Sans on a white page, four white tiles, segmented tabs, pill kinds, each group a white box with its heading as the box's head,
+// the same task rows as Admin's Today (HAND_TODAY's rows, copied below for .tda-panel). Layout and words unchanged.
+const PT_TEAMS = '.app-only';
+const TT = `${A}${PT_TEAMS} body:not(#tt9) .tda-page`;
+const TL = `${L}${PT_TEAMS} body:not(#tt9) .tda-page`;
+const PLEXF = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+const SEARCH_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4'/%3E%3C/svg%3E")`;
+const DOWN_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
+const PLUS_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")`;
+const CHECK_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E")`;
+// Admin's task rows, for the rows of a team's panel (not the box itself: here the group is the box).
+const TEAM_ROWS = HAND_TODAY.split('\n').filter((l) => l.includes('.dt-col') && !l.startsWith('/*') && !/\.dt-col \{/.test(l))
+  .map((l) => l.split(`${PT_TODAY} body .dw-page .dt-col`).join(`${PT_TEAMS} body:not(#tt9) .tda-page .tda-panel`)).join('\n');
+const HAND_TEAMS_TODAY = `
+/* The page: white, at the full width (the live rule centres every page in 1200px). */
+${A}${PT_TEAMS} body:not(#tt9) .p-page:has(.tda-page) { max-width: none; margin: 0; padding: 0 40px 28px; }
+${L}${PT_TEAMS}:has(.tda-page), ${L}${PT_TEAMS} body:has(.tda-page), ${L}${PT_TEAMS} body:not(#tt9) .p-page:has(.tda-page) { background: #fff; }
+${TT} { max-width: none; margin: 0; padding: 0; font-family: ${PLEXF}; letter-spacing: 0; }
+${TT} :is(h1, h2, h3, p, span, b, a, button, textarea, input, select, label, div) { font-family: ${PLEXF}; letter-spacing: 0; }
+/* Title over the date; search, Assign a task (a branch) and the bell at the right. */
+${TT} .tda-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 0 20px; }
+${TT} .tda-title { display: flex; flex-direction: column; gap: 6px; }
+${TT} .tda-title h1 { order: 1; margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+${TT} .tda-title .tda-date { order: 2; margin: 0; font-size: 14px; line-height: 1.4; font-weight: 400; text-transform: none; letter-spacing: 0; }
+${TL} .tda-title h1 { color: #16181d; }
+${TL} .tda-date { color: #69707c; }
+${TT} .tda-right { display: flex; align-items: center; gap: 8px; margin: 0; }
+${TT} .tda-segslot { display: flex; margin: 0; }
+${TT} .tda-search { display: block; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+${TT} .tda-search::before, ${TT} .tda-search::after { content: none; display: none; }
+${TT} .tda-search input.td-search-input { width: 280px; height: 40px; min-height: 40px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 400; box-shadow: none; background-image: ${SEARCH_ICO}; background-repeat: no-repeat; background-position: 12px center; background-size: 16px 16px; }
+${TL} .tda-search input.td-search-input { background-color: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${TL} .tda-search input.td-search-input::placeholder { color: #69707c; }
+${TL} .tda-search input.td-search-input:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${TT} .tda-right .bt-assign { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; margin: 0; padding: 0 16px; border-radius: 10px; border: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; box-shadow: none; text-transform: none; }
+${TT} .tda-right .bt-assign::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: ${PLUS_ICO} center / 16px 16px no-repeat; mask: ${PLUS_ICO} center / 16px 16px no-repeat; }
+${TL} .tda-right .bt-assign { background: #166534; color: #fff; }
+${TL} .tda-right .bt-assign:hover { background: #14532d; }
+${TT} .td-bell-wrap { position: relative; margin: 0; }
+${TT} button.td-bell { position: relative; width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 10px; box-shadow: none; display: grid; place-items: center; }
+${TL} button.td-bell, ${TL} button.td-bell:hover { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
+${TL} button.td-bell:hover { background: #f4f5f7; }
+${TL} button.td-bell[aria-expanded="true"], ${TL} button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
+${TT} button.td-bell svg { width: 18px; height: 18px; }
+${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
+${TL} .td-bell-count { background: #b42318; color: #fff; }
+/* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
+${TT} .td-bell-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
+${TL} .td-bell-pop { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
+${TT} .td-bell-pop .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+${TT} .td-bell-pop .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
+${TL} .td-bell-pop .td-inbox-head { border-bottom-color: #f0f2f5; }
+${TT} .td-bell-pop .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
+${TL} .td-bell-pop .td-inbox-head h2 { color: #16181d; }
+${TT} .td-bell-pop .td-inbox-list { margin: 0; padding: 0; }
+${TT} .td-bell-pop .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${TL} .td-bell-pop .td-inbox-sec { color: #69707c; }
+${TT} .td-bell-pop .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
+${TL} .td-bell-pop .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
+${TL} .td-bell-pop .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
+${TT} .td-bell-pop .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+${TL} .td-bell-pop .td-note-av { background: #e6f2ea; color: #14532d; }
+${TT} .td-bell-pop .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+${TT} .td-bell-pop .td-note-line, ${TT} .td-bell-pop .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TL} .td-bell-pop .td-note-line, ${TL} .td-bell-pop .td-note-line b { color: #3d434d; }
+${TT} .td-bell-pop .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${TT} .td-bell-pop .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
+${TL} .td-bell-pop .td-note-task, ${TL} .td-bell-pop .td-note-task > * { color: #16181d; }
+${TT} .td-bell-pop .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
+${TL} .td-bell-pop .td-note-side, ${TL} .td-bell-pop .td-note-when { color: #69707c; }
+${TT} .td-bell-pop .td-inbox > button:not(.td-note), ${TT} .td-bell-pop .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
+${TL} .td-bell-pop .td-inbox > button:not(.td-note), ${TL} .td-bell-pop .td-inbox > a { color: #166534; }
+/* Four white tiles (two for a branch). */
+${TT} .tda-tasks { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
+${TT} .tda-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+${TT} .tda-tiles.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${TT} .tda-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 14px 16px; border-radius: 12px; box-shadow: none; text-align: left; }
+${TL} .tda-tile { background: #fff; border: 1px solid #e7e9ee; }
+${TL} .tda-tile:hover { background: #f8f9fb; border-color: #e7e9ee; }
+${TT} .tda-tile-k { display: block; margin: 0; padding: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+${TT} .tda-tile-k::before { content: none; display: none; }
+${TT} .tda-tile-n { display: block; margin: 6px 0 0; font-size: 28px; line-height: 1; font-weight: 600; }
+${TT} .tda-tile-s { display: block; margin: 6px 0 0; font-size: 12px; line-height: 16px; font-weight: 400; }
+${TL} .tda-tile-k { color: #3d434d; }
+${TL} .tda-tile-n { color: #16181d; }
+${TL} .tda-tile:is(.is-late, .is-miss) .tda-tile-n { color: #9a3412; }
+${TL} .tda-tile-s { color: #69707c; }
+/* Today, Later, Missing details: one segmented switch; the kinds as pills at the right. */
+${TT} .tda-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; margin: 0; padding: 0; border: 0; }
+${TT} .tda-seg { display: inline-flex; gap: 2px; margin: 0; padding: 4px; border: 0; border-radius: 12px; box-shadow: none; }
+${TL} .tda-seg { background: #f0f2f5; }
+${TT} .tda-view { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; margin: 0; padding: 0 14px; border: 0; border-radius: 9px; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+${TT} .tda-view::after, ${TT} .tda-view::before { content: none; display: none; }
+${TL} .tda-view { background: transparent; color: #3d434d; }
+${TL} .tda-view:hover { background: rgba(255, 255, 255, .6); }
+${TT} .tda-view[aria-selected="true"] { font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
+${TL} .tda-view[aria-selected="true"], ${TL} .tda-view[aria-selected="true"]:hover { background: #fff; color: #16181d; }
+${TT} .tda-view-n { margin: 0; padding: 0; background: none; font-size: 12px; line-height: 16px; font-weight: 500; }
+${TL} .tda-view-n, ${TL} .tda-view[aria-selected="true"] .tda-view-n { color: #69707c; background: none; }
+${TT} .tda-view .td-view-dot { position: static; display: inline-block; width: 6px; height: 6px; margin: 0; border-radius: 3px; }
+${TL} .tda-view .td-view-dot { background: #b42318; }
+${TT} .tda-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+${TT} .tda-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 32px; margin: 0; padding: 0 12px; border-radius: 16px; box-shadow: none; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+${TL} .tda-pill { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
+${TL} .tda-pill:hover { background: #f8f9fb; }
+${TL} .tda-pill[aria-selected="true"], ${TL} .tda-pill[aria-selected="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
+${TT} .tda-pill-n { margin: 0; padding: 0; background: none; font-size: 12px; font-weight: 500; }
+${TL} .tda-pill-n { color: #69707c; background: none; }
+${TL} .tda-pill[aria-selected="true"] .tda-pill-n { color: #14532d; }
+/* Each group a white box; its heading is the box's head. */
+${TT} .tda-group { margin: 0; padding: 0; border-radius: 12px; overflow: hidden; box-shadow: none; }
+${TL} .tda-group { background: #fff; border: 1px solid #e7e9ee; }
+${TT} .tda-group + .tda-group { margin-top: 0; }
+${TT} .tda-gh, ${TT} .tda-gh.is-late { display: flex; align-items: center; min-height: 56px; box-sizing: border-box; margin: 0; padding: 0 20px; border: 0; border-bottom: 1px solid; font-size: 16px; line-height: 1.3; font-weight: 600; text-transform: none; letter-spacing: 0; }
+${TL} .tda-gh, ${TL} .tda-gh.is-late { color: #16181d; border-bottom-color: #e7e9ee; background: #fff; }
+${TT} .tda-panel { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+${TEAM_ROWS}
+/* Rows: the "Something new" dot on the initials; the hint under the Waiting pill; Missing details' count as an orange pill. */
+${TT} .tda-panel .tdx-new { position: static; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 2px 0 0; border: 0; border-radius: 4px; }
+${TL} .tda-panel .tdx-new { background: #166534; }
+${TT} .tda-panel .tdy-side { grid-column: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
+${TT} .tda-panel .tdy-side .tdx-age { grid-column: auto; }
+${TT} .tda-panel .tdy-hint { margin: 0; font-size: 12px; line-height: 16px; font-weight: 400; }
+${TL} .tda-panel .tdy-hint { color: #b42318; }
+${TT} .tda-panel .tdy-misscount { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 0; height: 22px; margin: 0; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+${TT} .tda-panel .tdy-misscount::before { content: none; display: none; }
+${TL} .tda-panel .tdy-misscount { background: #fdeee3; color: #9a3412; }
+${TL} .tda-panel .tdx-miss.is-open > .tdx-head, ${TL} .tda-panel .tdx-miss.is-open > .tdx-head:hover { background: #fbfcfd; }
+${TL} .tda-panel .tdx-miss.is-open { background: #fbfcfd; }
+/* The opened task's details (the teams' own): two columns of label and value in a white box, Missing in red, Add in green. */
+${TT} .tda-panel .tdy-details { margin: 0; padding: 14px 16px; border-radius: 10px; }
+${TL} .tda-panel .tdy-details { background: #fff; }
+${TT} .tda-panel .tdy-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; margin: 0; }
+${TT} .tda-panel .tdy-sec { margin: 0; padding: 0; border: 0; background: none; }
+${TT} .tda-panel .tdy-sech { margin: 0 0 6px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${TL} .tda-panel .tdy-sech { color: #69707c; }
+${TT} .tda-panel .tdy-dl { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px; margin: 0; padding: 0; border: 0; }
+${TT} .tda-panel .tdy-l { font-size: 13px; line-height: 18px; font-weight: 400; }
+${TT} .tda-panel .tdy-v { min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${TL} .tda-panel .tdy-l { color: #69707c; }
+${TL} .tda-panel .tdy-v { color: #16181d; }
+${TL} .tda-panel .tdy-v.tdy-miss { color: #b42318; }
+${TT} .tda-panel .tdy-add { font-size: 13px; font-weight: 500; text-decoration: none; }
+${TL} .tda-panel .tdy-add, ${TL} .tda-panel .tdy-add:hover { color: #166534; }
+${TT} .tda-panel .tdy-add { display: inline-flex; align-items: center; height: auto; min-height: 0; margin: 0; padding: 0 4px; border: 0; border-radius: 6px; box-shadow: none; line-height: 20px; }
+${TL} .tda-panel .tdy-add, ${TL} .tda-panel .tdy-add:hover { background: transparent; }
+${TT} .tda-panel .tdy-cp { width: 28px; height: 28px; min-width: 28px; padding: 0; border: 0; border-radius: 8px; box-shadow: none; display: grid; place-items: center; }
+${TL} .tda-panel .tdy-cp { background: transparent; color: #69707c; }
+${TL} .tda-panel .tdy-cp:hover { background: #eef0f3; color: #16181d; }
+${TT} .tda-panel .tdy-cp svg { width: 15px; height: 15px; }
+/* Missing details opened: the things missing in a white box, Fix it as small buttons (the first one green). */
+${TT} .tda-panel .tdx-miss .tdy-missbody { display: block; margin: 0 20px 12px 70px; padding: 0; border: 1px solid; border-radius: 10px; overflow: hidden; }
+${TL} .tda-panel .tdx-miss .tdy-missbody { background: #fff; border-color: #e7e9ee; }
+${TT} .tda-panel .tdx-miss .tdy-pr { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; margin: 0; padding: 10px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+${L}${PT_TEAMS} body:not(#tt9) .tda-page .tda-panel .tdx-miss .tdy-pr + .tdy-pr { border-top: 1px solid #eef0f3; }
+${TT} .tda-panel .tdx-miss .tdy-pr-text { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+${TL} .tda-panel .tdx-miss .tdy-pr-text { color: #16181d; }
+${TT} .tda-panel .tdx-miss .btn { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 8px; box-shadow: none; font-size: 13px; font-weight: 500; }
+${TL} .tda-panel .tdx-miss .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${TL} .tda-panel .tdx-miss .btn.btn-primary { background: #166534; color: #fff; border: 0; }
+/* Nothing waiting: a white box, a green tick, a short title and the words. */
+${TT} .tda-clear { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; padding: 44px 20px 48px; border-radius: 12px; box-shadow: none; text-align: center; }
+${TL} .tda-clear { background: #fff; border: 1px solid #e7e9ee; }
+${TT} .tda-clear-ring { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; border: 0; border-radius: 50%; }
+${TL} .tda-clear-ring { background: #e6f2ea; color: #14532d; }
+${TT} .tda-clear-ring svg { display: none; }
+${TT} .tda-clear-ring::before { content: ""; width: 22px; height: 22px; background: currentColor; -webkit-mask: ${CHECK_ICO} center / 22px 22px no-repeat; mask: ${CHECK_ICO} center / 22px 22px no-repeat; }
+${TT} .tda-clear-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; }
+${TT} .tda-clear-line { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 400; }
+${TL} .tda-clear-title { color: #16181d; }
+${TL} .tda-clear-line { color: #69707c; }
+/* A branch's Assign a task: the canvas window (lines under the title and over the buttons), the student list, then who and what. */
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) { width: 560px; max-width: calc(100vw - 48px); margin: auto; padding: 0; border: 0; border-radius: 14px; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); font-family: ${PLEXF}; letter-spacing: 0; overflow: hidden; }
+${L}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) { background: #fff; color: #16181d; }
+${L}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about)::backdrop { background: rgba(22, 24, 29, .32); }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(h2, p, span, b, button, input, select, textarea, label, div) { font-family: ${PLEXF}; letter-spacing: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-head h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; display: grid; place-items: center; font-size: 20px; line-height: 1; font-weight: 400; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-x:hover { background: #e4e7ec; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-body { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px 20px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-ask { margin: 0 0 -8px; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box { width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) input.bt-find-box::placeholder { color: #69707c; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find { display: flex; flex-direction: column; margin: 0 -8px; padding: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-find-row:is(:hover, :focus-visible) { background: #f4f5f7; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; background: #e6f2ea; color: #14532d; font-size: 12px; font-weight: 600; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-name { font-size: 14px; line-height: 20px; font-weight: 500; color: #16181d; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-about .bt-row-name { font-weight: 600; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-row-meta { font-size: 12px; line-height: 16px; font-weight: 400; color: #69707c; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-about { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: #f4f5f7; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .bt-change { margin-left: auto; padding: 0 4px; border: 0; background: transparent; box-shadow: none; color: #166534; font-size: 14px; font-weight: 500; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-form { display: flex; flex-direction: column; align-items: stretch; gap: 16px; margin: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-form[hidden], ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-field[hidden] { display: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-label { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; text-transform: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-req { color: #b42318; font-weight: 500; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(select, textarea) { width: 100%; box-sizing: border-box; margin: 0; border-radius: 10px; border: 1px solid #e7e9ee; background-color: #fff; color: #16181d; font-size: 14px; box-shadow: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) select { align-self: stretch; width: 100%; min-width: 100%; height: 40px; min-height: 40px; padding: 0 36px 0 12px; -webkit-appearance: none; appearance: none; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) textarea { padding: 9px 12px; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) :is(select, textarea):focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag { display: inline-flex; align-items: center; height: 36px; min-height: 36px; margin: 0; padding: 0 14px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; box-shadow: none; font-size: 13px; line-height: 18px; font-weight: 500; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag::before { content: none; display: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag:hover { background: #f8f9fb; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .td-tag[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: transparent; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-msg:empty, ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-goes:empty { display: none; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 0 -20px -18px; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; box-shadow: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn.btn-primary { background: #166534; color: #fff; border: 0; }
+${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about) .p-dialog-foot .btn.btn-primary:hover { background: #14532d; }
+/* Narrower windows (browser zoom in): the tiles go two by two and the search box gives way, nothing spills sideways. */
+@media (max-width: 1180px) {
+${TT} .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${TT} .tda-search input.td-search-input { width: 240px; }
+}
+`;
 const LEAKS = /^(?:table|thead|tbody|tfoot|tr|td|th)\b/;
 function scopeSel(sel, mark) {
   return splitTop(sel, ',').map((p) => {
@@ -3030,7 +3254,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
