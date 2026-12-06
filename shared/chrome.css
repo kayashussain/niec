@@ -22006,7 +22006,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block
   color: #1f1f1f;
 }
 .app-chrome .bk-body {
-  font: 400 14px/1.4 var(--cr-font);
+  font: 400 14px/normal var(--cr-font);
 }
 .app-chrome .bk-body button, .app-chrome .bk-body input {
   font-family: inherit;
@@ -22052,7 +22052,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block
   line-height: 1.5;
 }
 .app-chrome .bk-about > p.bk-dim:first-of-type {
-  line-height: 1.4;
+  line-height: normal;
 }
 .app-chrome:not([data-theme="dark"]) .bk-about h1, .app-chrome:not([data-theme="dark"]) .bk-done h1 {
   color: #1f1f1f;
@@ -31453,6 +31453,13 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border: 0 !important; background: #b42318 !important; color: #fff !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger:hover { background: #912018 !important; color: #fff !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+/* Mock QA of 7 Dec against boards K1 to K3, measured in CSS px: the words at the font's own line height (the boards set none), so a
+   table heading is 36px, a day heading 36px, a side list's person 50px; the counts 1px 8px; "3 more" 8px under the last person. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page :is(p, span, b, small, a, td, th, label, h2, h3):not(.bkg-ic, .mt-pill, button *, .btn *, .mt-slot *) { line-height: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-count { padding: 1px 8px !important; line-height: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-side .mt-list-head { padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page button.mt-more { padding: 8px 0 0 !important; line-height: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .p-head > div > h1 ~ p.bkg-sub, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .p-card :is(p.mt-hint, .mt-hint) { line-height: normal !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) :is(h1, h2, h3, p, span, b, i, a, button, input, textarea, select, label, div),
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ns-form):not(#fw0):not(#fw1), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ns-form):not(#fw0):not(#fw1) :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div),
