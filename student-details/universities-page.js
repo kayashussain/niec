@@ -387,7 +387,13 @@
     const catOf = (co) => { const P = window.FactPresent; return P.LEVEL_ORDER.includes(co.level) ? co.level : (P.levelOf(co.course, co.level) || ''); };
     const wanted = forStudent ? LEVEL_CATS[forStudent.level] || [] : [];
     const daysTo = (d) => { const P = window.FactPresent; const x = d ? P.parseDate(d) : null; return x ? P.daysLeft(x.date) : null; };
-    const rows = u.courses.map((co) => {
+    // A course is built as a row only when it is in sight: the first three, and the rest when "Show all" is pressed. A short search
+    // ("a", "nursing") matches thousands of courses; building every row at once (about 98,000 elements for "a") froze the page for
+    // seconds and, on an ordinary laptop, drew it without its styles (the owner, 6 Dec 2026).
+    const closedOf = (co) => u.closed || R.stateOf(co.deadline ? daysTo(co.deadline) : (u.next ? u.next.days : null)) === 'closed';
+    const order = u.courses.map((co, n) => ({ co, n, closed: closedOf(co) }));
+    order.sort((a, b) => a.closed - b.closed || a.n - b.n); // closed courses last
+    const build = ({ co }) => {
       const cat = catOf(co);
       // A pathway college's degree is reached through its programme: "IY1, then this degree" (version 1.6, D1).
       const level = SHORT_LEVEL[cat] || cat || co.level || '';
@@ -402,19 +408,23 @@
       const P = window.FactPresent;
       const sch = P.plainMoney(co.scholarship);
       const actions = team ? window.ShortlistFor.button({ universityId: u.id, university: u.name, course: co.course, full: co.full || '', intake, level: level || '', fee: P.plainMoney(co.fee), scholarship: sch, duration: P.courseYears(co.duration), location: co.campus || '', deadline: applyBy, link: co.link || '' }) : null;
-      const r = R.row({ name: co.course, link: co.link || '', level: shown, starts: window.IntakeWindow.short((co.intakes || []).join(', ')) || window.IntakeWindow.short(intake), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: sch, scholarshipFull: sch && sch !== String(co.scholarship || '').trim() ? co.scholarship : '', applyBy, state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
-      return r;
-    });
-    // Closed courses last.
-    rows.sort((a, b) => a.classList.contains('is-closed') - b.classList.contains('is-closed'));
-    rows.forEach((r, n) => { if (n >= SHOW && !expanded.has(u.id)) r.hidden = true; });
+      return R.row({ name: co.course, link: co.link || '', level: shown, starts: window.IntakeWindow.short((co.intakes || []).join(', ')) || window.IntakeWindow.short(intake), length: co.duration, campus: co.campus || u.city || u.profileCity || '', fee: co.fee, scholarship: sch, scholarshipFull: sch && sch !== String(co.scholarship || '').trim() ? co.scholarship : '', applyBy, state: u.closed ? 'closed' : R.stateOf(days), tags: extra, actions });
+    };
+    const open = expanded.has(u.id);
+    const rows = (open ? order : order.slice(0, SHOW)).map(build);
     const list = el('div', 'us-crows');
-    list.append(R.head(), R.table(`Courses at ${u.name}`, rows));
+    const tbl = R.table(`Courses at ${u.name}`, rows);
+    list.append(R.head(), tbl);
     body.append(list);
-    if (u.courses.length > SHOW && !expanded.has(u.id)) {
+    if (u.courses.length > SHOW && !open) {
       const more = el('button', 'us-link ub-more', `Show all ${u.courses.length}`);
       more.type = 'button';
-      more.addEventListener('click', () => { expanded.add(u.id); rows.forEach((r) => { r.hidden = false; }); more.remove(); });
+      more.addEventListener('click', () => {
+        expanded.add(u.id);
+        const rest = order.slice(SHOW).map(build);
+        tbl.append(...rest);
+        more.remove();
+      });
       body.append(more);
     }
     c.append(body);

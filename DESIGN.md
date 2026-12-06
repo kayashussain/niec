@@ -63,6 +63,21 @@ text button with a green or red dot.
 `test/chrome-css-sync.test.js` fails until it has been run. The student's booking page (`/book/...`) and the login page are not a
 team's own view and keep their look.
 
+## The Universities pages' green look (the owner, 6 Dec 2026)
+
+The Universities list and one university's page are drawn as approved on the design canvas ("Universities", artboards U1 to U8):
+IBM Plex Sans (`shared/fonts/plex-sans-*.woff2`, SIL Open Font License), white ground, green actions (#166534; #3fa36a in dark),
+light grey lines, amber and red only for closing dates, blue only for the "Pathway college" tag. The menu and every other page keep
+the Chrome look. A university's page keeps its cover pictures (slideshow, dots, pause), logo, campus video and gallery, facts strip,
+About, Entry requirements, Courses (Share and Shortlist side by side) and Deadlines, and is 1080px wide as drawn.
+
+The look lives in one hand-written sheet, `student-details/universities-green.css`, linked last on `universities.html` and
+`university.html` (both have `<body id="uvBody">`). It is not generated and not in build-dark.js or build-chrome.js: dark mode is in
+the same sheet under `html[data-theme="dark"]`. chrome.css reaches four ids with `!important`, so every rule here starts with
+`#uvBody` six times and every declaration ends in `!important` (custom properties and `@font-face` excepted);
+`test/universities-green.test.js` checks this. Search results are always one column (`#cards.cards:has(> .is-board)`), and a
+search builds only the course rows it shows ("Show all" builds the rest).
+
 ## 0. The prompt (paste this whenever you ask for front-end work)
 
 > You are Apple's own design and web engineering team (the designer, the front-end engineer and the person who signs it off).

@@ -116,6 +116,13 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answer (6 Dec 2026, the Universities pages)
+
+42. **The Universities pages are in the approved green design** (design canvas "Universities", U1 to U8): the list and one
+    university's page only, with the logo, cover pictures and campus video kept; the menu and every other page stay in the Chrome
+    look. A search must never lose the page's style (results one column, names whole) nor freeze it. See DESIGN.md, "The Universities
+    pages' green look", and `test/universities-green.test.js`.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.

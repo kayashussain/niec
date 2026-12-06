@@ -167,6 +167,7 @@ const STATIC_FILES = {
   '/student-card.css': 'text/css; charset=utf-8',
   '/student-look.css': 'text/css; charset=utf-8', // the student card's one look for every person (the owner, 24 Nov 2026)
   '/universities.css': 'text/css; charset=utf-8',
+  '/universities-green.css': 'text/css; charset=utf-8', // the Universities pages in the approved green design (the owner, 6 Dec 2026); hand-written, not in build-dark.js or build-chrome.js
   '/portal-ui.js': 'text/javascript; charset=utf-8',
   '/student.html': 'text/html; charset=utf-8',
   '/bulk.html': 'text/html; charset=utf-8',
