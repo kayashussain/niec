@@ -1,3 +1,1125 @@
 /* Users in the approved canvas look (the owner, 6 Dec 2026, answer 54; design canvas "Simple card, every stage").
    Hand-written, NOT in scripts/build-chrome.js or build-dark.js. Linked last on the page. Every rule starts with the page's body id
    (#cvUsers) six times and every declaration is !important, so it beats chrome.css (three ids) on this page only. Light only (answer 44). */
+
+/* ---- The page: white, IBM Plex Sans, full width beside the menu (boards S1 to S3) ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers {
+  --cv-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  --cv-ink: #16181d !important;
+  --cv-ink2: #3d434d !important;
+  --cv-muted: #69707c !important;
+  --cv-line: #e7e9ee !important;
+  --cv-hair: #f0f2f5 !important;
+  --cv-soft: #fafbfc !important;
+  --cv-green: #166534 !important;
+  --cv-green-t: #14532d !important;
+  --cv-green-s: #e6f2ea !important;
+  --cv-red: #b42318 !important;
+  --cv-red-s: #fdecea !important;
+  --cv-red-line: #f1c4c0 !important;
+  --cv-amber: #92400e !important;
+  --cv-amber-s: #fef3c7 !important;
+  --cv-track: #f0f2f5 !important;
+  background: #ffffff !important;
+}
+/* The white reaches the foot of the window however short the list is */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: #ffffff !important;
+  pointer-events: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page {
+  max-width: none !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 28px 40px 40px !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+  font-family: var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page :is(h1, h2, h3, p, b, span, button, input, select, label, td, th, small, legend, summary, a) {
+  font-family: var(--cv-font) !important;
+}
+/* Title row */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 24px !important;
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head h1 {
+  margin: 0 !important;
+  font-size: 26px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.01em !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .page-head p {
+  margin: 6px 0 0 !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  color: var(--cv-muted) !important;
+}
+/* Buttons: green main, white outlined others, red outlined danger */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--cv-line) !important;
+  background: #ffffff !important;
+  color: var(--cv-ink) !important;
+  font: 500 14px/1 var(--cv-font) !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  cursor: pointer !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn:hover,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .btn:hover {
+  background: var(--cv-soft) !important;
+  border-color: #d5d9e0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn.btn-primary,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .btn.btn-primary {
+  background: var(--cv-green) !important;
+  border-color: var(--cv-green) !important;
+  color: #ffffff !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn.btn-primary:hover,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .btn.btn-primary:hover {
+  background: var(--cv-green-t) !important;
+  border-color: var(--cv-green-t) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn.btn-danger {
+  background: #ffffff !important;
+  border-color: var(--cv-red-line) !important;
+  color: var(--cv-red) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn.btn-danger:hover {
+  background: var(--cv-red-s) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn.btn-sm {
+  height: 32px !important;
+  padding: 0 14px !important;
+  font-size: 14px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .btn:focus-visible,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .btn:focus-visible {
+  outline: 2px solid var(--cv-green) !important;
+  outline-offset: 2px !important;
+}
+/* Segmented tabs: a grey track with a white pill for the open one */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] {
+  display: inline-flex !important;
+  width: auto !important;
+  max-width: 100% !important;
+  gap: 2px !important;
+  margin: 0 0 20px !important;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--cv-track) !important;
+  box-shadow: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 34px !important;
+  min-height: 0 !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--cv-ink2) !important;
+  font: 500 14px/1 var(--cv-font) !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"]::after,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"]::before {
+  display: none !important;
+  content: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"][aria-selected="true"] {
+  background: #ffffff !important;
+  color: var(--cv-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .14) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"] .count {
+  display: inline-block !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 1px 8px !important;
+  border-radius: 9px !important;
+  background: #e1e4e9 !important;
+  color: var(--cv-ink2) !important;
+  font: 500 12px/1.4 var(--cv-font) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"] .count:empty {
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .tabs[role="tablist"] [role="tab"][aria-selected="true"] .count {
+  background: var(--cv-green-s) !important;
+  color: var(--cv-green-t) !important;
+}
+/* ---- Cards: one hairline box, no shadow ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .card {
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+  border: 1px solid var(--cv-line) !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .notice {
+  margin: 0 0 16px !important;
+  padding: 12px 16px !important;
+  border: 1px solid #cfe3d6 !important;
+  border-radius: 12px !important;
+  background: #f3f8f5 !important;
+  color: var(--cv-ink) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  box-shadow: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .notice code {
+  padding: 1px 6px !important;
+  border-radius: 6px !important;
+  background: #ffffff !important;
+  border: 1px solid var(--cv-line) !important;
+  font-size: 13px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .msg {
+  margin: 0 !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+  color: var(--cv-green-t) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .msg:not(:empty) {
+  padding: 10px 16px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .msg.error {
+  color: var(--cv-red) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .muted {
+  color: var(--cv-muted) !important;
+}
+/* The search beside the tabs (it stays inside the People tab, so it goes with it) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people {
+  position: relative !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFind {
+  position: absolute !important;
+  top: -61px !important;
+  right: 0 !important;
+  width: 260px !important;
+  max-width: 40% !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px 0 36px !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--cv-line) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  color: var(--cv-ink) !important;
+  font: 400 14px var(--cv-font) !important;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px 50% / 16px 16px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFind::placeholder {
+  color: var(--cv-muted) !important;
+  opacity: 1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFind:focus {
+  border-color: var(--cv-green) !important;
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, .14) !important;
+}
+/* The team list: the filter chips and the hint in one bar, then the table */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list:not(#studentsCard) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  padding: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list:not(#studentsCard) > .us-tools {
+  display: contents !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFilter {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 52px !important;
+  margin: 0 !important;
+  padding: 10px 12px 10px 16px !important;
+  box-sizing: border-box !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFilter button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 30px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 15px !important;
+  border: 1px solid var(--cv-line) !important;
+  background: #ffffff !important;
+  color: var(--cv-ink2) !important;
+  font: 500 13px/1 var(--cv-font) !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFilter button span {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  color: inherit !important;
+  font: 500 12px/1 var(--cv-font) !important;
+  opacity: .8 !important;
+  min-width: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFilter button:hover {
+  background: var(--cv-soft) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFilter button[aria-pressed="true"] {
+  border-color: var(--cv-green) !important;
+  background: var(--cv-green-s) !important;
+  color: var(--cv-green-t) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people .us-hint {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: block !important;
+  align-self: stretch !important;
+  line-height: 52px !important;
+  text-align: right !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+  font: 400 13px/52px var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+  white-space: nowrap !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people .us-hint b {
+  font-weight: 400 !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list > table,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list > #peopleNone,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list > .msg {
+  grid-column: 1 / -1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleNone {
+  margin: 0 !important;
+  padding: 16px !important;
+  font-size: 14px !important;
+  color: var(--cv-muted) !important;
+}
+/* ---- Tables: compact rows, a light header row (People, Students, Logged-in devices) ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page table {
+  display: table !important;
+  width: 100% !important;
+  margin: 0 !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  table-layout: fixed !important;
+  background: transparent !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page thead {
+  display: table-header-group !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tbody {
+  display: table-row-group !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tr {
+  display: table-row !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tr[hidden] {
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page th {
+  display: table-cell !important;
+  box-sizing: border-box !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  text-align: left !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font: 500 13px var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  background: var(--cv-soft) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page td {
+  display: table-cell !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  padding: 10px 12px !important;
+  vertical-align: middle !important;
+  text-align: left !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cv-hair) !important;
+  font: 400 14px/1.35 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+  background: transparent !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page td[data-label]::before {
+  content: none !important;
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tbody tr:last-child > td {
+  border-bottom: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tbody tr:hover > td {
+  background: #fcfcfd !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tr.is-disabled > td {
+  opacity: 1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tr.is-disabled .who b {
+  color: var(--cv-muted) !important;
+}
+/* People: Name, Team, Status, Last login, Devices (right), actions (right; room for "This is you" and "Edit name or email") */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(1) {
+  width: 25% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(2) {
+  width: 16% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(3) {
+  width: 14% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(4) {
+  width: 16% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(5) {
+  width: 8% !important;
+  text-align: right !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(6) {
+  width: 21% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table td:nth-child(5) {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums !important;
+}
+/* The person: a round green mark, the name, the username and email in grey */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who > div {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who b {
+  font: 500 14px/1.3 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .who > div > span {
+  font: 400 12px/1.35 var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .avatar {
+  display: grid !important;
+  place-items: center !important;
+  flex: none !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 16px !important;
+  margin: 0 !important;
+  background: var(--cv-green-s) !important;
+  color: var(--cv-green-t) !important;
+  font: 600 12px/1 var(--cv-font) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+/* The team: small grey square chips */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 22px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: var(--cv-hair) !important;
+  color: var(--cv-ink2) !important;
+  font: 500 12px/1 var(--cv-font) !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .chip.chip-extra {
+  background: #ffffff !important;
+  box-shadow: inset 0 0 0 1px var(--cv-line) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .chip.chip-warn {
+  background: var(--cv-amber-s) !important;
+  color: var(--cv-amber) !important;
+}
+/* Status: a pill with a dot */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 24px !important;
+  padding: 0 9px !important;
+  border-radius: 12px !important;
+  font: 500 13px/1 var(--cv-font) !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .pill::before {
+  content: "" !important;
+  flex: none !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 3px !important;
+  background: currentColor !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .pill.pill-ok {
+  background: var(--cv-green-s) !important;
+  color: var(--cv-green-t) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .pill.pill-wait {
+  background: var(--cv-amber-s) !important;
+  color: var(--cv-amber) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .pill.pill-off {
+  background: var(--cv-hair) !important;
+  color: var(--cv-ink2) !important;
+}
+/* Actions: Edit and the ⋯ menu at the right; "This is you" in grey before the button */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px 6px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions > .muted {
+  order: -1 !important;
+  margin-right: 6px !important;
+  font: 400 13px var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+  white-space: nowrap !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions .btn {
+  height: 32px !important;
+  padding: 0 14px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more {
+  position: relative !important;
+  display: inline-block !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > summary.btn {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  list-style: none !important;
+  font-size: 0 !important;
+  color: var(--cv-ink2) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > summary.btn::-webkit-details-marker {
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > summary.btn::before {
+  content: "\22EF" !important;
+  display: block !important;
+  font: 500 16px/1 var(--cv-font) !important;
+  color: var(--cv-ink2) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more[open] > summary.btn {
+  background: var(--cv-hair) !important;
+  border-color: #d5d9e0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > .row-menu {
+  position: absolute !important;
+  top: 38px !important;
+  right: 0 !important;
+  left: auto !important;
+  z-index: 30 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 210px !important;
+  padding: 6px !important;
+  margin: 0 !important;
+  border: 1px solid var(--cv-line) !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, .14), 0 2px 6px rgba(16, 24, 40, .06) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > .row-menu > button {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  height: 36px !important;
+  min-height: 0 !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--cv-ink) !important;
+  font: 400 14px/1 var(--cv-font) !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > .row-menu > button:hover,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > .row-menu > button:focus-visible {
+  background: var(--cv-hair) !important;
+  outline: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > .row-menu > button.danger {
+  color: var(--cv-red) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .row-more > .row-menu > button.danger:hover {
+  background: var(--cv-red-s) !important;
+}
+/* The students' own logins (only when an old one is left) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #studentsCard .card-head {
+  padding: 14px 16px 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #studentsCard .card-head h2 {
+  margin: 0 !important;
+  font: 600 16px var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #studentsCard > p {
+  margin: 4px 16px 12px !important;
+  font-size: 13px !important;
+  color: var(--cv-muted) !important;
+}
+/* ---- Logged-in devices: one bar with the line and "Log everyone else out", then the table (board S3) ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  padding: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > .card-head {
+  display: contents !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > .card-head h2 {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > p {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 52px !important;
+  margin: 0 !important;
+  padding: 0 12px 0 16px !important;
+  box-sizing: border-box !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+  font: 400 13px var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices #endOthers {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  align-self: center !important;
+  height: 32px !important;
+  margin: 0 12px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card::before {
+  content: "" !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > table,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices > .card > .msg {
+  grid-column: 1 / -1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(1) {
+  width: 26% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(2) {
+  width: 18% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(3) {
+  width: 13% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(4) {
+  width: 16% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(5) {
+  width: 16% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table th:nth-child(6) {
+  width: 11% !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table td:nth-child(6) {
+  text-align: right !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices table td:nth-child(6) > .muted {
+  font-size: 13px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-devices .who > div > span {
+  color: var(--cv-muted) !important;
+}
+/* ---- Add a person: a side panel at the right, the page dimmed behind it (board S2) ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard:not([hidden]) {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: auto !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 520px !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-left: 1px solid var(--cv-line) !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 200vmax rgba(22, 24, 29, .38), -12px 0 40px rgba(16, 24, 40, .16) !important;
+  animation: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > h2 {
+  margin: 0 !important;
+  padding: 24px 28px 0 !important;
+  font: 600 20px/1.3 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > p {
+  margin: 0 !important;
+  padding: 6px 28px 16px !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+  font: 400 13px/1.45 var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > form {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > form > .form,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  margin: 0 !important;
+  padding: 18px 28px 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > form > #addAccess,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editAccess {
+  padding: 0 28px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > .msg {
+  flex: none !important;
+  padding: 0 28px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard > .msg:not(:empty) {
+  padding: 12px 28px !important;
+  border-top: 1px solid var(--cv-line) !important;
+}
+/* The fields (Add and Edit) */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form label,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  width: auto !important;
+  margin: 0 !important;
+  font: 500 13px/1.3 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+  text-align: left !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form input,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form input,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access select,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access select,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access input[type="search"],
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access input[type="search"] {
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--cv-line) !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: var(--cv-ink) !important;
+  font: 400 14px var(--cv-font) !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form input::placeholder,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form input::placeholder {
+  color: #9aa1ac !important;
+  opacity: 1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form input:focus,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form input:focus,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access select:focus,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access select:focus {
+  border-color: var(--cv-green) !important;
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, .14) !important;
+}
+/* Access: one column of cards with a box each; a ticked one is green */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access {
+  margin: 18px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access legend,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access legend {
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  font: 500 13px var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check-group,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check-group {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check {
+  display: grid !important;
+  grid-template-columns: 18px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border: 1px solid var(--cv-line) !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  min-height: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check[hidden],
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check[hidden] {
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check:hover,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check:hover {
+  background: var(--cv-soft) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check:has(input:checked),
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check:has(input:checked) {
+  border-color: var(--cv-green) !important;
+  background: #f5faf7 !important;
+  box-shadow: 0 0 0 1px var(--cv-green) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check input,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check input {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 1px 0 0 !important;
+  accent-color: var(--cv-green) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check span,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check b,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check b {
+  font: 500 14px/1.35 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .check small,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .check small {
+  font: 400 12px/1.4 var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .task-team {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  margin: 12px 0 0 !important;
+  padding: 12px 14px !important;
+  border-radius: 10px !important;
+  background: var(--cv-soft) !important;
+  border: 1px solid var(--cv-line) !important;
+  box-shadow: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team[hidden],
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .task-team[hidden] {
+  display: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team.is-missing,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .task-team.is-missing {
+  border-color: #f5c46b !important;
+  background: #fffaf0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team span,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .task-team span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team b,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .task-team b {
+  font: 500 14px var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .task-team small,
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .task-team small {
+  font: 400 12px/1.4 var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+/* The buttons at the foot of the panel, always in view: the hint at the left, Close, then Add person */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form-actions {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  margin: 20px 0 0 !important;
+  padding: 16px 28px !important;
+  border-top: 1px solid var(--cv-line) !important;
+  background: #ffffff !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form-actions .hint {
+  order: 0 !important;
+  flex: 1 1 160px !important;
+  margin: 0 !important;
+  font: 400 12px/1.4 var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form-actions #addClose {
+  order: 1 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form-actions .btn-primary {
+  order: 2 !important;
+}
+/* ---- Edit: the same side panel (a dialog) ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog[open] {
+  position: fixed !important;
+  inset: 0 0 0 auto !important;
+  display: block !important;
+  width: 520px !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-left: 1px solid var(--cv-line) !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: var(--cv-ink) !important;
+  box-shadow: -12px 0 40px rgba(16, 24, 40, .16) !important;
+  overflow: hidden !important;
+  animation: none !important;
+  transform: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog::backdrop {
+  background: rgba(22, 24, 29, .38) !important;
+  backdrop-filter: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editForm {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--cv-font) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editForm > h2 {
+  margin: 0 !important;
+  padding: 24px 28px 18px !important;
+  border-bottom: 1px solid var(--cv-line) !important;
+  font: 600 20px/1.3 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editForm > .form {
+  flex-direction: column !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editNote {
+  margin: 14px 28px 0 !important;
+  font: 400 12px/1.4 var(--cv-font) !important;
+  color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .dialog-actions {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  margin: auto 0 0 !important;
+  padding: 16px 28px !important;
+  border-top: 1px solid var(--cv-line) !important;
+  background: #ffffff !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editAccess {
+  margin-bottom: 20px !important;
+}
+/* ---- The questions (Remove, Disable, Log everyone else out ...) ---- */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  color: var(--cv-ink) !important;
+  box-shadow: 0 24px 60px rgba(22, 24, 29, .22) !important;
+  width: 420px !important;
+  max-width: calc(100% - 32px) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog::backdrop {
+  background: rgba(22, 24, 29, .38) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog form {
+  margin: 0 !important;
+  padding: 22px 24px 20px !important;
+  font-family: var(--cv-font) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog h2 {
+  margin: 0 0 6px !important;
+  font: 600 18px/1.3 var(--cv-font) !important;
+  color: var(--cv-ink) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog p {
+  margin: 0 !important;
+  font: 400 14px/1.5 var(--cv-font) !important;
+  color: var(--cv-ink2) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog .ui-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  margin: 20px 0 0 !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog .ui-actions button {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 16px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--cv-line) !important;
+  background: #ffffff !important;
+  color: var(--cv-ink) !important;
+  font: 500 14px/1 var(--cv-font) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  text-transform: none !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog .ui-actions button.ui-ok {
+  background: var(--cv-green) !important;
+  border-color: var(--cv-green) !important;
+  color: #ffffff !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog .ui-actions button.ui-ok.danger {
+  background: var(--cv-red) !important;
+  border-color: var(--cv-red) !important;
+  color: #ffffff !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers dialog.ui-dialog .ui-actions button:focus-visible {
+  outline: 2px solid var(--cv-green) !important;
+  outline-offset: 2px !important;
+}
+/* ---- Narrow room (zoomed in): the search goes under the tabs; the hint goes under the chips ---- */
+@media (max-width: 1100px) {
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page {
+  padding: 24px 24px 32px !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people > .us-list:not(#studentsCard) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people .us-hint {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  text-align: left !important;
+  line-height: 1.4 !important;
+  padding: 8px 16px !important;
+  white-space: normal !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people #peopleFilter {
+  border-bottom: 0 !important;
+}
+}
