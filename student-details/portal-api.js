@@ -2094,7 +2094,7 @@ function createPortalApi({
       missing: missing ? [...missing.values()].sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
       // How many different students wait in these lists: a student in two lists (no passport details and not applied yet) counts once.
       waiting: new Set(space.sections.flatMap((k) => by[k].rows.map((r) => r.id))).size,
-      sections: space.sections.map((k) => by[k]).map((x) => ({ key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length, students: x.rows.sort((a, b) => b.waited - a.waited).slice(0, x.key === 'check' ? 100 : perList) })),
+      sections: space.sections.map((k) => by[k]).map((x) => ({ key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length, students: x.rows.sort((a, b) => b.waited - a.waited).slice(0, x.key === 'check' ? Math.max(100, perList) : perList) })),
     };
   }
 
@@ -2204,7 +2204,8 @@ function createPortalApi({
       const card = all[row._id] || {};
       list.push({ id: row._id, name: nameOf(row), row, card, apps: applicationsOf(row, card), intake: text(sheet.name), moved: movedOf(card) });
     }));
-    return branchInsights(list, today, [...new Set(sheets.map((sh) => text(sh.name)))]);
+    const cur = currentIntake();
+    return branchInsights(list, today, [...new Set(sheets.map((sh) => text(sh.name)))], cur ? text(cur.name) : undefined);
   }
 
   const WINS = [['VISA RECEIVED DATE', 'Visa received'], ['CAS RECEIVED DATE', 'CAS received'], ['OFFER RECEIVED DATE', 'Offer received'], ['PAYMENT DATE', 'Deposit paid']];
@@ -2215,7 +2216,8 @@ function createPortalApi({
     const dayNo = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000);
     const now = dayNo(today);
     const all = cards.all();
-    const t = todayServed(user, { perList: 200 });
+    // A branch's lists come whole: its Dashboard splits them by intake (below), so each count is the students it names.
+    const t = todayServed(user, { perList: kind === 'branch' ? 100000 : 200 });
     const counts = Object.fromEntries(t.sections.map((x) => [x.key, x.count]));
     const students = visibleStudents(user);
     const v = { ...t.totals, toSubmit: counts.apply || 0, waitingOffer: counts.noOffer || 0, toSchedule: counts.mock || 0, feedbackMissing: counts.mockFeedback || 0, toFollow: counts.inquiries || 0, submitted: 0, offers: 0, visas: 0, mocksWeek: 0, contactedWeek: 0 };
@@ -2279,6 +2281,16 @@ function createPortalApi({
     const intake = intakeSheet;
     // A branch's Dashboard goes deeper (the owner, 27 Nov 2026): every figure of its own students (branch-insights.js).
     const branch = kind === 'branch' ? branchDashboard(user, all, today) : null;
+    // Its Needs attention, intake by intake (6 Dec 2026): the lists of Today hold the branch's students of every intake, while the
+    // figures of a tab count one intake, so a tab of 0 students listed 7 offers of other intakes. Each tab now lists the students of
+    // its own intake only (the same branch, the same lists and order as Today), and its counts are those students.
+    if (branch) {
+      const sameIntake = (a, b) => text(a) === text(b);
+      branch.intakes.forEach((it) => {
+        it.todo = t.sections.map((x) => ({ key: x.key, title: x.title, hint: x.hint, students: x.students.filter((r) => sameIntake(r.intake, it.name)).map((r) => ({ id: r.id, name: r.name, detail: r.detail })) }))
+          .map((x) => ({ ...x, count: x.students.length })).filter((x) => x.count);
+      });
+    }
     return {
       ...(branch ? { branch } : {}),
       kind, title: plan.title, lead: plan.lead, name: user.name, today, intake: intake ? intake.name : '',

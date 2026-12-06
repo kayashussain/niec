@@ -80,6 +80,13 @@ const intakeLabel = (name) => {
   const m = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W*(?:intake\W*)?(\d{4})/i.exec(String(name || ''));
   return m ? `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}` : text(name);
 };
+// Intakes in the order of their start (the month and year in the name), oldest first; a sheet named in some other way keeps its
+// place among the others as it came (creation order). The tabs of a branch's Dashboard are this order reversed, newest first.
+const intakeStart = (name) => {
+  const m = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W*(?:intake\W*)?(\d{4})/i.exec(String(name || ''));
+  return m ? Number(m[2]) * 12 + MONTH_NAMES.findIndex((x) => x.toLowerCase() === m[1].toLowerCase()) : -Infinity;
+};
+const byStart = (names) => names.map((name, i) => ({ name, i, at: intakeStart(name) })).sort((a, b) => (a.at - b.at) || (a.i - b.i)).map((x) => x.name);
 // The two intakes after this one, in the way the consultancy runs them: January, then September, then January again.
 const nextLabels = (label) => {
   const m = /^(Jan|Sep) (\d{4})$/.exec(label);
@@ -250,12 +257,16 @@ function listsOf(reach, today) {
 
 // A branch's Dashboard. `students`: the branch's own students in every intake it can see, each { id, name, row, card, apps, intake,
 // moved }, `moved` being { from, day } for a student who was deferred into `intake` (see portal-api.js). `intakes`: the intake names,
-// oldest first; the last is the current one. Only the current intake gets names and lists, the earlier ones are numbers.
-function branchInsights(students, today, intakes) {
-  const names = intakes && intakes.length ? intakes : [...new Set(students.map((s) => s.intake))];
+// in the order they were made; they are put in the order of their start here (byStart). `currentName`: the portal's current intake
+// (the newest sheet, as Today and All Students take it); without it, the last one. Only the current intake gets names and lists,
+// the others are numbers.
+function branchInsights(students, today, intakes, currentName) {
+  const given = intakes && intakes.length ? intakes : [...new Set(students.map((s) => s.intake))];
+  const names = byStart(given);
   const known = new Set(names);
   const parts = students.flatMap((s) => episodesOf(s, today, known).map((e) => ({ ...e, id: s.id, name: s.name })));
-  const current = names[names.length - 1];
+  const current = names.includes(currentName) ? currentName : given[given.length - 1];
+  const ci = names.indexOf(current); // intakes from here on are still running (an intake that starts later than the current one too)
   const made = names.map((name) => ({ name, label: intakeLabel(name), ...figuresOf(parts.filter((e) => e.intake === name)) }));
   const best = (list) => list.reduce((a, b) => ((b.m.conversion == null ? -1 : b.m.conversion) > (a.m.conversion == null ? -1 : a.m.conversion) ? b : a), list[0]);
   const worst = (list) => list.reduce((a, b) => ((b.m.conversion == null ? 101 : b.m.conversion) < (a.m.conversion == null ? 101 : a.m.conversion) ? b : a), list[0]);
@@ -263,12 +274,12 @@ function branchInsights(students, today, intakes) {
   // The growth table of a tab: the intakes up to its own, each number with its change since the intake before.
   const growthTo = (upto) => {
     const span2 = made.slice(0, upto + 1);
-    const done = span2.filter((x) => x.name !== current);
+    const done = span2.filter((x, i) => i < ci);
     const strong = done.length > 1 ? best(done) : null;
     const weak = done.length > 1 ? worst(done) : null;
     return span2.map((x, i) => {
       const before = i ? span2[i - 1].m : null;
-      const running = x.name === current;
+      const running = i >= ci;
       const tag = running ? 'Still running' : strong && strong !== weak && x === strong ? 'Strongest' : strong && strong !== weak && x === weak ? 'Weakest' : '';
       return {
         name: x.name, label: x.label, tag, deferredIn: x.m.deferredIn, deferredOut: x.m.deferredOut,
@@ -281,11 +292,11 @@ function branchInsights(students, today, intakes) {
   // do. Needs two intakes and the first and the last with new students; otherwise there is nothing honest to say yet.
   let expected = null;
   const first = made[0];
-  const last = made[made.length - 1];
-  const finished = made.slice(0, -1);
+  const last = made[ci];
+  const finished = made.slice(0, ci);
   const finishedStudents = finished.reduce((n, x) => n + x.m.students, 0);
-  if (made.length > 1 && first.m.newStudents > 0 && last.m.newStudents > 0 && finishedStudents > 0) {
-    const g = (last.m.newStudents / first.m.newStudents) ** (1 / (made.length - 1)) - 1;
+  if (ci > 0 && first.m.newStudents > 0 && last.m.newStudents > 0 && finishedStudents > 0) {
+    const g = (last.m.newStudents / first.m.newStudents) ** (1 / ci) - 1;
     const per = (key) => finished.reduce((n, x) => n + x.m[key], 0) / finishedStudents;
     const rates = { offers: per('offers'), passed: per('passed'), visas: per('visas') };
     const [one, two] = nextLabels(last.label);
@@ -348,4 +359,4 @@ function universityStudents(students, universities, resolve = null) {
   }]));
 }
 
-module.exports = { branchInsights, journeyOf, universityStudents };
+module.exports = { branchInsights, journeyOf, universityStudents, intakeStart };
