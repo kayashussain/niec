@@ -523,6 +523,18 @@ html.app-chrome:not([data-theme="dark"]):root body .mt-count { background: #d3e3
 // borders in the Universities search). The generated copies of each page's own field rules already carry these values; a field drawn
 // inside a box of its own (the University search, the grey search pills, a cell being typed in on the sheet, a pill picker) keeps
 // its own look, so it never shows a second white box or a second blue ring inside its box.
+// The rules written on the live server on 5 and 6 Dec 2026 (the student card's name bar, windows read at a glance, a timeline
+// entry's changes, the student card's head and tabs, ...), kept as they were written there: already in their final form, so they are
+// added as they are, not boosted. Part A follows the dark look's name-bar line; part B follows HAND8, before the text fields.
+const LIVE_A = fs.readFileSync(path.join(__dirname, 'chrome-hand-live-a.css'), 'utf8');
+const LIVE_B = fs.readFileSync(path.join(__dirname, 'chrome-hand-live-b.css'), 'utf8');
+const LIVE_A_AFTER = 'html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in { border-bottom-color: #444746 !important; }\n';
+function withLiveHand(css) {
+  const at = css.indexOf(LIVE_A_AFTER);
+  if (at < 0 || css.indexOf(LIVE_A_AFTER, at + 1) >= 0) throw new Error('build-chrome: the place for the live rules (part A) is not found once');
+  return css.slice(0, at + LIVE_A_AFTER.length) + LIVE_A + css.slice(at + LIVE_A_AFTER.length);
+}
+
 const FIELDS = `
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
 html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
@@ -1674,7 +1686,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + FIELDS;
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

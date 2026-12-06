@@ -1,0 +1,21 @@
+/* The student card's name bar (it shows once the card is scrolled): solid, as the Chrome look has no blur behind it, so the tabs no
+   longer show through it (the live check of 5 Dec 2026). The bar itself goes back to the top, so the round back-to-top button is
+   left out of the card: it covered the right-hand values ("Missing" read "Missin"). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in { background: #f8fafd !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in { background: #282828 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sr360-top { display: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-embed-bar { background: #f8fafd !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .p-embed-bar { background: #1b1b1b !important; }
+/* windows read at a glance (5 Dec 2026): each part has a short dark heading, with a small grey hint under it */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-dialog-body .p-label { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .td-hint { display: block !important; margin: 2px 0 6px !important; font-size: 12px !important; line-height: 16px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .td-hint { color: #5f6368 !important; }
+/* a timeline entry's changes, light: label and new value side by side, the old value small and grey */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-row { display: grid !important; grid-template-columns: minmax(130px, 45%) 1fr !important; gap: 10px !important; align-items: baseline !important; padding: 3px 0 !important; font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-row[hidden] { display: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-l { color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-vals { display: flex !important; flex-wrap: wrap !important; gap: 2px 8px !important; align-items: baseline !important; text-align: left !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-to { font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-was { font-size: 12px !important; color: #80868b !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-more { justify-self: start !important; margin-top: 4px !important; padding: 0 !important; border: 0 !important; background: none !important; font-size: 13px !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-diff-more { color: #0b57d0 !important; }

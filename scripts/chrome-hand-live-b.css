@@ -1,0 +1,823 @@
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-hero, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-card { border-radius: 16px !important; box-shadow: none !important; border: 0 !important; background-image: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-hero, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-card { background-color: #ffffff !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-hero, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-card { background-color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-hero { padding: 24px 28px 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-name { font-family: var(--cr-title) !important; font-size: 28px !important; font-weight: 400 !important; letter-spacing: 0 !important; line-height: 36px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-name { color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-avatar { width: 56px !important; height: 56px !important; border: 0 !important; box-shadow: none !important; font-family: var(--cr-title) !important; font-size: 20px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-avatar { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-avatar { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill { min-height: 28px !important; padding: 0 12px !important; border-radius: 8px !important; font-family: var(--cr-font) !important; font-size: 13px !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-green { background: #c4eed0 !important; color: #072711 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-amber { background: #ffdf99 !important; color: #261900 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-red { background: #f9dedc !important; color: #410e0b !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill-gray { background: #e3e3e3 !important; color: #1f1f1f !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-titlerow .p-pill { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-meta { font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-meta { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-reach-btn { width: 40px !important; height: 40px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-reach-btn { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-reach-btn:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-reach-btn:hover { background: rgba(227, 227, 227, .08) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn { min-height: 32px !important; border-radius: 16px !important; padding: 0 16px !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn.btn-primary { min-height: 40px !important; border-radius: 20px !important; padding: 0 24px !important; border: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn.btn-primary { background: #0b57d0 !important; color: #ffffff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn.btn-primary:hover { background: #0a4fbd !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 1px 3px 1px rgba(0, 0, 0, .15) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn:not(.btn-primary) { background: transparent !important; border: 1px solid #747775 !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn:not(.btn-primary):hover { background: rgba(11, 87, 208, .08) !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .btn:not(.btn-primary) { background: transparent !important; border: 1px solid #8e918f !important; color: #a8c7fa !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-steps-box { margin-top: 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-step-dot { height: 4px !important; border-radius: 2px !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-steps li .sc-step-dot { background: #e1e3e1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-steps li.is-done .sc-step-dot, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-steps li.is-now .sc-step-dot { background: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-step-label { font-size: 12px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-step-label { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-steps li.is-now .sc-step-label { color: #0b57d0 !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next { padding: 16px 24px !important; margin-top: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next-ico { width: 40px !important; height: 40px !important; border-radius: 20px !important; border: 0 !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next-ico { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next-ico { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next-words b { font-family: var(--cr-title) !important; font-size: 16px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-eyebrow { font-size: 12px !important; font-weight: 500 !important; letter-spacing: .1px !important; text-transform: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-eyebrow { color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-next-why { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabs { margin-top: 12px !important; padding: 0 12px !important; border: 0 !important; border-radius: 16px 16px 0 0 !important; box-shadow: none !important; gap: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabs { background: #ffffff !important; border-bottom: 1px solid #e1e3e1 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabs { background: #1f1f1f !important; border-bottom: 1px solid #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabs .seg-thumb { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab { position: relative !important; min-height: 48px !important; padding: 0 16px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab.is-on { color: #0b57d0 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab.is-on { color: #a8c7fa !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab.is-on::after { content: "" !important; position: absolute !important; left: 12px !important; right: 12px !important; bottom: 0 !important; height: 3px !important; border-radius: 3px 3px 0 0 !important; background: currentColor !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab-badge { min-width: 18px !important; height: 18px !important; padding: 0 6px !important; border-radius: 9px !important; font-size: 11px !important; font-weight: 500 !important; line-height: 18px !important; box-shadow: none !important; border: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab-badge { background: #e9eef6 !important; color: #1f1f1f !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab-badge { background: #8c1d18 !important; color: #f9dedc !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-box { padding: 20px 24px !important; margin-top: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-head, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-card-head { font-family: var(--cr-title) !important; font-size: 16px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-head, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-card-head { color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-dt { font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-dt { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-dl > * { border-color: #e9eaed !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-missing { color: #b3261e !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-missing { color: #f2b8b5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-doc { border-radius: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-doc-ico { background: #e9eef6 !important; color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel { gap: 0 !important; padding: 0 !important; overflow: hidden !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel > .lg-box { margin: 0 !important; border-radius: 0 !important; padding: 24px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel > .lg-box + .lg-box { border-top: 1px solid #e1e3e1 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel > .lg-box + .lg-box { border-top: 1px solid #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-dl dd { font-size: 15px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-dl dd { color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-applied { min-height: 28px !important; padding: 0 12px !important; border-radius: 8px !important; border: 0 !important; box-shadow: none !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-applied { background: #e9eef6 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-applied.is-priority { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-applied.is-sent { background: #ffdf99 !important; color: #261900 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-applied { background: #3c4043 !important; color: #e3e3e3 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-applied.is-priority { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in .p-pill { min-height: 26px !important; padding: 0 10px !important; border-radius: 8px !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in .p-pill { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-mini-in .p-pill { background: #004a77 !important; color: #c2e7ff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 210px !important; font-size: 13px !important; line-height: 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-open { font-family: var(--cr-title) !important; font-weight: 500 !important; text-decoration: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-open { color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-open:hover { text-decoration: underline !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-line { display: flex !important; align-items: center !important; gap: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-label { min-width: 60px !important; font-size: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-label, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-none { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-value { flex: 0 1 auto !important; min-width: 0 !important; max-width: 170px !important; overflow: hidden !important; padding: 0 !important; border-radius: 0 !important; font-family: inherit !important; font-size: 13.5px !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-value { background: none !important; color: #1f1f1f !important; }
+/* the Partners list, filled in (5 Dec 2026): the contact never cut, the login lines quiet */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-contact { min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-contact .bp-lines { max-width: 170px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-contact .bp-lines > * { overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table .bp-more { margin-left: 4px !important; font-size: 12px !important; font-weight: 400 !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-login { min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-label.is-icon { display: inline-grid !important; place-items: center !important; min-width: 0 !important; width: 20px !important; height: 20px !important; margin-right: 6px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-line { gap: 0 !important; min-height: 28px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-line .pl-icon { width: 28px !important; height: 28px !important; flex: none !important; }
+/* All Students headings (5 Dec 2026): the filter mark was a small dot after every heading; now a clear arrow that shows on the heading
+   the pointer is on, on the one being filtered (blue) and when the keyboard reaches it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet thead th .filter-btn { font-size: 0 !important; width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important; opacity: 0 !important; background-color: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet thead th .filter-btn::before { content: "" !important; display: block !important; width: 16px !important; height: 16px !important; margin: auto !important; background: currentColor !important; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") center / 20px no-repeat !important; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") center / 20px no-repeat !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet thead th:hover .filter-btn, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet thead th .filter-btn:focus-visible, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet thead th .filter-btn[aria-expanded="true"] { opacity: 1 !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet thead th .filter-btn.active { opacity: 1 !important; color: #0b57d0 !important; background-color: #d3e3fd !important; }
+/* Undo and Redo when there is nothing to undo: quiet words, not grey blocks */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(#undoBtn, #redoBtn):disabled { background-color: transparent !important; border-color: transparent !important; color: #8e918f !important; box-shadow: none !important; }
+/* A university's page (5 Dec 2026): the section chips keep a solid strip behind them when they stay at the top; where the data was read
+   from is the office's own business, not shown on the page */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .up-jump { box-sizing: border-box !important; width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; padding-top: 8px !important; padding-bottom: 8px !important; background-color: #f8fafd !important; box-shadow: 0 1px 0 #e1e3e1 !important; z-index: 5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .up-sources { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pt-eyebrow { display: none !important; }
+/* "Details to check" on a real student card (5 Dec 2026): a calm white card like the rest, a thin amber line on the left, no shadow,
+   no extra sentence under it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student section.sc-checks { background: #ffffff !important; border: 0 !important; border-left: 4px solid #e37400 !important; border-radius: 16px !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student section.sc-checks .sc-checks-foot { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student section.sc-checks .sc-checks-head { font-family: var(--cr-title) !important; font-size: 16px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+/* The student card, as Chrome's own pages would draw it (the owner, 6 Dec 2026: "text widened", "small eyes cannot see").
+   Profile: each label with its value right beside it, read left to right; two pairs a row. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student dl.lg-dl.lg-dl-two { grid-template-columns: 176px minmax(0, 1fr) 176px minmax(0, 1fr) !important; column-gap: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student dl.lg-dl > dd { text-align: left !important; justify-content: flex-start !important; padding-right: 24px !important; overflow-wrap: anywhere !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student dl.lg-dl > dt { font-size: 14px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student dl.lg-dl > dd { font-size: 15px !important; color: #1f1f1f !important; }
+/* Timeline: what happened is the title (no grey chip), what changed is readable text, who did it is quiet */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl .lg-kind { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; font-family: var(--cr-title) !important; font-size: 15px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl .lg-diff { margin-top: 4px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl .lg-diff-row { grid-template-columns: 170px minmax(0, 1fr) !important; gap: 12px !important; padding: 4px 0 !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl .lg-diff-l { font-size: 14px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl .lg-diff-to { font-size: 14px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl .lg-diff-was { font-size: 13px !important; font-weight: 400 !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl td.is-by { font-size: 13px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl td.is-when b { font-size: 14px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl td.is-when span { font-size: 13px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl td.is-what { font-size: 15px !important; color: #1f1f1f !important; }
+/* a stage move says it once: "Moved to CAS Stage" is the title, without a "Stage" label above it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl tr.is-stage .lg-kind { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-tl tr.is-stage td.is-what { font-family: var(--cr-title) !important; font-size: 15px !important; font-weight: 500 !important; }
+/* Back and Next at the foot of the card: the same 40px pill, Back outlined, Next filled */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabfoot > .btn { min-height: 40px !important; height: 40px !important; padding: 0 20px !important; border-radius: 20px !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabfoot .sc-tabfoot-where { font-size: 13px !important; color: #5f6368 !important; }
+/* Partners as Chrome's Password Manager lists sites (6 Dec 2026): one row each, 64px tall, the name and one quiet line under it,
+   how to apply on one line */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td { padding-top: 12px !important; padding-bottom: 12px !important; vertical-align: middle !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table .bp-row-name { font-size: 15px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table .bp-row-sub { display: block !important; margin-top: 2px !important; font-size: 13px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login.is-line { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 20px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login.is-line .pl-login-line { flex: 0 1 auto !important; min-width: 0 !important; min-height: 32px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login.is-line .pl-login-open { flex: none !important; display: inline-flex !important; align-items: center !important; min-height: 32px !important; padding: 0 14px !important; border: 1px solid #c4c7c5 !important; border-radius: 16px !important; font-size: 13px !important; text-decoration: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login.is-line .pl-login-open:hover { background: rgba(11, 87, 208, .06) !important; text-decoration: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login.is-line .pl-login-value { max-width: 220px !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table th { font-size: 13px !important; font-weight: 500 !important; color: #444746 !important; }
+/* No reading text under 13px (6 Dec 2026): the page is shown at 82%, so 12px read as 10px */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.th-label, .ov-vs-chip, .tr-live, .sc-step-label, .niec-account-role, .updated, .dq-pri, .dq-area, .sheet-tab-count, .sc-tab-now, .sc-tab em, .lg-doc-meta, .bp-more, .ov-kpi small, .us-tag, .up-chip, .lg-head-sub) { font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body table:not(#sheet) th { font-size: 13px !important; }
+/* A partner at a glance (6 Dec 2026), the same for universities, B2B partners and agents: outlined white cards (Chrome's own), no
+   shadows, a header with the logo, name and figures, people as rows with a round initial */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail { display: grid !important; gap: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail :is(.bp-hero, .bp-panel) { margin: 0 !important; padding: 20px 24px !important; border: 1px solid #e1e3e1 !important; border-radius: 16px !important; background: #ffffff !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero { display: flex !important; align-items: center !important; gap: 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero h2 { margin: 0 !important; font-family: var(--cr-title) !important; font-size: 22px !important; font-weight: 400 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero-sub { margin: 4px 0 0 !important; font-size: 14px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero-nums { display: flex !important; gap: 20px !important; margin-left: auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero-nums > div { display: grid !important; justify-items: end !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero-nums b { font-family: var(--cr-title) !important; font-size: 20px !important; font-weight: 400 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero-nums span { font-size: 13px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-hero .bp-hero-edit { margin-left: 8px !important; align-self: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-avatar.is-big { width: 48px !important; height: 48px !important; flex: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-panel-head h3 { margin: 0 0 12px !important; font-family: var(--cr-title) !important; font-size: 16px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-people { display: grid !important; gap: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-person { display: flex !important; align-items: center !important; gap: 14px !important; padding: 12px 0 !important; border-top: 1px solid #f0f1f2 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-person:first-child { border-top: 0 !important; padding-top: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-person .bp-avatar { width: 36px !important; height: 36px !important; flex: none !important; font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-lines { display: grid !important; gap: 2px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-strong { font-size: 15px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-muted { font-size: 13px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-links { display: flex !important; flex-wrap: wrap !important; gap: 4px 16px !important; margin-top: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-link { font-size: 14px !important; color: #0b57d0 !important; text-decoration: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-link:hover { text-decoration: underline !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-detail .bp-notes { margin: 8px 0 0 !important; font-size: 14px !important; color: #1f1f1f !important; white-space: pre-wrap !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pu-campuses { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pu-campus { padding: 6px 12px !important; border-radius: 8px !important; background: #f0f4f9 !important; font-size: 14px !important; color: #1f1f1f !important; }
+/* The QA review of 6 Dec 2026, every team: */
+/* text floor that wins over the older sheet and menu rules */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa1):not(#qa2) :is(.th-label, .niec-account-role, .sheet-tab-count, .ov-vs-chip, .tr-live, .dq-pri, .dq-area, .updated, #sheet thead th) { font-size: 13px !important; }
+/* All Students: an empty dropdown cell is empty; its "Select" shows only on the row the pointer is on */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet td :is(.sel-face.sel-empty, select.status-select:has(> option:checked[value=""])) { color: transparent !important; border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet tr:hover td :is(.sel-face.sel-empty, select.status-select:has(> option:checked[value=""])), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet td:focus-within :is(.sel-face.sel-empty, select.status-select:has(> option:checked[value=""])) { color: #5f6368 !important; border-color: #c4c7c5 !important; }
+/* All Students toolbar: 36px buttons, as every other page */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .topbar .toolbar-group > .btn { min-height: 36px !important; height: 36px !important; padding: 0 16px !important; border-radius: 18px !important; font-size: 14px !important; }
+/* no fade-in: every card is there at once */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sr360-reveal { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }
+/* partner panels: text at normal weight, empty parts quiet and padded, the visas total not looking chosen, Stop working with quiet */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body section.bp-panel { font-weight: 400 !important; padding: 20px 24px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-none { padding: 12px 16px !important; border: 0 !important; border-radius: 12px !important; background: #f8fafd !important; font-size: 14px !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-visas > .total { border-color: #e1e3e1 !important; background: #f8fafd !important; outline: 0 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .btn.bp-stop { border-color: transparent !important; background: transparent !important; color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .btn.bp-stop:hover { background: rgba(68, 71, 70, .08) !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-four { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+/* Universities: the Search button a pill like every primary button; the intake question a calm card */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-go { border-radius: 24px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ic-ask { border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ic-ask .ic-title { margin-bottom: 20px !important; }
+/* the menu: every item the same height on every page */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a { min-height: 44px !important; height: 44px !important; margin-top: 0 !important; margin-bottom: 0 !important; }
+/* QA round 3 (6 Dec 2026) */
+/* QA round 6 */
+/* QA round 9 */
+/* The card's stage tabs read as the card's main sections (the owner, 6 Dec 2026: "in very small letters, no one will know they are stages"):
+   15px words, 52px tall, 20px icons, the open tab in Chrome blue with a 3px bar */
+@media (min-width: 900px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa14) #view .p-tabs.sc-tabs > button.sc-tab { min-height: 56px !important; height: 56px !important; padding: 0 22px !important; gap: 10px !important; font-family: var(--cr-title) !important; font-size: 17px !important; font-weight: 500 !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa14) #view .p-tabs.sc-tabs > button.sc-tab svg { width: 22px !important; height: 22px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa14) #view .p-tabs.sc-tabs > button.sc-tab[aria-selected="true"] { color: #0b57d0 !important; box-shadow: inset 0 -3px 0 #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa14) #view .p-tabs.sc-tabs > button.sc-tab:hover { background: rgba(11, 87, 208, .06) !important; }
+}
+/* the card window: the pinned tabs sit under the Close bar (60px) and the compact header (48px) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed #view .p-tabs.sc-tabs { top: 108px !important; }
+/* header and next-step actions are 40px pills; Call, WhatsApp and Email 40px round targets */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa13) :is(.sc-hero, .sc-next) .btn { min-height: 40px !important; height: 40px !important; padding: 0 20px !important; border-radius: 20px !important; font-size: 14px !important; }
+/* the card foot inside the card: Back hidden on the first tab, Next hidden on the last, aligned with the content */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabfoot { box-sizing: border-box !important; padding: 16px 32px 24px !important; background: #ffffff !important; border-radius: 0 0 16px 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tabfoot > .btn:disabled { visibility: hidden !important; }
+/* every value starts at the same place on every tab: one label column width */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student dl.lg-dl:not(.lg-dl-two) { grid-template-columns: 176px minmax(0, 1fr) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student dl.lg-dl:not(.lg-dl-two) > dd { text-align: left !important; justify-content: flex-start !important; }
+/* a university in Applications: a tonal avatar like every other, not black */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-apps :is(.p-uni-mark, .lg-app-mark, .p-mono, .lg-mono) { background: #d3e3fd !important; color: #041e49 !important; }
+/* the open student card (the owner, 6 Dec 2026: "first lets work on open student card") */
+/* a task's update box is one quiet line; Post shows only while something is being written */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose { background: transparent !important; border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; border-radius: 0 !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose .tk-input { min-height: 36px !important; padding: 8px 0 !important; background: transparent !important; border: 0 !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose .tk-send { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:focus-within .tk-send, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:has(.tk-input:not(:placeholder-shown)) .tk-send { display: inline-flex !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:focus-within { border-bottom-color: #0b57d0 !important; }
+/* the window over All Students: Close sits on the card's right edge, in the same column as the card */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed .p-embed-bar { box-sizing: border-box !important; height: 60px !important; margin: 0 !important; padding: 0 max(28px, calc((100% - 1320px) / 2 + 28px)) !important; display: flex !important; align-items: center !important; justify-content: flex-end !important; background: #f8fafd !important; border: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-embed-bar .btn { min-height: 36px !important; padding: 0 16px !important; border-radius: 18px !important; }
+/* every file box (not only in windows): the button a tonal pill */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"]::file-selector-button { min-height: 36px !important; margin-right: 12px !important; padding: 0 16px !important; border: 0 !important; border-radius: 18px !important; background: #d3e3fd !important; color: #041e49 !important; font: 500 14px var(--cr-font) !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"] { font-size: 14px !important; color: #444746 !important; }
+/* university result cards flat and outlined, like every other card */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) .uni-card.us-card { box-shadow: none !important; border: 1px solid #e1e3e1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) .uni-card.us-card:hover { box-shadow: 0 1px 3px rgba(60, 64, 67, .15) !important; }
+/* partner edit forms: flat outlined sections, a quiet Remove, the bar inside the panel */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) :is(.bp-step, .pu-step) { box-shadow: none !important; border: 1px solid #e1e3e1 !important; border-radius: 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) :is(.bp-row, .pu-row) { background: transparent !important; border: 0 !important; border-bottom: 1px solid #f0f1f2 !important; border-radius: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) :is(.pu-remove, .bp-remove) { color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) :is(.bp-form-bar, .pu-savebar, .bp-savebar) { box-sizing: border-box !important; max-width: 100% !important; }
+/* Activity: the system note chip calm; the last small words */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) .activity-app { background: #e9eef6 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) :is(.lg-head-sub, .ap-sub, .lg-apps .lg-head-sub, .bp-row-sub, .ev-page .ev-lmeta, .ev-page span) { font-size: 13px !important; }
+/* Universities: the Admin notes under the title quiet, the closing-soon count neutral */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) .rd-line { color: #5f6368 !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) .rd-line.is-bad { color: #b3261e !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa12) .us-soon .us-soon-n { background: #e9eef6 !important; color: #1f1f1f !important; }
+/* QA round 8: one scale everywhere (Interview guidelines was drawn at 80%, every other page at 82%) */
+@media (min-width: 900px) {
+html.app-chrome:not(#cr0):not(#cr1):not(#cr2)[data-size="medium"] { zoom: .82 !important; --sr360-z: .82 !important; }
+}
+/* Universities: three cards a row in the page column, so names stay on one line */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usResults #cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+/* the last small words up to 13px (Activity, Events, Dashboard, the card) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa9) :is(.tile-sub, .ac-mark, .activity-action, .activity-device, .activity-app, .ev-kind, .tr-chg, .sc-eyebrow, .ov-card small, .ev-page dt, .ev-page .ev-lmeta, .lg-head-sub, .sc-tab em) { font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa9) .p-pill { font-size: 13px !important; }
+/* the card: a section scrolled to keeps its title clear of the pinned tab bar */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student :is(section, .lg-box) { scroll-margin-top: 104px !important; }
+/* Today: late and waiting chips calm, not salmon */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa9) :is(.tdx-age.is-late, .dt-late, .tda-late) { background: #e9eef6 !important; color: #1f1f1f !important; }
+/* the file box in every upload window: the button a tonal pill like the guideline window's "Choose a file" */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog input[type="file"]::file-selector-button { min-height: 36px !important; margin-right: 12px !important; padding: 0 16px !important; border: 0 !important; border-radius: 18px !important; background: #d3e3fd !important; color: #041e49 !important; font: 500 14px var(--cr-font) !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog input[type="file"] { font-size: 14px !important; color: #444746 !important; }
+/* a document file line: 13px, its icons centred on it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa8) .lg-doc .lg-doc-file .lg-doc-meta { font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-doc .lg-doc-file:has(> .lg-doc-acts.is-icons) { align-items: center !important; }
+/* Interview guidelines: the remove action quiet grey, never a bare red icon */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ig-round.ig-remove { color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ig-round.ig-remove:hover { color: #b3261e !important; background: rgba(179, 38, 30, .08) !important; }
+/* The student card in the same centred 1200px column as every other page (the owner, 6 Dec 2026: "the student card looks wider") */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student main.p-page { box-sizing: border-box !important; max-width: 1320px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; }
+/* task path: the chevron icon centred between the names */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .td-route .td-arrow { display: inline-grid !important; place-items: center !important; width: 16px !important; height: 16px !important; color: #5f6368 !important; vertical-align: middle !important; }
+/* Dashboard: every top tile keeps room for its change chip, so the lines under the tiles are level */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ov-kpi > .ov-vs { min-height: 28px !important; }
+/* Dashboard bars: labels on one line ("Paid the deposit", the reasons a student was lost) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ov-funnel-row { grid-template-columns: 132px minmax(0, 1fr) 52px 52px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .dq-meter { grid-template-columns: 190px minmax(0, 1fr) 72px !important; }
+/* Assign a task, "What is it about?": Chrome filter chips (outlined, the chosen one tonal with its tick), not grey blocks */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .td-tag-pick { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .td-tag-pick > .td-tag { flex: none !important; width: auto !important; min-height: 32px !important; height: 32px !important; padding: 0 16px !important; border: 1px solid #c4c7c5 !important; border-radius: 8px !important; background: transparent !important; color: #444746 !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .td-tag-pick > .td-tag:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .td-tag-pick > .td-tag[aria-checked="true"] { border-color: #d3e3fd !important; background: #d3e3fd !important; color: #041e49 !important; }
+/* Interview guidelines: no grey box inside the white card; the chosen kind of guideline tonal, not filled */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ig-page :is(.ig-empty, .p-empty, .ig-card > .empty) { background: transparent !important; border: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ig-kind, .ig-kinds button)[aria-checked="true"], html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ig-kind, .ig-kinds button).is-on { border-color: #d3e3fd !important; background: #d3e3fd !important; color: #041e49 !important; }
+/* the card: header and tabs pinned together, the tabs never under the header */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #view .p-tabs.sc-tabs { position: sticky !important; top: 48px !important; z-index: 24 !important; }
+/* a university page in the same wide column as the Universities search */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.page:has(.doc) { box-sizing: border-box !important; max-width: 1200px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; padding-top: 24px !important; }
+/* flat search panel on Universities, like every other card */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-search { box-shadow: none !important; border: 1px solid #e1e3e1 !important; }
+/* Events: the follow-up chip calm and tonal; the search box a pill */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-wait.is-waiting { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-body :is(input[type="search"], .ev-search, #evSearch) { border-radius: 24px !important; }
+/* Dashboard tiles: the line under each tile at the same height, chip or not */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ov-kpi { display: flex !important; flex-direction: column !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ov-kpi > .ov-vs { margin-top: auto !important; }
+/* Universities search keeps its own wider column (four cards a row), but starts where every other page starts */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.page.ff-page { box-sizing: border-box !important; max-width: 1200px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; padding-top: 24px !important; }
+/* one content column on every page but All Students and the student card: 1200px, centred, the same padding and top */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main:is(.p-page, .page) { box-sizing: border-box !important; max-width: 1200px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; padding-top: 24px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main:is(.p-page, .page) > :is(.p-head, .page-head):first-child { margin-top: 0 !important; }
+/* a logo inside its round avatar, never beside it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-avatar.has-logo { position: relative !important; overflow: hidden !important; display: inline-grid !important; place-items: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-avatar.has-logo > img { position: static !important; display: block !important; width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+/* the Partners lists keep the same columns on every tab */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table { table-layout: fixed !important; width: 100% !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table col.bp-c-name { width: 42% !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table col.bp-c-actions { width: 290px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-actions { padding-right: 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-actions .btn + .btn { margin-left: 6px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-actions { text-align: right !important; white-space: nowrap !important; }
+/* row actions: quiet outlined 32px buttons, never a filled blue one in a list */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-actions .btn { min-height: 32px !important; height: 32px !important; padding: 0 10px !important; border: 1px solid #c4c7c5 !important; border-radius: 16px !important; background: transparent !important; color: #0b57d0 !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-table td.bp-c-actions .btn:hover { background: rgba(11, 87, 208, .06) !important; }
+/* visas by intake: as many tiles a row as fit, the total among them */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-visas { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
+/* stage chips for a lost student (Withdrawn, Hold, Defer, Refused ...): calm grey tonal, not salmon */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa3) #sheet .status-select.badge-amber, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa3) .badge-amber { background-color: #e9eef6 !important; color: #444746 !important; }
+/* the card tabs count what is missing in a calm grey chip, not an alarm */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-tab-badge { background: #e9eef6 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa3) :is(.sc-step-label, .sc-steps li span) { font-size: 13px !important; }
+/* Universities: the closing-soon chip in Chrome blue tones */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-soon { border: 1px solid #c4c7c5 !important; background: transparent !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-soon.is-on { border-color: #d3e3fd !important; background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-soon .us-soon-dot { background: #0b57d0 !important; }
+/* a university page: sections on the 24px rhythm, Deadlines like every other heading */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .doc .up-section { padding: 24px 24px 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .doc .dl-band { padding: 24px !important; border: 0 !important; background: #ffffff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .doc .dl-band .dl-head { margin-left: 0 !important; padding-left: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .doc .dl-head h2 { margin-left: 0 !important; padding-left: 0 !important; color: #1f1f1f !important; font-family: var(--cr-title) !important; font-size: 22px !important; font-weight: 400 !important; border: 0 !important; }
+/* Interview guidelines: flat outlined panels */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ig-panel { border: 1px solid #e1e3e1 !important; border-radius: 16px !important; box-shadow: none !important; }
+/* the button on a dark pop-up message (Open, Undo): light blue on dark, as Chrome draws it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa10):not(#qa11) .ui-toast .btn.ui-toast-action { border: 0 !important; background: transparent !important; color: #a8c7fa !important; font-weight: 500 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa10):not(#qa11) .ui-toast .btn.ui-toast-action:hover { background: rgba(168, 199, 250, .12) !important; }
+/* Partner forms (5 Dec 2026): section titles without numbers or help lines, no hint under the link, no note about Delete */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.bp-num, .pu-num, .bp-kind, .pu-kind, .bp-inuse) { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.bp-step-head, .pu-step-head) p { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.bp-step-head, .pu-step-head) { gap: 0 !important; }
+/* course rows: a place name breaks between words, never inside one ("Wolverham-pton") */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .cr-c:is(.cr-campus, .cr-fee, .cr-starts) { overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; }
+@media (min-width: 900px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.cr-head, .cr-row) { grid-template-columns: minmax(0, 2.2fr) minmax(56px, .5fr) minmax(64px, .6fr) minmax(104px, .9fr) minmax(96px, .9fr) minmax(0, .8fr) minmax(96px, .8fr) var(--cr-acts) !important; column-gap: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .cr-c.cr-campus { overflow: hidden !important; text-overflow: ellipsis !important; }
+}
+/* Fewer words (the owner, 5 Dec 2026: "less sentences and paragraphs ... easy to read, like a global brand"): the line under each page
+   title, the line under each Dashboard card title, the Dashboard's advice, footnotes and comparison notes are not shown; the figures,
+   titles and the evidence stay. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.page-head, .p-head) > div > :is(h1, h2) ~ p:not(.p-date):not([class*="date"]),
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pu-intro,
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ov-card:has(> header.ov-card-head ~ *) > header.ov-card-head p,
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.ov-vs-note, .ov-vs-text, .dq-do, .ov-sub, .ov-foot, .tr-lead, .tr-story > p) { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pu-ed-head .pu-edit, .bp-hero .bp-hero-edit) { margin-left: auto !important; min-height: 40px !important; padding: 0 24px !important; border-radius: 20px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-hero .bp-hero-edit { align-self: flex-start !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pu-view .bp-funnel, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pu-view .pu-step { box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-icon { display: inline-grid !important; place-items: center !important; width: 28px !important; height: 28px !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-icon { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-icon:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .pl-icon.is-on { color: #0b57d0 !important; }
+/* every page's panels as the student card (5 Dec 2026): flat white, 16px corners, no shadow; menus and windows keep theirs */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ov-card, .ov-kpi, .dt-col, .td-attn, .ev-band-cell, .ev-empty, .ev-head, .ev-people, .ev-panel, .ev-card, .tile, .card, .bp-table-wrap) { background-color: #ffffff !important; border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(button.ov-kpi, .ov-kpi.is-click):hover { background-color: #f3f6fc !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ov-card, .ov-kpi, .dt-col, .td-attn) :is(h2, h3, .ov-title, .ov-card-title) { font-family: var(--cr-title) !important; font-weight: 400 !important; }
+/* the Dashboard's decision cards (5 Dec 2026) */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-list { margin: 4px 0 0 !important; padding: 0 !important; list-style: none !important; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important; gap: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-item { padding: 16px !important; border-radius: 12px !important; background: #f8fafd !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-top { display: flex !important; align-items: center !important; gap: 8px !important; margin-bottom: 6px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-pri { padding: 2px 10px !important; border-radius: 8px !important; font-size: 12px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-p1 { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-p2 { background: #e9eef6 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-p3 { background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-area { color: #444746 !important; font-size: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-title { display: block !important; font-family: var(--cr-title) !important; font-size: 15px !important; font-weight: 500 !important; line-height: 22px !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-ev { margin: 6px 0 0 !important; color: #444746 !important; font-size: 13px !important; line-height: 19px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-do { margin: 6px 0 0 !important; color: #0b57d0 !important; font-size: 13px !important; line-height: 19px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-meters { display: grid !important; gap: 10px !important; margin-top: 4px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-meter { display: grid !important; grid-template-columns: minmax(150px, 1.2fr) 2fr 110px !important; align-items: center !important; gap: 12px !important; font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-label { color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-track { height: 8px !important; border-radius: 4px !important; background: #e9eef6 !important; overflow: hidden !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-track i { display: block !important; height: 100% !important; border-radius: 4px !important; background: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-num { text-align: right !important; color: #444746 !important; font-variant-numeric: tabular-nums !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-sub { margin: 18px 0 8px !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-wanted { margin: 0 !important; padding-left: 18px !important; color: #444746 !important; font-size: 14px !important; line-height: 24px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-table { width: 100% !important; border-collapse: collapse !important; font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-table th { padding: 8px 12px !important; border-bottom: 1px solid #e1e3e1 !important; color: #444746 !important; font-size: 12px !important; font-weight: 500 !important; text-align: left !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-table td { padding: 10px 12px !important; border-bottom: 1px solid #f0f2f5 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-table .num { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-table .strong { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dq-table tr.is-on td { background: #f3f6fc !important; }
+/* windows (5 Dec 2026): no scroll bar when everything fits (the button bar reached 4px past the edge), example text in Google's
+   lighter grey so an empty box never looks filled in, and the parts of a form titled clearly */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .p-dialog-body { padding-bottom: 24px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(input, textarea)::placeholder { color: #80868b !important; opacity: 1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-dialog-body h3 { margin: 4px 0 8px !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .p-dialog-head h2 { font-family: var(--cr-title) !important; font-size: 22px !important; font-weight: 400 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.up-facts, .up-section, .up-level, .dl-band, .dl-card) { box-shadow: none !important; border: 0 !important; border-radius: 16px !important; background-color: #ffffff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .up-level { background-color: #f8fafd !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dl-card { background-color: #f8fafd !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .up-hero { box-shadow: none !important; }
+/* "Check before saving" as one light summary (the owner, 5 Dec 2026: easy to read at a glance) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck { display: grid !important; gap: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-dialog-body, .lg-dialog, body) h3.ck-title { margin: 0 !important; font-family: var(--cr-title) !important; font-size: 18px !important; font-weight: 400 !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-warn { display: grid !important; gap: 4px !important; padding: 12px 16px !important; border-radius: 12px !important; background: #fef7e0 !important; color: #3c2a00 !important; font-size: 14px !important; line-height: 20px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-warn b { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-warn p { margin: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-sec { display: grid !important; gap: 6px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-sec-title { font-size: 12px !important; font-weight: 500 !important; letter-spacing: .2px !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-rows { margin: 0 !important; border-radius: 12px !important; overflow: hidden !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-rows { background: #f8fafd !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-row { display: grid !important; grid-template-columns: minmax(150px, 40%) 1fr !important; gap: 12px !important; align-items: baseline !important; padding: 10px 16px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-row + .ck-row { border-top: 1px solid #e9eaed !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-row dt { margin: 0 !important; font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-row dt { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-row dd { margin: 0 !important; display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 10px !important; font-size: 15px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-row dd { color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-row .ck-full { grid-column: 1 / -1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ck-new { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-was { font-size: 12px !important; color: #747775 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ck-quiet { margin: 0 !important; font-size: 13px !important; line-height: 19px !important; color: #5f6368 !important; }
+/* a file box: the "Choose file" button sits inside the box with room round it, never on its border (the owner, 5 Dec 2026) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"] { box-sizing: border-box !important; min-height: 44px !important; padding: 5px 8px !important; line-height: 32px !important; border-radius: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"] { color: #444746 !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"]::file-selector-button { height: 32px !important; margin: 0 12px 0 0 !important; padding: 0 16px !important; border-radius: 16px !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"]::file-selector-button { border: 1px solid #747775 !important; background: #ffffff !important; color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body input[type="file"]::file-selector-button:hover { background: #f0f4f9 !important; }
+/* a document in the narrower right column: an uploaded one's View, Download and Upload go on their own line under its name, so the
+   name and size read on one or two lines instead of a tall broken stack (the live check of 5 Dec 2026) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split .lg-doc { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; align-items: center !important; column-gap: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split .lg-doc-words { min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split .lg-doc-meta { overflow-wrap: anywhere !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split .lg-doc-acts { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split .lg-doc:has(.lg-doc-acts > :nth-child(2)) .lg-doc-acts { grid-column: 2 / -1 !important; justify-content: flex-start !important; margin-top: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .row-more.is-up .row-menu { top: auto !important; bottom: calc(100% + 6px) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-none { white-space: nowrap !important; }
+/* the student card in the owner's order (5 Dec 2026): Tasks, then (Application) the universities applied to, then the tab's details on
+   the left and its documents on the right, each under its own heading; the timeline full width below; one column on a narrow screen */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split > .lg-docs, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split-main > .lg-box { margin: 0 !important; border-radius: 0 !important; padding: 24px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split { border-top: 1px solid #e1e3e1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split-main > .lg-box + .lg-box { border-top: 1px solid #e1e3e1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split > .lg-docs { background-color: #fbfcfe !important; border-top: 1px solid #e1e3e1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split + .lg-box { border-top: 1px solid #e1e3e1 !important; }
+@media (min-width: 900px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(300px, 38%) !important; align-items: stretch !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split > .lg-docs { border-top: 0 !important; border-left: 1px solid #e1e3e1 !important; }
+}
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel > .lg-box > .lg-head, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel > .lg-box > header .lg-head, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel > .lg-box > h2 { font-size: 18px !important; font-weight: 500 !important; }
+/* one page edge for every page (5 Dec 2026): the title 32px under the top, 28px from the menu, the same size and the same line under it */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:is(.ig-body, .sr360-bulk) main#page { padding: 32px 28px 56px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk main#page { max-width: 1200px !important; margin: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk main#page .p-head > div { max-width: none !important; flex: 1 1 auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.p-page:has(.tda-page) { box-sizing: border-box !important; max-width: 1200px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; }
+/* Payment: the instalments read like the fee list beside them (same row height, same line under each row, same label style) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst { margin: 0 !important; padding: 0 0 0 24px !important; list-style: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split .lg-pay { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto !important; gap: 12px !important; align-items: baseline !important; min-height: 37px !important; padding: 9px 0 !important; box-sizing: border-box !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-row + .lg-inst-row { border-top: 1px solid #e1e3e1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-n { font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-n { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-when, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-amt { text-align: right !important; font-size: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-inst .lg-inst-amt:empty { display: none !important; }
+/* every button at the foot of a window (Cancel, Back, Save, Check before saving ...) is the same 40px pill (the owner, 5 Dec 2026:
+   Cancel was smaller than the button beside it) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(dialog, .p-dialog, [role="dialog"], .us-modal, .p-drawer) :is(.p-dialog-foot, .ui-actions, .p-actions, .us-modal-foot, .us-foot, .bp-foot, .pc-foot, .uc-foot, .ig-win-foot, .prop-foot, .form-actions, .lg-foot, .fw-foot, .pu-savebar, .bp-savebar, [class$="-savebar"]) > :is(button, .btn, a.btn) { min-height: 40px !important; height: 40px !important; padding: 0 24px !important; border-radius: 20px !important; font-size: 14px !important; font-weight: 500 !important; line-height: 38px !important; box-sizing: border-box !important; }
+/* Show numbers for Admin and the Manager (the owner, 5 Dec 2026): one quiet table, where the students came from by stage; every number a
+   button that shows those students; the chosen one blue */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .status-summary.stat-office[hidden] { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .status-summary.stat-office:not([hidden]) { display: block !important; padding: 8px 32px 14px !important; overflow-x: auto !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table { width: 100% !important; table-layout: fixed !important; border-collapse: separate !important; border-spacing: 0 !important; min-width: 680px !important; border-radius: 8px !important; overflow: hidden !important; font-family: var(--cr-font) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table th:first-child { width: 190px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table { background: #ffffff !important; border: 1px solid #e1e3e1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table th, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td { padding: 0 !important; border: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table thead th { height: 34px !important; padding: 0 10px !important; font-size: 12px !important; font-weight: 500 !important; text-align: center !important; white-space: nowrap !important; letter-spacing: 0 !important; text-transform: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table thead th { background: #f8fafd !important; color: #5f6368 !important; border-bottom: 1px solid #e1e3e1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody th { padding: 0 20px 0 16px !important; text-align: left !important; font-size: 14px !important; font-weight: 500 !important; white-space: nowrap !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody th { color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody tr:not(:first-child) > * { border-top: 1px solid #f1f3f4 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody tr.is-all > * { background: #f8fafd !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody tr.is-none th { color: #b3261e !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td { text-align: center !important; padding: 3px 4px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td.is-total { border-left: 1px solid #e1e3e1 !important; border-right: 1px solid #e1e3e1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button { min-width: 60px !important; height: 34px !important; padding: 0 12px !important; border: 0 !important; border-radius: 17px !important; background: transparent !important; font-family: var(--cr-font) !important; font-size: 17px !important; font-weight: 400 !important; font-variant-numeric: tabular-nums !important; cursor: pointer !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button { color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button:hover { background: #f1f3f4 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button.is-zero { color: #a8adb3 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td.is-total button, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tr.is-all td button { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button[aria-pressed="true"] { background: #d3e3fd !important; color: #041e49 !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button:focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 1px !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table { background: #1f1f1f !important; border: 1px solid #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table thead th { background: #282a2c !important; color: #c4c7c5 !important; border-bottom: 1px solid #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody th, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button { color: #e3e3e3 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button[aria-pressed="true"] { background: #004a77 !important; color: #c2e7ff !important; }
+/* up to three files of a document type (the owner, 5 Dec 2026): each file on its own line under the type, its View, Download and Upload
+   beside it, "+ Add another file" under them; in the upload window a plain choice of where the file goes */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-files { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-top: 6px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student li.lg-doc.is-up { align-items: flex-start !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student li.lg-doc.is-up .lg-doc-ico { margin-top: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-doc .lg-doc-file > .lg-doc-acts:not(#lg-x1):not(#lg-x2) { grid-column: 1 / -1 !important; justify-content: flex-start !important; margin-top: 6px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file .lg-doc-fname { display: block !important; min-width: 0 !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file .lg-doc-fname { color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file .lg-doc-meta { font-size: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file:not(:first-child) { border-top: 1px dashed #e1e3e1 !important; padding-top: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file .lg-doc-acts { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin-top: 6px !important; grid-column: auto !important; justify-content: flex-start !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file .lg-doc-meta { min-width: 0 !important; overflow-wrap: anywhere !important; }
+/* one line per file (5 Dec 2026): the words, then three round icon buttons (View, Download, Replace) on the right */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-file:has(> .lg-doc-acts.is-icons) { grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; column-gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .lg-doc .lg-doc-file > .lg-doc-acts.is-icons:not(#lg-x1):not(#lg-x2):not(#lg-x3) { grid-column: 2 !important; margin-top: 0 !important; gap: 2px !important; flex-wrap: nowrap !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-fwords { display: grid !important; gap: 1px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-ibtn { display: inline-grid !important; place-items: center !important; width: 36px !important; height: 36px !important; padding: 0 !important; border: 0 !important; border-radius: 18px !important; background: transparent !important; color: #444746 !important; cursor: pointer !important; text-decoration: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-ibtn:hover { background: rgba(68, 71, 70, .08) !important; color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-ibtn svg { width: 20px !important; height: 20px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.7 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-more { align-self: flex-start !important; padding: 4px 0 !important; border: 0 !important; background: none !important; font-size: 13px !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-more { color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-slots .lg-doc-slot { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 36px !important; font-size: 14px !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-doc-slots .lg-doc-slot input { width: 18px !important; height: 18px !important; margin: 0 !important; accent-color: #0b57d0 !important; }
+/* "No active partner" (the owner, 5 Dec 2026): a quiet amber mark on a university with no partner to apply through */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-tag.is-nopartner, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .doc-sub-part.is-nopartner { background: #fef7e0 !important; color: #8a5300 !important; border-radius: 8px !important; padding: 2px 8px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .up-chip.is-nopartner { background: #fef7e0 !important; color: #8a5300 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .us-tag.is-nopartner, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .doc-sub-part.is-nopartner { background: #3d2e00 !important; color: #fdd663 !important; border-radius: 8px !important; padding: 2px 8px !important; }
+/* Apply through starts at the same left edge as every other page (it was centred) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through main.p-page { margin: 0 auto !important; max-width: 1200px !important; padding-left: 28px !important; padding-right: 28px !important; }
+/* Events: the month under a date badge readable (it was 11px) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-leaf > span { font-size: 12px !important; font-weight: 500 !important; }
+/* Show numbers for Admin and the Manager (the owner, 5 Dec 2026): four boxes side by side, in the sheet's own edges; each box its total
+   in big and the six stages as quiet lines; every number a button, the chosen one blue */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-boxes { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 16px !important; }
+@media (max-width: 1000px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box { display: flex !important; flex-direction: column !important; border-radius: 12px !important; padding: 8px !important; font-family: var(--cr-font) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box { background: #ffffff !important; border: 1px solid #e1e3e1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box.is-all { background: #f8fafd !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-total { display: grid !important; grid-template-columns: auto 1fr !important; grid-template-areas: "label label" "num unit" !important; align-items: baseline !important; justify-items: start !important; column-gap: 6px !important; padding: 8px 10px 10px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; text-align: left !important; cursor: pointer !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-label { grid-area: label !important; font-size: 14px !important; font-weight: 500 !important; margin-bottom: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-num { grid-area: num !important; font-family: var(--cr-title) !important; font-size: 30px !important; font-weight: 400 !important; line-height: 38px !important; font-variant-numeric: tabular-nums !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-unit { grid-area: unit !important; justify-self: start !important; font-size: 13px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-label { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-num { color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-unit { color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-rows { display: flex !important; flex-direction: column !important; gap: 0 !important; margin-top: 4px !important; padding-top: 4px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-rows { border-top: 1px solid #f1f3f4 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-row { display: flex !important; align-items: center !important; justify-content: space-between !important; height: 30px !important; min-height: 0 !important; padding: 0 10px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; font-size: 13px !important; font-weight: 400 !important; cursor: pointer !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-row b { font-size: 14px !important; font-weight: 500 !important; font-variant-numeric: tabular-nums !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-row { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-row b { color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box .sb-row.is-zero b { color: #a8adb3 !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total):hover { background: #f1f3f4 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total)[aria-pressed="true"] { background: #d3e3fd !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total)[aria-pressed="true"] :is(span, b) { color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total):focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 1px !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box { background: #1f1f1f !important; border: 1px solid #444746 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-label, .sb-row, .sb-unit) { color: #c4c7c5 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-num, .sb-row b) { color: #e3e3e3 !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total)[aria-pressed="true"] { background: #004a77 !important; }
+/* Universities, the English test filter (the owner, 5 Dec 2026: clearer): three test cards, two score boxes with hints, one result line */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng { display: flex !important; flex-direction: column !important; gap: 12px !important; max-width: 560px !important; font-family: var(--cr-font) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-step { margin: 4px 0 0 !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-step { color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-step.is-off { color: #9aa0a6 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-tests { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; min-height: 64px !important; height: auto !important; padding: 12px 14px !important; border-radius: 12px !important; text-align: left !important; cursor: pointer !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test { border: 1px solid #c4c7c5 !important; background: #ffffff !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test:hover { background: #f8fafd !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test.is-on { border: 2px solid #0b57d0 !important; background: #d3e3fd !important; padding: 11px 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test-name { font-size: 16px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test-range { font-size: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test-range { color: #5f6368 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-test.is-on .us-eng-test-range { color: #041e49 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field { display: flex !important; flex-direction: column !important; gap: 6px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-label { font-size: 13px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-label { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-hint { font-size: 12px !important; line-height: 16px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-hint { color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input { height: 44px !important; padding: 0 14px !important; border-radius: 8px !important; font-size: 16px !important; font-family: var(--cr-font) !important; box-sizing: border-box !important; width: 100% !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input { border: 1px solid #747775 !important; background: #ffffff !important; color: #1f1f1f !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input:focus { outline: 2px solid #0b57d0 !important; outline-offset: -1px !important; border-color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input:disabled { background: #f1f3f4 !important; border-color: #dadce0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-result { display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 12px 14px !important; border-radius: 12px !important; font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-result { background: #e6f4ea !important; color: #0d652d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-result b { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-result span { color: #3c4043 !important; font-size: 13px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-note { margin: 0 !important; font-size: 13px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-note { color: #5f6368 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-clear { align-self: flex-start !important; padding: 0 !important; border: 0 !important; background: none !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-clear { color: #0b57d0 !important; }
+/* No "code" look anywhere (the owner, 5 Dec 2026): usernames, passwords and emails in plain text, no typewriter font, no grey box */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(code, kbd, samp, .pl-login-value, .bp-value, .up-cred code, .lg-doc-fname) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; font-family: inherit !important; font-size: inherit !important; letter-spacing: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.pl-login-value, .bp-value, .up-cred code) { font-size: 14px !important; font-weight: 400 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .pl-login-value { max-width: 170px !important; }
+/* a badge in a sheet cell (E-Visa "Received" and the like) as readable as the status labels (it was 11px) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #sheet td > .badge { font-size: 12px !important; }
+/* a window's groups (Fee, 1st Installment ...) are small headings, not grey labels, so the window reads in parts */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .lg-form > .lg-form-group { font-size: 16px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; padding-top: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .lg-form > .lg-form-group { color: #1f1f1f !important; }
+/* Documents beside the details: each row lines up with the heading above it (no second indent) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .sc-split > .lg-docs .lg-doc { margin-left: 21px !important; margin-right: 21px !important; padding-left: 0 !important; padding-right: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student #sc-panel .p-tasks > .p-card-head { padding-left: 25px !important; padding-right: 25px !important; }
+/* the card's timeline: who did it on one line (the old table width of 140px broke "Student Recruit 360 (automatic)" in two) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student table.lg-table tr.lg-stage-body > td.is-by { width: auto !important; white-space: nowrap !important; font-size: 13px !important; padding-top: 4px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-student table.lg-table tr.lg-stage-body > td.is-by { color: #5f6368 !important; }
+/* Today: a column's count is a small grey pill beside its heading, as the counts on Users and Partners */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .dt-head { display: flex !important; align-items: center !important; gap: 10px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .dt-head .dt-n { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 24px !important; height: 22px !important; padding: 0 8px !important; border-radius: 11px !important; font-size: 12px !important; font-weight: 500 !important; line-height: 22px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dt-head .dt-n { background: #e9eef6 !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk main#page .p-head h1 { font-size: 34px !important; font-weight: 400 !important; margin: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk main#page .p-head p.p-sub { margin: 6px 0 0 !important; font-size: 15px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk main#page .p-head p.p-sub { color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-bulk main#page .p-head { margin-bottom: 24px !important; }
+/* a page's own main button (+ Add a person, + Add university, + New event ...) is the same 40px pill on every page */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.p-head, .page-head) :is(.btn-primary, .bp-add), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .btn.bp-add { min-height: 40px !important; height: 40px !important; padding: 0 24px !important; border-radius: 20px !important; font-size: 14px !important; font-weight: 500 !important; line-height: 40px !important; }
+/* The student card fills its window over All Students and uses the width (the owner, 6 Dec 2026: "why the card is compressed and with
+   such big margins"): no fixed column inside the window, the Close bar on the same edges, the page view wider too. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed:not(#qa15) main.p-page { max-width: none !important; padding-left: 32px !important; padding-right: 32px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed:not(#qa15) .p-embed-bar { padding: 0 32px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(.p-embed):not(#qa15) main.p-page { max-width: 1560px !important; }
+/* Profile: three facts to a line on a wide window, so the facts fill the card and are not two thin columns with empty space */
+@media (min-width: 1360px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa15) dl.lg-dl.lg-dl-two { grid-template-columns: 150px minmax(0, 1fr) 150px minmax(0, 1fr) 150px minmax(0, 1fr) !important; }
+}
+/* Readable facts: values 16px in the ink, labels 14px grey, rows tighter */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa15) #view dl.lg-dl > dt { font-size: 14px !important; color: #444746 !important; padding-top: 9px !important; padding-bottom: 9px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa15) #view dl.lg-dl > dd { font-size: 16px !important; color: #1f1f1f !important; padding-top: 9px !important; padding-bottom: 9px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa15) #view .lg-doc .lg-doc-type { font-size: 16px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa15) #view .p-chosen-title h3 { font-size: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa15) #view .p-chosen-title .p-chosen-course { font-size: 15px !important; }
+/* A priority university's letters in a tonal blue circle, never a black disc */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #view .p-apps ol.p-chosen.is-apps > li.p-chosen-item.is-priority:not(#qa15)::before { background: #d3e3fd !important; color: #041e49 !important; }
+/* Activity: the "accounts" entries in calm tonal grey (answer 49: no salmon or orange blocks), as the other kinds */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page:not(#qa18) .is-accounts .ac-mark { background: #e9eef6 !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page:not(#qa18) .activity-action.cat-accounts { background: #e9eef6 !important; color: #444746 !important; }
+/* Dashboard: "Why students are lost" and "How long each step takes" labels on one line beside their bars */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18):not(#qa19) .dq-meters > .dq-meter { grid-template-columns: 230px minmax(0, 1fr) 84px !important; }
+/* An opened task: the contact links as every other link (blue, no underline until hovered) */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) .tdx-fact .tdx-value a { text-decoration: none !important; color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) .tdx-fact .tdx-value a:hover { text-decoration: underline !important; }
+/* The page-head search (Apply through and others) as the search on every other page: a pill with a search icon */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) main .p-head .p-actions > input.p-input#q { box-sizing: border-box !important; width: 360px !important; height: 44px !important; padding: 0 18px 0 46px !important; border: 0 !important; border-radius: 22px !important; background: #e9eef6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='%23444746' stroke-width='1.8'/%3E%3Cpath d='M15.5 15.5 20 20' stroke='%23444746' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 16px center / 20px 20px !important; font-size: 15px !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) main .p-head .p-actions > input.p-input#q:focus { background-color: #fff !important; outline: 2px solid #0b57d0 !important; outline-offset: -2px !important; }
+/* ===== The student card, design 4E (the owner, 6 Dec 2026: "build 4e", from the canvas "Open student card, Chrome style design",
+   page "4E: compact panel, two-column content"): a sheet from the right over the dimmed All Students; on the left the student, the
+   contact buttons, Assign a task and the progress going down; on the right the six stages as chips, then the stage open: Applications,
+   the details and the documents side by side, the Timeline, Back / n of 6 / Next. ===== */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .p-drawer-back:not(#qa16) { inset: 0 !important; left: 0 !important; background: rgba(31, 31, 31, .32) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body aside.p-drawer:not(#qa16) { left: auto !important; right: 0 !important; width: calc(100% - var(--side-w, 0px)) !important; max-width: none !important; border-radius: 0 !important; background: #fff !important; box-shadow: 0 0 0 1px #e1e3e1, 0 8px 28px rgba(0, 0, 0, .14) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body aside.p-drawer:not(#qa16) iframe { border-radius: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-mini { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17).p-embed main.p-page { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17):not(.p-embed) main.p-page:has(.sc-sheet) { max-width: 1240px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17):not(.p-embed) .sc-sheet { border: 1px solid #e1e3e1 !important; border-radius: 16px !important; }
+/* the window's bar: All Students on the left, the close icon on the right */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17).p-embed .p-embed-bar { position: sticky !important; top: 0 !important; z-index: 30 !important; box-sizing: border-box !important; height: 56px !important; margin: 0 !important; padding: 0 8px 0 12px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; background: #fff !important; border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-back { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 16px 0 8px !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; color: #0b57d0 !important; font: 500 15px var(--cr-font) !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-back:hover { background: rgba(11, 87, 208, .08) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-x { display: grid !important; place-items: center !important; width: 40px !important; height: 40px !important; padding: 0 !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; color: #444746 !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-x:hover { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) :is(.sc-sheet-back, .sc-sheet-x):focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }
+/* the sheet: a compact panel and the content */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet { display: grid !important; grid-template-columns: 272px minmax(0, 1fr) !important; align-items: start !important; background: #fff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17).p-embed .sc-sheet { min-height: calc(100vh - 56px) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side { box-sizing: border-box !important; align-self: stretch !important; padding: 24px 20px !important; background: #fff !important; border-right: 1px solid #e1e3e1 !important; }
+/* the student, on the left */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-hero.lg-box { position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-head { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-avatar { width: 52px !important; height: 52px !important; flex: none !important; border-radius: 50% !important; background: #d3e3fd !important; color: #041e49 !important; font: 500 19px var(--cr-font) !important; box-shadow: none !important; outline: 0 !important; border: 0 !important; display: grid !important; place-items: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-id { min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-titlerow { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-name { margin: 0 !important; font: 400 22px/28px var(--cr-title) !important; color: #1f1f1f !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-meta { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 0 !important; margin-top: 14px !important; color: #444746 !important; font-size: 15px !important; line-height: 24px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-meta-text { display: block !important; padding: 0 !important; margin: 0 !important; font-size: 15px !important; color: #444746 !important; overflow-wrap: anywhere !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-meta-text::before, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-meta-text::after { content: none !important; display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-meta-ico { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-actions { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; margin: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-reach { display: flex !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-reach-btn { display: grid !important; place-items: center !important; width: 40px !important; height: 40px !important; min-width: 0 !important; padding: 0 !important; border: 1px solid #c4c7c5 !important; border-radius: 20px !important; background: #fff !important; color: #444746 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-reach-btn:hover { background: #f1f4f9 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-reach-btn svg { width: 18px !important; height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-reach-ico { display: grid !important; place-items: center !important; width: auto !important; height: auto !important; background: transparent !important; color: inherit !important; border-radius: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-reach-text { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-actions > .btn.btn-primary { width: 100% !important; height: 40px !important; min-height: 40px !important; padding: 0 24px !important; border-radius: 20px !important; justify-content: center !important; font-size: 15px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-actions .sc-btn-ico { display: none !important; }
+/* the progress, going down: a filled dot for a step done, a ring for the step the student is at */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-steps-box { margin: 14px 0 0 !important; padding: 14px 0 0 !important; border: 0 !important; border-top: 1px solid #e1e3e1 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-steps-head { display: block !important; margin: 0 0 4px !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-steps-head > :not(.sc-eyebrow) { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-steps-box.is-lost .sc-steps-head > b { display: block !important; margin-top: 4px !important; font-size: 14px !important; font-weight: 500 !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side .sc-steps-head .sc-eyebrow { display: block !important; margin: 0 !important; font: 400 14px var(--cr-font) !important; color: #444746 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps { display: flex !important; flex-direction: column !important; gap: 0 !important; margin: 0 !important; padding: 0 !important; list-style: none !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps::before, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps::after { content: none !important; display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li { display: grid !important; grid-template-columns: 20px minmax(0, 1fr) !important; gap: 10px !important; align-items: center !important; height: 32px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; flex: none !important; background: transparent !important; text-align: left !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li::before, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li::after { content: none !important; display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps .sc-step-dot { display: block !important; grid-column: 1 !important; position: static !important; box-sizing: border-box !important; width: 12px !important; height: 12px !important; margin: 0 0 0 4px !important; border: 2px solid #c4c7c5 !important; border-radius: 50% !important; background: #fff !important; box-shadow: none !important; transform: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps .sc-step-dot svg { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li.is-done .sc-step-dot { border-color: #0b57d0 !important; background: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li.is-now .sc-step-dot { border-color: #0b57d0 !important; background: #fff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps .sc-step-label { grid-column: 2 !important; width: auto !important; max-width: none !important; position: static !important; display: block !important; margin: 0 !important; padding: 0 !important; font-size: 15px !important; font-weight: 400 !important; color: #444746 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; transform: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li:not(.is-done):not(.is-now) .sc-step-label { color: #747775 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps > li.is-now .sc-step-label { color: #0b57d0 !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps .sc-step-tick { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side ol.sc-steps .sc-step-tip { display: none !important; }
+/* the stage open, on the right */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body { box-sizing: border-box !important; min-width: 0 !important; padding: 16px 36px 0 !important; }
+/* the six stages, as chips at the top */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs { position: static !important; top: auto !important; display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 0 14px !important; overflow: visible !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; border-radius: 0 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs .seg-thumb { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab { display: inline-flex !important; align-items: center !important; gap: 8px !important; width: auto !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; border: 1px solid #c4c7c5 !important; border-radius: 20px !important; background: transparent !important; color: #444746 !important; font: 500 15px var(--cr-font) !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab:hover:not([aria-selected="true"]) { background: rgba(68, 71, 70, .08) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab[aria-selected="true"] { border-color: transparent !important; background: #c2e7ff !important; color: #001d35 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab:focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-ico { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-label { font: inherit !important; color: inherit !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-badge { min-width: 0 !important; height: auto !important; padding: 0 !important; background: transparent !important; color: inherit !important; opacity: .75 !important; font: 500 13px var(--cr-font) !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-now { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab::after, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab::before { content: none !important; display: none !important; }
+/* sections: flat, divided by lines */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body #sc-panel { max-width: none !important; margin: 0 !important; padding: 0 !important; display: block !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-apps > section.p-card { margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body #sc-panel section.lg-box, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body > section.lg-box, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body > div.lg-box { margin: 0 !important; padding: 22px 0 8px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body #sc-panel > section.lg-box.lg-timeline { margin-top: 16px !important; border-top: 1px solid #e1e3e1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-head { min-height: 40px !important; margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-head h2 { font: 400 22px/28px var(--cr-title) !important; color: #1f1f1f !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-head-sub { font-size: 14px !important; color: #444746 !important; }
+/* the details and the documents side by side */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .sc-split { display: grid !important; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) !important; gap: 40px !important; align-items: start !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .sc-split > .sc-split-main { display: block !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .sc-split > section.lg-box.lg-docs { min-width: 0 !important; border: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+/* facts: one to a line, label then value */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl.lg-dl-two { display: grid !important; grid-template-columns: 184px minmax(0, 1fr) !important; column-gap: 0 !important; margin: 0 !important; padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl > dt { display: flex !important; align-items: center !important; min-height: 52px !important; margin: 0 !important; padding: 12px 16px 12px 0 !important; border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; color: #444746 !important; font-size: 15px !important; font-weight: 400 !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl > dd { display: flex !important; align-items: center !important; justify-content: flex-start !important; min-height: 52px !important; margin: 0 !important; padding: 12px 0 !important; border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; color: #1f1f1f !important; font-size: 16px !important; text-align: left !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl > dt:nth-last-of-type(1), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl > dd:last-child { border-bottom: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl .lg-missing { color: #b3261e !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl .lg-missing::before { content: none !important; display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl .lg-none { color: #747775 !important; }
+/* the universities applied to: an outlined row each */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ol.p-chosen > li.p-chosen-item { margin: 0 0 8px !important; padding: 14px 16px 14px 70px !important; border: 1px solid #e1e3e1 !important; border-radius: 12px !important; background: #fff !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-apps ol.p-chosen > li.p-chosen-item::before { left: 16px !important; top: 16px !important; width: 40px !important; height: 40px !important; background: #d3e3fd !important; color: #041e49 !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-chosen-title h3 { font-size: 16px !important; font-weight: 500 !important; }
+/* documents: a line each, the status in plain colour */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-doc-list .lg-doc-type { font-size: 15px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-doc-list .lg-doc-meta.is-missing { color: #b3261e !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-doc-list .lg-doc-missing, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-doc-list .is-missing .lg-doc-state { color: #b3261e !important; }
+/* timeline: an outlined note box and a tonal Add note */
+@media screen {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 0 8px !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+}
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose textarea.lg-input { box-sizing: border-box !important; flex: 1 !important; height: 48px !important; min-height: 48px !important; padding: 12px 20px !important; border: 1px solid #c4c7c5 !important; border-radius: 24px !important; background: #fff !important; font-size: 15px !important; resize: none !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose textarea.lg-input:focus { border-color: #0b57d0 !important; outline: 1px solid #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose > .btn.btn-primary { height: 48px !important; min-height: 48px !important; padding: 0 24px !important; border-radius: 24px !important; background: #e9eef6 !important; color: #0b57d0 !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose > .btn.btn-primary:hover { background: #dde3ea !important; }
+/* Back, "n of 6", Next */
+@media screen {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .sc-tabfoot { display: flex !important; align-items: center !important; justify-content: space-between !important; margin: 8px 0 0 !important; padding: 16px 0 28px !important; border: 0 !important; border-top: 1px solid #e1e3e1 !important; background: transparent !important; box-shadow: none !important; }
+}
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .sc-tabfoot .btn { height: 40px !important; min-height: 40px !important; padding: 0 22px !important; border-radius: 20px !important; font-size: 15px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .sc-tabfoot .sc-tabfoot-where { font-size: 14px !important; color: #444746 !important; }
+/* the sheet fills the window to its foot: no grey band under a short stage */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17).p-embed main.p-page { min-height: 100vh !important; display: flex !important; flex-direction: column !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17).p-embed main.p-page > #view { flex: 1 !important; display: flex !important; flex-direction: column !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17).p-embed main.p-page > #view > .sc-sheet { flex: 1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed:not(#qa16) { background: #fff !important; }
+/* Payment: the fee and the instalments side by side, amounts on one line */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-pay { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 40px !important; align-items: start !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-pay-block { min-width: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-pay-title { margin: 0 0 4px !important; font: 500 14px var(--cr-font) !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl.lg-money { grid-template-columns: minmax(150px, auto) minmax(0, 1fr) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-money > dd { white-space: nowrap !important; justify-content: flex-end !important; font-variant-numeric: tabular-nums !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-inst { margin: 0 !important; padding: 0 !important; list-style: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-inst > li.lg-inst-row { display: grid !important; grid-template-columns: 120px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center !important; min-height: 52px !important; margin: 0 !important; padding: 10px 0 !important; border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; border-radius: 0 !important; background: transparent !important; font-size: 15px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-inst > li.lg-inst-row:last-child { border-bottom: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-inst-row .lg-inst-n { font-weight: 400 !important; color: #444746 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-inst-row .lg-inst-amt { white-space: nowrap !important; font-weight: 500 !important; font-variant-numeric: tabular-nums !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-inst-row:not(.is-paid) :is(.lg-inst-when, .lg-inst-amt) { color: #747775 !important; font-weight: 400 !important; }
+/* tables on the stage (mock interviews, the timeline): level with the headings, no inner indent */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body table.lg-table { width: 100% !important; border-collapse: collapse !important; margin: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body table.lg-table :is(td, th):first-child { padding-left: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body table.lg-table :is(td, th):last-child { padding-right: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-stage-btn { padding-left: 0 !important; padding-right: 0 !important; font-size: 16px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-stage-btn .lg-stage-name { font-size: 16px !important; font-weight: 500 !important; }
+/* documents: straight dividers between the lines */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-doc-list > li { border: 0 !important; border-bottom: 1px solid #e1e3e1 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-doc-list > li:last-child { border-bottom: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-doc-list > li::before, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body ul.lg-doc-list > li::after { content: none !important; display: none !important; }
+/* the card's own page: "All Students" above the sheet, as the window's bar has it; the payment block titles level with their lines */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17):not(.p-embed) a.p-back.sc-sheet-back { margin: 0 0 12px -8px !important; text-decoration: none !important; }
+/* in the window the bar above has All Students: the page's own link is not shown there */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed:not(#qa16):not(#qa17):not(#qa18) a.p-back { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-pay-title { padding: 0 !important; }
+/* documents and the timeline level with their headings: no rail indent */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-docs .lg-doc { margin-left: 0 !important; margin-right: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body table.lg-table.lg-tl, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body table.lg-table.lg-tl > :is(thead, tbody) { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
+/* The priority university: a star on each university applied to (owner, 6 Dec 2026), filled blue on the priority one */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star { display: inline-grid !important; place-items: center !important; width: 40px !important; height: 40px !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; color: #747775 !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star svg path { fill: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star:hover { background: rgba(68, 71, 70, .08) !important; color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star.is-on { color: #0b57d0 !important; cursor: default !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star.is-on svg path { fill: currentColor !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star:focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-chosen-tools { display: flex !important; align-items: center !important; gap: 4px !important; }
+/* A Word document opened with View: the page in a calm frame */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) iframe.lg-word-view { display: block !important; width: 100% !important; height: 70vh !important; border: 1px solid #e1e3e1 !important; border-radius: 12px !important; background: #fff !important; }
+/* Profile: two facts to a line on the wide sheet (it reaches the menu since 6 Dec 2026), so the right half is not empty */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl.lg-dl-two { grid-template-columns: 170px minmax(0, 1fr) 170px minmax(0, 1fr) !important; column-gap: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body dl.lg-dl.lg-dl-two > dd { padding-right: 24px !important; }
+/* on paper: one column, the student above the stage */
+@media print {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet { display: block !important; border: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-side { border: 0 !important; padding: 0 0 16px !important; }
+}
+/* ===== end of design 4E ===== */
+
