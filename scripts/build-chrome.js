@@ -1727,6 +1727,10 @@ const IG_DLG = `${A} body dialog.p-dialog`;
 const IG_FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const HAND_IG = `
 ${L} body.ig-body { background: #fff; }
+/* the page fills the width beside the menu, as on the boards (a rule for every page holds pages at 1200px and centres them) */
+${A} body.ig-body main#page.ig-page { max-width: none; width: 100%; margin: 0; padding: 28px 40px 28px; }
+/* the line under the title stays (a rule for every page hides a line under a page's title) */
+${IG_PAGE} .p-head > div > h1 ~ p.ig-sub:not(:empty) { display: block; }
 ${IG_PAGE}, ${IG_PAGE} :is(h1, h2, h3, p, button, a, input, span, b, label, article), ${IG_DLG}:has(.ig-win), ${IG_DLG}:has(.ig-win) :is(h2, p, button, a, input, span, b, label, div) { font-family: ${IG_FONT}; letter-spacing: 0; }
 ${IG_PAGE} .p-head { align-items: flex-end; margin-bottom: 20px; }
 ${IG_PAGE} .p-head h1 { margin: 0; font: 600 26px/1.2 ${IG_FONT}; letter-spacing: -.01em; color: #16181d; }
@@ -1784,7 +1788,7 @@ ${IG_PAGE} .ig-round:hover { border-color: #c4c9d1; background: #f4f5f7; color: 
 ${IG_PAGE} .ig-remove { border-color: #f3d3cf; color: #b42318; }
 ${IG_PAGE} .ig-remove:hover { border-color: #e9b4ad; background: #fdecea; color: #b42318; }
 /* The files side by side: the chosen one outlined green */
-${IG_PAGE} .ig-files { gap: 8px; padding: 2px; }
+${IG_PAGE} .ig-files { gap: 8px; padding: 2px; flex-wrap: wrap; overflow: visible; } /* a narrow screen puts the last files on a second line, never out of sight */
 ${IG_PAGE} .ig-file { min-height: 52px; padding: 0 14px 0 8px; gap: 10px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; }
 ${IG_PAGE} .ig-file:hover { background: #f4f5f7; }
 ${IG_PAGE} .ig-file[aria-pressed="true"], ${IG_PAGE} .ig-file[aria-pressed="true"]:hover { border-color: #166534; background: #f3f9f5; box-shadow: inset 0 0 0 1px #166534; }
