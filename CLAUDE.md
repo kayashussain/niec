@@ -138,7 +138,7 @@ Read this before proposing or building any change. README.md explains the system
 46. **Admin's Today is in the canvas look** (the owner, 6 Dec 2026: "design approved, you can actually make it now"), as drawn on the
     canvas "Simple card, every stage", row "Admin's Today in the same look" (boards "Admin's Today as it opens" and "A task you gave,
     opened in its row"): IBM Plex Sans on a white page, layout unchanged. The Manager's Today (the same page) follows it, its Work lists
-    too; the branches' and the teams' Today are not changed. See `HAND10` in `scripts/build-chrome.js` and CSS-CHANGES.md.
+    too; the branches' and the teams' Today are not changed. See `HAND_TODAY` in `scripts/build-chrome.js` and CSS-CHANGES.md.
 
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with

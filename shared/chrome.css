@@ -29096,6 +29096,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) 
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .td-bell-count { background: #b42318 !important; color: #fff !important; }
 /* The two lists: white boxes with a hairline, 12px corners, no shadow. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-cols { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: start !important; gap: 24px !important; }
+@media (max-width: 1100px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-cols { grid-template-columns: minmax(0, 1fr) !important; }
+}
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col { padding: 0 !important; border-radius: 12px !important; box-shadow: none !important; overflow: hidden !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col { background: #fff !important; border: 1px solid #e7e9ee !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-head { display: flex !important; align-items: center !important; gap: 10px !important; height: 56px !important; box-sizing: border-box !important; padding: 0 20px !important; border-bottom: 1px solid !important; }
