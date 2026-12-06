@@ -618,6 +618,16 @@
     return 'badge-gray';
   }
 
+  // The Status column's pill in the colours of the approved All Students design (canvas "Simple card, every stage", board P1):
+  // Inquiry grey; Application and Mock Stage blue; Payment, CAS and Visa Lodge amber; Visa Issued green; PCI Failed and Visa
+  // Rejected red; Hold and Withdrawn purple. Only a class for the look (all-students.css); the stage itself is unchanged.
+  const STAGE_TONE = { 'inquiry': 'gray', 'application stage': 'blue', 'mock stage': 'blue', 'payment stage': 'amber', 'cas stage': 'amber',
+    'cas issued': 'amber', 'visa lodge': 'amber', 'visa issued': 'green', 'pci failed': 'red', 'visa rejected': 'red', 'hold': 'purple', 'withdrawn': 'purple' };
+  function pillClass(col, val) {
+    const tone = col === 'APPLICATION STATUS' && STAGE_TONE[String(val || '').trim().toLowerCase()];
+    return badgeClass(val) + (tone ? ' as-tone-' + tone : '');
+  }
+
   const MONEY = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // made once: slow to create
   function formatNum(n) {
     if (n === 0) return '0.00';
@@ -2150,7 +2160,7 @@
   // shows, who may change it and what a change does are unchanged: the face is worked out from the same rules as the dropdown.
   function selectFace(rowIdx, col, val) {
     const face = document.createElement('span');
-    face.className = 'status-select sel-face ' + badgeClass(val) + (val ? '' : ' sel-empty');
+    face.className = 'status-select sel-face ' + pillClass(col, val) + (val ? '' : ' sel-empty');
     face.textContent = val || 'Select';
     if (val) face.title = val;
     if (!selectAllowed(rowIdx, col, val)) { face.setAttribute('aria-disabled', 'true'); face.title = 'Your team can\'t change this'; }
@@ -2178,7 +2188,7 @@
   function buildSelect(rowIdx, col, val) {
     const select = document.createElement('select');
     select.setAttribute('aria-label', `${columnLabel(col)} for ${describeRow(rows[rowIdx])}`);
-    select.className = 'status-select ' + badgeClass(val);
+    select.className = 'status-select ' + pillClass(col, val);
     // Only the current value is put in at first; the full list of choices is added the moment the
     // dropdown is clicked or focused. Thousands of rows × every choice was most of the page's weight.
     // A value that isn't one of the choices (e.g. imported from a spreadsheet) is still shown, not hidden.
@@ -2269,7 +2279,7 @@
         target[col] = newVal;
         shown = newVal;
         select.title = newVal;
-        select.className = 'status-select ' + badgeClass(newVal);
+        select.className = 'status-select ' + pillClass(col, newVal);
         markDirty();
         // Redraw when the new value can move the row: the stage (defer-move check, warning), a sort or a filter on this column, or the partner (rows are grouped by it).
         if (col === 'APPLICATION STATUS' || col === PARTNER_COL || sortCol === col || columnFilters[col]) renderBody();

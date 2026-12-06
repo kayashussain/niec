@@ -146,7 +146,7 @@
     let source = '';
     const on = new Set(['inq', 'app', 'off']);
     const modeSw = segmented([['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']], mode, (k) => { mode = k; draw(); });
-    card.append(head('Ups and downs over time', `${data.intake ? data.intake.name : ''}. Tap a name to show or hide it.`, modeSw));
+    card.append(head('Ups and downs over time', `${data.intake ? (window.DashIntakeName ? window.DashIntakeName.long(data.intake.name) : data.intake.name) : ''}. Tap a name to show or hide it.`, modeSw));
     const words = el('div', 'tr-story');
     story(data).forEach((l, i) => words.append(el('p', i ? '' : 'tr-lead', l)));
     const keys = el('div', 'tr-legend tr-lines');
