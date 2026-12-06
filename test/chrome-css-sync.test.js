@@ -95,7 +95,7 @@ test('the Chrome look is added for every account (the owner, 4 Dec 2026, answers
   assert.ok(header.includes("classList.remove('app-apple', 'app-mock', 'app-only', 'app-chrome', 'app-admin', 'app-manager', 'app-follow', 'app-all')"), 'off() takes every mark away');
   assert.ok(/off\(\) \{[\s\S]{0,200}link\[data-chrome\][\s\S]{0,40}c\.remove\(\)/.test(header), 'only off() takes the sheet away');
   assert.ok(/'\/chrome\.css': 'text\/css; charset=utf-8'/.test(read('shared/server-utils.js')), 'the server serves chrome.css');
-  ['google-sans-latin', 'google-sans-latin-ext', 'roboto-latin', 'roboto-latin-ext'].forEach((f) => {
+  ['google-sans-latin', 'google-sans-latin-ext', 'roboto-latin', 'roboto-latin-ext', 'ibm-plex-sans-latin', 'ibm-plex-sans-latin-ext'].forEach((f) => {
     assert.ok(read('shared/server-utils.js').includes(`'/fonts/${f}.woff2': 'font/woff2'`), `the server serves ${f}.woff2`);
     assert.ok(fs.existsSync(path.join(ROOT, 'shared', 'fonts', `${f}.woff2`)), `${f}.woff2 is in shared/fonts`);
   });
