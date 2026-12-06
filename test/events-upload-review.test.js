@@ -35,3 +35,31 @@ test('the window has its styles, and the dark and Chrome sheets were built after
   assert.match(page, /dialog\.p-dialog:has\(\.ev-rv\)/);
   ['dark.css', 'chrome.css'].forEach((f) => assert.ok(fs.readFileSync(path.join(root, 'shared', f), 'utf8').includes('.ev-rv-count.quiet'), f));
 });
+
+// The rest of the design (6 Dec 2026): the list is one compact table, the opened event has its buttons at the top and takes a
+// dropped file anywhere, and the form asks "Where it ran" from one choice list (the kind of entry comes from it).
+test('the list is one table with the agreed columns and a follow-up pill', () => {
+  for (const col of ['Event or campaign', 'When', 'Cost', 'Inquiries', 'Applied', 'Visas', 'Per visa', 'Follow-up']) assert.ok(js.includes(`'${col}'`), col);
+  assert.match(js, /el\('table', 'ev-table'\)|'ev-table'/);
+  const pill = js.match(/function followPill\(a\) \{[\s\S]*?\n  \}/)[0];
+  const el = (t, c, x) => ({ c, x });
+  const followPill = new Function('el', 'number', `${pill}; return followPill;`)(el, String);
+  assert.deepStrictEqual(followPill({ follow: { new: 3, due: 1 }, leads: 9 }), { c: 'ev-fu bad', x: '3 not contacted', title: 'And 1 with the follow-up due' });
+  assert.strictEqual(followPill({ follow: { new: 0, due: 2 }, leads: 9 }).c, 'ev-fu warn');
+  assert.strictEqual(followPill({ follow: {}, leads: 9 }).x, 'All followed up');
+  assert.strictEqual(followPill({ follow: {}, leads: 0 }).x, 'No students yet');
+  assert.match(page, /id="filter"[^>]*class="ev-chips"|class="ev-chips"[^>]*id="filter"/);
+});
+
+test('the opened event: upload at the top, a drop anywhere on the event, the removal in a window', () => {
+  assert.match(js, /function uploadTools\(a\)/);
+  assert.match(js, /tools\.bindDrop\(v\)/);
+  assert.match(js, /dialog\('Remove the inquiries this list added'/);
+  for (const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) assert.ok(js.includes(`'${ev}'`), ev);
+});
+
+test('the form asks where it ran from one choice list', () => {
+  const f = js.slice(js.indexOf('function form(a)'));
+  assert.match(f, /Choose where it ran/);
+  assert.match(f, /data\.channels/);
+});

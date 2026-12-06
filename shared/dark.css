@@ -8721,6 +8721,153 @@ html[data-theme="dark"] .ev-missing-name:hover {
   background: rgba(0, 123, 247, 0.12);
   color: #8ab4f8;
 }
+html[data-theme="dark"] .ev-box {
+  background: #292a2d;
+}
+html[data-theme="dark"]:root body .ev-page .ev-listbox .ev-bar {
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
+html[data-theme="dark"] .ev-chips button {
+  border-color: #5f6368;
+  background: #292a2d;
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-chips button.on {
+  border-color: #0d85ff;
+  background: #1a2c45;
+  color: #8ab4f8;
+}
+html[data-theme="dark"] .ev-table th {
+  background: #2c2d30;
+  color: #e8eaed;
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
+html[data-theme="dark"] .ev-table td {
+  border-top-color: rgba(255, 255, 255, 0.096);
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-table td.none {
+  color: #9aa0a6;
+}
+html[data-theme="dark"] .ev-row:hover {
+  background: rgba(255, 255, 255, 0.038);
+}
+html[data-theme="dark"] .ev-name {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-name:hover {
+  color: #8ab4f8;
+}
+html[data-theme="dark"] .ev-sub {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-ico {
+  background: #1b4525;
+  color: #81c995;
+}
+html[data-theme="dark"] .ev-ico.is-campaign {
+  background: #1a2c45;
+  color: #8ab4f8;
+}
+html[data-theme="dark"] .ev-when-cell {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-appl i {
+  background: #3c4043;
+}
+html[data-theme="dark"] .ev-appl i::after {
+  background: #007bf7;
+}
+html[data-theme="dark"] .ev-appl span {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-fu.good {
+  background: #1b4525;
+  color: #81c995;
+}
+html[data-theme="dark"] .ev-fu.warn {
+  background: #46351a;
+  color: #fcad70;
+}
+html[data-theme="dark"] .ev-fu.bad {
+  background: #441a1a;
+  color: #f28b82;
+}
+html[data-theme="dark"] .ev-fu.quiet {
+  background: rgba(255, 255, 255, 0.09);
+  color: #e8eaed;
+}
+html[data-theme="dark"]:root body .ev-page .ev-note.warn {
+  background: #46351a;
+  color: #fcad70;
+}
+html[data-theme="dark"] .ev-tag {
+  background: rgba(255, 255, 255, 0.09);
+  color: #e8eaed;
+}
+html[data-theme="dark"] #eventView.ev-dropping {
+  outline-color: #0d85ff;
+}
+html[data-theme="dark"] .ev-box-title {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-side .ev-box-title {
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
+html[data-theme="dark"] .ev-flow2-line span {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-flow2-line i {
+  background: #3c4043;
+}
+html[data-theme="dark"] .ev-flow2-line i::after {
+  background: #007bf7;
+}
+html[data-theme="dark"] .ev-flow2-line.is-2 i::after {
+  background: #289a44;
+}
+html[data-theme="dark"] .ev-who-row {
+  border-top-color: rgba(255, 255, 255, 0.096);
+}
+html[data-theme="dark"] .ev-who-row.is-none span {
+  color: #f28b82;
+}
+html[data-theme="dark"] .ev-box-head {
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
+html[data-theme="dark"] .ev-box-note {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-tiles {
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
+html[data-theme="dark"] .ev-tile {
+  border-color: #3a3a3a;
+  background: #292a2d;
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-tile b {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-tile.bad b {
+  color: #f28b82;
+}
+html[data-theme="dark"] .ev-tile.warn b {
+  color: #fcad70;
+}
+html[data-theme="dark"] .ev-tile.info b {
+  color: #8ab4f8;
+}
+html[data-theme="dark"] .ev-tile.good b {
+  color: #81c995;
+}
+html[data-theme="dark"] .ev-tile.on {
+  border-color: #0d85ff;
+  background: #1a2c45;
+}
+html[data-theme="dark"]:root body .ev-page .ev-follow .ev-tools {
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
 html[data-theme="dark"] .ev-rv-sub {
   color: #e8eaed;
 }
