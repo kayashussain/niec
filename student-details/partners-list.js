@@ -94,9 +94,13 @@
     chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Status');
     const count = el('span', 'bp-count');
     count.setAttribute('aria-live', 'polite');
+    // The approved design (answer 42): the search sits in the row under the title (with the Partners switch); the status chips and the
+    // count sit in the top bar of the list's own box, over the table, with Past partners closed at the bottom of the same box.
     const bar = el('div', 'bp-filter');
-    bar.append(searchBox, chips, count);
+    bar.append(searchBox);
     if (tools) tools.prepend(bar);
+    const top = el('div', 'bp-cardbar');
+    top.append(chips, count);
     input.addEventListener('input', () => { S.q = input.value.trim().toLowerCase(); paint(); });
     let pastOpen = false;
 
@@ -184,7 +188,9 @@
         if (pastShown.length) d.append(table(pastShown)); else d.append(el('div', 'bp-empty', 'Nothing matches that search.'));
         parts.push(d);
       }
-      host.replaceChildren(...parts);
+      const card = el('div', 'bp-card');
+      card.append(top, ...parts);
+      host.replaceChildren(card);
       align();
     }
     // The working list and Past partners line up (fix round 1 of the review): while both are shown, each column after the name gets the
