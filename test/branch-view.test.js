@@ -114,7 +114,7 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   await phone.close();
 
   // All Students: Admin's sheet and number boxes, with the branch's own students only.
-  const look = async (ctx) => {
+  const look = async (ctx, shown = '#statusSummary .stat-total') => {
     const p = await open(ctx, '/students');
     await p.waitForSelector('#body td[data-col="FIRST NAME"]');
     await p.locator('#toggleStats').click();
@@ -155,7 +155,6 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   await wait(600);
   assert.ok(await noSideScroll(sheet), 'no sideways scroll');
   await sheet.close();
-  await officeSheet.close();
 
   // Dashboard (28 Nov 2026): eight figures, conversion, intake by intake, universities, growth and the two student lists, in the look of
   // Today; a figure opens the students behind it.

@@ -260,6 +260,19 @@ function cleanEmail(s) {
 
 // ---------------------------------------------------------------------------------------------
 
+// The owner's checker (the owner, 6 Dec 2026): Security S6 blocks every automated browser; one that sends the secret checker key in
+// the X-Checker-Key header is the owner's own check of the live site and is let through. The key is set on the server only
+// (the app's environment variable SR360_CHECKER_KEY), never in code or in the data folder; with no key, or one shorter than 24
+// characters, nobody is let through. Compared in constant time.
+const CHECKER_HEADER = 'x-checker-key';
+function checkerKeyOk(req, key) {
+  const want = String(key || '');
+  const given = String((req && req.headers && req.headers[CHECKER_HEADER]) || '');
+  if (want.length < 24 || !given) return false;
+  const sha = (v) => crypto.createHash('sha256').update(v).digest();
+  return crypto.timingSafeEqual(sha(given), sha(want));
+}
+
 function createAccounts({
   dir, homePath = (req) => req.url, activity = null, writable = true, now = Date.now, mailer = defaultMailer,
   maxFailures = 20, maxUserFailures = 8, maxAccountFailures = 60, windowMs = 15 * 60 * 1000, slowMs = 30 * 1000,
@@ -268,6 +281,8 @@ function createAccounts({
   // Security S6 (the owner, 5 Dec 2026): an automated browser (the kind a script or an AI agent drives) is refused at login when this
   // says so (the data folder's security.json, blockAutomation); `onAutomation(req, user)` tells Admin.
   blockAutomation = () => false, onAutomation = () => {},
+  // The owner's own checker (6 Dec 2026): an automated browser that carries the checker key (checkerKeyOk above) may log in.
+  checkerKey = () => process.env.SR360_CHECKER_KEY || '',
 }) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const usersStore = createStore(path.join(dir, 'users.json'), () => ({ users: [] }),
@@ -665,7 +680,9 @@ function createAccounts({
       unfail(userFailures, userAtIp);
       unfail(accountFailures, username);
       // An automated browser says so itself (navigator.webdriver, sent by the login page as `auto`): refused, recorded, Admin told.
-      if (body.auto === true && blockAutomation()) {
+      // The owner's checker (6 Dec 2026): a browser that carries the secret checker key is let in, and its login is written down as such.
+      const checker = body.auto === true && checkerKeyOk(req, checkerKey());
+      if (body.auto === true && blockAutomation() && !checker) {
         record(req, publicUser(user), 'Failed login', { note: 'an automated browser (a script or an AI tool) tried to log in' });
         try { onAutomation(req, publicUser(user)); } catch (e) { /* telling Admin is not essential to the refusal */ }
         bad(res, 403, 'This browser is driven by a program, so it cannot log in. Open the portal in Chrome, Edge or Safari as usual.');
@@ -683,7 +700,7 @@ function createAccounts({
       if (!user.mustChangePassword) {
         const updated = updateUser(user.id, { lastLoginAt: new Date(now()).toISOString() });
         startSession(req, res, updated, 'full');
-        record(req, publicUser(updated), 'Logged in');
+        record(req, publicUser(updated), 'Logged in', checker ? { note: "the owner's automated checker (it carried the checker key)" } : undefined);
         sendJSON(res, 200, { ok: true, stage: 'done', name: user.name });
         return true;
       }
@@ -940,6 +957,7 @@ module.exports = {
   accessLabel,
   parseAccess,
   createAccounts,
+  checkerKeyOk,
   hashPassword,
   verifyPassword,
   passwordProblem,

@@ -11,6 +11,8 @@ const ROOT = path.join(__dirname, '..');
 // The demo folder and the copy of the live data are never in git and hold data written elsewhere (made-up students, the partner
 // portal's own texts), not the project's own words.
 const SKIP = new Set(['node_modules', '.git', '.claude', 'demo-data', 'live-data']);
+// Third-party libraries bundled as they come from npm (their own text, not the project's): mammoth (Word documents) and Motion.
+const VENDOR = new Set(['shared/mammoth.js', 'shared/motion-lib.js']);
 const TEXT = /\.(js|mjs|cjs|html|css|md|json|jsonl|yaml|yml|sh|txt|py|svg)$|^\.gitignore$/;
 
 function* walk(dir) {
@@ -27,7 +29,7 @@ function* files() {
   try { list = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean); } catch (e) { list = null; }
   if (!list) { yield* walk(ROOT); return; }
   for (const rel of list) {
-    if (rel.split('/').some((p) => SKIP.has(p)) || !TEXT.test(path.basename(rel))) continue;
+    if (rel.split('/').some((p) => SKIP.has(p)) || VENDOR.has(rel) || !TEXT.test(path.basename(rel))) continue;
     const full = path.join(ROOT, rel);
     if (fs.existsSync(full)) yield full;
   }

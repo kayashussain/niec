@@ -33,21 +33,21 @@ test('one list of the stages: PCI Failed right after Mock Stage, read by the she
   assert.ok(StageLog.SIDE.includes('PCI Failed') && !StageLog.LINE.includes('PCI Failed'));
   // The card asks why the student left: card-fields.js cannot load teams.js, so its list is written there too and kept the same here.
   assert.deepStrictEqual([...Fields.LOST_STAGES].sort(), [...Teams.LEFT_STAGES].sort());
-  // The card's journey and timeline name it.
+  // The card names it: the Mock tab says Failed, and a student at PCI Failed opens on the Mock tab (the Simple card, 6 Dec 2026).
   const page = read('student-details/student-page.js');
   assert.ok(page.includes("stage === 'PCI Failed'"));
-  assert.ok(page.includes("/PCI Failed/.test(t) ? 'PCI Failed'"));
+  assert.ok(page.includes("'PCI Failed': 'mock'"));
 });
 
 test('no second copy of the stage lists or the choices where shared/teams.js is loaded (the review of 4 Dec 2026)', () => {
   for (const f of ['student-details/portal-api.js', 'student-details/dashboard-stats.js']) {
-    assert.ok(!read(f).includes("'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge'"), `${f} reads the stages from shared/teams.js`);
+    assert.ok(!read(f).includes("'Payment Stage', 'CAS Stage', 'Visa Lodge'"), `${f} reads the stages from shared/teams.js`);
   }
   const api = read('student-details/portal-api.js');
   for (const col of ['NOC', "'MEDICAL REPORT'", "'PRE CAS INTERVIEW'"]) assert.match(api, new RegExp(`${col}: \\(v\\) => \\(\\['', \\.\\.\\.Teams\\.CHOICES`), `the card's ${col} reads Teams.CHOICES`);
   assert.ok(read('student-details/app.js').includes("'MEDICAL REPORT': window.TeamRules.CHOICES['MEDICAL REPORT'].slice(),"));
-  // The lists read from teams.js hold what they held before.
-  assert.deepStrictEqual([...D.ACTIVE_STATUSES].sort(), ['Application Stage', 'CAS Issued', 'CAS Stage', 'Mock Stage', 'Payment Stage', 'Visa Issued', 'Visa Lodge', 'Visa Rejected']);
+  // The lists read from teams.js hold what they held before, without CAS Issued (no stage since 5 Dec 2026).
+  assert.deepStrictEqual([...D.ACTIVE_STATUSES].sort(), ['Application Stage', 'CAS Stage', 'Mock Stage', 'Payment Stage', 'Visa Issued', 'Visa Lodge', 'Visa Rejected']);
   assert.ok(api.includes('if (Teams.LEFT_STAGES.includes(stage)) continue;'), 'Today skips every stage that left the way');
 });
 
@@ -101,9 +101,10 @@ test('Admin moves only with what the stage needs, never a day written for the pe
   assert.strictEqual(toVisa.ok, false);
   for (const words of ['University Name', 'Course Name', 'Application Submitted', 'Offer Received', 'CAS Received Date', 'Visa Received Date']) assert.ok(toVisa.message.includes(words), words);
   assert.strictEqual(Teams.checkMove('admin', bare, 'Visa Stage', 'Inquiry').message, 'That is not one of the stages.');
-  // CAS Issued and the visa stages need the CAS received day; Visa Issued the visa received day too.
+  // The visa stages need the CAS received day (CAS Issued is no stage since 5 Dec 2026); Visa Issued the visa received day too.
   const paid = atStage('Payment Stage', bare);
-  for (const to of ['CAS Issued', 'Visa Lodge']) assert.deepStrictEqual(Teams.stageNeeds(paid, to, 'Payment Stage').missing, ['CAS RECEIVED DATE'], to);
+  assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Lodge', 'Payment Stage').missing, ['CAS RECEIVED DATE']);
+  assert.deepStrictEqual(Teams.stageNeeds(paid, 'CAS Stage', 'Payment Stage').missing, [], 'CAS Stage needs no CAS day');
   // Visa Rejected needs the Visa Refused Date (version 1.6, task J), as Visa Issued needs the Visa Received Date.
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Rejected', 'Payment Stage').missing, ['CAS RECEIVED DATE', 'VISA REFUSED DATE']);
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Issued', 'Payment Stage').missing, ['CAS RECEIVED DATE', 'VISA RECEIVED DATE']);
@@ -113,7 +114,7 @@ test('Admin moves only with what the stage needs, never a day written for the pe
   assert.strictEqual(Teams.checkMove('admin', atMock, 'CAS Stage', 'Mock Stage').ok, true, 'no CAS Requested Date needed');
   assert.strictEqual(Teams.checkMove('admin', { ...atMock, 'CAS RECEIVED DATE': '2026-10-20' }, 'Visa Lodge', 'Mock Stage').ok, true, 'no Visa Lodge Date needed');
   // A word is not a day.
-  assert.deepStrictEqual(Teams.stageNeeds({ ...paid, 'CAS RECEIVED DATE': 'pending' }, 'CAS Issued', 'Payment Stage').missing, ['CAS RECEIVED DATE']);
+  assert.deepStrictEqual(Teams.stageNeeds({ ...paid, 'CAS RECEIVED DATE': 'pending' }, 'Visa Lodge', 'Payment Stage').missing, ['CAS RECEIVED DATE']);
   // Off the way (Defer, Hold, Withdrawn) needs nothing; back from there, every step passed is checked.
   assert.strictEqual(Teams.checkMove('admin', bare, 'Defer', 'Inquiry').ok, true);
   assert.strictEqual(Teams.checkMove('admin', bare, 'Mock Stage', 'Defer').ok, false);
@@ -123,7 +124,7 @@ test('Admin moves only with what the stage needs, never a day written for the pe
 });
 
 test('rowProblem: the lists, what a stage keeps needing, the order of the days, and only the cells that changed', () => {
-  const row = atStage('CAS Issued', { 'FIRST NAME': 'A', 'CAS REQUESTED DATE': '2026-10-10' });
+  const row = atStage('Visa Lodge', { 'FIRST NAME': 'A', 'CAS REQUESTED DATE': '2026-10-10' });
   assert.strictEqual(Teams.rowProblem(row, row), '', 'nothing changed');
   assert.strictEqual(Teams.rowProblem(row, { ...row, NOC: 'Yes' }), 'NOC must be one of: Pending, Submitted, Received (or empty).');
   assert.strictEqual(Teams.rowProblem(row, { ...row, 'PRE CAS INTERVIEW': 'Pass' }), 'Pre-CAS Interview must be one of: Passed, Fail (or empty).');
@@ -132,7 +133,7 @@ test('rowProblem: the lists, what a stage keeps needing, the order of the days, 
   assert.strictEqual(Teams.rowProblem(row, { ...row, NOC: '' }), '', 'empty is allowed');
   // Clearing what the stage needs.
   assert.strictEqual(Teams.rowProblem(row, { ...row, 'CAS RECEIVED DATE': '' }),
-    'The student is at CAS Issued: the CAS Received Date is needed there. Correct it instead of clearing it, or move the student to another stage first.');
+    'The student is at Visa Lodge: the CAS Received Date is needed there. Correct it instead of clearing it, or move the student to another stage first.');
   assert.strictEqual(Teams.rowProblem(row, { ...row, 'CAS RECEIVED DATE': '2026-10-25' }), '', 'correcting it is fine');
   const visa = atStage('Visa Issued', { 'FIRST NAME': 'V' });
   assert.match(Teams.rowProblem(visa, { ...visa, 'VISA RECEIVED DATE': '' }), /the Visa Received Date is needed there/);
@@ -287,11 +288,11 @@ test('the server refuses for Admin too, saves nothing of a refused change, and t
   assert.strictEqual((await adminSet(id, { NOC: 'Yes' })).status, 400);
   assert.strictEqual((await adminSet(id, { 'CAS REQUESTED DATE': '2026-10-10', 'CAS RECEIVED DATE': '2026-10-01' })).status, 400);
   // With the days, the move is saved; no day is written by the move.
-  assert.strictEqual((await adminSet(id, { [S]: 'CAS Issued', 'CAS RECEIVED DATE': '2026-10-20' })).status, 200);
+  assert.strictEqual((await adminSet(id, { [S]: 'Visa Lodge', 'CAS RECEIVED DATE': '2026-10-20' })).status, 200);
   const now = await rowOf(id);
-  assert.strictEqual(now[S], 'CAS Issued');
+  assert.strictEqual(now[S], 'Visa Lodge');
   assert.deepStrictEqual([now['PAYMENT DATE'], now['CAS REQUESTED DATE'], now['VISA LODGE DATE']], ['', '', ''], 'a stage is not an event');
-  // Clearing the CAS received day while at CAS Issued: refused.
+  // Clearing the CAS received day while at Visa Lodge: refused.
   const cleared = await adminSet(id, { 'CAS RECEIVED DATE': '' });
   assert.strictEqual(cleared.status, 400);
   assert.match(cleared.json.error, /the CAS Received Date is needed there/);

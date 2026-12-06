@@ -240,7 +240,7 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
   assert.ok(!minaNotes.some((x) => /4th installment/.test(x)), 'not Admin\'s own payment task');
 
   // ---- 4. The Follow-up list: the steps of answer 38 ----
-  for (const [id, stage, extra] of [['inq2', 'CAS Issued', { ...SEEN_TOO, 'PAYMENT DATE': '2025-10-11', 'TUITION FEE DEPOSIT(1st Installment)': '2500', 'CAS REQUESTED DATE': '2025-10-12', 'CAS RECEIVED DATE': '2025-10-14' }]]) {
+  for (const [id, stage, extra] of [['inq2', 'CAS Stage', { ...SEEN_TOO, 'PAYMENT DATE': '2025-10-11', 'TUITION FEE DEPOSIT(1st Installment)': '2500', 'CAS REQUESTED DATE': '2025-10-12', 'CAS RECEIVED DATE': '2025-10-14' }]]) {
     const wb = (await owner('GET', '/api/data')).json;
     wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === id) Object.assign(x, extra, proofFor(stage, { ...x, ...extra }), { [S]: stage }); }));
     ok(await owner('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId }), `move ${id}`);
