@@ -134,6 +134,15 @@ Read this before proposing or building any change. README.md explains the system
     with white "SR" and "Student Recruit 360" beside it; folded, the 36px square alone) in place of the picture logo; this replaces
     answer 43's "the logo stays" for the menu. Every row, icon, colour and size is the canvas's (boards "Menu · Admin", "Menu · every
     team" and "Intake picker, menu unfolded / folded"); measure against the canvas drawn with IBM Plex, never by eye.
+## The owner's answers (6 Dec 2026, All Students; see DESIGN.md "All Students' own look")
+
+46. **All Students is in the approved green design** (canvas "Simple card, every stage", row "Your choice: one intake picker with +
+    beside it"): on All Students only, for every team; the menu and the other pages keep the Chrome look. `student-details/all-students.css`.
+47. **One intake picker (a drop-down) with + beside it; no Hide or Unhide of intakes.**
+48. **Show numbers:** Total students, then Head office, Branches and Agents, read from the **Student Source**, each with Application Stage,
+    Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued, and each opening to its sources in detail (visitor, events and
+    marketing, social media and its platforms; each branch; each agent). A number filters the list. No "Also" lines.
+49. **The menu is always folded when a page opens** (unfolded with the arrow at the bottom; not remembered).
 
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with

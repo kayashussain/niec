@@ -53,7 +53,7 @@ test('fix 5: the intake line on a phone keeps "April/May 2027" and "Change intak
   assert.ok(!/\.ic-bar \{ white-space: normal; \}/.test(css), 'the words no longer break inside the pill');
   assert.ok(phone.includes('.ic-bar { display: flex; width: 100%;') && phone.includes('html body .ic-change { flex: none; white-space: nowrap; }'));
   assert.ok(phone.includes('.ic-bar-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }'));
-  assert.ok(read('CSS-CHANGES.md').split('\n').slice(0, 12).join('\n').includes('fix round 1 of the review of task C'), 'logged at the top');
+  assert.ok(read('CSS-CHANGES.md').includes('fix round 1 of the review of task C'), 'logged in the CSS change log (newer changes are listed above it)');
 });
 
 test('fix 4: the helpers are written once (fact-present.js), and nothing unused is exported', () => {

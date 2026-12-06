@@ -311,7 +311,12 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
     assert.strictEqual((await c('GET', '/api/me')).status, 200, `${who} is still signed in after the walk`);
     // A branch is sent its own student's values (br1 holds none of these) and the names of the Payment columns.
     for (const [url, text] of sent) {
-      NEEDLES.concat(who === 'mina' ? [] : money('4391')).forEach((n) => assert.ok(!text.includes(n), `${who}: "${n}" is in ${url}: ...${text.slice(Math.max(0, text.indexOf(n) - 160), text.indexOf(n) + 60)}...`));
+      // A number is found as a number: not inside a longer run of letters and digits, such as a university's random id
+      // ("d43163af334c" holds 3163; with 300 random ids in /api/facts that happened on about one run in ten).
+      NEEDLES.concat(who === 'mina' ? [] : money('4391')).forEach((n) => {
+        const at = /^[\d,.]+$/.test(n) ? text.search(new RegExp(`(?<![0-9A-Za-z])${n.replace(/[.]/g, '\\.')}(?![0-9A-Za-z])`)) : text.indexOf(n);
+        assert.ok(at < 0, `${who}: "${n}" is in ${url}: ...${text.slice(Math.max(0, at - 160), at + 60)}...`);
+      });
     }
     assert.ok(sent.length > routes.length / 4, `${who}: ${sent.length} answers searched`);
   }

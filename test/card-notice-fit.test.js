@@ -74,6 +74,9 @@ test('in the browser: the notice for a student that cannot be opened is fitted l
   const page = await ctx.newPage();
   await page.goto('/student?id=real1');
   await page.waitForSelector('#view .sc-hero, #view .lg-hero, #view h1');
+  // The page refits on the frame after its space changes (a ResizeObserver, student-page.js); the space can still change by a pixel
+  // while the card loads, so the fit is read once that frame has come (it was read in between on one run: 1.082 for 1.081).
+  await page.waitForFunction(() => { const v = document.getElementById('view'); return v.firstElementChild.style.zoom === String(Math.round(Math.min(1.5, Math.max(0.85, v.clientWidth / 1480)) * 1000) / 1000); }, null, { timeout: 5000 }).catch(() => { /* the assertion below says what was given */ });
   const card = await fit(page);
   assert.strictEqual(card.notice, false);
   assert.strictEqual(card.given, card.wanted, 'the card is fitted');

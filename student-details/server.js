@@ -205,6 +205,7 @@ const STATIC_FILES = {
   '/book-page.js': 'text/javascript; charset=utf-8',
   '/book.css': 'text/css; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
+  '/all-students.css': 'text/css; charset=utf-8', // All Students' own look (the owner, 6 Dec 2026)
   // Version 1.6, task J: the card's documents. doc-shrink.js makes a picture or a PDF 5 MB or smaller in the browser; the PDF reader
   // (pdf.js, Apache License 2.0, pinned, see vendor/README.md) is loaded only when a PDF over 5 MB is chosen, never when a page opens.
   '/doc-shrink.js': 'text/javascript; charset=utf-8',
