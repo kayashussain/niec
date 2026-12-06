@@ -198,9 +198,11 @@ test('a branch: its Dashboard draws its Needs attention, and Missing details nam
   assert.match(lines, /CAS received .* is before CAS requested/, 'days out of order, CAS written as CAS');
   const dash = (await branch('GET', '/api/my-dashboard')).json;
   assert.ok(dash.branch, 'the branch Dashboard');
-  assert.ok(dash.todo.some((x) => x.key === 'inquiries' && x.students.some((r) => r.id === inquiry)), 'its Needs attention lists come with it');
+  // The inquiry is on the first sheet; the imported sheet of the CAS student is made later, so it is the current intake.
+  const listedIn = dash.branch.intakes.filter((i) => (i.todo || []).some((x) => x.key === 'inquiries' && x.students.some((r) => r.id === inquiry)));
+  assert.deepStrictEqual(listedIn.map((i) => i.current), [false], 'its Needs attention lists come with its own intake, once');
   const page = read('student-details/my-dashboard-page.js');
-  assert.match(page, /if \(it\.people && d\.todo && d\.todo\.length\) out\.splice\(2, 0, todoCard\(d\.todo\)\)/, 'and the page draws them');
+  assert.match(page, /if \(it\.todo && it\.todo\.length\) out\.splice\(2, 0, todoCard\(it\.todo\)\)/, 'and the page draws them');
   // Nothing is written by reading.
   assert.strictEqual(((await admin('GET', `/api/cards/${cas}`)).json.card.tasks || []).length, 0);
 });
@@ -281,4 +283,43 @@ test('Today\'s kept answer: fresh after every change, never another person\'s', 
   assert.deepStrictEqual(ids(b2, 'apply'), [own]);
   // The Dashboard of a team reads the same kept answer, with all its names.
   assert.ok((await fu('GET', '/api/my-dashboard')).json.todo.every((x) => x.students.length === x.count));
+});
+
+// The live fault of 6 Dec 2026: a branch's Dashboard tab of 0 students showed "7 offers waiting for the deposit", because the figures
+// counted one intake and Needs attention every intake; and the tabs came in the order the sheets were made, not by date.
+test('a branch\'s Dashboard: each intake\'s figures and Needs attention are the same students, tabs newest first', { timeout: 120000 }, async (t) => {
+  const { admin, login, add, seed } = await boot(t);
+  const branch = await login('chitwan', { departments: ['chitwan'] });
+  const src = { 'STUDENT SOURCE': 'Chitwan Branch' };
+  // On the first sheet (made first, starting later): an inquiry of the branch and an offer waiting for the deposit.
+  const first = (await admin('GET', '/api/data')).json.sheets[0].name;
+  const asked = await add('Asked', 'Inquiry', src);
+  // A sheet made later that starts earlier (Sep 2026 made after the later intake, as on the live portal): it becomes the current one.
+  const [offered] = await seed([['Offered', 'Mock Stage', { ...src, 'APPLICATION SUBMISSION DATE': day(-30), 'OFFER RECEIVED DATE': day(-12) }]]);
+  const wb = (await admin('GET', '/api/data')).json;
+  const sep = wb.sheets.find((sh) => sh.rows.some((r) => r._id === offered));
+  sep.name = 'Sep Intake 2026';
+  const named = await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision });
+  assert.strictEqual(named.status, 200, JSON.stringify(named.json));
+  const d = (await branch('GET', '/api/my-dashboard')).json.branch;
+  // Tabs newest first by the intake's start.
+  const starts = d.intakes.map((i) => require('../student-details/branch-insights').intakeStart(i.name));
+  assert.deepStrictEqual(starts, [...starts].sort((a, b) => b - a), `tabs in date order, newest first: ${d.intakes.map((i) => i.name).join(', ')}`);
+  // The current intake is the newest sheet, as on Today and All Students, wherever it falls in date order.
+  assert.strictEqual(d.current, 'Sep Intake 2026');
+  assert.strictEqual(d.intakes.filter((i) => i.current).map((i) => i.name).join(), 'Sep Intake 2026');
+  const tab = Object.fromEntries(d.intakes.map((i) => [i.name, i]));
+  const ids = (it, key) => ((it.todo || []).find((x) => x.key === key) || { students: [] }).students.map((r) => r.id);
+  assert.deepStrictEqual(ids(tab['Sep Intake 2026'], 'offers'), [offered]);
+  assert.deepStrictEqual(ids(tab['Sep Intake 2026'], 'inquiries'), [], 'the other intake\'s inquiry is not listed here');
+  assert.deepStrictEqual(ids(tab[first], 'inquiries'), [asked]);
+  assert.deepStrictEqual(ids(tab[first], 'offers'), [], 'the offer of Sep 2026 is not listed under the other intake');
+  // Every list of a tab names only students its figures count, and its count is the students it names.
+  d.intakes.forEach((it) => {
+    (it.todo || []).forEach((x) => assert.strictEqual(x.count, x.students.length));
+    const listed = new Set((it.todo || []).flatMap((x) => x.students.map((r) => r.id)));
+    assert.ok(listed.size <= it.m.students, `${it.name}: ${listed.size} listed, ${it.m.students} students`);
+    if (!it.m.students) assert.strictEqual(listed.size, 0, `${it.name}: no student, nothing waiting`);
+  });
+  assert.strictEqual(tab['Sep Intake 2026'].m.offers, 1);
 });

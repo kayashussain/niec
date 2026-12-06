@@ -502,7 +502,8 @@
   let drawAll = () => {};
   function branchPage(d, page) {
     const draw = () => {
-      const it = d.branch.intakes.find((i) => i.name === chosen) || d.branch.intakes[0];
+      // The tabs are newest first by the intake's start; the page opens on the current intake (the newest sheet), as Today does.
+      const it = d.branch.intakes.find((i) => i.name === chosen) || d.branch.intakes.find((i) => i.current) || d.branch.intakes[0];
       const head = el('header', 'tda-top bd-top');
       const words = el('div', 'bd-top-words');
       words.append(el('span', 'tda-date', `${d.title} · ${it.name}`), el('h1', '', 'Dashboard'));
@@ -521,10 +522,11 @@
       const two = el('div', 'bd-two');
       two.append(funnelCard(it), ratiosCard(it));
       const out = [head, figures(it, d.branch.intakes), two, chartCard(d.branch), universitiesCard(it), growthCard(it)];
-      // The branch's Needs attention (its students in every intake it sees) with the current intake, where its names are.
-      if (it.people && d.todo && d.todo.length) out.splice(2, 0, todoCard(d.todo));
+      // The branch's Needs attention for the chosen intake only (its own students of that intake), so it and the figures describe
+      // the same students (6 Dec 2026).
+      if (it.todo && it.todo.length) out.splice(2, 0, todoCard(it.todo));
       if (it.people) out.push(applicationsCard(it), everyStudentCard(it));
-      else out.push(el('p', 'bd-quiet', `Names and lists are shown for the current intake (${d.branch.intakes[0].label}). An earlier intake is shown in numbers.`));
+      else out.push(el('p', 'bd-quiet', `The applications and every student step by step are listed for the current intake (${(d.branch.intakes.find((i) => i.current) || d.branch.intakes[0]).label}). Another intake is shown in numbers, with its own Needs attention.`));
       page.replaceChildren(...out);
     };
     const draw2 = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
