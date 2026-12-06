@@ -78,7 +78,9 @@ html[data-theme="dark"] #view#view#view#view#view.nc .sc-next-act :is(.btn, butt
 #view#view#view#view#view.nc .nc-reach { display: flex !important; gap: 8px !important; }
 
 /* ---- the six stage tabs: a circle (ticked when done, a green ring where the student is now), the name, and a line under it ---- */
-#view#view#view#view#view.nc .nc-tabs { display: grid !important; grid-template-columns: repeat(var(--nc-tabs, 6), minmax(0, 1fr)) !important; gap: 20px !important; padding: 0 48px !important; border-bottom: 1px solid var(--nc-line) !important; background: transparent !important; overflow: visible !important; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+/* The tab strip's hairline runs the card's full width as on board N4 (fix batch A, 6 Dec 2026): out over the page's 28px padding on
+   each side, the tabs kept where they were (48px + 28px). */
+#view#view#view#view#view.nc .nc-tabs { display: grid !important; grid-template-columns: repeat(var(--nc-tabs, 6), minmax(0, 1fr)) !important; gap: 20px !important; padding: 0 76px !important; border-bottom: 1px solid var(--nc-line) !important; background: transparent !important; overflow: visible !important; margin: 0 -28px !important; box-shadow: none !important; border-radius: 0 !important; }
 #view#view#view#view#view.nc .nc-tab { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; padding: 14px 4px 12px !important; text-align: left !important; border: 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important; background: transparent !important; cursor: pointer !important; min-width: 0 !important; height: auto !important; box-shadow: none !important; margin: 0 0 -1px !important; }
 #view#view#view#view#view.nc .nc-tab.is-on { border-bottom-color: var(--nc-green) !important; }
 #view#view#view#view#view.nc .nc-tab:hover:not(.is-on) { border-bottom-color: var(--nc-line) !important; }

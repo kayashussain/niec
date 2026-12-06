@@ -249,7 +249,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
     return {
       buttons: shown('#view .btn') || shown('#view .nc-btn') || shown('#view .nc-link'), note: shown('.nc-compose'), foot: false, skip: shown('.niec-skip'), reach: shown('.nc-reach'),
       tabsInside: [...document.querySelectorAll('.nc-tab')].every((b) => b.getBoundingClientRect().right <= strip.right + 1 && b.getClientRects().length > 0),
-      remaining: document.querySelector('.lg-money').textContent.includes('Remaining Balance'),
+      remaining: document.querySelector('.lg-money').textContent.includes('Remaining'),
     };
   });
   assert.deepStrictEqual(paper, { buttons: false, note: false, foot: false, skip: false, reach: false, tabsInside: true, remaining: true });
@@ -268,7 +268,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
     window.dispatchEvent(new Event('beforeprint'));
     const copy = document.querySelector('.p-drawer-print');
     const out = {
-      copy: Boolean(copy), fees: copy ? copy.textContent.includes('Remaining Balance') && copy.textContent.includes('£10,000.00') : false,
+      copy: Boolean(copy), fees: copy ? copy.textContent.includes('Remaining') && copy.textContent.includes('£10,000.00') : false,
       drawerShown: document.querySelector('aside.p-drawer').getClientRects().length > 0, student: document.body.classList.contains('p-student'),
     };
     window.dispatchEvent(new Event('afterprint'));

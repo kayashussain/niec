@@ -2944,7 +2944,7 @@ ${L}${PT_TODAY} body .dw-page .tda-date { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page button.td-bell { position: relative; width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 10px; box-shadow: none; display: grid; place-items: center; }
 ${L}${PT_TODAY} body .dw-page button.td-bell, ${L}${PT_TODAY} body .dw-page button.td-bell:hover { background: #fff; color: #3d434d; border: 1px solid #e7e9ee; }
 ${L}${PT_TODAY} body .dw-page button.td-bell:hover { background: #f4f5f7; }
-${L}${PT_TODAY} body .dw-page button.td-bell[aria-expanded="true"] { background: #e4e7ec; color: #16181d; border-color: #e4e7ec; }
+${L}${PT_TODAY} body .dw-page button.td-bell[aria-expanded="true"] { background: #e6f2ea; color: #14532d; border-color: #166534; }
 ${A}${PT_TODAY} body .dw-page button.td-bell svg { width: 18px; height: 18px; }
 ${A}${PT_TODAY} body .dw-page .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; text-align: center; box-shadow: none; }
 ${L}${PT_TODAY} body .dw-page .td-bell-count { background: #b42318; color: #fff; }
@@ -3175,6 +3175,21 @@ ${TBL} .td-note-av { background: #e6f2ea; color: #14532d; }
 ${TBA} .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 ${TBA} .td-note-line, ${TBA} .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
 ${TBL} .td-note-line, ${TBL} .td-note-line b { color: #3d434d; }
+/* The bell on Admin's and the Manager's Today too (fix batch A, 6 Dec 2026, board W4): the same box; what only they see (new rows, the
+   count beside the title, Mark all as read, a Data readings row) in the same canvas green, a failing reading in red. */
+${TBA} .td-inbox-head h2 { display: flex; align-items: center; gap: 8px; }
+${TBA} .td-inbox-count { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; font: 600 12px/20px ${PLEXF}; text-align: center; }
+${TBL} .td-inbox-count { background: #b42318; color: #fff; }
+${TBA} .td-inbox-clear { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 500 13px/18px ${PLEXF}; cursor: pointer; }
+${TBL} .td-inbox-clear { color: #166534; }
+${TBL} .td-note.is-new { background-color: #f1f8f3; }
+${TBL} .td-note.is-new:is(:hover, :focus-visible) { background-color: #e6f2ea; }
+${TBL} .td-note.is-new .td-note-line b::before { background: #166534; }
+${TBA} .td-note-text { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-note-text { color: #69707c; }
+${TBL} .td-note.is-failing .td-note-av { background: #fdecea; color: #b42318; }
+${TBA} .td-inbox-empty { margin: 0; padding: 14px 18px 16px; font-size: 14px; line-height: 20px; font-weight: 400; }
+${TBL} .td-inbox-empty { color: #69707c; }
 ${TBA} .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${TBA} .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
 ${TBL} .td-note-task, ${TBL} .td-note-task > * { color: #16181d; }

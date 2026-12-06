@@ -1151,7 +1151,9 @@
     }
     const money = el('dl', 'nc-money lg-money');
     const line = (into, label, value, cls) => { const r = el('div', `nc-money-row ${cls || ''}`.trim()); const dd = el('dd', value === null ? 'is-none' : ''); dd.textContent = value === null ? 'Not added' : value; r.append(el('dt', '', label), dd); into.append(r); };
-    const minus = (col, n) => (cell(col) ? `\u2212${pounds(n)}${/%$/.test(cell(col)) ? ` (${cell(col)})` : ''}` : null);
+    // An empty part, or one that takes nothing off (0, £0, 0%), reads "Not added" in grey as on board N4 (fix batch A): only a display;
+    // nothing is written or assumed (decision 2).
+    const minus = (col, n) => (cell(col) && Number(n) !== 0 ? `\u2212${pounds(n)}${/%$/.test(cell(col)) ? ` (${cell(col)})` : ''}` : null);
     line(money, 'Tuition Fee', f.hasFee ? pounds(f.tuition) : null);
     line(money, 'Scholarship', minus('SCHOLARSHIP', f.scholarship));
     line(money, 'Early Bird Discount', minus('EARLY BIRD DISCOUNT', f.earlyBird));
@@ -1159,7 +1161,7 @@
     const sum = el('div', 'nc-money-sum');
     line(sum, 'Net Fee', f.hasFee ? pounds(f.net) : null, 'is-total');
     line(sum, 'Paid', pounds(f.paid));
-    line(sum, 'Remaining Balance', f.hasFee ? pounds(f.remaining) : null, 'is-total');
+    line(sum, 'Remaining', f.hasFee ? pounds(f.remaining) : null, 'is-total');
     money.append(sum);
     sec.append(money);
     if ((f.unclear || []).length) sec.append(el('p', 'nc-warn', `Not clear: ${f.unclear.map((c) => F.columnLabel ? F.columnLabel(c) : c).join(', ')}. Correct it with Edit payment, so the Net Fee can be worked out.`));
