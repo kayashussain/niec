@@ -135,6 +135,11 @@ Read this before proposing or building any change. README.md explains the system
     answer 43's "the logo stays" for the menu. Every row, icon, colour and size is the canvas's (boards "Menu · Admin", "Menu · every
     team" and "Intake picker, menu unfolded / folded"); measure against the canvas drawn with IBM Plex, never by eye.
 
+53. **Admin's Today is in the canvas look** (the owner, 6 Dec 2026: "design approved, you can actually make it now"), as drawn on the
+    canvas "Simple card, every stage", row "Admin's Today in the same look" (boards "Admin's Today as it opens" and "A task you gave,
+    opened in its row"): IBM Plex Sans on a white page, layout unchanged. The Manager's Today (the same page) follows it, its Work lists
+    too; the branches' and the teams' Today are not changed. See `HAND_TODAY` in `scripts/build-chrome.js` and CSS-CHANGES.md.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
