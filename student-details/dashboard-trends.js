@@ -104,7 +104,7 @@
   // Each line, and the place of its day in a student's record from /api/trends: [source, inquiry, application, offer, payment, CAS, visa].
   /* 🔴 CSS CHANGED (2026-11-21): the colours of the lines over time | from: blue, indigo, purple, orange, teal and green | to: calm, as Apple: Inquiries in blue, Applied in near-black, Offers, Paid and CAS in three greys, Visas in green (done) */
   /* 🔴 CSS CHANGED (2026-11-21): the colours of the lines in Ups and downs | from: blue, black and three greys (Paid and CAS almost invisible) | to: the Student Recruit 360 chart colours (CLAUDE.md): Inquiries teal, Applied blue, Offers purple, Paid orange, CAS amber, Visas green */
-  const LINES = [['inq', 'Inquiries', '#0b8a95', 1], ['app', 'Applied', '#0071e3', 2], ['off', 'Offers', '#6e47d1', 3], ['pay', 'Paid', '#d9650b', 4], ['cas', 'CAS', '#b7791f', 5], ['visa', 'Visas', '#1e8e4a', 6]];
+  const LINES = [['inq', 'Inquiries', '#166534', 1], ['app', 'Applied', '#4b8a63', 2], ['off', 'Offers', '#9aa1ac', 3], ['pay', 'Paid', '#7fb08f', 4], ['cas', 'CAS', '#5b616b', 5], ['visa', 'Visas', '#14532d', 6]];
   const SOURCES = [['', 'Every source'], ['events', 'Events and marketing (events, campaigns, paid adverts)'], ['social', 'Social media (not paid)'], ['organic', 'Came by itself (visitors, references, classes)'], ['branch', 'Branches'], ['agent', 'Agents and B2B partners'], ['unknown', 'Source not recorded']];
   // The days of one line, for the students of a source (and of one event, campaign, platform, branch or agent in it, when chosen).
   const daysOf = (data, source, at, detail = '') => (data.students || []).filter((r) => r[at] && (!source || r[0] === source) && (!detail || r[7] === detail)).map((r) => r[at]);
@@ -211,7 +211,7 @@
         g.append(svg('line', { x1: x, x2: x, y1: TOP - 14, y2: BOT, class: 'tr-mark-line' }));
         const flag = svg('text', { x: x + 4, y: TOP - 16 + (i % 2) * 11, class: 'tr-mark-label' }); flag.textContent = m.label.length > 28 ? m.label.slice(0, 27) + '…' : m.label;
         g.append(flag);
-        g.addEventListener('mousemove', (e) => showTip(e, m.label, [[m.kind === 'start' ? 'Teaching starts' : 'Started', short(m.iso), m.kind === 'start' ? '#1d1d1f' : '#ff9500']]));
+        g.addEventListener('mousemove', (e) => showTip(e, m.label, [[m.kind === 'start' ? 'Teaching starts' : 'Started', short(m.iso), m.kind === 'start' ? '#16181d' : '#9aa1ac']]));
         g.addEventListener('mouseleave', hideTip);
         s.append(g);
       });
@@ -251,7 +251,7 @@
         vline.setAttribute('x1', xOfI(i)); vline.setAttribute('x2', xOfI(i));
         series.forEach((sr, j) => { dots[j].setAttribute('cx', xOfI(i)); dots[j].setAttribute('cy', yOf(sr.vals[i])); });
         const ran = data.events.filter((ev) => dayNo(ev.date) >= ps[i].from && dayNo(ev.date) <= ps[i].to);
-        showTip(e, ps[i].label, [...series.map((sr) => [sr.n, fmt(sr.vals[i]), sr.c]), ...ran.map((ev) => [`Started: ${ev.name}`, short(ev.date), '#ff9500'])]);
+        showTip(e, ps[i].label, [...series.map((sr) => [sr.n, fmt(sr.vals[i]), sr.c]), ...ran.map((ev) => [`Started: ${ev.name}`, short(ev.date), '#9aa1ac'])]);
       });
       hit.addEventListener('mouseleave', () => { cross.style.display = 'none'; hideTip(); });
       s.append(hit);
@@ -289,7 +289,7 @@
       const g = svg('g', { class: 'tr-dot' + (c === max ? ' top' : '') });
       g.style.setProperty('--d', `${(list.length - i) * 40}ms`);
       g.append(svg('circle', { cx: p.x, cy: p.y, r, class: 'tr-dot-halo' }), svg('circle', { cx: p.x, cy: p.y, r: Math.max(4, r * .45), class: 'tr-dot-core' }));
-      g.addEventListener('mousemove', (e) => showTip(e, district, [['Students', c, '#ff3b30'], ['Share', `${Math.round((c / total) * 100)}%`, '']]));
+      g.addEventListener('mousemove', (e) => showTip(e, district, [['Students', c, '#166534'], ['Share', `${Math.round((c / total) * 100)}%`, '']]));
       g.addEventListener('mouseleave', hideTip);
       s.append(g);
     });

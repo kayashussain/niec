@@ -54,3 +54,11 @@ test('a search builds only the course rows it shows; the rest are built on "Show
   assert.match(js, /expanded\.add\(u\.id\);\s+const rest = order\.slice\(SHOW\)\.map\(build\);/);
   assert.doesNotMatch(js, /u\.courses\.map\([^)]*\)\.forEach\([^)]*hidden = true/, 'no hidden rows built up front');
 });
+
+test('the frame of boards U1 and U2 on the merged code: full width, the line under the title shown, four cards a row', () => {
+  assert.match(CSS, /main\.page\.us-page \{[^}]*max-width: none !important[^}]*margin-left: 0 !important/);
+  assert.match(CSS, /main\.page \.page-head > div > p \{ display: block !important/);
+  assert.match(CSS, /#usResults #cards\.cards:not\(\.is-board\):not\(:has\(> \.is-board\)\) \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\) !important/);
+  assert.match(CSS, /\.ic-ask \{ max-width: 860px !important; margin: 56px auto 0 !important;[^}]*text-align: left !important/);
+  assert.match(CSS, /\.ic-tile-note \{[^}]*border-top: 1px solid var\(--uv-hair\) !important/);
+});

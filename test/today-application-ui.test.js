@@ -78,8 +78,9 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.strictEqual(await page.locator('.tda-top h1').innerText(), 'Today');
   // The Apple look (the owner, 24 Nov 2026): only the Application Team loads apple.css, and Today shows four numbers at the top.
   assert.strictEqual(await page.locator('link[data-apple]').count(), 1, 'the Application Team loads the Apple stylesheet');
-  // Since 3 Dec 2026 (the owner) the Application Team's pages are in the same Chrome look as the Mock Team's: the frame #f8fafd.
-  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(248, 250, 253)', 'the Chrome frame');
+  // Since 3 Dec 2026 (the owner) the Application Team's pages are in the same Chrome look as the Mock Team's; since 6 Dec 2026 (answer 56,
+  // board W1 of the canvas "Simple card, every stage") its Today is on a white page, as Admin's Today.
+  assert.strictEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', 'the white page of the canvas look');
   assert.deepStrictEqual((await page.locator('.tda-tile .tda-tile-k').allInnerTexts()).map((x) => x.trim()), ['Late', 'Today', 'Later', 'Missing details'], 'four numbers at the top');
   assert.strictEqual(await page.evaluate(() => document.documentElement.classList.contains('app-mock')), false, 'the Application Team never gets the Mock Team touches');
   assert.strictEqual(await page.locator('link[data-chrome]').count(), 1, 'the Application Team loads the Chrome stylesheet (the owner, 3 Dec 2026)');
@@ -181,7 +182,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await save.click();
   await win.waitFor({ state: 'detached' });
   let card = null;
-  for (let i = 0; i < 20; i += 1) { card = (await (await asha.request.get(`/api/cards/${id}`)).json()).card; if ((card.tasks.find((x) => x.id === task.id) || {}).done) break; await wait(150); }
+  // maxRetries: a read on a kept-alive connection the server closed at that moment is reset (ECONNRESET, seen on GitHub's runner).
+  for (let i = 0; i < 20; i += 1) { card = (await (await asha.request.get(`/api/cards/${id}`, { maxRetries: 2 })).json()).card; if ((card.tasks.find((x) => x.id === task.id) || {}).done) break; await wait(150); }
   assert.ok(card.tasks.find((x) => x.id === task.id).done, 'the task is done');
   const answered = card.options.find((x) => x.id === oid);
   assert.ok(answered.skipped, 'the course is kept as not submitted, with its day');
@@ -243,8 +245,9 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   // for titles; the Application Team above has had the same look since the same day.
   assert.strictEqual(await mockPage.locator('link[data-chrome]').count(), 1, 'the Mock Team loads the Chrome stylesheet');
   assert.strictEqual(await mockPage.evaluate(() => document.documentElement.classList.contains('app-chrome')), true, 'the Mock Team is marked app-chrome');
-  assert.strictEqual(await mockPage.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(248, 250, 253)', 'the Mock Team has the Chrome frame');
-  assert.match(await mockPage.evaluate(() => getComputedStyle(document.querySelector('.tda-top h1')).fontFamily), /Google Sans/, 'titles in Google Sans');
+  // Its Today since 6 Dec 2026 (answer 56, board W2 of the canvas "Simple card, every stage"): a white page, titles in IBM Plex Sans.
+  assert.strictEqual(await mockPage.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', 'the Mock Team\'s Today on a white page');
+  assert.match(await mockPage.evaluate(() => getComputedStyle(document.querySelector('.tda-top h1')).fontFamily), /IBM Plex Sans/, 'titles in IBM Plex Sans');
   assert.strictEqual(await mockPage.locator('.td-hello').count(), 0, 'no greeting card');
   assert.ok(await mockPage.locator('.tda-row').count(), 'the rows in the same look');
   assert.strictEqual(await mockPage.locator('.tdy-hint', { hasText: /No mock booked yet|not booked/i }).count(), 0, 'a mock that is not booked is not shown as holding the student up (the owner, 26 Nov 2026)');

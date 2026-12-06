@@ -7288,7 +7288,7 @@ html[data-theme="dark"] dialog::backdrop {
 }
 /* ---- student-details/book.css ---- */
 html[data-theme="dark"] .bk-body {
-  background: #202124;
+  background: #282828;
   color: #e8eaed;
 }
 html[data-theme="dark"] .bk-wait {
@@ -7296,54 +7296,80 @@ html[data-theme="dark"] .bk-wait {
 }
 html[data-theme="dark"] .bk-card {
   background: #292a2d;
+  border-color: #2b2b2b;
 }
 html[data-theme="dark"] .bk-about {
-  border-right-color: #3c4043;
-  background: #2c2d30;
+  border-right-color: #2b2b2b;
+  background: #292a2d;
+}
+html[data-theme="dark"] .bk-mark {
+  background: #186336;
+  color: #ffffff;
+}
+html[data-theme="dark"] .bk-brand {
+  color: #e8eaed;
 }
 html[data-theme="dark"] .bk-dim {
   color: #9aa0a6;
 }
-html[data-theme="dark"] .bk-nav {
-  background: #3c4043;
+html[data-theme="dark"] .bk-about h1, html[data-theme="dark"] .bk-done h1 {
   color: #e8eaed;
 }
+html[data-theme="dark"] .bk-about p.bk-meta {
+  color: #9aa0a6;
+}
+html[data-theme="dark"] .bk-cal h2 {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .bk-nav {
+  border-color: #2b2b2b;
+  background: #292a2d;
+  color: #9aa0a6;
+}
 html[data-theme="dark"] .bk-nav:hover:not(:disabled) {
-  background: #323232;
+  background: #282828;
+}
+html[data-theme="dark"] .bk-nav:disabled {
+  color: #80868b;
 }
 html[data-theme="dark"] .bk-dow {
   color: #9aa0a6;
 }
 html[data-theme="dark"] .bk-day {
-  color: #9aa0a6;
+  color: #80868b;
 }
 html[data-theme="dark"] .bk-day.is-free {
-  background: #3c4043;
-  color: #e8eaed;
+  background: #213f2b;
+  color: #81c995;
 }
 html[data-theme="dark"] .bk-day.is-free:hover {
-  background: #323232;
+  background: #23432d;
 }
 html[data-theme="dark"] .bk-day.is-on, html[data-theme="dark"] .bk-day.is-on:hover {
-  background: #007bf7;
+  background: #1a763d;
   color: #ffffff;
 }
 html[data-theme="dark"] .bk-tz {
   color: #9aa0a6;
 }
+html[data-theme="dark"] .bk-times h2 {
+  color: #e8eaed;
+}
 html[data-theme="dark"] .bk-time {
-  background: #202124;
+  border-color: #2b2b2b;
+  background: #292a2d;
   color: #e8eaed;
 }
 html[data-theme="dark"] .bk-time:hover {
-  background: #3c4043;
+  background: #282828;
 }
 html[data-theme="dark"] .bk-time.is-on, html[data-theme="dark"] .bk-time.is-on:hover {
-  background: #007bf7;
-  color: #ffffff;
+  border-color: #1d8745;
+  background: #213f2b;
+  color: #81c995;
 }
 html[data-theme="dark"] .bk-form {
-  border-top-color: #3c4043;
+  border-top-color: #2b2b2b;
 }
 html[data-theme="dark"] .bk-form label {
   color: #9aa0a6;
@@ -7352,53 +7378,59 @@ html[data-theme="dark"] .bk-form label b {
   color: #f28b82;
 }
 html[data-theme="dark"] .bk-form input {
-  background: #202124;
+  border-color: #2b2b2b;
+  background: #292a2d;
   color: #e8eaed;
 }
-html[data-theme="dark"] .bk-go:focus-visible, html[data-theme="dark"] .bk-day:focus-visible, html[data-theme="dark"] .bk-time:focus-visible, html[data-theme="dark"] .bk-plain:focus-visible, html[data-theme="dark"] .bk-nav:focus-visible {
-  outline-color: #0d85ff;
+html[data-theme="dark"] .bk-form input::placeholder {
+  color: #9aa0a6;
+}
+html[data-theme="dark"] .bk-form input:focus {
+  border-color: #1d8745;
 }
 html[data-theme="dark"] .bk-go {
-  background: #007bf7;
+  background: #1a763d;
   color: #ffffff;
 }
 html[data-theme="dark"] .bk-go:hover {
-  background: #0070e0;
+  background: #186336;
+}
+html[data-theme="dark"] .bk-go:disabled {
+  background: #2a2a2a;
+  color: #80868b;
+}
+html[data-theme="dark"] .bk-go:focus-visible, html[data-theme="dark"] .bk-day:focus-visible, html[data-theme="dark"] .bk-time:focus-visible, html[data-theme="dark"] .bk-plain:focus-visible, html[data-theme="dark"] .bk-nav:focus-visible {
+  outline-color: #1d8745;
 }
 html[data-theme="dark"] .bk-msg {
   color: #f28b82;
 }
 html[data-theme="dark"] .bk-tick {
-  background: #229f53;
+  background: #1a763d;
   color: #ffffff;
 }
 html[data-theme="dark"] .bk-facts {
-  background: #202124;
+  background: #272727;
+  border-color: #2b2b2b;
 }
 html[data-theme="dark"] .bk-facts dt {
   color: #9aa0a6;
 }
 html[data-theme="dark"] .bk-plain {
-  background: #3c4043;
+  border-color: #2b2b2b;
+  background: #292a2d;
   color: #e8eaed;
 }
 html[data-theme="dark"] .bk-plain:hover {
-  background: #323232;
+  background: #282828;
 }
-html[data-theme="dark"] .bk-danger {
+html[data-theme="dark"] .bk-plain.bk-danger {
   color: #f28b82;
 }
-@media (max-width: 820px) {
+@media (max-width: 900px) {
 html[data-theme="dark"] .bk-about {
-  border-bottom-color: #3c4043;
+  border-bottom-color: #2b2b2b;
 }
-}
-html[data-theme="dark"] .bk-go:disabled {
-  background: #3c4043;
-  color: #80868b;
-}
-html[data-theme="dark"] .bk-form input::placeholder {
-  color: #80868b;
 }
 /* ---- student-details/dashboard.css ---- */
 :root[data-theme="dark"] {
