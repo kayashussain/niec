@@ -75,13 +75,12 @@
     <section id="panel-restore" role="tabpanel" aria-labelledby="tab-restore" hidden>
       <div class="card">
         <h2>Daily backups</h2>
-        <p id="restoreIntro">A backup is saved every day after 6 p.m. and kept for 30 days.</p>
+        <p id="restoreIntro">Saved every day after 6 pm and kept for 30 days. <span id="restoreNow"></span></p>
         <div class="form-actions">
           <button class="btn btn-primary" type="button" id="backupNow">Back up now</button>
-          <span class="hint" id="restoreNow"></span>
         </div>
         <h3 style="margin:16px 0 4px;font-size:14px">A copy for your own computer</h3>
-        <p>Download a copy now and then and keep it private: it holds personal details.</p>
+        <p>Download one now and then and keep it private: it holds personal details.</p>
         <div class="form-actions">
           <a class="btn" id="dlStudents" href="/api/backup/students.json" download aria-label="Download all students">All students</a>
           <a class="btn" id="dlFacts" href="/api/backup/fact-file.json" download aria-label="Download Universities">Universities</a>
@@ -98,7 +97,8 @@
       </div>
       <div class="card">
         <h2>Start fresh</h2>
-        <p>Keeps only each student's first name, last name, email, contact number, NOC number, Application Status and Student Source, and the saved day of each event (Application Submission, Offer Received, Payment, CAS Requested, CAS Received, Visa Lodge, VFS Attended and Visa Received Date). Deletes every other detail, all notes and tasks, and students with no contact number or built for testing. Universities and partners stay.</p>
+        <p title="Keeps only each student's first name, last name, email, contact number, NOC number, Application Status and Student Source, and the saved day of each event (Application Submission, Offer Received, Payment, CAS Requested, CAS Received, Visa Lodge, VFS Attended and Visa Received Date). Deletes every other detail, all notes and tasks, and students with no contact number or built for testing. Universities and partners stay.">Keeps each student’s name, contact, NOC, status, source and the saved day of each event. Deletes every other detail.</p>
+        <!-- The full list (board V2 keeps the card to two lines): Keeps only each student's first name, last name, email, contact number, NOC number, Application Status and Student Source, and the saved day of each event (Application Submission, Offer Received, Payment, CAS Requested, CAS Received, Visa Lodge, VFS Attended and Visa Received Date). Deletes every other detail, all notes and tasks, and students with no contact number or built for testing. Universities and partners stay. -->
         <div class="form-actions">
           <button class="btn" type="button" id="freshCheck">Show what would change</button>
         </div>
