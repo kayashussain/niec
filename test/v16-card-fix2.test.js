@@ -311,7 +311,10 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
     assert.strictEqual((await c('GET', '/api/me')).status, 200, `${who} is still signed in after the walk`);
     // A branch is sent its own student's values (br1 holds none of these) and the names of the Payment columns.
     for (const [url, text] of sent) {
-      NEEDLES.concat(who === 'mina' ? [] : money('4391')).forEach((n) => assert.ok(!text.includes(n), `${who}: "${n}" is in ${url}: ...${text.slice(Math.max(0, text.indexOf(n) - 160), text.indexOf(n) + 60)}...`));
+      // A plain number counts only as a whole (not inside a longer word or number): a random id such as "f191386d5b30" holds "1913" by
+      // chance. Words, days and the document name prefix are searched as they are.
+      const find = (n) => (/^[\d,.]+$/.test(n) ? text.search(new RegExp(`(^|[^0-9A-Za-z])${n.replace(/[.,]/g, '\\$&')}($|[^0-9A-Za-z])`)) : text.indexOf(n));
+      NEEDLES.concat(who === 'mina' ? [] : money('4391')).forEach((n) => { const at = find(n); assert.ok(at < 0, `${who}: "${n}" is in ${url}: ...${text.slice(Math.max(0, at - 160), at + 60)}...`); });
     }
     assert.ok(sent.length > routes.length / 4, `${who}: ${sent.length} answers searched`);
   }
