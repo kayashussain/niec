@@ -257,7 +257,7 @@ html:root body.p-student #view { container-type: inline-size !important; }
 @container (max-width: 1000px) {
   html:root body.p-student .sc-layout { grid-template-columns: minmax(0, 1fr) !important; }
   html:root body.p-student .sc-head { flex-wrap: wrap !important; }
-  html:root body.p-student .sc-steps { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; row-gap: 14px !important; }
+  html:root body.p-student .sc-steps { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-auto-flow: row !important; row-gap: 14px !important; }
 }
 /* 🔴 CSS CHANGED (2026-11-24): Student Card G2 (approved by the owner on 24 Nov 2026), for every person | from: the stage beside the name a pale blue label, a plain avatar, the four mocks as four rows, long automatic change notes as one run of text | to: the stage a solid, larger, bolder pill (blue, green, orange, red or grey by stage), a blue ring on the avatar, the four mocks as four tiles in two rows, change notes as one line with the names of what changed and a quiet Show changes, and a slim bar (name, stage, next step) that appears at the top when the header has scrolled away */
 html:root body.p-student .sc-titlerow .p-pill, html:root body.p-student .sc-titlerow .p-pill-blue { min-height: 38px !important; padding: 0 19px !important; background: #0071e3 !important; color: #fff !important; font-size: 17px !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(0, 113, 227, .35) !important; }
@@ -356,7 +356,7 @@ html:root body.p-student dl.lg-dl > dd:has(a[href^="mailto:"]) { grid-column: 1 
 html:root body.p-student dl.lg-dl > dd a[href^="mailto:"] { font-size: 16px !important; overflow-wrap: anywhere !important; }
 /* 🔴 CSS CHANGED (2026-11-25): the student card on a phone (card area under 640px wide), for every person | from: the stage names broke in the middle of a word (Applicat-ion, intervie-w), the Next step box squeezed its words into a column about 100px wide, each Timeline entry kept a 105px date column so its text was crushed and broke inside words, and the Timeline filter buttons (All, Notes, Tasks) were cut off at the right | to: the stages sit in two columns and never break inside a word, the Next step button goes under the words at full width, each Timeline entry shows its date above the text across the full width, and the filter buttons wrap under the Timeline title; nothing changes above 640px */
 @container (max-width: 640px) {
-  html:root body.p-student .sc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; padding-left: 0 !important; padding-right: 0 !important; }
+  html:root body.p-student .sc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-flow: row !important; padding-left: 0 !important; padding-right: 0 !important; }
   html:root body.p-student .sc-step-label { overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; }
   html:root body.p-student .sc-next { flex-wrap: wrap !important; }
   html:root body.p-student .sc-next-words { flex: 1 1 0 !important; min-width: 9rem !important; }

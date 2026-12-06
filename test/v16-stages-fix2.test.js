@@ -24,7 +24,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const S = 'APPLICATION STATUS';
 
 test('rowProblem `kept`: an Undo spares a value put back as it was the list and the day order, never what the stage needs', () => {
-  const cas = { [S]: 'CAS Issued', 'CAS RECEIVED DATE': '2026-11-30', NOC: '' };
+  const cas = { [S]: 'Visa Lodge', 'CAS RECEIVED DATE': '2026-11-30', NOC: '' };
   // An older NOC word put back by the card's Undo: not asked again.
   assert.match(Teams.rowProblem(cas, { ...cas, NOC: 'Applied' }), /^NOC must be one of/);
   assert.strictEqual(Teams.rowProblem(cas, { ...cas, NOC: 'Applied' }, { kept: ['NOC'] }), '');
@@ -32,7 +32,7 @@ test('rowProblem `kept`: an Undo spares a value put back as it was the list and 
   const days = { ...cas, 'CAS REQUESTED DATE': '2026-12-01' };
   assert.match(Teams.rowProblem(cas, days), /^The CAS cannot be received before it was requested/);
   assert.strictEqual(Teams.rowProblem(cas, days, { kept: ['CAS REQUESTED DATE'] }), '');
-  // What the stage needs: always asked (the review: an Undo cleared the CAS day of a student moved on to CAS Issued).
+  // What the stage needs: always asked (the review: an Undo cleared the CAS day of a student moved on to Visa Lodge).
   assert.match(Teams.rowProblem(cas, { ...cas, 'CAS RECEIVED DATE': '' }, { kept: ['CAS RECEIVED DATE'] }), /the CAS Received Date is needed there/);
   const pci = { [S]: 'PCI Failed', 'PRE CAS INTERVIEW': 'Fail' };
   assert.match(Teams.rowProblem(pci, { ...pci, 'PRE CAS INTERVIEW': 'Passed' }, { kept: ['PRE CAS INTERVIEW'] }), /stays Fail/);
@@ -47,7 +47,7 @@ test('adding a student: one rule for every account, a department\'s starting sta
   assert.deepStrictEqual(ADDABLE, Teams.ADD_STAGES);
   assert.strictEqual(Teams.addProblem({ [S]: 'Mock Stage', 'FIRST NAME': 'Maya' }), '', 'no application details asked at Mock Stage');
   assert.match(Teams.addProblem({ [S]: 'Mock Stage', NOC: 'Maybe' }), /^NOC must be one of/, 'the lists are still checked');
-  assert.match(Teams.addProblem({ [S]: 'CAS Issued' }), /can't go to CAS Issued yet/);
+  assert.match(Teams.addProblem({ [S]: 'Visa Lodge' }), /can't go to Visa Lodge yet/);
   assert.match(Teams.addProblem({ [S]: 'PCI Failed' }), /not recorded as Fail/);
   assert.match(Teams.addProblem({ [S]: 'Payment Stage' }), /can't go to Payment Stage yet/, 'past the starting stage, the details are needed');
   // Admin's Add student and a team's Add student read the same rule.
@@ -155,28 +155,28 @@ test('the server: a merged save, the card\'s Undo, the card\'s check and adding 
   assert.strictEqual(ok.status, 200, JSON.stringify(ok.json));
   assert.strictEqual(ok.json.merged, true);
   assert.strictEqual((await rowOf(other))['MEDICAL REPORT'], 'Booked');
-  // A clearing behind a move: the page saw CAS Stage with the CAS day; meanwhile the student moved on to CAS Issued.
+  // A clearing behind a move: the page saw CAS Stage with the CAS day; meanwhile the student moved on to Visa Lodge.
   const cas = await addAt(admin, 'CAS Stage', fields('Pawan', '9800000205'), { 'CAS RECEIVED DATE': '2026-11-28' });
   const stale3 = (await admin('GET', '/api/data')).json;
-  assert.strictEqual((await adminSave(admin, cas, { [S]: 'CAS Issued' })).status, 200);
+  assert.strictEqual((await adminSave(admin, cas, { [S]: 'Visa Lodge' })).status, 200);
   const cleared = await adminSave(admin, cas, { 'CAS RECEIVED DATE': '' }, stale3);
   assert.strictEqual(cleared.status, 400);
-  assert.match(cleared.json.error, /^Pawan Demo: The student is at CAS Issued: the CAS Received Date is needed there/);
+  assert.match(cleared.json.error, /^Pawan Demo: The student is at Visa Lodge: the CAS Received Date is needed there/);
   assert.strictEqual((await rowOf(cas))['CAS RECEIVED DATE'], '2026-11-28');
 
-  // 3 and 4. The card: clearing the CAS day at CAS Issued is refused at "Check before saving" (preview) and when confirmed; an Undo
+  // 3 and 4. The card: clearing the CAS day at Visa Lodge is refused at "Check before saving" (preview) and when confirmed; an Undo
   //    of a day saved before the move on is refused too (Undo is never a way round what the stage needs).
   const card = await addAt(admin, 'CAS Stage', fields('Hari', '9800000206'));
   assert.strictEqual((await admin('POST', `/api/cards/${card}/sheet`, { fields: { 'CAS RECEIVED DATE': '2026-11-30' }, confirmed: true })).status, 200);
-  assert.strictEqual((await adminSave(admin, card, { [S]: 'CAS Issued' })).status, 200);
-  const words = 'The student is at CAS Issued: the CAS Received Date is needed there. Correct it instead of clearing it, or move the student to another stage first.';
+  assert.strictEqual((await adminSave(admin, card, { [S]: 'Visa Lodge' })).status, 200);
+  const words = 'The student is at Visa Lodge: the CAS Received Date is needed there. Correct it instead of clearing it, or move the student to another stage first.';
   const preview = await admin('POST', `/api/cards/${card}/sheet`, { fields: { 'CAS RECEIVED DATE': '' }, preview: true });
   assert.deepStrictEqual([preview.status, preview.json.error], [400, words], 'said before the person confirms');
   const confirmed = await admin('POST', `/api/cards/${card}/sheet`, { fields: { 'CAS RECEIVED DATE': '' }, confirmed: true });
   assert.deepStrictEqual([confirmed.status, confirmed.json.error], [400, words]);
   const undo = await admin('POST', `/api/cards/${card}/sheet`, { fields: { 'CAS RECEIVED DATE': '' }, undo: true });
   assert.deepStrictEqual([undo.status, undo.json.error], [400, words], 'the Undo is refused too');
-  assert.deepStrictEqual(await rowOf(card).then((r) => [r[S], r['CAS RECEIVED DATE']]), ['CAS Issued', '2026-11-30']);
+  assert.deepStrictEqual(await rowOf(card).then((r) => [r[S], r['CAS RECEIVED DATE']]), ['Visa Lodge', '2026-11-30']);
   // An Undo that only puts back a day while the stage still allows it: saved as before.
   const day = await addAt(admin, 'CAS Stage', fields('Gita', '9800000207'));
   assert.strictEqual((await admin('POST', `/api/cards/${day}/sheet`, { fields: { 'CAS RECEIVED DATE': '2026-11-30' }, confirmed: true })).status, 200);
@@ -184,10 +184,10 @@ test('the server: a merged save, the card\'s Undo, the card\'s check and adding 
   assert.strictEqual((await rowOf(day))['CAS RECEIVED DATE'], '');
 });
 
-test('the server: Admin\'s Undo of Delete rows brings an older student back as they were; a made-up row at CAS Issued is refused', { timeout: 120000 }, async (t) => {
+test('the server: Admin\'s Undo of Delete rows brings an older student back as they were; a made-up row at Visa Lodge is refused', { timeout: 120000 }, async (t) => {
   const { admin } = await boot(t);
   await addAt(admin, 'Inquiry', { 'FIRST NAME': 'Anil', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000211', 'STUDENT SOURCE': 'Visitor' });
-  const sheetId = await importSheet(admin, [{ _id: 'row-older-gap', [S]: 'CAS Issued', 'FIRST NAME': 'Older', 'LAST NAME': 'Gap' }], 'Older intake');
+  const sheetId = await importSheet(admin, [{ _id: 'row-older-gap', [S]: 'Visa Lodge', 'FIRST NAME': 'Older', 'LAST NAME': 'Gap' }], 'Older intake');
   // The older student is now on a sheet the server holds. Delete rows, then Undo (the page sends the row back exactly as it was).
   const before = (await admin('GET', '/api/data')).json;
   const kept = before.sheets.find((s) => s.id === sheetId).rows.find((r) => r._id === 'row-older-gap');
@@ -198,13 +198,13 @@ test('the server: Admin\'s Undo of Delete rows brings an older student back as t
   now.sheets.find((s) => s.id === sheetId).rows = [kept];
   const back = await admin('POST', '/api/data', { baseRevision: now.revision, sheets: now.sheets, activeSheetId: now.activeSheetId });
   assert.strictEqual(back.status, 200, JSON.stringify(back.json));
-  // A new row typed straight in at CAS Issued (never on the server): refused, as Add student refuses it.
+  // A new row typed straight in at Visa Lodge (never on the server): refused, as Add student refuses it.
   const wb = (await admin('GET', '/api/data')).json;
   const sheet = wb.sheets.find((s) => s.id === sheetId);
-  sheet.rows.push({ ...Object.fromEntries(sheet.columns.map((c) => [c, ''])), _id: 'row-made-up', [S]: 'CAS Issued', 'FIRST NAME': 'Made', 'LAST NAME': 'Up' });
+  sheet.rows.push({ ...Object.fromEntries(sheet.columns.map((c) => [c, ''])), _id: 'row-made-up', [S]: 'Visa Lodge', 'FIRST NAME': 'Made', 'LAST NAME': 'Up' });
   const made = await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId });
   assert.strictEqual(made.status, 400);
-  assert.match(made.json.error, /^Made Up: This student can't go to CAS Issued yet/);
+  assert.match(made.json.error, /^Made Up: This student can't go to Visa Lodge yet/);
   assert.ok(MADE_UP['CAS RECEIVED DATE'], 'the helper still gives proof to the tests that move students on');
 });
 
@@ -220,9 +220,9 @@ test('in the browser: Undo of an older student is checked, and a student the ser
   const blank = (cols) => Object.fromEntries(cols.map((c) => [c, '']));
   await addAt(admin, 'Inquiry', { 'FIRST NAME': 'Anil', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000221', 'STUDENT SOURCE': 'Visitor' });
   const cols = (await admin('GET', '/api/data')).json.sheets[0].columns;
-  // An intake as it came before version 1.6: one student at CAS Issued with no CAS Received Date, and two students as they should be.
+  // An intake as it came before version 1.6: one student at Visa Lodge with no CAS Received Date, and two students as they should be.
   await importSheet(admin, [
-    { ...blank(cols), _id: 'row-gap', [S]: 'CAS Issued', 'FIRST NAME': 'Legacy', 'LAST NAME': 'Gap' },
+    { ...blank(cols), _id: 'row-gap', [S]: 'Visa Lodge', 'FIRST NAME': 'Legacy', 'LAST NAME': 'Gap' },
     { ...blank(cols), _id: 'row-fail', [S]: 'Mock Stage', 'FIRST NAME': 'Rekha', 'LAST NAME': 'Fail', ...MADE_UP, 'CAS RECEIVED DATE': '', 'VISA RECEIVED DATE': '', 'PRE CAS INTERVIEW': 'Fail' },
     { ...blank(cols), _id: 'row-other', [S]: 'Application Stage', 'FIRST NAME': 'Sarita', 'LAST NAME': 'Other' },
   ], 'Older intake');
@@ -260,7 +260,7 @@ test('in the browser: Undo of an older student is checked, and a student the ser
   };
   const shows = (page, first, col) => cell(page, first, col).evaluate((td) => { const s = td.querySelector('select'); return s ? s.value : td.textContent.trim(); });
 
-  // 1. The older student moved to Hold (allowed), then Undo: CAS Issued would need the CAS day, so the student stays at Hold and
+  // 1. The older student moved to Hold (allowed), then Undo: Visa Lodge would need the CAS day, so the student stays at Hold and
   //    is named; nothing else changed, so the step is passed over. The page and the server agree, and the page still saves.
   {
     const { ctx, page } = await opened();
@@ -269,7 +269,7 @@ test('in the browser: Undo of an older student is checked, and a student the ser
     assert.strictEqual((await rowOf('row-gap'))[S], 'Hold');
     await page.locator('#undoBtn').click();
     const said = await told(page);
-    assert.match(said, /^Undo left this student as they are now:\n\nLegacy Gap: This student can't go to CAS Issued yet\. Please fill these first: .*CAS Received Date/);
+    assert.match(said, /^Undo left this student as they are now:\n\nLegacy Gap: This student can't go to Visa Lodge yet\. Please fill these first: .*CAS Received Date/);
     assert.strictEqual(await shows(page, 'Legacy', S), 'Hold', 'the page shows what the server has');
     assert.strictEqual(await page.locator('#undoBtn').isDisabled(), true, 'the step was passed over');
     assert.strictEqual((await rowOf('row-gap'))[S], 'Hold');

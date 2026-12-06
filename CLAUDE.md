@@ -149,8 +149,17 @@ Read this before proposing or building any change. README.md explains the system
   later curl requests (`/api/me`, `/healthz`, pages). A Playwright browser is logged out at once: the live pages call
   `/api/security/automation`, which ends the session of an automated browser. That check is **not in this repository**.
 - **Before any upload, compare the live code with the repository.** On 6 Dec 2026 the live server ran code (healthz `eabf3bad`, up
-  since 09:42 UTC) with `/api/security/automation`, which no GitHub branch holds. Uploading from GitHub would delete it. Ask the owner
-  where that code is before uploading anything.
+  since 09:42 UTC) with `/api/security/automation`, which no GitHub branch held. It was downloaded read-only the same day and
+  merged into branch `claude/dazzling-pasteur-9t6oli` (commit "The code running live on 6 Dec 2026 ..."); its 676 hand-written
+  Chrome rules live in `scripts/chrome-hand-live-*.css`. Compare again before every upload: anything changed on the server by hand
+  since then would be lost.
+- **The cPanel API token** (`CPANEL_TOKEN`, `Authorization: cpanel studentr:TOKEN`) reads and writes files (Fileman) and lists cron
+  jobs. The Terminal websocket refuses it (403), so it gives no shell: commands on the server (zip, unzip, restart, stopping an old
+  process) still need the owner in cPanel's Terminal, or another way the owner approves.
+- **The owner's checker** (6 Dec 2026): Security S6 blocks every automated browser. One that sends the header `X-Checker-Key` equal to
+  the server's environment variable `SR360_CHECKER_KEY` (24 characters or more, set on the Node app in cPanel, never in code or data)
+  may log in and keeps its login; Activity notes the login as the checker's. In a cloud session the key is a network secret for
+  studentrecruit360.com, so the session never sees it.
 
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with

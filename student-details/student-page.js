@@ -87,6 +87,7 @@
     // Asked by the window around the card (card-drawer.js) before it closes or moves to another student.
     window.sr360CardBusy = () => Boolean(editingHero || editingOrigin || editingField || document.querySelector('dialog[open], .p-dialog'));
     document.getElementById('closeEmbed').addEventListener('click', () => parent.postMessage({ niecCard: 'close' }, location.origin));
+    { const back = document.getElementById('backEmbed'); if (back) back.addEventListener('click', () => parent.postMessage({ niecCard: 'close' }, location.origin)); }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !editingHero && !editingOrigin && !editingField && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName) && !document.querySelector('dialog[open], .p-dialog')) parent.postMessage({ niecCard: 'close' }, location.origin); });
     // ← and → go to the previous and next student of the list the card was opened from (card-drawer.js), when nothing is being typed.
     document.addEventListener('keydown', (e) => {
@@ -125,8 +126,10 @@
     { key: 'gender', on: 'profile', label: 'Gender', type: 'select', get: () => profile().gender, choices: () => F.GENDERS, optional: true },
     { key: 'address', on: 'profile', label: 'Address', type: 'text', get: () => profile().address, max: 200 },
   ];
-  function editProfile() {
+  // `missing`: opened from the next step "Add the passport details": the cursor starts in the first of those boxes still empty.
+  function editProfile(opts) {
     if (!can()) return;
+    const missing = Boolean(opts && opts.missing);
     const row = data.student.row || {};
     dialog('Edit profile', (body, close) => {
       const form = el('form', 'lg-form');
@@ -156,13 +159,12 @@
       fieldBox('gender', 'Gender', pick(profile().gender, F.GENDERS, true));
       fieldBox('address', 'Address (as in the passport)', text(profile().address, 200), true);
       // The Student source is part of the Profile, changed here with the rest (the owner, 22 Nov 2026).
-      group('Student source');
+      group('Source');
       const sp = profile();
       const srcStart = { source: data.student.source || '', detail: sp.sourceDetail || '', remarks: sp.sourceRemarks || '', platform: sp.sourcePlatform || '', way: sp.sourceWay || '' };
       const picker = window.SourcePicker.create({ lists, initial: srcStart, disabled: !data.can.source });
       picker.nodes.forEach((n) => { n.classList.add('lg-form-field'); form.append(n); });
       // The heading above already says Student source (the owner, 25 Nov 2026): the box under it does not say it again.
-      { const lab = picker.nodes[0].querySelector('.p-label'); const sel = picker.nodes[0].querySelector('select'); if (lab) lab.hidden = true; if (sel) sel.setAttribute('aria-label', 'Student source'); } // laid out like the other fields; a hidden one takes no room
       if (!data.can.source && data.student.source) form.append(el('p', 'p-muted p-small', 'Only Admin changes the source.'));
       const srcValue = () => { const v = picker.value(); return { source: v.source || '', detail: v.detail || '', remarks: v.remarks || '', platform: v.platform || '', way: v.way || '' }; };
       // Compared with the picker's own first reading (taken once it has drawn), not the stored words: an older Social Media or branch
@@ -227,7 +229,11 @@
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
       });
       body.append(form);
-      setTimeout(() => { const f = inputs['FIRST NAME']; if (f) f.focus(); }, 0);
+      setTimeout(() => {
+        const gap = missing ? ['passportNo', 'dob', 'address'].map((k) => inputs[k]).find((i) => i && !i.value) : null;
+        const f = gap || inputs['FIRST NAME'];
+        if (f) { f.focus(); if (gap) f.scrollIntoView({ block: 'center' }); }
+      }, 0);
     }, { wide: true });
   }
 
@@ -261,6 +267,7 @@
     card: '<rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10.5h18M7 15h3"/>',
     doc: '<path d="M7 3.5h7l4.5 4.5v11.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M13.5 3.5v5h5M8.5 13h7M8.5 16.5h5"/>',
     upload: '<path d="M12 15.5v-11M7.5 9L12 4.5 16.5 9M5 15.5v3A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-3"/>',
+    download: '<path d="M12 4.5v11M7.5 11l4.5 4.5 4.5-4.5M5 15.5v3A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-3"/>',
   };
   // ---- small moments of feedback (the owner, 20 Nov 2026: every action answers) ----
   const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -689,7 +696,7 @@
   const PAID_THROUGH = ['Flywire', 'Convera', 'Direct Bank Transfer'];
   const TAB_LIST = [['profile', 'Profile', 'person'], ['application', 'Application', 'cap'], ['mock', 'Mock', 'chat'], ['payment', 'Payment', 'card'], ['cas', 'CAS', 'doc'], ['visa', 'Visa', 'passport']];
   // The "Now" chip: the tab of the student's stage. Inquiry, Defer, Hold and Withdrawn have none (they are no tab's work).
-  const NOW_TAB = { 'Application Stage': 'application', 'Mock Stage': 'mock', 'PCI Failed': 'mock', 'Payment Stage': 'payment', 'CAS Stage': 'cas', 'CAS Issued': 'cas', 'Visa Lodge': 'visa', 'Visa Issued': 'visa', 'Visa Rejected': 'visa' };
+  const NOW_TAB = { 'Application Stage': 'application', 'Mock Stage': 'mock', 'PCI Failed': 'mock', 'Payment Stage': 'payment', 'CAS Stage': 'cas', 'Visa Lodge': 'visa', 'Visa Issued': 'visa', 'Visa Rejected': 'visa' };
   let currentTab = 'profile';
   let tabEdgesWatched = false;
   const tabsOf = () => data.tabs || { tabs: ['profile', 'application', 'mock'], edit: {}, upload: {} };
@@ -701,7 +708,9 @@
   const instPaid = (i) => Boolean(cell(i.date)) || amountOf(cell(i.amount)) > 0;
   const pounds = (n) => F.pounds(n); // two decimals, the minus before the pound sign (card-fields.js)
   const sizeOf = (n) => (window.DocShrink ? window.DocShrink.mb(n) : `${Math.max(1, Math.round(n / 1024))} KB`);
-  const docOf = (key) => (data.documents || []).find((d) => d.key === key) || null;
+  // Up to three files of a type (the owner, 5 Dec 2026): docsOf lists them in order (1, 2, 3); docOf is the first, as before.
+  const docsOf = (key) => (data.documents || []).filter((d) => d.key === key).sort((a, b) => (a.slot || 1) - (b.slot || 1));
+  const docOf = (key) => docsOf(key)[0] || null;
   // When a required document counts as missing (the tab's badge, and "Missing" on its line): the application documents always; the
   // Pre-CAS Interview Result once the interview has a result; a payment receipt once its installment is recorded; the CAS Letter once
   // the CAS is received; the E-Visa and Share Code once the visa is received. Additional / Supporting Document is never required.
@@ -711,7 +720,8 @@
     if (t.tab === 'mock') return Boolean(cell('PRE CAS INTERVIEW'));
     const inst = INSTALLMENTS.find((i) => i.receipt === t.key);
     if (inst) return instPaid(inst);
-    if (t.tab === 'cas') return Boolean(cell('CAS RECEIVED DATE'));
+    // The CAS Letter once the CAS is received; the medical report and the loan or bank statement once the CAS is asked for.
+    if (t.tab === 'cas') return t.key === 'cas-letter' ? Boolean(cell('CAS RECEIVED DATE')) : Boolean(cell('CAS REQUESTED DATE') || cell('CAS RECEIVED DATE'));
     if (t.tab === 'visa') return Boolean(cell('VISA RECEIVED DATE'));
     return true;
   }
@@ -833,21 +843,36 @@
     const list = el('ul', 'nc-docs');
     types.forEach((t) => {
       const d = docOf(t.key);
-      const li = el('li', `nc-doc${d ? ' is-up' : ''}`);
+      // Up to three files of a type (the owner, 5 Dec 2026): one file shows as one line, as on the board; with more, each file has its
+      // own small line ("File 2 · Added 6 Dec 2026") with its own View and Download. The day is the office's own day (the QA review
+      // of 6 Dec 2026). A Word (.docx) document opens in a window, read in the browser (mammoth.js, the owner, 6 Dec 2026).
+      const all = docsOf(t.key);
+      const shown = t.name.replace(/ Of /g, ' of '); // shown in sentence style; the stored type name stays as it is
+      const localDay = (iso) => { const x = new Date(iso); return isNaN(x) ? day(String(iso || '').slice(0, 10)) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+      const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
+      const fileLinks = (f, into) => {
+        const url = fileUrl(f); const join = (f.slot || 1) > 1 ? '&' : '?';
+        if (['.pdf', '.jpg', '.png'].includes(f.ext)) into.append(h('a', { class: 'nc-link', href: `${url}${join}open=1`, target: '_blank', rel: 'noopener' }, 'View'));
+        else if (f.ext === '.docx') into.append(h('button', { class: 'nc-link', type: 'button', onclick: () => viewWord(url, shown) }, 'View'));
+        into.append(h('a', { class: 'nc-link', href: url, download: f.name }, 'Download'));
+      };
+      const fileTitle = (f) => `${String(f.ext || '').replace('.', '').toUpperCase()}, ${sizeOf(f.size)}, by ${f.uploadedBy || 'someone'}`;
+      const li = el('li', `nc-doc${d ? ' is-up' : ''}${all.length > 1 ? ' has-more' : ''}`);
       const ic = el('span', 'nc-doc-ico'); ic.append(icon('file'));
       const words = el('div', 'nc-doc-words');
-      words.append(el('div', 'nc-doc-name', t.name));
-      if (d) { const m = el('div', 'nc-doc-meta', `Added ${day(String(d.uploadedAt || '').slice(0, 10))}`); m.title = `${d.name}, ${sizeOf(d.size)}, by ${d.uploadedBy || 'someone'}`; words.append(m); }
+      words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
+      if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${localDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
+      else if (all.length > 1) all.forEach((f) => {
+        const line = el('div', 'nc-doc-meta nc-doc-file');
+        const w = el('span', '', `File ${f.slot || 1} · Added ${localDay(f.uploadedAt)}`); w.title = fileTitle(f);
+        line.append(w); fileLinks(f, line); words.append(line);
+      });
       else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
       else if (!t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
-      if (d) {
-        const url = `/api/cards/${encodeURIComponent(id)}/files/${t.key}`;
-        // View opens a PDF or a picture in a new tab of the browser; a Word document can only be downloaded.
-        if (['.pdf', '.jpg', '.png'].includes(d.ext)) acts.append(h('a', { class: 'nc-link', href: `${url}?open=1`, target: '_blank', rel: 'noopener' }, 'View'));
-        acts.append(h('a', { class: 'nc-link', href: url, download: d.name }, 'Download'));
-      }
-      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? `Upload a new ${t.name} in place of ${d.name}` : `Upload the ${t.name}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Replace' : 'Upload'));
+      if (all.length === 1) fileLinks(d, acts);
+      // A new file goes in as the next one, or in place of one kept: the upload window asks which (all three kept: one must be chosen).
+      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? `Add another ${shown} or upload one in place of a file kept` : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Replace' : 'Upload'));
       li.append(ic, words, acts);
       list.append(li);
     });
@@ -873,13 +898,13 @@
       const r = await window.DocShrink.prepare(f, { onStep: (i, n) => { if (mine === turn && n) sizes.textContent = `${sizeOf(f.size)}: making it smaller, page ${i} of ${n}...`; } });
       if (mine !== turn) return;
       if (!r.ok) { sizes.textContent = r.error; sizes.classList.add('is-error'); onReady(null); return; }
-      sizes.textContent = r.shrunk ? `Size before: ${sizeOf(r.before)}. After: ${sizeOf(r.after)} (made smaller to fit 5 MB).` : `Size: ${sizeOf(r.after)}, under 5 MB: sent as it is.`;
+      sizes.textContent = r.shrunk ? `${sizeOf(r.before)}, made smaller to ${sizeOf(r.after)}` : `${sizeOf(r.after)}`;
       onReady(r);
     });
     return { input, sizes };
   }
-  async function sendDocument(key, ready) {
-    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
+  async function sendDocument(key, ready, slot) {
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || 'The file was not saved. Please try again.');
     if (Array.isArray(json.documents)) data.documents = json.documents;
@@ -887,7 +912,9 @@
   }
   // The upload window: the document type (the fixed list of this tab), the file, the name it is saved as (read only), its size before
   // and after, and, when a file of that type is already kept, a warning naming it, who uploaded it and when ("Upload and replace").
-  function uploadWindow(tab, key) {
+  // `slot` (the owner, 5 Dec 2026: up to three files of a type): which file, 1 to 3. Not given: the next free one; with all three kept,
+  // the window asks which one the new file replaces.
+  function uploadWindow(tab, key, slot) {
     const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
     if (!types.length || !tabUpload(tab)) return;
     dialog('Upload a document', (body, close) => {
@@ -895,15 +922,18 @@
       form.noValidate = true;
       const fieldOf = (label, input, wide) => { const w = el('div', `lg-form-field${wide ? ' is-wide' : ''}`); input.id = input.id || `up-${label.replace(/\W+/g, '-').toLowerCase()}`; if (input.tagName !== 'DIV') input.classList.add('lg-input'); const l = el('label', 'lg-form-label', label); l.htmlFor = input.id; w.append(l, input); form.append(w); return w; };
       const sel = document.createElement('select');
-      types.forEach((t) => { const o = document.createElement('option'); o.value = t.key; o.textContent = t.name; sel.append(o); });
+      types.forEach((t) => { const o = document.createElement('option'); o.value = t.key; o.textContent = t.name.replace(/ Of /g, ' of '); sel.append(o); });
       sel.value = key || (types.find((t) => !docOf(t.key)) || types[0]).key;
       fieldOf('Document type', sel, true);
       let ready = null;
       const pick = filePicker((r) => { ready = r; refresh(); });
       const fw = fieldOf('File', pick.input, true);
       fw.append(pick.sizes);
-      const savedAs = h('input', { type: 'text', readonly: true, tabindex: '-1' });
-      fieldOf('Saved as', savedAs, true);
+      // Which of the type's files: add as the next one, or put in place of one kept (all three kept: one must be chosen).
+      const slotBox = el('div', 'lg-form-field is-wide lg-doc-slots');
+      form.append(slotBox);
+      let chosenSlot = slot || 0;
+      let slotFor = '';
       const warn = el('div', 'lg-doc-warn');
       warn.setAttribute('role', 'note');
       form.append(warn);
@@ -911,16 +941,33 @@
       const ok = h('button', { class: 'btn btn-primary', type: 'submit', disabled: true }, 'Upload');
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), ok);
       form.append(foot);
+      function drawSlots(t) {
+        const kept = docsOf(t.key);
+        if (slotFor !== t.key) { slotFor = t.key; if (!(slot && t.key === key)) chosenSlot = kept.length < F.MAX_DOCUMENT_FILES ? kept.length + 1 : 0; }
+        slotBox.replaceChildren();
+        slotBox.hidden = !kept.length;
+        if (!kept.length) { chosenSlot = 1; return; }
+        slotBox.append(el('span', 'lg-form-label', kept.length < F.MAX_DOCUMENT_FILES ? 'Add or replace' : 'Replace which file?'));
+        const opts = [...(kept.length < F.MAX_DOCUMENT_FILES ? [[kept.length + 1, `Add as file ${kept.length + 1}`]] : []), ...kept.map((k) => [k.slot || 1, `Replace file ${k.slot || 1} (${day(String(k.uploadedAt || '').slice(0, 10))})`])];
+        opts.forEach(([n, label]) => {
+          const r = h('input', { type: 'radio', name: 'doc-slot', value: String(n) });
+          r.checked = n === chosenSlot;
+          r.addEventListener('change', () => { chosenSlot = n; refresh(); });
+          const lab = el('label', 'lg-doc-slot'); lab.append(r, document.createTextNode(' ' + label));
+          slotBox.append(lab);
+        });
+      }
       function refresh() {
         const t = F.documentType(sel.value);
-        const d = docOf(t.key);
+        drawSlots(t);
+        const d = docsOf(t.key).find((k) => (k.slot || 1) === chosenSlot) || null;
         const f = pick.input.files && pick.input.files[0];
         const ext = ready ? ready.ext : f ? window.DocShrink.extOf(f.name) : '';
-        savedAs.value = F.documentName(t.name, data.student.name, ext || '') + (ext ? '' : '.<the file\'s own kind>');
-        warn.hidden = !d;
-        if (d) warn.textContent = `Already kept for ${t.name}: ${d.name}, uploaded by ${d.uploadedBy || 'someone'} on ${day(String(d.uploadedAt || '').slice(0, 10))}. Uploading replaces it: the old file is deleted once the new one is saved.`;
+        // The choice above already says which file is replaced: no second note (the owner, 5 Dec 2026: fewer words).
+        warn.hidden = true;
+        if (d) warn.textContent = `Replaces file ${d.slot || 1}, uploaded ${day(String(d.uploadedAt || '').slice(0, 10))}.`;
         ok.textContent = d ? 'Upload and replace' : 'Upload';
-        ok.disabled = !ready;
+        ok.disabled = !ready || !chosenSlot;
       }
       sel.addEventListener('change', refresh);
       refresh();
@@ -930,7 +977,7 @@
         const t = F.documentType(sel.value);
         ok.disabled = true; ok.textContent = 'Uploading...';
         try {
-          const r = await sendDocument(t.key, ready);
+          const r = await sendDocument(t.key, ready, chosenSlot);
           close(true); render();
           say(r.replaced ? `${t.name} replaced` : `${t.name} uploaded`);
         } catch (err) { say(err.message, true); refresh(); }
@@ -940,29 +987,47 @@
     }, { wide: true });
   }
 
+  // ---- View a Word (.docx) document: the file is read in the browser (mammoth.js, loaded only when needed) and shown in a window, in
+  // a frame that runs no script; nothing leaves the portal. ----
+  let mammothReady = null;
+  const loadMammoth = () => mammothReady || (mammothReady = new Promise((ok, fail) => {
+    if (window.mammoth) { ok(window.mammoth); return; }
+    const s = document.createElement('script'); s.src = '/mammoth.js'; s.async = true;
+    s.onload = () => (window.mammoth ? ok(window.mammoth) : fail(new Error('The Word reader did not load.')));
+    s.onerror = () => { mammothReady = null; fail(new Error('The Word reader did not load. Try again.')); };
+    document.head.append(s);
+  }));
+  function viewWord(url, title) {
+    dialog(title, (body) => {
+      const wait = el('p', 'lg-form-note', 'Opening the document...');
+      body.append(wait);
+      Promise.all([loadMammoth(), fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('The document could not be opened.'); return r.arrayBuffer(); })])
+        .then(([mammoth, buf]) => mammoth.convertToHtml({ arrayBuffer: buf }))
+        .then((res) => {
+          const frame = document.createElement('iframe');
+          frame.className = 'lg-word-view';
+          frame.title = title;
+          frame.setAttribute('sandbox', '');
+          frame.srcdoc = '<!doctype html><style>body{font:16px/1.6 Roboto,Arial,sans-serif;color:#1f1f1f;margin:32px 40px;max-width:760px}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #c4c7c5;padding:6px 10px}h1,h2,h3{font-weight:500}</style>' + res.value;
+          wait.replaceWith(frame);
+        })
+        .catch((err) => { wait.textContent = err.message || 'The document could not be opened.'; });
+    }, { wide: true });
+  }
+
   // ---- "Check before saving", shared by every window of the Payment, CAS and Visa tabs: what the server will write, as it worked it
   // out (with what does not add up, and the money after it), and only "Yes, this is correct" writes it. ----
-  const moneyWords = (m) => `Paid becomes ${pounds(m.after.paid)}${m.hasFee ? ` and Remaining Balance ${pounds(m.after.remaining)}` : ' (no Tuition Fee is recorded yet, so there is no Remaining Balance)'}.`;
+  // Net Fee = Tuition Fee − Scholarship − Early Bird Discount − Additional Discount (calc.js), then what was paid and what is left.
+  const moneyLines = (m) => [...(m.hasFee && m.after.net !== undefined ? [`Net Fee: ${pounds(m.after.net)}`] : []), `Paid: ${pounds(m.after.paid)}`, m.hasFee ? `Remaining Balance: ${pounds(m.after.remaining)}` : 'Remaining Balance: no Tuition Fee recorded yet'];
   function reviewStep(sure, form, p, onYes, lead) {
-    sure.replaceChildren(el('h3', 'td-check-title', 'Check before saving'));
-    const block = (title, items, cls) => {
-      if (!items.length) return;
-      const b = el('div', `td-check-block ${cls || ''}`.trim());
-      b.append(el('span', 'p-label', title));
-      const ul = el('ul', 'td-check-list');
-      items.forEach((x) => ul.append(x.nodeType ? x : el('li', '', x)));
-      b.append(ul);
-      sure.append(b);
-    };
-    if (lead) sure.append(el('p', 'lg-will', lead));
-    block('Please look at this first', p.warnings || [], 'is-warn');
-    block('Changes on All Students', (p.changes || []).map((c) => {
-      const li = el('li', 'td-check-change');
-      li.append(el('b', '', c.label), el('span', c.from === '(empty)' ? 'td-check-from is-empty' : 'td-check-from', c.from), el('span', 'td-check-arrow', '→'), el('span', 'td-check-to', c.to));
-      return li;
-    }));
-    if (p.money) block('Money', [moneyWords(p.money)]);
-    block('Stays as it is', p.kept || [], 'is-quiet');
+    sure.replaceChildren();
+    // The one-line "Will add ..." (`lead`) is not repeated here: the rows below say the same, one per line.
+    window.Portal.checkSummary(sure, [
+      { kind: 'warn', title: 'Check this first', items: p.warnings || [] },
+      { kind: 'changes', title: 'What will be saved', items: p.changes || [] },
+      { kind: 'list', title: 'Money after saving', items: p.money ? moneyLines(p.money) : [] },
+      { kind: 'quiet', title: 'Not changed', items: p.kept || [] },
+    ]);
     const f2 = el('div', 'p-dialog-foot');
     const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, this is correct');
     yes.addEventListener('click', async () => {
@@ -1064,10 +1129,10 @@
   // ---- Payment: the fee (worked out by the fee maths of All Students, calc.js, its order unchanged) and the four installments ----
   const PAYMENT_FIELDS = () => [
     { group: 'Fee' },
-    { col: 'GROSS FEE', label: 'Tuition Fee (£)', kind: 'amount', hint: 'For example 14000' },
-    { col: 'SCHOLARSHIP', label: 'Scholarship (£ or %)', kind: 'amount', hint: 'For example 3000 or 20%' },
-    { col: 'EARLY BIRD DISCOUNT', label: 'Early Bird Discount (£ or %)', kind: 'amount', hint: 'For example 500 or 5%' },
-    { col: 'ADDITIONAL DISCOUNT', label: 'Additional Discount (£ or %)', kind: 'amount', hint: 'For example 500 or 5%' },
+    { col: 'GROSS FEE', label: 'Tuition Fee', kind: 'amount', hint: 'In pounds, for example 14000' },
+    { col: 'SCHOLARSHIP', label: 'Scholarship', kind: 'amount', hint: 'Pounds or %, for example 3000 or 20%' },
+    { col: 'EARLY BIRD DISCOUNT', label: 'Early Bird Discount', kind: 'amount', hint: 'Pounds or %, for example 500 or 5%' },
+    { col: 'ADDITIONAL DISCOUNT', label: 'Additional Discount', kind: 'amount', hint: 'Pounds or %, for example 500 or 5%' },
     ...INSTALLMENTS.flatMap((i) => [{ group: i.label }, { col: i.date, label: 'Payment Date', kind: 'date' }, { col: i.via, label: 'Paid Through', kind: 'select', choices: PAID_THROUGH }, { col: i.amount, label: 'Amount (£)', kind: 'amount', hint: 'For example 2500' }]),
   ];
   const editPayment = () => checkedEdit('Payment', PAYMENT_FIELDS(), { savedText: 'Payment saved' });
@@ -1131,11 +1196,11 @@
       const via = document.createElement('select');
       [['', 'Choose'], ...PAID_THROUGH.map((v) => [v, v])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; via.append(o); });
       fieldOf('Paid Through', via);
-      const amount = h('input', { type: 'text', inputmode: 'decimal', maxlength: '20', placeholder: 'For example 2500' });
-      fieldOf('Amount (£)', amount);
+      const amount = h('input', { type: 'text', inputmode: 'decimal', maxlength: '20', placeholder: 'In pounds, for example 2500' });
+      fieldOf('Amount', amount);
       let ready = null;
       const pick = filePicker((r) => { ready = r; words(); });
-      const fw = fieldOf('Payment Receipt (if you have it)', pick.input, true);
+      const fw = fieldOf('Receipt (optional)', pick.input, true);
       const named = el('p', 'lg-form-note lg-saved-as');
       fw.append(pick.sizes, named);
       const note = el('p', 'lg-will');
@@ -1143,8 +1208,12 @@
       const chosen = () => INSTALLMENTS.find((i) => String(i.n) === inst.value);
       function words() {
         const i = chosen();
-        const bits = [i.label, date.value ? day(date.value) : 'no day yet', via.value || 'Paid Through not chosen', amount.value.trim() ? pounds(amountOf(amount.value)) : 'no amount yet'];
-        note.textContent = `Will add: ${bits.join(', ')}. The stage does not change.`;
+        // In plain words (5 Dec 2026): what is still to fill in, or, once all is there, the payment as one sentence.
+        const left = [date.value ? '' : 'the payment date', via.value ? '' : 'how it was paid', amount.value.trim() ? '' : 'the amount'].filter(Boolean);
+        note.textContent = left.length
+          ? `Still to fill in: ${left.join(', ')}.`
+          : `${i.label}: ${pounds(amountOf(amount.value))} paid on ${day(date.value)} by ${via.value}. The stage stays as it is.`;
+        note.classList.toggle('is-ready', !left.length);
         const d = docOf(i.receipt);
         named.textContent = ready ? `Saved as ${F.documentName(`Payment Receipt ${i.label}`, data.student.name, ready.ext)}${d ? ` (replaces ${d.name})` : ''}.` : '';
       }
@@ -1172,7 +1241,7 @@
             tookOver(was, await api(url, { fields, addPayment: i.n, confirmed: true }));
             let receipt = '';
             // The receipt is sent once the payment is saved; if it fails, the payment stays and the receipt can be uploaded again.
-            if (ready) { try { await sendDocument(i.receipt, ready); receipt = ' with its receipt'; } catch (err) { say(`The payment is saved, but the receipt was not: ${err.message} Upload it again under Documents.`, true); } }
+            if (ready) { try { await sendDocument(i.receipt, ready, 1); receipt = ' with its receipt'; } catch (err) { say(`The payment is saved, but the receipt was not: ${err.message} Upload it again under Documents.`, true); } }
             data = await api('/api/cards/' + encodeURIComponent(id));
             // Undo takes the payment back, not the file: the receipt stays under Documents, where Upload replaces it (the toast says so).
             close(true); render(); savedWithUndo(`${i.label} added${receipt}`, was, { sheet: fields }, receipt ? `${i.label} taken back. Its receipt stays under Documents; Upload there replaces it.` : '');
@@ -1407,7 +1476,9 @@
       const seg = el('div', 'nc-chips');
       seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Show');
       [['all', 'All'], ['note', 'Notes'], ['task', 'Tasks'], ['stage', 'Stages'], ['message', 'Messages']].filter(([k]) => k === 'all' || present.has(k)).forEach(([k, label]) => {
-        const n = k === 'all' ? events.length : events.filter((e) => group(e) === k).length;
+        // "All" counts the earlier remark too (the QA review of 6 Dec 2026), as "Notes" does.
+        const withRemark = remark && (k === 'all' || k === 'note') ? 1 : 0;
+        const n = (k === 'all' ? events.length : events.filter((e) => group(e) === k).length) + withRemark;
         const b = h('button', { class: 'nc-chip', type: 'button', 'aria-pressed': String(historyFilter === k), title: `${n} ${n === 1 ? 'entry' : 'entries'}` }, label);
         b.addEventListener('click', () => { historyFilter = k; render(); });
         seg.append(b);
@@ -1446,12 +1517,24 @@
       else if (nc) {
         main.append(e.note.undo ? 'Put back' : 'Details changed');
         const list = el('div', 'nc-diff');
-        nc.forEach((c) => {
-          const from = shownVal(c.from); const to = shownVal(c.to);
+        // Money the same way everywhere (the owner, 5 Dec 2026): "£2,500.00", no "(£)" in the label; a long list shows its first 3 lines
+        // with "Show N more" for the rest.
+        const SHOWN = 3;
+        nc.forEach((c, i) => {
+          const isMoney = /\(£\)\s*$/.test(String(c.label || ''));
+          const m = (v) => { const x = Number(String(v).replace(/[£,\s]/g, '')); return isMoney && String(v).trim() !== '' && Number.isFinite(x) ? pounds(x) : v; };
+          const from = m(shownVal(c.from)); const to = m(shownVal(c.to));
+          const label = isMoney ? String(c.label).replace(/\s*\(£\)\s*$/, '') : String(c.label || '');
           const row = el('div', 'nc-diff-row');
-          row.append(el('span', 'nc-diff-l', `${String(c.label || '')}: `), from && to ? `${from} \u2192 ${to}` : to || `${from} removed`);
+          row.append(el('span', 'nc-diff-l', `${label}: `), from && to ? `${from} \u2192 ${to}` : to || `${from} removed`);
+          if (i >= SHOWN) row.hidden = true;
           list.append(row);
         });
+        if (nc.length > SHOWN) {
+          const more = h('button', { class: 'nc-link nc-diff-more', type: 'button' }, `Show ${nc.length - SHOWN} more`);
+          more.addEventListener('click', () => { list.querySelectorAll('.nc-diff-row[hidden]').forEach((x) => { x.hidden = false; }); more.remove(); });
+          list.append(more);
+        }
         extra.push(list);
       } else if (e.text) { main.append(...linked(e.text)); if (e.lead) extra.unshift(el('span', 'nc-tl-lead', e.lead)); }
       else main.append(e.lead || e.label || '');
@@ -1561,9 +1644,7 @@
     if (mayHere() && i < 0) tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
     // Remove an application typed wrongly (the owner, 2 Dec 2026): a university or course put in by mistake. Admin may remove any;
     // a team only one with no day or answer and not given to the Application Team (the server holds the same rule and says why).
-    if (mayHere() && i < 0 && (o.fromSheet || o.id) && (isAdminUser() || (!o.applied && !o.offer && !o.sent))) {
-      tools.append(h('button', { class: 'btn btn-sm btn-danger lg-remove-app', type: 'button', onclick: () => removeApplication(o) }, 'Remove'));
-    }
+    // Only Update on a university applied to (the owner, 6 Dec 2026: "just give me option to update, remove the remove option").
     header.append(tools);
     item.append(header);
     const sub = el('div', 'p-chosen-sub');
@@ -1799,7 +1880,7 @@
     }
     if (acts.children.length) head.append(acts);
     box.append(head);
-    if (!waiting.length) box.append(el('p', 'nc-empty', canShort() ? 'No course waiting to be assigned. Press "Find course" to open Universities with this student chosen.' : 'No course waiting to be assigned.'));
+    if (!waiting.length) box.append(el('p', 'nc-empty', 'No course waiting to be assigned.')); // fewer words (the live copy, 6 Dec 2026)
     else { const list = el('ol', 'p-chosen'); waiting.forEach((o) => list.append(optionItem(o, waiting))); box.append(list); }
     return box;
   }
@@ -1872,7 +1953,7 @@
     if (canApp()) right.append(h('button', { class: 'nc-link', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
     // Remove an application typed wrongly (the owner, 2 Dec 2026): Admin may remove any; a team only one with no day or answer and not
     // given to the Application Team (the server holds the same rule and says why).
-    if (canApp() && (o.fromSheet || o.id) && (isAdminUser() || (!o.applied && !o.offer && !o.sent))) right.append(h('button', { class: 'nc-link is-quiet', type: 'button', onclick: () => removeApplication(o) }, 'Remove'));
+    // Only Update on a university applied to (the owner, 6 Dec 2026: "just give me option to update, remove the remove option").
     r.append(star, words, right);
     return r;
   }
@@ -1996,15 +2077,15 @@
     const applied = iso(row['APPLICATION SUBMISSION DATE']);
     const pp = profile();
     let step = null;
-    if (String(row['LANGUAGE TEST DATE'] || '').trim() === 'Test Date') step = { title: 'Pick the language test day', why: 'The test is chosen as "Test Date", but no day is on the sheet.', col: 'LANGUAGE TEST DATE', label: 'Test date' };
+    if (String(row['LANGUAGE TEST DATE'] || '').trim() === 'Test Date') step = { title: 'Pick the language test day', why: 'No test day yet', col: 'LANGUAGE TEST DATE', label: 'Test date' };
     // The application and the offer are recorded per university, under Applications (the owner, 17 Nov 2026).
-    else if (s.stage === 'Application Stage' && !applied && data.card.options.some((o) => o.sent && !o.applied && !o.skipped)) step = { title: 'Record the applications', why: 'When the Application Team submits, record the day for each university.', apps: true, act: 'Record submission', pick: () => { const w = data.card.options.filter((o) => o.sent && !o.applied && !o.skipped); return w.length === 1 ? w[0] : null; } };
+    else if (s.stage === 'Application Stage' && !applied && data.card.options.some((o) => o.sent && !o.applied && !o.skipped)) step = { title: 'Record the applications', why: 'The day each university was applied to', apps: true, act: 'Record submission', pick: () => { const w = data.card.options.filter((o) => o.sent && !o.applied && !o.skipped); return w.length === 1 ? w[0] : null; } };
     else if (applied && !iso(row['OFFER RECEIVED DATE']) && ['Application Stage', 'Mock Stage'].includes(s.stage)) {
       const waited = Math.max(0, Math.round((Date.parse(data.today || new Date().toISOString().slice(0, 10)) - Date.parse(applied)) / 86400000));
-      step = { title: 'Record the offer', why: `First application ${day(applied)}, ${waited} ${waited === 1 ? 'day' : 'days'} ago. When an offer comes, record it on that university.`, apps: true, act: 'Record offer', pick: () => { const w = data.card.options.filter((o) => o.id && o.applied && !o.offer && !o.refused && !o.withdrawn && !o.skipped); return w.length === 1 ? w[0] : null; } };
+      step = { title: 'Record the offer', why: `Applied ${day(applied)}, ${waited} ${waited === 1 ? 'day' : 'days'} ago`, apps: true, act: 'Record offer', pick: () => { const w = data.card.options.filter((o) => o.id && o.applied && !o.offer && !o.refused && !o.withdrawn && !o.skipped); return w.length === 1 ? w[0] : null; } };
     } else if (s.stage && !['Inquiry', 'Visa Issued', ...F.LOST_STAGES].includes(s.stage) && (!pp.dob || !pp.passportNo || !pp.address)) {
       const gone = [['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address]].filter(([, v]) => !v).map(([k]) => k);
-      step = { title: 'Add the passport details', why: `Still missing: ${gone.join(', ')}.`, edit: true };
+      step = { title: 'Add the passport details', why: `Missing: ${gone.join(', ')}`, edit: true };
     }
     if (!step) return null;
     const box = el('section', 'sc-next');
@@ -2016,7 +2097,7 @@
     const one = step.apps ? step.pick() : null;
     if (one) act.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => updateApplication(one, { offer: step.act === 'Record offer' }) }, step.act));
     else if (step.apps) act.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => select('options') }, 'Open Applications'));
-    else if (step.edit) act.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: editProfile }, 'Add them'));
+    else if (step.edit) act.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => editProfile({ missing: true }) }, 'Add them'));
     else {
       const input = h('input', { type: 'date', 'aria-label': step.label });
       input.max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2070,7 +2151,8 @@
     if (!w) return;
     const z = Math.min(1.5, Math.max(0.85, w / CARD_REF_WIDTH));
     // The slim bar is not zoomed itself (its top offset under the Close bar must stay 60px); its inside is.
-    [...view.children].forEach((c) => { const t = c.classList.contains('sc-mini') ? c.firstElementChild : c; if (t) t.style.zoom = String(Math.round(z * 1000) / 1000); });
+    // The sheet of design 4E (6 Dec 2026) keeps the sizes of its design; a notice (a student that cannot be opened) is fitted as before.
+    [...view.children].forEach((c) => { const t = c.classList.contains('sc-mini') ? c.firstElementChild : c; if (!t) return; t.style.zoom = c.classList.contains('sc-sheet') ? '' : String(Math.round(z * 1000) / 1000); });
   }
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(() => fitCard())).observe(view); /* the next frame: resizing inside the notice made Safari report an error */
   function render() {

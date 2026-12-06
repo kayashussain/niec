@@ -151,5 +151,11 @@
   // The early questions no part of the page has taken (for the tests: each page asks only what it uses).
   const unusedEarly = () => [...early.entries()].filter(([, e]) => !e.shared).map(([url]) => url);
 
+  // Security S6 (the owner, 5 Dec 2026): a page opened in a browser driven by a program (a script or an AI tool) says so to the
+  // server; where the owner has switched the check on, that login is ended and the page goes to the login.
+  if (root.navigator && root.navigator.webdriver === true && root.fetch) {
+    root.fetch('/api/security/automation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ended) root.location.href = '/login'; }).catch(() => {});
+  }
   root.NiecSession = { logout, loadExcel, holdWhile, unusedEarly, peekEarly };
 })(this);

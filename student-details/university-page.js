@@ -17,6 +17,8 @@
   // ?backup=ID: an earlier daily backup, read only (see backup-bar.js).
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const P = window.FactPresent;
+  // A date typed in a partner's own way ("7th DEC") written as every other date ("7 Dec 2026"); anything that is not a date stays as it is.
+  const tidyDay = (when, intake) => { const r = when && P.parseDate ? P.parseDate(String(when), intake || '') : null; return r && r.date instanceof Date && !/closed/i.test(String(when)) ? r.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : when; };
   let uni = null;
   let me = {};
   let courseData = null;
@@ -100,7 +102,7 @@
       if (over) { card.append(el('div', 'dl-over', 'All dates have passed')); grid.append(card); return; }
       if (d.applyBy) {
         const main = el('div', 'dl-main');
-        main.append(el('span', 'dl-label', d.applyBy.closed ? 'Applications' : 'Apply by'), el('b', 'dl-date', d.applyBy.when));
+        main.append(el('span', 'dl-label', d.applyBy.closed ? 'Applications' : 'Apply by'), el('b', 'dl-date', d.applyBy.closed ? d.applyBy.when : tidyDay(d.applyBy.when, d.name)));
         const c = countdown(d.applyBy.days);
         if (c) main.append(c);
         card.append(main);
@@ -454,7 +456,7 @@
     const anyDate = P0.own ? ownApply.any : liveLines.length > 0;
     // Version 1.1: an intake whose last CAS deadline has passed is closed for this university (the owner, 29 Nov 2026).
     const deadlineText = data.casClosed && !nextPartner ? `${season ? season.title : data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
-      : openOwn ? openOwn.when : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
+      : openOwn ? tidyDay(openOwn.when, season && season.title) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
     const daysText = openOwn ? openOwn.days : nextPartner ? nextPartner.days : null;
 
     // the top: picture, logo, name, place, Apply now
@@ -519,6 +521,8 @@
     const sub = el('div', 'up-sub');
     if (has(city)) sub.append(el('span', 'up-place', city));
     sub.append(el('span', 'up-chip', P0.type === 'college' ? 'International college' : 'University'));
+    // No partner to apply through yet (the owner, 5 Dec 2026): NIEC finds a representative first.
+    if (uni.noPartner) sub.append(el('span', 'up-chip is-nopartner', 'No active partner'));
     words.append(sub);
     id.append(logo, words);
     inner.append(id);
@@ -692,7 +696,7 @@
           if (k === 'Scholarship') t.append(el('b', `up-money-v${own || has(v) ? '' : ' is-none'}`, own || (has(v) ? '' : 'Not given')));
           else t.append(el('b', `up-money-v${amounts.length || has(v) ? '' : ' is-none'}`, amounts.length ? (amounts.length > 1 ? `${pretty(Math.min(...amounts))} to ${pretty(Math.max(...amounts))}` : pretty(Math.min(...amounts))) : (has(v) ? '' : 'Not given')));
           // The words under the amount, without a line that only repeats the amount.
-          const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|(starts )?from\s*|up to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
+          const extra = uniq(String(v || '').split('\n').map(tidyMoney)).filter((line) => !/^(gross fee:?\s*|ranges from\s*|(starts )?from\s*|up to\s*|to\s*|scholarship (of|upto|up to)?\s*)?£\s?[\d,]+(\s*(to|-)\s*£\s?[\d,]+)?(\s*(a|per|each)\s*year)?\.?$/i.test(line.replace(/^[-*•]\s+/, '').trim()));
           if (extra.length) { const d = el('div', 'up-money-d'); extra.slice(0, 4).forEach((line) => d.append(el('p', '', line.replace(/^[-*•]\s+/, '')))); t.append(d); }
           differNote(t, (diff.levels[L.level] || diff.levels[lv] || {})[k === 'Tuition fee' ? 'tuition' : 'scholarship'], true);
           money2.append(t);
@@ -1010,6 +1014,7 @@
     if (has(view.city)) sub.append(el('span', 'doc-sub-part', view.city));
     if (has(view.website)) { const a = el('a', 'doc-sub-part', view.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')); a.href = view.website; a.target = '_blank'; a.rel = 'noopener'; sub.append(a); }
     if (applyVia) sub.append(el('span', 'doc-sub-part', `Apply through: ${applyVia.partner}`));
+    else if (uni && uni.noPartner) sub.append(el('span', 'doc-sub-part is-nopartner', 'No active partner'));
     if (sub.children.length) titles.append(sub);
     top.append(titles);
     doc.append(top);

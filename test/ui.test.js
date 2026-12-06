@@ -889,8 +889,10 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.match(await page.textContent('.p-dialog .p-msg'), /WhatsApp number/);
     await page.fill('.p-dialog-body input[placeholder="98XXXXXXXX"]', '9800055501');
     await page.click('.p-dialog-foot .btn-primary');
-    assert.match(await page.textContent('.p-dialog .p-msg'), /Source is needed/);
-    await page.selectOption('.p-dialog-body select >> nth=1', { label: 'Visitor' }); // the Stage, then the Source (no Nationality any more)
+    assert.match(await page.textContent('.p-dialog .p-msg'), /Choose where the student came from/); // reworded on the live copy, 6 Dec 2026
+    // The Stage, then where the student came from (the owner, 5 Dec 2026: Head Office, a branch or an agent), then the Head Office's source.
+    await page.locator('.p-dialog-body select:has(option:text-is("Head Office"))').selectOption({ label: 'Head Office' });
+    await page.locator('.p-dialog-body select:has(option:text-is("Visitor"))').selectOption({ label: 'Visitor' });
     // Name, email, WhatsApp and source are needed (the owner, 20 Nov 2026): the rest is added later on the student card.
     await page.click('.p-dialog-foot .btn-primary');
     await page.waitForFunction(() => document.querySelectorAll('#body tr:not(.pad-row)').length === 3);

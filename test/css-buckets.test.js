@@ -228,7 +228,8 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     await ctx.close();
     return counts;
   };
-  for (const theme of ['light', 'dark']) {
+  // Light mode only since 5 Dec 2026 (the owner): a Dark mode chosen before is forgotten, so only the light pages are compared.
+  for (const theme of ['light']) {
     for (const [user, url] of [['owner', '/today'], ['owner', '/students'], ['asha', '/today'], ['asha', '/students'], ['asha', '/student?id=' + encodeURIComponent(demo.workbook.sheets[0].rows[3]._id)], ['bikram', '/bookings'], ['chitwan', '/my-dashboard'], ['sunita', '/students'], ['owner', '/universities']]) {
       const counts = await look(user, url, theme);
       // The rule counts the browser read from the sheets as sent equal those of the sheets as written.

@@ -133,6 +133,11 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-doc-meta { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 2px !important; }
 #view#view#view#view#view.nc .nc-doc-meta.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .nc-doc-acts { display: flex !important; gap: 20px !important; }
+/* A type with two or three files (the owner, 5 Dec 2026): one quiet line per file, "File 2 · Added 6 Dec 2026", with its own View and Download. */
+#view#view#view#view#view.nc .nc-doc-file { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 16px !important; }
+#view#view#view#view#view.nc .nc-doc-file .nc-link { font-size: 13px !important; padding: 2px 6px !important; margin: -2px -6px !important; }
+/* A long list of changed details: its first 3 lines, then "Show N more". */
+#view#view#view#view#view.nc .nc-diff-more { margin-top: 2px !important; font-size: 13px !important; }
 
 /* Fee and installments. */
 #view#view#view#view#view.nc .nc-money { display: block !important; }
@@ -313,7 +318,9 @@ html body.nc-page #back, html body.nc-page #back.p-back, html body.nc-page .p-em
 html:has(body.nc-page), html:has(body.nc-page) body { background: #fff !important; }
 html[data-theme="dark"]:has(body.nc-page), html[data-theme="dark"]:has(body.nc-page) body { background: #181a1e !important; }
 /* In the All Students side panel the card's own X closes the panel; the old Close bar above it gives way (ids beat the Chrome rules). */
-html body.nc-page .p-embed-bar:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4) { display: none !important; }
+/* The live copy of 6 Dec 2026 draws its own sticky "All Students" and Close bar in the drawer (5 ids and 5 classes): the Simple card has
+   both in its own top bar, so the old bar stays hidden, with more weight than that rule. */
+html body.nc-page .p-embed-bar:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5):not(#nc6), html body.nc-page #back.sc-sheet-back:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) { display: none !important; }
 /* On paper: the facts only. No button, word action, note box, filter chips or contact buttons; the tab strip stays inside the page. */
 @media print {
   html body #view#view#view#view#view.nc :is(.nc-topbar, .nc-actions, .nc-reach, .nc-btn, .nc-link, .nc-sec-acts, .nc-doc-acts, .nc-compose, .nc-chips, .nc-tl-more, .td-check, .td-side, .td-reply, .sc-next-act, .btn, .nc-app-acts) { display: none !important; }

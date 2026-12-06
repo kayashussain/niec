@@ -266,7 +266,8 @@ test('in the browser: Admin fills in the payment day on the card, checks it, con
   const check = page.locator('dialog .td-done-step');
   await check.waitFor();
   const words = await check.innerText();
-  assert.match(words, /Payment date \(1st installment\)\s*\(empty\)\s*→\s*20 Nov 2025/);
+  // The check lists what will be saved, label then value (Portal.checkSummary, the live copy of 6 Dec 2026).
+  assert.match(words, /What will be saved\s*Payment date \(1st installment\)\s*20 Nov 2025/);
   assert.match(words, /Stage: stays CAS Stage/);
   assert.strictEqual(rowOf('pay1')['PAYMENT DATE'], '', 'nothing is saved before Yes');
   await page.getByRole('button', { name: 'Yes, this is correct' }).click();

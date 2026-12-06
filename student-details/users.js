@@ -182,6 +182,8 @@
 
   // ---- People ----
   function status(u) {
+    // Security S1 (the owner, 5 Dec 2026): a login paused by the reading limit says why; Enable turns it back on.
+    if (u.disabled && u.pausedReason) return `<span class="pill pill-off" title="${esc(`Paused by ${u.pausedReason}. Check with them, then Enable.`)}">Paused: read too much</span>`;
     if (u.disabled) return '<span class="pill pill-off">Disabled</span>';
     // A temporary password unused for 72 hours no longer logs in: Admin sends a new one (Resend setup email).
     if (u.mustChangePassword && u.tempExpired) return '<span class="pill pill-wait" title="The temporary password is older than 72 hours. Use Resend setup email.">Temporary password expired</span>';
@@ -254,6 +256,18 @@
       return;
     }
     people = Object.fromEntries(users.map((u) => [u.id, u]));
+    // A person's "..." menu near the bottom of the screen opens upwards, so none of it is cut off (the live check of 5 Dec 2026).
+    if (!window.sr360MenuUp) {
+      window.sr360MenuUp = true;
+      document.addEventListener('toggle', (e) => {
+        const d = e.target;
+        if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('row-more')) return;
+        d.classList.remove('is-up');
+        if (!d.open) return;
+        const m = d.querySelector('.row-menu');
+        if (m && m.getBoundingClientRect().bottom > window.innerHeight - 8) d.classList.add('is-up');
+      }, true);
+    }
     $('peopleCount').textContent = users.filter((u) => !u.disabled).length;
     const row = (u) => {
       const self = me && u.id === me.id;
@@ -266,7 +280,7 @@
           <details class="row-more">
             <summary class="btn btn-sm" aria-label="More for ${esc(u.name)}" title="More">\u2026</summary>
             <div class="row-menu" role="menu">
-              <button type="button" role="menuitem" data-act="reset-password" data-id="${u.id}">${notSetUp ? 'Resend setup email' : 'Reset password'}</button>
+              <button type="button" role="menuitem" data-act="reset-password" data-id="${u.id}">${notSetUp ? (u.email ? 'Resend setup email' : 'New temporary password') : 'Reset password'}</button>
               <button type="button" role="menuitem" data-act="logout-everywhere" data-id="${u.id}">Log out everywhere</button>
               ${u.disabled
     ? `<button type="button" role="menuitem" data-act="enable" data-id="${u.id}">Enable</button>`
@@ -276,7 +290,7 @@
           </details>
         </div>`;
       return `<tr class="${u.disabled ? 'is-disabled' : ''}" data-groups="${groupsOf(u).join(' ') || 'none'}" data-find="${esc([u.name, u.username, u.email].filter(Boolean).join(' ').toLowerCase())}">
-        <td><div class="who"><span class="avatar tone-${toneOf(u)}" aria-hidden="true">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><span>${esc(u.username)}${u.email ? ' &middot; ' + esc(u.email) : ''}</span></div></div></td>
+        <td><div class="who"><span class="avatar tone-${toneOf(u)}" aria-hidden="true">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><span>${esc(u.username)}${u.email && u.email.toLowerCase() !== String(u.username || '').toLowerCase() ? ' &middot; ' + esc(u.email) : ''}</span></div></div></td>
         <td data-label="Access"><div class="chips">${accessChips(u)}</div></td>
         <td data-label="Status">${status(u)}</td>
         <td data-label="Last login">${when(u.lastLoginAt)}</td>
@@ -377,7 +391,8 @@
     $('editEmail').value = person.email || '';
     setAccess($('editAccess'), 'edit', person);
     $('editAccess').hidden = person.role === 'admin'; // the Admin's access never changes
-    $('editNote').textContent = 'Changing access logs the person out.';
+    // The note only when there is access to change (the QA review of 6 Dec 2026: it showed under Admin's own name and email).
+    $('editNote').textContent = person.role === 'admin' ? '' : 'Changing access logs the person out.';
     $('editDialog').showModal();
   }
   $('editCancel').addEventListener('click', () => $('editDialog').close());

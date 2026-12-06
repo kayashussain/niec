@@ -120,6 +120,7 @@
     const head = document.querySelector('.page-head > div') || document.querySelector('.page-head');
     if (!head) return;
     const bad = data.readings.filter((r) => r.state === 'failing').length;
+    if (!bad) return; // all fine: nothing on the page (the owner, 6 Dec 2026: behind-the-scenes information is not shown)
     const line = el('button', `rd-line${bad ? ' is-bad' : ''}`);
     line.type = 'button';
     line.append(el('span', 'rd-dot'), el('span', '', `Data readings: ${bad ? `${bad} need${bad === 1 ? 's' : ''} attention` : 'all fine'}`));

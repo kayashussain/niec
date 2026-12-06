@@ -32,7 +32,7 @@ const {
   sendJSON, send, compressedOnce, SECURITY_HEADERS, createActivityLog, createStaticServer, SHARED_FILES, PUBLIC_SHARED, readJSONBody, readRawBody,
   writeFileAtomic, writeFileAtomicAsync, snapshotDaily, dailyCopies, readDailyCopy, localDate,
 } = require('../shared/server-utils');
-const { createAccounts } = require('../shared/accounts');
+const { createAccounts, checkerKeyOk } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
   isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
@@ -224,9 +224,23 @@ const serveShared = createStaticServer(path.join(__dirname, '..', 'shared'), SHA
 // the Incentive page adds its changes too.
 const activity = createActivityLog(DATA_DIR);
 
+// Security settings (the owner, 5 Dec 2026, SECURITY-PROPOSAL.md): security.json in the data folder, read at most once a minute.
+//   blockAutomation  true: an automated browser (a script or an AI agent) is refused at login and its page logged out (S6)
+//   readLimits       false switches the reading limits off (S1); on when not said
+let securityCache = { at: 0, value: {} };
+function securitySettings() {
+  if (Date.now() - securityCache.at < 60 * 1000) return securityCache.value;
+  let value = {};
+  try { value = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'security.json'), 'utf8')) || {}; } catch (e) { value = {}; }
+  securityCache = { at: Date.now(), value };
+  return value;
+}
 // One account per person (see shared/accounts.js). Everything except the login page needs a login.
 // The account files live next to the data.
-const accounts = createAccounts({ dir: DATA_DIR, activity, studentName: (rowId) => {
+const accounts = createAccounts({ dir: DATA_DIR, activity,
+  blockAutomation: () => securitySettings().blockAutomation === true,
+  onAutomation: (req, user) => { try { readingsHealth.alert({ key: 'automation', title: 'An automated browser tried to log in', text: `Someone tried to log in as ${user.name} (${user.username}) from a browser driven by a program (a script or an AI tool), from ${clientIp(req) || 'an unknown address'}. The login was refused.`, todo: 'If this was not them, change their password on Users.' }); } catch (e) { /* not ready yet */ } },
+  studentName: (rowId) => {
   for (const sh of (current && current.sheets) || []) { const r = sh.rows.find((x) => x._id === rowId); if (r) return [r['FIRST NAME'], r['LAST NAME']].filter(Boolean).join(' ') || 'A student without a name'; }
   return '';
 }, companyName: () => messages.signature().company });
@@ -1368,7 +1382,10 @@ async function handleFacts(req, res, urlPath) {
     if (!id) {
       const q = new URL(req.url, 'http://x').searchParams;
       const season = IntakeWindow.byCode(q.get('intake'));
-      const list = facts.list((q.get('q') || '').slice(0, 100), season);
+      // A university with no partner to apply through (no B2B partner and no direct route) says so: "No active partner" (the owner,
+      // 5 Dec 2026: to apply there, NIEC first finds a representative).
+      const partnered = (name) => { try { const e = applyThrough.find(name); return Boolean(e && (e.partner || e.direct)); } catch (err) { return true; } };
+      const list = facts.list((q.get('q') || '').slice(0, 100), season).map((u) => (partnered(u.name) ? u : { ...u, noPartner: true }));
       if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, list);
       // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
       const links = courseLinks.all(facts.all());
@@ -1377,11 +1394,31 @@ async function handleFacts(req, res, urlPath) {
       return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u)));
     }
     const uni = facts.get(id);
-    return uni ? sendJSON(res, 200, uni) : sendJSON(res, 404, { error: 'No such university.' });
+    if (!uni) return sendJSON(res, 404, { error: 'No such university.' });
+    // "No active partner" on the university's own page too, for every account (the partner's name and login stay Admin's and the
+    // Application Team's).
+    let hasPartner = true;
+    try { const e = applyThrough.find(uni.name); hasPartner = Boolean(e && (e.partner || e.direct)); } catch (err) { hasPartner = true; }
+    return sendJSON(res, 200, hasPartner ? uni : { ...uni, noPartner: true });
   }
   // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The page added first (listed first) is kept and only its empty
   // places are filled; the other page's id keeps pointing to it (a student's option or a task saved before still opens it), and the
   // course pages found for the other page are kept for the page kept (a link it already has is never replaced).
+  // The owner, 5 Dec 2026: every UK university UCAS lists for 2027 is added to Universities (the owner looked them up on UCAS's own site;
+  // Admin adds them one call each): its name and its intake months, nothing else; the page then says "No active partner" until a partner
+  // is chosen, and the university's own website fills the rest. The same university written another way is refused (facts.create).
+  if (req.method === 'POST' && urlPath === '/api/facts/add') {
+    if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin and the Manager add universities.' });
+    let body;
+    try { body = await readJSONBody(req, 4 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
+    const name = String((body && body.name) || '').trim().slice(0, 160);
+    const intakes = (Array.isArray(body && body.intakes) ? body.intakes : []).map((x) => String(x || '').trim()).filter((x) => /^(January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/.test(x)).slice(0, 12);
+    const made = facts.create(name, req.user.label);
+    if (made.error) return sendJSON(res, 409, { error: made.error, existing: made.existing || null });
+    const saved = intakes.length ? facts.update(made.university.id, { ...made.university, intakes: intakes.map((n) => ({ name: n })) }, req.user.label) : made;
+    activity.record(req, req.user, 'Added university', { app: 'Universities', changes: [`Added ${name}${intakes.length ? ` (intakes ${intakes.join(', ')})` : ''}${body && body.source ? `, from ${String(body.source).slice(0, 40)}` : ''}`] });
+    return sendJSON(res, 200, { ok: true, university: saved.university || made.university });
+  }
   if (req.method === 'POST' && urlPath === '/api/facts/merge') {
     if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin and the Manager merge pages.' });
     let body;
@@ -1568,6 +1605,32 @@ const readingsHealth = Readings.createReadingsHealth({
   record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Data readings', { app: 'Data readings', changes }),
   siteUrl: () => require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || '',
 });
+// Security S1 and S2 (the owner, 5 Dec 2026): reading limits and the reading record (shared/read-guard.js).
+const readGuard = require('../shared/read-guard').createReadGuard({
+  dir: DATA_DIR,
+  isOffice: (u) => hasAdminRights(u),
+  pause: (u, reason) => accounts.pauseUser(u.id, reason),
+  alert: (a) => { readingsHealth.alert(a).catch(() => {}); },
+  record: (reqLike, user, action, details) => activity.record(reqLike, user, action, details),
+  enabled: () => securitySettings().readLimits !== false && process.env.NIEC_READ_LIMITS !== 'off',
+});
+// The weekly reading summary for Admin (S2): Monday morning, on the bell and in Activity (no email).
+setInterval(() => {
+  try {
+    const t = new Date();
+    const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kathmandu', weekday: 'short' }).format(t);
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kathmandu', hour: '2-digit', hour12: false }).format(t));
+    const marker = path.join(DATA_DIR, 'read-summary-sent.txt');
+    const week = localDate(t);
+    let last = '';
+    try { last = fs.readFileSync(marker, 'utf8').trim(); } catch (e) { /* never sent */ }
+    if (day !== 'Mon' || hour < 9 || last === week) return;
+    fs.writeFileSync(marker, week);
+    const top = readGuard.week().slice(0, 5);
+    if (!top.length) return;
+    readingsHealth.alert({ key: `weekly:${week}`, email: false, title: 'Who read the most this week', text: top.map((x) => `${x.name}: ${x.students} students, ${x.lists} lists`).join('; '), todo: 'Only a number far above the others needs a look (Activity shows the hours).' });
+  } catch (e) { console.error('[read summary]', e.message); }
+}, 30 * 60 * 1000).unref();
 const navitas = createNavitasToolkit({ dir: DATA_DIR, facts, sheetId: process.env.NAVITAS_SHEET_ID || undefined, enabled: process.env.NAVITAS_TOOLKIT !== 'off', clean: cleanFact,
   record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Edited universities', { app: 'Navitas toolkit', changes }),
   onRun: (r) => readingsHealth.ran('navitas', Readings.fromNavitas(r, r && r.before)) });
@@ -1681,13 +1744,13 @@ if (versionCopy && versionCopy.folder) {
         .forEach((read) => { try { read(); } catch (e) { console.error('[version check]', e.message); } });
       const lines = versionGuard.compareWithCopy(versionCopy.folder, DATA_DIR, INCENTIVE_DIR);
       if (lines.length && lines.join('\n') !== reported) {
-        record('Check the data', [`Gone or blank since the copy made before this version (${copy})${first ? '' : ', including anything people removed since'}:`, ...lines]);
+        record('Check the data', [`Gone or blank since the copy made before this version${first ? '' : ', including anything people removed since'}:`, ...lines]);
         console.warn('[version check]', lines.join(' | '));
         reported = lines.join('\n');
-      } else if (first) record('Copy made before the new version', [`Saved in ${copy}. Nothing was missing after the start.`]);
+      } else if (first) { console.log('[version check] copy', copy); record('Copy made before the new version', ['Nothing was missing after the start.']); }
     } catch (e) {
       console.error('[version check] failed:', e.message);
-      record('Check the data', [`The data could not be compared with ${copy}. Check the counts by hand.`]);
+      record('Check the data', ['The data could not be compared with the copy. Check the counts by hand.']);
     }
   };
   check(true);
@@ -1868,6 +1931,13 @@ const handle = async (req, res) => {
     dailyBackup(); // the day's 6 p.m. copy, if it is due and missing (the host may have put the server to sleep)
     dueJobs(); // version 1.1: the mock reminders, the Thursday refresh and Navitas, if due (the host may have stopped the timers)
     if (urlPath === '/login' && req.method === 'GET') {
+      // Already logged in (a bookmark of the login page, or Back after logging in): straight on to the page asked for, or home. Only a
+      // path on this site is followed, never another website (the live check of 5 Dec 2026 found an empty sign-in card here).
+      if (accounts.loggedIn(req)) {
+        const asked = new URL(req.url, 'http://x').searchParams.get('next') || '/';
+        const safe = /^\/(?![/\\])/.test(asked.replace(/[\t\n\r]/g, '')) ? asked : '/';
+        return send(res, 302, '', { Location: safe, 'Cache-Control': 'no-store' });
+      }
       req.url = '/login.html';
       return serveShared(req, res);
     }
@@ -1968,6 +2038,32 @@ const handle = async (req, res) => {
     // A student's own login (the owner, 20 Nov 2026) opens their own portal, and nothing else: every other page
     // and every other piece of data is refused here, before any of it is looked at (see studentGate).
     if (isStudent(req.user) && await studentGate(req, res, urlPath)) return;
+    // Security S1 and S2: reading counted; slowed past the soft limit, refused once the login was paused.
+    {
+      const g = readGuard.check(req, urlPath, new URL(req.url, 'http://x').searchParams);
+      if (g.stop) return sendJSON(res, 423, { error: g.stop });
+      if (g.wait) await new Promise((r) => setTimeout(r, g.wait));
+    }
+    // Security S6: a page that finds itself in an automated browser tells the server; with blockAutomation on, this device's
+    // login is ended and Admin is told.
+    if (urlPath === '/api/security/automation' && req.method === 'POST') {
+      if (securitySettings().blockAutomation !== true) return sendJSON(res, 200, { ended: false });
+      // The owner's own checker (6 Dec 2026): a browser carrying the secret checker key keeps its login (shared/accounts.js).
+      if (checkerKeyOk(req, process.env.SR360_CHECKER_KEY)) return sendJSON(res, 200, { ended: false, checker: true });
+      const n = accounts.endSessionOf(req);
+      activity.record(req, req.user, 'Logged out', { app: 'Security', changes: ['The page was opened in a browser driven by a program (a script or an AI tool): this login was ended'] });
+      readingsHealth.alert({ key: `automation:${req.user.username}`, title: 'An automated browser was used', text: `${req.user.name} (${req.user.username}) opened the portal in a browser driven by a program (a script or an AI tool), from ${clientIp(req) || 'an unknown address'}. That login was ended.`, todo: 'If this was not them, change their password on Users.' }).catch(() => {});
+      return sendJSON(res, 200, { ended: n > 0 });
+    }
+    // Security S3: Export Excel is Admin's and the Manager's; each export is written in Activity before the file is made.
+    if (urlPath === '/api/export-log' && req.method === 'POST') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin and the Manager export students.' });
+      let b = {};
+      try { b = (await readJSONBody(req, 4 * 1024)) || {}; } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
+      const rows = Math.max(0, Math.min(1e6, Number(b.rows) || 0));
+      activity.record(req, req.user, 'Exported', { app: 'Student Details', changes: [`Exported ${rows} student${rows === 1 ? '' : 's'} of ${String(b.intake || 'an intake').slice(0, 80)} to Excel`] });
+      return sendJSON(res, 200, { ok: true });
+    }
 
     // Going to any other page of the site locks Incentive again, so its password is asked every time.
     if (req.method === 'GET' && PAGE_PATHS.has(urlPath)) incentiveLock.lock(req.sessionId);
@@ -2130,6 +2226,30 @@ const handle = async (req, res) => {
     // Who can go where (eligibility.js): one student's level, grade, gap and English against every university in Universities that
     // has its rules in numbers, with the courses of that level (narrowed by the subject), the fee and the open
     // intake's deadline. For everyone who reads Universities, a student's own login too.
+    // The English test filter of Universities (the owner, 5 Dec 2026): each university's IELTS, PTE and Duolingo requirement (overall
+    // and lowest band), by study level, read by the same rules as the eligibility check below. { <id>: { <level>: { IELTS: [overall,
+    // band or null], ... }, waiver: true|false } }. Only numbers; the page's own wording stays on the university's page.
+    if (urlPath === '/api/facts/english' && req.method === 'GET') {
+      const season = IntakeWindow.byCode(new URL(req.url, 'http://x').searchParams.get('intake'));
+      const out = {};
+      for (const u of facts.all()) {
+        let rules = [];
+        try {
+          const data = pageDataOf(u, season);
+          rules = u.profile && !u.profile.own
+            ? rulesFromPage({ programs: data.levels.map((l) => ({ name: l.level, academic: [l.academic, l.extra].filter(Boolean).join('\n'), english: l.english })) })
+            : (u.rules && u.rules.length ? u.rules : rulesFromPage(u));
+        } catch (e) { rules = []; }
+        const levels = {};
+        rules.forEach((L) => {
+          const t = {};
+          ['IELTS', 'PTE', 'DUOLINGO'].forEach((k) => { if (L.tests && L.tests[k] !== undefined) t[k] = [L.tests[k], (L.bands || {})[k] !== undefined ? L.bands[k] : null]; });
+          if (Object.keys(t).length || L.waiver) levels[L.level] = { ...t, ...(L.waiver ? { waiver: true } : {}) };
+        });
+        if (Object.keys(levels).length) out[u.id] = levels;
+      }
+      return sendJSON(res, 200, out, { 'Cache-Control': 'no-store' });
+    }
     if (urlPath === '/api/eligibility' && req.method === 'POST') { // pageDataOf: each page worked out once per version and day
       let body;
       try { body = await readJSONBody(req, 8 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
@@ -2185,7 +2305,7 @@ const handle = async (req, res) => {
       return sendJSON(res, 200, { results, counts, without: without.length, readAt: '' });
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
-    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
+    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || urlPath === '/api/facts/add' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
     // The student cards and the pages around them (portal-api.js). While the students are not loaded these all answer 503 here,
     // instead of each failing in its own way; Restore, the partners and Universities below and above still work.
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')

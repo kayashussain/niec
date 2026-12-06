@@ -296,7 +296,27 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     if (n) write(d);
     return n;
   }
-  return { ran, check, seed, list, summary, notices, unseen, markSeen, READINGS };
+  // Security (the owner, 5 Dec 2026, SECURITY-PROPOSAL.md S1 and S6): a notice to Admin on the same bell, a line in Activity and an
+  // email to the office mailbox at most once a day for the same `key` (a login paused, an automated browser refused, the weekly
+  // reading summary). Nothing here changes a student or a login.
+  async function alert({ key, title, text, todo = '', email = true }) {
+    const d = read();
+    const at = now().toISOString();
+    d.notices = [{ id: newId(), at, reading: 'security', kind: 'failing', title: String(title), text: String(text), ...(todo ? { todo: String(todo) } : {}), seenBy: [] }, ...d.notices].slice(0, 40);
+    d.mailed = d.mailed && typeof d.mailed === 'object' ? d.mailed : {};
+    let mailed = '';
+    const k = String(key || title);
+    if (email && d.mailed[k] !== localDate(now())) {
+      d.mailed[k] = localDate(now());
+      Object.keys(d.mailed).forEach((x) => { if (d.mailed[x] < localDate(new Date(now().getTime() - 14 * DAY))) delete d.mailed[x]; });
+      write(d);
+      const site = String(siteUrl() || '').replace(/\/+$/, '');
+      try { mailed = await mail({ subject: `Student Recruit 360: ${title}`, text: [text, '', todo ? `What to do: ${todo}` : '', site ? `Users: ${site}/users` : ''].filter(Boolean).join('\n') }); } catch (e) { mailed = 'failed'; }
+    } else write(d);
+    try { record([`${title}: ${text}`, ...(mailed === 'sent' ? ['Emailed to the office mailbox'] : [])]); } catch (e) { /* not essential */ }
+    return mailed || 'not-sent';
+  }
+  return { ran, check, seed, list, summary, notices, unseen, markSeen, alert, READINGS };
 }
 
 module.exports = { createReadingsHealth, fromPartnerRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS };

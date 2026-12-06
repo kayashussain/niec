@@ -260,11 +260,29 @@ function cleanEmail(s) {
 
 // ---------------------------------------------------------------------------------------------
 
+// The owner's checker (the owner, 6 Dec 2026): Security S6 blocks every automated browser; one that sends the secret checker key in
+// the X-Checker-Key header is the owner's own check of the live site and is let through. The key is set on the server only
+// (the app's environment variable SR360_CHECKER_KEY), never in code or in the data folder; with no key, or one shorter than 24
+// characters, nobody is let through. Compared in constant time.
+const CHECKER_HEADER = 'x-checker-key';
+function checkerKeyOk(req, key) {
+  const want = String(key || '');
+  const given = String((req && req.headers && req.headers[CHECKER_HEADER]) || '');
+  if (want.length < 24 || !given) return false;
+  const sha = (v) => crypto.createHash('sha256').update(v).digest();
+  return crypto.timingSafeEqual(sha(given), sha(want));
+}
+
 function createAccounts({
   dir, homePath = (req) => req.url, activity = null, writable = true, now = Date.now, mailer = defaultMailer,
   maxFailures = 20, maxUserFailures = 8, maxAccountFailures = 60, windowMs = 15 * 60 * 1000, slowMs = 30 * 1000,
   studentName = () => '', // the name of the student a student's own login is for (the server knows the sheet)
   companyName = () => '', // the consultancy's own name, a stored setting (the email signature); never written into code
+  // Security S6 (the owner, 5 Dec 2026): an automated browser (the kind a script or an AI agent drives) is refused at login when this
+  // says so (the data folder's security.json, blockAutomation); `onAutomation(req, user)` tells Admin.
+  blockAutomation = () => false, onAutomation = () => {},
+  // The owner's own checker (6 Dec 2026): an automated browser that carries the checker key (checkerKeyOk above) may log in.
+  checkerKey = () => process.env.SR360_CHECKER_KEY || '',
 }) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const usersStore = createStore(path.join(dir, 'users.json'), () => ({ users: [] }),
@@ -554,6 +572,7 @@ function createAccounts({
       ...(u.role === 'student' ? { studentName: studentName(u.studentRow) || '(student not found on the sheet)' } : {}),
       accessLabel: accessLabel(u),
       disabled: Boolean(u.disabled),
+      ...(u.disabled && u.pausedReason ? { pausedReason: String(u.pausedReason), pausedAt: u.pausedAt || '' } : {}),
       mustChangePassword: Boolean(u.mustChangePassword),
       tempExpired: tempExpired(u),
       createdAt: u.createdAt,
@@ -643,6 +662,12 @@ function createAccounts({
       // Version 1.1 (the owner, 29 Nov 2026: no student access for now): a student's own login is refused like a disabled one; the
       // account itself is kept, so nothing is lost, and Admin can remove it on Users.
       const off = Boolean(user && (user.disabled || user.role === 'student'));
+      // A login paused by the reading limit (security S1) is told so, once the password is right, so the person asks Admin.
+      if (user && passOk && user.disabled && user.pausedReason && user.role !== 'student') {
+        record(req, publicUser(user), 'Failed login', { note: `paused account "${user.username}" tried to log in (${user.pausedReason})` });
+        bad(res, 403, 'Your login is paused because it opened far more students than usual. Ask Admin to turn it back on (Users).');
+        return true;
+      }
       if (!user || !passOk || off) {
         record(req, user && !off ? publicUser(user) : null, 'Failed login', {
           // The typed name is only written down when it is a real account: a password typed into the name box must never reach the record.
@@ -654,6 +679,15 @@ function createAccounts({
       unfail(ipFailures, ip);
       unfail(userFailures, userAtIp);
       unfail(accountFailures, username);
+      // An automated browser says so itself (navigator.webdriver, sent by the login page as `auto`): refused, recorded, Admin told.
+      // The owner's checker (6 Dec 2026): a browser that carries the secret checker key is let in, and its login is written down as such.
+      const checker = body.auto === true && checkerKeyOk(req, checkerKey());
+      if (body.auto === true && blockAutomation() && !checker) {
+        record(req, publicUser(user), 'Failed login', { note: 'an automated browser (a script or an AI tool) tried to log in' });
+        try { onAutomation(req, publicUser(user)); } catch (e) { /* telling Admin is not essential to the refusal */ }
+        bad(res, 403, 'This browser is driven by a program, so it cannot log in. Open the portal in Chrome, Edge or Safari as usual.');
+        return true;
+      }
       if (user.mustChangePassword && tempExpired(user)) {
         record(req, publicUser(user), 'Failed login', { note: 'temporary password expired (older than 72 hours)' });
         bad(res, 401, 'This temporary password has expired. Ask Admin for a new one.');
@@ -666,7 +700,7 @@ function createAccounts({
       if (!user.mustChangePassword) {
         const updated = updateUser(user.id, { lastLoginAt: new Date(now()).toISOString() });
         startSession(req, res, updated, 'full');
-        record(req, publicUser(updated), 'Logged in');
+        record(req, publicUser(updated), 'Logged in', checker ? { note: "the owner's automated checker (it carried the checker key)" } : undefined);
         sendJSON(res, 200, { ok: true, stage: 'done', name: user.name });
         return true;
       }
@@ -769,8 +803,8 @@ function createAccounts({
         forgetFailures(target.username);
         record(req, req.user, 'Removed user', { changes: [`Removed ${who} (${accessLabel(target)}); logged out of ${n} device${n === 1 ? '' : 's'}`] });
       } else if (action === 'enable') {
-        updateUser(target.id, { disabled: false });
-        record(req, req.user, 'Enabled user', { changes: [`Enabled ${who}`] });
+        updateUser(target.id, { disabled: false, pausedReason: undefined, pausedAt: undefined });
+        record(req, req.user, 'Enabled user', { changes: [`Enabled ${who}${target.pausedReason ? ` (it was paused: ${target.pausedReason})` : ''}`] });
       } else if (action === 'reset-password') {
         if (self) { bad(res, 400, 'To change your own password, use the reset-login script on the server.'); return true; }
         const temp = temporaryPassword();
@@ -893,7 +927,29 @@ function createAccounts({
     saveUsers(users().filter((u) => u.role !== 'student'));
     return gone.map((u) => `${u.name} (${u.username})`);
   }
-  return { requireAuth, handleApi, emailConfig, userForSessionKey, people, setOwnTeam, userByUsername, removeStudentLogins };
+  // Whether this browser is already fully logged in (the login page then sends it on at once instead of an empty card).
+  const loggedIn = (req) => loginState(req).stage === 'done';
+  // Security S1 (the owner, 5 Dec 2026): a login that read far more students than a person could is paused: it is disabled with the
+  // reason, logged out everywhere and written in Activity. Admin turns it back on (Users, Enable). Never Admin or the Manager.
+  function pauseUser(userId, reason) {
+    const u = users().find((x) => x.id === userId);
+    if (!u || u.disabled || u.role === 'admin' || u.role === 'manager') return false;
+    updateUser(u.id, { disabled: true, pausedReason: String(reason || 'reading limit').slice(0, 200), pausedAt: new Date(now()).toISOString() });
+    const n = endSessions((s) => s.userId === u.id);
+    record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Paused user', { changes: [`Paused ${u.name} (${u.username}): ${reason}; logged out of ${n} device${n === 1 ? '' : 's'}. Admin turns it back on in Users.`] });
+    return true;
+  }
+  // Security S6: a page found itself in an automated browser after login: that login is ended (only this device).
+  function endSessionOf(req) {
+    const s = currentSession(req);
+    if (!s) return 0;
+    const map = sessionsMap();
+    if (!map[s.key]) return 0;
+    delete map[s.key];
+    saveSessions(map);
+    return 1;
+  }
+  return { requireAuth, loggedIn, handleApi, emailConfig, userForSessionKey, people, setOwnTeam, userByUsername, removeStudentLogins, pauseUser, endSessionOf };
 }
 
 module.exports = {
@@ -901,6 +957,7 @@ module.exports = {
   accessLabel,
   parseAccess,
   createAccounts,
+  checkerKeyOk,
   hashPassword,
   verifyPassword,
   passwordProblem,

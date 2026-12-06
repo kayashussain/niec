@@ -144,7 +144,8 @@ test('a B2B partner or agent row leaves what is missing empty, and its panel say
   assert.ok(js.includes("const none = (t = 'Not entered yet') => el('p', 'bp-none', t);"), 'the panel says it in each part');
   const list = read('student-details/partners-list.js');
   assert.ok(list.includes('else if (v) td.textContent = v; // nothing entered: the cell stays empty'));
-  assert.ok(js.includes("actions.push(btn('btn btn-sm bp-open', viewer() || settingUp() ? 'Open' : 'Edit', () => open(p.id)));"), 'the row opens the existing view or edit, Edit never for a view-only account');
+  // The live copy of 6 Dec 2026: the row's button says Open for everyone; editing is done inside, for the accounts that may.
+  assert.ok(js.includes("actions.push(btn('btn btn-sm bp-open', 'Open', () => open(p.id)));"), 'the row opens the partner, Open for every account');
 });
 
 test('one stat tile: grey label, near-black value in equal-width digits, colour only in a small dot (no bar, no blue box)', () => {

@@ -28,7 +28,7 @@
   const settingUp = () => data && data.access === 'setup';
   const viewer = () => data && data.access && data.access !== 'full' && data.access !== 'setup';
   // Admin edits everything; the Application Team opens the partner and changes only how to submit; everyone else looks.
-  const open = (id, o) => (viewer() || settingUp() ? view(id, o) : edit(id));
+  const open = (id, o) => view(id, o);
 
   const stats = (name) => data.performance[String(name).toLowerCase()] || { students: 0, visas: 0, intakes: {} };
   const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
@@ -68,12 +68,7 @@
   const busiest = (a, b) => stats(nameOf(b)).visas - stats(nameOf(a)).visas || studentsOf(b) - studentsOf(a) || nameOf(a).localeCompare(nameOf(b));
   const PL = window.PartnersList;
   let list = null;
-  const COLUMNS = [
-    { key: 'place', label: 'City or country' },
-    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
-    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
-    { key: 'students', label: KIND === 'agents' ? 'Students sent' : 'Students', cls: 'bp-num-col' },
-  ];
+  const COLUMNS = KIND === 'b2b' ? [{ key: 'login', label: 'How to apply' }] : [{ key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' }];
   function draw() {
     const all = data.partners;
     const sheet = data.onSheet || []; // named in the University Partner column, not set up yet
@@ -141,20 +136,19 @@
       });
       actions.push(add);
     }
-    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', pill: 'amber', cells: { students: PL.studentsCell(x.students, st.visas) }, actions };
+    return { id: '', name: x.name, avatar: avatar(x.name), sub: ['Not set up yet', PL.countLine(x.students, st.visas)].join(' · '), status: 'Not set up', pill: 'amber', cells: {}, actions };
   }
 
   function row(p) {
     const st = stats(p.name);
     const k = p.contact || {};
     const actions = [];
-    if (KIND === 'b2b' && p.applyPortal) actions.push(openLink('Portal ↗', p.applyPortal, 'bp-row-link'));
     if (p.status === 'Ended' && data.access === 'full') actions.push(PL.againButton(API, p, async () => { justSaved = p.id; await load(); }));
-    actions.push(btn('btn btn-sm bp-open', viewer() || settingUp() ? 'Open' : 'Edit', () => open(p.id)));
+    actions.push(btn('btn btn-sm bp-open', 'Open', () => open(p.id)));
     return {
       id: p.id, name: p.name, avatar: avatar(p.name), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
-      sub: p.status === 'Ended' ? PL.endedLine(p) : '',
-      cells: { place: p.city, agreement: started(p), contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
+      sub: p.status === 'Ended' ? PL.endedLine(p) : [p.city, PL.countLine(st.students, st.visas)].filter(Boolean).join(' · '),
+      cells: { place: p.city, agreement: started(p), login: KIND === 'b2b' ? PL.loginCell(p) : null, contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
       search: [k.name, k.email, k.phone].filter(Boolean).join(' '),
       actions, open: () => open(p.id),
     };
@@ -187,7 +181,7 @@
       top.append(w);
       box.append(top, line('To', el('code', 'bp-value', p.applyEmail), copy(p.applyEmail, 'To')));
       if (p.applyCc) box.append(line('CC', el('code', 'bp-value', p.applyCc), copy(p.applyCc, 'CC')));
-    } else box.append(el('div', 'bp-none', 'How to apply is not entered yet')); // on the partner's own page; a card says it in its one line
+    } else box.append(el('div', 'bp-none', 'Not entered yet')); // on the partner's own page; a card says it in its one line
     return box;
   }
 
@@ -270,13 +264,14 @@
     words.append(title, el('p', 'bp-hero-sub', [p.city, started(p)].filter(Boolean).join(' · ')));
     if (p.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(p)));
     const nums = el('div', 'bp-hero-nums');
-    [[st.visas, st.visas === 1 ? 'visa' : 'visas'], [st.students, st.students === 1 ? 'student' : 'students']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
+    [[st.students, st.students === 1 ? 'student' : 'students'], [st.visas, st.visas === 1 ? 'visa' : 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
     hero.append(avatar(p.name, true), words, nums);
+    if (!viewer() && !settingUp()) hero.append(btn('btn btn-primary bp-hero-edit', 'Edit', () => edit(id)));
     page.append(hero);
     const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); page.append(s); return { s, hd }; };
     const none = (t = 'Not entered yet') => el('p', 'bp-none', t);
     if (KIND === 'b2b') {
-      const sec = section('Application submission', submitBox(p));
+      const sec = section('How to apply', submitBox(p));
       // The Application Team changes the portal link (or email), its username and its password here, and nothing else.
       if (settingUp()) {
         const form = () => {
@@ -319,15 +314,29 @@
     contacts.forEach((c) => {
       const row = el('div', 'bp-person');
       const w = el('div', 'bp-lines');
-      if (c.name) w.append(el('span', 'bp-strong', c.name));
-      if (c.phone) { const a = el('a', 'bp-link', c.phone); a.href = 'tel:' + c.phone.replace(/[^\d+]/g, ''); w.append(a); }
-      if (c.email) { const a = el('a', 'bp-link', c.email); a.href = 'mailto:' + c.email; w.append(a); }
-      row.append(avatar(c.name || c.email || '?'), w);
+      // The name, the role under it, then the phone and email on one line (the owner, 6 Dec 2026: as a Chrome contact card).
+      const nameOnly = String(c.name || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+      const role = (String(c.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
+      if (nameOnly) w.append(el('span', 'bp-strong', nameOnly));
+      if (role) w.append(el('span', 'bp-muted', role));
+      const links = el('div', 'bp-links');
+      if (c.phone) { const a = el('a', 'bp-link', c.phone); a.href = 'tel:' + c.phone.replace(/[^\d+]/g, ''); links.append(a); }
+      if (c.email) { const a = el('a', 'bp-link', c.email); a.href = 'mailto:' + c.email; links.append(a); }
+      if (links.childNodes.length) w.append(links);
+      row.append(avatar(nameOnly || c.email || '?'), w);
       cl.append(row);
     });
     section('Contacts', contacts.length ? cl : none());
+    // The visas each intake brought (moved here from the edit form: it is not typed in).
+    const byIntake = Object.entries(st.intakes || {});
+    if (byIntake.length) {
+      const t = el('div', 'bp-visas');
+      byIntake.forEach(([intake, v]) => { const d = el('div'); d.append(el('span', '', intake), el('b', '', number(v.visas))); t.append(d); });
+      const tot = el('div', 'total'); tot.append(el('span', '', 'Total'), el('b', '', number(st.visas))); t.append(tot);
+      section('Visas by intake', t);
+    }
     // The Manager also sees the commission list of each intake and the notes; a team never receives them.
-    if (data.access === 'commission') {
+    if (data.access === 'commission' || (!viewer() && !settingUp())) {
       section('Commission by intake', (p.commissions || []).length ? (() => {
         const list = el('div', 'bp-people');
         p.commissions.forEach((c) => {
@@ -354,7 +363,6 @@
     form.append(head, el('p', 'bp-saved', `${number(st.visas)} visa${st.visas === 1 ? '' : 's'} from ${number(st.students)} student${st.students === 1 ? '' : 's'}.`));
     if (p.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(p)}. The students who went through it keep it on their row and card.`));
     // How to apply, ready to use as on the list before (Open portal, the login with copy buttons), above the steps that change it.
-    if (KIND === 'b2b' && (p.applyPortal || p.applyEmail)) form.append(submitBox(p));
     let n = 0;
     const name = field('Name', { value: p.name, max: 120 });
     const status = field('Status', { kind: 'select', choices: data.statuses, value: p.status });
@@ -406,7 +414,7 @@
       const tot = el('div', 'total'); tot.append(el('span', '', 'Total'), el('b', '', number(st.visas))); t.append(tot);
       s6.append(t);
     }
-    steps.push(s6);
+    n -= 1; // shown on the summary (view), not in the form
 
     const notes = field('Notes', { kind: 'area', value: p.notes, max: 12000, wide: true });
     const s7 = step(++n, 'Notes', '');
@@ -429,7 +437,7 @@
         closeEditor(); await load();
       } catch (e) { say(e.message, true); }
     });
-    bar.append(save, btn('btn', 'Cancel', closeEditor), el('span', 'grow'));
+    bar.append(save, btn('btn', 'Cancel', () => view(id)), el('span', 'grow'));
     // Version 1.6 (E2, the owner, answer 32): Stop working with (kept under Past partners, nothing lost) or Start again, and Delete only
     // for a partner added by mistake that nothing refers to (the server says what does, and refuses otherwise).
     let inUseNote = null;

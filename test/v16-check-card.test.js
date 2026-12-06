@@ -279,7 +279,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   assert.ok((await page.pdf({ format: 'A4' })).length > 1000, 'and a real print of the page runs through the same steps');
   assert.strictEqual(await page.evaluate(() => Boolean(document.querySelector('.p-drawer-print'))), false);
 
-  // 6: dark mode is set aside on paper and comes back after.
+  // 6: a Dark mode chosen before the light-only change (5 Dec 2026) is forgotten; paper is light.
   const darkCtx = await ctxFor();
   await darkCtx.addInitScript(() => { try { localStorage.setItem('sr360Theme', 'dark'); } catch (e) { /* light */ } });
   const dark = await darkCtx.newPage();
@@ -292,7 +292,8 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
     window.dispatchEvent(new Event('afterprint'));
     return [t0, t1, document.documentElement.getAttribute('data-theme'), localStorage.getItem('sr360Theme')];
   });
-  assert.deepStrictEqual(themes, ['dark', 'light', 'dark', 'dark']);
+  // Light mode only (the owner, 5 Dec 2026): a Dark mode chosen before is forgotten, and printing stays light.
+  assert.deepStrictEqual(themes, ['light', 'light', 'light', null]);
   await darkCtx.close();
 
   // 7, Teams 6 and 7 on the owner's screen (desktop only, 1366 x 768, the owner 6 Dec 2026): an uploaded document keeps its icon and

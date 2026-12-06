@@ -114,23 +114,24 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   await phone.close();
 
   // All Students: Admin's sheet and number boxes, with the branch's own students only.
-  const look = async (ctx) => {
+  const look = async (ctx, shown = '#statusSummary .stat-total') => {
     const p = await open(ctx, '/students');
     await p.waitForSelector('#body td[data-col="FIRST NAME"]');
     await p.locator('#toggleStats').click();
-    await p.waitForSelector('#statusSummary .stat-total');
+    await p.waitForSelector(shown);
     return p;
   };
   const numbers = (p) => trimmed(p.locator('#statusSummary .stat-label'));
   const blue = (p) => p.locator('#statusSummary .stat-total').evaluate((e) => getComputedStyle(e).backgroundColor);
-  const officeSheet = await look(admin);
+  // Admin's Show numbers is the four boxes by where the students came from (the owner, 5 Dec 2026); a branch keeps the stage boxes.
+  const officeSheet = await look(admin, '#statusSummary.stat-office .stat-boxes');
+  assert.strictEqual(await officeSheet.locator('#statusSummary .stat-box').count(), 4, "Admin: All students, Head Office, Branches, Agents");
+  await officeSheet.close();
   const sheet = await look(branch);
   assert.strictEqual(await sheet.locator('#studentList, .brn').count(), 0, 'no list or number cards of its own');
-  assert.deepStrictEqual(await numbers(sheet), await numbers(officeSheet), 'the same number boxes as Admin');
-  // The same box in the same look (the Admin Chrome design, 4 Dec 2026): Admin is in the Chrome look as the branch, with the Mock
-  // Team's chosen tint for the total.
+  assert.ok((await numbers(sheet)).length > 1, 'the branch has its stage boxes');
+  assert.strictEqual(await sheet.locator('#statusSummary.stat-office').count(), 0, "not Admin's boxes by origin");
   assert.strictEqual(await blue(sheet), 'rgb(11, 87, 208)', 'Total Students in the Chrome look for the branch');
-  assert.strictEqual(await blue(officeSheet), 'rgb(211, 227, 253)', 'and in the Chrome look for Admin');
   const heads = (p) => p.locator('#sheet thead th[data-col]').evaluateAll((list) => list.map((th) => th.dataset.col));
   assert.strictEqual((await heads(sheet))[0], 'APPLICATION STATUS', 'Application Status first, as on Admin\'s sheet');
   assert.deepStrictEqual((await trimmed(sheet.locator('#body td[data-col="FIRST NAME"]'))).filter(Boolean), ['Gita'], 'its own student only');
@@ -151,7 +152,6 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   await wait(600);
   assert.ok(await noSideScroll(sheet), 'no sideways scroll');
   await sheet.close();
-  await officeSheet.close();
 
   // Dashboard (28 Nov 2026): eight figures, conversion, intake by intake, universities, growth and the two student lists, in the look of
   // Today; a figure opens the students behind it.
