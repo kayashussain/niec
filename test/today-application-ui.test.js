@@ -317,7 +317,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   // The work lists are no longer under the two lists (the owner, 5 Dec 2026: "remove"): the two task columns only.
   assert.strictEqual(await adminPage.locator('.td-work').count(), 0, 'no work lists on Today');
   const toMe = await adminPage.locator('.dt-to').innerText();
-  const byMe = await adminPage.locator('.dt-by').innerText();
+  // textContent: the team headings are drawn in small capitals (the approved design "Admin's Today in the same look", 6 Dec 2026).
+  const byMe = await adminPage.locator('.dt-by').textContent();
   assert.ok(toMe.includes('Please approve the extension') && toMe.includes('From ') && !toMe.includes('Check the whole file'), 'a task given to Admin is under Assigned to you, with who gave it');
   assert.ok(byMe.includes('Check the whole file') && byMe.includes('Application Team') && !byMe.includes('Please approve the extension'), 'a task Admin gave is under Assigned by you, under its team');
   // A task opens here, with its buttons.

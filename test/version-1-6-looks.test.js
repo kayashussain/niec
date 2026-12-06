@@ -100,12 +100,14 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
   const mToday = await look(chief, '/today', 'manager');
   // Version 1.6 (answer 35): the Manager has Admin's rights, so its menu is Admin's, Users and Activity included.
   assert.deepStrictEqual(await mToday.locator('.niec-nav a .niec-lbl').allInnerTexts(), ['Today', 'Dashboard', 'All Students', 'Partners', 'Events and marketing', 'Universities', 'Interview guidelines', 'Users', 'Activity']);
-  assert.strictEqual(await mToday.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(248, 250, 253)', 'the Chrome frame');
+  // Today of Admin and the Manager is on a white page (the approved design "Admin's Today in the same look", 6 Dec 2026).
+  assert.strictEqual(await mToday.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', 'the white page of the approved Today');
   const aToday = await admin.newPage();
   await aToday.goto('/today'); await aToday.waitForSelector('.dw-page .dt-col');
   await mToday.waitForSelector('.dw-page .dt-col');
   const col = (p) => p.locator('.dw-page .dt-col').first().evaluate((e) => { const c = getComputedStyle(e); return [c.borderRadius, c.backgroundColor, c.boxShadow].join(' | '); });
   assert.strictEqual(await col(mToday), await col(aToday), 'the Manager\'s task columns as Admin\'s');
+  if (!(await mToday.locator('.dt-to .tdx').count())) assert.strictEqual((await mToday.locator('.dt-to .dt-none-t').textContent()).trim(), 'Nothing is waiting for you', 'nothing assigned: the green tick and its title');
   for (const p of ['/dashboard', '/students', '/partners', '/events', '/universities', '/interview-guidelines']) await (await look(chief, p, 'manager')).close();
 
   // The Follow-up Team: its own All Students in the parts of the teams' Today.
