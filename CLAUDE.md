@@ -116,6 +116,15 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answer (6 Dec 2026, the Partners design)
+
+42. **The Partners section (Admin) is approved in the fresh design** of the canvas "Simple card, every stage" (claude.ai artifact
+    3QnVpYVQY4dpU1mw1J678W, row "Partners (Admin) in the same look"): board 1, the list as it opens (Universities | B2B partners | Agents |
+    Apply through switch with counts, a search, status chips All / Active / Pending / On hold, one row per partner, Past partners closed
+    at the bottom), and board 2, a partner opened in the side panel (Application submission, Contacts, Commission by intake, Agreement;
+    Stop working with and Edit at the bottom). Same contents and workflow as the live page (answer 32); only the look changes.
+    Built after the canvas's menu (answers 43 to 45), on the owner's choice, so Partners never stands alone in a different look.
+
 ## The owner's answers (6 Dec 2026, the menu)
 
 43. **The side menu is approved as drawn on the canvas** ("Simple card, every stage", boards "Menu · Admin, account menu open" and
