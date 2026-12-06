@@ -2065,11 +2065,27 @@ const MENU_FIT = `
 ${A} body .niec-header .niec-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 ${A} body .niec-header .niec-nav::-webkit-scrollbar { display: none; }
 ${A} body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-search) { flex: 0 0 auto; }
-@media (max-height: 620px) {
-  ${A} body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; }
-  ${A} body .niec-nav a { min-height: 36px; height: 36px; }
-  ${A}[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px; }
-  ${A} body .niec-header .niec-sep { padding-top: 10px; padding-bottom: 4px; }
+/* The live QA of 6 Dec 2026, board M2 "folded": the gap before Admin's own pages is blank, no line. */
+${A}[data-nav="closed"] body .niec-header .niec-sep { background: transparent; }
+/* Board M1: the account menu is 260px wide and may stand out past the menu's edge. */
+${A} body .niec-header .niec-menu { width: 260px; max-width: calc(100vw - 24px); }
+/* The quick search's and the card's dimmed backdrop also cover the strip kept for the scrollbar at the right (scrollbar-gutter:
+   stable), so no white line shows beside the grey. A shadow paints only outside the backdrop, so nothing inside moves. */
+${A} body .fly-pal-back { box-shadow: 48px 0 0 0 rgba(22, 24, 29, .32); }
+${A} body .p-drawer-back { box-shadow: 48px 0 0 0 rgba(31, 31, 31, .32); }
+@media (max-height: 640px) {
+${A}[data-nav] body .niec-header .niec-nav a { min-height: 34px; height: 34px; }
+${A}[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px; }
+${A} body .niec-header .niec-sep { padding-top: 10px; padding-bottom: 4px; }
+}
+@media (max-height: 560px) {
+${A}[data-nav] body .niec-header .niec-nav a { min-height: 32px; height: 32px; }
+${A}[data-nav="closed"] body .niec-header .niec-search { display: none; }
+${A} body .niec-header .niec-sep { padding-top: 6px; padding-bottom: 2px; }
+}
+/* If a list is still taller than its room (a very short window), it scrolls inside the menu and fades at its foot. */
+@media (max-height: 520px) {
+${A} body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; }
 }
 `;
 

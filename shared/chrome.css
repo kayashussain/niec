@@ -30971,11 +30971,27 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; scrollbar-width: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav::-webkit-scrollbar { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-search) { flex: 0 0 auto !important; }
-@media (max-height: 620px) {
-  html.app-chrome:root body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 18px), transparent) !important; padding-bottom: 18px !important; }
-  html.app-chrome:root body .niec-nav a { min-height: 36px !important; height: 36px !important; }
-  html.app-chrome:root[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px !important; }
-  html.app-chrome:root body .niec-header .niec-sep { padding-top: 10px !important; padding-bottom: 4px !important; }
+/* The live QA of 6 Dec 2026, board M2 "folded": the gap before Admin's own pages is blank, no line. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sep { background: transparent !important; }
+/* Board M1: the account menu is 260px wide and may stand out past the menu's edge. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu { width: 260px !important; max-width: calc(100vw - 24px) !important; }
+/* The quick search's and the card's dimmed backdrop also cover the strip kept for the scrollbar at the right (scrollbar-gutter:
+   stable), so no white line shows beside the grey. A shadow paints only outside the backdrop, so nothing inside moves. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .fly-pal-back { box-shadow: 48px 0 0 0 rgba(22, 24, 29, .32) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .p-drawer-back { box-shadow: 48px 0 0 0 rgba(31, 31, 31, .32) !important; }
+@media (max-height: 640px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav] body .niec-header .niec-nav a { min-height: 34px !important; height: 34px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sep { padding-top: 10px !important; padding-bottom: 4px !important; }
+}
+@media (max-height: 560px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav] body .niec-header .niec-nav a { min-height: 32px !important; height: 32px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-search { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sep { padding-top: 6px !important; padding-bottom: 2px !important; }
+}
+/* If a list is still taller than its room (a very short window), it scrolls inside the menu and fades at its foot. */
+@media (max-height: 520px) {
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 18px), transparent) !important; padding-bottom: 18px !important; }
 }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page :is(h1, h2, h3, p, span, b, small, a, button, input, select, label, div, td, th),
