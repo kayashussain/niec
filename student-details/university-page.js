@@ -34,6 +34,12 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
+  // Copy summary and Print with the board's icons (U4): fixed drawings written here, never data.
+  const TOOL_ICO = {
+    copy: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 011-1h10"/></svg>',
+    print: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a1 1 0 01-1-1v-6a2 2 0 012-2h12a2 2 0 012 2v6a1 1 0 01-1 1h-2"/><path d="M7 14h10v7H7z"/></svg>',
+  };
+  function toolBtn(kind, words) { const b = el('button', 'btn up-tool'); b.type = 'button'; const i = el('span', 'up-tool-ico'); i.innerHTML = TOOL_ICO[kind]; b.append(i, words); return b; }
   const has = (s) => String(s || '').trim() !== '';
   const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
   // Who shortlists: every account but a read-only Manager (shared/teams.js); a backup is read only. (A student's own login and its
@@ -536,6 +542,8 @@
     fact('Location', city);
     const intakeFact = fact('Intake', data.courses.length || !season ? data.intake : season.title, campuses.length > 1 ? `${campuses.length} campuses` : null);
     const applyFact = fact('Apply by', deadlineText, typeof daysText === 'number' ? (daysText === 0 ? 'Today' : daysText === 1 ? '1 day left' : `${daysText} days left`) : null);
+    // The days left as a pill, red within a week, amber within a month (board U4; the same colours as the list's cards).
+    if (typeof daysText === 'number') { const sm = applyFact.querySelector('small'); if (sm) sm.className = 'up-days ' + (daysText <= 7 ? 'is-urgent' : daysText <= 30 ? 'is-soon' : ''); }
     fact('Tuition from', fees.length ? `${pretty(Math.min(...fees))} a year` : '', data.courses.length ? `${data.courses.length} courses` : null);
     differNote(intakeFact, diff.intake);
     differNote(applyFact, diff.deadline);
@@ -746,11 +754,9 @@
     motion(doc);
     document.title = `${uni.name} · Universities · Student Recruit 360`;
     const bar = $('toolbar');
-    const copy = el('button', 'btn', 'Copy summary');
-    copy.type = 'button';
+    const copy = toolBtn('copy', 'Copy summary');
     copy.addEventListener('click', () => copyProfileSummary(data));
-    const print = el('button', 'btn', 'Print or save as PDF');
-    print.type = 'button';
+    const print = toolBtn('print', 'Print or save as PDF');
     print.addEventListener('click', () => window.print());
     bar.replaceChildren(...(season ? [IC.bar(season, changeIntake)] : []), copy, print);
   }
@@ -1062,12 +1068,10 @@
 
     const bar = $('toolbar');
     bar.replaceChildren();
-    const copy = el('button', 'btn', 'Copy summary');
-    copy.type = 'button';
+    const copy = toolBtn('copy', 'Copy summary');
     copy.addEventListener('click', () => copySummary(view));
     bar.append(copy);
-    const print = el('button', 'btn', 'Print or save as PDF');
-    print.type = 'button';
+    const print = toolBtn('print', 'Print or save as PDF');
     print.addEventListener('click', () => window.print());
     bar.append(print);
   }
@@ -1129,7 +1133,19 @@
       const msg = main.querySelector('.msg') || main.querySelector('.page-head');
       if (msg) msg.after(nav); else main.prepend(nav);
       height(nav);
+      mark();
     };
+    // The link of the section being read is the current one (board U4: dark words, a green line under them).
+    function mark() {
+      const nav = main.querySelector('nav.up-jump');
+      if (!nav) return;
+      const links = [...nav.querySelectorAll('a')];
+      let at = 0;
+      links.forEach((a, i) => { const h = document.getElementById(a.hash.slice(1)); if (h && h.getBoundingClientRect().top <= 90) at = i; });
+      links.forEach((a, i) => { if (i === at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }
+    let marking = 0;
+    window.addEventListener('scroll', () => { if (!marking) marking = requestAnimationFrame(() => { marking = 0; mark(); }); }, { passive: true });
     new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(build, 250); }).observe(main, { childList: true, subtree: true });
   })();
   if (BACKUP) { const back = document.querySelector('a[href="/universities"]'); if (back) back.href = '/universities?backup=' + encodeURIComponent(BACKUP); }
