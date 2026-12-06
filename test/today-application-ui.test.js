@@ -181,7 +181,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await save.click();
   await win.waitFor({ state: 'detached' });
   let card = null;
-  for (let i = 0; i < 20; i += 1) { card = (await (await asha.request.get(`/api/cards/${id}`)).json()).card; if ((card.tasks.find((x) => x.id === task.id) || {}).done) break; await wait(150); }
+  // maxRetries: a read on a kept-alive connection the server closed at that moment is reset (ECONNRESET, seen on GitHub's runner).
+  for (let i = 0; i < 20; i += 1) { card = (await (await asha.request.get(`/api/cards/${id}`, { maxRetries: 2 })).json()).card; if ((card.tasks.find((x) => x.id === task.id) || {}).done) break; await wait(150); }
   assert.ok(card.tasks.find((x) => x.id === task.id).done, 'the task is done');
   const answered = card.options.find((x) => x.id === oid);
   assert.ok(answered.skipped, 'the course is kept as not submitted, with its day');
