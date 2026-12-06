@@ -888,13 +888,12 @@
       if (!items.length) {
         // Nothing for this person (the approved design "Admin's Today in the same look", 6 Dec 2026): a green tick and a short title.
         const p = el('div', 'dt-none');
-        if (key === 'to') {
-          const ico = el('span', 'dt-none-ico');
-          ico.setAttribute('aria-hidden', 'true');
-          ico.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
-          p.append(ico, el('b', 'dt-none-t', 'Nothing is waiting for you'));
-        }
-        p.append(el('span', 'dt-none-d', none));
+        // Both lists empty the same way (the Manager's QA of 7 Dec): the tick, then the title; "Assigned by you" keeps its own words.
+        const ico = el('span', 'dt-none-ico');
+        ico.setAttribute('aria-hidden', 'true');
+        ico.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
+        if (key === 'to') p.append(ico, el('b', 'dt-none-t', 'Nothing is waiting for you'), el('span', 'dt-none-d', none));
+        else p.append(ico, el('b', 'dt-none-t', none));
         c.append(p);
       }
       return c;
@@ -917,7 +916,10 @@
     teams.forEach((id) => {
       const items = given.filter((x) => x.team === id);
       if (!items.length) return;
-      byMe.append(el('h3', 'tdx-group', `${items[0].teamLabel || id} · ${items.length}`));
+      // The team in small capitals, then its count in plain figures (board D1: "APPLICATION TEAM  · 5").
+      const g = el('h3', 'tdx-group', items[0].teamLabel || id);
+      g.append(el('span', 'tdx-group-n', `· ${items.length}`));
+      byMe.append(g);
       const people = ((allTeams.find((x) => x.id === id) || {}).members || []).length;
       byMe.append(rows(items, (x) => (people ? `To ${peopleOf(x.team, x.teamLabel)}` : '')));
     });
