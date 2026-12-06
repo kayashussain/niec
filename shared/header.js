@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'dNVJlLptvC' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'qWG7kjYw3e'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'odfXmuXpBJ'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -271,12 +271,14 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
   });
 
-  // Every page opens with the menu folded (the owner, 6 Dec 2026, approving the All Students design: "always folded"). The arrow at
-  // the foot unfolds it for the page that is open; nothing is remembered, so the next page opens folded again.
-  // 🔴 CSS CHANGED (2026-12-06): the menu on every page | from: open or folded as the person left it (open on 1100px and wider) | to:
-  // folded each time a page opens
-  document.documentElement.setAttribute('data-nav', 'closed');
-  try { localStorage.removeItem('niecNav'); } catch (e) { /* nothing was kept */ }
+  // The menu is open or folded as the person left it, and open when nothing is saved (the owner, 6 Dec 2026, evening: "don't
+  // automatically fold the menu option every time ... if any team wants to fold the menu option, they can fold it", as the setting
+  // was before; this replaces answer 49's "always folded"). Fold the menu / Unfold the menu saves the choice for every page.
+  // 🔴 CSS CHANGED (2026-12-06, evening): the menu on every page | from: folded each time a page opens | to: open, or folded if the
+  // person folded it
+  let navSaved = null;
+  try { navSaved = localStorage.getItem('niecNav'); } catch (e) { /* nothing kept: open */ }
+  document.documentElement.setAttribute('data-nav', navSaved === 'closed' ? 'closed' : 'open');
   const ICONS = window.Sr360Icons;
   const LINKS = {
     admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
@@ -371,10 +373,10 @@
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   // The icons of the approved menu canvas ("Simple card, every stage", boards "Menu · Admin" and "Menu · every team", the owner,
   // 6 Dec 2026), drawn as there: a house, four squares, two people, a ticked circle, a loudspeaker, a cap, a page, one person, a pulse.
-  // Bookings is not on that canvas and keeps its calendar.
+  // Bookings is drawn on the canvas too (board "Menu · every team", the Mock Team's menu): a square calendar.
   const CHROME_ICONS = Object.freeze({
     today: chromeSvg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
-    bookings: chromeSvg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+    bookings: chromeSvg('<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>'),
     sheet: chromeSvg('<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>'),
     factfile: chromeSvg('<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>'),
     dashboard: chromeSvg('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'),
@@ -428,7 +430,7 @@
     const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title); };
     toggle.setAttribute('aria-expanded', String(document.documentElement.getAttribute('data-nav') !== 'closed'));
     toggle.title = document.documentElement.getAttribute('data-nav') === 'closed' ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title);
-    if (firstTime) toggle.addEventListener('click', () => setNav(document.documentElement.getAttribute('data-nav') !== 'closed'));
+    if (firstTime) toggle.addEventListener('click', () => { const closed = document.documentElement.getAttribute('data-nav') !== 'closed'; setNav(closed); try { localStorage.setItem('niecNav', closed ? 'closed' : 'open'); } catch (e) { /* not kept: this page only */ } });
     // On a phone the menu may not fit: its right edge fades until it is scrolled to the end, as a hint to swipe.
     const edge = () => nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
     if (firstTime) { nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); }

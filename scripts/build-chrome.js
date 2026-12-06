@@ -1642,14 +1642,14 @@ ${A} body .niec-header .niec-avatar { flex: 0 0 36px; width: 36px; height: 36px;
 ${L} body .niec-header .niec-avatar { background: #e6f2ea; color: #14532d; }
 ${K} body .niec-header .niec-avatar { background: #14532d; color: #dcfce7; }
 ${A} body .niec-header .niec-account-name { font-size: 14px; font-weight: 500; }
-${A} body .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
+/* The role under the name is 12px as drawn; two more id tests than the live rule that sets every small label to 13px. */
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
 ${L} body .niec-header .niec-account-name { color: #16181d; }
 ${L} body .niec-header :is(.niec-account-role, .niec-caret) { color: #69707c; }
 ${K} body .niec-header .niec-account-name { color: #f1f3f5; }
 ${K} body .niec-header :is(.niec-account-role, .niec-caret) { color: #9aa1ab; }
 /* The account menu: a white panel; the name and username on top, Log out under a line. */
-${A} body .niec-header .niec-menu { padding: 6px; border-radius: 12px; }
-${L} body .niec-header .niec-menu { background: #fff; color: #16181d; border: 1px solid #e1e4ea; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06); }
+${A} body .niec-header .niec-menu { padding: 6px; border-radius: 12px; }${L} body .niec-header .niec-menu { background: #fff; color: #16181d; border: 1px solid #e1e4ea; box-shadow: 0 12px 32px rgba(22, 24, 29, .12), 0 2px 6px rgba(22, 24, 29, .06); }
 ${K} body .niec-header .niec-menu { background: #26282c; color: #e8eaed; border: 1px solid #3a3d42; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
 ${A} body .niec-header .niec-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; margin-bottom: 6px; }
 ${A} body .niec-header .niec-menu-head b { font-size: 14px; font-weight: 600; }
@@ -1815,7 +1815,7 @@ ${IG_PAGE} .ig-first { display: inline-flex; align-items: center; gap: 8px; min-
 ${IG_PAGE} .ig-first:hover { background: #14532d; color: #fff; }
 ${IG_PAGE} .ig-first .ig-ico, ${IG_PAGE} .ig-first .ig-ico svg { width: 17px; height: 17px; color: #fff; }
 /* Upload a guideline: a white window, lines under its title and over its buttons */
-${IG_DLG}:has(.ig-win) { padding: 0; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
+${IG_DLG}:has(.ig-win) { width: 560px; max-width: calc(100vw - 48px); padding: 0; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
 ${IG_DLG}:has(.ig-win) .p-dialog-head { margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
 ${IG_DLG}:has(.ig-win) .p-dialog-head h2 { margin: 0; color: #16181d; font: 600 18px ${IG_FONT}; letter-spacing: 0; }
 ${IG_DLG}:has(.ig-win) .p-dialog-head .p-x { width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; }
@@ -1856,6 +1856,7 @@ ${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
 // (answer 44: dark mode is not worked on); laptop only.
 const PT = ':is(main.bp-page, body.sr360-apply-through main.p-page)';
 const SH = '.bp-sheet-wrap';
+const SVG10 = (d, c = '%2369707c', w = '1.8') => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${c}' stroke-width='${w}' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
 const HAND10 = `
 ${A} body ${PT}, ${A} body ${PT} *:not(svg):not(svg *), ${A} body ${SH}, ${A} body ${SH} *:not(svg):not(svg *) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 ${L}:has(main.bp-page), ${L}:has(body.sr360-apply-through), ${L} body.p-body:has(main.bp-page), ${L} body.sr360-apply-through { background: #fff; }
@@ -1888,6 +1889,9 @@ ${A} body ${PT} .p-head h1 { margin: 0; font-size: 26px; font-weight: 600; line-
 ${L} body ${PT} .p-head h1 { color: #16181d; }
 ${A} body ${PT} .p-head :is(p, .pu-intro, #intro) { max-width: 760px; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
 ${L} body ${PT} .p-head :is(p, .pu-intro, #intro) { color: #69707c; }
+/* Board R1: the line under the title, "Who NIEC works with · 9 universities, 4 B2B partners, 3 agents" (partners-switch.js). */
+${A} body ${PT} .p-head .pt-sub { display: block; margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
+${L} body ${PT} .p-head .pt-sub { color: #69707c; }
 ${A} body ${PT} .p-head .p-chip { vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 9px; font-size: 12px; font-weight: 500; }
 ${L} body ${PT} .p-head .p-chip { background: #eef0f3; color: #3d434d; border: 0; }
 ${A} body ${PT} .p-head .bp-add { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: none; }
@@ -2036,6 +2040,20 @@ ${L} body ${SH} .bp-funnel-step small { color: #69707c; }
 ${A} body ${SH} .bp-funnel-step i { height: 4px; border-radius: 2px; }
 ${L} body ${SH} .bp-funnel-step i { background: linear-gradient(90deg, #3d434d var(--w, 0%), #e7e9ee var(--w, 0%)); }
 ${L} body ${SH} .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #166534 var(--w, 0%), #e7e9ee var(--w, 0%)); }
+/* Board R2: the opened partner's bar at the bottom of the panel, 68px under a hairline, Stop working with in red words at the left,
+   Edit green at the right; it stays at the bottom of the panel however short or long the partner is. */
+${A} body ${SH} .bp-sheet-body:has(> .bp-detail > .bp-viewbar) { display: flex; flex-direction: column; }
+${A} body ${SH} .bp-detail:has(> .bp-viewbar) { display: flex; flex-direction: column; flex: 1 0 auto; }
+${A} body ${SH} .bp-viewbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; margin: auto -24px 0; padding: 0 24px; box-sizing: border-box; }
+${L} body ${SH} .bp-viewbar { background: #fff; border-top: 1px solid #e7e9ee; }
+${A} body ${SH} .bp-viewbar .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: none; }
+${A} body ${SH} .bp-viewbar .bp-stop-quiet, ${A} body ${SH} .bp-viewbar .bp-again { height: 32px; min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+${L} body ${SH} .bp-viewbar .btn.bp-stop-quiet:not(:disabled), ${L} body ${SH} .bp-viewbar .btn.bp-stop-quiet:not(:disabled):hover { background: transparent; border: 0; color: #b42318; box-shadow: none; }
+${L} body ${SH} .bp-viewbar .btn.bp-stop-quiet:hover { background: #fde8e7; }
+${L} body ${SH} .bp-viewbar .btn.bp-again { background: transparent; border: 0; color: #3d434d; box-shadow: none; }
+${A} body ${SH} .bp-viewbar .bp-stop-quiet::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: ${SVG10('M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', '%23000')} center / 16px no-repeat; mask: ${SVG10('M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8', '%23000')} center / 16px no-repeat; }
+${A} body ${SH} .bp-viewbar .bp-view-edit { height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+${A} body ${SH} .bp-viewbar .bp-view-edit::before { content: ""; width: 17px; height: 17px; background: currentColor; -webkit-mask: ${SVG10('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', '%23000', '2')} center / 17px no-repeat; mask: ${SVG10('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', '%23000', '2')} center / 17px no-repeat; }
 /* The Save bar at the bottom of the panel: one white band under a hairline. */
 ${A} body ${SH} :is(.bp-savebar, .pu-savebar) { margin: 0 -24px; padding: 12px 24px; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
 ${L} body ${SH} :is(.bp-panel-head, .bp-step-head, .pu-step-head) { background: #fafbfc; border-bottom: 1px solid #f0f2f5; }
@@ -2071,11 +2089,27 @@ const MENU_FIT = `
 ${A} body .niec-header .niec-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 ${A} body .niec-header .niec-nav::-webkit-scrollbar { display: none; }
 ${A} body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-search) { flex: 0 0 auto; }
-@media (max-height: 620px) {
-  ${A} body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; }
-  ${A} body .niec-nav a { min-height: 36px; height: 36px; }
-  ${A}[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px; }
-  ${A} body .niec-header .niec-sep { padding-top: 10px; padding-bottom: 4px; }
+/* The live QA of 6 Dec 2026, board M2 "folded": the gap before Admin's own pages is blank, no line. */
+${A}[data-nav="closed"] body .niec-header .niec-sep { background: transparent; }
+/* Board M1: the account menu is 260px wide and may stand out past the menu's edge. */
+${A} body .niec-header .niec-menu { width: 260px; max-width: calc(100vw - 24px); }
+/* The quick search's and the card's dimmed backdrop also cover the strip kept for the scrollbar at the right (scrollbar-gutter:
+   stable), so no white line shows beside the grey. A shadow paints only outside the backdrop, so nothing inside moves. */
+${A} body .fly-pal-back { box-shadow: 48px 0 0 0 rgba(22, 24, 29, .32); }
+${A} body .p-drawer-back { box-shadow: 48px 0 0 0 rgba(31, 31, 31, .32); }
+@media (max-height: 640px) {
+${A}[data-nav] body .niec-header .niec-nav a { min-height: 34px; height: 34px; }
+${A}[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px; }
+${A} body .niec-header .niec-sep { padding-top: 10px; padding-bottom: 4px; }
+}
+@media (max-height: 560px) {
+${A}[data-nav] body .niec-header .niec-nav a { min-height: 32px; height: 32px; }
+${A}[data-nav="closed"] body .niec-header .niec-search { display: none; }
+${A} body .niec-header .niec-sep { padding-top: 6px; padding-bottom: 2px; }
+}
+/* If a list is still taller than its room (a very short window), it scrolls inside the menu and fades at its foot. */
+@media (max-height: 520px) {
+${A} body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; }
 }
 `;
 
@@ -2165,9 +2199,10 @@ ${A} ${FU} .fu-tags .fu-chip.on i { color: #14532d; }
 /* The list: a table with a hairline under each row, each cell 10px 12px. */
 ${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; border: 0; font-size: 13px; color: #16181d; }
 ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
-${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) auto; }
+/* The heading row and the student rows are separate grids: the last column is a fixed width in both, so every heading stands over its column (an "auto" last column was 24px in the heading and 201px in a row, which pushed the headings right). */
+${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
 ${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
-${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) auto; }
+${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
 ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(170px, .9fr) minmax(110px, .6fr) minmax(220px, 2fr) minmax(150px, auto); }
 ${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
 ${A} ${FU} .fu-row.head > * { white-space: nowrap; }
@@ -2510,6 +2545,22 @@ ${L} body dialog.p-dialog:has(.ev-win) .ev-rv-intake { border-color: #e7e9ee; co
 ${L} body dialog.p-dialog:has(.ev-win) .ev-rv-table td .why { color: #3d434d; }
 ${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name { background: #f0f2f5; color: #16181d; }
 ${L} body dialog.p-dialog:has(.ev-win) .ev-missing-name:hover { background: #e6f2ea; color: #14532d; }
+/* QA 6 Dec (boards E3, E4): the windows' head, close button and foot as drawn. The head 20px 24px over a hairline; the close a plain
+   36px square with 9px corners (it was a grey Chrome circle); the foot a full-width grey strip over a hairline; 16px corners. */
+${A} body dialog.p-dialog:has(.ev-win) { border-radius: 16px; box-shadow: 0 24px 48px rgba(16, 24, 40, .24); }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head { padding: 20px 24px; border-bottom: 1px solid #e7e9ee; }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #3d434d; box-shadow: none; display: grid; place-items: center; }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x:hover { background: #f4f5f7; color: #16181d; }
+${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-body.ev-win { padding: 20px 24px 24px; }
+${A} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { margin: 8px -24px -24px; padding: 16px 24px; border-top: 1px solid #e7e9ee; border-radius: 0 0 16px 16px; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { background: #fafbfc; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-rv-again { color: #3d434d; text-decoration: underline; text-underline-offset: 2px; }
+/* New event or campaign (E3): 600px wide, fields 16px apart, labels dark grey, fields 40px with the board's #d0d5dd line. */
+${A} body dialog.p-dialog:has(.ev-win .p-form-2) { width: 600px; max-width: calc(100vw - 48px); }
+${A} body dialog.p-dialog:has(.ev-win) .p-form-2 { gap: 16px 12px; }
+${L} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(.p-label, .ev-choice-label) { color: #3d434d; }
+${A} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { height: 40px; min-height: 40px; }
+${L} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not(:focus), select:not(:focus), textarea:not(:focus)) { border-color: #d0d5dd; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the Mock Team's Bookings page (Upcoming, Available slots, Setup) in the canvas look | from: the Chrome
@@ -2762,8 +2813,26 @@ ${A} body .mt-copy-menu small { font-size: 12px; font-weight: 600; letter-spacin
 ${L} body .mt-copy-menu small { color: #69707c; }
 ${A} body .mt-copy-menu .mt-check { font-size: 14px; }
 ${L} body .mt-copy-menu .mt-check input { accent-color: #166534; }
+${L} body .mt-copy-menu .mt-check input:is(:focus, :focus-visible) { box-shadow: none; }
 ${L} body .mt-copy-menu .mt-check input:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 ${A} body .mt-copy-menu .btn { height: 36px; min-height: 36px; }
+/* The question window ("Are you sure?", e.g. Cancel the mock, Withdrawn) on Bookings and the Follow-up Team's All Students: the canvas
+   window (board X1): IBM Plex Sans, white, 14px corners, a 18px title, 40px buttons with 10px corners, the second button outlined and the
+   main one green (red when it removes something). It was Chrome's: Google Sans, 28px corners, a blue "Keep it". */
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog { width: 420px; max-width: calc(100% - 32px); padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16,24,40,.18); }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog::backdrop { background: rgba(22,24,29,.32); }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog form { margin: 0; padding: 20px 20px 18px; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog :is(form, h2, p, button, input, textarea, select, label, span, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog p { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 400; color: #3d434d; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 0; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; text-transform: none; white-space: nowrap; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:not(.ui-ok):hover { background: #f4f5f7; color: #16181d; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok { border: 0; background: #166534; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok:hover { background: #14532d; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border: 0; background: #b42318; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger:hover { background: #912018; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 `;
 
 function boost(css) {
@@ -3019,6 +3088,16 @@ ${L}${PT_TODAY} body .dw-page .td-work .td-attn-mid b { color: #16181d; }
 ${L}${PT_TODAY} body .dw-page .td-work .td-attn-mid small { color: #69707c; }
 ${A}${PT_TODAY} body .dw-page .td-work .td-attn-more { margin: 8px 0 0; font-size: 13px; }
 ${L}${PT_TODAY} body .dw-page .td-work .td-attn-more { color: #166534; }
+/* QA 6 Dec (boards D1, D2): live hand rules with one more id (body:not(#qa9) / :not(#qa18)) painted the Waiting pill and "11 late"
+   Chrome grey-blue and the opened task's WhatsApp and Email Chrome blue at 14.5px; the canvas has them orange, red and green. */
+${L}${PT_TODAY} body:not(#td9) .dw-page .dt-head .dt-late { background: #fde8e6; color: #b42318; }
+${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-age.is-late { background: #fdeee3; color: #9a3412; }
+${A}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+${L}${PT_TODAY} body:not(#td9) .dw-page .dt-col .tdx-fact .tdx-value a { color: #166534; }
+${L}${PT_TODAY} body:not(#td9) .dw-page button.td-bell[aria-expanded="true"], ${L}${PT_TODAY} body:not(#td9) .dw-page button.td-bell[aria-expanded="true"]:hover { background: #e6f2ea; color: #14532d; border-color: #166534; }
+/* The opened task: its head and its grey part rounded as one piece (board D2). */
+${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-head { border-radius: 12px 12px 0 0; }
+${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-body { border-radius: 0 0 12px 12px; }
 `;
 // 🔴 CSS CHANGED (2026-12-06): the Application Team's, the Mock Team's and a branch's Today, with Missing details, the bell's
 // Notifications and a branch's Assign a task | from: the Chrome look (Google Sans, blue tabs and buttons) | to: the canvas look of
@@ -3028,6 +3107,10 @@ ${L}${PT_TODAY} body .dw-page .td-work .td-attn-more { color: #166534; }
 const PT_TEAMS = '.app-only';
 const TT = `${A}${PT_TEAMS} body:not(#tt9) .tda-page`;
 const TL = `${L}${PT_TEAMS} body:not(#tt9) .tda-page`;
+// The opened Notifications (board W4) for every Today with the bell: the teams, the branches, Admin and the Manager.
+const PT_BELL = ':is(.app-only, .app-admin, .app-manager)';
+const TBA = `${A}${PT_BELL} body:not(#tt9) .tda-page .td-bell-pop`;
+const TBL = `${L}${PT_BELL} body:not(#tt9) .tda-page .td-bell-pop`;
 const PLEXF = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const SEARCH_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4'/%3E%3C/svg%3E")`;
 const DOWN_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
@@ -3070,31 +3153,49 @@ ${TT} button.td-bell svg { width: 18px; height: 18px; }
 ${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
 ${TL} .td-bell-count { background: #b42318; color: #fff; }
 /* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
-${TT} .td-bell-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
-${TL} .td-bell-pop { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
-${TT} .td-bell-pop .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
-${TT} .td-bell-pop .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
-${TL} .td-bell-pop .td-inbox-head { border-bottom-color: #f0f2f5; }
-${TT} .td-bell-pop .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
-${TL} .td-bell-pop .td-inbox-head h2 { color: #16181d; }
-${TT} .td-bell-pop .td-inbox-list { margin: 0; padding: 0; }
-${TT} .td-bell-pop .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-${TL} .td-bell-pop .td-inbox-sec { color: #69707c; }
-${TT} .td-bell-pop .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
-${TL} .td-bell-pop .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
-${TL} .td-bell-pop .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
-${TT} .td-bell-pop .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
-${TL} .td-bell-pop .td-note-av { background: #e6f2ea; color: #14532d; }
-${TT} .td-bell-pop .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-${TT} .td-bell-pop .td-note-line, ${TT} .td-bell-pop .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
-${TL} .td-bell-pop .td-note-line, ${TL} .td-bell-pop .td-note-line b { color: #3d434d; }
-${TT} .td-bell-pop .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${TT} .td-bell-pop .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
-${TL} .td-bell-pop .td-note-task, ${TL} .td-bell-pop .td-note-task > * { color: #16181d; }
-${TT} .td-bell-pop .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
-${TL} .td-bell-pop .td-note-side, ${TL} .td-bell-pop .td-note-when { color: #69707c; }
-${TT} .td-bell-pop .td-inbox > button:not(.td-note), ${TT} .td-bell-pop .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
-${TL} .td-bell-pop .td-inbox > button:not(.td-note), ${TL} .td-bell-pop .td-inbox > a { color: #166534; }
+${TBA} { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
+${TBL} { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
+${TBA} .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+${TBA} .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
+${TBL} .td-inbox-head { border-bottom-color: #f0f2f5; }
+${TBA} .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
+${TBL} .td-inbox-head h2 { color: #16181d; }
+${TBA} .td-inbox-list { margin: 0; padding: 0; }
+${TBA} .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${TBL} .td-inbox-sec { color: #69707c; }
+${TBA} .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
+${TBL} .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
+${TBL} .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
+${TBA} .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+${TBL} .td-note-av { background: #e6f2ea; color: #14532d; }
+${TBA} .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+${TBA} .td-note-line, ${TBA} .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-note-line, ${TBL} .td-note-line b { color: #3d434d; }
+${TBA} .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${TBA} .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
+${TBL} .td-note-task, ${TBL} .td-note-task > * { color: #16181d; }
+${TBA} .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
+${TBL} .td-note-side, ${TBL} .td-note-when { color: #69707c; }
+${TBA} .td-inbox > button:not(.td-note), ${TBA} .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
+${TBL} .td-inbox > button:not(.td-note), ${TBL} .td-inbox > a { color: #166534; }
+/* W4, what the board leaves out: the count beside the title, Mark all as read in green, a new one marked by the canvas's green dot
+   on a white row, the student and the task joined by a plain dot, a quoted update in grey, a warning's initials in pale red. */
+${TBA} .td-inbox-head h2 { display: flex; align-items: center; gap: 8px; }
+${TBA} .td-inbox-count { display: inline-block; min-width: 20px; height: 20px; margin: 0; padding: 0 6px; box-sizing: border-box; border-radius: 10px; font: 600 12px/20px ${PLEXF}; text-align: center; letter-spacing: 0; }
+${TBL} .td-inbox-count { background: #b42318; color: #fff; }
+${TBA} .td-inbox-clear { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 500 14px/20px ${PLEXF}; letter-spacing: 0; text-decoration: none; }
+${TBL} .td-inbox-clear, ${TBL} .td-inbox-clear:hover { color: #166534; background: none; }
+${TBA} .td-inbox-clear:hover { text-decoration: underline; }
+${TBA} .td-note.is-new, ${TBA} .td-note.is-new:hover { border-radius: 0; }
+${TBL} .td-note.is-new { background-color: #fff; border-bottom-color: #eef0f3; }
+${TBL} .td-note.is-new:is(:hover, :focus-visible) { background-color: #f8f9fb; }
+${TBA} .td-note.is-new .td-note-line b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 6px 1px 0; border-radius: 4px; vertical-align: middle; }
+${TBL} .td-note.is-new .td-note-line b::before { background: #166534; }
+${TBA} .td-note-task .td-note-student::after { content: "\\00b7"; margin: 0 5px; font-weight: 500; }
+${TBL} .td-note-task .td-note-student::after { color: #16181d; }
+${TBA} .td-note-text { margin: 2px 0 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-note-text { color: #69707c; }
+${TBL} .td-note.kind-reading.is-failing .td-note-av { background: #fdecea; color: #b42318; }
 /* Four white tiles (two for a branch). */
 ${TT} .tda-tasks { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
 ${TT} .tda-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
@@ -3139,6 +3240,8 @@ ${TT} .tda-group + .tda-group { margin-top: 0; }
 ${TT} .tda-gh, ${TT} .tda-gh.is-late { display: flex; align-items: center; min-height: 56px; box-sizing: border-box; margin: 0; padding: 0 20px; border: 0; border-bottom: 1px solid; font-size: 16px; line-height: 1.3; font-weight: 600; text-transform: none; letter-spacing: 0; }
 ${TL} .tda-gh, ${TL} .tda-gh.is-late { color: #16181d; border-bottom-color: #e7e9ee; background: #fff; }
 ${TT} .tda-panel { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+/* A hairline between the rows (boards W1 to W3; Admin's rule hangs on .tdx-list inside its column, here the panel is the list). */
+${TL} .tda-panel > .tdx + .tdx { border-top: 1px solid #eef0f3; }
 ${TEAM_ROWS}
 /* Rows: the "Something new" dot on the initials; the hint under the Waiting pill; Missing details' count as an orange pill. */
 ${TT} .tda-panel .tdx-new { position: static; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 2px 0 0; border: 0; border-radius: 4px; }

@@ -155,7 +155,7 @@ Read this before proposing or building any change. README.md explains the system
 48. **Show numbers:** Total students, then Head office, Branches and Agents, read from the **Student Source**, each with Application Stage,
     Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued, and each opening to its sources in detail (visitor, events and
     marketing, social media and its platforms; each branch; each agent). A number filters the list. No "Also" lines.
-49. **The menu is always folded when a page opens** (unfolded with the arrow at the bottom; not remembered).
+49. **The menu is always folded when a page opens** (unfolded with the arrow at the bottom; not remembered). *Replaced by 57.*
 ## The owner's answer (6 Dec 2026, the open student card)
 
 42. **The open student card is the Simple card** (canvas "Student card, a fresh design", boards N1 Profile to N6 Visa and T1 "Profile
@@ -174,6 +174,12 @@ Read this before proposing or building any change. README.md explains the system
     overseer session with five choices: Interest as a small segmented control; the Follow-up subtitle "Your students at Inquiry, Hold,
     Withdrawn and Defer"; the Bookings subtitle; the canvas mark on /book; the Add email subtitle. Same content, buttons and rights.
     Styles: HAND_TEAMS_TODAY, HAND_BOOKINGS, HAND_FOLLOWUP_WIN in scripts/build-chrome.js; student-details/book.css (public page).
+
+## The owner's answer (6 Dec 2026, evening, the menu)
+
+57. **The menu is never folded by itself.** It opens unfolded; anyone who wants it folded presses Fold the menu, and the portal keeps
+    that choice (and Unfold) for every page, as the setting was before ("don't automatically fold the menu option every time ... if any
+    team wants to fold the menu option, they can fold it"). This replaces answer 49. Code: `shared/header.js` (`niecNav` in localStorage).
 
 ## The screen we build for (the owner, 6 Dec 2026): read this before every front-end change
 - **Desktop only.** The owner's laptop is a Dell Inspiron 14 3000: a 14-inch HD screen, 1366 x 768. Every front-end change is built
