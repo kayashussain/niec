@@ -355,6 +355,9 @@ const SHARED_FILES = {
   '/fonts/google-sans-latin-ext.woff2': 'font/woff2',
   '/fonts/roboto-latin.woff2': 'font/woff2',
   '/fonts/roboto-latin-ext.woff2': 'font/woff2',
+  // The side menu's typeface (the approved menu design, 6 Dec 2026): IBM Plex Sans, SIL Open Font License (fonts/IBMPlexSans-LICENSE.txt).
+  '/fonts/ibm-plex-sans-latin.woff2': 'font/woff2',
+  '/fonts/ibm-plex-sans-latin-ext.woff2': 'font/woff2',
 };
 const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2']);
 
