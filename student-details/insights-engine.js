@@ -547,7 +547,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
   {
     const gaps = { paid: 0, cas: 0, lodged: 0, visa: 0 };
     students.forEach((s) => { const g = stageGaps(s.status, s.p); Object.keys(gaps).forEach((k) => { if (g[k]) gaps[k] += 1; }); });
-    const lines = [[gaps.paid, 'at CAS Stage or later with no Payment Date'], [gaps.cas, 'at CAS Issued or later with no CAS Received Date'],
+    const lines = [[gaps.paid, 'at CAS Stage or later with no Payment Date'], [gaps.cas, 'at Visa Lodge or later with no CAS Received Date'],
       [gaps.lodged, 'at Visa Lodge or later with no Visa Lodge Date'], [gaps.visa, 'at Visa Issued with no Visa Received Date']].filter(([n]) => n > 0);
     const total = lines.reduce((n, [x]) => n + x, 0);
     if (total) {
@@ -661,7 +661,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
     b2b.filter((p) => p.status !== 'Ended').forEach((p) => soon(p.name, 'B2B partner', p.agreementEnd));
     const ending = agreements.filter((a) => a.state === 'soon' || a.state === 'ended');
     if (ending.length) {
-      add('P1', 'Partners', `${plural(ending.length, 'agreement ends', 'agreements end')} within 90 days or ${ending.length === 1 ? 'has' : 'have'} already ended`, ending.slice(0, 5).map((a) => `${a.label}: ${a.state === 'ended' ? `ended ${-a.days} days ago` : `ends in ${a.days} days`} (${a.end}).`),
+      add('P1', 'Partners', `${plural(ending.length, 'agreement ends', 'agreements end')} within 90 days or ${ending.length === 1 ? 'has' : 'have'} already ended`, ending.slice(0, 5).map((a) => `${a.label}: ${a.state === 'ended' ? `ended ${-a.days} days ago` : `ends in ${a.days} days`}${/^\d{4}-\d{2}-\d{2}$/.test(String(a.end || '')) ? ` (${new Date(a.end + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})` : a.end ? ` (${a.end})` : ''}.`),
         'Applications sent after an agreement has lapsed may earn no commission, and a renewal left late is negotiated from a weak position.',
         'Write to each contact person this week to renew, and note the answer on the partner page.', 'Agreements renewed before their end day.', 'High');
     }

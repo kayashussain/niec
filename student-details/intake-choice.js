@@ -61,11 +61,9 @@
       box.setAttribute('aria-labelledby', 'icAskTitle');
       const title = el('h2', 'ic-title', 'Which intake are you looking for?');
       title.id = 'icAskTitle';
-      box.append(title, el('p', 'ic-help', student && theirs
-        ? `For ${student.name}: their intake${student.sheet ? ` (${student.sheet})` : ''} is marked. Universities then shows that intake only.`
-        : student && student.sheet
-          ? `For ${student.name}: their intake${student.sheet ? ` (${student.sheet})` : ''} has passed: the next intake is suggested. Universities then shows that intake only.`
-          : 'Universities then shows that intake only: its courses, its deadlines, open or closed.'));
+      // Fewer words (the owner, 5 Dec 2026): the student's name only, when Universities was opened for one.
+      box.append(title);
+      if (student) box.append(el('p', 'ic-help', !theirs && student.sheet ? `For ${student.name}: their intake (${student.sheet}) has passed: the next intake is suggested.` : `For ${student.name}${student.sheet ? ` (${student.sheet})` : ''}`));
       const tiles = el('div', 'ic-tiles');
       tiles.setAttribute('role', 'group');
       tiles.setAttribute('aria-label', 'Intakes');

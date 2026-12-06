@@ -895,7 +895,7 @@
     });
 
     const given = open.filter((x) => !x.forMe && (x.given || x.by === me));
-    const byMe = column('by', 'Assigned by you', given, 'No open task. A task you assign is listed here until it is done.');
+    const byMe = column('by', 'Assigned by you', given, 'No open task.');
     const teams = [...new Set([...allTeams.map((x) => x.id), ...given.map((x) => x.team)])];
     teams.forEach((id) => {
       const items = given.filter((x) => x.team === id);
@@ -1278,7 +1278,7 @@
       try { shownToday = localStorage.getItem('sr360OffsiteNote') === d.today; } catch (e) { /* shown every time */ }
       // Counted as shown only once it is on the screen (leaving Today at once must not use up the day's reminder).
       if (!shownToday) setTimeout(() => {
-        window.NiecUI.toast('The off-site backup is not switched on: every backup is on this server only.', { type: 'error', duration: 12000, action: { label: 'Open', onClick: () => { location.href = '/activity#restore'; } } });
+        window.NiecUI.toast('Off-site backup is off: backups are on this server only.', { type: 'error', duration: 12000, action: { label: 'Open', onClick: () => { location.href = '/activity#restore'; } } });
         try { localStorage.setItem('sr360OffsiteNote', d.today); } catch (e) { /* shown again next time */ }
       }, 600);
     }
@@ -1295,7 +1295,7 @@
       page.classList.toggle('br-page', Boolean(d.branchTeam));
       head = el('header', 'tda-top');
       const left = el('div', 'tda-title');
-      left.append(el('div', 'tda-date', new Date(d.today + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })), el('h1', '', 'Today'));
+      left.append(el('h1', '', 'Today'), el('div', 'tda-date', new Date(d.today + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })));
       const right = el('div', 'tda-right');
       appSegSlot = el('div', 'tda-segslot');
       right.append(appSegSlot);
@@ -1311,7 +1311,6 @@
       bellHost = head;
     }
     const slot = el('div');
-    const workSlot = el('div'); // Admin's and the Manager's work lists, under the two task columns
     const top = el('div');
     // Notifications behind a bell at the top right (the owner, 15 Nov 2026): the red count shows what is new; a press opens them over
     // the page, another press, Escape or a click outside closes them, so the page itself starts with the day and the tasks.
@@ -1382,7 +1381,6 @@
       const own = ownTeamCard(tasks);
       top.replaceChildren(...(own ? [own] : []), ...(appLook ? [] : [pulse(tasks)])); // the Application Team's F5 screen has no greeting card
       slot.replaceChildren(dayLook ? leadPanel(tasks, refresh) : tasksPanel(tasks, refresh));
-      if (dayLook) workSlot.replaceChildren(...(todayData && todayData.work ? [workLists(todayData.work)] : []));
       if (window.Motion && firstDraw && !dayLook) window.Motion.reveal(slot, '.tdx-list > *');
       firstDraw = false;
     };
@@ -1390,7 +1388,8 @@
     // The day at a glance, then the tasks. Needs attention stays for the other teams; for the Application Team its lists are the
     // Missing details switch (the owner, 21 Nov 2026), so nothing shows twice.
     const needs = !d.missing && !dayLook; // a branch's Today is its tasks only; its Dashboard has Needs attention
-    page.append(head, top, slot, ...(dayLook ? [workSlot] : []), ...(needs ? [attention(d.sections)] : []));
+    // The work lists are no longer shown on Today (the owner, 5 Dec 2026: "remove"): Today is the two task columns only.
+    page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
     view.replaceChildren(page);
     if (window.Motion && needs) window.Motion.reveal(page, '.td-attn-row');
 

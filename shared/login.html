@@ -7,8 +7,10 @@
 <title>Log in · Student Recruit 360</title>
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" type="image/png" href="/favicon.png" />
-<script>try { if (localStorage.getItem('sr360Theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* light */ }</script>
+<script>try { localStorage.removeItem('sr360Theme'); } catch (e) { /* light mode only (the owner, 5 Dec 2026) */ }</script>
 <style>
+/* 🔴 CSS CHANGED (2026-12-05): the sign-in page takes part in the page change as every other page does (theme.css), so going on after signing in no longer logs "Transition was aborted ... opt-in disabled" in the console (the live check of 5 Dec 2026) */
+@supports not (-webkit-hyphens: none) { @view-transition { navigation: auto; } }
 /* 🔴 CSS CHANGED (2026-11-25): THE APPROVED SIGN-IN PAGE (final). Two halves of the screen: the left shows six photos of students that change by themselves every 3 seconds (the logo on top), the right a sign-in card in the middle of its half; light and dark mode; the colours, corners and shadow are the app's own; everything is sized in rem from one root size that follows the screen width, so the page keeps its proportions at any size or browser zoom; under 1024px wide the photos become a banner above the card. The earlier steps of this page are in CSS-CHANGES.md. */
 /* 🔴 CSS CHANGED (2026-11-25): the sign-in page redesigned as a professional two-panel page (the earlier notes of this file, 2026-11-21 colours and 2026-11-14 Apple-style sign-in, are replaced by this block) | from: one small centred card with the logo above it | to: on a laptop or desktop, a left brand panel (logo, the line "All your students, in one place.", three short points) beside a right sign-in panel with a clear "Sign in" form; on a tablet or phone (under 1024px wide) the brand panel becomes a slim logo bar above the form; sizes follow the device width (rem units and a fluid root size that is 16px up to 1920px wide and grows to about 19px at 2560px), with no zoom code; same approved colours (page #e6e6e6, panel #ececec, card #f3f3f3 with a 1px #9a9a9a border, no shadow, blue #0071e3), same fonts, same steps and same behaviour */
 /* 🔴 CSS CHANGED (2026-11-25): the sign-in page uses the same colours, corners and shadow as the app, and has a Dark mode / Light mode button | from: page #e6e6e6, card #f3f3f3 with a #9a9a9a line, text #000, grey #333, field line #6f6f6f, link #0050aa, 12px corners | to: page #f5f5f7, white card with a #e5e5ea line and a soft shadow, text #1d1d1f, grey #636366, field line #d2d2d7, link #0066cc, 20px corners (the app's own values), blue #0071e3 unchanged, a Dark mode button at the top right */
@@ -65,6 +67,7 @@
   .pw-toggle { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); margin: 0; height: auto; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: none; color: var(--link); font-size: 0.8125rem; font-weight: 500; }
   .pw-toggle:hover:not(:disabled) { background: rgba(0, 102, 204, .08); }
   .caps { margin: 0.25rem 0 0; color: #a15c00; font-size: 0.8125rem; font-weight: 500; }
+  .login-notice { margin: 0.9rem 0 0; color: #5f6368; font-size: 0.75rem; line-height: 1.4; text-align: center; }
   .caps[hidden] { display: none; }
   .link { margin-top: 0.75rem; height: auto; padding: 0; background: none; color: var(--link); font-weight: 400; font-size: 0.875rem; }
   .link:hover:not(:disabled) { background: none; text-decoration: underline; }
@@ -118,7 +121,6 @@
   </div>
   <div class="dots" id="dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i><i></i></div>
 </aside>
-<button type="button" class="theme-toggle" id="themeToggle">Dark mode</button>
 <div class="side">
 <main class="card">
   <h1>Sign in</h1>
@@ -143,6 +145,7 @@
     <div class="pw"><input id="password" type="password" autocomplete="current-password" required /><button type="button" class="pw-toggle" aria-pressed="false" aria-label="Show password">Show</button></div>
     <p class="caps" id="caps" hidden>Caps Lock is on.</p>
     <button type="submit">Sign in</button>
+    <p class="login-notice">Student data belongs to NIEC. What you open and download is recorded.</p>
   </form>
 
   <form id="step-new-password" hidden>
@@ -176,12 +179,6 @@
   // The second photo is fetched once the page itself has finished loading, ready for the first change.
   if (document.readyState === 'complete') fetchPhoto(slides[1]); else window.addEventListener('load', () => fetchPhoto(slides[1]), { once: true });
   start();
-})();
-(function () {
-  const b = document.getElementById('themeToggle'), root = document.documentElement;
-  const draw = () => { b.textContent = root.getAttribute('data-theme') === 'dark' ? 'Light mode' : 'Dark mode'; };
-  draw();
-  b.addEventListener('click', () => { const v = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', v); try { localStorage.setItem('sr360Theme', v); } catch (e) { /* only this visit */ } draw(); });
 })();
   // Only the consultancy's logo above the box; "Student Recruit 360" if there is no logo. The menu remembered by this tab is forgotten here.
   (function () {
@@ -278,7 +275,8 @@
   bind('password', () => {
     if (!$('username').value.trim()) throw new Error('Enter your username.');
     if (!$('password').value) throw new Error('Enter your password.');
-    return post('/api/login', { username: $('username').value, password: $('password').value });
+    // An automated browser says so itself (security S6): the server refuses it when the owner has switched that on.
+    return post('/api/login', { username: $('username').value, password: $('password').value, auto: navigator.webdriver === true });
   });
   bind('new-password', () => {
     if ($('new-password').value !== $('new-password-2').value) throw new Error("The two passwords don't match.");

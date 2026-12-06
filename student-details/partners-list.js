@@ -107,7 +107,7 @@
       const t = el('table', 'bp-table');
       const head = el('thead');
       const hr = el('tr');
-      const heads = [['Name', 'bp-c-name'], ['Status', 'bp-c-status'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']];
+      const heads = [['Name', 'bp-c-name'], ...columns.map((c) => [c.label, `bp-c-${c.key} ${c.cls || ''}`]), ['', 'bp-c-actions']];
       // One <col> per column, so the working list and Past partners can be given the same widths (align, below).
       const cols = el('colgroup');
       heads.forEach(([, cls]) => cols.append(el('col', cls.split(' ')[0])));
@@ -128,9 +128,7 @@
         if (it.sub) w.append(el('span', 'bp-row-sub', it.sub));
         who.append(w);
         name.append(who);
-        const st = el('td', 'bp-c-status');
-        st.append(el('span', `bp-status ${it.pill || 'amber'}`, it.status));
-        tr.append(name, st);
+        tr.append(name);
         columns.forEach((c) => {
           const td = el('td', `bp-c-${c.key} ${c.cls || ''}`.trim());
           const v = (it.cells || {})[c.key];
@@ -273,13 +271,75 @@
   function contactCell(k, count) {
     if (!k || !(k.name || k.phone || k.email)) return null;
     const box = el('div', 'bp-lines');
-    box.append(el('span', 'bp-strong', (k.name || k.email || k.phone) + (count > 1 ? `  +${count - 1}` : '')));
+    const who = String(k.name || '').replace(/\s*\(.*?\)\s*/g, ' ').trim() || k.email || k.phone;
+    const nm = el('span', 'bp-strong', who);
+    nm.title = k.name || who;
+    if (count > 1) { const more = el('small', 'bp-more', ` +${count - 1}`); more.title = `${count - 1} more contact${count > 2 ? 's' : ''}`; nm.append(more); }
+    box.append(nm);
     const second = k.name ? (k.phone || k.email) : '';
     if (second) box.append(el('small', 'bp-muted', second));
     return box;
   }
+  // How to apply, on the row itself (the owner, 5 Dec 2026: "I cannot see the username and password, just a link and Edit"): the
+  // portal link, then the username with a copy button and the password as dots with an eye and a copy button; or the email to write
+  // to. A team the server holds the login back from sees the dots with a lock. Clicks here never open the partner's panel.
+  const SVG = {
+    copy: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+    user: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    key: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l3 3M15 8l2 2"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  };
+  function tinyButton(icon, label, onClick) {
+    const b = el('button', 'pl-icon');
+    b.type = 'button'; b.innerHTML = SVG[icon]; b.title = label; b.setAttribute('aria-label', label);
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(b); });
+    return b;
+  }
+  const say = (text, bad) => { if (window.NiecUI && window.NiecUI.toast) window.NiecUI.toast(text, bad ? { type: 'error' } : undefined); };
+  const copyButton = (value, what) => tinyButton('copy', `Copy the ${what.toLowerCase()}`, async () => {
+    try { await navigator.clipboard.writeText(value); say(`${what} copied`); } catch (e) { say(`Could not copy the ${what.toLowerCase()}`, true); }
+  });
+  function loginCell(p) {
+    if (!p) return null;
+    if (!(p.applyPortal || p.applyEmail)) return el('span', 'pl-login-none', 'Not entered yet');
+    const box = el('div', 'pl-login is-line');
+    box.addEventListener('click', (e) => e.stopPropagation());
+    const ICON_OF = { User: 'user', Password: 'key', To: 'mail' };
+    const line = (label, value, ...buttons) => {
+      const d = el('div', 'pl-login-line');
+      const mark = el('span', 'pl-login-label is-icon'); mark.innerHTML = SVG[ICON_OF[label]] || ''; mark.title = label; mark.setAttribute('aria-label', label); mark.setAttribute('role', 'img');
+      if (value) value.title = label === 'Password' ? 'Password' : value.textContent;
+      d.append(mark, value, ...buttons); return d;
+    };
+    if (p.applyPortal) {
+      const a = el('a', 'pl-login-open', 'Open portal ↗');
+      a.href = p.applyPortal; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      box.append(a);
+      if (p.applyUser) box.append(line('User', el('code', 'pl-login-value', p.applyUser), copyButton(p.applyUser, 'Username')));
+      if (p.applyPassword) {
+        const dots = '•'.repeat(8);
+        const shown = el('code', 'pl-login-value', dots);
+        const peek = tinyButton('eye', 'Show the password', (b) => {
+          const showing = shown.textContent !== dots;
+          shown.textContent = showing ? dots : p.applyPassword;
+          b.classList.toggle('is-on', !showing); b.title = showing ? 'Show the password' : 'Hide the password'; b.setAttribute('aria-label', b.title);
+        });
+        box.append(line('Password', shown, peek, copyButton(p.applyPassword, 'Password')));
+      } else if (p.loginHidden) {
+        box.append(line('Password', el('code', 'pl-login-value is-locked', '•'.repeat(8)), tinyButton('eye', 'You do not have access to the portal login', () => say('You do not have access to the portal login.', true))));
+      } else if (!p.applyUser) box.append(el('small', 'pl-login-none', 'No login saved'));
+    } else {
+      const a = el('a', 'pl-login-open', 'Write email ↗');
+      a.href = 'mailto:' + p.applyEmail + (p.applyCc ? '?cc=' + encodeURIComponent(p.applyCc) : '');
+      box.append(a, line('To', el('code', 'pl-login-value', p.applyEmail), copyButton(p.applyEmail, 'Email')));
+    }
+    return box;
+  }
   // The students sent through the partner, with its visas under them.
   const number = (n) => (window.Portal && window.Portal.number ? window.Portal.number(n || 0) : String(n || 0)); // the portal's own way of writing a number
+  // "64 students · 21 visas", for the quiet line under a partner's name.
+  const countLine = (students, visas) => `${number(students)} student${students === 1 ? '' : 's'} · ${number(visas)} visa${visas === 1 ? '' : 's'}`;
   function studentsCell(students, visas) {
     const box = el('div', 'bp-num-cell');
     box.append(el('b', '', number(students)), el('small', '', `${number(visas)} visa${visas === 1 ? '' : 's'}`));
@@ -333,5 +393,5 @@
     return { buttons: out, note };
   }
 
-  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, PILL, contactCell, studentsCell, againButton };
+  window.PartnersList = { create, open, close, isOpen, button, endedLine, stop, again, remove, adminButtons, PILL, contactCell, studentsCell, countLine, loginCell, againButton };
 })();

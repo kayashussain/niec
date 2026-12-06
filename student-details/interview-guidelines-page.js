@@ -102,7 +102,7 @@
 
   function listCard() {
     const card = el('section', 'ig-panel ig-side');
-    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search a University', 'aria-label': 'Search a University', value: q });
+    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search universities', 'aria-label': 'Search universities', value: q });
     const list = el('div', 'ig-list');
     const fill = () => {
       list.replaceChildren();
@@ -145,20 +145,22 @@
   // and the file itself filling the rest of the card.
   function uniCard() {
     const card = el('section', 'ig-panel ig-main');
-    if (!chosen) { card.append(empty('doc', 'Choose a University', 'Its interview guidelines open here.')); return card; }
+    if (!chosen) { card.append(empty('doc', 'Choose a university', 'Its interview guidelines open here.')); return card; }
     const files = filesOf(chosen);
     const ordered = [...data.kinds.flatMap((kind) => files.filter((f) => f.kind === kind)), ...files.filter((f) => !data.kinds.includes(f.kind))];
     const file = ordered.find((f) => f.id === openFile) || ordered[0];
     if (file) openFile = file.id;
-    const line = file ? `${plural(files.length, 'guideline')} | ${meta(file)}` : 'No guideline yet';
+    // One short line (the QA review of 6 Dec 2026): who added the open guideline and when; the kind is on its own tab below.
+    const line = file ? meta(file) : '';
     const head = el('div', 'ig-head');
     head.append(mark(chosen, ' is-big'), h('div', { class: 'ig-head-words' }, el('h2', '', chosen), el('p', '', line)));
-    if (data.canUpload || file) head.append(actions(file));
+    // With nothing added yet, the one button is "Add the first guideline" below (no second Upload button beside it).
+    if (file) head.append(actions(file));
     card.append(head);
     if (!file) {
       let add = null;
       if (data.canUpload) add = h('button', { type: 'button', class: 'btn btn-primary ig-first', onclick: openUpload }, 'Add the first guideline');
-      card.append(empty('doc', 'No guidelines yet', data.canUpload ? 'Add the interview guide or questions for this University, so every team can read them.' : 'Nothing has been added for this University.', add));
+      card.append(empty('doc', 'No guidelines yet', data.canUpload ? '' : '', add));
       return card;
     }
     const row = h('div', { class: 'ig-files', role: 'group', 'aria-label': 'Files' });
@@ -273,7 +275,7 @@
     return sheet;
   }
 
-  const meta = (f) => `${f.kind}${f.by ? ` | uploaded by ${f.by}` : ''}${f.at ? `, ${day(f.at)}` : ''}`;
+  const meta = (f) => [f.by || '', f.at ? day(f.at) : ''].filter(Boolean).join(', ');
 
   // One file in the row above the reader.
   function fileTab(f) {

@@ -269,16 +269,21 @@
       .map((name) => ({ name, tab: 'application' })),
     { name: 'Pre-CAS Interview Result', tab: 'mock' },
     ...['1st', '2nd', '3rd', '4th'].map((n) => ({ name: `Payment Receipt ${n} Installment`, tab: 'payment' })),
-    { name: 'CAS Letter', tab: 'cas' },
+    // The CAS tab also holds what the university asks for before the CAS (the owner, 5 Dec 2026): the medical report and the
+    // education loan or bank statement.
+    { name: 'CAS Letter', tab: 'cas' }, { name: 'Medical Report', tab: 'cas' }, { name: 'Education Loan / Bank Statement', tab: 'cas' },
     { name: 'E-Visa', tab: 'visa' }, { name: 'Share Code', tab: 'visa' },
   ].map((d) => Object.freeze({ ...d, key: d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), required: d.name !== 'Additional / Supporting Document' })));
   const documentType = (key) => DOCUMENT_TYPES.find((d) => d.key === key || d.name === key) || null;
   // The name a document is saved under: "<Document Type>_<Student Name>.<ext>" (the owner: "Academics_Sarita Adhikari.pdf"), the
   // student's name with its own spaces and no underscore in it. A character no file name may hold (a slash, a colon ...) becomes a dash.
-  function documentName(type, studentName, ext) {
+  // Up to three files of one type (the owner, 5 Dec 2026): the 2nd and 3rd are "<Type>_<Name> (2).pdf" and "(3)".
+  const MAX_DOCUMENT_FILES = 3;
+  function documentName(type, studentName, ext, slot = 1) {
     const clean = (v) => String(v || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' - ').replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/(\s-\s)+/g, ' - ').trim();
     const t = String(type || '').replace(/\s*\/\s*/g, '-');
-    return `${clean(t)}_${clean(studentName) || 'Student'}${String(ext || '').toLowerCase()}`;
+    const n = Number(slot) > 1 ? ` (${Number(slot)})` : '';
+    return `${clean(t)}_${clean(studentName) || 'Student'}${n}${String(ext || '').toLowerCase()}`;
   }
 
   // Money on the student card (the full check of version 1.6, finding 10): always two decimals, the minus before the pound sign
@@ -291,7 +296,7 @@
   return {
     pounds, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
-    DOCUMENT_TYPES, documentType, documentName,
+    DOCUMENT_TYPES, documentType, documentName, MAX_DOCUMENT_FILES,
     OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,
   };
 });

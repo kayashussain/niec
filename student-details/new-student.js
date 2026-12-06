@@ -35,17 +35,17 @@
       // WhatsApp number and the source. No nationality, no note, no explanations; a new student starts at the Application stage.
       const stage = admin ? [make('stage', 'Stage', { kind: 'select', choices: lists.stages.length ? lists.stages : [defaultStage], value: lists.stages.includes(defaultStage) || !lists.stages.length ? defaultStage : lists.stages[0] })]
         : lists.departments.length > 1 ? [make('dept', 'Team', { kind: 'select', choices: lists.departments.map((d) => [d.id, d.label]), value: lists.departments[0].id })] : [];
+      // Where the student came from is asked first (the owner, 5 Dec 2026): Head Office, Branch or Agent, then the rest.
+      // A branch account adds its own students, so it is not asked: the server tags them with the branch.
+      const branchOnly = !admin && lists.departments.length > 0 && lists.departments.every((d) => d.source);
+      const picker = branchOnly ? null : root.SourcePicker.create({ lists, hideBranch: !admin, required: true });
+      if (picker) { form.append(el('h3', '', 'Source')); const g = el('div', 'p-form p-form-2'); picker.nodes.forEach((n) => g.append(n)); form.append(g); }
       group('Student', make('FIRST NAME', 'First name', { max: 80, required: true }), make('LAST NAME', 'Last name', { max: 80, required: true }),
         make('EMAIL', 'Email', { max: 254, required: true, placeholder: 'student@example.com' }), make('CONTACT NUMBER', 'WhatsApp number', { required: true, max: 40, placeholder: '98XXXXXXXX' }),
         make('dob', 'Date of birth', { kind: 'date' }), make('passportNo', 'Passport number', { max: 20, placeholder: 'PA1234567' }),
         make('address', 'Address', { max: 200, placeholder: 'Butwal-11, Rupandehi' }), ...stage);
       inputs.dob.max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); // a date of birth is never in the future; the calendar's years end this year
 
-      // Where the student came from: the source, then exactly which (the branch, the agent, the event ...). The choices are shared: a missing one is added once.
-      // A branch account adds its own students, so the source is not asked: the server tags them with the branch.
-      const branchOnly = !admin && lists.departments.length > 0 && lists.departments.every((d) => d.source);
-      const picker = branchOnly ? null : root.SourcePicker.create({ lists, hideBranch: !admin, required: true });
-      if (picker) { form.append(el('h3', '', 'Source')); const g = el('div', 'p-form p-form-2'); picker.nodes.forEach((n) => g.append(n)); form.append(g); }
       body.append(form);
 
       const msg = el('div', 'p-msg'); msg.setAttribute('role', 'alert'); // read out by a screen reader
@@ -72,8 +72,8 @@
           return;
         }
         // Where the student came from must be complete (the event, or the campaign answer), so the student counts in its cost.
-        if (picker && !picker.value().source) { msg.textContent = 'Source is needed.'; msg.className = 'p-msg error'; return; }
         const missing = picker ? picker.check() : '';
+        if (!missing && picker && !picker.value().source) { msg.textContent = 'Choose where the student came from.'; msg.className = 'p-msg error'; return; }
         if (missing) { msg.textContent = missing; msg.className = 'p-msg error'; return; }
         ok.disabled = true;
         const dlg = ok.closest('dialog'); if (dlg) dlg.dataset.busy = '1'; // Escape, the X and a click outside wait until the save is answered
@@ -116,7 +116,7 @@
         }
       });
       form.addEventListener('input', () => { if (msg.classList.contains('error')) { msg.textContent = ''; msg.className = 'p-msg'; } });
-      setTimeout(() => inputs['FIRST NAME'].focus(), 30);
+      setTimeout(() => (picker ? picker.where.input : inputs['FIRST NAME']).focus(), 30);
     });
   }
   root.NewStudent = { open, warm: () => warm().catch(() => {}) };

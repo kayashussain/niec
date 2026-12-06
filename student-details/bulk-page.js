@@ -5,11 +5,15 @@
 (function () {
   const { el } = window.Portal;
   const view = document.getElementById('view');
+  // The title sits in the page head, as on every other page (5 Dec 2026); the setup is the card under it.
+  const head = el('div', 'p-head');
+  const words = el('div');
+  words.append(el('h1', '', 'Add email'),
+    el('p', 'p-sub', 'Used when you press Email or WhatsApp on a student\'s card. A copy of every email you send goes to your own mailbox.'));
+  head.append(words);
   const card = el('div', 'p-card');
-  card.append(el('h1', 'p-title', 'Add email'),
-    el('p', 'p-muted', 'Used when you press Email or WhatsApp on a student\'s card. A copy of every email you send goes to your own mailbox.'));
   const box = el('div');
   card.append(box);
-  view.replaceChildren(card);
+  view.replaceChildren(head, card);
   window.SenderSetup.mount(box, { open: true }).catch((e) => box.replaceChildren(el('div', 'p-notice bad', e.message)));
 })();
