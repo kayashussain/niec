@@ -90,8 +90,8 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
     assert.match(cls, new RegExp(`\\bapp-${kind}\\b`), `${kind} on ${p}: marked app-${kind}`);
     assert.doesNotMatch(cls, /\bapp-only\b|\bapp-mock\b/, `${kind} on ${p}: none of the teams' own touches`);
     assert.strictEqual(await page.evaluate(() => localStorage.getItem('niecApple')), kind, `${kind}: remembered, so the next page draws in its look from the first picture`);
-    // One menu: the design canvas's icon for All Students (two people), as every other team.
-    assert.match(await page.locator('.niec-nav a[href="/students"] .niec-ico').innerHTML(), /circle cx="9" cy="8.5" r="3.2"/, `${kind}: the Chrome menu icons`);
+    // One menu: the menu canvas's icon for All Students (two people, 6 Dec 2026), as every other team.
+    assert.match(await page.locator('.niec-nav a[href="/students"] .niec-ico').innerHTML(), /M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z/, `${kind}: the Chrome menu icons`);
     assert.deepStrictEqual(errors, [], `${kind} on ${p}: no page errors`);
     return page;
   };
