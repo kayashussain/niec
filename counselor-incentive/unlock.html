@@ -30,19 +30,25 @@
 <body id="cvIncentive">
 <header class="niec-header" data-page="incentive"></header>
 <main class="gate">
+  <div class="gate-head">
+    <h1>Incentive</h1>
+    <div class="gate-sub">Counselor commissions and company earnings</div>
+  </div>
   <div class="box">
     <div class="lock" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/></svg>
     </div>
-    <h1>Incentive</h1>
-    <p>This part is private. Enter the password to continue.</p>
+    <div>
+      <h2>This part is private</h2>
+      <p class="gate-text">Enter the Incentive password to continue. It is not your login password.</p>
+    </div>
     <form id="form" autocomplete="off">
+      <label class="gate-label" for="pw">Incentive password</label>
       <div class="field">
-        <label class="sr-only" for="pw">Incentive password</label>
         <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Password" required autofocus />
         <button type="button" class="btn show" id="show">Show</button>
       </div>
-      <button type="submit" class="btn btn-primary go" id="go">Open Incentive</button>
+      <div class="gate-actions"><button type="submit" class="btn btn-primary go" id="go">Open Incentive</button></div>
       <p class="err" id="err" role="alert"></p>
     </form>
   </div>
