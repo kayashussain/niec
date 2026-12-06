@@ -3041,6 +3041,10 @@ ${L}${PT_TODAY} body .dw-page .td-work .td-attn-more { color: #166534; }
 const PT_TEAMS = '.app-only';
 const TT = `${A}${PT_TEAMS} body:not(#tt9) .tda-page`;
 const TL = `${L}${PT_TEAMS} body:not(#tt9) .tda-page`;
+// The opened Notifications (board W4) for every Today with the bell: the teams, the branches, Admin and the Manager.
+const PT_BELL = ':is(.app-only, .app-admin, .app-manager)';
+const TBA = `${A}${PT_BELL} body:not(#tt9) .tda-page .td-bell-pop`;
+const TBL = `${L}${PT_BELL} body:not(#tt9) .tda-page .td-bell-pop`;
 const PLEXF = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const SEARCH_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4'/%3E%3C/svg%3E")`;
 const DOWN_ICO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
@@ -3083,31 +3087,49 @@ ${TT} button.td-bell svg { width: 18px; height: 18px; }
 ${TT} .td-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; border: 2px solid #fff; font: 600 12px/16px ${PLEXF}; text-align: center; }
 ${TL} .td-bell-count { background: #b42318; color: #fff; }
 /* Notifications: a white box under the bell, a hairline under its title, rows with green initials. */
-${TT} .td-bell-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
-${TL} .td-bell-pop { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
-${TT} .td-bell-pop .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
-${TT} .td-bell-pop .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
-${TL} .td-bell-pop .td-inbox-head { border-bottom-color: #f0f2f5; }
-${TT} .td-bell-pop .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
-${TL} .td-bell-pop .td-inbox-head h2 { color: #16181d; }
-${TT} .td-bell-pop .td-inbox-list { margin: 0; padding: 0; }
-${TT} .td-bell-pop .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-${TL} .td-bell-pop .td-inbox-sec { color: #69707c; }
-${TT} .td-bell-pop .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
-${TL} .td-bell-pop .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
-${TL} .td-bell-pop .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
-${TT} .td-bell-pop .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
-${TL} .td-bell-pop .td-note-av { background: #e6f2ea; color: #14532d; }
-${TT} .td-bell-pop .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-${TT} .td-bell-pop .td-note-line, ${TT} .td-bell-pop .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
-${TL} .td-bell-pop .td-note-line, ${TL} .td-bell-pop .td-note-line b { color: #3d434d; }
-${TT} .td-bell-pop .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-${TT} .td-bell-pop .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
-${TL} .td-bell-pop .td-note-task, ${TL} .td-bell-pop .td-note-task > * { color: #16181d; }
-${TT} .td-bell-pop .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
-${TL} .td-bell-pop .td-note-side, ${TL} .td-bell-pop .td-note-when { color: #69707c; }
-${TT} .td-bell-pop .td-inbox > button:not(.td-note), ${TT} .td-bell-pop .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
-${TL} .td-bell-pop .td-inbox > button:not(.td-note), ${TL} .td-bell-pop .td-inbox > a { color: #166534; }
+${TBA} { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 440px; max-width: calc(100vw - 120px); margin: 0; padding: 0; border-radius: 14px; overflow: hidden; }
+${TBL} { background: #fff; border: 1px solid #e7e9ee; box-shadow: 0 12px 40px rgba(16, 24, 40, .16); }
+${TBA} .td-inbox { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+${TBA} .td-inbox-head { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 12px; border-bottom: 1px solid; }
+${TBL} .td-inbox-head { border-bottom-color: #f0f2f5; }
+${TBA} .td-inbox-head h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; }
+${TBL} .td-inbox-head h2 { color: #16181d; }
+${TBA} .td-inbox-list { margin: 0; padding: 0; }
+${TBA} .td-inbox-sec { margin: 0; padding: 10px 18px 4px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+${TBL} .td-inbox-sec { color: #69707c; }
+${TBA} .td-note { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; margin: 0; padding: 10px 18px; border: 0; border-bottom: 1px solid; border-radius: 0; box-shadow: none; text-align: left; background-image: none; }
+${TBL} .td-note { background-color: #fff; border-bottom-color: #eef0f3; }
+${TBL} .td-note:is(:hover, :focus-visible) { background-color: #f8f9fb; }
+${TBA} .td-note-av { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+${TBL} .td-note-av { background: #e6f2ea; color: #14532d; }
+${TBA} .td-note-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+${TBA} .td-note-line, ${TBA} .td-note-line b { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-note-line, ${TBL} .td-note-line b { color: #3d434d; }
+${TBA} .td-note-task { display: block; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${TBA} .td-note-task > * { display: inline; font-size: 14px; font-weight: 500; }
+${TBL} .td-note-task, ${TBL} .td-note-task > * { color: #16181d; }
+${TBA} .td-note-side { margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; white-space: nowrap; }
+${TBL} .td-note-side, ${TBL} .td-note-when { color: #69707c; }
+${TBA} .td-inbox > button:not(.td-note), ${TBA} .td-inbox > a { display: block; width: auto; margin: 0; padding: 12px 18px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; text-decoration: none; }
+${TBL} .td-inbox > button:not(.td-note), ${TBL} .td-inbox > a { color: #166534; }
+/* W4, what the board leaves out: the count beside the title, Mark all as read in green, a new one marked by the canvas's green dot
+   on a white row, the student and the task joined by a plain dot, a quoted update in grey, a warning's initials in pale red. */
+${TBA} .td-inbox-head h2 { display: flex; align-items: center; gap: 8px; }
+${TBA} .td-inbox-count { display: inline-block; min-width: 20px; height: 20px; margin: 0; padding: 0 6px; box-sizing: border-box; border-radius: 10px; font: 600 12px/20px ${PLEXF}; text-align: center; letter-spacing: 0; }
+${TBL} .td-inbox-count { background: #b42318; color: #fff; }
+${TBA} .td-inbox-clear { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: 500 14px/20px ${PLEXF}; letter-spacing: 0; text-decoration: none; }
+${TBL} .td-inbox-clear, ${TBL} .td-inbox-clear:hover { color: #166534; background: none; }
+${TBA} .td-inbox-clear:hover { text-decoration: underline; }
+${TBA} .td-note.is-new, ${TBA} .td-note.is-new:hover { border-radius: 0; }
+${TBL} .td-note.is-new { background-color: #fff; border-bottom-color: #eef0f3; }
+${TBL} .td-note.is-new:is(:hover, :focus-visible) { background-color: #f8f9fb; }
+${TBA} .td-note.is-new .td-note-line b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 6px 1px 0; border-radius: 4px; vertical-align: middle; }
+${TBL} .td-note.is-new .td-note-line b::before { background: #166534; }
+${TBA} .td-note-task .td-note-student::after { content: "\\00b7"; margin: 0 5px; font-weight: 500; }
+${TBL} .td-note-task .td-note-student::after { color: #16181d; }
+${TBA} .td-note-text { margin: 2px 0 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${TBL} .td-note-text { color: #69707c; }
+${TBL} .td-note.kind-reading.is-failing .td-note-av { background: #fdecea; color: #b42318; }
 /* Four white tiles (two for a branch). */
 ${TT} .tda-tasks { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
 ${TT} .tda-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
@@ -3152,6 +3174,8 @@ ${TT} .tda-group + .tda-group { margin-top: 0; }
 ${TT} .tda-gh, ${TT} .tda-gh.is-late { display: flex; align-items: center; min-height: 56px; box-sizing: border-box; margin: 0; padding: 0 20px; border: 0; border-bottom: 1px solid; font-size: 16px; line-height: 1.3; font-weight: 600; text-transform: none; letter-spacing: 0; }
 ${TL} .tda-gh, ${TL} .tda-gh.is-late { color: #16181d; border-bottom-color: #e7e9ee; background: #fff; }
 ${TT} .tda-panel { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+/* A hairline between the rows (boards W1 to W3; Admin's rule hangs on .tdx-list inside its column, here the panel is the list). */
+${TL} .tda-panel > .tdx + .tdx { border-top: 1px solid #eef0f3; }
 ${TEAM_ROWS}
 /* Rows: the "Something new" dot on the initials; the hint under the Waiting pill; Missing details' count as an orange pill. */
 ${TT} .tda-panel .tdx-new { position: static; display: inline-block; flex: none; width: 8px; height: 8px; margin: 0 2px 0 0; border: 0; border-radius: 4px; }
