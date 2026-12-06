@@ -1926,7 +1926,7 @@ function createPortalApi({
       { key: 'mock', title: 'Mocks to schedule', hint: 'At Mock Stage, no mock date yet', stage: 'Mock Stage', rows: [] },
       { key: 'mockFeedback', title: 'Feedback to write', hint: 'The interview date has passed and no feedback is recorded', stage: '', rows: [] },
       { key: 'preCas', title: 'Pre-CAS interview to record', hint: 'All mock feedback is in, the Pre-CAS result is not', stage: '', rows: [] },
-      { key: 'offers', title: 'Offers waiting for the deposit', hint: 'Offer received, payment not made', stage: '', rows: [] },
+      { key: 'offers', title: 'Offers waiting for the deposit', hint: 'Offer received, no Payment Date saved', stage: '', rows: [] },
       { key: 'cas', title: 'CAS received, visa not lodged', hint: 'The next step is the visa application', stage: '', rows: [] },
       { key: 'check', title: 'Details to check', hint: 'Dates that do not add up, or filled in before answers were checked: open the card to correct or confirm', stage: '', rows: [] },
     ];

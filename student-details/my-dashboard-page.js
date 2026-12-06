@@ -220,7 +220,7 @@
   const shortLabel = (label) => { const x = /^([A-Za-z]{3}) \d{2}(\d{2})$/.exec(label); return x ? x[1][0] + x[2] : label; };
   function miniBars(values, labels) {
     const NS = 'http://www.w3.org/2000/svg';
-    const w = 12; const gap = 5; const ht = 34;
+    const w = 10; const gap = 3; const ht = 30; // board B2: bars 10px wide, 3px apart, 30px tall, corners 2px
     const top = Math.max(1, ...values);
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('width', String(values.length * w + (values.length - 1) * gap));
@@ -232,7 +232,7 @@
       r.setAttribute('y', String(ht - bar));
       r.setAttribute('width', String(w));
       r.setAttribute('height', String(bar));
-      r.setAttribute('rx', '3');
+      r.setAttribute('rx', '2');
       r.setAttribute('class', i === values.length - 1 ? 'bd-mb is-now' : 'bd-mb');
       svg.append(r);
     });
@@ -254,7 +254,7 @@
       ['offers', m.offers, 'Offers', `To ${count(m.offered, 'student')}`],
       ['mocks', m.mocked, 'Mock interviews', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
-      ['payments', m.paid, 'Deposits paid', 'Payments received'],
+      ['payments', m.paid, 'Deposits paid', 'Payment Date saved'], // decision 2: the saved date is the event, as on board B2
       ['cas', m.cas, 'CAS received', m.students ? `${P(pctOf(m.cas, m.students))} of students` : 'No students yet'], // never "- of students" (full check, branches 9)
       ['visas', m.visas, 'Visas received', m.visaNo ? `${num(m.visaNo)} refused` : 'None refused'],
     ];
@@ -470,7 +470,7 @@
   // What waits for the team now (the same lists as Needs attention on Today): one row per kind of work, the count and the first
   // students, each opening their card. A branch's Dashboard shows its own lists too.
   function todoCard(todo) {
-    const c = card('Needs attention', 'Longest waiting first.', 'md-todo');
+    const c = card('Needs attention', 'Longest waiting first', 'md-todo');
     const list = el('div', 'md-todo-list');
     todo.forEach((x) => {
       const row = el('div', 'md-todo-row');
