@@ -1,7 +1,7 @@
 # Version 1.7: All Students in the approved design (6 Dec 2026)
 
 The owner approved the All Students design on the design canvas "Simple card, every stage" (row "Your choice: one intake picker
-with + beside it") and answered four questions (CLAUDE.md, answers 42 to 45). See DESIGN.md, "All Students' own look".
+with + beside it") and answered four questions (CLAUDE.md, answers 46 to 49). See DESIGN.md, "All Students' own look".
 
 ## What changes
 
