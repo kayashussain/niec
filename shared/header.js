@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'DSBEQ6ALum' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'QH4H7qcBxQ'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'l-gndF6dxm'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -141,7 +141,7 @@
 // style sets a size), used in place of text characters such as × or ▾, which every font draws differently. Any page script can use
 // them: element.innerHTML = window.Sr360Icons.x. Each is hidden from screen readers; the button that holds one carries the label.
 (function () {
-  const svg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  const svg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   window.Sr360Icons = Object.freeze({
     today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>'),
     dashboard: svg('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
@@ -179,12 +179,11 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   header.innerHTML = `
-    <button type="button" class="niec-toggle" aria-label="Fold or unfold the menu" aria-expanded="true" title="Fold menu"><span class="niec-fold-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span><span class="niec-fold-lbl">Fold menu</span></button>
-    <a class="niec-brand" href="/today" title="Home" id="niecHome">
-      <img class="niec-logo" draggable="false" src="/brand-logo.svg" alt="Student Recruit 360 home" width="332" height="100" />
-      <span class="niec-name" hidden><b>Student Recruit 360</b></span>
-      <span class="niec-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#0070e0" stroke-width="8" stroke-linecap="round" stroke-dasharray="210 41.3" transform="rotate(-40 50 50)"/><path d="M50 29L80 44L50 59L20 44Z" fill="#0070e0"/><path d="M34 54V64C34 70 66 70 66 64V54L50 62Z" fill="#0070e0"/><path d="M80 44V60" stroke="#d9650b" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="63" r="4" fill="#d9650b"/><circle cx="50" cy="10" r="6" fill="#d9650b"/></svg></span>
+    <button type="button" class="niec-toggle" aria-label="Fold the menu" aria-expanded="true" title="Fold the menu"><span class="niec-fold-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></span><span class="niec-fold-lbl">Fold the menu</span></button>
+    <a class="niec-brand" href="/today" title="Home" id="niecHome" aria-label="Student Recruit 360 home">
+      <span class="niec-sr" aria-hidden="true">SR</span><span class="niec-brand-name">Student Recruit 360</span>
     </a>
+    <button type="button" class="niec-search" aria-label="Search a student or go to a page" title="Search a student or go to a page"><span class="niec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span><span class="niec-search-lbl">Search</span><kbd class="niec-kbd" aria-hidden="true">Ctrl K</kbd></button>
     <button type="button" class="niec-burger" aria-expanded="false" aria-controls="niecNav"><span class="niec-burger-ico" aria-hidden="true"></span><span class="niec-burger-lbl">Menu</span></button>
     <nav class="niec-nav" id="niecNav" aria-label="Pages"></nav>
     <div class="niec-account"></div>`;
@@ -214,8 +213,8 @@
   window.addEventListener('pagereveal', quiet);
 
   // Only the consultancy's logo at the top of the menu (the owner, 14 Nov 2026); "Student Recruit 360" shows only if there is no logo.
-  const logo = header.querySelector('.niec-logo');
-  logo.addEventListener('error', () => { if (/.svg$/.test(logo.getAttribute('src'))) { logo.setAttribute('src', '/brand-logo.png'); return; } logo.hidden = true; header.querySelector('.niec-name').hidden = false; });
+  // The menu's mark is the approved canvas's (the owner, 6 Dec 2026: "give me the logo that has been mentioned in the canvas"): a green
+  // square with SR and the name beside it; folded, the square alone.
 
 
   // ---- Quick search (Ctrl+K, or the Search button): jump to a page or a student from anywhere, with the keyboard ----
@@ -257,6 +256,10 @@
     run(); input.focus();
   }
   let paletteLinks = [];
+  // The Search button at the top of the menu (the approved menu design, 6 Dec 2026) opens the same quick search as Ctrl K (Cmd K on a Mac).
+  const searchBtn = header.querySelector('.niec-search');
+  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) searchBtn.querySelector('.niec-kbd').textContent = '⌘K';
+  searchBtn.addEventListener('click', () => { if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
   });
@@ -361,13 +364,20 @@
   // team): the Mock Team, the Application Team, every branch, Admin, the Manager and the Follow-up Team show the same icons; only the team's
   // own pages differ (Bookings, Dashboard, Partners, Events and marketing). The icons follow the Chrome look itself (class app-chrome).
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  // The icons of the approved menu canvas ("Simple card, every stage", boards "Menu · Admin" and "Menu · every team", the owner,
+  // 6 Dec 2026), drawn as there: a house, four squares, two people, a ticked circle, a loudspeaker, a cap, a page, one person, a pulse.
+  // Bookings is not on that canvas and keeps its calendar.
   const CHROME_ICONS = Object.freeze({
-    today: chromeSvg('<path d="M4 11.5L12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>'),
+    today: chromeSvg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
     bookings: chromeSvg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
-    sheet: chromeSvg('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 14.2c2.4.1 4 1.6 4.5 4.3"/>'),
-    factfile: chromeSvg('<path d="M3.5 9.5L12 5l8.5 4.5L12 14z"/><path d="M7 11.5v4.3c1.4 1.4 3 2.1 5 2.1s3.6-.7 5-2.1v-4.3"/>'),
-    dashboard: chromeSvg('<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>'),
-    guidelines: chromeSvg('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path d="M13.5 3.5V8h4.5M9 12.5h6M9 16h6"/>'),
+    sheet: chromeSvg('<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>'),
+    factfile: chromeSvg('<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>'),
+    dashboard: chromeSvg('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'),
+    guidelines: chromeSvg('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>'),
+    partners: chromeSvg('<path d="M8 12l3 3 5-5M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/>'),
+    events: chromeSvg('<path d="M3 10v4l11 5V5zM14 8a4 4 0 0 1 0 8"/>'),
+    users: chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
+    activity: chromeSvg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
   });
   function render(me) {
     const appOwn = ownTeamApplication(me);
@@ -400,7 +410,7 @@
     header.querySelector('.niec-nav').innerHTML = links
       .map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('')
       // Admin's own pages are in the menu too, under their own heading (Users, Activity); Incentive is in the account menu.
-      + ((MENU_LINKS[me.role] || []).length ? `<div class="niec-sep" role="presentation"><span>${me.role === 'admin' ? 'Admin only' : 'Admin and Manager'}</span></div>` + (MENU_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${ICONS[id] || ''}</span><span class="niec-lbl">${label}</span></a>`).join('') : '')
+      + ((MENU_LINKS[me.role] || []).length ? `<div class="niec-sep" role="presentation"><span>${me.role === 'admin' ? 'Admin only' : 'Admin and Manager'}</span></div>` + (MENU_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" title="${label}"${id === page ? ' aria-current="page"' : ''}><span class="niec-ico" aria-hidden="true">${navIcon(id)}</span><span class="niec-lbl">${label}</span></a>`).join('') : '')
       ;
     const burger = header.querySelector('.niec-burger');
     const toggle = header.querySelector('.niec-toggle');
@@ -409,9 +419,9 @@
     bound = true;
     if (firstTime) burger.addEventListener('click', () => { const open = !header.classList.contains('menu-open'); header.classList.toggle('menu-open', open); burger.setAttribute('aria-expanded', String(open)); });
     if (firstTime) document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('menu-open')) { header.classList.remove('menu-open'); burger.setAttribute('aria-expanded', 'false'); burger.focus(); } });
-    const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold menu' : 'Fold menu'; try { localStorage.setItem('niecNav', closed ? 'closed' : 'open'); } catch (e) { /* the menu simply opens as usual next time */ } };
+    const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title); try { localStorage.setItem('niecNav', closed ? 'closed' : 'open'); } catch (e) { /* the menu simply opens as usual next time */ } };
     toggle.setAttribute('aria-expanded', String(document.documentElement.getAttribute('data-nav') !== 'closed'));
-    toggle.title = document.documentElement.getAttribute('data-nav') === 'closed' ? 'Unfold menu' : 'Fold menu';
+    toggle.title = document.documentElement.getAttribute('data-nav') === 'closed' ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title);
     if (firstTime) toggle.addEventListener('click', () => setNav(document.documentElement.getAttribute('data-nav') !== 'closed'));
     // On a phone the menu may not fit: its right edge fades until it is scrolled to the end, as a hint to swipe.
     const edge = () => nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
@@ -439,7 +449,7 @@
       </button>
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
-        ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}
+        ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}${id === 'incentive' ? '<span class="niec-menu-note">Own password</span>' : ''}</a>`).join('')}
         ${me.role === 'student' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
         ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-theme">Dark mode</button>
