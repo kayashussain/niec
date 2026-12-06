@@ -92,7 +92,8 @@
     // round 2: the fee too, now that a course with no fee of its own shows its level's ("£21,000 (the flyer figure). £19,000 to ...").
     const shortOf = (t) => { const lead = t.split(/\s*\(|\.\s|;\s/)[0].trim(); return t.length <= 30 ? t : lead && lead.length <= 30 ? `${lead}...` : `${t.slice(0, 28).trim()}...`; };
     const fee = plain(c.fee);
-    const feeShort = shortOf(fee);
+    // A range in few words (the owner, 5 Dec 2026): "Ranges from £16,950 to £18,700" is shown as "£16,950 to £18,700".
+    const feeShort = shortOf(fee.replace(/^(?:ranges?\s+from|from)\s+(?=£)/i, ''));
     r.append(cell('fee', feeShort, feeShort !== fee ? fee : (c.fee && fee !== c.fee ? c.fee : '')));
     // A scholarship is shown by its amount: what names it before the amount ("All IY1 courses: £1,500", "Pre-Masters: £2,500") is in the
     // whole text on hover (fix round 1: a pathway college's rows took three lines for it). Never when what is before the amount says it

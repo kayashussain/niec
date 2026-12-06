@@ -83,7 +83,7 @@ html body.p-embed .p-page:has(#view) { padding: 0; }
 .sc-steps-head .sc-eyebrow { margin-right: 6px; }
 .sc-steps-now { color: var(--sc-grey); }
 .sc-steps-head b { font-weight: 600; }
-.sc-steps { --sc-done: 0; position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 14px 0 0; padding: 0; list-style: none; }
+.sc-steps { --sc-done: 0; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); /* as many columns as steps (seven since CAS Issued is no stage, 5 Dec 2026) */ margin: 14px 0 0; padding: 0; list-style: none; }
 .sc-steps::before, .sc-steps::after { content: ""; position: absolute; top: 6px; left: 6.25%; height: 2px; border-radius: 2px; }
 .sc-steps::before { right: 6.25%; background: #d8d8d8; }
 .sc-steps::after { width: 87.5%; background: var(--sc-ink); transform: scaleX(var(--sc-done)); transform-origin: left center; }

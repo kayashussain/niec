@@ -14,11 +14,23 @@
   const REMARK_HELP = { Reference: 'Who referred them' };
 
   function create({ lists, initial = {}, onChange = () => {}, disabled = false, hideBranch = false, required = false }) {
+    // First: where the student came from (the owner, 5 Dec 2026): the Head Office, a branch or an agent. A branch or an agent is then
+    // chosen by name; only a Head Office student is asked the Student source (Social Media, Visitor, ...), which no longer lists Branch
+    // or Agent. What is saved is as before ("Chitwan Branch", "Agent" with the agent's name, "Social Media" ...), and value() also says
+    // the Receiving Partner the answer means (the branch, the agent, or Head Office).
     // Only a branch (or Admin) may tag a student with a branch, so everybody else is not offered it (the server would refuse it).
-    const groups = Object.keys(F.SOURCE_DETAILS).filter((g) => !(hideBranch && g === 'Branch' && F.sourceGroup(initial.source) !== 'Branch'));
-    const options = (g) => (g === 'Agent' ? lists.partners : (lists.sourceOptions[g] || F.SOURCE_DETAILS[g] || []));
     const startGroup = F.sourceGroup(initial.source) || '';
+    const branchOk = !hideBranch || startGroup === 'Branch';
+    const WHERE = ['Head Office', ...(branchOk ? ['Branch'] : []), 'Agent'];
+    const startWhere = startGroup === 'Branch' || startGroup === 'Agent' ? startGroup : startGroup ? 'Head Office' : '';
+    const where = field('Where did the student come from?', { kind: 'select', choices: WHERE, value: WHERE.includes(startWhere) ? startWhere : '', disabled, required });
+    const groups = Object.keys(F.SOURCE_DETAILS).filter((g) => g !== 'Branch' && g !== 'Agent');
+    const options = (g) => (g === 'Agent' ? lists.partners : (lists.sourceOptions[g] || F.SOURCE_DETAILS[g] || []));
     const source = field('Student source', { kind: 'select', choices: groups, value: groups.includes(startGroup) ? startGroup : '', disabled, required });
+    // The source group the answers mean: the branch or the agent itself, or the Head Office's own source.
+    const groupNow = () => { const w = where.input.value; return w === 'Branch' || w === 'Agent' ? w : w === 'Head Office' ? source.input.value : ''; };
+    const showSource = () => { source.wrap.hidden = where.input.value !== 'Head Office'; };
+    showSource();
     const detailBox = el('div', 'p-field');
     const remarkBox = el('div', 'p-field');
     let detailInput = null;
@@ -68,7 +80,7 @@
     const clearSocial = () => { if (social && social.boxes) social.boxes.forEach((b) => b.remove()); social = null; };
 
     const drawDetail = () => {
-      const g = source.input.value;
+      const g = groupNow();
       const wrap = el('div');
       clearSocial();
       if (!g) { detailBox.replaceChildren(); detailInput = null; remarkBox.replaceChildren(); remarksInput = null; return; }
@@ -124,18 +136,23 @@
     }).then((value) => { const keep = detailInput ? detailInput.value : ''; const was = firstDraw; drawDetail(); if (detailInput) detailInput.value = value || keep; firstDraw = was; });
 
     source.input.addEventListener('change', drawDetail);
+    where.input.addEventListener('change', () => { showSource(); drawDetail(); });
     // Social Media needs its boxes in the page to place the extra questions: drawn once the form holds the picker.
     if (F.sourceGroup(initial.source) === 'Social Media') setTimeout(drawDetail, 0); else drawDetail();
     return {
-      nodes: [source.wrap, detailBox, remarkBox],
+      nodes: [where.wrap, source.wrap, detailBox, remarkBox],
+      where,
       source,
       // '' when complete; otherwise what is missing (shown to the person, and the form is not saved).
       check() {
-        const g = source.input.value;
+        const g = groupNow();
         const detail = detailInput ? detailInput.value : '';
-        if (disabled || !g) return '';
         // The box that is missing is marked as the form's other needed boxes are (a red line and the words under it).
         const mark = (input, text) => { if (input && root.NiecUI && root.NiecUI.fieldError) root.NiecUI.fieldError(input, text); return text; };
+        if (!disabled && required && !where.input.value) return mark(where.input, 'Choose where the student came from.');
+        if (!disabled && required && where.input.value === 'Head Office' && !source.input.value) return mark(source.input, 'Choose the student source.');
+        if (disabled || !g) return '';
+        if (g === 'Agent' && !detail && required) return mark(detailInput, 'Choose which agent.');
         if (g === 'Events' && !detail) return mark(detailInput, 'Choose the event or campaign.');
         if (g === 'Branch' && !detail) return mark(detailInput, 'Choose which branch.');
         if (g === 'Social Media' && social) {
@@ -145,7 +162,15 @@
       },
       // What to save: the Student Source as the sheet keeps it, what exactly, and the remarks.
       value() {
-        const g = source.input.value;
+        const g = groupNow();
+        const v = valueOf(g);
+        const w = where.input.value;
+        v.receiving = !v.source ? '' : w === 'Branch' ? v.source : w === 'Agent' ? v.detail : 'Head Office';
+        return v;
+      },
+    };
+    function valueOf(g) {
+      {
         if (g === 'Social Media' && social) {
           const way = social.way();
           const c = social.campaign();
@@ -158,8 +183,8 @@
         }
         const detail = detailInput ? detailInput.value : '';
         return { source: F.storedSource(g, detail), group: g, detail: g === 'Branch' ? '' : detail, remarks: remarksInput ? remarksInput.value.trim() : '', branch: g === 'Branch' ? detail : '' };
-      },
-    };
+      }
+    }
   }
   root.SourcePicker = { create };
 })(this);

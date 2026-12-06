@@ -462,6 +462,7 @@ html.app-chrome[data-theme="dark"]:root { --rc-green: #1e4a2b; --rc-yellow: #4d3
 /* the chosen row, a picked row, a worked-out cell and the search strip in the dark look: Chrome's deep tonal blues, light words read on them */
 html.app-chrome[data-theme="dark"]:root { --focus-dim: #0f3a5f; --focus-strong: #004a77; }
 html.app-chrome[data-theme="dark"]:root body.p-student .sc-mini-in { border-bottom-color: #444746; }
+/*@LIVE_MID@*/
 html.app-chrome[data-theme="dark"]:root body .btn.btn-primary { background: #a8c7fa; color: #062e6f; }
 /* Words that were too faint in the dark look (the review of 3 Dec 2026, every Application Team and Mock Team page, contrast 4.5 to 1
    or more): the red counts (menu, bell, inbox) in the same red as the light look, the event menu's three dots, an empty choice in the
@@ -1660,6 +1661,10 @@ function scopeNodes(nodes, mark) {
   return nodes;
 }
 
+// Rules recovered from the live server on 6 Dec 2026 (see the head of each file): added as they are, already boosted and filed.
+const LIVE_MID = fs.readFileSync(path.join(__dirname, 'chrome-hand-live-mid.css'), 'utf8').trimEnd() + '\n';
+const LIVE_END = fs.readFileSync(path.join(__dirname, 'chrome-hand-live-end.css'), 'utf8').trimEnd() + '\n';
+
 function buildChrome() {
   let body = '';
   D.FILES.forEach((f) => {
@@ -1674,7 +1679,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + FIELDS;
+  return HEAD + body + darkLayer() + boost(HAND).replace('/*@LIVE_MID@*/\n', LIVE_MID) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + LIVE_END + FIELDS;
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

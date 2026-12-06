@@ -51,7 +51,7 @@ function rewriteText(text, base, kind) {
   if (kind === 'html') {
     // A safety net for addresses a script builds by joining pieces: fetch, XMLHttpRequest and EventSource get the folder added.
     const patch = '<script src="' + base + '/__base-path.js"></script>';
-    out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => h + patch) : patch + out;
+    out = /<head[^><meta charset="utf-8">]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => h + patch) : patch + out;
   }
   return out;
 }

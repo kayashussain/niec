@@ -9,6 +9,8 @@
 //   prove it (all could be read either way, or they disagree) is left exactly as it is.
 //   Receiving Partner. "Chitwan" where the same column says "Chitwan Branch" elsewhere is the same office: it becomes "Chitwan
 //   Branch", so the office is counted once on the Dashboard and in the filters.
+//   CAS Issued. The owner, 5 Dec 2026: CAS Issued is no longer a stage; a student at it moves to CAS Stage (the CAS Received Date
+//   stays and still says the CAS came). Nothing else in the row changes.
 
 const DATE_COLS = [
   'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'LANGUAGE TEST DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
@@ -16,6 +18,8 @@ const DATE_COLS = [
 ];
 const SLASH = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 const OFFICE_COLS = ['RECEIVING PARTNER'];
+const STAGE_COL = 'APPLICATION STATUS';
+const RETIRED_STAGES = { 'CAS Issued': 'CAS Stage' };
 
 function realDate(y, m, d) {
   const t = new Date(Date.UTC(y, m - 1, d));
@@ -60,6 +64,7 @@ function tidyWorkbook(wb) {
     const order = slashOrder(sheet);
     let dates = 0;
     const renamed = {};
+    let moved = 0;
     const rows = (sheet.rows || []).map((row) => {
       if (!row || typeof row !== 'object') return row;
       let next = row;
@@ -82,11 +87,18 @@ function tidyWorkbook(wb) {
         next[col] = to;
         renamed[`${v} → ${to}`] = (renamed[`${v} → ${to}`] || 0) + 1;
       }
+      const stage = String(row[STAGE_COL] || '').trim();
+      if (Object.prototype.hasOwnProperty.call(RETIRED_STAGES, stage)) {
+        if (next === row) next = { ...row };
+        next[STAGE_COL] = RETIRED_STAGES[stage];
+        moved += 1;
+      }
       return next;
     });
     if (dates) changes.push(`${sheet.name}: ${dates} date${dates === 1 ? '' : 's'} written as YYYY-MM-DD (they were ${order === 'month' ? 'month' : 'day'} first, like 7/15/2026)`);
     Object.entries(renamed).forEach(([k, n]) => changes.push(`${sheet.name}: Receiving Partner ${k}: ${n} student${n === 1 ? '' : 's'}`));
-    if (!dates && !Object.keys(renamed).length) return sheet;
+    if (moved) changes.push(`${sheet.name}: ${moved} student${moved === 1 ? '' : 's'} moved from CAS Issued to CAS Stage (CAS Issued is no longer a stage)`);
+    if (!dates && !Object.keys(renamed).length && !moved) return sheet;
     changed = true;
     return { ...sheet, rows };
   });

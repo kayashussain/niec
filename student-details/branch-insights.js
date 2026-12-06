@@ -44,7 +44,7 @@ function recordOf({ row, card = {}, apps = [] }, today) {
     inquiry: isoDate(card.profile && card.profile.inquiryDate) || '',
     applied: earliest(list.map((a) => a.applied)), offered: earliest(list.map((a) => a.offer)),
     hasApplied: list.some((a) => a.applied), hasOffer: list.some((a) => a.offer),
-    paid: date('PAYMENT DATE'), cas, hasCas: Boolean(cas) || ['CAS Issued', 'Visa Lodge'].includes(stage) || issued,
+    paid: date('PAYMENT DATE'), cas, hasCas: Boolean(cas) || ['Visa Lodge'].includes(stage) || issued,
     lodged: date('VISA LODGE DATE'), visa, issued, refusedVisa: stage === 'Visa Rejected',
     // What the Dashboard also takes as proof (dashboard-stats.js progressOf), so a branch and the Dashboard count the same student the
     // same way: a deposit amount and a CAS requested day prove the payment, the stage proves the first steps.

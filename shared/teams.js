@@ -121,9 +121,9 @@
   // Every stage a student can be at, in the order of the Application Status dropdown. Version 1.6: this is the one list of the stages;
   // the page (app.js), the server and the other lists below read it, so they can no longer drift apart (the owner, 4 Dec 2026).
   // PCI Failed (the pre-CAS interview failed) sits after Mock Stage, where it happens.
-  const ALL_STATUSES = ['Inquiry', 'Application Stage', 'Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
+  const ALL_STATUSES = ['Inquiry', 'Application Stage', 'Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
   // The way through, in order (the Dashboard's pipeline, the card's journey).
-  const LINE_STAGES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'CAS Issued', 'Visa Lodge', 'Visa Issued'];
+  const LINE_STAGES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued'];
   // Off the way: the student left it, for good or for now (the Dashboard's "left" list; the card asks why).
   const LEFT_STAGES = ['Visa Rejected', 'PCI Failed', 'Defer', 'Hold', 'Withdrawn'];
   // Ended for good: nothing more is recorded for the student (no application, no offer). Visa Issued is the good end.
@@ -192,7 +192,7 @@
   // What a student needs before the stage `to` (from `from`), with their details as they will be saved: the same for every account,
   // Admin included. A stage is not an event: nothing here writes a day; a missing day only refuses the move, and the person fills it in.
   //   Past Application Stage (to Mock Stage or later): the university, course, application day and offer (as the Application Team
-  //   always had to). CAS Issued and later (Visa Lodge, Visa Issued, Visa Rejected): the CAS received day. Visa Issued: the visa
+  //   always had to). Visa Lodge and later (Visa Issued, Visa Rejected; CAS Issued is no stage since 5 Dec 2026): the CAS received day. Visa Issued: the visa
   //   received day. Visa Rejected: the visa refused day (version 1.6, task J). PCI Failed: the Pre-CAS Interview recorded as Fail.
   //   Past Mock Stage (Payment Stage or later): never with Fail.
   // Moving to Payment Stage, CAS Stage or Visa Lodge without that event's own day stays possible (app.js only warns).
@@ -204,7 +204,7 @@
     const passes = (st) => t >= LINE_STAGES.indexOf(st) && f < LINE_STAGES.indexOf(st);
     const need = [
       ...(passes('Mock Stage') ? APPLICATION_PROOF : []),
-      ...(t >= LINE_STAGES.indexOf('CAS Issued') ? ['CAS RECEIVED DATE'] : []),
+      ...(t >= LINE_STAGES.indexOf('Visa Lodge') ? ['CAS RECEIVED DATE'] : []),
       ...(to === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
       ...(to === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []),
     ];
@@ -222,7 +222,7 @@
   }
   // What a stage keeps needing while the student is at it (taking one of them away is refused).
   function heldBy(stage) {
-    return [...(placeOf(stage) >= LINE_STAGES.indexOf('CAS Issued') ? ['CAS RECEIVED DATE'] : []), ...(stage === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
+    return [...(placeOf(stage) >= LINE_STAGES.indexOf('Visa Lodge') ? ['CAS RECEIVED DATE'] : []), ...(stage === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
       ...(stage === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []), ...(stage === 'PCI Failed' ? ['PRE CAS INTERVIEW'] : [])];
   }
   // Version 1.6: the check of one student's changed cells, for every account (`before`: the student as stored, `after`: as they will
@@ -290,7 +290,7 @@
   // stage (Inquiry, Application Stage, Mock Stage) counts as already there, so nothing earlier is asked of them; at any other stage the
   // form must meet what that stage needs. One rule for every account that adds: Admin's Add student and Add many students
   // (portal-api.js addStudent) and a team's Add student (server.js teamSave). So Admin, like the Mock Team, can add a student who comes
-  // only for the mock interviews at Mock Stage; nobody is created at PCI Failed, CAS Issued, Visa Issued or later.
+  // only for the mock interviews at Mock Stage; nobody is created at PCI Failed, Visa Issued or later.
   const START_STAGES = Object.freeze(ALL_STATUSES.filter((st) => Object.values(DEPARTMENTS).some((d) => d.start === st)));
   function addProblem(row) {
     const at = String((row && row[STATUS]) ?? '').trim();

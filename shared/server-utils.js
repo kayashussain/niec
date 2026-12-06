@@ -44,7 +44,8 @@ function inlineScriptHashes() {
 const SCRIPT_SRC = ["'self'", 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', ...inlineScriptHashes()].join(' ');
 const SECURITY_HEADERS = {
   'X-Frame-Options': 'SAMEORIGIN',
-  'Content-Security-Policy': `frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src ${SCRIPT_SRC}`,
+  // connect-src (security S8, the owner, 5 Dec 2026): a page may send data only to the portal itself (and read files the person chose).
+  'Content-Security-Policy': `frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' blob: data:; script-src ${SCRIPT_SRC}`,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
@@ -334,6 +335,8 @@ const SHARED_FILES = {
   '/header.css': 'text/css; charset=utf-8',
   '/ui.js': 'text/javascript; charset=utf-8',
   '/motion.js': 'text/javascript; charset=utf-8', // the motion kit every page loads (header.js)
+  '/mammoth.js': 'text/javascript; charset=utf-8', // reads a Word (.docx) file for View on the student card (mammoth, BSD-2)
+  '/motion-lib.js': 'text/javascript; charset=utf-8', // Motion (motion.dev, MIT), loaded by the motion kit (owner, 6 Dec 2026)
   '/ui.css': 'text/css; charset=utf-8',
   '/theme.css': 'text/css; charset=utf-8',
   '/dark.css': 'text/css; charset=utf-8', // the dark mode, built by scripts/build-dark.js

@@ -483,10 +483,20 @@
     open.panel.classList.add(months > 0 ? 'slide-left' : 'slide-right');
     draw();
   }
+  // Escape inside the calendar closes only the calendar: the window it sits in stays open with what was typed (the live check of
+  // 5 Dec 2026: Escape on the Add Payment date closed the whole window). Chrome closes a <dialog> on Escape whatever the key event
+  // says, so the dialog's own "cancel" is stopped for this one key press.
+  function keepWindow() {
+    const dlg = open && open.input && open.input.closest ? open.input.closest('dialog') : null;
+    if (!dlg) return;
+    const stop = (ev) => ev.preventDefault();
+    dlg.addEventListener('cancel', stop);
+    setTimeout(() => dlg.removeEventListener('cancel', stop), 300);
+  }
   function keys(e) {
     if (!open) return;
-    if (e.key === 'Escape' && open.view !== 'days') { e.preventDefault(); e.stopPropagation(); open.view = 'days'; draw(); place(); return; }
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+    if (e.key === 'Escape' && open.view !== 'days') { e.preventDefault(); e.stopPropagation(); keepWindow(); open.view = 'days'; draw(); place(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keepWindow(); close(true); return; }
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     if (step && open.view === 'days' && (document.activeElement === open.input || open.panel.contains(document.activeElement))) {
       e.preventDefault();

@@ -292,7 +292,10 @@ function glanceOf(u, season) {
       const mine = view.deadlines.filter((d) => season.test(d.name) && d.applyBy);
       const open = mine.filter((d) => !d.applyBy.closed && typeof d.applyBy.days === 'number' && d.applyBy.days >= 0).sort((a, b) => a.applyBy.days - b.applyBy.days)[0];
       // The date written short, as a direct route's page, its rows and Share write it ("4 Dec 2026"; version 1.6, fix round 2).
-      next = open ? { intake: open.name, when: FactPresent.shortMonths(open.applyBy.when), days: open.applyBy.days } : null;
+      // A date read from a partner's own wording ("7th DEC") is written the same way as the rest ("7 Dec 2026").
+      const read = open ? FactPresent.parseDate(open.applyBy.when, open.name) : null;
+      const day = read && read.date instanceof Date ? read.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+      next = open ? { intake: open.name, when: day || FactPresent.shortMonths(open.applyBy.when), days: open.applyBy.days } : null;
       closed = mine.length > 0 && !open;
     }
     value = { next, closed, courseCount: data.courses.length, ...searchFacts(data.courses.map((c) => ({ name: c.name, level: c.level }))) };
@@ -374,7 +377,13 @@ const courseLines = (u, season = null) => (u.profile && !u.profile.own ? u.profi
 
 // The matching courses of a page, each with its level (the "## " heading above it) and the intake it is listed under, so a course
 // can be shortlisted straight from the search (the owner, 17 Nov 2026).
+// Each matching course says what the filters read from it (`f`: its levels, subjects and study modes, by the same rules as the
+// university's own), so the search shows only the courses that meet every filter chosen (the owner, 5 Dec 2026: Postgraduate and
+// "engineering" showed a Foundation course).
 function matchingCourses(u, words, season = null) {
+  return matchingCoursesOf(u, words, season).map((c) => ({ ...c, f: searchFacts([{ name: c.full || c.course, level: c.level }]) }));
+}
+function matchingCoursesOf(u, words, season = null) {
   const out = [];
   const seen = new Set();
   // A direct route's course as its own page shows it (FactPresent.pageData): its name without the fee written after it, its level,

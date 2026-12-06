@@ -841,6 +841,31 @@ function createPortalApi({
   // Students no longer shows the two columns; they stay in the file and Student Recruit 360 keeps them as the first application and the first offer,
   // so the Dashboard and Incentive count as before. A student with no day on the card keeps what the columns hold;
   // the columns' own university joins the card first, so nothing recorded before is lost.
+  // A student recorded before the days were kept per university ("legacy": no university option has its own day) keeps the day of
+  // All Students' own university with that university, before any option is given a day (the owner, 6 Dec 2026: adding a second
+  // application, or choosing another priority, made the first university lose its submitted and offer days). Nothing is written over:
+  // only a day the option does not have yet is filled in, and the university is added when the card does not have it at all.
+  function keepSheetDays(rowId, actor) {
+    const found = rowIndex().get(rowId);
+    if (!found) return;
+    const row = found.row;
+    const opts = cards.get(rowId).options || [];
+    if (opts.some((o) => o.applied || o.offer)) return; // the days are already kept per university
+    const uni = text(row['UNIVERSITY NAME']); const course = text(row['COURSE NAME']);
+    const a0 = isoDate(row['APPLICATION SUBMISSION DATE']) || ''; const o0 = isoDate(row['OFFER RECEIVED DATE']) || '';
+    if (!uni || !(a0 || o0)) return;
+    const own = opts.find((o) => squash(o.university) === squash(uni) && (!course || !o.course || squash(o.course) === squash(course))) || opts.find((o) => squash(o.university) === squash(uni));
+    // What was done, in the form a task keeps (wrote.options), so reopening a task with "put it back" undoes it too.
+    if (!own) {
+      const made = cards.addOption(rowId, { university: uni, course, applied: a0, offer: o0, note: 'From All Students', ...(text(row['UNIVERSITY PARTNER']) ? { partner: text(row['UNIVERSITY PARTNER']) } : {}) }, actor || 'Student Recruit 360');
+      return made && made.option ? { id: made.option.id, before: null, keys: ['applied', 'offer'].filter((k) => (k === 'applied' ? a0 : o0)) } : null;
+    }
+    const set = { ...(a0 && !own.applied ? { applied: a0 } : {}), ...(o0 && !own.offer && !own.refused && !own.withdrawn ? { offer: o0 } : {}) };
+    if (!Object.keys(set).length) return null;
+    const before = Object.fromEntries(['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'course'].map((k) => [k, own[k] || '']));
+    cards.updateOption(rowId, own.id, set, actor || 'Student Recruit 360');
+    return { id: own.id, before, set };
+  }
   function syncApplicationDays(req, rowId) {
     const found = rowIndex().get(rowId);
     if (!found) return {};
@@ -1400,7 +1425,7 @@ function createPortalApi({
       // before an earlier step's day is refused, and a step whose earlier one is not recorded is pointed out.
       // Version 1.6, task J, fix round 1: a refusal writes its own day as the Visa Refused Date (Visa Rejected needs it, teams.js
       // stageNeeds); before, the student moved to Visa Rejected with no day of the refusal.
-      const STEPS = { casRequested: ['CAS REQUESTED DATE', 'CAS requested', 'CAS Stage'], casReceived: ['CAS RECEIVED DATE', 'CAS received', 'CAS Issued'], lodged: ['VISA LODGE DATE', 'Visa lodged', 'Visa Lodge'], vfs: ['VFS ATTENDED DATE', 'VFS attended', ''], visa: ['VISA RECEIVED DATE', 'Visa received', 'Visa Issued'], refused: ['VISA REFUSED DATE', 'Visa refused', 'Visa Rejected'] };
+      const STEPS = { casRequested: ['CAS REQUESTED DATE', 'CAS requested', 'CAS Stage'], casReceived: ['CAS RECEIVED DATE', 'CAS received', ''] /* CAS Issued is no stage (the owner, 5 Dec 2026): the student stays at CAS Stage */, lodged: ['VISA LODGE DATE', 'Visa lodged', 'Visa Lodge'], vfs: ['VFS ATTENDED DATE', 'VFS attended', ''], visa: ['VISA RECEIVED DATE', 'Visa received', 'Visa Issued'], refused: ['VISA REFUSED DATE', 'Visa refused', 'Visa Rejected'] };
       const st = STEPS[f.step];
       if (!st) return { error: 'Choose the step.' };
       if (strict && stageAt < 0 && f.step !== 'refused') return { error: `This student is ${stageNow}: visa steps are not recorded now.` };
@@ -1493,6 +1518,7 @@ function createPortalApi({
       const now = text(found.row.REMARKS);
       if (!now || now === text(card.autoRemark)) { plan.columns.REMARKS = remark; cards.setAutoRemark(rowId, remark); }
     }
+    if (plan.options.some((o) => o.applied || o.offer)) { const kept = keepSheetDays(rowId, by(req)); if (kept) wrote.options.push(kept); } // before any option is given a day; reopening puts it back
     Object.entries(plan.columns).forEach(([c, v]) => { wrote.columns[c] = [text(found.row[c]), v]; });
     writeColumnsFor(req, rowId, plan.columns);
     if (plan.note) { const n = cards.addNote(rowId, { kind: 'note', text: plan.note }, by(req)); if (n.card) wrote.note = (n.card.notes[n.card.notes.length - 1] || {}).id || ''; }
@@ -1510,7 +1536,11 @@ function createPortalApi({
         // What it was before AND what this task set, so reopening puts back only this task's own answers (a later offer recorded on the
         // same university by its Offer request stays).
         const set = { ...dates, ...(o.course && !same.course ? { course: o.course } : {}) };
-        if (!wrote.options.some((w) => w.id === same.id)) wrote.options.push({ id: same.id, before: Object.fromEntries(['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'course'].map((k) => [k, same[k] || ''])), set });
+        const prev = wrote.options.find((w) => w.id === same.id);
+        if (!prev) wrote.options.push({ id: same.id, before: Object.fromEntries(['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'course'].map((k) => [k, same[k] || ''])), set });
+        // The university keepSheetDays added or filled just before: this task's own answers join that record, so reopening takes them off too.
+        else if (prev.before === null) prev.keys = [...new Set([...(prev.keys || []), ...Object.keys(dates)])];
+        else if (prev.set) prev.set = { ...prev.set, ...set };
         cards.updateOption(rowId, same.id, { ...dates, ...(o.course && !same.course ? { course: o.course } : {}) }, by(req));
       } else {
         const made = cards.addOption(rowId, { university: o.university, course: o.course, ...dates }, by(req));
@@ -2375,8 +2405,10 @@ function createPortalApi({
     if (!studentFiles) { sendJSON(res, 503, { error: 'Documents are not kept on this server.' }); return true; }
     const who = nameOf(found.row) || 'a student';
     const record = (action, line) => activity.record(req, req.user, action, { app: 'Student documents', changes: [line] });
+    // Which of the type's three files (the owner, 5 Dec 2026): ?slot=2 or 3; the first when not given.
+    const slotAsked = new URL(req.url, 'http://x').searchParams.get('slot');
     if (req.method === 'GET') {
-      const file = studentFiles.file(rowId, key);
+      const file = studentFiles.file(rowId, key, slotAsked ? Number(slotAsked) : 1);
       if (!file) { sendJSON(res, 404, { error: 'No file of this type yet.' }); return true; }
       const inline = new URL(req.url, 'http://x').searchParams.get('open') === '1' && /^(application\/pdf|image\/(png|jpeg))$/.test(file.type);
       const ascii = file.name.replace(/[^\x20-\x7e]+/g, '').replace(/["\\]/g, '') || `document${path.extname(file.path)}`;
@@ -2396,10 +2428,10 @@ function createPortalApi({
       sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
       return true;
     }
-    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req));
-    if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
+    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0);
+    if (out.error) { sendJSON(res, out.status || 400, { error: out.error, ...(out.full ? { full: true } : {}) }); return true; }
     const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}`);
+    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}`);
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: out.replaced, documents: studentFiles.listFor(rowId, tabs.tabs) });
     return true;
   }
@@ -2734,7 +2766,10 @@ function createPortalApi({
         if (refused) { sendJSON(res, 400, { error: refused }); return true; }
       }
       if (body.preview === true) {
-        const list = Object.keys(changes).map((c) => ({ column: c, label: Fields.columnLabel(c), from: shown(found.row[c]), to: shown(changes[c]) }));
+        // The two worked-out cells (Fee after scholarship, Remaining tuition fee) are not listed as things saved: "Fee after scholarship"
+        // read as the Net Fee (owner, 6 Dec 2026). The money block below says the Net Fee, Paid and Remaining Balance instead.
+        const WORKED = ['FEE AFTER SCHOLARSHIP', 'REMAINING TUITION FEE'];
+        const list = Object.keys(changes).filter((c) => !WORKED.includes(c)).map((c) => ({ column: c, label: c === 'GROSS FEE' ? 'Tuition Fee (£)' : Fields.columnLabel(c), from: shown(found.row[c]), to: shown(changes[c]) }));
         const tabbed = Object.keys(changes).some((c) => STAGE_TAB_CONFIRM.has(c));
         // The fee block as it will be (Add Payment says "Paid becomes ..., Remaining ..."): only when a fee or an installment changes.
         const money = FEE_INPUTS.some((c) => c in changes) ? (() => { const a = feesOf({ ...found.row, ...changes }); const b = feesOf(found.row); return { before: { paid: b.paid, remaining: b.remaining, net: b.net }, after: { paid: a.paid, remaining: a.remaining, net: a.net }, hasFee: a.hasFee }; })() : null;
@@ -2751,15 +2786,10 @@ function createPortalApi({
       // A new Priority University: the university named before keeps its own application and offer days, so they never move to the
       // new one (the owner, 21 Nov 2026).
       if ('UNIVERSITY NAME' in changes) {
-        const oldUni = text(found.row['UNIVERSITY NAME']); const oldCourse = text(found.row['COURSE NAME']);
+        const oldUni = text(found.row['UNIVERSITY NAME']);
         const a0 = isoDate(found.row['APPLICATION SUBMISSION DATE']) || ''; const o0 = isoDate(found.row['OFFER RECEIVED DATE']) || '';
         if (oldUni && (a0 || o0) && squash(oldUni) !== squash(changes['UNIVERSITY NAME'])) {
-          const opts = card.options || [];
-          if (!opts.some((o) => o.applied || o.offer)) { // a legacy student: the days are the old university's
-            const own = opts.find((o) => squash(o.university) === squash(oldUni) && (!oldCourse || !o.course || squash(o.course) === squash(oldCourse))) || opts.find((o) => squash(o.university) === squash(oldUni));
-            if (!own) cards.addOption(rowId, { university: oldUni, course: oldCourse, applied: a0, offer: o0, note: 'From All Students', ...(text(found.row['UNIVERSITY PARTNER']) ? { partner: text(found.row['UNIVERSITY PARTNER']) } : {}) }, 'Student Recruit 360');
-            else cards.updateOption(rowId, own.id, { ...(a0 && !own.applied ? { applied: a0 } : {}), ...(o0 && !own.offer && !own.refused && !own.withdrawn ? { offer: o0 } : {}) }, 'Student Recruit 360');
-          }
+          keepSheetDays(rowId); // a legacy student: the days are the old university's (see keepSheetDays)
         }
       }
       // The day the medical test is booked (the Application details card, the owner, 22 Nov 2026): kept with the card's medical booking.
@@ -2868,6 +2898,7 @@ function createPortalApi({
       // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
       // the offer never before the application (cards.js optionProblem, on what this save changes).
       if (before) { const refused = optionProblem(before, cleanOption(body, before)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } }
+      if (text(body.applied) || text(body.offer)) keepSheetDays(rowId, by(req)); // before this option is given a day
       out = cards.updateOption(rowId, sub, body, by(req));
       if (!out.error && before) {
         const after = (cards.get(rowId).options || []).find((o) => o.id === sub) || {};
@@ -2882,6 +2913,7 @@ function createPortalApi({
       // Version 1.6, fix round 1: read for the option's own intake, so a course shortlisted from April/May has May's fee.
       const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
       { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
+      if (text(body.applied) || text(body.offer)) keepSheetDays(rowId, by(req)); // before this new option has a day
       out = cards.addOption(rowId, { ...body, fee: text(body.fee) || auto.fee || '', scholarship: text(body.scholarship) || auto.scholarship || '', deposit: text(body.deposit) || auto.deposit || '', link: text(body.link) || auto.link || '' }, by(req));
       if (!out.error) note(req, [`${who}: added the option ${[out.option.university, out.option.course].filter(Boolean).join(', ')}`]);
       if (!out.error) { const line = applicationNote({}, out.option); if (line) cards.addNote(rowId, { kind: 'note', text: line }, by(req)); }
@@ -2900,6 +2932,33 @@ function createPortalApi({
   // team's student goes to the current intake at the team's own stage, with only what the team may fill in (teamSave
   // checks it with the same rules as a save from the sheet). The card details are kept with the new student.
   // Adds one student (the sheet row and the card) with the rules of the sheet. Returns { status, json }.
+  // The Receiving Partner of a new student, from where the student came from (the owner, 5 Dec 2026: Add student asks first Head Office,
+  // Branch or Agent): a branch is that branch, an agent that agent, everything else the Head Office. The person's own answer, not a guess.
+  function receivingFor(source, detail) {
+    const s = text(source);
+    if (!s) return '';
+    if (Fields.isBranchValue(s)) return s;
+    if (s === 'Agent') return text(detail).slice(0, 120);
+    return 'Head Office';
+  }
+  // Written on the new row when the team's own save could not carry it (a team that does not fill in that column); only when empty.
+  function tagReceiving(req, rowId, detail) {
+    const wb = getWorkbook();
+    let hit = false;
+    const sheets = wb.sheets.map((sh) => {
+      if (!sh.columns.includes('RECEIVING PARTNER')) return sh;
+      const i = sh.rows.findIndex((r) => r && r._id === rowId);
+      if (i < 0 || text(sh.rows[i]['RECEIVING PARTNER'])) return sh;
+      const rp = receivingFor(sh.rows[i]['STUDENT SOURCE'], detail);
+      if (!rp) return sh;
+      hit = true;
+      const rows = sh.rows.slice(); rows[i] = { ...rows[i], 'RECEIVING PARTNER': rp };
+      return { ...sh, rows };
+    });
+    if (!hit) return;
+    const next = { ...wb, revision: wb.revision + 1, sheets };
+    try { writeWorkbook(next, req.user && req.user.id); recordChanges(req, wb, next); } catch (e) { console.error('[new student receiving partner]', e.message); }
+  }
   function addStudent(req, body) {
     const wb = getWorkbook();
     if (!wb) { return { status: 500, json: { error: 'Could not read the data file' } }; }
@@ -2947,6 +3006,7 @@ function createPortalApi({
       const row = { _id: rowId };
       sheet.columns.forEach((c) => { row[c] = ''; });
       Object.keys(fields).forEach((c) => { if (sheet.columns.includes(c)) row[c] = fields[c]; });
+      if (sheet.columns.includes('RECEIVING PARTNER')) row['RECEIVING PARTNER'] = receivingFor(fields['STUDENT SOURCE'], body.profile && body.profile.sourceDetail);
       if (sheet.columns.includes(STATUS)) row[STATUS] = stage;
       // Version 1.6 (strict data, Admin too): only a stage whose needs the form can meet. A department's starting stage (Mock Stage too,
       // for a student who comes only for the mock interviews) counts as already there, as for the team that adds there (Teams.addProblem,
@@ -2980,6 +3040,7 @@ function createPortalApi({
       // From the passport, and how a Social Media student came (cleanProfile keeps only what is valid).
       ...Object.fromEntries(['dob', 'passportNo', 'address', 'nationality', 'sourcePlatform', 'sourceWay'].filter((k) => text(profile[k]) && !(k === 'dob' && text(profile[k]) > cards.today())).map((k) => [k, text(profile[k])])) }, by(req));
     if (!saved.error && text(body.note)) cards.addNote(rowId, { text: body.note, kind: 'note' }, by(req));
+    tagReceiving(req, rowId, profile.sourceDetail);
     return { status: 200, json: { ok: true, id: rowId, sheetId: sheet.id, revision: getWorkbook().revision } };
   }
 
@@ -3509,7 +3570,7 @@ function createPortalApi({
   // and by whom, and may add a note. Only Admin brings a student back (the owner, 28 Nov 2026: no team moves a student back).
   const STOPPED = ['Hold', 'Withdrawn'];
   // Where each stage stands on the five steps shown for a student who moved on: Apply, Mock, Payment, CAS, Visa (5: all done).
-  const STEP_OF = { 'Application Stage': 0, 'Mock Stage': 1, 'PCI Failed': 1, 'Payment Stage': 2, 'CAS Stage': 3, 'CAS Issued': 3, 'Visa Lodge': 4, 'Visa Rejected': 4, 'Visa Issued': 5 };
+  const STEP_OF = { 'Application Stage': 0, 'Mock Stage': 1, 'PCI Failed': 1, 'Payment Stage': 2, 'CAS Stage': 3, 'Visa Lodge': 4, 'Visa Rejected': 4, 'Visa Issued': 5 };
   // `bare` (version 1.6, task J): for an account without the Payment, CAS and Visa tabs (the Follow-up Team): what happened, never its
   // day ("Payment made", "CAS issued", "Visa issued").
   function progressOf(row, card, stage, bare = false) {
@@ -3539,7 +3600,8 @@ function createPortalApi({
     // Fix round 2: the Follow-up Team's list (`bare`) says the steps of answer 38 ("Payment made", "CAS issued", "Visa issued"): "CAS
     // issued" for CAS Issued and for Visa Lodge (the CAS is issued; the lodging is Admin's work). Admin's own words stay.
     else if (stage === 'Visa Lodge') latest = { text: isoDate(row['VISA LODGE DATE']) ? 'Visa lodged' : 'At Visa Lodge', sub: stageDay(row['VISA LODGE DATE']), tone: '' };
-    else if (stage === 'CAS Issued') latest = { text: isoDate(row['CAS RECEIVED DATE']) ? 'CAS received' : 'At CAS Issued', sub: stageDay(row['CAS RECEIVED DATE']), tone: isoDate(row['CAS RECEIVED DATE']) ? 'good' : '' };
+    // CAS Stage holds the whole CAS step since CAS Issued is no stage (the owner, 5 Dec 2026): received, else requested, else waiting.
+    else if (stage === 'CAS Stage' && isoDate(row['CAS RECEIVED DATE'])) latest = { text: 'CAS received', sub: stageDay(row['CAS RECEIVED DATE']), tone: 'good' };
     else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: stageDay(row['CAS REQUESTED DATE']), tone: '' };
     else if (stage === 'Payment Stage') latest = { text: isoDate(row['PAYMENT DATE']) ? 'Payment made' : 'Waiting for payment', sub: stageDay(row['PAYMENT DATE']), tone: '' };
     else if (stage === 'Mock Stage') {

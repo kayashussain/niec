@@ -163,7 +163,7 @@ function progressWorkedOut(row, status) {
 }
 
 // Version 1.2: which steps a student's stage is past while the step's own date is missing (so the step is not counted).
-const STAGE_OF = { paid: 'CAS Stage', cas: 'CAS Issued', lodged: 'Visa Lodge', visa: 'Visa Issued' };
+const STAGE_OF = { paid: 'CAS Stage', cas: 'Visa Lodge', lodged: 'Visa Lodge', visa: 'Visa Issued' };
 function stageGaps(status, p) {
   const rank = PIPELINE.indexOf(status);
   const out = {};
@@ -202,7 +202,7 @@ function chaseRules(row, status, p, today) {
   const casReqDays = waited('CAS REQUESTED DATE');
   if (status === 'CAS Stage' && !has(row, 'CAS RECEIVED DATE') && casReqDays !== null && casReqDays >= 14) rule('casWaiting', `CAS requested ${casReqDays} days ago, not received`, casReqDays);
   const casDays = waited('CAS RECEIVED DATE');
-  if (status === 'CAS Issued' && !has(row, 'VISA LODGE DATE') && casDays !== null && casDays >= 7) rule('visaNotLodged', `CAS received ${casDays} days ago, visa not lodged`, casDays);
+  if (status === 'CAS Stage' && !has(row, 'VISA LODGE DATE') && casDays !== null && casDays >= 7) rule('visaNotLodged', `CAS received ${casDays} days ago, visa not lodged`, casDays);
   const lodgeDays = waited('VISA LODGE DATE');
   if (status === 'Visa Lodge' && lodgeDays !== null && lodgeDays >= 21) rule('visaWaiting', `Visa lodged ${lodgeDays} days ago, no decision`, lodgeDays);
   return out;

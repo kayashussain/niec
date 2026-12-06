@@ -27,16 +27,23 @@ function createStudentFiles({ dir }) {
   const folderOf = (rowId) => path.join(root, rowId);
   const indexFile = (rowId) => path.join(folderOf(rowId), 'index.json');
 
-  // What is kept for this student: { <type key>: { key, type, name, stored, ext, size, uploadedAt, uploadedBy } }.
+  // Up to three files of one type (the owner, 5 Dec 2026). The first is kept under the type's key, as before (so every file already
+  // kept stays where it was); the 2nd and 3rd under "<key>#2" and "<key>#3".
+  const MAX_FILES = Fields.MAX_DOCUMENT_FILES;
+  const slotKey = (key, slot) => (slot > 1 ? `${key}#${slot}` : key);
+  const slotOf = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= MAX_FILES ? n : 0; };
+  // What is kept for this student: { <type key, or key#2 / key#3>: { key, slot, type, name, stored, ext, size, uploadedAt, uploadedBy } }.
   function index(rowId) {
     if (!ID_RE.test(String(rowId || ''))) return {};
     let raw;
     try { raw = JSON.parse(fs.readFileSync(indexFile(rowId), 'utf8')); } catch (e) { return {}; }
     const out = {};
-    Object.entries((raw && raw.files) || {}).forEach(([key, e]) => {
-      const t = Fields.documentType(key);
-      if (!t || !e || typeof e.stored !== 'string' || !/^[a-z0-9-]+\.[a-z]{3,4}$/.test(e.stored)) return;
-      out[key] = { key, type: t.name, tab: t.tab, name: String(e.name || ''), stored: e.stored, ext: KINDS.includes(e.ext) ? e.ext : '', size: Number(e.size) || 0, uploadedAt: String(e.uploadedAt || ''), uploadedBy: String(e.uploadedBy || '') };
+    Object.entries((raw && raw.files) || {}).forEach(([k, e]) => {
+      const m = /^([a-z0-9-]+)(?:#([23]))?$/.exec(k);
+      const t = m && Fields.documentType(m[1]);
+      if (!t || t.key !== m[1] || !e || typeof e.stored !== 'string' || !/^[a-z0-9-]+\.[a-z]{3,4}$/.test(e.stored)) return;
+      const slot = m[2] ? Number(m[2]) : 1;
+      out[k] = { key: t.key, slot, type: t.name, tab: t.tab, name: String(e.name || ''), stored: e.stored, ext: KINDS.includes(e.ext) ? e.ext : '', size: Number(e.size) || 0, uploadedAt: String(e.uploadedAt || ''), uploadedBy: String(e.uploadedBy || '') };
     });
     return out;
   }
@@ -45,9 +52,11 @@ function createStudentFiles({ dir }) {
     return Object.values(index(rowId)).filter((e) => tabs.includes(e.tab)).map(({ stored, ...e }) => e);
   }
 
-  // Saves (or replaces) the file of one type. `ext`: the kind the page says it is (".pdf"); `bytes`: the file.
+  // Saves (or replaces) one file of a type. `ext`: the kind the page says it is (".pdf"); `bytes`: the file; `slot`: which of the
+  // type's three files (1 to 3) it is; none: the first (as before one file per type). The card names it: the next free one, or with all
+  // three kept the one the person chose to replace.
   // { entry, replaced } or { error, status }.
-  function save(rowId, key, studentName, ext, bytes, by) {
+  function save(rowId, key, studentName, ext, bytes, by, slot = 0) {
     if (!ID_RE.test(String(rowId || ''))) return { error: 'No such student.', status: 404 };
     const t = Fields.documentType(key);
     if (!t || t.key !== key) return { error: 'Choose the document type from the list.', status: 400 };
@@ -57,14 +66,20 @@ function createStudentFiles({ dir }) {
     if (bytes.length > MAX_BYTES) return { error: 'That file is bigger than 5 MB. It is made smaller on your computer before it is sent: choose it again, or save it as a PDF and upload again.', status: 413 };
     if (!looksLike(kind, bytes)) return { error: `That file is not really a ${kind === '.jpeg' ? 'JPG' : kind.slice(1).toUpperCase()} file. Please upload the original document.`, status: 400 };
     const was = index(rowId);
-    const old = was[key] || null;
+    let n = slotOf(slot);
+    if (slot && !n) return { error: 'Choose which of the three files this is.', status: 400 };
+    if (!n) n = 1; // no file named: the first, replaced as before (the card always names one)
+    // A 2nd file only next to a 1st, a 3rd only next to a 2nd: the files stay numbered 1, 2, 3 with no gap.
+    if (n > 1 && !was[slotKey(key, n - 1)]) return { error: `Upload the ${t.name} as file ${n - 1} first.`, status: 400 };
+    const ix = slotKey(key, n);
+    const old = was[ix] || null;
     const stored = `${t.key}-${crypto.randomBytes(6).toString('hex')}${kind === '.jpeg' ? '.jpg' : kind}`;
-    const entry = { key, type: t.name, tab: t.tab, name: Fields.documentName(t.name, studentName, kind === '.jpeg' ? '.jpg' : kind), stored, ext: kind === '.jpeg' ? '.jpg' : kind, size: bytes.length, uploadedAt: new Date().toISOString(), uploadedBy: String(by || '') };
+    const entry = { key, slot: n, type: t.name, tab: t.tab, name: Fields.documentName(t.name, studentName, kind === '.jpeg' ? '.jpg' : kind, n), stored, ext: kind === '.jpeg' ? '.jpg' : kind, size: bytes.length, uploadedAt: new Date().toISOString(), uploadedBy: String(by || '') };
     fs.mkdirSync(folderOf(rowId), { recursive: true });
     // The new file first, then the index that names it; the old file only once both are safely on disk.
     writeFileAtomic(path.join(folderOf(rowId), stored), bytes);
     const files = Object.fromEntries(Object.entries(was).map(([k, e]) => [k, e]));
-    files[key] = entry;
+    files[ix] = entry;
     try {
       writeFileAtomic(indexFile(rowId), JSON.stringify({ files }, null, 2));
     } catch (e) {
@@ -76,9 +91,9 @@ function createStudentFiles({ dir }) {
     return { entry: shown, replaced: old ? { name: old.name, size: old.size, uploadedAt: old.uploadedAt, uploadedBy: old.uploadedBy } : null };
   }
 
-  // The file of one type: { path, name, type (its MIME type), entry } or null.
-  function file(rowId, key) {
-    const e = index(rowId)[key];
+  // One file of a type (`slot` 1 to 3, the first when not given): { path, name, type (its MIME type), entry } or null.
+  function file(rowId, key, slot = 1) {
+    const e = index(rowId)[slotKey(key, slotOf(slot) || 1)];
     if (!e) return null;
     const p = path.join(folderOf(rowId), e.stored);
     if (!fs.existsSync(p)) return null;
