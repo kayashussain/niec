@@ -121,7 +121,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-k { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; }
 #view#view#view#view#view.nc .nc-v { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; min-width: 0 !important; }
 #view#view#view#view#view.nc .nc-v.nc-wrap { white-space: normal !important; }
-#view#view#view#view#view.nc .nc-v a { color: var(--nc-ink) !important; text-decoration: none !important; }
+#view#view#view#view#view.nc .nc-v a { color: var(--nc-ink) !important; text-decoration: none !important; font-weight: 400 !important; } /* WhatsApp regular as the other values (board N1; fix batch A) */
 #view#view#view#view#view.nc .nc-v a:hover { text-decoration: underline !important; }
 #view#view#view#view#view.nc .nc-v.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-none { color: var(--nc-faint) !important; }
