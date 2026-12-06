@@ -2089,6 +2089,33 @@ ${L} body ${SH} a:not(.btn) { color: #1d4ed8; }
 ${L} body:not(#pt0) ${SH} a.bp-portal { background: #fff; border: 1px solid #e7e9ee; color: #14532d; box-shadow: none; }
 ${L} body:not(#pt0) ${SH} a.bp-portal:hover { background: #e6f2ea; border: 1px solid #e7e9ee; color: #14532d; box-shadow: none; }
 ${A} body:not(#pt0) ${SH} a.bp-portal { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; text-decoration: none; }
+/* The measured QA of 7 Dec 2026 against boards R1 and R2. Outline buttons are the 1px #e7e9ee border only: the Chrome look's grey
+   inset ring (rgb(116,119,117)) on every plain .btn outranked the page's own "no shadow" (one more id here). */
+${L} body:not(#pt0) :is(${PT}, ${SH}) .btn:not(.btn-primary) { box-shadow: none; }
+/* R1's words: the cells 400, a name 14px on an 18px line, a line under it 12px on a 15px line, so a row is 56px as drawn. */
+${A} body:not(#pt0) ${PT} :is(.bp-table, .p-table) td { font-weight: 400; box-sizing: border-box; }
+${A} body:not(#pt0) ${PT} .bp-row-name { font-size: 14px; font-weight: 500; line-height: 18px; }
+${A} body:not(#pt0) ${PT} :is(.bp-row-sub, .bp-table .bp-muted, .bp-num-cell small) { font-size: 12px; font-weight: 400; line-height: 15px; }
+${A} body:not(#pt0) ${PT} .bp-num-cell b { font-size: 14px; font-weight: 500; line-height: 18px; }
+${A} body:not(#pt0) ${PT} .bp-count, ${A} body:not(#pt0) ${PT} .bp-search input, ${A} body:not(#pt0) ${PT} .bp-tools #q { font-weight: 400; }
+/* R2: the panel 600px wide; its titles, headings and labels in IBM Plex like the rest of it (the Chrome look set Google Sans on them). */
+${A} body:not(#pt0) ${SH} .bp-sheet { width: min(600px, calc(100vw - 40px)); }
+${A} body:not(#pt0) ${SH} :is(h1, h2, h3, h4, legend, label, .p-label, .p-field > span, .pu-field > span) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${A} body:not(#pt0) ${SH} .bp-person .bp-strong { font-size: 14px; font-weight: 500; line-height: 18px; }
+${L} body:not(#pt0) ${SH} .bp-person .bp-strong { color: #16181d; }
+${A} body:not(#pt0) ${SH} .bp-person .bp-muted { font-size: 12px; font-weight: 400; line-height: 15px; }
+${L} body:not(#pt0) ${SH} .bp-person .bp-muted { color: #69707c; }
+/* The edit form: the Save bar the panel's whole width, its buttons 40px with 10px corners (not pills), fields 40px with 10px corners,
+   labels 13px, Remove grey. */
+${A} body:not(#pt0) ${SH} :is(.bp-savebar, .pu-savebar) { width: auto; max-width: none; box-sizing: border-box; }
+${A} body:not(#pt0) ${SH} :is(.bp-savebar, .pu-savebar) .btn { height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500; line-height: 1; }
+${A} body:not(#pt0) ${SH} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) { height: 40px; min-height: 40px; border-radius: 10px; box-sizing: border-box; box-shadow: none; }
+${L} body:not(#pt0) ${SH} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #d0d5dd; box-shadow: none; }
+${L} body:not(#pt0) ${SH} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus { border-color: #166534; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; outline: 0; }
+${A} body:not(#pt0) ${SH} textarea { border-radius: 10px; }
+${A} body:not(#pt0) ${SH} :is(.p-label, .p-field > span, .pu-field > span) { font-size: 13px; font-weight: 500; line-height: 18px; }
+${L} body:not(#pt0) ${SH} :is(.p-label, .p-field > span, .pu-field > span) { color: #3d434d; }
+${L} body:not(#pt0) ${SH} :is(.bp-remove, .pu-remove) { color: #69707c; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the side menu on a short window (browser zoom 125% to 150% on the owner's 1366 x 768 laptop) | from:
@@ -2618,6 +2645,39 @@ ${A} body dialog.p-dialog:has(.ev-win) .p-form-2 { gap: 16px 12px; }
 ${L} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(.p-label, .ev-choice-label) { color: #3d434d; }
 ${A} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { height: 40px; min-height: 40px; }
 ${L} body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not(:focus), select:not(:focus), textarea:not(:focus)) { border-color: #d0d5dd; }
+/* The measured QA of 7 Dec 2026 against boards E1 to E3. Outline buttons are the 1px #e7e9ee border only: the Chrome look's grey inset
+   ring on every plain .btn (Edit, Note, Cancel) outranked the page's own (one more id here). */
+${L} body:not(#pt0) :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:not(.btn-primary) { box-shadow: none; }
+${A} body:not(#pt0) :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:has(> svg) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+${A} body:not(#pt0) :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-sm:has(> svg) { gap: 6px; }
+/* E1: the list's words, a name 14px on an 18px line, the line under it 12px regular on a 15px line, cells regular, rows 56px. */
+${A} body:not(#pt0) .ev-page .ev-table td { height: 56px; font-weight: 400; box-sizing: border-box; }
+${A} body:not(#pt0) .ev-page .ev-name { font-size: 14px; font-weight: 500; line-height: 18px; }
+${A} body:not(#pt0) .ev-page .ev-sub { font-size: 12px; font-weight: 400; line-height: 15px; }
+/* E1: the list's search 260 x 34 with 9px corners, its words regular; "Intake" 14px. */
+${A} body:not(#pt0) main.ev-page .ev-bar .ev-search { width: 260px; height: 34px; min-height: 34px; border-radius: 9px; box-sizing: border-box; font-weight: 400; }
+${A} body:not(#pt0) main.ev-page .ev-search { font-weight: 400; }
+${A} body:not(#pt0) main.ev-page .ev-intake > span { font-size: 14px; font-weight: 400; }
+/* E2, an opened event: the Follow-up table's heading in IBM Plex; Stage as plain words; the last contact 14px regular; the funnel's
+   labels regular; "Not yet" in ink like the other names. */
+${A} body:not(#pt0) main.ev-page .ev-person.head > div { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+${A} body:not(#pt0) main.ev-page .ev-person > div { font-weight: 400; }
+${A} body:not(#pt0) main.ev-page .ev-person .who { font-weight: 500; }
+${A} body:not(#pt0) main.ev-page .ev-person .p-pill { display: inline; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 14px; font-weight: 400; line-height: inherit; }
+${A} body:not(#pt0) main.ev-page .ev-person .p-pill::before { content: none; display: none; }
+${L} body:not(#pt0) main.ev-page .ev-person .p-pill { color: #16181d; }
+${A} body:not(#pt0) main.ev-page .ev-when { font-size: 14px; font-weight: 400; }
+${A} body:not(#pt0) main.ev-page .ev-flow2-line > span { font-weight: 400; }
+${A} body:not(#pt0) main.ev-page .ev-who-row span { font-size: 14px; font-weight: 400; }
+${L} body:not(#pt0) main.ev-page .ev-who-row.is-none span { color: #16181d; }
+/* E2: the back link's chevron (drawn by events-page.js) beside its words. */
+${A} body:not(#pt0) main.ev-page .ev-back svg { flex: none; }
+/* Zoom 125% to 150% (910px): the title keeps at least 420px, the buttons go under it when both do not fit beside each other. */
+${A} body:not(#pt0) main.ev-page #eventView .ev-head.ev-head { flex-wrap: wrap; row-gap: 12px; }
+${A} body:not(#pt0) main.ev-page #eventView .ev-head-words { flex: 1 1 420px; }
+/* E3, New event or campaign: the title in ink, the Note box 64px tall. */
+${L} body:not(#pt0) dialog.p-dialog:has(.ev-win) .p-dialog-head h2 { color: #16181d; }
+${A} body:not(#pt0) dialog.p-dialog:has(.ev-win .p-form-2) textarea { height: 64px; min-height: 64px; padding: 10px 12px; resize: none; box-sizing: border-box; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the Mock Team's Bookings page (Upcoming, Available slots, Setup) in the canvas look | from: the Chrome

@@ -30785,6 +30785,39 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-form-2 :is(.p-label, .ev-choice-label) { color: #3d434d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { height: 40px !important; min-height: 40px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-form-2 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not(:focus), select:not(:focus), textarea:not(:focus)) { border-color: #d0d5dd !important; }
+/* The measured QA of 7 Dec 2026 against boards E1 to E3. Outline buttons are the 1px #e7e9ee border only: the Chrome look's grey inset
+   ring on every plain .btn (Edit, Note, Cancel) outranked the page's own (one more id here). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:not(.btn-primary) { box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:has(> svg) { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-sm:has(> svg) { gap: 6px !important; }
+/* E1: the list's words, a name 14px on an 18px line, the line under it 12px regular on a 15px line, cells regular, rows 56px. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .ev-page .ev-table td { height: 56px !important; font-weight: 400 !important; box-sizing: border-box !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .ev-page .ev-name { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .ev-page .ev-sub { font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; }
+/* E1: the list's search 260 x 34 with 9px corners, its words regular; "Intake" 14px. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-bar .ev-search { width: 260px !important; height: 34px !important; min-height: 34px !important; border-radius: 9px !important; box-sizing: border-box !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-search { font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-intake > span { font-size: 14px !important; font-weight: 400 !important; }
+/* E2, an opened event: the Follow-up table's heading in IBM Plex; Stage as plain words; the last contact 14px regular; the funnel's
+   labels regular; "Not yet" in ink like the other names. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-person.head > div { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-person > div { font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-person .who { font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-person .p-pill { display: inline !important; height: auto !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; font-size: 14px !important; font-weight: 400 !important; line-height: inherit !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-person .p-pill::before { content: none !important; display: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-person .p-pill { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-when { font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-flow2-line > span { font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-who-row span { font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-who-row.is-none span { color: #16181d !important; }
+/* E2: the back link's chevron (drawn by events-page.js) beside its words. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page .ev-back svg { flex: none !important; }
+/* Zoom 125% to 150% (910px): the title keeps at least 420px, the buttons go under it when both do not fit beside each other. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page #eventView .ev-head.ev-head { flex-wrap: wrap !important; row-gap: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) main.ev-page #eventView .ev-head-words { flex: 1 1 420px !important; }
+/* E3, New event or campaign: the title in ink, the Note box 64px tall. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) dialog.p-dialog:has(.ev-win) .p-dialog-head h2 { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) dialog.p-dialog:has(.ev-win .p-form-2) textarea { height: 64px !important; min-height: 64px !important; padding: 10px 12px !important; resize: none !important; box-sizing: border-box !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) *:not(svg):not(svg *), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap *:not(svg):not(svg *) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):has(main.bp-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):has(body.sr360-apply-through), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-body:has(main.bp-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through { background: #fff !important; }
@@ -31017,6 +31050,33 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal { background: #fff !important; border: 1px solid #e7e9ee !important; color: #14532d !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal:hover { background: #e6f2ea !important; border: 1px solid #e7e9ee !important; color: #14532d !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal { display: inline-flex !important; align-items: center !important; height: 32px !important; min-height: 32px !important; padding: 0 14px !important; border-radius: 16px !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; }
+/* The measured QA of 7 Dec 2026 against boards R1 and R2. Outline buttons are the 1px #e7e9ee border only: the Chrome look's grey
+   inset ring (rgb(116,119,117)) on every plain .btn outranked the page's own "no shadow" (one more id here). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(:is(main.bp-page, body.sr360-apply-through main.p-page), .bp-sheet-wrap) .btn:not(.btn-primary) { box-shadow: none !important; }
+/* R1's words: the cells 400, a name 14px on an 18px line, a line under it 12px on a 15px line, so a row is 56px as drawn. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) :is(.bp-table, .p-table) td { font-weight: 400 !important; box-sizing: border-box !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-row-name { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) :is(.bp-row-sub, .bp-table .bp-muted, .bp-num-cell small) { font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-num-cell b { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-count, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search input, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools #q { font-weight: 400 !important; }
+/* R2: the panel 600px wide; its titles, headings and labels in IBM Plex like the rest of it (the Chrome look set Google Sans on them). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-sheet { width: min(600px, calc(100vw - 40px)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(h1, h2, h3, h4, legend, label, .p-label, .p-field > span, .pu-field > span) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-person .bp-strong { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-person .bp-strong { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-person .bp-muted { font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-person .bp-muted { color: #69707c !important; }
+/* The edit form: the Save bar the panel's whole width, its buttons 40px with 10px corners (not pills), fields 40px with 10px corners,
+   labels 13px, Remove grey. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(.bp-savebar, .pu-savebar) { width: auto !important; max-width: none !important; box-sizing: border-box !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(.bp-savebar, .pu-savebar) .btn { height: 40px !important; min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) { height: 40px !important; min-height: 40px !important; border-radius: 10px !important; box-sizing: border-box !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #d0d5dd !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus { border-color: #166534 !important; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea !important; outline: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap textarea { border-radius: 10px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(.p-label, .p-field > span, .pu-field > span) { font-size: 13px !important; font-weight: 500 !important; line-height: 18px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(.p-label, .p-field > span, .pu-field > span) { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(.bp-remove, .pu-remove) { color: #69707c !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; scrollbar-width: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav::-webkit-scrollbar { display: none !important; }
