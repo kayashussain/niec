@@ -214,6 +214,9 @@
 
   // The eight figures, in one strip. A figure of the current intake opens the list of who it is made of.
   // The three bars under a figure: this intake and the two before it (oldest first), this one in blue. "J27" is Jan 2027.
+  // "Jan 2027" is "January 2027" on the intake tabs (board B2); a name in some other way stays as it is.
+  const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const fullLabel = (label) => { const x = /^([A-Za-z]{3}) (\d{4})$/.exec(label); const i = x ? MONTHS_FULL.findIndex((n) => n.startsWith(x[1])) : -1; return i >= 0 ? `${MONTHS_FULL[i]} ${x[2]}` : label; };
   const shortLabel = (label) => { const x = /^([A-Za-z]{3}) \d{2}(\d{2})$/.exec(label); return x ? x[1][0] + x[2] : label; };
   function miniBars(values, labels) {
     const NS = 'http://www.w3.org/2000/svg';
@@ -246,12 +249,12 @@
     const at = intakes.indexOf(it);
     const trend = intakes.slice(Math.max(0, at), at + 3).reverse(); // intakes are newest first
     const list = [
-      ['students', m.students, 'Total students', m.deferredIn ? `${m.deferredIn} deferred in` : 'In this intake'],
-      ['applications', m.applications, 'Applications submitted', `From ${count(m.applied, 'student')}`],
-      ['offers', m.offers, 'Offers received', `To ${count(m.offered, 'student')}`],
-      ['mocks', m.mocked, 'Mock interviews conducted', 'Students prepared'],
+      ['students', m.students, 'Students', m.deferredIn ? `${m.deferredIn} deferred in` : 'In this intake'],
+      ['applications', m.applications, 'Applications', `From ${count(m.applied, 'student')}`],
+      ['offers', m.offers, 'Offers', `To ${count(m.offered, 'student')}`],
+      ['mocks', m.mocked, 'Mock interviews', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
-      ['payments', m.paid, 'Payments received', 'Deposits paid'],
+      ['payments', m.paid, 'Deposits paid', 'Payments received'],
       ['cas', m.cas, 'CAS received', m.students ? `${P(pctOf(m.cas, m.students))} of students` : 'No students yet'], // never "- of students" (full check, branches 9)
       ['visas', m.visas, 'Visas received', m.visaNo ? `${num(m.visaNo)} refused` : 'None refused'],
     ];
@@ -277,6 +280,7 @@
     const days = m.offerDays;
     const tip = `Students who reached each step. The chip at the end is the share of the step before; amber marks a step where fewer than 60% moved on. ${count(m.offers, 'offer')} ${m.offers === 1 ? 'goes' : 'go'} to ${count(m.offered, 'student')}, because a student can get offers from more than one university.${days.count ? ` An offer takes ${count(days.average, 'day')} on average (middle ${count(days.median, 'day')}), from ${count(days.count, 'offer')} with both days recorded.` : ''}${it.current ? ' This intake is still running, so its later steps will fill in.' : ''}`;
     const c = card('Conversion', tip, 'bd-card');
+    c.querySelector('.md-card-head').after(el('p', 'bd-card-sub', 'From saved dates only')); // board B2 (6 Dec 2026); the "?" stays
     const top = Math.max(1, it.funnel[0].n);
     const box = el('div', 'bd-funnel');
     it.funnel.forEach((f, i) => {
@@ -506,14 +510,15 @@
       const it = d.branch.intakes.find((i) => i.name === chosen) || d.branch.intakes.find((i) => i.current) || d.branch.intakes[0];
       const head = el('header', 'tda-top bd-top');
       const words = el('div', 'bd-top-words');
-      words.append(el('span', 'tda-date', `${d.title} · ${it.name}`), el('h1', '', 'Dashboard'));
+      // Board B2 (6 Dec 2026): "<Branch name> · its own students"; the chosen intake is the tab that is on.
+      words.append(el('span', 'tda-date', `${d.branch.branchName || d.title} · its own students`), el('h1', '', 'Dashboard'));
       head.append(words);
       if (d.branch.intakes.length > 1) {
         const seg = el('div', 'tda-seg');
         seg.setAttribute('role', 'tablist');
         seg.setAttribute('aria-label', 'Which intake');
         d.branch.intakes.forEach((i) => {
-          const b = h('button', { class: 'tda-view', type: 'button', role: 'tab', 'aria-selected': String(i === it) }, i.label);
+          const b = h('button', { class: 'tda-view', type: 'button', role: 'tab', 'aria-selected': String(i === it), title: i.name }, fullLabel(i.label));
           b.addEventListener('click', () => { chosen = i.name; draw2(); });
           seg.append(b);
         });
