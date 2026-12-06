@@ -28,7 +28,7 @@ const { pointsInside } = require('./media-cache');
 const Messages = require('./messages');
 const { buildIndex, linkKey, parseCourses } = require('./course-index');
 const { hostsOf, onHosts } = require('./university-websites');
-const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, channelOf, DECISION_STATUS, MARKET_KINDS, LISTS: PLANNING_LISTS } = require('./planning');
+const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, MARKETING_CHANNELS, channelOf, DECISION_STATUS, MARKET_KINDS, LISTS: PLANNING_LISTS } = require('./planning');
 const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES } = require('./direct');
 const { partnerAccess, shapePartner, seesLogins } = require('./partner-access');
 
@@ -4408,7 +4408,7 @@ function createPortalApi({
       // The intakes new students from an uploaded list can go into: the current one first.
       const wbNow = getWorkbook(); const cur = currentIntake();
       const intakes = wbNow ? Teams.viewFor(req.user, wbNow).sheets.map((sh) => ({ id: sh.id, name: sh.name })).sort((x, y) => (cur && x.id === cur.id ? -1 : cur && y.id === cur.id ? 1 : 0)) : [];
-      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
+      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, marketingChannels: MARKETING_CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
       return true;
     }
     // The choices of the University Partner column: the Partner Universities and the B2B Partners (names only, no terms), for every
