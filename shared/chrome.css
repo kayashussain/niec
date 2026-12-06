@@ -26448,30 +26448,6 @@ html.app-chrome:root body .ev-page .ev-follow .ev-people {
   font-size: 14px;
   font-weight: 500;
 }
-.app-chrome:not([data-theme="dark"]) .ev-cur {
-  background: #dde3ea;
-}
-.app-chrome .ev-cur {
-  border-radius: 8px;
-}
-.app-chrome:not([data-theme="dark"]) .ev-cur button {
-  border: 0;
-  background: transparent;
-  color: #444746;
-}
-.app-chrome .ev-cur button {
-  border-radius: 8px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-}
-.app-chrome:not([data-theme="dark"]) .ev-cur button.on {
-  background: #ffffff;
-  color: #1f1f1f;
-}
-.app-chrome .ev-cur button.on {
-  box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
-}
 .app-chrome:not([data-theme="dark"]) .ev-conv {
   color: #444746;
 }
@@ -30735,6 +30711,33 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-head-acts { flex: none !important; display: flex !important; gap: 8px !important; align-items: center !important; margin-left: auto !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-head-words h2 { margin: 0 !important; font-size: 26px !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #eventView .ev-tags { margin-top: 6px !important; gap: 6px !important; }
+/* The live check of 6 Dec 2026, to the boards. E1: the intake picker is one bordered box, "Intake" grey inside it with the intake and a
+   line chevron; the search and "Newest first" stay in the chip row. E3: the Event | Campaign switch at the top, a red star on what is
+   required, the currency as a select, line chevrons, the fields' grey borders and their 13px labels. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; box-sizing: border-box !important; padding: 0 0 0 14px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake { border: 1px solid #e7e9ee !important; background-color: #fff !important; color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake:focus-within { border-color: #166534 !important; box-shadow: 0 0 0 3px #e6f2ea !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake > span { font-size: 14px !important; font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake #intake { height: 38px !important; min-height: 38px !important; max-width: 220px !important; padding: 0 36px 0 0 !important; border: 0 !important; border-radius: 10px !important; box-shadow: none !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake #intake, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-intake #intake:is(:focus, :focus-visible) { border: 0 !important; background-color: transparent !important; color: #16181d !important; box-shadow: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.ev-page #intake, dialog.p-dialog:has(.ev-win) select) { -webkit-appearance: none !important; appearance: none !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important; padding-right: 36px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.ev-page #intake, dialog.p-dialog:has(.ev-win) select)::picker-icon { display: none !important; content: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-bar-end { display: flex !important; align-items: center !important; gap: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #count { margin: 0 !important; font-size: 13px !important; line-height: 18px !important; white-space: nowrap !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page #count { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-kind { grid-column: 1 / -1 !important; display: flex !important; gap: 2px !important; padding: 4px !important; border-radius: 12px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-kind { background: #f0f2f5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-kind > button { flex: 1 !important; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; border: 0 !important; border-radius: 9px !important; box-shadow: none !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-kind > button { background: transparent !important; color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-kind > button[aria-checked="true"] { background: #fff !important; color: #16181d !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .14) !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-kind > button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.p-label, .ev-choice-label) { font-size: 13px !important; font-weight: 500 !important; line-height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-req { font-size: 13px !important; line-height: 18px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.p-label, .ev-choice-label) { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-req { color: #9f1d14 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):not(:focus) { border-color: #d0d5dd !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .ev-money-row { display: grid !important; grid-template-columns: minmax(0, 1fr) 96px !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) select.ev-cur { width: 100% !important; height: 40px !important; min-height: 40px !important; padding-left: 12px !important; border-radius: 10px !important; }
 /* The windows: white, 12px corners, the canvas's words. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) { background: #fff !important; color: #16181d !important; border-radius: 12px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) .p-dialog-head h2, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > header h2 { font-size: 18px !important; font-weight: 600 !important; }

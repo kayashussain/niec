@@ -8967,16 +8967,6 @@ html[data-theme="dark"] .ev-choices button.on, html[data-theme="dark"] .ev-choic
 html[data-theme="dark"] .ev-choice-label {
   color: #e8eaed;
 }
-html[data-theme="dark"] .ev-cur {
-  background: #4a4c50;
-}
-html[data-theme="dark"] .ev-cur button {
-  color: #e8eaed;
-}
-html[data-theme="dark"] .ev-cur button.on {
-  background: #2f3033;
-  color: #e8eaed;
-}
 html[data-theme="dark"] .ev-conv {
   color: #e8eaed;
 }

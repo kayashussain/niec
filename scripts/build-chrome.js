@@ -2526,6 +2526,33 @@ ${A} body main.ev-page #eventView .ev-head-words { flex: 1 1 auto; min-width: 0;
 ${A} body main.ev-page #eventView .ev-head-acts { flex: none; display: flex; gap: 8px; align-items: center; margin-left: auto; }
 ${A} body main.ev-page #eventView .ev-head-words h2 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
 ${A} body main.ev-page #eventView .ev-tags { margin-top: 6px; gap: 6px; }
+/* The live check of 6 Dec 2026, to the boards. E1: the intake picker is one bordered box, "Intake" grey inside it with the intake and a
+   line chevron; the search and "Newest first" stay in the chip row. E3: the Event | Campaign switch at the top, a red star on what is
+   required, the currency as a select, line chevrons, the fields' grey borders and their 13px labels. */
+${A} body main.ev-page .ev-intake { display: inline-flex; align-items: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 0 0 14px; border-radius: 10px; font-size: 14px; font-weight: 400; }
+${L} body main.ev-page .ev-intake { border: 1px solid #e7e9ee; background-color: #fff; color: #69707c; }
+${L} body main.ev-page .ev-intake:focus-within { border-color: #166534; box-shadow: 0 0 0 3px #e6f2ea; }
+${A} body main.ev-page .ev-intake > span { font-size: 14px; font-weight: 400; }
+${A} body main.ev-page .ev-intake #intake { height: 38px; min-height: 38px; max-width: 220px; padding: 0 36px 0 0; border: 0; border-radius: 10px; box-shadow: none; font-size: 14px; font-weight: 500; }
+${L} body main.ev-page .ev-intake #intake, ${L} body main.ev-page .ev-intake #intake:is(:focus, :focus-visible) { border: 0; background-color: transparent; color: #16181d; box-shadow: none; }
+${A} body :is(main.ev-page #intake, dialog.p-dialog:has(.ev-win) select) { -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; padding-right: 36px; }
+${A} body :is(main.ev-page #intake, dialog.p-dialog:has(.ev-win) select)::picker-icon { display: none; content: none; }
+${A} body main.ev-page .ev-bar-end { display: flex; align-items: center; gap: 12px; }
+${A} body main.ev-page #count { margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; }
+${L} body main.ev-page #count { color: #69707c; }
+${A} body dialog.p-dialog:has(.ev-win) .ev-kind { grid-column: 1 / -1; display: flex; gap: 2px; padding: 4px; border-radius: 12px; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-kind { background: #f0f2f5; }
+${A} body dialog.p-dialog:has(.ev-win) .ev-kind > button { flex: 1; height: 34px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 9px; box-shadow: none; font-size: 14px; font-weight: 500; cursor: pointer; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-kind > button { background: transparent; color: #3d434d; }
+${L} body dialog.p-dialog:has(.ev-win) .ev-kind > button[aria-checked="true"] { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
+${L} body dialog.p-dialog:has(.ev-win) .ev-kind > button:focus-visible { outline: 2px solid #166534; outline-offset: 1px; }
+${A} body dialog.p-dialog:has(.ev-win) :is(.p-label, .ev-choice-label) { font-size: 13px; font-weight: 500; line-height: 18px; }
+${A} body dialog.p-dialog:has(.ev-win) .p-req { font-size: 13px; line-height: 18px; }
+${L} body dialog.p-dialog:has(.ev-win) :is(.p-label, .ev-choice-label) { color: #3d434d; }
+${L} body dialog.p-dialog:has(.ev-win) .p-req { color: #9f1d14; }
+${L} body dialog.p-dialog:has(.ev-win) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):not(:focus) { border-color: #d0d5dd; }
+${A} body dialog.p-dialog:has(.ev-win) .ev-money-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; }
+${A} body dialog.p-dialog:has(.ev-win) select.ev-cur { width: 100%; height: 40px; min-height: 40px; padding-left: 12px; border-radius: 10px; }
 /* The windows: white, 12px corners, the canvas's words. */
 ${L} body dialog.p-dialog:has(.ev-win) { background: #fff; color: #16181d; border-radius: 12px; }
 ${A} body dialog.p-dialog:has(.ev-win) .p-dialog-head h2, ${A} body dialog.p-dialog:has(.ev-win) > header h2 { font-size: 18px; font-weight: 600; }

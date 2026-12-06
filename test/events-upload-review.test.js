@@ -72,3 +72,27 @@ test('Events and its windows are in the canvas look', () => {
   assert.match(css, /dialog\.p-dialog:has\(\.ev-win\)/);
   assert.strictEqual((js.match(/'ev-win'/g) || []).length, 3, 'the form, the review and the removal windows');
 });
+
+// The live check of 6 Dec 2026 (boards E1 and E3). Only the look and the order: what is required and saved is unchanged.
+test('the form as drawn: Event | Campaign at the top, stars on what is required, the currency as a select', () => {
+  const f = js.slice(js.indexOf('function form(a)'));
+  assert.match(f, /'ev-kind p-wide'/);
+  assert.match(f, /role', 'radiogroup'|role: 'radiogroup'/);
+  assert.match(f, /grid\.append\(kindBox, f\.name\.wrap/);
+  assert.match(f, /required: true[\s\S]*required: true/, 'the name and the start date carry the star');
+  assert.match(f, /h\('select', \{ class: 'ev-cur'/);
+  // The switch only narrows the choices; the server still decides the kind from where it ran.
+  const api = fs.readFileSync(path.join(root, 'student-details/portal-api.js'), 'utf8');
+  assert.match(api, /marketingChannels: MARKETING_CHANNELS/);
+  const css = fs.readFileSync(path.join(root, 'shared/chrome.css'), 'utf8');
+  assert.match(css, /\.ev-kind > button\[aria-checked="true"\][^{]*\{[^}]*background: #fff/);
+  assert.match(css, /dialog\.p-dialog:has\(\.ev-win\) \.p-req[^{]*\{[^}]*color: #9f1d14/);
+  assert.match(css, /appearance: none[^}]*background-image: url\("data:image\/svg\+xml/);
+});
+
+test('the list as drawn: one bordered intake box, the search and "Newest first" always in the chip row', () => {
+  assert.match(page, /<label class="ev-intake"><span>Intake<\/span><select id="intake"/);
+  assert.match(page, /<input class="ev-search" id="find" type="search"(?![^>]*hidden)/);
+  assert.doesNotMatch(js, /\$\('find'\)\.hidden =/, 'nothing hides the search');
+  assert.match(js, /'Newest first'/);
+});

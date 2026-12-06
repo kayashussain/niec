@@ -126,8 +126,8 @@
     const q = find.trim().toLowerCase();
     const shown = (show === 'all' ? acts : acts.filter((a) => (show === 'Marketing' ? a.kind === 'Marketing' : a.kind !== 'Marketing')))
       .filter((a) => !q || `${a.name} ${a.channel || ''} ${a.place || ''}`.toLowerCase().includes(q));
-    $('count').textContent = shown.length !== acts.length ? `${shown.length} of ${acts.length}` : ''; // only while a search or a kind narrows the list
-    $('find').hidden = !every.length;
+    // The order, as drawn on E1, and how many show while a search or a kind narrows the list. The search is always there (E1).
+    $('count').textContent = shown.length !== acts.length ? `${shown.length} of ${acts.length} \u00b7 Newest first` : 'Newest first';
     const list = $('list');
     const empty = (title, line, withAdd) => {
       const e = el('div', 'ev-empty');
@@ -492,10 +492,10 @@
     dialog(a ? 'Edit event or campaign' : 'New event or campaign', (body, close) => {
       body.classList.add('ev-win');
       const f = {
-        name: field('Name', { value: a && a.name, max: 120, wide: true, placeholder: 'e.g. UK Education Fair, Kathmandu' }),
+        name: field('Name', { required: true, value: a && a.name, max: 120, wide: true, placeholder: 'e.g. UK Education Fair, Kathmandu' }),
         place: field('Venue or page (optional)', { value: a && a.place, max: 120, placeholder: 'e.g. Hotel Annapurna' }),
         cost: field('Cost', { value: a && (a.costAmount || a.cost) ? String(a.costAmount || a.cost) : '', max: 14, placeholder: 'e.g. 25000' }),
-        date: field('Starts', { kind: 'date', value: a && a.date }),
+        date: field('Starts', { kind: 'date', required: true, value: a && a.date }),
         endDate: field('Ends (optional)', { kind: 'date', value: a && a.endDate }),
         note: field('Note (optional)', { kind: 'area', value: a && a.note, max: 600, wide: true }),
         // The intake it was run for; a new one starts on the intake being looked at.
@@ -503,23 +503,40 @@
       };
       let channel = (a && a.channel) || '';
       // Where it ran: one choice list (the design of 6 Dec 2026). An older entry whose place is no longer offered keeps it as a choice.
+      // Event or Campaign (board E3): the switch only narrows "Where it ran"; what is saved is where it ran, and the server works out
+      // from it whether it is a campaign, as before.
+      const marketing = data.marketingChannels || ['Social media', 'Newspaper, radio or TV', 'Online ads (Google, YouTube)'];
+      const isCampaign = (c) => marketing.includes(c);
+      let kind = channel && isCampaign(channel) ? 'Campaign' : 'Event';
       const whereSel = h('select', { 'aria-required': 'true' });
-      whereSel.append(h('option', { value: '' }, 'Choose where it ran'), ...[...data.channels, ...(channel && !data.channels.includes(channel) ? [channel] : [])].map((c) => h('option', { value: c }, c)));
-      whereSel.value = channel;
+      const fillWhere = () => {
+        const offered = data.channels.filter((c) => (kind === 'Campaign') === isCampaign(c));
+        if (channel && !data.channels.includes(channel)) offered.push(channel); // an older place that is no longer offered stays a choice
+        if (channel && !offered.includes(channel)) channel = '';
+        whereSel.replaceChildren(h('option', { value: '' }, 'Choose where it ran'), ...offered.map((c) => h('option', { value: c }, c)));
+        whereSel.value = channel;
+      };
+      fillWhere();
       whereSel.addEventListener('change', () => { channel = whereSel.value; });
-      const where = el('label', 'p-field'); where.append(el('span', 'ev-choice-label', 'Where it ran'), whereSel);
+      const kindBox = el('div', 'ev-kind p-wide');
+      kindBox.setAttribute('role', 'radiogroup'); kindBox.setAttribute('aria-label', 'Event or campaign');
+      const kindBtns = ['Event', 'Campaign'].map((k) => {
+        const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === kind) }, k);
+        b.addEventListener('click', () => { if (kind === k) return; kind = k; kindBtns.forEach((x) => x.setAttribute('aria-checked', String(x === b))); fillWhere(); });
+        return b;
+      });
+      kindBox.append(...kindBtns);
+      const whereLab = el('span', 'ev-choice-label', 'Where it ran');
+      const star = el('b', 'p-req', ' *'); star.setAttribute('aria-hidden', 'true'); star.title = 'Required'; whereLab.append(star);
+      const where = el('label', 'p-field'); where.append(whereLab, whereSel);
       // The investment in rupees, US dollars or pounds: dollars and pounds are turned into rupees at today's rate when saved.
       let currency = (a && a.costCurrency) || 'NPR';
       const money = el('div', 'ev-money');
-      const cur = el('div', 'ev-cur');
-      cur.setAttribute('role', 'group'); cur.setAttribute('aria-label', 'Currency');
-      const curs = [['NPR', 'Rs'], ['USD', '$'], ['GBP', '\u00a3']].map(([k, t]) => {
-        const b = h('button', { type: 'button', class: k === currency ? 'on' : '', title: { NPR: 'Nepalese rupees', USD: 'US dollars', GBP: 'Pounds' }[k] }, t);
-        b.setAttribute('aria-pressed', String(k === currency));
-        b.addEventListener('click', () => { currency = k; curs.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); hint(); });
-        return b;
-      });
-      cur.append(...curs);
+      // The currency as a select beside the amount (board E3).
+      const cur = h('select', { class: 'ev-cur', 'aria-label': 'Currency' });
+      cur.append(...[['NPR', 'Rs'], ['USD', '$'], ['GBP', '\u00a3']].map(([k, t]) => h('option', { value: k, title: { NPR: 'Nepalese rupees', USD: 'US dollars', GBP: 'Pounds' }[k] }, t)));
+      cur.value = currency;
+      cur.addEventListener('change', () => { currency = cur.value; hint(); });
       const conv = el('small', 'ev-conv');
       const hint = () => { conv.textContent = currency === 'NPR' ? 'In rupees.' : `Turned into rupees at today\u2019s rate.`; };
       hint();
@@ -530,7 +547,7 @@
       f.cost.wrap.append(conv);
       money.append(f.cost.wrap);
       const grid = el('div', 'p-form p-form-2');
-      grid.append(f.name.wrap, where, f.place.wrap, f.date.wrap, f.endDate.wrap, f.intake.wrap, money, f.note.wrap);
+      grid.append(kindBox, f.name.wrap, where, f.place.wrap, f.date.wrap, f.endDate.wrap, f.intake.wrap, money, f.note.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'));
