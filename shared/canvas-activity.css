@@ -1056,3 +1056,14 @@
   margin: 0 20px 18px !important;
 }
 }
+/* The line under the title, as on the board (chrome.css hides the line under every title since 5 Dec; the approved board keeps it) */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity main.ac-page .page-head > div > p {
+  display: block !important;
+  visibility: visible !important;
+}
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-app {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
