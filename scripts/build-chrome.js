@@ -2268,7 +2268,10 @@ ${A}${PT_TODAY} body .dw-page { max-width: none; margin: 0; font-family: "IBM Pl
 ${A}${PT_TODAY} body .dw-page :is(h1, h2, h3, p, span, b, a, button, textarea, input, label, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 /* The title over the date; the bell at the right. */
 ${A}${PT_TODAY} body .dw-page .tda-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0; padding: 28px 0 20px; }
-${A}${PT_TODAY} body .dw-page .tda-title { display: flex; flex-direction: column-reverse; gap: 6px; }
+${A}${PT_TODAY} body .dw-page .tda-title { display: flex; flex-direction: column; gap: 6px; }
+/* The title first, then the date, whichever comes first in the page (the live code writes the title first, older code the date). */
+${A}${PT_TODAY} body .dw-page .tda-title h1 { order: 1; }
+${A}${PT_TODAY} body .dw-page .tda-title .tda-date { order: 2; }
 ${A}${PT_TODAY} body .dw-page .tda-title h1 { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
 ${A}${PT_TODAY} body .dw-page .tda-date { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 400; text-transform: none; letter-spacing: 0; }
 ${L}${PT_TODAY} body .dw-page .tda-title h1 { color: #16181d; }

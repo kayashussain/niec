@@ -30463,7 +30463,10 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page :is(h1, h2, h3, p, span, b, a, button, textarea, input, label, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 /* The title over the date; the bell at the right. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-top { display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 24px !important; margin: 0 !important; padding: 28px 0 20px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-title { display: flex !important; flex-direction: column-reverse !important; gap: 6px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-title { display: flex !important; flex-direction: column !important; gap: 6px !important; }
+/* The title first, then the date, whichever comes first in the page (the live code writes the title first, older code the date). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-title h1 { order: 1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-title .tda-date { order: 2 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-title h1 { margin: 0 !important; font-size: 26px !important; line-height: 1.2 !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-date { margin: 0 !important; font-size: 14px !important; line-height: 1.4 !important; font-weight: 400 !important; text-transform: none !important; letter-spacing: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tda-title h1 { color: #16181d !important; }
