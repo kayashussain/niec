@@ -271,19 +271,16 @@
     const intro = el('div'); intro.append(el('h3', '', 'Upload the inquiry list'), el('p', '', 'Excel or CSV, one student per row. Every line is checked before anything is saved.'));
     const ph = el('div', 'ev-panel-head'); ph.append(intro);
     p.append(ph);
-    const intake = h('select', {});
-    (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id }, s.name)));
-    // New inquiries go into the event's own intake unless another is chosen.
-    if (a.intake && (data.intakes || []).some((s) => s.id === a.intake)) intake.value = a.intake;
+    // New inquiries go into the event's own intake unless another is chosen: chosen in the review window (the design of 6 Dec 2026).
+    const firstIntake = a.intake && (data.intakes || []).some((s) => s.id === a.intake) ? a.intake : '';
     const file = h('input', { type: 'file', accept: '.xlsx,.csv' });
     const row = el('div', 'ev-upload');
-    const l1 = el('label'); l1.append('Intake for new inquiries', intake);
     // The file is dropped on a soft area or chosen with a click on it, instead of the browser's plain "Choose File" button.
     const drop = el('label', 'ev-drop');
     const dropText = el('span', 'ev-drop-words');
     const sayFile = (name) => { dropText.replaceChildren(el('b', '', name || 'Drop the Excel or CSV file here'), el('span', '', name ? 'Choose another file' : 'or click to choose one')); };
     sayFile('');
-    drop.append(el('span', 'ev-drop-icon', '\u2191'), dropText, file);
+    drop.append(el('span', 'ev-drop-icon', '↑'), dropText, file);
     ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
     drop.addEventListener('drop', (e) => {
@@ -294,7 +291,7 @@
       try { const dt = new DataTransfer(); dt.items.add(f); file.files = dt.files; } catch { /* an older browser: the click still works */ }
       useFile(f);
     });
-    row.append(l1, drop);
+    row.append(drop);
     const out = el('div');
     // Take the list back (the owner, 14 Nov 2026): remove the enquiries this list added, to upload a better one, without deleting
     // the event. Only those nobody has worked on go; the review says who stays and why, and a copy of everything is saved first.
@@ -307,6 +304,7 @@
     ph.append(takeBack);
     p.append(row, out);
     file.addEventListener('change', () => { const f = file.files && file.files[0]; if (f) useFile(f); });
+    const reset = () => { file.value = ''; sayFile(''); };
     async function useFile(f) {
       sayFile(f.name);
       out.replaceChildren(el('p', 'p-muted', 'Reading the file…'));
@@ -315,53 +313,101 @@
       if (!lines.length) { out.replaceChildren(el('div', 'p-notice bad', 'No names were found in that file.')); return; }
       const rows = lines.map((r) => ({ first: r.first, last: r.last, email: r.email, phone: r.phone, level: r.level || '', intake: r.intake || '', inquiryDate: r.inquiryDate || '', inquiryTime: r.inquiryTime || '', place: r.place || '', extra: r.extra || '' }));
       let pre;
-      try { pre = await api(`/api/activities/${a.id}/students`, { rows, sheetId: intake.value, preview: true }); } catch (e) { out.replaceChildren(el('div', 'p-notice bad', e.message)); return; }
-      out.replaceChildren(review(pre, async () => {
-        const done = await api(`/api/activities/${a.id}/students`, { rows, sheetId: intake.value });
-        say(`${done.added} added, ${done.linked} linked${done.updated ? `, ${done.updated} given the new details` : ''}`);
-        file.value = ''; sayFile('');
-        await refresh();
-        if (done.failed.length) window.NiecUI.toast('Not done: ' + done.failed.join(' | '), { type: 'error' });
-      }, () => { out.replaceChildren(); file.value = ''; sayFile(''); }));
+      try { pre = await api(`/api/activities/${a.id}/students`, { rows, sheetId: firstIntake, preview: true }); } catch (e) { out.replaceChildren(el('div', 'p-notice bad', e.message)); return; }
+      out.replaceChildren();
+      const done = await review({ file: f.name, rows, pre, sheetId: firstIntake, preview: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId, preview: true }), save: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId }) });
+      reset();
+      if (done === 'again') { file.click(); return; }
+      if (!done) return;
+      say(`${done.added} added, ${done.linked} linked${done.updated ? `, ${done.updated} given the new details` : ''}`);
+      await refresh();
+      if (done.failed.length) window.NiecUI.toast('Not done: ' + done.failed.join(' | '), { type: 'error' });
     }
     return p;
   }
 
-  const WHAT = { new: 'New', link: 'Match', update: 'Update', already: 'Linked', other: 'Other event', check: 'Check', removed: 'Removed before', joined: 'Joined', problem: 'Skipped' };
-  // The look of each kind of line: the new kinds borrow the colours of the old ones.
-  const LOOK = { check: 'other', removed: 'other', update: 'link', joined: 'already' };
-  function review(pre, onOk, onCancel) {
-    const box = el('div');
-    const c = pre.counts;
-    const counts = el('div', 'ev-counts');
-    [['new', `${c.new} new, added at Inquiry`], ['link', `${c.link} matched on the sheet, will be linked`], ...(c.update ? [['update', `${c.update} already in Student Recruit 360, new details will be added`]] : []), ['already', `${c.already} already linked, nothing new`], ['other', `${c.other} in another event, left as is`], ...(c.check ? [['check', `${c.check} to check (fits another person or two students)`]] : []), ...(c.removed ? [['removed', `${c.removed} removed from the sheet before, not added back`]] : []), ...(c.joined ? [['joined', `${c.joined} repeated in the file, joined to their first line`]] : []), ['problem', `${c.problem} skipped`]]
-      .forEach(([k, t]) => counts.append(el('span', `ev-count ${LOOK[k] || k}`, t)));
-    // Students tagged with this event earlier who are not on this list: they stay as they are, and are named here to be checked.
-    let gone = null;
-    if (pre.missing && pre.missing.length) {
-      gone = el('div', 'p-notice warn ev-missing');
-      const words = el('div');
-      words.append(el('b', '', `${pre.missing.length} ${pre.missing.length === 1 ? 'student was' : 'students were'} on an earlier list but ${pre.missing.length === 1 ? 'is' : 'are'} not in this one.`), el('div', '', 'They stay tagged with this event.'));
-      const names = el('div', 'ev-missing-names');
-      pre.missing.slice(0, 60).forEach((m) => { const b = h('button', { type: 'button', class: 'ev-missing-name', onclick: () => window.CardDrawer.open(m.id) }, m.name); b.title = `${m.intake} \u00b7 ${m.stage || 'no stage'}`; names.append(b); });
-      if (pre.missing.length > 60) names.append(el('span', 'p-muted', `and ${pre.missing.length - 60} more`));
-      words.append(names);
-      gone.append(words);
-    }
-    const list = el('div', 'ev-review');
-    const order = ['problem', 'check', 'removed', 'other', 'link', 'update', 'new', 'joined', 'already'];
-    [...pre.rows].sort((x, y) => order.indexOf(x.action) - order.indexOf(y.action)).forEach((r) => {
-      const line = el('div', 'ev-rline');
-      line.append(el('span', `what ${LOOK[r.action] || r.action}`, WHAT[r.action]), el('b', '', r.name || '(no name)'), el('span', '', r.phone || r.email || '-'), el('span', 'why', r.note));
-      list.append(line);
-    });
-    const doing = c.new + c.link + (c.update || 0);
-    const ok = h('button', { class: 'btn btn-primary', type: 'button' }, doing ? `Confirm: add ${c.new}, link ${c.link}${c.update ? `, update ${c.update}` : ''}` : 'Nothing new to add');
-    ok.disabled = !doing;
-    ok.addEventListener('click', async () => { ok.disabled = true; try { await onOk(); } catch (e) { say(e.message, true); ok.disabled = false; } });
-    const actions = el('div', 'ev-actions'); actions.append(ok, h('button', { class: 'btn', type: 'button', onclick: onCancel }, 'Cancel'), el('span', 'p-muted', 'Nothing is saved until you confirm.'));
-    box.append(counts, ...(gone ? [gone] : []), list, actions);
-    return box;
+  const WHAT = { new: 'New', link: 'Match', update: 'Update', already: 'Already linked', other: 'Other event', check: 'Check', removed: 'Removed before', joined: 'Joined', problem: 'Skipped' };
+  // The colour of each kind of line (the design of 6 Dec 2026): green is added, blue is changed, orange asks for a look, red is not added
+  // back, grey is left as it is.
+  const TONE = { new: 'good', link: 'info', update: 'info', already: 'quiet', joined: 'quiet', problem: 'quiet', other: 'warn', check: 'warn', removed: 'bad' };
+  // The words of the counts, in the order of the design: what is done first, then what is left.
+  const COUNT_WORDS = [['new', 'new'], ['link', 'matched, will be linked'], ['update', 'update'], ['already', 'already linked'], ['other', 'in another event'], ['joined', 'joined'], ['check', 'to check'], ['problem', 'skipped'], ['removed', 'removed before']];
+  // "Add 41, link 3 and update 6": what the main button will do, in plain words.
+  function doWords(c) {
+    const parts = [c.new ? `add ${c.new}` : '', c.link ? `link ${c.link}` : '', c.update ? `update ${c.update}` : ''].filter(Boolean);
+    if (!parts.length) return '';
+    const s = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+    return s[0].toUpperCase() + s.slice(1);
+  }
+  // The review of an uploaded list, in its own window (the design "Upload the inquiry list: every line reviewed first", 6 Dec 2026):
+  // the file, the counts, the intake for new inquiries (a change checks the list again), every line with what will happen to it, and
+  // one button that says what it does. Nothing is saved until it is pressed. Resolves with the server's answer, 'again' for Choose
+  // another file, or nothing when closed.
+  function review({ file, rows, pre, sheetId, preview, save }) {
+    return dialog('Review the inquiry list', (body, close) => {
+      body.classList.add('ev-rv');
+      const sub = el('p', 'ev-rv-sub', `${file} · ${rows.length} line${rows.length === 1 ? '' : 's'} · nothing is saved until you confirm`);
+      const counts = el('div', 'ev-rv-counts');
+      const intake = h('select', { 'aria-label': 'Intake for new inquiries' });
+      (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id }, s.name)));
+      if (sheetId) intake.value = sheetId;
+      const pick = el('div', 'ev-rv-intake');
+      const lab = el('label'); lab.append('Intake for new inquiries', intake);
+      pick.append(lab, el('span', '', 'A line that names its intake goes into that intake.'));
+      const gone = el('div');
+      const table = el('div', 'ev-rv-table');
+      const foot = el('div', 'ev-rv-foot');
+      const again = h('button', { type: 'button', class: 'ev-rv-again' }, 'Choose another file');
+      again.addEventListener('click', () => close('again'));
+      const ok = h('button', { class: 'btn btn-primary', type: 'button' });
+      foot.append(again, el('span', 'ev-rv-gap'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), ok);
+      const draw = () => {
+        const c = pre.counts;
+        counts.replaceChildren(...COUNT_WORDS.filter(([k]) => c[k]).map(([k, w]) => { const s = el('span', `ev-rv-count ${TONE[k]}`); s.append(el('b', '', String(c[k])), ` ${w}`); return s; }));
+        // Students tagged with this event earlier who are not on this list: they stay as they are, and are named here to be checked.
+        gone.replaceChildren();
+        if (pre.missing && pre.missing.length) {
+          const box = el('div', 'p-notice warn ev-missing');
+          const words = el('div');
+          words.append(el('b', '', `${pre.missing.length} ${pre.missing.length === 1 ? 'student was' : 'students were'} on an earlier list but ${pre.missing.length === 1 ? 'is' : 'are'} not in this one.`), el('div', '', 'They stay tagged with this event.'));
+          const names = el('div', 'ev-missing-names');
+          pre.missing.slice(0, 60).forEach((m) => { const b = h('button', { type: 'button', class: 'ev-missing-name', onclick: () => window.CardDrawer.open(m.id) }, m.name); b.title = `${m.intake} · ${m.stage || 'no stage'}`; names.append(b); });
+          if (pre.missing.length > 60) names.append(el('span', 'p-muted', `and ${pre.missing.length - 60} more`));
+          words.append(names);
+          box.append(words);
+          gone.append(box);
+        }
+        const t = h('table', {});
+        const head = h('tr', {});
+        ['Name', 'Phone', 'Email', 'Intake', 'Result', 'What will happen'].forEach((x) => head.append(h('th', { scope: 'col' }, x)));
+        const tb = h('tbody', {});
+        const order = ['new', 'update', 'link', 'check', 'removed', 'other', 'joined', 'already', 'problem'];
+        [...pre.rows].sort((x, y) => order.indexOf(x.action) - order.indexOf(y.action)).forEach((r) => {
+          const tr = h('tr', {});
+          const res = el('span', `ev-rv-pill ${TONE[r.action] || 'quiet'}`, WHAT[r.action] || r.action);
+          [el('b', '', r.name || '(no name)'), r.phone || '–', r.email || '–', ['problem', 'joined'].includes(r.action) ? '–' : (r.intake || r.intakeName || '–'), res, el('span', 'why', r.note)].forEach((v) => { const td = h('td', {}); td.append(v); tr.append(td); });
+          tb.append(tr);
+        });
+        t.append(h('thead', {}, head), tb);
+        table.replaceChildren(t);
+        const words = doWords(c);
+        ok.textContent = words || 'Nothing new to add';
+        ok.disabled = !words;
+      };
+      intake.addEventListener('change', async () => {
+        ok.disabled = true; intake.disabled = true; body.dataset.checking = '1';
+        try { pre = await preview(intake.value); } catch (e) { say(e.message, true); }
+        intake.disabled = false; delete body.dataset.checking;
+        draw();
+      });
+      ok.addEventListener('click', async () => {
+        const d = body.closest('dialog');
+        ok.disabled = true; ok.textContent = 'Saving…'; if (d) d.dataset.busy = '1';
+        try { const done = await save(intake.value); if (d) delete d.dataset.busy; close(done); } catch (e) { if (d) delete d.dataset.busy; say(e.message, true); draw(); }
+      });
+      draw();
+      body.append(sub, counts, pick, gone, table, foot);
+    }, { wide: true });
   }
 
   // The review before a list's enquiries are removed: who goes, who stays and why.

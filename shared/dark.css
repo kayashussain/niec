@@ -8721,6 +8721,62 @@ html[data-theme="dark"] .ev-missing-name:hover {
   background: rgba(0, 123, 247, 0.12);
   color: #8ab4f8;
 }
+html[data-theme="dark"] .ev-rv-sub {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-count.good, html[data-theme="dark"] .ev-rv-pill.good {
+  background: #1b4525;
+  color: #81c995;
+}
+html[data-theme="dark"] .ev-rv-count.info, html[data-theme="dark"] .ev-rv-pill.info {
+  background: #1a2c45;
+  color: #8ab4f8;
+}
+html[data-theme="dark"] .ev-rv-count.warn, html[data-theme="dark"] .ev-rv-pill.warn {
+  background: #46351a;
+  color: #fcad70;
+}
+html[data-theme="dark"] .ev-rv-count.bad, html[data-theme="dark"] .ev-rv-pill.bad {
+  background: #441a1a;
+  color: #f28b82;
+}
+html[data-theme="dark"] .ev-rv-count.quiet, html[data-theme="dark"] .ev-rv-pill.quiet {
+  background: rgba(255, 255, 255, 0.105);
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-intake {
+  border-top-color: rgba(255, 255, 255, 0.128);
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-intake label {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-intake select {
+  border-color: #6b6e72;
+  background: #2f3033;
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-table th {
+  background: #292a2d;
+  color: #e8eaed;
+  border-bottom-color: rgba(255, 255, 255, 0.128);
+}
+html[data-theme="dark"] .ev-rv-table td {
+  border-top-color: rgba(255, 255, 255, 0.096);
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-table td .why {
+  color: #e8eaed;
+}
+html[data-theme="dark"] .ev-rv-again {
+  color: #8ab4f8;
+}
+@media (max-width: 800px) {
+html[data-theme="dark"] .ev-rv-table tr {
+  border-top-color: rgba(255, 255, 255, 0.096);
+}
+}
 html[data-theme="dark"] .ev-choices button {
   background: #4a4c50;
   color: #e8eaed;

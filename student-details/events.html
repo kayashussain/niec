@@ -133,6 +133,35 @@
   .ev-missing-name { padding: 4px 11px; border: 0; border-radius: 980px; background: rgba(0, 0, 0, .05); color: #000; font: inherit; font-size: 13.5px; cursor: pointer; }
   .ev-missing-name:hover { background: rgba(0, 113, 227, .12); color: #0050aa; }
   .ev-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  /* The review of an uploaded list in its own window (the design "Upload the inquiry list: every line reviewed first", 6 Dec 2026). */
+  dialog.p-dialog:has(.ev-rv) { width: min(1040px, calc(100vw - 24px)); }
+  .ev-rv { display: flex; flex-direction: column; gap: 14px; }
+  .ev-rv-sub { margin: -6px 0 0; color: #333; font-size: 14px; overflow-wrap: anywhere; }
+  .ev-rv-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ev-rv-count { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px; border-radius: 980px; font-size: 13.5px; font-weight: 500; }
+  .ev-rv-count b { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .ev-rv-count.good, .ev-rv-pill.good { background: #e3f4e7; color: #1e6b31; }
+  .ev-rv-count.info, .ev-rv-pill.info { background: #e1ecfb; color: #0050aa; }
+  .ev-rv-count.warn, .ev-rv-pill.warn { background: #fdf0dc; color: #8a4b00; }
+  .ev-rv-count.bad, .ev-rv-pill.bad { background: #fde7e7; color: #b3101d; }
+  .ev-rv-count.quiet, .ev-rv-pill.quiet { background: rgba(0, 0, 0, .07); color: #333; }
+  .ev-rv-intake { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid rgba(0, 0, 0, .08); border-bottom: 1px solid rgba(0, 0, 0, .08); color: #333; font-size: 13.5px; }
+  .ev-rv-intake label { display: inline-flex; align-items: center; gap: 8px; color: #000; font-size: 14px; font-weight: 600; }
+  .ev-rv-intake select { min-height: 36px; min-width: 200px; padding: 0 10px; border: 1px solid #9a9a9a; border-radius: 10px; background: #f7f7f7; color: #000; font: inherit; font-size: 14px; font-weight: 500; }
+  .ev-rv-table { max-height: min(400px, 46vh); overflow: auto; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+  .ev-rv-table table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+  .ev-rv-table th { position: sticky; top: 0; z-index: 1; height: 38px; padding: 0 12px; background: #f3f3f3; color: #333; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+  .ev-rv-table th:nth-child(1) { width: 17%; } .ev-rv-table th:nth-child(2) { width: 12%; } .ev-rv-table th:nth-child(3) { width: 19%; } .ev-rv-table th:nth-child(4) { width: 11%; } .ev-rv-table th:nth-child(5) { width: 13%; }
+  .ev-rv-table td { padding: 10px 12px; border-top: 1px solid rgba(0, 0, 0, .06); color: #000; vertical-align: top; overflow-wrap: anywhere; }
+  .ev-rv-table tr:first-child td { border-top: 0; }
+  .ev-rv-table td b { font-weight: 600; }
+  .ev-rv-table td .why { color: #333; font-size: 13.5px; line-height: 1.45; }
+  .ev-rv-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 980px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .ev-rv-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ev-rv-gap { flex: 1; }
+  .ev-rv-again { padding: 0; border: 0; background: none; color: #0050aa; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .ev-rv-again:hover { text-decoration: underline; }
+  @media (max-width: 800px) { .ev-rv-table table, .ev-rv-table tbody, .ev-rv-table tr, .ev-rv-table td { display: block; width: auto; } .ev-rv-table thead { display: none; } .ev-rv-table tr { padding: 8px 0; border-top: 1px solid rgba(0, 0, 0, .06); } .ev-rv-table td { padding: 2px 12px; border: 0; } }
   /* the form */
   .ev-choices { display: flex; flex-wrap: wrap; gap: 8px; }
   .ev-choices button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 980px; background: #dcdcdc; font: inherit; font-size: 14.5px; font-weight: 500; color: #000; cursor: pointer; transition: background-color .2s, color .2s; }
