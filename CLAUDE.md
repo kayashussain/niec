@@ -116,6 +116,12 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answer (6 Dec 2026, the student card design)
+
+42. **The student card is approved as the "Simple card, every stage" set (N1 to N6)** of the canvas "Student card, design options on the
+    same layout": Profile, Application, Mock, Payment, CAS, Visa. Same data and rules as answers 34 to 41; only the card's look and
+    arrangement change. Not built yet.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
