@@ -61,11 +61,19 @@
   }
 
   // Pick one student from the ones this account sees (by name, email or phone number).
-  function pickStudent() {
+  // Board U8: the course on a line under the title, the stage as a coloured tag beside the name, a line at the foot with Close.
+  const STAGE_TONE = (st) => (/hold|withdrawn|defer/i.test(st) ? 'is-amber' : /inquiry/i.test(st) ? 'is-grey' : /refus|fail|reject/i.test(st) ? 'is-red' : 'is-blue');
+  function pickStudent(o) {
     return dialog('Shortlist for which student?', (body, close) => {
-      const q = field('Search', { placeholder: 'Name, email or phone number', max: 100 });
+      body.classList.add('sl-pick-win');
+      const q = field('Search', { placeholder: 'Search by name or email', max: 100 });
+      q.input.setAttribute('aria-label', 'Search by name, email or phone number');
       const results = el('div', 'p-pick-list');
+      if (o && o.course) body.append(el('p', 'sl-pick-for', [o.course, o.university, o.intake].filter(Boolean).join(' · ')));
       body.append(q.wrap, results);
+      const foot = el('div', 'p-dialog-foot sl-pick-foot');
+      foot.append(el('span', 'sl-pick-hint', 'Pick a student: the course goes on their shortlist'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'));
+      body.append(foot);
       let timer;
       const run = async () => {
         try {
@@ -74,8 +82,11 @@
             const b = el('button', 'p-pick');
             b.type = 'button';
             const t = el('span', 'p-pick-text');
-            t.append(el('b', '', s.name), el('small', '', [s.stage, s.intake, s.email].filter(Boolean).join(' · ')));
-            b.append(el('span', 'p-avatar sm', root.Portal.initials(s.name)), t);
+            const top = el('span', 'sl-pick-top');
+            top.append(el('b', '', s.name));
+            if (s.stage) top.append(el('span', `sl-stage ${STAGE_TONE(s.stage)}`, s.stage));
+            t.append(top, el('small', '', [s.intake, s.email].filter(Boolean).join(' · ')));
+            b.append(el('span', 'p-avatar sm', root.Portal.initials(s.name)), t, el('span', 'sl-pick-go', 'Shortlist'));
             b.addEventListener('click', () => close({ id: s.id, name: s.name }));
             return b;
           }) : [el('div', 'p-empty', 'No student found.')]));
@@ -86,8 +97,8 @@
       setTimeout(() => q.input.focus(), 30);
     });
   }
-  async function choose() {
-    const s = await pickStudent();
+  async function choose(o) {
+    const s = await pickStudent(o);
     if (!s) return false;
     state.student = s;
     remember(s);
@@ -142,13 +153,14 @@
     b.classList.toggle('is-on', Boolean(on));
     b.classList.toggle('is-sent', Boolean(on && CardFields.WITH_TEAM(on)));
     b.setAttribute('aria-pressed', String(Boolean(on)));
-    b.textContent = on ? (CardFields.WITH_TEAM(on) ? '✓ With the team' : '✓ Shortlisted') : '+ Shortlist';
+    // The mark is its own span, so Universities (green look) can draw its icon in its place (board U5).
+    b.replaceChildren(el('span', 'sl-mark', on ? '✓ ' : '+ '), on ? (CardFields.WITH_TEAM(on) ? 'With the team' : 'Shortlisted') : 'Shortlist');
     b.title = on ? (CardFields.WITH_TEAM(on) ? 'Already given to the Application Team' : 'Press again to take it off the shortlist') : (state.student ? `Shortlist for ${state.student.name}` : 'Choose the student, then shortlist');
   }
   function syncButtons() { document.querySelectorAll('.sl-pick').forEach((b) => { if (b.slOption) paint(b); }); }
   // Adds or removes a course on the student's shortlist, at once on the page.
   async function toggle(o) {
-    if (!state.student && !(await choose())) return;
+    if (!state.student && !(await choose(o))) return;
     const now = found(o);
     const sid = encodeURIComponent(state.student.id);
     const before = state.options;
@@ -485,11 +497,16 @@
       body.append(wait);
       detailsOf(o).then((d) => {
         wait.remove();
+        body.classList.add('sl-share-win');
         const table = el('table', 'p-table');
         const tb = el('tbody');
         SHARE_ROWS.forEach(([label, k]) => {
           const tr = el('tr');
           const td = el('td', '', k === 'deadline' && d.closed ? 'Closed' : k === 'link' && d[k] ? '' : d[k] || (k === 'link' ? 'Not found yet' : 'Not given'));
+          // Board U7: "8 Dec 2026 · 2 days left" (shown only; the copied line keeps the date alone).
+          const due = k === 'deadline' && !d.closed && d[k] ? Date.parse(d[k]) : NaN;
+          if (!Number.isNaN(due)) { const n = Math.ceil((due - Date.now()) / 86400000); if (n >= 0) td.append(el('span', 'sl-share-left', ` · ${n === 0 ? 'closes today' : n === 1 ? '1 day left' : `${n} days left`}`)); }
+          if (!d[k] && k !== 'deadline') td.classList.add('is-none');
           if (k === 'link' && d[k]) td.append(h('a', { href: d[k], target: '_blank', rel: 'noopener' }, d[k].replace(/^https?:\/\/(www\.)?/, '')));
           tr.append(el('th', '', label), td); tb.append(tr);
         });
@@ -497,12 +514,13 @@
         // What is copied: only the details that are given, one per line, ready to paste in a message.
         const text = SHARE_ROWS.filter(([, k]) => d[k] && !(k === 'deadline' && d.closed)).map(([label, k]) => `${label}: ${d[k]}`).join('\n');
         const foot = el('div', 'p-dialog-foot');
-        const copy = h('button', { class: 'btn btn-primary', type: 'button' }, 'Copy details');
+        const copy = h('button', { class: 'btn btn-primary sl-copy', type: 'button' }, el('span', 'sl-copy-ico'), el('span', 'sl-copy-words', 'Copy details'));
+        const words = copy.querySelector('.sl-copy-words');
         copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy details'; }, 1600); } catch (e) { say('Could not copy. Select the details and copy them.', true); }
+          try { await navigator.clipboard.writeText(text); words.textContent = 'Copied'; setTimeout(() => { words.textContent = 'Copy details'; }, 1600); } catch (e) { say('Could not copy. Select the details and copy them.', true); }
         });
         foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), copy);
-        body.append(table, foot);
+        body.append(table, el('p', 'sl-share-note', 'Copy details puts these lines on the clipboard, ready to paste into WhatsApp or an email.'), foot);
       });
     });
   }

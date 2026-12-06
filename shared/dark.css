@@ -6091,6 +6091,34 @@ html[data-theme="dark"] .td-note.kind-reading.is-working .td-note-av {
   background: #1d4228;
   color: #81c995;
 }
+html[data-theme="dark"] .sl-pick-for {
+  color: var(--muted, #9aa0a6);
+}
+html[data-theme="dark"] .sl-stage {
+  background: #2a2a2a;
+  color: #9aa0a6;
+}
+html[data-theme="dark"] .sl-stage.is-blue {
+  background: #192943;
+  color: #8ab4f8;
+}
+html[data-theme="dark"] .sl-stage.is-amber {
+  background: #45361a;
+  color: #fcad70;
+}
+html[data-theme="dark"] .sl-stage.is-red {
+  background: #431e19;
+  color: #f28b82;
+}
+html[data-theme="dark"] .p-pick > .sl-pick-go {
+  color: #81c995;
+}
+html[data-theme="dark"] .sl-pick-hint {
+  color: var(--muted, #9aa0a6);
+}
+html[data-theme="dark"] .sl-share-note {
+  color: var(--muted, #9aa0a6);
+}
 /* ---- student-details/student-card.css ---- */
 :root[data-theme="dark"] {
   --sc-blue: #669df6;
