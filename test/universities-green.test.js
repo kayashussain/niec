@@ -70,7 +70,7 @@ test('measured against boards U1, U2 and U4 (7 Dec 2026): the 2px borders show, 
   assert.match(ic, /el\('p', 'ic-foot', 'The choice stays until you change it with '\)/, 'the foot note under the tiles');
   assert.match(CSS, /#usSearch:not\(\[hidden\]\) \{ display: flex !important/, 'the search stays hidden while the intake is asked');
   assert.doesNotMatch(CSS, /#usSearch \{ display:/);
-  assert.match(CSS, /\.us-card:not\(\.is-board\) > \.us-cover \{ display: none !important/, 'compact list cards (U2); covers stay on the university page');
+  assert.match(CSS, /\.us-card:not\(\.is-board\) > \.us-cover \{ display: flex !important/, 'compact list cards (U2) keep their cover band (answer 50)');
   assert.match(CSS, /\.page:has\(\.up-doc\) \{ max-width: 1160px !important/, 'one university at 1080 + 40px each side (U4)');
   const up = read('student-details/university-page.js');
   assert.match(up, /toolBtn\('copy', 'Copy summary'\)/);
