@@ -429,3 +429,21 @@
 @media (max-width: 1100px) {
   #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-two { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* Measured QA against board B1 (6 Dec 2026): the five figures 160px tall (their label and hint at the font's normal line height, as
+   drawn); the Visa target ring as drawn, its #f0f2f5 track and the visas so far only (the forecast stays in the words beside it),
+   the ring's line 12px at the board's size. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-label, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-kpi-hint { line-height: normal !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-ring circle:nth-of-type(2) { display: none !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-ring circle { stroke-width: 12.8px !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-ring circle:nth-of-type(3) { stroke: #166534 !important; }
+/* The comparison chip at 12px as drawn ("▲ 36"): chrome.css sets it 13px with a selector of six ids (its :is() holds #sheet), so this
+   one names #panel-overview too. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .ov-vs-chip { font-size: 12px !important; }
+@media (max-width: 1200px) { #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .ov-vs-chip { font-size: 11px !important; } }
+/* The hidden "· See the students ›" after each figure's hint (theme.css, shown on hover) took room even when unseen and pushed
+   "57% of students" onto two lines, so the five figures were taller than drawn. The board has no such words; the figure keeps its
+   title ("See the N students") and its hover border, and a press opens the students as before. */
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash button.ov-kpi .ov-kpi-hint::after { content: none !important; display: none !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs { line-height: normal !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .ov-vs-text { line-height: 15px !important; }

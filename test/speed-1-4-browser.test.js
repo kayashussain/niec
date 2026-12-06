@@ -369,7 +369,12 @@ test('in the browser: the label of a dropdown cell is the dropdown to the pixel,
     const VALUES = ['', 'Application Stage', 'Offer Received', 'Visa Rejected', 'Defer', 'Head Office', 'Oxford International Education Group'];
     const WIDTHS = [150, 163.3, 171.7, 188.45, 96.5, 240.15];
     const badge = (v) => { const x = v.toLowerCase(); return !x ? 'badge-gray' : /(reject|fail)/.test(x) ? 'badge-red' : /(issued|passed|received|done|submitted)/.test(x) ? 'badge-green' : /(lodge|requested|pending|waiting|inquiry|stage|booked)/.test(x) ? 'badge-blue' : /(not|no|fail|reject|hold|defer|withdrawn)/.test(x) ? 'badge-amber' : 'badge-gray'; };
-    assert.ok(read('student-details/app.js').includes("face.className = 'status-select sel-face ' + badgeClass(val) + (val ? '' : ' sel-empty');"), 'the label is built as this test builds it');
+    // The label and the dropdown take the same classes (pillClass: the badge colour, and on the Status column the stage tone that
+    // all-students.css reads; this test's sheets do not hold that file, so the badge class is what draws them here).
+    const appJs = read('student-details/app.js');
+    assert.ok(appJs.includes("face.className = 'status-select sel-face ' + pillClass(col, val) + (val ? '' : ' sel-empty');"), 'the label is built as this test builds it');
+    assert.ok(appJs.includes("select.className = 'status-select ' + pillClass(col, val);"), 'the dropdown takes the same classes as its label');
+    assert.ok(/function pillClass\(col, val\) \{[\s\S]{0,200}return badgeClass\(val\) \+/.test(appJs), 'pillClass starts from the badge class');
     const cell = (v, locked, w) => `<td data-col="APPLICATION STATUS" class="${locked ? 'locked' : ''}" style="width:${w}px"><select class="status-select ${badge(v)}" data-v="${v}"${locked ? ' disabled' : ''}>${v ? `<option value="">Select</option><option selected>${v}</option>` : '<option value="" selected>Select</option>'}</select></td>`;
     const rowsHtml = VALUES.flatMap((v, i) => [false, true].map((locked) => `<tr data-row-idx="${i * 2 + (locked ? 1 : 0)}" class="${i % 2 ? 'alt' : ''}"><td class="col-idx">${i + 1}</td>${WIDTHS.map((w) => cell(v, locked, w)).join('')}</tr>`)).join('');
     for (const [name, attrs, sheets] of LOOKS) {

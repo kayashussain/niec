@@ -361,7 +361,8 @@ test('in the browser: All Students opens at the same widths and with the same ro
     const before = await atRest(page);
     assert.deepStrictEqual(before, usual);
     // The rows become taller (as another font or look can make them), and a font arrives: the sheet looks at itself once more.
-    await page.addStyleTag({ content: '#body tr:not(.pad-row) td { height: 90px; }' });
+    // (heavy enough to pass all-students.css's 44px rows, which carry seven ids and !important)
+    await page.addStyleTag({ content: ':root:not(#t0):not(#t1):not(#t2):not(#t3):not(#t4):not(#t5):not(#t6):not(#t7) #body tr:not(.pad-row) td { height: 90px !important; }' });
     await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
     const after = await atRest(page);
     assert.ok(after.rowHeight > before.rowHeight * 1.5, `the rows are taller (${before.rowHeight} then ${after.rowHeight})`);

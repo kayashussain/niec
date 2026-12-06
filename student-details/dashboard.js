@@ -24,7 +24,19 @@
   // ---- small helpers ----
   const svg = (tag, attrs = {}) => { const e = document.createElementNS(SVG, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
   const num = (v) => (v === null || v === undefined ? 'n/a' : number(v));
-  const pct = (v) => (v === null || v === undefined ? 'n/a' : `${v}%`);
+  const pct = (v) => (v === null || v === undefined ? 'n/a' : `${Math.round(Number(v))}%`); // whole numbers, as on board B1
+  // An intake's name as board B1 writes it, for display only (the stored sheet name is unchanged): "Jan Intake 2027" is
+  // "January 2027" in the picker and the headings, "Jan 2026" in the short comparison line. Any other name is shown as it is.
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const intakeParts = (name) => {
+    const m = /^\s*([A-Za-z]{3,9})\.?\s*(?:intake)?\s*[-,]?\s*(\d{4})\s*(?:intake)?\s*$/i.exec(String(name || ''));
+    if (!m) return null;
+    const i = MONTHS.findIndex((x) => x.slice(0, 3).toLowerCase() === m[1].slice(0, 3).toLowerCase());
+    return i < 0 ? null : { month: MONTHS[i], year: m[2] };
+  };
+  const longIntake = (name) => { const p = intakeParts(name); return p ? `${p.month} ${p.year}` : String(name || ''); };
+  const shortIntake = (name) => { const p = intakeParts(name); return p ? `${p.month.slice(0, 3)} ${p.year}` : String(name || ''); };
+  window.DashIntakeName = { long: longIntake, short: shortIntake };
 
   // The hover readout.
   const tip = document.getElementById('tip');
@@ -60,18 +72,18 @@
     if (!p) return null;
     const was = p.values[key];
     const line = el('span', 'ov-vs');
-    if (was === null || was === undefined) { line.append(el('span', 'ov-vs-text', `No fair comparison: dates are missing in ${p.label}`)); return line; }
+    if (was === null || was === undefined) { line.append(el('span', 'ov-vs-text', `No fair comparison: dates missing in ${shortIntake(p.label)}`)); return line; }
     const by = now - was;
-    line.append(el('span', `ov-vs-chip${by > 0 ? ' up' : by < 0 ? ' down' : ''}`, by ? `${by > 0 ? '+' : '−'}${num(Math.abs(by))}` : 'Same'),
-      el('span', 'ov-vs-text', `${p.label}: ${num(was)}${p.running ? ' by then' : ''}`));
+    line.append(el('span', `ov-vs-chip${by > 0 ? ' up' : by < 0 ? ' down' : ''}`, by ? `${by > 0 ? '▲' : '▼'} ${num(Math.abs(by))}` : 'Same'),
+      el('span', 'ov-vs-text', `${shortIntake(p.label)}: ${num(was)}${p.running ? ' by then' : ''}`));
     return line;
   }
   // The day the earlier intake is read on, in plain words under the figures.
   function versusNote() {
     const p = ins.samePoint;
     if (!p) return el('p', 'ov-vs-note', ins.comparable ? 'No comparison: this intake has no teaching start to count back from.' : 'No earlier intake to compare with.');
-    if (!p.running) return el('p', 'ov-vs-note', `Compared with the final figures of ${p.label}.`);
-    return el('p', 'ov-vs-note', `${p.daysLeft} day${p.daysLeft === 1 ? '' : 's'} before teaching starts. ${p.label} is shown as it stood the same number of days before its own start, on ${window.Portal.day(p.day)}.`);
+    if (!p.running) return el('p', 'ov-vs-note', `Compared with the final figures of ${longIntake(p.label)}.`);
+    return el('p', 'ov-vs-note', `${p.daysLeft} day${p.daysLeft === 1 ? '' : 's'} before teaching starts. ${longIntake(p.label)} is shown as it stood the same number of days before its own start, on ${window.Portal.day(p.day)}.`);
   }
 
   function kpis() {
@@ -150,7 +162,7 @@
   // ---- the visa target as a ring ----
   function targetCard() {
     const t = ins.target;
-    const c = card('ov-target', 'Visa target', ins.scope);
+    const c = card('ov-target', 'Visa target', longIntake(ins.scope));
     // The target is set here (the Intake plan page is gone): Admin types the number of visas aimed for and saves.
     const setter = () => {
       const row = el('div', 'ov-target-set');
@@ -198,7 +210,7 @@
       fill.style.width = Math.max(2, (f.count / max) * 100) + '%';
       fill.style.setProperty('--shade', String(0.95 - i * 0.09));
       bar.append(fill);
-      row.append(el('span', 'ov-funnel-label', f.label), bar, el('b', 'ov-funnel-count', num(f.count)), el('span', `ov-funnel-conv${f.fromPrevious === null ? ' none' : ''}`, f.fromPrevious === null ? '' : `${f.fromPrevious}%`));
+      row.append(el('span', 'ov-funnel-label', f.label), bar, el('b', 'ov-funnel-count', num(f.count)), el('span', `ov-funnel-conv${f.fromPrevious === null ? ' none' : ''}`, f.fromPrevious === null ? '' : pct(f.fromPrevious)));
       hover(row, () => ({ title: f.label, rows: [{ name: 'Students', value: num(f.count) }, { name: 'Of all students', value: pct(f.ofAll) }, ...(f.fromPrevious === null ? [] : [{ name: 'Of the step before', value: pct(f.fromPrevious) }])] }));
       list.append(row);
     });
@@ -400,7 +412,7 @@
   function lostCard() {
     const lost = ins.lost || { total: 0, reasons: [], wanted: [] };
     const named = (lost.reasons || []).filter((r) => r.label && !/not recorded/i.test(r.label));
-    const c = card('dq-lost', 'Why students are lost', lost.total ? `${num(lost.total)} lost, withdrawn or refused in ${ins.scope || 'this intake'}` : 'No student lost in this intake');
+    const c = card('dq-lost', 'Why students are lost', lost.total ? `${num(lost.total)} lost, withdrawn or refused in ${ins.scope ? longIntake(ins.scope) : 'this intake'}` : 'No student lost in this intake');
     if (!lost.total) return c;
     if (named.length) c.append(meterRows(named.slice(0, 6).map((r) => ({ label: r.label, n: r.count, text: `${num(r.count)} (${pct(r.percent)})` }))));
     else c.append(el('p', 'ov-empty', 'No reasons recorded yet.'));
@@ -484,9 +496,12 @@
       const adm = await admin;
       if (my !== seq) return;
       apps = a; trends = tr; isAdmin = adm;
-      picker.replaceChildren(...i.intakes.map((x) => { const o = el('option', '', x.name); o.value = x.id; return o; }));
+      picker.replaceChildren(...i.intakes.map((x) => { const o = el('option', '', longIntake(x.name)); o.title = x.name; o.value = x.id; return o; }));
       picker.value = selected;
-      updated.textContent = `As of ${window.Portal.day(ins.today)}`;
+      // "As of" sits in the subtitle, as on board B1: "Applicants, sources and visas · as of 6 Dec 2026".
+      const lead = document.getElementById('dashLead');
+      if (lead) { lead.textContent = `Applicants, sources and visas · as of ${window.Portal.day(ins.today)}`; updated.textContent = ''; updated.hidden = true; }
+      else updated.textContent = `As of ${window.Portal.day(ins.today)}`;
       document.getElementById('page').classList.remove('first-load');
       draw();
     } catch (e) {
