@@ -152,7 +152,7 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
-46. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines
+51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines
     in the same look", boards G1 to G4): IBM Plex Sans, a white page, two white cards with a hairline, the chosen University pale
     green, Upload guideline tonal green, Download outlined, the upload window with lines under its title and over its buttons. The
     layout and what each team may do are unchanged. Styles are `HAND_IG` in `scripts/build-chrome.js`.
