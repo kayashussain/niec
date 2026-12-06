@@ -12,6 +12,7 @@ with + beside it") and answered four questions (CLAUDE.md, answers 42 to 45). Se
 | The tools | one long toolbar row | Export Excel and Add student by the title; Search, Source, Show numbers in the row under it; Colour rows, Delete rows, Undo, Redo on the list's own bar |
 | What narrows the list | a blue bar above the sheet | a green pill on the list's bar, with Clear all filters; otherwise "N students" |
 | Show numbers (Admin, the Manager, a branch) | Working, Head office, Outcome and All students | Total students; Head office, Branches, Agents (from the Student Source) each at Application, Mock, Payment, CAS, Visa Lodge, Visa Issued; each opens to its sources (head office: each source with its details; each branch; each agent); a number filters the list |
+| Hold and Withdrawn | amber | purple, as in the design (the owner, 6 Dec 2026) |
 | The Application and Mock Teams' numbers | their own four | unchanged, in line with the page |
 | The menu | open or folded as left (open on wide screens) | folded each time any page opens; the arrow at the bottom unfolds it |
 

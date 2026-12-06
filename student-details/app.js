@@ -604,6 +604,7 @@
     if (/(reject|fail)/.test(v)) return 'badge-red'; // a refused visa or a failed interview stands out
     if (/(issued|passed|received|done|submitted)/.test(v)) return 'badge-green';
     if (/(lodge|requested|pending|waiting|inquiry|stage|booked)/.test(v)) return 'badge-blue';
+    if (v === 'hold' || v === 'withdrawn') return 'badge-purple'; // the approved All Students design (the owner, 6 Dec 2026)
     if (/(not|no|fail|reject|hold|defer|withdrawn)/.test(v)) return 'badge-amber';
     return 'badge-gray';
   }

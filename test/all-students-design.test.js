@@ -46,3 +46,11 @@ test('All Students\' own look: its own file, out of the Chrome build, heavier th
   for (const sel of ['#exportExcel', '#delRow', '#addSheet', '.sheet-tab-menu-btn', 'body[data-viewonly] #undoBtn']) assert.ok(css.includes(sel), `${sel} stays hidden where it was`);
   assert.ok(css.includes('html[data-theme="dark"]:not(#as0)'), 'its own dark colours');
 });
+
+test('Hold and Withdrawn are purple on All Students, as in the approved design', () => {
+  const app = read('student-details/app.js');
+  assert.ok(app.includes("if (v === 'hold' || v === 'withdrawn') return 'badge-purple';"));
+  const css = read('student-details/all-students.css');
+  assert.ok(css.includes('#main .badge-purple { background-color: var(--purple-bg) !important;'), 'background-color, so the arrow stays');
+  assert.ok(css.includes('--purple-bg: #f2eff8; --purple-fg: #553c8b;'));
+});
