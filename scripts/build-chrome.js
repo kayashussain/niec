@@ -2141,9 +2141,10 @@ ${A} ${FU} .fu-tags .fu-chip.on i { color: #14532d; }
 /* The list: a table with a hairline under each row, each cell 10px 12px. */
 ${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; border: 0; font-size: 13px; color: #16181d; }
 ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
-${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) auto; }
+/* The heading row and the student rows are separate grids: the last column is a fixed width in both, so every heading stands over its column (an "auto" last column was 24px in the heading and 201px in a row, which pushed the headings right). */
+${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
 ${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
-${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) auto; }
+${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
 ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(170px, .9fr) minmax(110px, .6fr) minmax(220px, 2fr) minmax(150px, auto); }
 ${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
 ${A} ${FU} .fu-row.head > * { white-space: nowrap; }
@@ -2738,8 +2739,26 @@ ${A} body .mt-copy-menu small { font-size: 12px; font-weight: 600; letter-spacin
 ${L} body .mt-copy-menu small { color: #69707c; }
 ${A} body .mt-copy-menu .mt-check { font-size: 14px; }
 ${L} body .mt-copy-menu .mt-check input { accent-color: #166534; }
+${L} body .mt-copy-menu .mt-check input:is(:focus, :focus-visible) { box-shadow: none; }
 ${L} body .mt-copy-menu .mt-check input:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 ${A} body .mt-copy-menu .btn { height: 36px; min-height: 36px; }
+/* The question window ("Are you sure?", e.g. Cancel the mock, Withdrawn) on Bookings and the Follow-up Team's All Students: the canvas
+   window (board X1): IBM Plex Sans, white, 14px corners, a 18px title, 40px buttons with 10px corners, the second button outlined and the
+   main one green (red when it removes something). It was Chrome's: Google Sans, 28px corners, a blue "Keep it". */
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog { width: 420px; max-width: calc(100% - 32px); padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16,24,40,.18); }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog::backdrop { background: rgba(22,24,29,.32); }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog form { margin: 0; padding: 20px 20px 18px; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog :is(form, h2, p, button, input, textarea, select, label, span, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog p { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 400; color: #3d434d; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 0; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; text-transform: none; white-space: nowrap; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:not(.ui-ok):hover { background: #f4f5f7; color: #16181d; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok { border: 0; background: #166534; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok:hover { background: #14532d; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border: 0; background: #b42318; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger:hover { background: #912018; color: #fff; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 `;
 
 function boost(css) {
