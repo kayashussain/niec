@@ -348,3 +348,22 @@ html.bp-sheet-open, html.bp-sheet-open body { overflow: hidden; }
 /* The Data readings notification on Admin's bell (Today): a round mark in place of a person's initials. */
 .td-note.kind-reading.is-failing .td-note-av { background: #fce8e6; color: #b3261e; font-weight: 700; }
 .td-note.kind-reading.is-working .td-note-av { background: #e6f4ea; color: #146c2e; }
+
+/* The Shortlist and Share windows (board U7 and U8, 7 Dec 2026). Plain base rules for every page; Universities' green sheet sizes them. */
+.sl-pick-for { margin: 0 0 10px; color: var(--muted, #69707c); font-size: 13px; }
+.sl-pick-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sl-stage { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: #eef0f3; color: #3d434d; font-size: 12px; font-weight: 500; }
+.sl-stage.is-blue { background: #e8f0fe; color: #1d4ed8; }
+.sl-stage.is-amber { background: #fff3dc; color: #8a4b00; }
+.sl-stage.is-red { background: #fdecea; color: #b42318; }
+.p-pick > .p-pick-text { flex: 1 1 auto; min-width: 0; }
+.p-pick > .sl-pick-go { visibility: hidden; flex: none; color: #14532d; font-size: 13px; font-weight: 500; }
+.p-pick:hover > .sl-pick-go, .p-pick:focus-visible > .sl-pick-go { visibility: visible; }
+.p-pick > .sl-pick-go::before { content: "+ "; }
+.sl-pick-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.sl-pick-hint { color: var(--muted, #69707c); font-size: 13px; }
+.sl-share-note { margin: 12px 0 0; color: var(--muted, #69707c); font-size: 13px; }
+.sl-share-left { color: inherit; }
+.sl-copy { display: inline-flex; align-items: center; gap: 8px; }
+.p-pick span.sl-stage, .p-pick span.sl-pick-go { flex: none; }
+.p-pick span.sl-pick-top { flex: none; }

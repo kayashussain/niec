@@ -77,3 +77,20 @@ test('measured against boards U1, U2 and U4 (7 Dec 2026): the 2px borders show, 
   assert.match(up, /toolBtn\('print', 'Print or save as PDF'\)/);
   assert.match(up, /a\.setAttribute\('aria-current', 'true'\)/, 'the section being read is marked in the links under the head');
 });
+
+test('boards U3, U5 to U8 (7 Dec 2026): All filters 920 wide, one courses table with the title and search on one line, Share and Shortlist windows', () => {
+  assert.match(CSS, /\.us-modal \{ width: 920px !important;[^}]*height: 600px !important/, 'All filters as drawn (U3)');
+  assert.match(CSS, /\.us-modal-body > \.us-tabs, [^{]*\.us-modal-body > \.us-pane \{ height: auto !important/, 'the list of panes never runs under the foot');
+  const up = read('student-details/university-page.js');
+  assert.match(up, /titleLine\.append\(top\.firstChild, find\)/, 'the title and the search in the toolbar that stays at the top (U5, answer 28)');
+  assert.match(up, /if \(college\) sec\.classList\.add\('is-college'\)/);
+  assert.match(CSS, /\.up-clist:not\(\.is-college\) \.cr-row \.cr-level \{ display: none !important/, 'a university row does not repeat its level');
+  assert.match(CSS, /\.up-clist\.is-college \.cr-row \.cr-level \{ display: inline-flex !important/, 'a pathway college names the programme (U6, answer 29)');
+  assert.match(CSS, /\.cr-acts \.sl-pick \{[^}]*height: 30px !important[^}]*border-radius: 15px !important/, 'Share and Shortlist side by side, 30px (U5)');
+  const ff = read('student-details/fact-finder.js');
+  assert.match(ff, /el\('span', 'sl-mark', on \? '✓ ' : '\+ '\)/, 'the + and the tick stay as words on the other pages');
+  assert.match(ff, /'Copy details puts these lines on the clipboard, ready to paste into WhatsApp or an email\.'/, 'the note of U7');
+  assert.match(ff, /'Pick a student: the course goes on their shortlist'/, 'the foot of U8');
+  assert.match(CSS, /\.p-dialog:has\(\.sl-share-win\) \{ width: 560px !important/);
+  assert.match(CSS, /\.p-dialog:has\(\.sl-pick-win\) \{ width: 620px !important/);
+});

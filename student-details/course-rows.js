@@ -60,7 +60,7 @@
     const name = el(c.link ? 'a' : 'span', 'cr-name', cleanName(c.name));
     if (c.link) {
       name.href = c.link; name.target = '_blank'; name.rel = 'noopener';
-      name.title = 'The university\'s own page for this course (opens in a new tab)';
+      name.title = `${cleanName(c.name)}: the university's own page for this course (opens in a new tab)`; // the whole name, where a row shows two lines of it
       // The last word and the "opens in a new tab" mark stay on one line, so the mark never sits alone.
       const words = cleanName(c.name).split(' ');
       const last = el('span', 'cr-last', words.pop());
@@ -68,6 +68,7 @@
       name.textContent = words.length ? `${words.join(' ')} ` : '';
       name.append(last);
     }
+    if (!c.link) name.title = cleanName(c.name);
     words.append(name);
     const sub = el('div', 'cr-sub');
     if (c.level) sub.append(el('span', 'cr-level', c.level));

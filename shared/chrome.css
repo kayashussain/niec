@@ -18217,6 +18217,55 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   background: #c4eed0;
   color: #146c2e;
 }
+.app-chrome:not([data-theme="dark"]) .sl-pick-for {
+  color: var(--muted, #444746);
+}
+.app-chrome .sl-pick-for {
+  font-size: 13px;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage {
+  background: #eaf0f7;
+  color: #444746;
+}
+.app-chrome .sl-stage {
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage.is-blue {
+  background: #ecf3fe;
+  color: #0b57d0;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage.is-amber {
+  background: #feefc3;
+  color: #a04100;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage.is-red {
+  background: #fce8e6;
+  color: #b3261e;
+}
+.app-chrome:not([data-theme="dark"]) .p-pick > .sl-pick-go {
+  color: #146c2e;
+}
+.app-chrome .p-pick > .sl-pick-go {
+  font-size: 13px;
+  font-weight: 500;
+}
+.app-chrome:not([data-theme="dark"]) .sl-pick-hint {
+  color: var(--muted, #444746);
+}
+.app-chrome .sl-pick-hint {
+  font-size: 13px;
+}
+.app-chrome:not([data-theme="dark"]) .sl-share-note {
+  color: var(--muted, #444746);
+}
+.app-chrome .sl-share-note {
+  font-size: 13px;
+}
+.app-chrome:not([data-theme="dark"]) .sl-share-left {
+  color: inherit;
+}
 /* ---- student-details/student-card.css ---- */
 :root.app-chrome:not([data-theme="dark"]) {
   --sc-blue: #0b57d0;
@@ -27849,6 +27898,9 @@ html.app-chrome:where([data-theme="dark"]) .bp-row-link {
   color: #a8c7fa;
 }
 html.app-chrome:where([data-theme="dark"]) .dup-name {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .sl-stage.is-blue {
   color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] #view :is(.sc-hero, .sc-side, .sc-main) .btn.btn-primary:hover:not(:disabled) {
