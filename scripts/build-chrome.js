@@ -2034,6 +2034,23 @@ ${L} body ${SH} :is(label, .p-field > span, .pu-field > span) { color: #3d434d; 
 ${L} body ${SH} a:not(.btn) { color: #1d4ed8; }
 `;
 
+// 🔴 CSS CHANGED (2026-12-06): the side menu on a short window (browser zoom 125% to 150% on the owner's 1366 x 768 laptop) | from:
+// the list of pages kept its full height, so it ran under the account at the bottom (the account circle sat over Users) and pushed
+// Unfold the menu below the window | to: the list of pages takes the room left between the mark and the account and scrolls inside
+// it when it needs more; the account and Fold or Unfold the menu always show; on a window under 620px tall the rows are 4px lower.
+// | why: CLAUDE.md "The screen we build for": zoom in and out must never cut or overlap anything.
+const MENU_FIT = `
+${A} body .niec-header .niec-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+${A} body .niec-header .niec-nav::-webkit-scrollbar { display: none; }
+${A} body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-search) { flex: 0 0 auto; }
+@media (max-height: 620px) {
+  ${A} body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; }
+  ${A} body .niec-nav a { min-height: 36px; height: 36px; }
+  ${A}[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px; }
+  ${A} body .niec-header .niec-sep { padding-top: 10px; padding-bottom: 4px; }
+}
+`;
+
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
@@ -2438,7 +2455,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

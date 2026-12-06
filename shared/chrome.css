@@ -30903,3 +30903,13 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: #2f6feb !important; box-shadow: 0 0 0 1px #2f6feb !important; outline: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(label, .p-field > span, .pu-field > span) { color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap a:not(.btn) { color: #1d4ed8 !important; }
+
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; scrollbar-width: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav::-webkit-scrollbar { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-account, .niec-toggle, .niec-brand, .niec-search) { flex: 0 0 auto !important; }
+@media (max-height: 620px) {
+  html.app-chrome:root body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 18px), transparent) !important; padding-bottom: 18px !important; }
+  html.app-chrome:root body .niec-nav a { min-height: 36px !important; height: 36px !important; }
+  html.app-chrome:root[data-nav="closed"] body .niec-header .niec-sr { margin-bottom: 8px !important; }
+  html.app-chrome:root body .niec-header .niec-sep { padding-top: 10px !important; padding-bottom: 4px !important; }
+}
