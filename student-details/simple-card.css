@@ -175,6 +175,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-app-dates { text-align: right !important; }
 #view#view#view#view#view.nc .nc-app-date { font: 400 14px var(--nc-font) !important; color: var(--nc-ink2) !important; white-space: nowrap !important; }
 #view#view#view#view#view.nc .nc-app-date.is-quiet { color: var(--nc-muted) !important; font-weight: 400 !important; }
+#view#view#view#view#view.nc .nc-app-date.is-good { color: var(--nc-green) !important; font-weight: 500 !important; } /* the offer's date green as on N2 (branch QA, 7 Dec) */
 
 /* The shortlist (courses waiting to be given to the Application Team): the same lines, numbered. */
 #view#view#view#view#view.nc .nc-shortlist .p-chosen { display: block !important; list-style: none !important; padding: 0 !important; margin: 0 !important; counter-reset: nc-short !important; }
