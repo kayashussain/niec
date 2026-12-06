@@ -338,10 +338,9 @@
     return sheets.find((s) => s.id === activeSheetId);
   }
 
-  // The most recently created sheet. Sheet ids start with their creation time (see makeSheetId); older
-  // ids without one (like "sheet-1") count as oldest, and ties go to the sheet further right.
   // The current intake, as shared/teams.js newestSheet: the one that starts last by the month and year in its name, then the one created
-  // last (6 Dec 2026, evening: an earlier intake added later must never become the current one).
+  // last (6 Dec 2026, evening: an earlier intake added later must never become the current one). Sheet ids start with their creation
+  // time (see makeSheetId); older ids without one (like "sheet-1") count as oldest, and ties go to the sheet further right.
   function newestSheet(list) {
     const createdAt = (sheet) => {
       const m = /^sheet-([0-9a-z]{8})/.exec(sheet.id);
