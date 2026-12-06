@@ -1572,11 +1572,19 @@ ${A} body .niec-header, ${A} body .niec-header :is(a, button, span, b, kbd, .nie
 ${L} body .niec-header { background: #f4f5f7; color: #16181d; box-shadow: none; border-right: 1px solid #e7e9ee; -webkit-backdrop-filter: none; backdrop-filter: none; }
 ${K} body .niec-header { background: #1c1d20; color: #e8eaed; box-shadow: none; border-right: 1px solid #303236; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* The pages: 40px rows, 10px corners, 14px words; the chosen one grey and semi-bold. */
+/* The mark of the canvas (the owner, 6 Dec 2026): a 32px green square with SR, the name beside it in 15px semi-bold; no line under it. */
+${A} body .niec-header .niec-brand { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 0; height: auto; margin: 0; padding: 4px 10px 22px; border: 0; border-bottom: 0; background: none; text-decoration: none; }
+${A} body .niec-header .niec-sr { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 8px; background: #14532d; color: #fff; font: 600 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${A} body .niec-header .niec-brand-name { display: block; font: 600 15px/1.25 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; }
+${L} body .niec-header .niec-brand-name { color: #16181d; }
+${K} body .niec-header .niec-brand-name { color: #f1f3f5; }
 ${A} body .niec-nav { gap: 2px; }
 ${A} body .niec-nav a { min-height: 40px; height: 40px; padding: 0 14px; gap: 12px; border-radius: 10px; font-size: 14px; font-weight: 400; box-shadow: none; }
 ${A} body .niec-nav a .niec-ico { flex: 0 0 18px; width: 18px; height: 18px; }
 ${A} body .niec-nav a .niec-ico svg { width: 18px; height: 18px; stroke-width: 1.7; }
 ${A} body .niec-nav a .niec-lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The words inside a row, Search and the heading take the row's own size and weight (the page's 15px / 500 rule must not reach them). */
+${A} body .niec-header :is(.niec-lbl, .niec-search-lbl, .niec-sep span, .niec-fold-lbl) { font-size: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; }
 ${A} body .niec-nav a[aria-current="page"] { font-weight: 600; }
 ${L} body .niec-nav a, ${L} body .niec-nav a .niec-ico { color: #3d434d; background: transparent; }
 ${L} body .niec-nav a:hover { background: rgba(22, 24, 29, .05); color: #16181d; }
@@ -1613,15 +1621,15 @@ ${L} body .niec-header .niec-toggle { color: #3d434d; background: #fff; border: 
 ${L} body .niec-header .niec-toggle:hover { background: #f0f2f5; color: #16181d; }
 ${K} body .niec-header .niec-toggle { color: #c9cdd4; background: #26282c; border: 1px solid #3a3d42; }
 ${K} body .niec-header .niec-toggle:hover { background: #303236; color: #f1f3f5; }
-${A} body .niec-header .niec-account-btn { min-height: 52px; padding: 0 10px; gap: 10px; border-radius: 10px; }
-${L} body .niec-header .niec-account { border-top: 1px solid #e1e4ea; }
+${A} body .niec-header .niec-account-btn { min-height: 56px; padding: 10px 8px; gap: 10px; border-radius: 10px; }
+${L} body .niec-header .niec-account { border-top: 1px solid #e7e9ee; }
 ${K} body .niec-header .niec-account { border-top: 1px solid #303236; }
 ${L} body .niec-header .niec-account-btn:hover, ${L} body .niec-header .niec-account-btn[aria-expanded="true"] { background: #e4e7ec; }
 ${K} body .niec-header .niec-account-btn:hover, ${K} body .niec-header .niec-account-btn[aria-expanded="true"] { background: #33363b; }
-${A} body .niec-header .niec-avatar { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; font-size: 12px; font-weight: 600; background-image: none; }
-${L} body .niec-header .niec-avatar { background: #dcfce7; color: #14532d; }
+${A} body .niec-header .niec-avatar { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; font-size: 13px; font-weight: 600; background-image: none; }
+${L} body .niec-header .niec-avatar { background: #e6f2ea; color: #14532d; }
 ${K} body .niec-header .niec-avatar { background: #14532d; color: #dcfce7; }
-${A} body .niec-header .niec-account-name { font-size: 14px; font-weight: 600; }
+${A} body .niec-header .niec-account-name { font-size: 14px; font-weight: 500; }
 ${A} body .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
 ${L} body .niec-header .niec-account-name { color: #16181d; }
 ${L} body .niec-header :is(.niec-account-role, .niec-caret) { color: #69707c; }
@@ -1654,12 +1662,12 @@ ${L} body .niec-header .niec-menu .niec-menu-note { color: #69707c; }
 ${K} body .niec-header .niec-menu .niec-menu-note { color: #9aa1ab; }
 ${A} body .niec-header .niec-menu a[aria-current="page"] { font-weight: 600; }
 @media (min-width: 901px) {
-${A} body .niec-header { padding: 18px 12px 12px; gap: 2px; }
+${A} body .niec-header { padding: 20px 12px; gap: 2px; }
 ${A} body .niec-header .niec-nav { margin: 0; }
-${A} body .niec-header .niec-toggle { order: 8; width: 100%; height: 40px; margin: 8px 0 0; padding: 0 12px; gap: 10px; }
+${A} body .niec-header .niec-toggle { order: 8; width: 100%; height: 40px; margin: 0; padding: 0 12px; gap: 10px; }
 ${A} body .niec-header .niec-fold-ico { transform: none; flex: 0 0 18px; width: 18px; height: 18px; }
 ${A} body .niec-header .niec-fold-ico svg { width: 18px; height: 18px; }
-${A} body .niec-header .niec-account { order: 7; margin: auto 0 0; padding: 8px 0 0; }
+${A} body .niec-header .niec-account { order: 7; margin: auto 0 0; padding: 0; }
 /* The menu at the canvas size: the page is drawn at 80% (answer 14), the menu at 100%. Its width is set on the screen (232px open,
    72px folded); the room the page leaves for it (--side-w, in the page's own size) is that width over the page's zoom. */
 ${A} { --side-w: calc(232px / var(--sr360-z, 1)); }
@@ -1668,6 +1676,9 @@ ${A} body .niec-header { width: 232px; }
 ${A}[data-nav="closed"] body .niec-header { width: 72px; }
 ${A} body .niec-header { zoom: calc(1 / var(--sr360-z, 1)); }
 ${A}[data-nav="closed"] body .niec-header { padding: 16px 12px 12px; align-items: center; gap: 4px; }
+${A}[data-nav="closed"] body .niec-header .niec-brand { justify-content: center; padding: 4px 0 22px; }
+${A}[data-nav="closed"] body .niec-header .niec-sr { flex-basis: 36px; width: 36px; height: 36px; border-radius: 9px; }
+${A}[data-nav="closed"] body .niec-header .niec-brand-name { display: none; }
 ${A}[data-nav="closed"] body .niec-header .niec-search { width: 48px; padding: 0; justify-content: center; }
 ${A}[data-nav="closed"] body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none; }
 ${A}[data-nav="closed"] body .niec-header .niec-nav { gap: 4px; }

@@ -28946,11 +28946,19 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header, html.app-c
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { background: #f4f5f7 !important; color: #16181d !important; box-shadow: none !important; border-right: 1px solid #e7e9ee !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { background: #1c1d20 !important; color: #e8eaed !important; box-shadow: none !important; border-right: 1px solid #303236 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* The pages: 40px rows, 10px corners, 14px words; the chosen one grey and semi-bold. */
+/* The mark of the canvas (the owner, 6 Dec 2026): a 32px green square with SR, the name beside it in 15px semi-bold; no line under it. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 10px !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 4px 10px 22px !important; border: 0 !important; border-bottom: 0 !important; background: none !important; text-decoration: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sr { display: grid !important; place-items: center !important; flex: 0 0 32px !important; width: 32px !important; height: 32px !important; border-radius: 8px !important; background: #14532d !important; color: #fff !important; font: 600 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand-name { display: block !important; font: 600 15px/1.25 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand-name { color: #16181d !important; }
+html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand-name { color: #f1f3f5 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav { gap: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a { min-height: 40px !important; height: 40px !important; padding: 0 14px !important; gap: 12px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 400 !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a .niec-ico { flex: 0 0 18px !important; width: 18px !important; height: 18px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a .niec-ico svg { width: 18px !important; height: 18px !important; stroke-width: 1.7 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a .niec-lbl { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+/* The words inside a row, Search and the heading take the row's own size and weight (the page's 15px / 500 rule must not reach them). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-lbl, .niec-search-lbl, .niec-sep span, .niec-fold-lbl) { font-size: inherit !important; font-weight: inherit !important; line-height: inherit !important; letter-spacing: inherit !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a[aria-current="page"] { font-weight: 600 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a .niec-ico { color: #3d434d !important; background: transparent !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a:hover { background: rgba(22, 24, 29, .05) !important; color: #16181d !important; }
@@ -28987,15 +28995,15 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle:hover { background: #f0f2f5 !important; color: #16181d !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { color: #c9cdd4 !important; background: #26282c !important; border: 1px solid #3a3d42 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle:hover { background: #303236 !important; color: #f1f3f5 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn { min-height: 52px !important; padding: 0 10px !important; gap: 10px !important; border-radius: 10px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 1px solid #e1e4ea !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn { min-height: 56px !important; padding: 10px 8px !important; gap: 10px !important; border-radius: 10px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 1px solid #e7e9ee !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { border-top: 1px solid #303236 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn:hover, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn[aria-expanded="true"] { background: #e4e7ec !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn:hover, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-btn[aria-expanded="true"] { background: #33363b !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; border-radius: 50% !important; font-size: 12px !important; font-weight: 600 !important; background-image: none !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #dcfce7 !important; color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { flex: 0 0 36px !important; width: 36px !important; height: 36px !important; border-radius: 50% !important; font-size: 13px !important; font-weight: 600 !important; background-image: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #e6f2ea !important; color: #14532d !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #14532d !important; color: #dcfce7 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { font-size: 14px !important; font-weight: 600 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { font-size: 14px !important; font-weight: 500 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-role { font-size: 12px !important; font-weight: 400 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header :is(.niec-account-role, .niec-caret) { color: #69707c !important; }
@@ -29028,12 +29036,12 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu .niec-menu-note { color: #9aa1ab !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-menu a[aria-current="page"] { font-weight: 600 !important; }
 @media (min-width: 901px) {
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { padding: 18px 12px 12px !important; gap: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { padding: 20px 12px !important; gap: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-nav { margin: 0 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { order: 8 !important; width: 100% !important; height: 40px !important; margin: 8px 0 0 !important; padding: 0 12px !important; gap: 10px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { order: 8 !important; width: 100% !important; height: 40px !important; margin: 0 !important; padding: 0 12px !important; gap: 10px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-fold-ico { transform: none !important; flex: 0 0 18px !important; width: 18px !important; height: 18px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-fold-ico svg { width: 18px !important; height: 18px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { order: 7 !important; margin: auto 0 0 !important; padding: 8px 0 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account { order: 7 !important; margin: auto 0 0 !important; padding: 0 !important; }
 /* The menu at the canvas size: the page is drawn at 80% (answer 14), the menu at 100%. Its width is set on the screen (232px open,
    72px folded); the room the page leaves for it (--side-w, in the page's own size) is that width over the page's zoom. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) { --side-w: calc(232px / var(--sr360-z, 1)) !important; }
@@ -29042,6 +29050,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { width: 23
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header { width: 72px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header { zoom: calc(1 / var(--sr360-z, 1)) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header { padding: 16px 12px 12px !important; align-items: center !important; gap: 4px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-brand { justify-content: center !important; padding: 4px 0 22px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-sr { flex-basis: 36px !important; width: 36px !important; height: 36px !important; border-radius: 9px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-brand-name { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-search { width: 48px !important; padding: 0 !important; justify-content: center !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header :is(.niec-search-lbl, .niec-kbd) { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2)[data-nav="closed"] body .niec-header .niec-nav { gap: 4px !important; }
