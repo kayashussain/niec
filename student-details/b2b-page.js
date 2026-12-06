@@ -68,7 +68,15 @@
   const busiest = (a, b) => stats(nameOf(b)).visas - stats(nameOf(a)).visas || studentsOf(b) - studentsOf(a) || nameOf(a).localeCompare(nameOf(b));
   const PL = window.PartnersList;
   let list = null;
-  const COLUMNS = KIND === 'b2b' ? [{ key: 'login', label: 'How to apply' }] : [{ key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' }];
+  // Board R1 (the owner, 6 Dec 2026): Name, Status, How to apply (B2B partners only, kept from 5 Dec), City or country, Agreement,
+  // Main contact and Students; the two in the middle give way on a narrow window.
+  const COLUMNS = [
+    ...(KIND === 'b2b' ? [{ key: 'login', label: 'How to apply' }] : []),
+    { key: 'place', label: 'City or country' },
+    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
+    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
+    { key: 'students', label: KIND === 'agents' ? 'Students sent' : 'Students', cls: 'bp-num-col' },
+  ];
   function draw() {
     const all = data.partners;
     const sheet = data.onSheet || []; // named in the University Partner column, not set up yet
@@ -136,7 +144,7 @@
       });
       actions.push(add);
     }
-    return { id: '', name: x.name, avatar: avatar(x.name), sub: ['Not set up yet', PL.countLine(x.students, st.visas)].join(' · '), status: 'Not set up', pill: 'amber', cells: {}, actions };
+    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', pill: 'amber', cells: { students: PL.studentsCell(x.students, st.visas) }, actions };
   }
 
   function row(p) {
@@ -144,11 +152,13 @@
     const k = p.contact || {};
     const actions = [];
     if (p.status === 'Ended' && data.access === 'full') actions.push(PL.againButton(API, p, async () => { justSaved = p.id; await load(); }));
-    actions.push(btn('btn btn-sm bp-open', 'Open', () => open(p.id)));
+    // Board R1: Edit on the row for Admin and the Manager (straight to the form); the row itself opens the partner (board R2).
+    const canEdit = !viewer() && !settingUp();
+    actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? edit(p.id) : open(p.id))));
     return {
       id: p.id, name: p.name, avatar: avatar(p.name), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
-      sub: p.status === 'Ended' ? PL.endedLine(p) : [p.city, PL.countLine(st.students, st.visas)].filter(Boolean).join(' · '),
-      cells: { place: p.city, agreement: started(p), login: KIND === 'b2b' ? PL.loginCell(p) : null, contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
+      sub: p.status === 'Ended' ? PL.endedLine(p) : '',
+      cells: { place: p.city, agreement: PL.agreementText(isoDay(p.agreementStart) || p.agreementStart, isoDay(p.agreementEnd) || p.agreementEnd), login: KIND === 'b2b' ? PL.loginCell(p) : null, contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
       search: [k.name, k.email, k.phone].filter(Boolean).join(' '),
       actions, open: () => open(p.id),
     };

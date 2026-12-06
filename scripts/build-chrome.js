@@ -1847,7 +1847,7 @@ ${IG_DLG} .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec; colo
 ${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
 `;
 
-// 🔴 STYLE CHANGED (2026-12-06, answer 42, see CSS-CHANGES.md): the Partners pages (Partner Universities, B2B Partners, Agents, Apply
+// 🔴 STYLE CHANGED (2026-12-06, answer 55, see CSS-CHANGES.md): the Partners pages (Partner Universities, B2B Partners, Agents, Apply
 // through) and the partner's side panel in the approved canvas look ("Simple card, every stage", row "Partners (Admin) in the same
 // look"): IBM Plex Sans, a white page at full width (40px each side), the title Partners in 26px semi-bold with the list's own line
 // under it, a green Add button, the switch a grey segmented control beside the search in one row, the list in one outlined box (the
@@ -1861,6 +1861,27 @@ ${A} body ${PT}, ${A} body ${PT} *:not(svg):not(svg *), ${A} body ${SH}, ${A} bo
 ${L}:has(main.bp-page), ${L}:has(body.sr360-apply-through), ${L} body.p-body:has(main.bp-page), ${L} body.sr360-apply-through { background: #fff; }
 ${L} body ${PT} { background: #fff; color: #16181d; }
 ${A} body ${PT} { width: auto; max-width: none; margin: 0; padding: 28px 40px 40px; box-sizing: border-box; }
+/* The live code (5 Dec) puts every page in a centred 1200px column and hides the line under every title; board R1 draws Partners at
+   the full width with its line under the title, so both are undone here for the Partners pages only (the :not(#pt0) outweighs them). */
+${A} body:not(.p-student):not(#pt0) ${PT} { width: auto; max-width: none; margin: 0; padding: 28px 40px 40px; box-sizing: border-box; }
+${A} body:not(#pt0) ${PT} :is(.page-head, .p-head) > div > :is(h1, h2) ~ p, ${A} body:not(#pt0) ${PT} :is(.page-head, .p-head) :is(.pu-intro, #intro) { display: block; }
+/* Board R1's columns (Name, Status, How to apply, Campuses or City, Agreement, Main contact, Students, the row's buttons) each as wide
+   as what it holds, the name taking the rest: the live code's fixed 42% name and 290px buttons columns were made for three columns.
+   While Past partners is open the two tables are lined up by partners-list.js (align: .is-aligned with its own widths). */
+${A} body:not(#pt0) ${PT} .bp-table:not(.is-aligned) { table-layout: auto; width: 100%; }
+${A} body:not(#pt0) ${PT} .bp-table col:is(.bp-c-name, .bp-c-actions) { width: auto; }
+${A} body:not(#pt0) ${PT} .bp-table :is(th, td).bp-c-name { min-width: 170px; }
+${A} body:not(#pt0) ${PT} .bp-table :is(th, td):is(.bp-c-status, .bp-c-students) { width: 1%; white-space: nowrap; }
+/* The row's buttons side by side, one under the other when the window is narrow (never cut off at the box's edge). */
+${A} body:not(#pt0) ${PT} .bp-table :is(th, td).bp-c-actions { width: 1%; white-space: normal; }
+${A} body:not(#pt0) ${PT} .bp-table td.bp-c-actions .bp-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+${A} body:not(#pt0) ${PT} .bp-table td.bp-c-actions .bp-row-actions > * { flex: none; white-space: nowrap; margin: 0; }
+${A} body:not(#pt0) ${PT} .bp-table td.bp-c-actions .btn + .btn { margin-left: 0; }
+${A} body:not(#pt0) ${PT} .bp-table :is(th, td).bp-c-login { min-width: 150px; width: 280px; max-width: 280px; }
+/* How to apply on the row (kept from 5 Dec): Open portal, then the username and the password, wrapping inside its 280px column. */
+${A} body:not(#pt0) ${PT} .pl-login.is-line { flex-wrap: wrap; gap: 2px 14px; }
+${A} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-value { max-width: 150px; }
+${A} body:not(#pt0) ${PT} .bp-table td.bp-c-agreement { white-space: nowrap; }
 /* The title: Partners, 26px semi-bold, the list's own line under it; the Add button green at the right. */
 ${A} body ${PT} .p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0 0 20px; padding: 0; }
 ${A} body ${PT} .p-head h1 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
@@ -2036,6 +2057,9 @@ ${L} body ${SH} :is(input, select, textarea):not([type="checkbox"]):not([type="r
 ${L} body ${SH} :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: #2f6feb; box-shadow: 0 0 0 1px #2f6feb; outline: 0; }
 ${L} body ${SH} :is(label, .p-field > span, .pu-field > span) { color: #3d434d; }
 ${L} body ${SH} a:not(.btn) { color: #1d4ed8; }
+/* Open portal in the opened partner: outlined, as on the list's row (the live filled blue button took the panel's link colour and lost its words). */
+${L} body:not(#pt0) ${SH} a.bp-portal, ${L} body:not(#pt0) ${SH} a.bp-portal:hover { background: #fff; border: 1px solid #d5d9e0; color: #1d4ed8; box-shadow: none; }
+${A} body:not(#pt0) ${SH} a.bp-portal { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; text-decoration: none; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the side menu on a short window (browser zoom 125% to 150% on the owner's 1366 x 768 laptop) | from:
