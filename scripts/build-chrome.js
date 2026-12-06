@@ -1715,6 +1715,134 @@ ${L} body .niec-header, ${K} body .niec-header { border-right: 0; }
 }
 `;
 
+// 🔴 CSS CHANGED (2026-12-06): Interview guidelines in the approved canvas look (the owner, 6 Dec 2026: canvas "Simple card, every
+// stage", section "Interview guidelines in the same look", boards G1 to G4) | from: Chrome's look (blue chosen University, round
+// tonal-blue buttons, coloured letter marks, Material segmented tabs) | to: the canvas: IBM Plex Sans, a white page, two white cards
+// with a hairline (#e7e9ee) and 12px corners, a grey pill for All / With guidelines, the chosen University pale green, letter marks
+// white with green letters, Upload guideline tonal green, Download outlined, Full screen and Remove 40px squares, the chosen file
+// outlined green, the file on a grey reading area, the upload window with lines under its title and over its buttons | why: the
+// approved design; the layout and what each team may do are unchanged (light only, answer 44).
+const IG_PAGE = `${A} body #page.ig-page`;
+const IG_DLG = `${A} body dialog.p-dialog`;
+const IG_FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+const HAND_IG = `
+${L} body.ig-body { background: #fff; }
+${IG_PAGE}, ${IG_PAGE} :is(h1, h2, h3, p, button, a, input, span, b, label, article), ${IG_DLG}:has(.ig-win), ${IG_DLG}:has(.ig-win) :is(h2, p, button, a, input, span, b, label, div) { font-family: ${IG_FONT}; letter-spacing: 0; }
+${IG_PAGE} .p-head { align-items: flex-end; margin-bottom: 20px; }
+${IG_PAGE} .p-head h1 { margin: 0; font: 600 26px/1.2 ${IG_FONT}; letter-spacing: -.01em; color: #16181d; }
+${IG_PAGE} .p-head .ig-sub { margin: 6px 0 0; font: 400 14px/1.4 ${IG_FONT}; color: #69707c; }
+${IG_PAGE} .ig-sub:empty { display: none; }
+${IG_PAGE} .ig-grid { gap: 16px; }
+${IG_PAGE} .ig-panel { border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; box-shadow: none; }
+${IG_PAGE} .ig-side { padding: 14px 14px 0; gap: 10px; }
+/* All / With guidelines: a grey pill, the chosen half white */
+${IG_PAGE} .ig-tabs { display: flex; gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: 10px; background: #f4f5f7; overflow: visible; }
+${IG_PAGE} .ig-tabs > button, ${IG_PAGE} .ig-tabs > button:first-child { flex: 1; min-height: 34px; height: 34px; padding: 0 10px; gap: 8px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: #3d434d; font: 500 13px ${IG_FONT}; }
+${IG_PAGE} .ig-tabs > button:hover { background: rgba(22, 24, 29, .05); color: #16181d; }
+${IG_PAGE} .ig-tabs > button[aria-pressed="true"], ${IG_PAGE} .ig-tabs > button[aria-pressed="true"]:hover { background: #fff; color: #16181d; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+${IG_PAGE} .ig-tab-n, ${IG_PAGE} .ig-tabs > button[aria-pressed="true"] .ig-tab-n { color: #69707c; font: 500 12px ${IG_FONT}; }
+/* Search a University */
+${IG_PAGE} .ig-search { margin: 0; }
+${IG_PAGE} .ig-search .ig-ico { left: 12px; color: #69707c; }
+${IG_PAGE} .ig-search .ig-ico svg { width: 17px; height: 17px; }
+${IG_PAGE} .ig-search input.ig-search-box { min-height: 40px; height: 40px; padding: 0 12px 0 38px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; font: 400 14px ${IG_FONT}; }
+${IG_PAGE} .ig-search input.ig-search-box::placeholder { color: #69707c; }
+${IG_PAGE} .ig-search input.ig-search-box:focus { border-color: #166534; box-shadow: 0 0 0 1px #166534; outline: 0; }
+/* The list: letter headings, rows of 48px, the chosen one pale green */
+${IG_PAGE} .ig-list { padding: 0 0 14px; }
+${IG_PAGE} .ig-letter { padding: 12px 10px 4px; background: #fff; color: #69707c; font: 600 12px ${IG_FONT}; letter-spacing: 0; }
+${IG_PAGE} .ig-uni { min-height: 48px; margin: 0; padding: 6px 10px; gap: 12px; border-radius: 10px; background: transparent; color: #16181d; }
+${IG_PAGE} .ig-uni:hover { background: #f4f5f7; color: #16181d; }
+${IG_PAGE} .ig-uni.is-on, ${IG_PAGE} .ig-uni.is-on:hover { background: #e6f2ea; color: #16181d; }
+${IG_PAGE} .ig-uni .ig-uni-name { color: #16181d; font: 400 14px/1.3 ${IG_FONT}; }
+${IG_PAGE} .ig-uni.is-on .ig-uni-name { color: #16181d; font-weight: 600; }
+${IG_PAGE} .ig-count { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; display: grid; place-items: center; border-radius: 6px; background: #eef0f3; color: #3d434d; font: 600 12px ${IG_FONT}; }
+${IG_PAGE} .ig-uni.is-on .ig-count { background: #fff; color: #14532d; }
+/* The letter marks: white squares, green letters; a logo keeps its picture */
+${A} body :is(#page.ig-page, dialog.p-dialog .ig-win) .ig-mark:not(.has-logo), ${A} body :is(#page.ig-page, dialog.p-dialog .ig-win) .ig-uni.is-on .ig-mark:not(.has-logo) { box-sizing: border-box; width: 32px; height: 32px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; color: #14532d; font: 600 12px ${IG_FONT}; }
+/* a letter mark keeps the room of a logo, so every name in the list starts at the same place */
+${IG_PAGE} .ig-uni .ig-mark:not(.has-logo) { margin-right: 12px; }
+${IG_PAGE} .ig-mark.has-logo { box-sizing: border-box; width: 44px; height: 32px; padding: 2px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; }
+${IG_PAGE} .ig-head .ig-mark.is-big:not(.has-logo) { width: 48px; height: 48px; border-radius: 12px; font-size: 15px; }
+${IG_PAGE} .ig-head .ig-mark.is-big.has-logo { width: 72px; height: 48px; padding: 4px; border-radius: 12px; }
+${IG_PAGE} .ig-head .ig-mark.is-big.has-logo img { height: 38px; }
+${IG_PAGE} .ig-none { color: #69707c; font: 400 14px ${IG_FONT}; }
+/* The open University */
+${IG_PAGE} .ig-main { padding: 18px 20px 0; gap: 16px; }
+${IG_PAGE} .ig-head { gap: 14px; min-height: 48px; padding: 0; }
+${IG_PAGE} .ig-head h2 { margin: 0; color: #16181d; font: 600 20px/1.25 ${IG_FONT}; letter-spacing: 0; }
+${IG_PAGE} .ig-head p { margin: 3px 0 0; color: #69707c; font: 400 13px/1.4 ${IG_FONT}; }
+${IG_PAGE} .ig-acts { gap: 8px; }
+${IG_PAGE} :is(.ig-download, .ig-upload-btn) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; height: 40px; padding: 0 16px; border-radius: 10px; box-shadow: none; font: 500 14px ${IG_FONT}; text-decoration: none; white-space: nowrap; }
+${IG_PAGE} .ig-download { border: 1px solid #e7e9ee; background: #fff; color: #16181d; }
+${IG_PAGE} .ig-download:hover { border-color: #c4c9d1; background: #f4f5f7; color: #16181d; }
+${IG_PAGE} .ig-download.ig-upload-btn { border: 0; background: #e6f2ea; color: #14532d; }
+${IG_PAGE} .ig-download.ig-upload-btn:hover { background: #d7ebde; color: #14532d; }
+${IG_PAGE} :is(.ig-download, .ig-round) .ig-ico, ${IG_PAGE} :is(.ig-download, .ig-round) .ig-ico svg { width: 17px; height: 17px; color: inherit; }
+${IG_PAGE} .ig-round { width: 40px; height: 40px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #3d434d; }
+${IG_PAGE} .ig-round:hover { border-color: #c4c9d1; background: #f4f5f7; color: #16181d; }
+${IG_PAGE} .ig-remove { border-color: #f3d3cf; color: #b42318; }
+${IG_PAGE} .ig-remove:hover { border-color: #e9b4ad; background: #fdecea; color: #b42318; }
+/* The files side by side: the chosen one outlined green */
+${IG_PAGE} .ig-files { gap: 8px; padding: 2px; }
+${IG_PAGE} .ig-file { min-height: 52px; padding: 0 14px 0 8px; gap: 10px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; }
+${IG_PAGE} .ig-file:hover { background: #f4f5f7; }
+${IG_PAGE} .ig-file[aria-pressed="true"], ${IG_PAGE} .ig-file[aria-pressed="true"]:hover { border-color: #166534; background: #f3f9f5; box-shadow: inset 0 0 0 1px #166534; }
+${IG_PAGE} .ig-type { width: 34px; height: 34px; border-radius: 8px; background: #eef0f3; color: #3d434d; font: 600 10px ${IG_FONT}; letter-spacing: 0; }
+${IG_PAGE} .ig-type-pdf { background: #fdecea; color: #b42318; }
+${IG_PAGE} :is(.ig-type-doc, .ig-type-docx) { background: #e8f0fe; color: #1d4ed8; }
+${IG_PAGE} :is(.ig-type-png, .ig-type-jpg, .ig-type-jpeg, .ig-type-picture) { background: #e6f2ea; color: #14532d; }
+${IG_PAGE} .ig-file-title { color: #16181d; font: 500 14px/1.3 ${IG_FONT}; }
+${IG_PAGE} .ig-file-meta { color: #69707c; font: 400 12px/1.3 ${IG_FONT}; }
+/* The file on a grey reading area */
+${IG_PAGE} .ig-reader, ${IG_PAGE} .ig-reader-body { border-radius: 10px 10px 0 0; background: #f4f5f7; }
+${IG_PAGE} .ig-page-sheet { margin-top: 24px; border: 1px solid #e7e9ee; border-bottom: 0; border-radius: 6px 6px 0 0; box-shadow: 0 1px 3px rgba(16, 24, 40, .06); color: #3d434d; font-family: ${IG_FONT}; }
+${IG_PAGE} .ig-page-sheet :is(p, .ig-h, .ig-li-words, td) { font-family: ${IG_FONT}; }
+${IG_PAGE} .ig-page-sheet .ig-h { color: #16181d; }
+${IG_PAGE} .ig-loading { background: #fff; color: #69707c; font: 400 15px ${IG_FONT}; }
+/* Nothing here yet */
+${IG_PAGE} .ig-empty, ${IG_PAGE} .ig-reader-body .ig-empty { gap: 10px; border-radius: 0; background: #fff; }
+${IG_PAGE} .ig-main > .ig-empty { margin-bottom: 20px; }
+${IG_PAGE} .ig-empty-ico { width: 56px; height: 56px; margin: 0; border-radius: 14px; background: #f4f5f7; color: #3d434d; box-shadow: none; }
+${IG_PAGE} .ig-empty-ico .ig-ico, ${IG_PAGE} .ig-empty-ico .ig-ico svg { width: 24px; height: 24px; }
+${IG_PAGE} .ig-empty h3 { margin: 6px 0 0; color: #16181d; font: 600 18px ${IG_FONT}; letter-spacing: 0; }
+${IG_PAGE} .ig-empty p { color: #69707c; font: 400 14px/1.5 ${IG_FONT}; }
+${IG_PAGE} .ig-first { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; height: 40px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; box-shadow: none; color: #fff; font: 500 14px ${IG_FONT}; text-decoration: none; }
+${IG_PAGE} .ig-first:hover { background: #14532d; color: #fff; }
+${IG_PAGE} .ig-first .ig-ico, ${IG_PAGE} .ig-first .ig-ico svg { width: 17px; height: 17px; color: #fff; }
+/* Upload a guideline: a white window, lines under its title and over its buttons */
+${IG_DLG}:has(.ig-win) { padding: 0; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
+${IG_DLG}:has(.ig-win) .p-dialog-head { margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
+${IG_DLG}:has(.ig-win) .p-dialog-head h2 { margin: 0; color: #16181d; font: 600 18px ${IG_FONT}; letter-spacing: 0; }
+${IG_DLG}:has(.ig-win) .p-dialog-head .p-x { width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; }
+${IG_DLG}:has(.ig-win) .p-dialog-head .p-x:hover { background: #e4e7ec; color: #16181d; }
+${IG_DLG} .p-dialog-body.ig-win { gap: 18px; padding: 18px 20px 0; }
+${IG_DLG} .ig-win .ig-win-who { gap: 12px; padding: 10px 12px; border-radius: 10px; background: #f4f5f7; }
+${IG_DLG} .ig-win .ig-win-who p { color: #3d434d; font: 400 14px/1.4 ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-label { margin-bottom: 8px; color: #3d434d; font: 500 13px ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-kind { min-height: 36px; height: 36px; padding: 0 14px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; box-shadow: none; color: #16181d; font: 500 13px ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-kind:hover { background: #f4f5f7; }
+${IG_DLG} .ig-win .ig-kind[aria-pressed="true"], ${IG_DLG} .ig-win .ig-kind[aria-pressed="true"]:hover { border-color: transparent; background: #e6f2ea; color: #14532d; font-weight: 500; }
+${IG_DLG} .ig-win #mtTitle { min-height: 42px; height: 42px; padding: 0 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; font: 400 14px ${IG_FONT}; }
+${IG_DLG} .ig-win #mtTitle::placeholder { color: #69707c; }
+${IG_DLG} .ig-win #mtTitle:focus { border-color: #166534; box-shadow: 0 0 0 1px #166534; outline: 0; }
+${IG_DLG} .ig-win .ig-drop { gap: 8px; padding: 22px; border: 1px dashed #cfd4dc; border-radius: 12px; background: #fff; }
+${IG_DLG} .ig-win .ig-drop-ico { width: 40px; height: 40px; border-radius: 10px; background: #e6f2ea; color: #14532d; }
+${IG_DLG} .ig-win .ig-drop-ico .ig-ico, ${IG_DLG} .ig-win .ig-drop-ico svg { width: 18px; height: 18px; }
+${IG_DLG} .ig-win .ig-pick { display: inline-flex; align-items: center; min-height: 40px; height: 40px; margin: 0; padding: 0 16px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: none; color: #16181d; font: 500 14px ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-pick:hover { border-color: #c4c9d1; background: #f4f5f7; }
+${IG_DLG} .ig-win .ig-drop-name { color: #16181d; font: 500 13px ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-hint { color: #69707c; font: 400 12px ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-win-foot { gap: 8px; margin: 0 -20px; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; }
+${IG_DLG} .ig-win .ig-win-foot .btn { min-height: 40px; height: 40px; padding: 0 20px; border-radius: 10px; box-shadow: none; font: 500 14px ${IG_FONT}; }
+${IG_DLG} .ig-win .ig-win-foot .btn:not(.btn-primary), ${IG_DLG} .ig-win .ig-pick { border: 1px solid #e7e9ee; background: #fff; color: #16181d; box-shadow: none; }
+${IG_DLG} .ig-win .ig-win-foot .btn:not(.btn-primary):hover { border-color: #c4c9d1; background: #f4f5f7; }
+${IG_DLG} .ig-win .ig-win-foot .btn-primary { border: 0; background: #166534; color: #fff; }
+${IG_DLG} .ig-win .ig-win-foot .btn-primary:hover { background: #14532d; }
+${IG_DLG} .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec; color: #69707c; }
+${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
+`;
+
 // The hand-written part must win over every generated rule, also over the light look's strongest selectors (two ids, !important):
 // each of its selectors gets three ids that match nothing (:not(#cr0)...), and each of its declarations !important.
 const BOOST = ':not(#cr0):not(#cr1):not(#cr2)';
@@ -1833,7 +1961,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
