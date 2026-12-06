@@ -116,17 +116,25 @@ Read this before proposing or building any change. README.md explains the system
     Withdrawn student it shortlists, but sends courses to the Application Team only after Admin has brought the student back** to
     Inquiry or Defer (the button says why; the server refuses it).
 
+## The owner's answer (6 Dec 2026, going live from any session)
+
+42. **"Make it live" means: merge into master and run the Go live workflow** (`.github/workflows/go-live.yml`, GO-LIVE.md "For
+    Claude"). Any Claude session, from any computer, cloud session or Claude account with this repository, does it without asking
+    how and without the owner's computer: the server's login lives in GitHub secrets, and the workflow makes the quiet-time wait,
+    the counts, the tested backups, the restart and the checks itself. Ask first only when a change rewrites or removes saved data
+    (GO-LIVE.md step 2). Report a failed run word for word; never restore data or stop a process by hand without the owner's yes.
+
 ## How the owner approves work (learnt from the Mock, Application and Branch sessions, 3 Dec 2026)
 - Design first, on a design canvas, then the owner's approval, then code. Show **real screenshots of the real pages** (run the demo with
   `node scripts/local-demo.js`), not drawings; the approved layout stays and only the look changes. Compare with the teams already done.
 - Before saying it is ready: review every page, window, side panel and opened task, in light and dark, and fix every fault found
   (never "left" or "skipped"). Run `npm test`.
 - Ask decisions as **multiple choice** with a "(Recommended)" option and a plain explanation; yes or no before a change.
-- End a proposal with what changes, the effect on data and workflow, and on productivity. Going live: GO-LIVE-DATA-SAFETY.md, one
-  cPanel command with no placeholders, restart, check, then Log everyone else out.
+- End a proposal with what changes, the effect on data and workflow, and on productivity. Going live: GO-LIVE.md (the Go live
+  workflow, run from any session), then tell the owner Admin can press Log everyone else out.
 
 ## Standing rules from earlier work
 - Nothing changes the shape of stored data without the owner's approval at that step (see SYSTEM-ROADMAP.md).
-- Before every upload follow GO-LIVE-DATA-SAFETY.md: no live data may be lost.
+- Before every upload follow GO-LIVE.md: no live data may be lost.
 - The authenticator (two-step login) and the Mock interview guides were removed on purpose; do not bring them back.
 - The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written") is KEPT (answer 8).

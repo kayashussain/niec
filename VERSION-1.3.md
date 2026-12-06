@@ -6,7 +6,7 @@ on their own files, and every change was checked again before it was merged.
 
 All of it follows `CLAUDE.md`. **No stored data changes shape** (no column, file or field added, renamed or removed). **Nothing new is
 automatic** (no task, stage move or date is made by itself). A stage move still writes no date. The 16 Nov rule is kept, and so is the
-page size (zoom) the owner chose. **Before uploading, follow GO-LIVE-DATA-SAFETY.md.**
+page size (zoom) the owner chose. **Before uploading, follow GO-LIVE.md.**
 
 ## What the review found, in one page
 
@@ -137,7 +137,7 @@ pages stay at 80%. Only the stored-data changes named here were made.
 | Q3 | **Follow-up keeps Inquiry and Defer students of every intake**, each row with its intake. On earlier intakes Follow-up gets exactly what it has on the newest (notes, tags, row colour, Remarks, its own moves), checked column by column. New students still go on the newest intake. | A new intake sheet dropped the old intake's warm leads. | Follow-up Team: up. |
 | Q4 | **"No mock booked yet" on Bookings:** Mock Stage students with no booking and no Mock Schedule, longest waiting first, read only. | Such a student was on no Mock Team list. | Mock Team (Admin and the Manager read only): up. |
 | Q5 | **Temporary passwords expire after 72 hours** (`tempIssuedAt`, new field; existing accounts are stamped at the first start, so nobody is locked out by the upload). Users shows "Temporary password expired"; Admin sends a new setup email. **New passwords: 12 or more characters**, not a common password (1,157 built in, with letter swaps), not the username, "niec", the company name or "nepal" plus a year. Existing passwords keep working. | A temporary password worked until used; "Nepal@2026" was accepted. | Everyone choosing a password. Neutral; safer. |
-| Q6 | **The office mailbox password is sealed** with the same key as the personal mailboxes (sealed once at start, only after a check that it opens again). The key stays in the version copies: without it a restored copy would lose every saved mailbox and partner password. GO-LIVE-DATA-SAFETY.md and OFFSITE-BACKUP.md say where the key lives. | It was plain text in `mail.json`. | Nobody. |
+| Q6 | **The office mailbox password is sealed** with the same key as the personal mailboxes (sealed once at start, only after a check that it opens again). The key stays in the version copies: without it a restored copy would lose every saved mailbox and partner password. GO-LIVE.md and OFFSITE-BACKUP.md say where the key lives. | It was plain text in `mail.json`. | Nobody. |
 | Q7 | **Booking page limits:** at most 12 new bookings a day per Mock person (`MOCK_BOOKINGS_PER_DAY`), 2 upcoming per email (already there), and a hidden box robots fill and people do not. No outside CAPTCHA, no confirmation email. | Anyone could fill the Mock Team's calendar with fake bookings. | Mock Team: calendars cannot be flooded. Students: unchanged. |
 | Q8 | **Ready for its own sub-domain:** the code already runs at a domain's root; README "Deploying and running it" has the steps (sub-domain and SSL, settings, a redirect from `/niec`). | Shared web address. | Nobody until done on cPanel. |
 | Q9 | **`TRUST_PROXY_HOPS`:** when set, the visitor's address is read that many entries from the right of `X-Forwarded-For`. Unset, nothing changes. README has the one-minute live check. | A made-up address could dodge the per-address login limits. | Nobody until set. |
@@ -166,7 +166,7 @@ There is still no copy outside the server. Also, leave the Claude write door (`N
 
 ## What the owner should do with the upload
 
-1. Follow GO-LIVE-DATA-SAFETY.md (backup first).
+1. Follow GO-LIVE.md (backup first).
 2. After the upload, `/niec/healthz` must show the new `code` and a new `since`. It now also shows `node`: tell us the version, because
    it decides when SQLite can be used.
 3. Open **Today, Work lists** as Admin. "Details to check" and "At Payment Stage with no payment" are the students to fill in.

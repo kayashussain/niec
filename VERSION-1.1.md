@@ -2,7 +2,7 @@
 
 29 Nov 2026. Approved by the owner from `VERSION-1.1-PROPOSAL.md` (release 1.1), with the owner's answers recorded in `CLAUDE.md`.
 Nothing changes the shape of stored data: no column, file or field was added, renamed or deleted, and every stored student,
-card, task, message and account is kept. **Before uploading, follow GO-LIVE-DATA-SAFETY.md.**
+card, task, message and account is kept. **Before uploading, follow GO-LIVE.md.**
 
 ## What changed, and what each team notices
 

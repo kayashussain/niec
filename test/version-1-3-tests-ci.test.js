@@ -91,7 +91,7 @@ test('deploy.sh is valid bash and refuses to start until the backup is confirmed
   const env = { ...process.env }; delete env.SR360_BACKUP_DONE;
   const r = spawnSync('bash', [path.join(live, 'deploy.sh')], { encoding: 'utf8', env });
   assert.strictEqual(r.status, 1);
-  assert.match(r.stdout, /GO-LIVE-DATA-SAFETY\.md/);
+  assert.match(r.stdout, /GO-LIVE\.md/);
   assert.match(r.stdout, /Back up now/);
   assert.match(r.stderr, /nothing was changed[\s\S]*--backup-done/);
 });

@@ -272,7 +272,7 @@ Every page above was also photographed in `master` and in this code, light and d
 pixel.
 
 Saving is unchanged on purpose: a save still waits until the students file is safely on the disk (the owner: saving in the background
-after go-live; GO-LIVE-DATA-SAFETY.md).
+after go-live; GO-LIVE.md).
 
 Guarded by `test/speed-1-5-early.test.js` (Admin, the Application, Mock and Follow-up Teams and a branch, page by page in Chromium: each
 first question goes to the server once, is asked as the page arrives and is used; no script errors) and `test/speed-1-5-brotli.test.js`
@@ -360,6 +360,6 @@ waiting at once, so less memory in use at busy times.
 
 - **Saves written to disk without stopping the server.** Each save still writes the whole students file twice and waits for the disk
   (about 13 ms here; on a busy shared disk it can be much longer, and everyone waits). Writing in the background, one save after
-  another, keeps every safety rule, but it touches the save path that GO-LIVE-DATA-SAFETY.md protects, so it is offered, not done.
+  another, keeps every safety rule, but it touches the save path that GO-LIVE.md protects, so it is offered, not done.
   Productivity: up for everyone at busy times. Risk: the save path; it would get its own crash tests first.
 - **The database (SYSTEM-ROADMAP.md step 2)** removes the whole-file write for good.
