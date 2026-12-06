@@ -3731,7 +3731,16 @@
         const select = openSelectCell(td);
         if (!select) return;
         select.focus();
-        if (select.showPicker) { try { select.showPicker(); listPressed = Date.now(); } catch (err) { /* opens on the next press */ } }
+        if (select.showPicker) {
+          // Opened when the button comes up, not while it is down: Chromium 153 (and its headless shell, which the tests on GitHub
+          // run) takes a press that began outside the open list (here on the label the list replaces) and ends outside it as a
+          // click away, and shut the list as soon as it opened. A press already over (a touch) opens it at once.
+          const open = () => { try { select.showPicker(); listPressed = Date.now(); } catch (err) { /* opens on the next press */ } };
+          if (e.buttons & 1) {
+            listPressed = Date.now(); // the list counts as in use from the press (see listOpen)
+            document.addEventListener('mouseup', () => { if (document.activeElement === select) open(); }, { once: true, capture: true });
+          } else open();
+        }
       }
       return;
     }

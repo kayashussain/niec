@@ -193,7 +193,11 @@
   if (!document.querySelector('.niec-skip')) {
     const skip = document.createElement('a');
     skip.className = 'niec-skip';
-    skip.href = '#';
+    // It points at the main area itself (#main), so a screen reader and the accessibility check know it for a skip link; a bare "#"
+    // made the check count it as content outside every landmark (the tests on GitHub, 6 Dec 2026).
+    const target = document.querySelector('main') || document.querySelector('#page');
+    if (target && !target.id) target.id = 'sr360-main';
+    skip.href = target ? '#' + target.id : '#';
     skip.textContent = 'Skip to content';
     skip.addEventListener('click', (e) => {
       e.preventDefault();

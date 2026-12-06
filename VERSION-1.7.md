@@ -39,3 +39,18 @@ cut, names were cut in the source rows. `npm test` passes; `test/all-students-de
 Follow GO-LIVE-DATA-SAFETY.md as for every upload. New files to upload: `student-details/all-students.css`,
 `shared/fonts/ibm-plex-sans-latin.woff2`, `shared/fonts/ibm-plex-sans-latin-ext.woff2`, `shared/fonts/IBMPlexSans-LICENSE.txt`.
 Restart the app afterwards (the server reads its file list at start). No data step.
+
+## The tests on GitHub made green again
+
+Eight browser tests had failed on GitHub since version 1.6 (they passed locally). There were two causes, and both are fixed in the
+portal itself, not by changing the tests:
+
+- **A sheet's dropdown opened and closed at once in Chromium 153**, the build the GitHub runner downloads. The press began on the
+  cell's label, which the dropdown replaces, and that browser took the end of the same press as a click away. The list now opens
+  when the mouse button comes up; a touch opens it at once as before (`student-details/app.js`). Anyone using that Chrome version had
+  the same fault.
+- **"Skip to content" pointed at "#"**, so the accessibility check did not know it was a skip link. It now points at the page's main
+  area (`shared/header.js`).
+
+Checked with the same headless shell (153) and axe-core 4.14.1 as GitHub: `npm test` 786 tests, 786 pass, none skipped. The
+newer local Chromium (158) passes too.
