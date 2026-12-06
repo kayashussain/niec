@@ -171,6 +171,15 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list .table-wrap { flex: 1 1 auto !important; min-height: 0; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--as-panel) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list thead th { background: var(--as-head) !important; color: var(--as-mute) !important; font-family: var(--as-font) !important; border-bottom-color: var(--as-line) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list tbody td { border-bottom-color: var(--as-soft); }
+/* As drawn on boards A1 and A2: white rows (no second shade every other row), a hairline under each row (#f0f2f5) and none between
+   the columns, 14px words in the page's ink. A row coloured with Colour rows, a chosen row and the cell being typed in keep their colours. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet tbody td { border-bottom: 1px solid var(--as-soft) !important; border-right-color: transparent !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet thead th { border-right-color: transparent !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet tbody tr.alt:not(:hover):not([class*="rc-"]):not(.selected):not(.row-picked) > td:not(.calculated):not(.editing):not(.duplicate-phone):not(.in-range) { background-color: var(--as-panel) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet tbody td:not(.col-idx) { font-size: 14px !important; color: var(--as-ink) !important; }
+/* The row number stays in place while the list scrolls sideways; its line is drawn at its top (each such cell is drawn on its own,
+   and a line at its foot was covered by the next row's cell at some heights, so every other row number lost its line). */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet tbody tr:not(:first-child) td.col-idx { border-bottom-color: transparent !important; box-shadow: inset 0 1px 0 var(--as-soft) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list .footbar { flex: none; min-height: 40px !important; padding: 0 16px !important; margin: 0 !important; border-top: 1px solid var(--as-line) !important; background: var(--as-head) !important; font: 400 13px var(--as-font) !important; color: var(--as-mute) !important; display: flex; align-items: center; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .conflict-banner:not([hidden]) { margin: 0 40px 12px !important; border-radius: 10px; }
 

@@ -33,5 +33,21 @@ test('the look: HAND10, light, with the canvas values', () => {
     assert.ok(css.split('\n').some((l) => l.startsWith(L) && l.includes(part)), part);
   }
   assert.ok(css.includes('"IBM Plex Sans"'), 'IBM Plex Sans');
-  assert.match(read('CSS-CHANGES.md'), /answer 42/);
+  assert.match(read('CSS-CHANGES.md'), /answer 55/);
+});
+
+test('board R1 over the live list: Status, the board columns with How to apply kept, Edit on the row, the line under the title', () => {
+  const list = read('student-details/partners-list.js');
+  assert.ok(list.includes("['Status', 'bp-c-status']"), 'the Status column after the name');
+  assert.ok(list.includes("'Busiest first'") && list.includes('agreementText'), 'Busiest first and the agreement as months');
+  const direct = read('student-details/direct-page.js');
+  for (const k of ["key: 'login', label: 'How to apply'", "key: 'place', label: 'Campuses'", "key: 'agreement'", "key: 'contact'", "key: 'students'"]) assert.ok(direct.includes(k), k);
+  const b2b = read('student-details/b2b-page.js');
+  assert.ok(b2b.includes("...(KIND === 'b2b' ? [{ key: 'login', label: 'How to apply' }] : [])") && b2b.includes("key: 'place', label: 'City or country'"));
+  assert.ok(direct.includes("canEdit ? 'Edit' : 'Open'") && b2b.includes("canEdit ? 'Edit' : 'Open'"), 'Edit on the row for those who edit');
+  assert.ok(read('student-details/partners-switch.js').includes('Who NIEC works with · '), 'the line under the title');
+  const build = read('scripts/build-chrome.js');
+  assert.ok(build.includes('${A} body:not(.p-student):not(#pt0) ${PT} { width: auto; max-width: none;'), 'full width over the live 1200px column');
+  assert.ok(build.includes(':is(h1, h2) ~ p, ${A} body:not(#pt0) ${PT} :is(.page-head, .p-head) :is(.pu-intro, #intro) { display: block; }'), 'the line under the title shown');
+  assert.ok(build.includes('a.bp-portal:hover { background: #fff; border: 1px solid #d5d9e0; color: #1d4ed8;'), 'Open portal readable in the panel');
 });

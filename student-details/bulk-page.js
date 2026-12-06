@@ -9,7 +9,7 @@
   const head = el('div', 'p-head');
   const words = el('div');
   words.append(el('h1', '', 'Add email'),
-    el('p', 'p-sub', 'Used when you press Email or WhatsApp on a student\'s card. A copy of every email you send goes to your own mailbox.'));
+    el('p', 'p-sub', 'From the account menu at the bottom of the side menu'));
   head.append(words);
   const card = el('div', 'p-card');
   const box = el('div');

@@ -27,8 +27,8 @@
 // With it the browser keeps each sheet for a year and draws it from its own copy at once, instead of asking the server on every page
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
-  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'tqz2affQvJ' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = '2hHgyGglye'; // written by scripts/build-chrome.js
+  const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'dNVJlLptvC' }; // written by scripts/build-dark.js
+  const CHROME_VERSION = 'x_4G0KWoM5'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -226,7 +226,9 @@
   function palette(links) {
     const back = document.createElement('div');
     back.className = 'fly-pal-back';
-    back.innerHTML = '<div class="fly-pal" role="dialog" aria-label="Quick search"><input class="fly-pal-input" type="search" placeholder="Search a student or go to a page" autocomplete="off" aria-label="Quick search"><div class="fly-pal-list" role="listbox"></div><div class="fly-pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';
+    // Drawn as the approved canvas's board X2 (the owner, 6 Dec 2026): a magnifier and Esc in the search line, the results under a
+    // heading (Pages, Students) with the menu's icon, and the keys in plain words at the bottom. What each key and click does is unchanged.
+    back.innerHTML = '<div class="fly-pal" role="dialog" aria-label="Quick search"><label class="fly-pal-field">' + chromeSvg('<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/>') + '<input class="fly-pal-input" type="search" placeholder="Search a student or go to a page" autocomplete="off" aria-label="Quick search"><kbd class="fly-pal-esc" aria-hidden="true">Esc</kbd></label><div class="fly-pal-list" role="listbox"></div><div class="fly-pal-foot"><span>↑ ↓ choose</span><span>Enter open</span><span>Esc close</span></div></div>';
     document.body.append(back);
     const input = back.querySelector('input');
     const list = back.querySelector('.fly-pal-list');
@@ -236,12 +238,12 @@
     const close = () => { back.remove(); document.removeEventListener('keydown', onKey, true); };
     const go = (it) => { if (!it) return; close(); if (it.card && window.CardDrawer) window.CardDrawer.open(it.card); else location.href = it.href; };
     const draw = () => {
-      list.innerHTML = items.length ? items.map((it, i) => `<button type="button" class="fly-pal-item${i === at ? ' on' : ''}" role="option" data-i="${i}"><span class="fly-pal-kind">${esc(it.kind)}</span><span class="fly-pal-main"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('') : '<div class="fly-pal-empty">Nothing found</div>';
+      list.innerHTML = items.length ? items.map((it, i) => `${i === 0 || items[i - 1].kind !== it.kind ? `<div class="fly-pal-group" aria-hidden="true">${it.kind === 'Page' ? 'Pages' : 'Students'}</div>` : ''}<button type="button" class="fly-pal-item${i === at ? ' on' : ''}" role="option" data-i="${i}" aria-label="${esc(it.kind)}: ${esc(it.title)}"><span class="fly-pal-ico">${it.kind === 'Page' ? (CHROME_ICONS[it.key] || CHROME_ICONS.guidelines) : PAL_PERSON}</span><span class="fly-pal-main"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('') : '<div class="fly-pal-empty">Nothing found</div>';
       const on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     };
     const run = async () => {
       const q = input.value.trim().toLowerCase();
-      const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([, href, label]) => ({ kind: 'Page', title: label, href }));
+      const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([key, href, label]) => ({ kind: 'Page', key, title: label, href }));
       let people = [];
       if (q.length >= 2 && !studentLogin) {
         try { const r = await (await fetch('/api/students/search?q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: '/student?id=' + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
@@ -269,12 +271,14 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
   });
 
-  // Every page opens with the menu folded (the owner, 6 Dec 2026, approving the All Students design: "always folded"). The arrow at
-  // the foot unfolds it for the page that is open; nothing is remembered, so the next page opens folded again.
-  // 🔴 CSS CHANGED (2026-12-06): the menu on every page | from: open or folded as the person left it (open on 1100px and wider) | to:
-  // folded each time a page opens
-  document.documentElement.setAttribute('data-nav', 'closed');
-  try { localStorage.removeItem('niecNav'); } catch (e) { /* nothing was kept */ }
+  // The menu is open or folded as the person left it, and open when nothing is saved (the owner, 6 Dec 2026, evening: "don't
+  // automatically fold the menu option every time ... if any team wants to fold the menu option, they can fold it", as the setting
+  // was before; this replaces answer 49's "always folded"). Fold the menu / Unfold the menu saves the choice for every page.
+  // 🔴 CSS CHANGED (2026-12-06, evening): the menu on every page | from: folded each time a page opens | to: open, or folded if the
+  // person folded it
+  let navSaved = null;
+  try { navSaved = localStorage.getItem('niecNav'); } catch (e) { /* nothing kept: open */ }
+  document.documentElement.setAttribute('data-nav', navSaved === 'closed' ? 'closed' : 'open');
   const ICONS = window.Sr360Icons;
   const LINKS = {
     admin: [['today', '/today', 'Today'], ['dashboard', '/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/partners', 'Partners'], ['events', '/events', 'Events and marketing'], ['factfile', '/universities', 'Universities']],
@@ -369,10 +373,10 @@
   const chromeSvg = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   // The icons of the approved menu canvas ("Simple card, every stage", boards "Menu · Admin" and "Menu · every team", the owner,
   // 6 Dec 2026), drawn as there: a house, four squares, two people, a ticked circle, a loudspeaker, a cap, a page, one person, a pulse.
-  // Bookings is not on that canvas and keeps its calendar.
+  // Bookings is drawn on the canvas too (board "Menu · every team", the Mock Team's menu): a square calendar.
   const CHROME_ICONS = Object.freeze({
     today: chromeSvg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
-    bookings: chromeSvg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+    bookings: chromeSvg('<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>'),
     sheet: chromeSvg('<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/>'),
     factfile: chromeSvg('<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>'),
     dashboard: chromeSvg('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'),
@@ -382,6 +386,7 @@
     users: chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
     activity: chromeSvg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
   });
+  const PAL_PERSON = chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'); // a student in the quick search
   function render(me) {
     const appOwn = ownTeamApplication(me);
     
@@ -425,7 +430,7 @@
     const setNav = (closed) => { document.documentElement.setAttribute('data-nav', closed ? 'closed' : 'open'); toggle.setAttribute('aria-expanded', String(!closed)); toggle.title = closed ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title); };
     toggle.setAttribute('aria-expanded', String(document.documentElement.getAttribute('data-nav') !== 'closed'));
     toggle.title = document.documentElement.getAttribute('data-nav') === 'closed' ? 'Unfold the menu' : 'Fold the menu'; toggle.setAttribute('aria-label', toggle.title);
-    if (firstTime) toggle.addEventListener('click', () => setNav(document.documentElement.getAttribute('data-nav') !== 'closed'));
+    if (firstTime) toggle.addEventListener('click', () => { const closed = document.documentElement.getAttribute('data-nav') !== 'closed'; setNav(closed); try { localStorage.setItem('niecNav', closed ? 'closed' : 'open'); } catch (e) { /* not kept: this page only */ } });
     // On a phone the menu may not fit: its right edge fades until it is scrolled to the end, as a hint to swipe.
     const edge = () => nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
     if (firstTime) { nav.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); }

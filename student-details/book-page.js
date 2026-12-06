@@ -29,7 +29,14 @@
     if (!res.ok) throw new Error(json.error || 'Something went wrong. Please try again.');
     return json;
   }
-  const logo = () => h('img', { class: 'bk-logo', src: '/brand-logo.png', alt: '', onerror: (e) => e.target.remove() });
+  // The canvas mark (board K4, approved 6 Dec 2026): a green square with "SR" and the name beside it, in place of the picture logo.
+  const logo = () => h('div', { class: 'bk-logo' }, h('span', { class: 'bk-mark', 'aria-hidden': 'true' }, 'SR'), h('span', { class: 'bk-brand' }, 'Student Recruit 360'));
+  // The board's line icons.
+  const icon = (d) => {
+    const s = h('span', { class: 'bk-ic', 'aria-hidden': 'true' });
+    s.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    return s;
+  };
 
   // The picker: a month calendar with the days that have free slots, the free times of the chosen day, then the form.
   function picker(info, { onBook, form = true, button = 'Book', onStale, keep = {} }) {
@@ -47,8 +54,8 @@
       const first = new Date(Date.UTC(y, m - 1, 1));
       const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
       const months = [...new Set(days.map((d) => d.day.slice(0, 7)))];
-      const prev = h('button', { type: 'button', class: 'bk-nav', 'aria-label': 'The month before', disabled: months.indexOf(month) <= 0, onclick: () => { month = months[months.indexOf(month) - 1]; drawCal(); } }, '‹');
-      const next = h('button', { type: 'button', class: 'bk-nav', 'aria-label': 'The month after', disabled: months.indexOf(month) === -1 || months.indexOf(month) >= months.length - 1, onclick: () => { month = months[months.indexOf(month) + 1]; drawCal(); } }, '›');
+      const prev = h('button', { type: 'button', class: 'bk-nav', 'aria-label': 'The month before', disabled: months.indexOf(month) <= 0, onclick: () => { month = months[months.indexOf(month) - 1]; drawCal(); } }, icon('M15 6l-6 6 6 6'));
+      const next = h('button', { type: 'button', class: 'bk-nav', 'aria-label': 'The month after', disabled: months.indexOf(month) === -1 || months.indexOf(month) >= months.length - 1, onclick: () => { month = months[months.indexOf(month) + 1]; drawCal(); } }, icon('M9 6l6 6-6 6'));
       cal.append(h('div', { class: 'bk-cal-head' }, h('h2', {}, 'Pick a day'), h('div', { class: 'bk-month' }, prev, h('span', {}, `${MONTHS[m - 1]} ${y}`), next)));
       const grid = h('div', { class: 'bk-grid', role: 'grid' });
       DOW.forEach((d) => grid.append(h('span', { class: 'bk-dow', role: 'columnheader' }, d)));
@@ -72,7 +79,7 @@
     };
     const name = h('input', { id: 'bkName', autocomplete: 'name', maxlength: '80' });
     const email = h('input', { id: 'bkEmail', type: 'email', autocomplete: 'email', maxlength: '120' });
-    const phone = h('input', { id: 'bkPhone', type: 'tel', autocomplete: 'tel', maxlength: '30' });
+    const phone = h('input', { id: 'bkPhone', type: 'tel', autocomplete: 'tel', maxlength: '30', placeholder: '98XXXXXXXX' });
     name.value = keep.name || ''; email.value = keep.email || ''; phone.value = keep.phone || ''; // what was typed stays when the times are refreshed
     // A box nobody sees or reaches with the keyboard: a program that fills in every field fills this one too, and the server then
     // books nothing. Moved off the screen rather than hidden, since such programs skip hidden fields. Its name is no usual one, so
@@ -105,15 +112,15 @@
         h('label', { for: 'bkEmail' }, h('span', {}, 'Email ', h('b', { 'aria-hidden': 'true' }, '*')), email),
         h('label', { for: 'bkPhone' }, h('span', {}, 'Phone (optional)'), phone), trapBox);
     }
-    foot.append(go);
-    wrap.append(foot, msg);
+    // The Book button on its own line at the right, under the fields (board K4).
+    wrap.append(...(form ? [foot] : []), h('div', { class: 'bk-go-row' }, go), msg);
     return wrap;
   }
 
   function shell(withWho, minutes, ...content) {
     return h('div', { class: 'bk-card' },
       h('aside', { class: 'bk-about' }, logo(), h('p', { class: 'bk-dim' }, withWho), h('h1', {}, 'Mock interview'),
-        h('p', {}, `${minutes || 30} minutes`), h('p', {}, 'Online, Microsoft Teams'),
+        h('p', { class: 'bk-meta' }, icon('M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2'), `${minutes || 30} minutes`), h('p', { class: 'bk-meta' }, icon('M3 7h12v10H3zM15 10l6-3v10l-6-3'), 'Online, Microsoft Teams'),
         h('p', { class: 'bk-dim' }, 'Practise for your University\'s credibility interview. Have your offer letter, passport and finance papers near you.')),
       h('div', { class: 'bk-main' }, ...content));
   }

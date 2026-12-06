@@ -110,34 +110,34 @@ test('in the browser: every account is in the Chrome look, the Manager as Admin,
   if (!(await mToday.locator('.dt-to .tdx').count())) assert.strictEqual((await mToday.locator('.dt-to .dt-none-t').textContent()).trim(), 'Nothing is waiting for you', 'nothing assigned: the green tick and its title');
   for (const p of ['/dashboard', '/students', '/partners', '/events', '/universities', '/interview-guidelines']) await (await look(chief, p, 'manager')).close();
 
-  // The Follow-up Team: its own All Students in the parts of the teams' Today.
+  // The Follow-up Team: its own All Students as the approved boards F1 to F3 ("Simple card, every stage", the owner, 6 Dec 2026).
   const fu = await look(sunita, '/students', 'follow');
   await fu.waitForSelector('#list .fu-row:not(.head)');
   const st = (sel, props) => fu.locator(sel).first().evaluate((e, props) => { const c = getComputedStyle(e); return props.map((p) => c.getPropertyValue(p)); }, props);
-  const [radius, border, shadow, bg] = await st('#list', ['border-radius', 'border-top-style', 'box-shadow', 'background-color']);
+  const [radius, border, borderColor, shadow, bg] = await st('#list', ['border-radius', 'border-top-style', 'border-top-color', 'box-shadow', 'background-color']);
   assert.strictEqual(radius, '12px', 'the list a card with 12px corners');
-  assert.strictEqual(border, 'none', 'and no frame');
-  assert.match(shadow, /rgba\(60, 64, 67, 0\.3\)/, "and Google's first shadow");
+  assert.strictEqual(border, 'solid', 'and a hairline');
+  assert.strictEqual(borderColor, 'rgb(231, 233, 238)');
+  assert.strictEqual(shadow, 'none', 'and no shadow');
   assert.strictEqual(bg, 'rgb(255, 255, 255)');
   const [tabColor, tabBg, tabFont] = await st('#views button.on', ['color', 'background-color', 'font-family']);
-  assert.strictEqual(tabColor, 'rgb(11, 87, 208)', 'the chosen view is a blue underlined tab');
-  assert.strictEqual(tabBg, 'rgba(0, 0, 0, 0)');
-  assert.match(tabFont, /Google Sans/);
-  // (the page scales its contents to the width beside the menu, followup-page.js, so the line is about 3px)
-  assert.strictEqual(Math.round(parseFloat(await fu.locator('#views button.on').evaluate((e) => getComputedStyle(e, '::after').height))), 3, 'with a 3px line under it');
+  assert.strictEqual(tabColor, 'rgb(22, 24, 29)', 'the chosen view is the white segment of the grey track');
+  assert.strictEqual(tabBg, 'rgb(255, 255, 255)');
+  assert.match(tabFont, /IBM Plex Sans/);
   const [chipRadius, chipBorder] = await st('.fu-chip', ['border-radius', 'border-top-color']);
-  assert.strictEqual(chipRadius, '8px', 'interest chips are 32px filter chips with 8px corners');
-  assert.strictEqual(chipBorder, 'rgb(196, 199, 197)');
+  assert.strictEqual(chipRadius, '16px', 'interest chips are 32px round chips');
+  assert.strictEqual(chipBorder, 'rgb(231, 233, 238)');
   const [findBg, findImg] = await st('#find', ['background-color', 'background-image']);
-  assert.strictEqual(findBg, 'rgb(233, 238, 246)', 'the search in the Today search tint');
+  assert.strictEqual(findBg, 'rgb(255, 255, 255)', 'the search white with a hairline');
   assert.match(findImg, /^url\("data:image\/svg\+xml/, 'with its magnifier');
+  assert.strictEqual((await fu.locator('#lead').textContent()).trim(), 'Your students at Inquiry, Hold, Withdrawn and Defer', 'the approved subtitle');
   for (const p of ['/universities', '/interview-guidelines']) await (await look(sunita, p, 'follow')).close();
 
   // Light mode only (the owner, 5 Dec 2026): a Dark mode chosen before is forgotten, so the page is the light one.
   const fuDark = await look(sunitaDark, '/students', 'follow');
   await fuDark.waitForSelector('#list .fu-row:not(.head)');
   assert.strictEqual(await fuDark.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'a Dark mode chosen before is forgotten');
-  assert.strictEqual(await fuDark.locator('#views button.on').evaluate((e) => getComputedStyle(e).color), 'rgb(11, 87, 208)', 'the chosen tab in the light blue');
+  assert.strictEqual(await fuDark.locator('#views button.on').evaluate((e) => getComputedStyle(e).color), 'rgb(22, 24, 29)', 'the chosen tab in the light look (board F1)');
 
   // A person in more than one team: the Chrome look too ('all').
   await (await look(duo, '/students', 'all')).close();

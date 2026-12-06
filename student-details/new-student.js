@@ -27,7 +27,7 @@
     const where = admin ? sheetName : (lists.currentIntakeName || '');
     return dialog(where ? `New student for ${where}` : 'New student', (body, close) => {
       const inputs = {};
-      const form = el('div');
+      const form = el('div', 'ns-form'); // ns-form: the Add student window's look (canvas board X1) hangs on it
       const group = (title, ...fields) => { form.append(el('h3', '', title)); const g = el('div', 'p-form p-form-2'); fields.forEach((x) => g.append(x.wrap)); form.append(g); };
       const make = (key, label, opts) => { const x = field(label, opts); inputs[key] = x.input; return x; };
 

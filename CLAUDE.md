@@ -118,12 +118,16 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's answer (6 Dec 2026, the Partners design)
 
-42. **The Partners section (Admin) is approved in the fresh design** of the canvas "Simple card, every stage" (claude.ai artifact
+55. **The Partners section (Admin) is approved in the fresh design** of the canvas "Simple card, every stage" (claude.ai artifact
     3QnVpYVQY4dpU1mw1J678W, row "Partners (Admin) in the same look"): board 1, the list as it opens (Universities | B2B partners | Agents |
     Apply through switch with counts, a search, status chips All / Active / Pending / On hold, one row per partner, Past partners closed
     at the bottom), and board 2, a partner opened in the side panel (Application submission, Contacts, Commission by intake, Agreement;
     Stop working with and Edit at the bottom). Same contents and workflow as the live page (answer 32); only the look changes.
     Built after the canvas's menu (answers 43 to 45), on the owner's choice, so Partners never stands alone in a different look.
+    (Numbered 42 at first; 55 since the Simple card also holds 42.) **Columns** (the owner, 6 Dec 2026, multiple choice): board 1's
+    columns (Name, Status, Campuses or City or country, Agreement, Main contact, Students, Edit) with the live **How to apply** column of
+    5 Dec (Open portal, the username and the password with the eye and copy buttons) kept after Status; on Agents, which has no portal,
+    no How to apply column.
 
 ## The owner's answers (6 Dec 2026, the menu)
 
@@ -151,7 +155,7 @@ Read this before proposing or building any change. README.md explains the system
 48. **Show numbers:** Total students, then Head office, Branches and Agents, read from the **Student Source**, each with Application Stage,
     Mock Stage, Payment Stage, CAS Stage, Visa Lodge and Visa Issued, and each opening to its sources in detail (visitor, events and
     marketing, social media and its platforms; each branch; each agent). A number filters the list. No "Also" lines.
-49. **The menu is always folded when a page opens** (unfolded with the arrow at the bottom; not remembered).
+49. **The menu is always folded when a page opens** (unfolded with the arrow at the bottom; not remembered). *Replaced by 57.*
 ## The owner's answer (6 Dec 2026, the open student card)
 
 42. **The open student card is the Simple card** (canvas "Student card, a fresh design", boards N1 Profile to N6 Visa and T1 "Profile
@@ -161,6 +165,21 @@ Read this before proposing or building any change. README.md explains the system
     Stages and Messages. The 8-step journey line, the Back / Next bar and the slim bar on scrolling are gone. No stored data changed.
     Styles: `student-details/simple-card.css` (loaded last; every rule on `#view` five times so no Chrome rule beats it). The portal's
     menu and every other page are unchanged.
+
+## Approved for the owner overnight (6 Dec 2026, by the overseer session under the owner's authority; owner to confirm)
+
+56. **Every team's view is in the canvas look** (canvas rows "The Application Team's and the Mock Team's Today", "A branch's Today and
+    Assign a task", "The Mock Team's Bookings", "The Follow-up Team's All Students", "Windows every team opens"; boards W1-W4, H1-H3,
+    K1-K4, F1-F3, X1-X3). The owner, going to sleep on 6 Dec: "you can actually approve it ... you have the authority". Approved by the
+    overseer session with five choices: Interest as a small segmented control; the Follow-up subtitle "Your students at Inquiry, Hold,
+    Withdrawn and Defer"; the Bookings subtitle; the canvas mark on /book; the Add email subtitle. Same content, buttons and rights.
+    Styles: HAND_TEAMS_TODAY, HAND_BOOKINGS, HAND_FOLLOWUP_WIN in scripts/build-chrome.js; student-details/book.css (public page).
+
+## The owner's answer (6 Dec 2026, evening, the menu)
+
+57. **The menu is never folded by itself.** It opens unfolded; anyone who wants it folded presses Fold the menu, and the portal keeps
+    that choice (and Unfold) for every page, as the setting was before ("don't automatically fold the menu option every time ... if any
+    team wants to fold the menu option, they can fold it"). This replaces answer 49. Code: `shared/header.js` (`niecNav` in localStorage).
 
 ## The screen we build for (the owner, 6 Dec 2026): read this before every front-end change
 - **Desktop only.** The owner's laptop is a Dell Inspiron 14 3000: a 14-inch HD screen, 1366 x 768. Every front-end change is built
@@ -194,6 +213,12 @@ Read this before proposing or building any change. README.md explains the system
   jobs. The Terminal websocket refuses it (403), so it gives no shell. What works without a shell (the LIVE session, 6 Dec 2026):
   zip a folder to ~/backups (Fileman fileop compress), upload changed files (Fileman/upload_files, overwrite=1), read them back to
   compare byte for byte, and restart by writing `Production/tmp/restart.txt`, then watch `/healthz` for the new code.
+- **Read files back with api2 `Fileman::viewfile` (html-unescape the contents), not UAPI `Fileman/get_file_content`:** the UAPI reader
+  inserts `<meta charset="utf-8">` after anything starting with `<head` (even `<header` in a comment). The files on disk are clean; the
+  "mass charset edit" seen on 6 Dec was this reader, not the server. Large files (chrome.css) are compared by size from `list_files`.
+- **One uploader, one integration branch** (6 Dec 2026): sessions push their own branches; the overseer merges them into
+  `claude/integration-wave<N>`, rebuilds chrome.css and dark.css with the scripts, tests, backs up live (Production and niec to
+  ~/backups), uploads only the changed files, reads them back, restarts and checks every page live; then master = what is live.
 - **The owner's checker** (6 Dec 2026): Security S6 blocks every automated browser. One that sends the header `X-Checker-Key` equal to
   the server's environment variable `SR360_CHECKER_KEY` (24 characters or more, set on the Node app in cPanel, never in code or data)
   may log in and keeps its login; Activity notes the login as the checker's. In a cloud session the key is a network secret for
@@ -239,3 +264,13 @@ Read this before proposing or building any change. README.md explains the system
     in the same look", boards G1 to G4): IBM Plex Sans, a white page, two white cards with a hairline, the chosen University pale
     green, Upload guideline tonal green, Download outlined, the upload window with lines under its title and over its buttons. The
     layout and what each team may do are unchanged. Styles are `HAND_IG` in `scripts/build-chrome.js`.
+- The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written") is KEPT (answer 8).## The owner's answer (6 Dec 2026, Users, Activity, the Dashboards and Incentive)
+
+54. **Users, Activity, the Dashboards and Incentive are in the approved canvas look** (canvas "Simple card, every stage", rows "Users
+    (Admin only)", "Activity (Admin only)", "Dashboard" and "Incentive in the same look", boards S1 to S3, V1, V2, B1, B2, I1, I2). The
+    owner, going to sleep: "you can actually approve it and tell the live session to actually go for the live, or you can actually go for
+    the live by yourself". Same content, buttons and rights as before; only the look changes; no stored data changes. Styles:
+    `shared/canvas-users.css`, `canvas-activity.css`, `canvas-dashboard.css`, `canvas-incentive.css` (hand-written, linked last, every
+    rule behind the page's body id six times).
+
+

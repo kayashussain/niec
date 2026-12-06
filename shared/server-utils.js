@@ -342,6 +342,12 @@ const SHARED_FILES = {
   '/dark.css': 'text/css; charset=utf-8', // the dark mode, built by scripts/build-dark.js
   '/apple.css': 'text/css; charset=utf-8', // the Application Team's Apple look, loaded only for that team (header.js)
   '/chrome.css': 'text/css; charset=utf-8', // the Mock Team's Chrome look, built by scripts/build-chrome.js, loaded only for that team (header.js)
+  // The approved canvas look for Users, Activity, the Dashboards and Incentive (the owner, 6 Dec 2026, answer 54): hand-written,
+  // linked last on those pages only, every rule behind the page's own body id six times (see DESIGN.md).
+  '/canvas-users.css': 'text/css; charset=utf-8',
+  '/canvas-activity.css': 'text/css; charset=utf-8',
+  '/canvas-dashboard.css': 'text/css; charset=utf-8',
+  '/canvas-incentive.css': 'text/css; charset=utf-8',
   '/login.html': 'text/html; charset=utf-8',
   // The photos that change by themselves on the sign-in page (Unsplash licence, see shared/login-slides/CREDITS.txt).
   '/login-slides/slide-1.jpg': 'image/jpeg',
@@ -362,7 +368,9 @@ const SHARED_FILES = {
   '/fonts/ibm-plex-sans-latin.woff2': 'font/woff2',
   '/fonts/ibm-plex-sans-latin-ext.woff2': 'font/woff2',
 };
-const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2']);
+const PUBLIC_SHARED = new Set(['/login.html', ...Object.keys(SHARED_FILES).filter((p) => p.startsWith('/login-slides/')), '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2',
+  // The booking page (no login) is in the canvas look with IBM Plex Sans (the owner, 6 Dec 2026, board K4).
+  '/fonts/ibm-plex-sans-latin.woff2', '/fonts/ibm-plex-sans-latin-ext.woff2']);
 
 // Does the browser take this content encoding ("br", "gzip")? An encoding it lists with q=0 is one it refuses.
 function acceptsEncoding(req, name) {

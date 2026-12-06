@@ -13,8 +13,9 @@
 <link rel="stylesheet" href="theme.css" />
 <!-- The first picture of the page waits until the menu has been drawn (see the marker at the end), so moving between pages never flashes an empty menu. -->
 <link rel="expect" href="#sr360-ready" blocking="render" />
+<link rel="stylesheet" href="canvas-users.css" />
 </head>
-<body class="sr360-admin">
+<body id="cvUsers" class="sr360-admin">
   <header class="niec-header" data-page="users"></header>
 
   <main class="page us-page">
@@ -23,7 +24,7 @@
         <h1>Users</h1>
         <p>Who can log in and what they can do.</p>
       </div>
-      <button class="btn btn-primary" type="button" id="addOpen" aria-expanded="false" aria-controls="addCard">+ Add a person</button>
+      <button class="btn btn-primary" type="button" id="addOpen" aria-expanded="false" aria-controls="addCard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 5v14M5 12h14"/></svg>Add a person</button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Sections">
@@ -58,7 +59,7 @@
           <input type="search" id="peopleFind" placeholder="Search a name or username" aria-label="Search people" autocomplete="off" />
         </div>
         <table>
-          <thead><tr><th>Person</th><th>Access</th><th>Status</th><th>Last login</th><th>Devices</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th>Name</th><th>Team</th><th>Status</th><th>Last login</th><th>Devices</th><th><span class="sr-only">Actions</span></th></tr></thead>
           <tbody id="users"><tr><td colspan="6"><div class="sr360-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></td></tr></tbody>
         </table>
         <p class="us-none" id="peopleNone" hidden>Nobody matches.</p>

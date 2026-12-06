@@ -47,9 +47,9 @@
     const mine = api('/api/tasks');
     mine.catch(() => { /* said by loadTasks */ });
     try { data = await api('/api/followup'); } catch (e) { $('list').replaceChildren(el('div', 'fu-empty', e.message)); return; }
-    const waiting = data.students.filter((x) => ['new', 'due', 'tried'].includes(x.state)).length;
-    const earlier = data.students.some((x) => x.current === false) ? ' and earlier intakes' : '';
-    $('lead').textContent = `${data.intake ? `${/intake/i.test(data.intake) ? data.intake : `${data.intake} intake`}${earlier} · ` : ''}${waiting} ${waiting === 1 ? 'student' : 'students'} pending follow up`;
+    // The approved subtitle (canvas "Simple card, every stage", board F1, the owner, 6 Dec 2026): whose students these are. The number
+    // pending follow up is on the Follow Up Pending tab beside it, and each row says its intake.
+    $('lead').textContent = 'Your students at Inquiry, Hold, Withdrawn and Defer';
     draw();
     loadTasks(mine);
   }
@@ -145,7 +145,7 @@
     if (open && !((kind === 'live' || kind === 'stop') && shown.some((s) => s.id === open))) close(true);
     const box = $('list');
     const COLS = {
-      live: ['No.', 'Student', 'Stage', 'Last Contact', 'Next Follow Up', 'Interest Level', ''],
+      live: ['No.', 'Student', 'Stage', 'Last contact', 'Next follow-up', 'Interest level', ''],
       moved: ['No.', 'Student', 'University and course', 'Progress', 'Latest from the other teams', ''],
       stop: ['No.', 'Student', 'Stage', 'Why they stopped', 'Stopped by', ''],
       all: ['No.', 'Student', 'Stage', 'Where they are', 'List'],
@@ -214,7 +214,7 @@
     const next = el('div', 'fu-next');
     if (s.state === 'defer') next.append(el('span', '', 'Next Intake'));
     else if (s.next) next.append(el('b', s.next.date <= data.today || s.state === 'due' ? 'due' : '', short(s.next.date)));
-    else next.append(el('span', '', 'Not Set'));
+    else next.append(el('span', '', 'Not set'));
     const tg = el('div');
     if (s.canTag) {
       const g = el('div', 'fu-tgv'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', `Tag of ${s.name}`);
@@ -464,7 +464,7 @@
         btns.append(def);
       }
       if (!only) {
-        const wd = h('button', { class: 'btn', type: 'button' }, 'Withdrawn');
+        const wd = h('button', { class: 'btn red', type: 'button' }, 'Withdrawn');
         wd.addEventListener('click', () => { draft.text = area.value; withdrawing = true; draw(); setTimeout(() => { const sel = document.querySelector('.fu-strip select'); if (sel) sel.focus(); }, 0); });
         btns.append(wd);
       }
