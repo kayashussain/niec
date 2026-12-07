@@ -467,6 +467,9 @@
     const deadlineText = data.casClosed && !nextPartner ? `${season ? season.title : data.casClosed.season} closed (${data.casClosed.by === 'application' ? 'application' : 'CAS'} deadline ${data.casClosed.when})`
       : openOwn ? tidyDay(openOwn.when, season && season.title) : nextPartner ? nextPartner.when : (anyDate ? 'Closed' : '');
     const daysText = openOwn ? openOwn.days : nextPartner ? nextPartner.days : null;
+    // The intake closed for this university: its CAS date or every apply-by date of it has passed (partner pages), or every intake of
+    // the season on the page's own dates has (direct routes). Every course of it is then closed.
+    const closedNow = Boolean(data.casClosed && !nextPartner) || (P0.own ? ownApply.closed : liveLines.length > 0 && !nextPartner);
 
     // the top: picture, logo, name, place, Apply now
     const hero = el('header', 'up-hero' + (P0.banner ? '' : ' no-pic'));
@@ -551,6 +554,20 @@
     differNote(intakeFact, diff.intake);
     differNote(applyFact, diff.deadline);
     doc.append(facts);
+    // Answer 59 (7 Dec 2026): the list leaves out a place closed for the intake ("Open for applications"); opened all the same (a link,
+    // a search by its name, the filter off), its page says so plainly at the top, with the way to another intake. Display only.
+    if (season && closedNow) {
+      const note = el('div', 'up-closed-note no-print');
+      note.setAttribute('role', 'status');
+      const words = el('div', 'up-closed-words');
+      words.append(el('b', '', `Applications closed for ${season.title}`),
+        el('span', '', data.casClosed ? `The ${data.casClosed.by === 'application' ? 'last application' : 'CAS'} deadline was ${data.casClosed.when}.` : 'Every apply-by date for this intake has passed.'));
+      const other = el('button', 'btn up-closed-change', 'Change intake');
+      other.type = 'button';
+      other.addEventListener('click', changeIntake);
+      note.append(words, other);
+      doc.append(note);
+    }
     if (sources.length) {
       // "Sources: Real Dreams (read 4 Dec), Adventus (read 1 Dec)": the first is the one the page shows; the others fill its gaps.
       const line = el('p', 'up-sources');
@@ -730,9 +747,7 @@
 
     // every course of the intake chosen, as a compact list (version 1.6, the owner, 4 Dec 2026, answer 28)
     const intakeName = season ? season.title : data.intake;
-    // The intake closed for this university: its CAS date or every apply-by date of it has passed (partner pages), or every intake of
-    // the season on the page's own dates has (direct routes). Every course of it is then closed.
-    const allClosed = Boolean(data.casClosed && !nextPartner) || (P0.own ? ownApply.closed : liveLines.length > 0 && !nextPartner);
+    const allClosed = closedNow; // the intake closed for this university (above)
     const uniApply = openOwn ? { when: openOwn.when, days: openOwn.days } : nextPartner ? { when: nextPartner.when, days: nextPartner.days } : null;
     doc.append(coursesSection({ data, P0, campuses, levelFor, catOf, intakeName, allClosed, uniApply }));
 
