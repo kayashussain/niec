@@ -82,6 +82,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 19a | b198bba7 | Live polish, Admin: "Not added" in Partners' empty cells, emails whole, Apply through's box in the canvas look, Users status whole, one clock on Restore; amount headings over their figures; Activity's device on one line; university names on two lines; the off-site note in plain words; Today's two empty boxes one height |
 | 19b | b3fb1366 | Live polish, All Students and the card: fees in one format (14,200.00), a calm grey row under the pointer, long courses and universities wrap on the card, one clock (11:11 am); teams: the branch Dashboard's figures in line at 150%, "Running" for an intake still running, Skip to content in the canvas look, the booking link ends with dots |
 | 24c | 4313c8b1 | (12:54 UTC, by the lock restart on the owner's word) Removing notes and tasks (answer 61); Move to Withdrawn for the Application and Mock Teams and the Mock "Other" task (answer 60); the Mock Team's Today, card and windows in the canvas look (Missing details' Answer opens Bookings' answer window); deep fixes for the Follow-up Team, the Manager, the branches and the Application Team; a held mock not answered says so on the task; restart.txt now restarts the server. Checked on live, read-only: every page of Admin, the Application Team, the Mock Team and a branch at 1366, 910 and 2040 px, no script errors; 383 students in 3 intakes (one added today) |
+| 25 | cd6a599b | (15:22 UTC; the first restart by restart.txt alone, the old-process trap fixed) Night review round 1 of every team: 25 faults fixed (window foot lines edge to edge, Edit the task offers only the team's kinds, every dropdown's chosen item and All Students' cell cursor in green, toast action green, Partners fonts and a red Stop working with, Restore view bar, Export Excel hidden for the teams, Ctrl K names that start with the letters first, the card's mock time 3:30 PM, the branch Assign finder icon, Reassign full width, Follow-up windows' feet, shortlist look, the In Application line green and whole at 910). Checked on live: every page of the four logins, no 404, Mock Team's 30 controls pressed read-only |
 
 Note: between 03:58 and 04:09 UTC wave 19b's files were on the server before the restart (two screenshots in the repository stopped the
 upload script after the upload and before the restart). Pages could be drawn without their styles in those minutes. The upload script now
@@ -103,3 +104,9 @@ leaves pictures out, and live was restarted and checked: every page, four logins
 - Users: the test user "Test" (Chitwan Branch) is still active; Swagat K C's temporary password has expired; 300+ old logins from
   checks are listed under Logged-in devices ("Log everyone else out" clears them).
 
+
+### Waiting for the owner (from the night reviews)
+1. "Mark as done?" is the only window without an × (the 24 Nov design hid it; Cancel and Escape close it). Recommended: show the × like every canvas window.
+2. Long windows (Edit profile, Payment, Mock) open with Save below the fold until scrolled. Recommended: keep the buttons fixed at the bottom of the window.
+3. The browser's own Application Status list marks the chosen line blue (the system's list, not the portal's). Recommended: leave it.
+4. The Application Team has Share but no Shortlist on Universities (21 Nov decision). Recommended: no change.
