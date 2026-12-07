@@ -1889,7 +1889,20 @@ ${A} body:not(#pt0) ${PT} .bp-table td.bp-c-actions .btn + .btn { margin-left: 0
 ${A} body:not(#pt0) ${PT} .bp-table :is(th, td).bp-c-login { min-width: 150px; width: 280px; max-width: 280px; }
 /* How to apply on the row (kept from 5 Dec): Open portal, then the username and the password, wrapping inside its 280px column. */
 ${A} body:not(#pt0) ${PT} .pl-login.is-line { flex-wrap: wrap; gap: 2px 14px; }
-${A} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-value { max-width: 150px; }
+${A} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-value { max-width: 210px; }
+/* Live polish (7 Dec 2026): an email or username was cut at 150px ("associate@awardede…") with the column's room unused; and a
+   column with nothing recorded (City or country, Agreement, Main contact, Campuses) was a blank cell: now a calm grey "Not added",
+   as on the student card. Display only; nothing is stored. */
+${A} body:not(#pt0) ${PT} .bp-table td:is(.bp-c-place, .bp-c-agreement, .bp-c-contact):empty::before { content: "Not added"; font-size: 13px; }
+${L} body:not(#pt0) ${PT} .bp-table td:is(.bp-c-place, .bp-c-agreement, .bp-c-contact):empty::before { color: #8a919c; }
+/* Apply through: "Last changed" for a place never changed was blank on every row; now "Not changed" in grey. Its "Apply through" box
+   was the browser's own (a dark frame and a black triangle, another font) on this canvas page: now the canvas field. */
+${A} body:not(#pt0).sr360-apply-through main.p-page td.p-muted.p-small:empty::before { content: "Not changed"; font-size: 13px; }
+${L} body:not(#pt0).sr360-apply-through main.p-page td.p-muted.p-small:empty::before { color: #8a919c; }
+${A} body:not(#pt0).sr360-apply-through main.p-page td > select { -webkit-appearance: none; appearance: none; height: 34px; min-height: 34px; padding: 0 32px 0 12px; border-radius: 8px; font: 400 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; background-image: ${SVG10('M6 9l6 6 6-6')}; background-repeat: no-repeat; background-position: right 10px center; background-size: 14px 14px; box-shadow: none; }
+${L} body:not(#pt0).sr360-apply-through main.p-page td > select { border: 1px solid #e7e9ee; background-color: #fff; color: #16181d; }
+${L} body:not(#pt0).sr360-apply-through main.p-page td > select:hover { border-color: #c4c9d1; }
+${L} body:not(#pt0).sr360-apply-through main.p-page td > select:focus-visible { outline: 3px solid #e6f2ea; outline-offset: 0; border-color: #166534; }
 /* A tight window: Agreement and Main contact give way (partners-list.js, fit), the row's buttons never cut off. */
 ${A} body:not(#pt0) ${PT} .bp-card.is-tight .bp-table :is(col, th, td).bp-narrow-hide { display: none; }
 ${A} body:not(#pt0) ${PT} .bp-card.is-tighter .bp-table :is(col, th, td).bp-narrow-hide2 { display: none; }

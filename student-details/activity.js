@@ -252,7 +252,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
           act.append(view, btn);
         }
         const d = new Date(b.createdAt);
-        tr.append(name, el('td', '', d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })), el('td', '', d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })), holds, el('td', '', size(b.bytes)), act);
+        tr.append(name, el('td', '', d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })), el('td', '', d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })), holds, el('td', '', size(b.bytes)), act);
         return tr;
       }));
     } catch (err) { $('backupRows').replaceChildren(Object.assign(el('tr'), {})); const td = el('td', 'muted', err.message); td.colSpan = 6; $('backupRows').firstChild.append(td); }
@@ -260,7 +260,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
 
   // The off-site copy (OFFSITE-BACKUP.md): whether it is on, when a copy last left the server, and a test (the owner, 28 Nov 2026).
   const offsiteSay = (text, error) => { $('offsiteMsg').textContent = text || ''; $('offsiteMsg').className = 'msg' + (error ? ' error' : ''); };
-  const offsiteWhen = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} at ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`; };
+  const offsiteWhen = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} at ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`; };
   function showOffsite(st) {
     const p = $('offsiteState');
     if (!st || !st.enabled) {
