@@ -27,6 +27,17 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 15 | c023a3ed | The side menu measured against every menu board for every account (account block, section labels, Fold the menu as a plain row, folded positions, Ctrl K window, Add email); the Follow-up Team: on a Hold or Withdrawn student the send button says why it cannot send (answer 41) instead of opening a window, notes typed in 400, the list whole at 150% |
 | 16a | 6f8bedfb | The student card's six tabs fit All Students' side panel at browser zoom 150% (CAS was cut and Visa hidden past the edge) |
 
+## Final checks of the night
+- **Live QA round 4 (wave 15): no faults.** Admin, Application Team, Mock Team and a branch, at 1366, 910 and 2040 px: every menu page,
+  the account menu, fold, Ctrl K, the intake picker and +, Show numbers, column filters, Add student, every card tab and its windows,
+  Assign a task, Users, Partners, Events, Bookings, /book, Universities (All filters, courses, Share, Shortlist), the Dashboard drawn in
+  full. No sideways spill, no script errors, no failed requests, every window closes with Escape.
+- **Code review rounds 2, 3 and 4: nothing to fix** (rights of the early answers, the inline script hashes, generated files in step,
+  no rule that matches nothing, no script waiting for one loaded later).
+- **The side menu on live**, four logins x three widths, open and folded: equal to the boards.
+- A cold first open from the cloud takes about 5 s (distance and old-style connections); from the office it should be quicker, and after
+  the first visit the files come from the browser's cache. Speed round 3 (above) is the next step.
+
 ## Decisions for you (nothing here was changed without you)
 1. **Ctrl K on the menu** is #666d79, one shade darker than the canvas's #69707c: the canvas colour fails the accessibility contrast
    check (4.45:1, needs 4.5:1). Say if you want the canvas colour back regardless.
