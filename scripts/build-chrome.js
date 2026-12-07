@@ -2371,7 +2371,7 @@ ${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; bor
 ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
 /* The heading row and the student rows are separate grids: the last column is a fixed width in both, so every heading stands over its column (an "auto" last column was 24px in the heading and 201px in a row, which pushed the headings right). */
 ${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
-${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
+${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 80px; }
 ${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
 ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax(110px, .6fr) minmax(220px, 1.6fr) minmax(150px, auto); }
 /* Boards F1 to F3: the rows at the board's height (line-height normal, as drawn), the row numbers regular (Follow-up QA, 7 Dec). */
@@ -2418,6 +2418,22 @@ ${A} ${FU} .fu-opt.on, ${A} ${FU} .fu-opt.on:hover { background: #fff; color: #1
 ${A} ${FU} .fu-opt:focus-visible { outline: 2px solid #166534; outline-offset: 1px; border-radius: 7px; }
 ${A} ${FU} .fu-act { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
 ${A} ${FU} .fu-view { font-size: 13px; color: #69707c; }
+/* Night review (7 Dec 2026): In Application and Applying. The progress line was Chrome's (blue #0b57d0 steps and the step reached in blue
+   words) and "View only" broke onto two lines; now the canvas green on #e4e7ec, the step reached in green, "View only" on one line. */
+${A} ${FU} .fu-view { white-space: nowrap; }
+/* In Application and Applying need more room than the list has at browser zoom 150% (910 px): the list scrolls sideways inside its
+   frame then, so View only is never cut off. */
+${A} ${FU} .fu-panel.fu-list:has(> .fu-row.moved) { overflow-x: auto; }
+${A} ${FU} .fu-track li { color: #69707c; font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif; }
+${A} ${FU} .fu-track li::before { background: #e4e7ec; }
+${A} ${FU} .fu-track li.d { color: #16181d; }
+${A} ${FU} .fu-track li.d::before { background: #166534; }
+${A} ${FU} .fu-track li.n { color: #14532d; font-weight: 600; }
+${A} ${FU} .fu-track li.n::before { background: linear-gradient(90deg, #166534 0 50%, #e4e7ec 50%); }
+${A} ${FU} .fu-track li { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1100px) {
+${A} ${FU} .fu-track li { font-size: 11px; letter-spacing: 0; }
+}
 /* Add Note opened in its row (board F2): what they said and the next day side by side, the quick days and the buttons under them. */
 ${A} ${FU} .fu-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto 200px; column-gap: 12px; row-gap: 0; align-items: end; padding: 4px 12px 16px 61px; border-top: 0; background: transparent; }
 ${A} ${FU} .fu-strip-grid { display: contents; }

@@ -50,3 +50,13 @@ test('the canvas look holds where it was lost', () => {
   assert.match(card, /\.lg-form > p\.p-small \{ grid-column: 1 \/ -1 !important;/, 'Edit profile: Only Admin changes the source spans the form');
   assert.match(card, /\.lg-form > \.lg-form-field:empty \{ display: none !important; \}/);
 });
+
+test('Follow-up list, In Application and Applying: the progress line is canvas green and View only is never cut off', () => {
+  const chrome = read('shared/chrome.css');
+  const FU = 'main.p-page.fu-page:not(#fw0):not(#fw1)';
+  assert.ok(chrome.includes(`${FU} .fu-track li.d::before { background: #166534 !important; }`));
+  assert.ok(chrome.includes(`${FU} .fu-track li.n { color: #14532d !important; font-weight: 600 !important; }`));
+  assert.ok(chrome.includes(`${FU} .fu-view { white-space: nowrap !important; }`));
+  assert.ok(chrome.includes(`${FU} .fu-panel.fu-list:has(> .fu-row.moved) { overflow-x: auto !important; }`));
+});
+
