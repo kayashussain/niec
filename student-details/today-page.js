@@ -893,7 +893,7 @@
         ico.setAttribute('aria-hidden', 'true');
         ico.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
         if (key === 'to') p.append(ico, el('b', 'dt-none-t', 'Nothing is waiting for you'), el('span', 'dt-none-d', none));
-        else p.append(ico, el('b', 'dt-none-t', none));
+        else p.append(ico, el('b', 'dt-none-t', 'Nothing to follow up'), el('span', 'dt-none-d', 'No open task you gave is waiting.')); // the same two lines as its neighbour, so both boxes are one height (the owner, 7 Dec: calmer)
         c.append(p);
       }
       return c;
