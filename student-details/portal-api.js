@@ -116,6 +116,7 @@ function createPortalApi({
   const teamLabel = (id) => (id === HEAD ? headLabel() : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
   // Who gives, changes, retags and removes any task: Admin and the Manager (Admin's rights, version 1.6).
   const canAssign = (user) => Teams.hasAdminRights(user);
+  const AUTO_BY = 'Student Recruit 360 (automatic)'; // the name Student Recruit 360's own lines are written with (student-page.js AUTO)
   // Who sees every team's tasks (Today's board, the counts, Mark as read): Admin and the Manager.
   const seesAllTasks = (user) => Teams.hasAdminRights(user);
   // A branch gives tasks too, about its own students, to the Application Team and the Mock Team (the owner, 14 Nov 2026). Whoever gave
@@ -268,7 +269,8 @@ function createPortalApi({
   // task saved without one (Fields.taskTag): such a note is left out (null). A task chosen as Payment or Visa whose words do not say so
   // keeps its first line, without its updates when they speak of payment, CAS or visa or hold one of the student's values. Read time
   // only; the note stays as it was. Returns the words to send (the same string when nothing changes).
-  const REMOVED_TASK = /^Task removed \(given by (.*?) to (.*?)(?:, it was done)?\): ([^\n]*)/;
+  // Since 7 Dec 2026 every removal is written, with who removed it: "Task removed by <who> (given by ..."; the older lines have no "by".
+  const REMOVED_TASK = /^Task removed (?:by [^\n(]*? )?\(given by (.*?) to (.*?)(?:, it was done)?\): ([^\n]*)/;
   const STAGE_TALK = /\b(pay|paid|payments?|fees?|tuition|deposits?|installments?|instalments?|receipts?|scholarships?|discounts?|flywire|convera|bank|cas|visas?|vfs|ukvi|e-?visa|share code|refus\w*|lodg\w*)\b|£/i;
   function removedTaskFor(user, words, stage, row, card) {
     const m = REMOVED_TASK.exec(words);
@@ -2559,11 +2561,11 @@ function createPortalApi({
           if (!canAssign(req.user) && !gaveIt(req.user, task)) { sendJSON(res, 403, { error: 'Only Admin, the Manager or whoever gave the task removes it.' }); return true; }
           // A removed task that had work on it stays in the student's History as one note (the owner, 15 Nov 2026: what was given,
           // by whom and what was done is always kept on the student).
+          // Every removal is written on Notes and history (the owner, 7 Dec 2026: whoever gave a task removes it, a test or a demo too), by
+          // Student Recruit 360 with the remover's name, so the line itself is not removed with a note of the remover's own.
           const said = (task.comments || []).filter((c) => text(c.text)).map((c) => `${c.by || 'Someone'}: ${text(c.text)}`);
-          if (said.length || task.done) {
-            const words = `Task removed (given by ${task.by || 'someone'} to ${teamLabel(task.team)}${task.done ? ', it was done' : ''}): ${task.text}${said.length ? `\nUpdates: ${said.join(' | ')}` : ''}`;
-            cards.addNote(rowId, { kind: 'note', text: words.slice(0, 3900) }, by(req));
-          }
+          const words = `Task removed by ${by(req) || 'someone'} (given by ${task.by || 'someone'} to ${teamLabel(task.team)}${task.done ? ', it was done' : ''}): ${task.text}${said.length ? `\nUpdates: ${said.join(' | ')}` : ''}`;
+          cards.addNote(rowId, { kind: 'note', text: words.slice(0, 3900) }, AUTO_BY);
           out = cards.removeTask(rowId, sub, by(req));
           if (!out.error && (/^Apply (for|to) /.test(text(task.text)))) {
             // The courses that task carried (named in its list), still unanswered, go back to the Shortlist: nobody is left holding a course
@@ -2686,6 +2688,22 @@ function createPortalApi({
       if (out.error) sendJSON(res, 400, { error: out.error }); else sendJSON(res, 200, { ok: true, card: out.card, ...(out.undone ? { undone: out.undone.undone, left: out.undone.left } : {}) });
       return true;
     }
+    // A note is removed by whoever wrote it, on any student they still see, whatever their team may change now, and by Admin and the
+    // Manager (the owner, 7 Dec 2026). A removed note simply disappears; Activity keeps who removed it.
+    if (part === 'notes' && sub && del) {
+      const body = await bodyOf(req, res);
+      if (!body) return true;
+      if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      if (Teams.isReadOnly(req.user)) { sendJSON(res, 403, { error: 'Your account can only view students.' }); return true; }
+      const n = (card.notes || []).find((x) => x.id === sub);
+      if (!n) { sendJSON(res, 404, { error: 'No such note.' }); return true; }
+      if (!Teams.hasAdminRights(req.user) && n.by !== by(req)) { sendJSON(res, 403, { error: 'Only whoever wrote a note, Admin or the Manager removes it.' }); return true; }
+      const out = cards.removeNote(rowId, sub, by(req), true);
+      if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
+      note(req, [`${nameOf(found.row) || 'a student'}: removed a note`]);
+      sendJSON(res, 200, { ok: true, card: out.card });
+      return true;
+    }
     if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
     const who = nameOf(found.row) || 'a student';
 
@@ -2725,9 +2743,6 @@ function createPortalApi({
         // And in the student's own notes (the owner, 22 Nov 2026).
         noteCardChanges(req, rowId, Fields.PROFILE_FIELDS.filter((f) => !['savedAt', 'savedBy', 'leadContact', 'fromList'].includes(f.key)).map((f) => [f.label, card.profile[f.key], out.card.profile[f.key]]), body.undo === true);
       }
-    } else if (part === 'notes' && sub && del) {
-      out = cards.removeNote(rowId, sub, by(req), Teams.hasAdminRights(req.user));
-      if (!out.error) note(req, [`${who}: removed a note`]);
     } else if (part === 'notes' && !sub) {
       // A note may carry the next follow-up date (Events and marketing asks for it, the same rule as the follow-up list).
       const next = text(body.next);

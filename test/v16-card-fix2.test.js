@@ -230,11 +230,11 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
     ok(await owner('POST', `/api/cards/pay1/tasks/${tk.id}/delete`, {}), 'remove');
   }
   const ownerNotes = (await owner('GET', '/api/cards/pay1')).json.card.notes.map((n) => n.text);
-  assert.ok(ownerNotes.some((x) => /^Task removed \(given by Owner Demo to Mock Team\): Call the student about the next step\nUpdates: .*4,391 at the bank/.test(x)), 'Admin keeps every word');
-  assert.ok(ownerNotes.some((x) => /^Task removed \(given by Chief Demo to .*\): Check the 4th installment\nUpdates: .*4,517 by Convera/.test(x)), 'Admin keeps every word');
+  assert.ok(ownerNotes.some((x) => /^Task removed by Owner Demo \(given by Owner Demo to Mock Team\): Call the student about the next step\nUpdates: .*4,391 at the bank/.test(x)), 'Admin keeps every word');
+  assert.ok(ownerNotes.some((x) => /^Task removed by Owner Demo \(given by Chief Demo to .*\): Check the 4th installment\nUpdates: .*4,517 by Convera/.test(x)), 'Admin keeps every word');
   const ashaNotes = (await asha('GET', '/api/cards/pay1')).json.card.notes.map((n) => n.text);
   assert.ok(!ashaNotes.some((x) => /installment|4,391|4,517|Convera|bank/.test(x)), `asha: ${JSON.stringify(ashaNotes)}`);
-  assert.ok(ashaNotes.includes('Task removed (given by Owner Demo to Mock Team): Call the student about the next step'), 'asha: the first line only of a task its words do not show as payment');
+  assert.ok(ashaNotes.includes('Task removed by Owner Demo (given by Owner Demo to Mock Team): Call the student about the next step'), 'asha: the first line only of a task its words do not show as payment');
   const minaNotes = (await mina('GET', '/api/cards/pay1')).json.card.notes.map((n) => n.text);
   assert.ok(minaNotes.some((x) => /Call the student about the next step\nUpdates: .*4,391/.test(x)), 'the Mock Team had that task: it keeps its updates');
   assert.ok(!minaNotes.some((x) => /4th installment/.test(x)), 'not Admin\'s own payment task');
