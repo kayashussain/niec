@@ -30,7 +30,9 @@ test('an event: the same inquiries everywhere, and a list upload is not a contac
   const base = `http://127.0.0.1:${port}`;
   // Up to 60 seconds for the server to start (15 was sometimes not enough with the whole suite running at once).
   let serverUp = false;
-  for (let i = 0; i < 240 && !serverUp; i += 1) { try { serverUp = (await fetch(base + '/login')).ok; } catch (e) { /* not up yet */ } if (!serverUp) await wait(250); }
+  // Up only when this test's own server has written its setup code (another test's server could answer on a reused port).
+  const codeFile = path.join(dir, 'first-admin-code.txt');
+  for (let i = 0; i < 240 && !serverUp; i += 1) { try { serverUp = fs.existsSync(codeFile) && (await fetch(base + '/login')).ok; } catch (e) { /* not up yet */ } if (!serverUp) await wait(250); }
   assert.ok(serverUp, 'the test server started');
   let cookie = '';
   const api = async (method, url, body) => {
