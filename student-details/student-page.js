@@ -5,7 +5,7 @@
 (function () {
   const { el, h, api, day, when, stagePill, initials, field, dialog } = window.Portal;
   // "Last saved" in the clock of the card's history (4 Dec 2026, 06:53), not a second one (6:53 AM) on the same card (live polish, 7 Dec 2026).
-  const savedWhen = (iso) => { const t = when(iso); const d = new Date(iso); return t && `${t.slice(0, t.lastIndexOf(', '))}, ${window.Portal.dateText(d, 'en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
+  const savedWhen = (iso) => when(iso); // "26 Nov 2026, 11:11 am", the same clock as the history and the rest of the portal (live polish, 7 Dec 2026)
   const F = window.CardFields;
   const params = new URLSearchParams(location.search);
   const id = params.get('id') || '';
