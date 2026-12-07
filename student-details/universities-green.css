@@ -632,3 +632,7 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-acts { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-pick { justify-content: center !important; }
 }
+/* "Finding courses for ..." (Find course from the card) in the canvas pale green, not the old light blue (night review, 7 Dec 2026). */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-for { border: 1px solid #e6f2ea !important; border-radius: 12px !important; background: #f1f8f3 !important; color: #14532d !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-for-words { color: #16181d !important; font-size: 15px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-for-bits { color: #5b616b !important; }
