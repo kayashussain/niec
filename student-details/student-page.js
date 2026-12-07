@@ -1960,20 +1960,25 @@
     return box;
   }
 
+  // The application on All Students (its university, course and days) when University options does not have it yet, or null.
+  function sheetApplication() {
+    const row = data.student.row || {};
+    const squash = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const sheetUni = String(row['UNIVERSITY NAME'] || '').trim();
+    const iso = (v) => { const t = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; }; // month first, as the sheet keeps it (dashboard-stats.js isoDate)
+    if (!sheetUni || data.card.options.some((o) => squash(o.university) === squash(sheetUni))) return null;
+    const applied = iso(row['APPLICATION SUBMISSION DATE']); const offer = iso(row['OFFER RECEIVED DATE']);
+    return applied || offer ? { id: '', fromSheet: true, university: sheetUni, course: String(row['COURSE NAME'] || '').trim(), applied, offer } : null;
+  }
+
   // Applications (the owner, 17 Nov 2026): every university the student was assigned to or applied to, with the course, the day it
   // was submitted and the answer, so one look shows where the student has applied and holds an offer. A student can apply to many.
   function applicationsList() {
     const apps = data.card.options.filter((o) => o.sent || o.applied || o.offer || o.refused || o.withdrawn || o.skipped);
     // The application on All Students (its university, course and days) when University options does not have it yet: shown too, and
     // its Update keeps it in University options from then on.
-    const row = data.student.row || {};
-    const squash = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const sheetUni = String(row['UNIVERSITY NAME'] || '').trim();
-    const iso = (v) => { const t = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; }; // month first, as the sheet keeps it (dashboard-stats.js isoDate)
-    if (sheetUni && !data.card.options.some((o) => squash(o.university) === squash(sheetUni))) {
-      const applied = iso(row['APPLICATION SUBMISSION DATE']); const offer = iso(row['OFFER RECEIVED DATE']);
-      if (applied || offer) apps.unshift({ id: '', fromSheet: true, university: sheetUni, course: String(row['COURSE NAME'] || '').trim(), applied, offer });
-    }
+    const fromSheet = sheetApplication();
+    if (fromSheet) apps.unshift(fromSheet);
     // The Simple card (the owner, 6 Dec 2026): "Universities" with Find course and Add application as words; one line per university:
     // the star (the priority university, chosen by pressing it), the university with "Priority", the course and the partner under it,
     // and on the right the days (Submitted, Offer) with Update.
@@ -2157,7 +2162,9 @@
     else if (s.stage === 'Application Stage' && !applied && data.card.options.some((o) => o.sent && !o.applied && !o.skipped)) step = { title: 'Record the applications', why: 'The day each university was applied to', apps: true, act: 'Record submission', pick: () => { const w = data.card.options.filter((o) => o.sent && !o.applied && !o.skipped); return w.length === 1 ? w[0] : null; } };
     else if (applied && !iso(row['OFFER RECEIVED DATE']) && ['Application Stage', 'Mock Stage'].includes(s.stage)) {
       const waited = Math.max(0, Math.round((Date.parse(data.today || today()) - Date.parse(applied)) / 86400000));
-      step = { title: 'Record the offer', why: `Applied ${day(applied)}, ${waited} ${waited === 1 ? 'day' : 'days'} ago`, apps: true, act: 'Record offer', pick: () => { const w = data.card.options.filter((o) => o.id && o.applied && !o.offer && !o.refused && !o.withdrawn && !o.skipped); return w.length === 1 ? w[0] : null; } };
+      // The one application waiting for its answer may be only on All Students (fresh eyes, 8 Dec 2026: the button said "Open Applications"
+      // and the offer took two more clicks); its window is the same as its Update in Universities, saved only on Save (answer 24).
+      step = { title: 'Record the offer', why: `Applied ${day(applied)}, ${waited} ${waited === 1 ? 'day' : 'days'} ago`, apps: true, act: 'Record offer', pick: () => { const sh = sheetApplication(); const w = [...(sh ? [sh] : []), ...data.card.options].filter((o) => (o.id || o.fromSheet) && o.applied && !o.offer && !o.refused && !o.withdrawn && !o.skipped); return w.length === 1 ? w[0] : null; } };
     } else if (s.stage && !['Inquiry', 'Visa Issued', ...F.LOST_STAGES].includes(s.stage) && (!pp.dob || !pp.passportNo || !pp.address)) {
       const gone = [['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address]].filter(([, v]) => !v).map(([k]) => k);
       step = { title: 'Add the passport details', why: `Missing: ${gone.join(', ')}`, edit: true };

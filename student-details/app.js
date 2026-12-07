@@ -1720,6 +1720,8 @@
   // The rows to show, after the search, filters and sort. Worked out when the table is drawn (renderBody) and
   // kept in `viewIndices`: moving around with the keyboard must not re-sort thousands of students on every key.
   const SORT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  // A phone number's digits, without Nepal's 977 in front of a ten-digit number (as the server's student search, portal-api.js).
+  const phoneKey = (v) => String(v || '').replace(/\D/g, '').replace(/^977(?=\d{10}$)/, '');
   // `except`: a column whose filter is left out, unsorted (Show numbers counts every stage while the sheet shows one: version 1.6).
   function getFilteredSortedIndices(except = '') {
     const skip = [].concat(except || []); // a column's name, OFFICE, or a list of them
@@ -1738,7 +1740,9 @@
         return (iso ? v + ' ' + displayDate(iso) + ' ' + iso : v).toLowerCase();
       };
       const words = q.split(/\s+/).filter(Boolean);
-      indices = indices.filter((i) => columns.some((c) => cellText(rows[i], c).includes(q)) || (words.length > 1 && (() => { const all = columns.map((c) => cellText(rows[i], c)).join(' \n '); return words.every((w) => all.includes(w)); })()));
+      // A phone number typed as a phone shows it ("+977 980-0010188", "98000 10188") finds the student too (fresh eyes, 8 Dec 2026).
+      const num = /^[\d\s+()-]+$/.test(q) ? phoneKey(q) : '';
+      indices = indices.filter((i) => columns.some((c) => cellText(rows[i], c).includes(q)) || (num.length >= 5 && phoneKey(rows[i]['CONTACT NUMBER']).includes(num)) || (words.length > 1 && (() => { const all = columns.map((c) => cellText(rows[i], c)).join(' \n '); return words.every((w) => all.includes(w)); })()));
     }
     Object.keys(columnFilters).forEach((col) => {
       if (skip.includes(col)) return;
@@ -1858,7 +1862,7 @@
   function renderEmptyState() {
     const none = viewIndices.length === 0;
     emptyEl.hidden = !none;
-    if (!none) return;
+    if (!none) { findElsewhere(); return; }
     const narrowed = rows.length > 0;
     emptyEl.querySelector('.ui-empty-icon').textContent = narrowed ? '🔍' : '🎓';
     emptyEl.querySelector('strong').textContent = narrowed ? 'No students match' : 'No students on this sheet yet';
@@ -1868,6 +1872,46 @@
     // The bar above already has Clear all filters whenever a search or a filter is on: never a second button for the same thing.
     const barShows = Object.keys(columnFilters).length > 0 || searchEl.value.trim() !== '' || Boolean(cameFrom) || Boolean(officeFilter);
     emptyEl.querySelector('button').hidden = !narrowed || barShows;
+    findElsewhere();
+  }
+  // A search that finds nobody in this intake says where the student is (fresh eyes, 8 Dec 2026: a new person searched a name, saw
+  // "No students match" and did not know the student was on another intake). The students of the other intakes that match, as the
+  // quick search finds them; a click opens that intake with the search kept, so the row is there. Nothing is changed.
+  let elsewhereAsked = 0;
+  let elsewhereKey = '';
+  function findElsewhere() {
+    let box = emptyEl.querySelector('.sheet-elsewhere');
+    const q = searchEl.value.trim();
+    const want = !q || q.length < 2 || emptyEl.hidden || Object.keys(columnFilters).length || cameFrom || officeFilter ? '' : `${activeSheetId}\n${q}`;
+    if (want && want === elsewhereKey) return; // the same search on the same intake (a refresh of the sheet): asked already
+    elsewhereKey = want;
+    const turn = ++elsewhereAsked;
+    if (box) box.remove();
+    if (!want) return;
+    setTimeout(async () => {
+      if (turn !== elsewhereAsked) return; // typed on meanwhile
+      let found = [];
+      try { found = ((await (await fetch('/api/students/search?wide=1&q=' + encodeURIComponent(q), { cache: 'no-store' })).json()).students || []); } catch (e) { return; }
+      if (turn !== elsewhereAsked || emptyEl.hidden) return;
+      const known = new Set(sheets.map((x) => x.id));
+      found = found.filter((x) => x.sheetId && x.sheetId !== activeSheetId && known.has(x.sheetId)).slice(0, 5);
+      if (!found.length) return;
+      box = document.createElement('div');
+      box.className = 'sheet-elsewhere';
+      const head = document.createElement('span');
+      head.className = 'sheet-elsewhere-head';
+      head.textContent = found.length === 1 ? 'Found in another intake:' : 'Found in other intakes:';
+      box.append(head);
+      found.forEach((x) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sheet-elsewhere-row';
+        b.textContent = [x.name, x.stage, x.intake].filter(Boolean).join(' · ');
+        b.addEventListener('click', () => { switchSheet(x.sheetId); searchEl.value = q; renderView(); });
+        box.append(b);
+      });
+      emptyEl.append(box);
+    }, 250);
   }
   function clearAllFilters() {
     searchEl.value = '';
@@ -3512,8 +3556,10 @@
     // The student is saved: say so once and show the new row on the sheet. No second card opens by itself (the owner, 18 Nov 2026);
     // the card is one click away on the row if it is wanted.
     flashStatus(made.merged ? 'Student updated and saved' : 'Student saved');
-    if (!made.merged) NiecUI.toast('Student saved. The new row is on the sheet.', { type: 'success' }); // a merge already said what it filled in
     const at = rows.findIndex((r) => r._id === made.id);
+    // "Open card" on the message (fresh eyes, 8 Dec 2026): the walk-in's card is where a task is given next; nothing opens by itself.
+    const openIt = at !== -1 && !cardClosed(rows[at]) ? { label: 'Open card', onClick: () => { const i = rows.findIndex((r) => r._id === made.id); if (i !== -1) openCardOfRow(i); } } : undefined;
+    if (!made.merged) NiecUI.toast('Student saved. The new row is on the sheet.', { type: 'success', action: openIt, duration: openIt ? 8000 : undefined }); // a merge already said what it filled in
     if (at !== -1 && columns.length) setActiveCell(at, columns.includes('FIRST NAME') ? 'FIRST NAME' : columns[0]);
   }
 

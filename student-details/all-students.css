@@ -359,3 +359,9 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet td select.status-select option:is(:hover, :focus-visible) { background: #f4f5f7; outline: 0; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet td select.status-select option:checked { background: #e6f2ea !important; color: #14532d !important; font-weight: 500; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet td select.status-select option::checkmark { color: #166534; }
+
+/* A search that finds nobody in this intake: the matching students of the other intakes, one button each (fresh eyes, 8 Dec 2026). */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .sheet-elsewhere { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 14px; max-width: 100%; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .sheet-elsewhere-head { flex-basis: 100%; text-align: center; font: 500 13px var(--as-font); color: var(--as-ink2); }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .sheet-elsewhere-row { background: var(--as-panel) !important; color: var(--as-green) !important; border: 1px solid var(--as-line) !important; border-radius: 8px !important; padding: 6px 12px; font: 500 13px var(--as-font) !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .sheet-elsewhere-row:hover { background: var(--as-pale2) !important; border-color: var(--as-bar) !important; }

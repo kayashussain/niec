@@ -31948,6 +31948,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-p
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-err { font-size: 12px !important; font-weight: 500 !important; color: #b42318 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-hint { font-size: 12px !important; font-weight: 400 !important; color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-empty { padding: 34px 20px !important; border: 0 !important; font-size: 14px !important; color: #69707c !important; }
+/* A search that finds nobody on this tab names the tab the student is on, with a green word to show it (fresh eyes, 8 Dec 2026). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-empty .fu-empty-go { padding: 0 !important; border: 0 !important; background: none !important; color: #166534 !important; font: inherit !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-empty .fu-empty-go:hover { color: #14532d !important; text-decoration: underline !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-tempty { padding: 16px 20px !important; border: 0 !important; font-size: 13px !important; color: #69707c !important; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {

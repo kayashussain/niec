@@ -236,7 +236,8 @@
       more.append(el('p', 'mt-ask-note', `Saved on the student's card by itself: the day in Mock Schedule ${b.mock || 'n'} and this feedback in Feedback ${b.mock || 'n'}.`));
       const no = el('p', 'mt-ask-note', 'No feedback is asked. The student goes to "Next mock to book".');
       no.hidden = true;
-      body.append(seg('Did the student join the mock?', [[true, 'Yes, joined'], [false, 'No, did not join']], (v) => { joined = v; more.hidden = !v; no.hidden = v; save.disabled = false; }), more, no);
+      // Yes opens the feedback ready to type in (fresh eyes, 8 Dec 2026), or the student to choose first when the booking has none.
+      body.append(seg('Did the student join the mock?', [[true, 'Yes, joined'], [false, 'No, did not join']], (v) => { joined = v; more.hidden = !v; no.hidden = v; save.disabled = false; if (v) { const next = pick && !pick.value ? pick : !fb.value ? fb : null; if (next) next.focus(); } }), more, no);
       const err = el('p', 'p-msg error');
       const save = h('button', { type: 'button', class: 'btn btn-primary' }, 'Save');
       save.disabled = true; // Save waits until Yes or No is chosen

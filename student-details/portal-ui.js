@@ -817,7 +817,8 @@
             when.input.max = today;
             form.append(when.wrap);
           }
-          const q = question('Did the student join?', [['yes', 'Joined'], ['no', 'Did not join']], (v) => { show(fb.wrap, v === 'yes'); show(why, v === 'no'); words.wrap.hidden = v !== 'no'; const nl = words.wrap.querySelector('.p-label'); if (nl) nl.replaceChildren('Why did the student not join?'); });
+          // The box the answer opens is ready to type in (fresh eyes, 8 Dec 2026: Joined left the focus on the button, one more click).
+          const q = question('Did the student join?', [['yes', 'Joined'], ['no', 'Did not join']], (v) => { show(fb.wrap, v === 'yes'); show(why, v === 'no'); words.wrap.hidden = v !== 'no'; const nl = words.wrap.querySelector('.p-label'); if (nl) nl.replaceChildren('Why did the student not join?'); const next = v === 'yes' ? fb.input : words.input; if (next && !next.value) next.focus(); });
           const fb = field('Feedback', { kind: 'area', max: 1500, wide: true, required: true, placeholder: 'e.g. Confident; work on the finance answers.' });
           fb.input.rows = 4;
           form.append(fb.wrap);
