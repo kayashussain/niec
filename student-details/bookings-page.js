@@ -242,7 +242,7 @@
       const save = h('button', { type: 'button', class: 'btn btn-primary' }, 'Save');
       save.disabled = true; // Save waits until Yes or No is chosen
       const later = h('button', { type: 'button', class: 'btn' }, 'Later');
-      later.addEventListener('click', () => close());
+      later.addEventListener('click', () => close('later')); // Later shows the next mock waiting; × and Escape close the window (live check, 8 Dec 2026: they stepped through all 7)
       save.addEventListener('click', async () => {
         err.textContent = '';
         if (joined === null) { err.textContent = 'Say whether the student joined.'; return; }
@@ -270,7 +270,7 @@
     }).then((r) => {
       if (r === 'saved' || r === 'noshow') { toast(r === 'saved' ? 'Saved on the student\'s card.' : 'Saved. The student goes to Next mock to book.'); refresh(); askNext(0); }
       else if (r === 'stale') { api('/api/bookings').then((d) => { data = d; refresh(); if (data.waiting[0]) askNext(0); }).catch(() => {}); }
-      else if (data.waiting[i + 1]) askNext(i + 1);
+      else if (r === 'later' && data.waiting[i + 1]) askNext(i + 1);
     });
   }
 

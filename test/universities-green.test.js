@@ -99,3 +99,17 @@ test('a pathway college route is a line of whole parts under the level heading (
   assert.match(CSS, /\.up-clist \.up-route \{ grid-column: 1 \/ -1 !important; grid-row: 2 !important;[^}]*display: flex !important; flex-wrap: wrap !important/);
   assert.match(CSS, /\.up-clist \.up-route-part \+ \.up-route-part::before \{ content: none !important; \}/, 'no dot at the start of a wrapped line');
 });
+
+test('a university\'s course names are whole, never cut at two lines (live check, 8 Dec 2026: 55 rows looked the same)', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'student-details', 'universities-green.css'), 'utf8');
+  const rule = css.split('\n').find((l) => l.includes('.up-clist .cr-row .cr-name { display:'));
+  assert.ok(rule, 'the course name rule is there');
+  assert.doesNotMatch(rule, /line-clamp: 2/);
+  assert.match(rule, /overflow: visible/);
+  assert.doesNotMatch(css, /\.up-clist \.cr-row \.cr-name \{[^}]*-webkit-line-clamp: 2/);
+});
+
+test('a branch\'s "With your students" pill is the canvas pale green when chosen, never Chrome blue', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'student-details', 'universities-green.css'), 'utf8');
+  assert.match(css, /#usBar \.us-mine:not\(\.us-open\)\.is-on \{ background: var\(--uv-green-s, #e6f2ea\)/);
+});

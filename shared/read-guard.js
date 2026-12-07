@@ -82,7 +82,7 @@ function createReadGuard({ dir, isOffice, pause = () => false, alert = () => {},
     const t = now().getTime();
     let p = people.get(user.id);
     if (!p) { p = { seen: new Map(), lists: [], hour: hourOf(t), counts: blank(), alerted: 0 }; people.set(user.id, p); }
-    p.user = { id: user.id, name: user.name, username: user.username, role: user.role };
+    p.user = { id: user.id, name: user.name, username: user.username, role: user.role, label: user.label || user.name || user.username }; // Activity shows the label (it showed "?" and a "null" person without it)
     p.reqLike = { headers: { 'user-agent': req.headers['user-agent'] || '', 'x-forwarded-for': req.headers['x-forwarded-for'] || '' }, socket: { remoteAddress: req.socket && req.socket.remoteAddress } };
     if (p.hour < hourOf(t)) flush(p, t);
     // The day's count (kept 14 days) for the weekly summary.

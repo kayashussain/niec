@@ -1834,6 +1834,8 @@ ${IG_PAGE} .ig-reader, ${IG_PAGE} .ig-reader-body { border-radius: 10px 10px 0 0
 ${IG_PAGE} .ig-page-sheet { margin-top: 24px; border: 1px solid #e7e9ee; border-bottom: 0; border-radius: 6px 6px 0 0; box-shadow: 0 1px 3px rgba(16, 24, 40, .06); color: #3d434d; font-family: ${IG_FONT}; }
 ${IG_PAGE} .ig-page-sheet :is(p, .ig-h, .ig-li-words, td) { font-family: ${IG_FONT}; }
 ${IG_PAGE} .ig-page-sheet .ig-h { color: #16181d; }
+/* Links inside a guideline (gov.uk, the university's pages) in the canvas green, not Chrome's blue #0b57d0 (live check, 8 Dec 2026) */
+${IG_PAGE} .ig-page-sheet a, ${IG_PAGE} .ig-page-sheet a:visited { color: #14532d; text-decoration: underline; text-underline-offset: 2px; }
 ${IG_PAGE} .ig-loading { background: #fff; color: #69707c; font: 400 15px ${IG_FONT}; }
 /* Nothing here yet */
 ${IG_PAGE} .ig-empty, ${IG_PAGE} .ig-reader-body .ig-empty { gap: 10px; border-radius: 0; background: #fff; }
