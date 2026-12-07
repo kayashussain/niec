@@ -184,3 +184,9 @@
    Payment (£)") was cut off on one line. A heading in a number column now takes a second line when it needs it (the row grows
    from the board's 40px only then); the columns and their widths are unchanged (answer 63). */
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet thead th.num { white-space: normal !important; height: auto !important; min-height: 40px !important; padding: 6px 12px !important; vertical-align: middle !important; overflow-wrap: normal !important; }
+/* "Make this change?" in the canvas window look: a hairline under the title and over the buttons, edge to edge (night review 9, 7 Dec 2026). */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .eg-overlay .eg-box { padding: 0 !important; overflow: hidden !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .eg-overlay .eg-box :is(h2, h3) { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; font-size: 16px !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .eg-overlay .eg-box p { margin: 16px 20px 0 !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .eg-overlay .eg-box label { display: flex !important; align-items: center; gap: 8px; margin: 12px 20px 16px !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .eg-overlay .eg-box .eg-actions { margin: 0 !important; padding: 14px 20px 18px !important; border-top: 1px solid #f0f2f5 !important; display: flex !important; justify-content: flex-end !important; gap: 8px !important; }
