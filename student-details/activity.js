@@ -266,7 +266,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
     if (!st || !st.enabled) {
       const pill = document.createElement('span'); // board V2: "Not switched on" as a small amber pill before the words
       pill.className = 'ac-off-pill'; pill.textContent = 'Not switched on';
-      p.replaceChildren(pill, document.createTextNode(' Every backup is on this server only. The steps are in OFFSITE-BACKUP.md.')); // board V2's words
+      p.replaceChildren(pill, document.createTextNode(' Every backup is on this server only. Ask your developer to switch on the off-site copy.')); // board V2's words
       p.className = 'msg error';
       $('offsiteTest').disabled = true;
       return;

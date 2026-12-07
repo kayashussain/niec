@@ -513,7 +513,7 @@
   position: relative !important;
   min-width: 0 !important;
   min-height: 34px !important;
-  padding: 0 278px 0 0 !important;
+  padding: 0 318px 0 0 !important; /* 40px more for the device on one line (live polish, 7 Dec 2026) */
   margin: 0 !important;
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-head {
@@ -580,14 +580,13 @@
   position: absolute !important;
   top: 7px !important;
   right: 94px !important;
-  width: 170px !important;
+  width: 210px !important;
   margin: 0 !important;
   font: 400 13px/1.35 var(--cv-font) !important;
   color: var(--cv-muted) !important;
-  overflow-wrap: anywhere !important;
-  display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important;
-  -webkit-box-orient: vertical !important;
+  /* one line, "Chrome on Linux · 34.58.71.169" whole (it wrapped on every row at 1366; live polish, 7 Dec 2026) */
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
   overflow: hidden !important;
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-activity .activity-note {
