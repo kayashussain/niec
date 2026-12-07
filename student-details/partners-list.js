@@ -383,7 +383,7 @@
   // ('/api/b2b' ...), `p` the partner, `done` what to do after (draw the list again).
   const pastOf = (word) => `Past ${word === 'university' ? 'universities' : `${word}s`}`;
   async function stop(api, p, done, word = 'partner') {
-    const ok = await window.NiecUI.confirm(`Stop working with ${p.name}? It leaves the working list and is kept under ${pastOf(word)} with everything it holds. The students who went through it keep it on their row and card, and earlier intakes do not change. You can start again at any time.`, { confirmText: 'Stop working with' });
+    const ok = await window.NiecUI.confirm(`Stop working with ${p.name}? It leaves the working list and is kept under ${pastOf(word)} with everything it holds. The students who went through it keep it on their row and card, and earlier intakes do not change. You can start again at any time.`, { confirmText: 'Stop working with', danger: true });
     if (!ok) return false;
     const res = await fetch(`${api}/${p.id}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const j = await res.json().catch(() => ({}));

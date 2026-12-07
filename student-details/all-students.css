@@ -16,6 +16,8 @@
   --as-line: #e7e9ee; --as-soft: #f0f2f5; --as-head: #fafbfc; --as-panel: #fff; --as-hover: #f5f6f8;
   --as-green: #14532d; --as-btn: #166534; --as-btn-hover: #14532d; --as-pale: #e6f2ea; --as-pale2: #f1f8f3; --as-bar: #8fbc9f;
   --as-red: #b42318; --as-pill: #e1e4e9; --as-shadow: 0 12px 32px rgba(16, 24, 40, .16), 0 2px 6px rgba(16, 24, 40, .08);
+  /* The chosen cell, the chosen rows and a dragged range in the green (night review of 7 Dec 2026: they were Chrome's blue #0b57d0). */
+  --focus: #166534; --focus-dim: #f1f8f3; --range-tint: rgba(22, 101, 52, .08);
   /* The stage colours of the design (the table's badges read these) */
   --green-bg: #e6f2ea; --green-fg: #14532d; --blue-bg: #e8effb; --blue-fg: #1e429f;
   --amber-bg: #fdf3e4; --amber-fg: #8a4a05; --gray-bg: #eef0f3; --gray-fg: #3d434d; --red-bg: #fdecea; --red-fg: #b42318; --purple-bg: #f2eff8; --purple-fg: #553c8b;
@@ -173,7 +175,7 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool { display: inline-flex !important; align-items: center !important; gap: 6px !important; height: 32px !important; min-height: 0 !important; padding: 0 10px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; white-space: nowrap; font: 500 13px var(--as-font) !important; color: var(--as-ink2) !important; transform: none !important; margin: 0 !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool .as-ico { width: 16px; height: 16px; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool:hover:not(:disabled) { background: var(--as-hover) !important; color: var(--as-ink) !important; }
-:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.btn-danger.as-tool { color: var(--as-red) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.btn-danger.as-tool, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.btn-danger.as-tool:hover:not(:disabled) { color: var(--as-red) !important; } /* stays red on hover (night review, 7 Dec 2026: it turned black) */
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool:disabled { color: var(--as-faint) !important; opacity: 1 !important; cursor: default; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-listtools .btn.as-tool[hidden] { display: none !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-sep { width: 1px; height: 20px; background: var(--as-line); margin: 0 6px; }
