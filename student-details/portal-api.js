@@ -4593,16 +4593,22 @@ function createPortalApi({
       return true;
     }
     // The Mock Team's four numbers (the owner, 26 Nov 2026): in the mock interviews, passed and failed the Pre-CAS interview, and the pass ratio. Counted over the whole
-    // current intake, so a student who passed and went on to Payment Stage is still counted.
+    // intake, so a student who passed and went on to Payment Stage is still counted.
+    // Every number agrees (review of 7 Dec 2026): the intake is the one All Students shows (?intake=<sheet id>, one the person can open),
+    // else the current intake. Before, an earlier intake picked on All Students still showed the current intake's four numbers under its
+    // own name and count of students. `intake` says which intake was counted, so the page never shows another intake's numbers.
     if (urlPath === '/api/mock-numbers' && req.method === 'GET') {
       // Only for the people who see them: Admin, the Manager and the Mock Team (council review, 29 Nov 2026).
       if (!(Teams.hasAdminRights(req.user) || Teams.ownTeamMock(req.user))) { sendJSON(res, 403, { error: 'These numbers are for the Mock Team.' }); return true; }
-      const sheet = currentIntake();
+      const want = text(new URL(req.url, 'http://x').searchParams.get('intake'));
+      const wbNow = getWorkbook();
+      const opens = want && wbNow ? Teams.sheetViewFor(req.user, wbNow).sheets.some((sh) => sh.id === want) : false; // the intakes All Students lists
+      const sheet = (opens && wbNow.sheets.find((sh) => sh.id === want)) || currentIntake();
       const live = (sheet ? sheet.rows : []).filter((r) => text(r['FIRST NAME']) || text(r['LAST NAME']));
       const inMock = live.filter((r) => text(r[STATUS]) === 'Mock Stage').length;
       const passed = live.filter((r) => /^pass/i.test(text(r['PRE CAS INTERVIEW']))).length;
       const failed = live.filter((r) => /^fail/i.test(text(r['PRE CAS INTERVIEW']))).length;
-      sendJSON(res, 200, { inMock, passed, failed, ratio: passed + failed ? Math.round((passed / (passed + failed)) * 1000) / 10 : null });
+      sendJSON(res, 200, { intake: sheet ? sheet.id : '', inMock, passed, failed, ratio: passed + failed ? Math.round((passed / (passed + failed)) * 1000) / 10 : null });
       return true;
     }
     if (urlPath === '/api/today' && req.method === 'GET') { sendJSON(res, 200, { ...todayServed(req.user), readOnly: Teams.isReadOnly(req.user), ...(Teams.hasAdminRights(req.user) && !offsiteOn() ? { offsiteOff: true } : {}), ...(Teams.hasAdminRights(req.user) || Teams.ownTeamBranch(req.user) ? { lead: true } : {}) }); return true; }
@@ -4621,15 +4627,18 @@ function createPortalApi({
     // A student counts for a university by its University Name, or by its University Partner (Navitas, OIEG ...).
     if (urlPath === '/api/direct-stats' && req.method === 'GET') {
       if (!partnerAccess(req.user).direct) { sendJSON(res, 403, { error: 'Partner Universities are not open to your account.' }); return true; }
-      const unis = direct.all().map((u) => ({ key: squash(u.name), id: u.id }));
+      // A university saved under another spelling of its name ("OIEG") is matched by its full name too, as the sheet's are (review of
+      // 7 Dec 2026: the OIEG card read 0 students while 8 went through Oxford International Education Group).
+      const PN = require('./partner-names');
+      const unis = direct.all().map((u) => ({ keys: [squash(u.name), squash(PN.partnerName(u.name))], id: u.id }));
       const out = Object.fromEntries(unis.map((u) => [u.id, { students: 0, visas: 0, applied: 0, offers: 0, thisIntake: 0 }]));
       const wb = getWorkbook();
       const cur = currentIntake();
       (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
         if (!isStudent(row)) return;
         // Another spelling of a partner on the sheet ("OIEG") counts for the university under its full name.
-        const keys = new Set([squash(row['UNIVERSITY NAME']), squash(partnerNamed(row['UNIVERSITY PARTNER'])), squash(require('./partner-names').partnerName(partnerNamed(row['UNIVERSITY PARTNER'])))].filter(Boolean));
-        const hit = unis.find((u) => keys.has(u.key));
+        const keys = new Set([squash(row['UNIVERSITY NAME']), squash(partnerNamed(row['UNIVERSITY PARTNER'])), squash(PN.partnerName(partnerNamed(row['UNIVERSITY PARTNER'])))].filter(Boolean));
+        const hit = unis.find((u) => u.keys.some((k) => k && keys.has(k)));
         if (!hit) return;
         const e = out[hit.id];
         e.students += 1;
