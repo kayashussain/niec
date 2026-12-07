@@ -3716,6 +3716,94 @@ ${TT} .tda-search input.td-search-input { width: 240px; }
 // Chrome greys (#444746, #1f1f1f, #f8fafd) left on Partners, Events, Activity and All Students | to: the canvas greys (#f0f2f5 bars, ink
 // #16181d, words #3d434d and #69707c), IBM Plex Sans, white pages and white boxes with a #e7e9ee hairline, a calm line in place of an
 // emoji | why: the overseer's QA of 7 Dec ("every page and list when it has nothing to show ... in the canvas look"). Words unchanged.
+
+// 🔴 CSS CHANGED (2026-12-07): every window, pop-up, date picker, message and small menu not yet drawn for its own page | from: the
+// Chrome look (Google Sans and Roboto, Chrome's blue, 28px corners, pill buttons, grey rings) | to: the canvas look of the windows
+// already approved (answer 56, boards W1 to W4; Partners' windows, the Simple card's question box): IBM Plex Sans, ink #16181d, greys
+// #3d434d and #69707c, hairline #e7e9ee, the green #166534 / #14532d / #e6f2ea, 10px corners, 40px fields and buttons | why: the
+// owner, 7 Dec 2026: "every pop-up, every section, every corner must be in the new design, for every team". A window that has its own
+// rules (the card's, Partners', Events', Interview guidelines', the Follow-up Team's) keeps them: those are more specific. The Mock
+// Team's own pages (Bookings, Interview guidelines) are left to their own session.
+const WD = 'body:not(.p-student):not(:has(main.bkg-page, main.ig-page))';
+const HAND_WINDOWS = `
+/* The windows (dialog.p-dialog): white, 14px corners, a soft shadow, IBM Plex, a hairline under the title and over the buttons. */
+${L} ${WD} dialog.p-dialog { border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08); outline: 0; }
+${L} ${WD} dialog.p-dialog::backdrop { background: rgba(22, 24, 29, .32); }
+${L} ${WD} dialog.p-dialog :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, small, td, th) { font-family: ${PLEX_F}; letter-spacing: 0; }
+${L} ${WD} dialog.p-dialog .p-dialog-head { border-bottom: 1px solid #f0f2f5; background: #fff; }
+${L} ${WD} dialog.p-dialog .p-dialog-head h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${L} ${WD} dialog.p-dialog .p-dialog-head .td-done-task { color: #3d434d; }
+${L} ${WD} dialog.p-dialog .p-x { border: 0; border-radius: 10px; background: #f0f2f5; color: #3d434d; box-shadow: none; }
+${L} ${WD} dialog.p-dialog .p-x:hover { background: #e4e7ec; color: #16181d; }
+${L} ${WD} dialog.p-dialog .p-label { font-size: 13px; font-weight: 500; color: #3d434d; text-transform: none; }
+${L} ${WD} dialog.p-dialog :is(.p-muted, .p-goes, .p-hint, small) { color: #69707c; }
+${L} ${WD} dialog.p-dialog .p-req { color: #b42318; }
+${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { min-height: 40px; box-sizing: border-box; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; box-shadow: none; font-size: 14px; font-weight: 400; }
+${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)::placeholder { color: #69707c; opacity: 1; }
+${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${L} ${WD} dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534; }
+${L} ${WD} dialog.p-dialog select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
+${L} ${WD} dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5; background: #fff; }
+${L} ${WD} dialog.p-dialog .btn.btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; outline-color: #166534; }
+${L} ${WD} dialog.p-dialog .btn.btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
+${L} ${WD} dialog.p-dialog .btn.btn.btn-primary { border-color: #166534; background: #166534; color: #fff; }
+${L} ${WD} dialog.p-dialog .btn.btn.btn-primary:hover:not(:disabled) { border-color: #14532d; background: #14532d; color: #fff; }
+${L} ${WD} dialog.p-dialog .btn.btn.btn-danger { color: #b42318; }
+${L} ${WD} dialog.p-dialog .btn.btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* The answers in a "Mark as done?" window (Application submitted, NOC received, Joined ...): small choices, not pills. */
+${L} ${WD} dialog.p-dialog :is(.td-answer, .td-prio) { min-height: 36px; padding: 0 14px; border: 1px solid #e7e9ee; border-radius: 8px; background: #fff; color: #16181d; font-size: 13px; font-weight: 500; box-shadow: none; }
+${L} ${WD} dialog.p-dialog :is(.td-answer, .td-prio):hover { background: #f4f5f7; }
+${L} ${WD} dialog.p-dialog :is(.td-answer, .td-prio):is([aria-pressed="true"], .on, .is-on) { border-color: #166534; background: #e6f2ea; color: #14532d; }
+/* The question boxes (Are you sure? ...): as on the Simple card. */
+${L} body:not(.nc-page) dialog.ui-dialog { padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08); }
+${L} body:not(.nc-page) dialog.ui-dialog::backdrop { background: rgba(22, 24, 29, .32); }
+${L} body:not(.nc-page) dialog.ui-dialog :is(form, h2, p, button) { font-family: ${PLEX_F}; letter-spacing: 0; }
+${L} body:not(.nc-page) dialog.ui-dialog h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${L} body:not(.nc-page) dialog.ui-dialog p { font-size: 14px; line-height: 1.5; font-weight: 400; color: #3d434d; }
+${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button { height: 40px; min-height: 0; padding: 0 16px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; box-shadow: none; font-size: 14px; font-weight: 500; text-transform: none; }
+${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button:not(.ui-ok):hover { background: #f4f5f7; color: #16181d; }
+${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok { border-color: #166534; background: #166534; color: #fff; }
+${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok:hover { border-color: #14532d; background: #14532d; }
+${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border-color: #b42318; background: #b42318; color: #fff; }
+${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* The date picker, on every page and in every window. */
+${L} body .sr360-cal { border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; color: #16181d; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); }
+${L} body .sr360-cal :is(button, span, div) { font-family: ${PLEX_F}; letter-spacing: 0; }
+${L} body .sr360-cal .sr360-cal-title { color: #16181d; }
+${L} body .sr360-cal :is(.sr360-cal-title span, .sr360-cal-title svg, .sr360-cal-years-link, .sr360-cal-nav button, .sr360-cal-foot button) { color: #14532d; }
+${L} body .sr360-cal .sr360-cal-foot button { border-radius: 8px; box-shadow: none; }
+${L} body .sr360-cal :is(.sr360-cal-nav button, .sr360-cal-foot button):hover { background: #e6f2ea; }
+${L} body .sr360-cal .sr360-cal-week > span { color: #69707c; }
+${L} body .sr360-cal :is(.sr360-cal-day, .sr360-cal-cell) { border-radius: 8px; color: #16181d; box-shadow: none; }
+${L} body .sr360-cal :is(.sr360-cal-day, .sr360-cal-cell):disabled { color: #b4b9c2; }
+${L} body .sr360-cal :is(.sr360-cal-day, .sr360-cal-cell).is-today { color: #14532d; box-shadow: inset 0 0 0 1px #166534; }
+${L} body .sr360-cal :is(.sr360-cal-day, .sr360-cal-cell).is-on { background: #166534; color: #fff; box-shadow: none; }
+${L} body .sr360-cal :is(.sr360-cal-day, .sr360-cal-cell):hover:not(:disabled):not(.is-on) { background: #e6f2ea; color: #14532d; }
+${L} body .sr360-cal :is(.sr360-cal-day, .sr360-cal-cell, button):focus-visible { outline: 2px solid #166534; outline-offset: 1px; }
+/* The messages at the bottom (Saved, Note removed ...): ink, IBM Plex, 10px corners, the canvas's shadow. */
+${L} body .ui-toast { border: 0; border-radius: 10px; background: #16181d; color: #fff; box-shadow: 0 12px 32px rgba(16, 24, 40, .24); font-family: ${PLEX_F}; letter-spacing: 0; }
+${L} body .ui-toast :is(.ui-toast-text, button) { font-family: ${PLEX_F}; letter-spacing: 0; }
+${L} body .ui-toast .ui-toast-text { color: #fff; font-size: 13px; font-weight: 400; }
+${L} body .ui-toast .ui-toast-action { border: 0; background: transparent; color: #86d3a0; box-shadow: none; font-weight: 500; }
+${L} body .ui-toast button:not(.ui-toast-action) { background: transparent; color: #b4b9c2; }
+${L} body .ui-toast button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+/* Small menus ("...", a task's menu) and a column's filter: the canvas's shadow, green focus; the file box without Chrome's grey ring. */
+${L} body :is(.lg-menu, .td-menu) { border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); }
+${L} body :is(.lg-menu, .td-menu) :is(button, a) { font-family: ${PLEX_F}; letter-spacing: 0; color: #16181d; }
+${L} body .filter-menu-search > input { border: 1px solid #e7e9ee; border-radius: 10px; box-shadow: none; color: #16181d; font-family: ${PLEX_F}; }
+${L} body .filter-menu-search > input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${L} body label.filter-menu-item > input { accent-color: #166534; }
+${L} body input[type="file"] { box-shadow: none; border: 1px dashed #c4c9d2; border-radius: 10px; background: #fbfcfd; color: #3d434d; font-family: ${PLEX_F}; }
+/* Partners' side panel: its quiet lines in the canvas greys. */
+${L} body :is(.pu-saved, .pu-hint) { color: #69707c; }
+${L} body .pu-sub-head { color: #16181d; }
+${L} body dialog.p-dialog small.ev-conv { color: #69707c; }
+/* The Dashboard's list of students in a window, and Universities' All filters and Start month: their words in the canvas ink and greys. */
+${L} body dialog a.ov-person :is(.p-avatar, .ov-person-stage) { color: #3d434d; }
+${L} body .us-modal-head h2 { color: #16181d; }
+${L} body .us-pop .us-pop-title { color: #69707c; }
+`;
+
 const HAND_STATES = `
 ${L} { --ui-skeleton-a: #f0f2f5; --ui-skeleton-b: #f8f9fa; }
 /* Today before its answer arrives, and when it cannot load: a white page, the box white with a hairline, the words calm. */
@@ -3787,7 +3875,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);
