@@ -3683,8 +3683,8 @@ ${L} body #main .save-status.error { color: #b42318; }
 /* The teams' Today: a search with no task found, its line grey. A window's close button in IBM Plex (it only draws the ×). */
 ${L} body .td-search-n { color: #69707c; }
 ${A} body dialog .p-x { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
-${A} body:has(.niec-header[data-page="guidelines"]) main #view > .p-muted { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
-${L} body:has(.niec-header[data-page="guidelines"]) main #view > .p-muted { color: #69707c; }
+${A} body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+${L} body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { color: #69707c; }
 `;
 
 const LEAKS = /^(?:table|thead|tbody|tfoot|tr|td|th)\b/;
