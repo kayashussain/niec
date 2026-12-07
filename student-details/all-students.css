@@ -320,7 +320,14 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 /* 7. As board P1 (the overseer's QA of the branch view, 6 Dec 2026): the row number 400 14px #69707c; each heading 40px with 0 12px inside. */
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet tbody td.col-idx { font-weight: 400 !important; font-size: 14px !important; color: var(--as-mute) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet thead th { height: 40px !important; padding: 0 12px !important; box-sizing: border-box !important; }
-
-/* Amount columns (Gross Fee, Remaining Tuition Fee, ...): the heading right-aligned over its right-aligned figures (live polish, 7 Dec 2026). */
+/* 8. Live polish (7 Dec 2026, checked on the live sheet at 1366, 910 and 2040 px). Look only: no data, rights or columns change.
+   a. A money heading sits over its figures: right-aligned as the amounts under it (app.js marks the heading th-num). */
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet thead th.th-num { text-align: right !important; }
+/* b. Language Test with nothing chosen is the same quiet "Select" as every other empty dropdown (it was the only grey pill). */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet td.lang-test select.status-select.badge-gray { background-color: transparent !important; color: var(--as-mute) !important; }
+/* c. The language test day in the same weight as every other date on the sheet (it was 500, the other dates 400). */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet td.lang-test .lt-date-face { font-weight: 400 !important; }
+/* d. A row under the pointer is one calm grey band, the worked-out fee cells and the row number included (it was Chrome blue, with
+   the fee cells left grey). A coloured row (Colour rows), chosen rows and the cell being typed in keep their own colours. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet tbody tr:hover:not([class*="rc-"]):not(.selected):not(.row-picked) > td:not(.editing):not(.duplicate-phone):not(.in-range) { background-color: var(--as-hover) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list #sheet thead th.th-num > .th-label { text-align: right !important; }

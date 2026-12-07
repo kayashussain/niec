@@ -475,3 +475,17 @@ html body.nc-page dialog.ui-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#
 #view#view#view#view#view > .p-card:has(> .p-error-title) > a.btn:hover { background: #f4f5f7 !important; }
 /* Its "All Students" link above it in the card's grey, as over an open card. */
 main#page.p-page:not(#nc0):not(#nc1):not(#nc2):not(#nc3):has(#view > .p-card > .p-error-title) > a#back.p-back { color: #3d434d !important; font: 500 14px 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif !important; text-decoration: none !important; }
+/* Live polish (7 Dec 2026, checked on live at 1366, 910 and 2040 px). Look only.
+   A long value (a course, a university, an address, an email) wraps onto a second line instead of ending in "…"; a document's name
+   too. Between 901px and a laptop's width the grey label column gives way (at most 180px, 38% of the row) so the value keeps its room
+   when the window is zoomed in; a tab's "3 documents missing" breaks into two even lines rather than one word a line. */
+#view#view#view#view#view.nc .nc-v:not(.nc-tab-label) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-doc-name { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-tab-sub { text-wrap: balance !important; overflow-wrap: normal !important; }
+@media (min-width: 901px) {
+  #view#view#view#view#view.nc .nc-row { grid-template-columns: min(180px, 38%) minmax(0, 1fr) !important; }
+}
+@media (min-width: 901px) and (max-width: 1180px) {
+  /* Zoomed in on a laptop each tab is about 100px wide: its caption starts under the tick, so "1 document missing" takes two lines, not three. */
+  #view#view#view#view#view.nc .nc-tab-sub { padding-left: 0 !important; font-size: 12px !important; line-height: 1.35 !important; }
+}

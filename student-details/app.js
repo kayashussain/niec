@@ -632,6 +632,15 @@
     if (n === 0) return '0.00';
     return MONEY.format(n);
   }
+  // An amount typed into a fee column is shown as the worked-out ones are (14,200.00), so one column never mixes 17200 and 14,200.00
+  // (live polish, 7 Dec 2026). Only the words on the sheet change: the cell keeps what was typed (editing, copying, the Excel export
+  // and every sum read the stored value), and anything that is not a plain number (10%, a note) is shown as it is.
+  function moneyText(col, val) {
+    if (!NUM_COLS.has(col) || CALC_COLS[col]) return val;
+    const t = String(val == null ? '' : val).trim();
+    if (!/^-?\d+(\.\d+)?$/.test(t)) return val;
+    return formatNum(Number(t));
+  }
 
   // Whether this browser writes the day first (15/03/2026, as in Nepal and the UK) or the month first (03/15/2026).
   const DAY_FIRST = (() => {
@@ -2136,7 +2145,7 @@
       } else {
         // Plain text cells keep a fixed size whatever they hold: long text is cut off with "…" and
         // shown in full on hover (or by double-clicking to edit), so rows never grow taller.
-        td.textContent = val;
+        td.textContent = moneyText(col, val);
         td.classList.add(NUM_COLS.has(col) ? 'num' : 'text');
         if (col === 'FIRST NAME' || col === 'LAST NAME') td.classList.add('name'); // the columns people look people up by: bolder
         if (LONG_TEXT_COLS.has(col)) td.classList.add('long-text');
@@ -2652,7 +2661,7 @@
 
   function restoreCell(td, rowIdx, col, original) {
     if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
-    else td.textContent = original;
+    else td.textContent = moneyText(col, original);
   }
 
   function cancelEdit() {
@@ -2664,7 +2673,7 @@
     td.classList.remove('editing');
     const rowIdx = rows.indexOf(liveRow(row));
     if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
-    else td.textContent = original;
+    else td.textContent = moneyText(col, original);
     focusActiveCell({ scroll: false });
   }
 

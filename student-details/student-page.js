@@ -4,6 +4,8 @@
 // which is chosen here (it is no longer a column of the sheet).
 (function () {
   const { el, h, api, day, when, stagePill, initials, field, dialog } = window.Portal;
+  // "Last saved" in the clock of the card's history (4 Dec 2026, 06:53), not a second one (6:53 AM) on the same card (live polish, 7 Dec 2026).
+  const savedWhen = (iso) => { const t = when(iso); const d = new Date(iso); return t && `${t.slice(0, t.lastIndexOf(', '))}, ${window.Portal.dateText(d, 'en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
   const F = window.CardFields;
   const params = new URLSearchParams(location.search);
   const id = params.get('id') || '';
@@ -185,7 +187,7 @@
       showChanges();
       form.append(note);
       const foot = el('div', 'p-dialog-foot');
-      const saved = profile().savedAt ? `Last saved ${when(profile().savedAt)} by ${profile().savedBy || 'someone'}` : '';
+      const saved = profile().savedAt ? `Last saved ${savedWhen(profile().savedAt)} by ${profile().savedBy || 'someone'}` : '';
       if (saved) foot.append(el('span', 'lg-form-saved', saved));
       const ok = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Save changes');
       foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), ok);
@@ -404,7 +406,7 @@
     const p = profile();
     if (p.inquiryDate) row('First inquiry', (dd) => { dd.textContent = `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`; });
     sec.append(dl);
-    if (p.savedAt) sec.append(el('div', 'nc-foot', `Last saved ${when(p.savedAt)} by ${p.savedBy || 'someone'}`));
+    if (p.savedAt) sec.append(el('div', 'nc-foot', `Last saved ${savedWhen(p.savedAt)} by ${p.savedBy || 'someone'}`));
     return sec;
   }
 
