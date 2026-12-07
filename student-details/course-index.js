@@ -122,6 +122,15 @@ function pickLine(cell, course) {
 }
 
 const linkKey = (universityId, course) => `${universityId}|${text(course).toLowerCase()}`;
+// A course's name without its last bracket, to find its page under the plain name ("MBA (London)" is the MBA's page). Not when the
+// bracket names another course (night review 5, 7 Dec 2026: "BSc Business Management (Top-up)" opened the 3-year degree's page): a
+// top-up or an extended course has its own page, or none.
+const bareCourse = (course) => {
+  const t = String(course || '');
+  const m = /\s*\(([^)]*)\)\s*$/.exec(t);
+  if (!m || /top[\s-]*up|extended/i.test(m[1])) return t.trim();
+  return t.slice(0, m.index).trim();
+};
 
 // Every course of the given universities (the Universities' own records) as options.
 function buildIndex(universities, links = {}) {
@@ -230,4 +239,4 @@ function createCourseLinks(dir) {
   };
 }
 
-module.exports = { buildIndex, parseCourses, levelOf, programFor, pickLine, createCourseLinks, linkKey };
+module.exports = { buildIndex, parseCourses, levelOf, programFor, pickLine, createCourseLinks, linkKey, bareCourse };

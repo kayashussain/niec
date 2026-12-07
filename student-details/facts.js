@@ -317,8 +317,8 @@ function glanceAuto(u) {
       next = n ? { intake: u.profile.intake || w.label, when: n.when, days: n.days } : null;
     }
     const college = Levels.isPathwayCollege(u);
-    const asRead = (name, level) => ({ name, level: college ? Levels.pathwayLevel(level, name) : level });
-    value = { next, courseCount: view.courses.length, ...searchFacts(u.profile && !u.profile.own ? u.profile.courses.map((c) => asRead(c.name, c.level)) : view.courses.map((c) => asRead(c.course, c.group))) };
+    const asRead = (name, level, duration = '') => ({ name, level: Levels.courseLevel(level, name, college, duration) });
+    value = { next, courseCount: view.courses.length, ...searchFacts(u.profile && !u.profile.own ? u.profile.courses.map((c) => asRead(c.name, c.level, c.duration)) : view.courses.map((c) => asRead(c.course, c.group))) };
   } catch (e) { /* the card shows without it */ }
   return value;
 }
@@ -436,8 +436,8 @@ function matchingCoursesOf(u, words, season = null) {
       // round 2: the search row said no scholarship where the page said £6,000 for the same course).
       const L = FactPresent.levelCard(u.profile.levels, c.level) || {};
       // A pathway college's degree is filed under the programme the student starts on (version 1.6, D1), as on its page.
-      const level = college ? Levels.pathwayLevel(c.level, c.name) : c.level;
-      out.push({ course: c.name, level, ...(college && !Levels.isProgramme(c.name) ? { progression: true } : {}), intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: c.deadline || '' });
+      const level = Levels.courseLevel(c.level, c.name, college, c.duration);
+      out.push({ course: c.name, level, ...(college && !Levels.isProgramme(c.name) ? { progression: true } : {}), intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: FactPresent.deadlineFor(c, [season || IntakeWindow.of()]) });
     });
     return out;
   }

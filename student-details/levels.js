@@ -52,15 +52,15 @@
     ifp: /year zero|\biyz\b|\bfoundation\b(?! degree)|\bify\b|\bifp\b/i,
     iy1: /year one|year 1\b|first year|\biy1\b|\biyo\b|international year|stage one|level 4 diploma/i,
   };
+  const INTEGRATED = /\b(?:meng|mpharm|mchem|mphys|mmath|mmaths|mbiol|msci|mcomp)\b|\bmaster of (?:engineering(?! management)|pharmacy|chemistry|physics|mathematics|maths|biology|biological sciences?|biochemistry|natural sciences?|earth sciences?|computing)\b/;
   // "Post Graduate" and "Post-graduate" written as one word, so a "Post Graduate Diploma" is never read as a "Graduate Diploma" (a
   // pre-masters; fix round 2 of the review of task D).
   const oneWord = (t) => String(t || '').replace(/\bpost[\s-]+graduate\b/gi, 'postgraduate');
   // A course's level from its name (and the partner's level name, `hint`). A pathway ("Foundation Certificate ... transfer to Master of
-  // Science ...") is read by what the student starts with, the part before "leading to" or "transfer to"; a foundation that leads to a
-  // master's degree is a pre-masters.
+  // Science ...") is read by what the student starts with, the part before "leading to", "transfer to" or "continue to".
   function levelOf(name, hint = '') {
     const full = oneWord(name).toLowerCase();
-    const parts = full.split(/\b(?:leading to|transfer(?:ring)? to|progress(?:ing|ion)? to)\b/);
+    const parts = full.split(/\b(?:leading to|transfer(?:ring)? to|progress(?:ing|ion)? to|continu(?:e|es|ing) to)\b/);
     const head = `${parts[0]} ${String(hint || '').toLowerCase()}`;
     const tail = parts.slice(1).join(' ');
     if (/\bifp or iy1\b|foundation or (?:international )?year one/.test(head)) return EITHER;
@@ -71,6 +71,12 @@
     // Psychology" was read as a foundation): a Masters' letters the postgraduate degree, a Bachelor's the undergraduate one. Not when the
     // name joins a programme to it ("BSc Economics with International Foundation Programme" is the foundation, then the degree).
     const joined = /\b(?:with|via|through|including|plus)\s+(?:an?\s+)?(?:integrated\s+)?(?:international\s+)?(?:foundation|year one|year 1\b|iy1|ifp|pre-?\s?masters?)/.test(head);
+    // An integrated Masters is an undergraduate degree, entered from school (night review 5, 7 Dec 2026: 243 such courses were filed
+    // under Postgraduate, so a Grade 12 student's search missed them and a graduate's showed them): an MEng, MPharm, MChem, MPhys,
+    // MMath, MBiol, MSci or MComp, a "Master of Engineering" (not Engineering Management), Pharmacy, Chemistry, Physics, Mathematics,
+    // Biology, Biochemistry, Natural or Earth Sciences or Computing, and any Masters with Honours (a Scottish "MA (Hons)"; a taught
+    // postgraduate Masters is never "(Hons)").
+    if (!joined && (INTEGRATED.test(head) || (/\bmaster|^\s*m[a-z]{1,5}\b/.test(head) && /\(hons\)|\bhonours\b/.test(head)))) return UG;
     if (!joined && /^\s*(?:msc|ma|mba|llm|mpa|mph|med|mfa|pgcert|pgdip)\b/.test(head)) return PG;
     if (!joined && /^\s*(?:bsc|ba|beng|llb|bba|meng|msci|fda|fdsc)\b/.test(head)) return UG;
     // "Graduate Diploma in Law" is a postgraduate law conversion, not a pathway; a "Postgraduate Diploma" is a postgraduate course.
@@ -80,7 +86,11 @@
     // "BA Business with Foundation Year" (or "Business with Foundation Year") is a degree with a first foundation year (undergraduate),
     // not a foundation programme.
     if (/with (an? )?(integrated )?foundation year/.test(head)) return UG;
-    if (PROG_RE.ifp.test(head)) return /master/.test(tail) || /master/.test(head) ? PM : IFP;
+    // A foundation is for school leavers: one that leads to a master's ("Foundation Certificate ... Continue to Integrated Masters -
+    // Master of Engineering", "International Foundation Year ... Leading to Master of Physics") leads to an undergraduate integrated
+    // master's (MEng, MPhys, MChem, a Scottish MA), so it is the IFP (night review 5, 7 Dec 2026: 791 such courses were filed under
+    // Pre-Masters). A Pre-Masters says so in its own words (PROG_RE.pm, above).
+    if (PROG_RE.ifp.test(head)) return IFP;
     if (/post[\s-]?graduate|graduate diploma in law|masters_degree|\bmaster|\bmsc\b|\bma\b|\bmba\b|\bllm\b|\bpg\b|\bpgcert|\bpgdip|\bmed\b|\bmpa\b|\bmph\b|graduate_certificate|post_graduate/.test(head)) return PG;
     if (/undergraduate|bachelors_degree|\bbachelor|\bbsc\b|\bba\b|\bbeng\b|\bllb\b|\bhnd\b|top[- ]?up|\bug\b|foundation degree|\bfda\b|\bfdsc\b|\bmeng\b|\bmsci\b|nursing|associate_degree/.test(head)) return UG;
     return '';
@@ -130,14 +140,37 @@
   // A course of a pathway college, read as the programme the student starts on: a programme stays itself; a Bachelor (an undergraduate
   // or top-up degree) is reached through the IFP or the IY1 (which one, when the page's heading does not say, is "Foundation or Year
   // One"); a Master through the Pre-Masters.
+  // The programme the course's own name says wins over the level stored when it was read (night review 5: courses read before the
+  // fix of levelOf above are stored as Pre-Masters though their names say "Foundation Certificate"; the stored data is not changed).
   function pathwayLevel(level, name = '') {
     const l = canonical(level) || '';
-    if ([IFP, IY1, EITHER, PM].includes(l)) return l;
     const own = levelOf(name);
     if ([IFP, IY1, PM].includes(own)) return own;
+    if ([IFP, IY1, EITHER, PM].includes(l)) return l;
     if (l === UG || l === 'Top-up' || own === UG) return EITHER;
-    if (l === PG || l === 'Extended Masters' || own === PG || own === 'Extended Masters') return PM;
+    // A research Masters (MRes) at a pathway college is reached through the Pre-Masters too (night review 5: UBIC's "Drug Development
+    // MRes" was listed as direct entry).
+    if ([PG, 'Extended Masters', 'Masters by Research'].includes(l) || [PG, 'Extended Masters', 'Masters by Research'].includes(own)) return PM;
     return l || level || 'Other courses';
+  }
+  // A course's level as shown and searched (night review 5, 7 Dec 2026): a pathway college's by pathwayLevel; a university's as stored,
+  // unless its own name says otherwise where the stored level is a pathway programme ("Master of Science - Foundations of Clinical
+  // Psychology" stored as Pre-Masters is a Masters; a foundation stored as Pre-Masters is the IFP). The stored data is not changed.
+  // A Masters stored as Postgraduate whose name says it is an integrated (undergraduate) one is Undergraduate, unless the course is
+  // shorter than three years (a one-year "Master of Arts in (Hons) Film" is a taught Masters written oddly).
+  function courseLevel(level, name = '', college = false, duration = '') {
+    if (college) return pathwayLevel(level, name);
+    const l = canonical(level) || '';
+    if (l === PG) {
+      const months = /^(\d+)(?:\s+to\s+\d+)?\s*(months?|years?)\b/i.exec(String(duration || '').trim());
+      const short = months && (/year/i.test(months[2]) ? +months[1] * 12 : +months[1]) < 36;
+      return !short && levelOf(name) === UG && /\bmaster|^\s*m[a-z]{1,5}\b/i.test(name) ? UG : level;
+    }
+    if (![IFP, IY1, PM].includes(l)) return level;
+    const own = levelOf(name);
+    if (!own || own === l || own === EITHER) return level;
+    if (l === PM) return own;
+    return [PG, 'Extended Masters', 'Masters by Research', 'PhD', PM].includes(own) ? own : level;
   }
   // How long the route is, all told: the IFP 4 years (the foundation year and a 3-year degree), the IY1 3 years (year one, then years two
   // and three of the degree), the Pre-Masters then the Masters. A length the college gives for the programme ("4 years in Scotland") wins.
@@ -186,5 +219,5 @@
   const programmeKey = (level) => ({ [IFP]: 'ifp', [IY1]: 'iy1', [PM]: 'pm' }[canonical(level)] || '');
 
   return { IFP, IY1, EITHER, PM, UG, PG, ORDER, LIST_ORDER, PATHWAY_LEVELS, SHORT, ABBR, FILTERS, FILTER_OF, filtersOf, CARD_LEVELS, CARD_OF, levelOf, cardLevelOf, groupOf, canonical,
-    PATHWAY_NAME, isPathwayCollege, isProgramme, pathwayLevel, route, rowLength, rowLabel, programmesIn, programmeKey };
+    PATHWAY_NAME, isPathwayCollege, isProgramme, pathwayLevel, courseLevel, route, rowLength, rowLabel, programmesIn, programmeKey };
 }));

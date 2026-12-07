@@ -55,7 +55,7 @@ const {
 } = require('./workbook');
 const { createCards, ROW_ID } = require('./cards');
 const { createMessages } = require('./messages');
-const { createCourseLinks, linkKey } = require('./course-index');
+const { createCourseLinks, linkKey, bareCourse } = require('./course-index');
 const IntakeWindow = require('./intake-window'); // the seasons Universities offers to choose from (version 1.6)
 const { createCourseFinder } = require('./course-finder');
 const { createCourseWatch } = require('./course-watch');
@@ -1391,7 +1391,7 @@ async function handleFacts(req, res, urlPath) {
       if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, list);
       // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
       const links = courseLinks.all(facts.all());
-      const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, c.replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+      const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, bareCourse(c))] || '';
       // A direct route's course is found by the line it was written on as well (`full`, version 1.6, fix round 2).
       return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u)));
     }
@@ -2290,7 +2290,7 @@ const handle = async (req, res) => {
         const score = (c) => { const n = c.name.toLowerCase(); return (phrase && n.includes(phrase) ? 4 : 0) + (words.length && words.some((w) => new RegExp(`(^|[^a-z])${w}`).test(n.replace(/^(ba|bsc|ma|msc|mba|llb|llm|beng|meng|mres|pgdip|pgcert)\b[^a-z]*(\(hons\))?\s*/, ''))) ? 2 : 0); };
         if (words.length) courses.sort((x, y) => score(y) - score(x) || x.name.length - y.name.length);
         const list = courses.filter((c) => { const k = c.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
-          .map((c) => ({ name: c.name, full: c.full || c.name, level: c.level, campus: c.campus || '', intake: String(c.start || data.intake).split(/,\s*/)[0], intakes: c.start || data.intake, fee: c.fee || '', scholarship: c.scholarship || '', deadline: c.deadline || '', link: links[`${u.id}|${c.name.toLowerCase()}`] || links[`${u.id}|${c.name.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase()}`] || '' }));
+          .map((c) => ({ name: c.name, full: c.full || c.name, level: c.level, campus: c.campus || '', intake: String(c.start || data.intake).split(/,\s*/)[0], intakes: c.start || data.intake, fee: c.fee || '', scholarship: c.scholarship || '', deadline: c.deadline || '', link: links[`${u.id}|${c.name.toLowerCase()}`] || links[linkKey(u.id, bareCourse(c.name))] || '' }));
         const row = data.levels.find((l) => eligLevel(l.level) === s.level) || (topUp ? data.levels.find((l) => eligLevel(l.level) === 'Undergraduate') : null) || {};
         const g = glance.get(u.id) || {};
         const deposit = (/Deposit[^:]*:\s*(.+)/i.exec(row.extra || '') || [])[1] || '';
