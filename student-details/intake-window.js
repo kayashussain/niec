@@ -48,8 +48,8 @@
   //
   // Version 1.1 (the owner, 29 Nov 2026): a season stays in view until its last start month ends, with the next season beside it.
   // From 1 January to 31 March the window is "January and May" of that year (February and March starts are still applied for);
-  // from 1 May to 31 August it is "May and September" (7 Dec 2026: April/May runs to August). The September season (September to December starts) moves on to January on
-  // 1 September as before. Before 1 January 2027 nothing changes: on 29 Nov 2026 the window is January 2027, as it always was.
+  // from 1 May to 31 August it is "May and September" (7 Dec 2026: April/May runs to August); from 1 September to 30 November it is
+  // "September and January" (October to December starts are still applied for); in December it is January alone.
   function of(date) {
     const { year, month } = officeMonth(date);
     const next = SEASONS.find((s) => s.main > month);
