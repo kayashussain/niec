@@ -61,11 +61,13 @@
     m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
     return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1]} ${m[3]}` : s;
   }
-  // A moment as "12 Nov 2026, 3:40 pm" in the reader's own time.
+  // A moment as "12 Nov 2026, 3:40 pm" in the reader's own time. The clock is the same on every computer (live polish, 7 Dec 2026:
+  // the browser's own language made it "11:11 AM" under a card's profile and "10:05" in its history beside it); TIME is shared.
+  const TIME = { hour: 'numeric', minute: '2-digit', hour12: true };
   function when(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${dateText(d, undefined, { hour: 'numeric', minute: '2-digit' })}`;
+    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${dateText(d, 'en-GB', TIME)}`;
   }
 
   // The colour family of a stage, the same as the badges on the sheet.

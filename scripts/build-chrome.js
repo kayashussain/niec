@@ -1589,6 +1589,10 @@ ${A} body .niec-header .niec-brand { display: flex; flex-direction: row; align-i
 ${A} body .niec-header .niec-sr { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 8px; background: #14532d; color: #fff; font: 600 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 ${A} body .niec-header .niec-brand-name { display: block; font: 600 15px/1.25 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; }
 ${L} body .niec-header .niec-brand-name { color: #16181d; }
+/* The "Skip to content" link (seen on the first Tab): the menu's font and green, not Roboto on Chrome blue (live polish, 7 Dec 2026). */
+${A} body a.niec-skip { font: 500 14px/1.2 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; border-radius: 10px; }
+${L} body a.niec-skip { background: #14532d; color: #ffffff; }
+${L} body a.niec-skip:is(:focus, :focus-visible) { outline: 2px solid #14532d; }
 ${K} body .niec-header .niec-brand-name { color: #f1f3f5; }
 ${A} body .niec-nav { gap: 2px; }
 ${A} body .niec-nav a { min-height: 40px; height: 40px; padding: 0 14px; gap: 12px; border-radius: 10px; font-size: 14px; font-weight: 400; box-shadow: none; }
@@ -2880,6 +2884,8 @@ ${L} body main#page.bkg-page .mt-linkbar-ic { background: #e6f2ea; color: #14532
 ${A} body main#page.bkg-page .mt-linkbar-title { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 ${L} body main#page.bkg-page .mt-linkbar-title { color: #16181d; }
 ${A} body main#page.bkg-page input.mt-linkbox { flex: 1 1 auto; width: auto; min-width: 0; }
+/* Zoomed in, the link is cut with "…" rather than mid-word (live polish, 7 Dec 2026). */
+${A} body main#page.bkg-page input.mt-linkbox { text-overflow: ellipsis; }
 ${L} body main#page.bkg-page input.mt-linkbox { background: #f7f8fa; color: #16181d; }
 ${A} body main#page.bkg-page .mt-linkbar .btn { flex: none; }
 ${A} body main#page.bkg-page .mt-linkbar-note { flex: none; font-size: 12px; font-weight: 400; white-space: nowrap; }

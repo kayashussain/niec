@@ -472,3 +472,13 @@
    #f8fafd showed below it), the box white with a hairline and no shadow, its words calm. */
 html:has(body#cvMyDash):not(#cvMyDash0), html body#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash { background: #fff !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash main.p-page > #view > .p-card { margin: 0 !important; padding: 16px 20px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #fff !important; box-shadow: none !important; font-size: 14px !important; line-height: 20px !important; color: #3d434d !important; }
+
+/* Live polish of the teams' views (7 Dec 2026). Conversion's label column at 152px: at 130px "Final interview passed" broke onto two
+   lines at every width, so that one row stood taller than the rest. The eight figures: below 1240px wide (zoomed in) a two-word name
+   ("Mock interviews", "Visas received") wrapped beside its little chart and pushed its number down, so the numbers of one line of
+   figures stood at two heights; every name keeps the room of two lines there, so the numbers line up again. */
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-step { grid-template-columns: 152px minmax(0, 1fr) 48px 56px !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-step-label { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+@media (max-width: 1240px) { #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-fig .bd-fig-label { min-height: 34px !important; } }
+/* Figures of even width, so the numbers of a column and the shares beside them line up digit under digit. */
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash :is(.bd-fig > b, .bd-step-n, .bd-step-share, .bd-unis td, .bd-ic td, .bd-ic-big, .bd-ringbox b) { font-variant-numeric: tabular-nums !important; }

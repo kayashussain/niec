@@ -340,6 +340,15 @@
 
   // Intake by intake: a group of four bars for each intake, oldest first, then the two intakes to come (dashed, expected). The
   // numbers sit on the bars; how the expected ones are worked out sits behind the "?".
+  // An intake whose start month has not ended yet is still running, whether or not it is the newest sheet (live, 7 Dec 2026: the
+  // January 2027 intake, its students still on their way to a visa, read "Complete" under its bars once an April/May sheet was added).
+  // The label is "Jan 2027" (branch-insights.js intakeLabel); a label without a month and year keeps the old reading.
+  function notOver(label) {
+    const m = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W*(\d{4})/i.exec(String(label || ''));
+    if (!m) return false;
+    const month = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[1].toLowerCase());
+    return new Date() < new Date(Number(m[2]), month + 1, 1);
+  }
   function chartCard(d) {
     const ex = d.expected;
     let tip = 'How each intake went, with the share of its students who got a visa.';
@@ -352,7 +361,7 @@
     }
     const c = card('Intake by intake', tip, 'bd-card');
     const real = [...d.intakes].reverse();
-    const groups = real.map((i) => ({ label: i.label, vals: [i.m.students, i.m.offers, i.m.passed, i.m.visas], foot: `${i.current ? 'Running' : 'Complete'}${i.m.conversion === null ? '' : ` · ${i.m.conversion}% to a visa`}`, dash: false }));
+    const groups = real.map((i) => ({ label: i.label, vals: [i.m.students, i.m.offers, i.m.passed, i.m.visas], foot: `${i.current || notOver(i.label) ? 'Running' : 'Complete'}${i.m.conversion === null ? '' : ` · ${i.m.conversion}% to a visa`}`, dash: false }));
     if (ex) ex.next.forEach((n) => groups.push({ label: n.label, vals: [n.students, n.offers, n.passed, n.visas], foot: `Expected${n.students ? ` · ${P(pctOf(n.visas, n.students))} to a visa` : ''}`, dash: true }));
     const max = Math.max(1, ...groups.flatMap((g) => g.vals));
     const key = el('div', 'bd-key');
@@ -393,11 +402,11 @@
     const c = card('Intake performance and growth', 'Each intake with the change since the intake before it. This tab compares the intakes up to its own. Student growth leaves out students who deferred in, because they were recruited in an earlier intake. A running intake is still part-way through, so its changes are grey.', 'bd-card');
     const grid = el('div', 'bd-int');
     it.growth.forEach((r) => {
-      const running = r.tag === 'Still running';
+      const running = r.tag === 'Still running' || notOver(r.label); // the same reading as under the bars of Intake by intake
       const panel = el('div', 'bd-ic');
       const head = el('div', 'bd-ic-head');
       head.append(el('span', '', r.name));
-      if (r.tag) head.append(el('span', `bd-pill ${r.tag === 'Strongest' ? 'is-good' : r.tag === 'Weakest' ? 'is-low' : ''}`.trim(), running ? 'Running' : r.tag));
+      if (r.tag || running) head.append(el('span', `bd-pill ${running ? '' : r.tag === 'Strongest' ? 'is-good' : r.tag === 'Weakest' ? 'is-low' : ''}`.trim(), running ? 'Running' : r.tag));
       const sub = [r.deferredIn ? `${r.deferredIn} deferred in` : '', r.deferredOut ? `${r.deferredOut} deferred out` : ''].filter(Boolean);
       panel.append(head, el('b', 'bd-ic-big', P(r.conversion.value)), el('span', 'bd-ic-cap', ['converted to a visa', ...sub].join(' · ')));
       r.cells.forEach((x, i) => {

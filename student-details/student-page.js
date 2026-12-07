@@ -1506,14 +1506,15 @@
     const pad = (n) => String(n).padStart(2, '0');
     const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const todayIso = isoOf(new Date());
-    // "Admin, 9 Sep 2026, 14:20" (Today and Yesterday by name).
+    // "Admin, 9 Sep 2026, 2:20 pm" (Today and Yesterday by name), the clock as everywhere else on the card (Portal.when).
     const whenText = (at) => {
       const d = new Date(at);
       if (Number.isNaN(d.getTime())) return String(at || '');
       const iso = isoOf(d);
       const ago = Math.round((Date.parse(todayIso + 'T00:00:00Z') - Date.parse(iso + 'T00:00:00Z')) / 86400000);
-      const dayWord = ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : window.Portal.dateText(d, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      return `${dayWord}, ${window.Portal.dateText(d, 'en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+      // Another day as Portal.when writes it ("19 Sep 2026", where the browser's own short month is "Sept").
+      if (ago !== 0 && ago !== 1) return window.Portal.when(at);
+      return `${ago === 0 ? 'Today' : 'Yesterday'}, ${window.Portal.dateText(d, 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
     };
     const KIND = { note: 'Note', auto: 'Automatic', update: 'Task update', done: 'Task done', stage: 'Stage', try: 'No answer' };
     const shownVal = (v) => { const t = String(v || ''); return isoDay(t) ? day(t) : t; };
@@ -1557,7 +1558,9 @@
       } else if (e.text) { main.append(...linked(e.text)); if (e.lead) extra.unshift(el('span', 'nc-tl-lead', e.lead)); }
       else main.append(e.lead || e.label || '');
       const tag = move ? 'Stage' : nc ? (e.note.undo ? 'Change undone' : 'Details changed') : KIND[e.kind] || e.label || '';
-      line.append(main, el('span', `nc-tl-tag is-${move ? 'move' : e.kind}`, tag));
+      // The tag names the kind of line; when the line's own words already say it ("Details changed" twice), it is left out.
+      line.append(main);
+      if (tag && tag !== main.textContent) line.append(el('span', `nc-tl-tag is-${move ? 'move' : e.kind}`, tag));
       what.append(line, ...extra);
       top.append(what);
       if (tlLastSeen && String(e.at) > tlLastSeen && e.by !== meName) { li.classList.add('is-unseen'); line.append(el('span', 'nc-new', 'New')); }
