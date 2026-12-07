@@ -14,12 +14,13 @@ const page = (over = {}) => ({ name: 'Test University', profile: { own: false, l
   courses: [{ name: 'Jan Course', start: 'January 2027', level: 'Postgraduate' }, { name: 'May Course', start: 'May 2027', level: 'Postgraduate' }, { name: 'Sep Course', start: 'September 2027', level: 'Postgraduate' }], ...over } });
 
 test('the seasons read are the one worked on and the two after it', () => {
-  assert.deepStrictEqual(W.readParts(new real('2026-11-28T06:00:00Z')).map((p) => p.label), ['January 2027', 'May 2027', 'September 2027']);
+  assert.deepStrictEqual(W.readParts(new real('2026-12-07T06:00:00Z')).map((p) => p.label), ['January 2027', 'May 2027', 'September 2027']);
   assert.deepStrictEqual(W.readParts(new real('2027-01-05T06:00:00Z')).map((p) => p.label), ['January 2027', 'May 2027', 'September 2027']);
   assert.deepStrictEqual(W.readParts(new real('2027-05-10T06:00:00Z')).map((p) => p.label), ['May 2027', 'September 2027', 'January 2028']);
-  assert.deepStrictEqual(W.readParts(new real('2027-07-10T06:00:00Z')).map((p) => p.label), ['September 2027', 'January 2028', 'May 2028']);
+  assert.deepStrictEqual(W.readParts(new real('2027-07-10T06:00:00Z')).map((p) => p.label), ['May 2027', 'September 2027', 'January 2028'], 'July is April/May now (7 Dec 2026)');
+  assert.deepStrictEqual(W.readParts(new real('2027-09-10T06:00:00Z')).map((p) => p.label), ['September 2027', 'January 2028', 'May 2028']);
   assert.deepStrictEqual(R.adventusIntakes().map((x) => x.id).length > 0, true);
-  assert.deepStrictEqual(R.adventusIntakes(W.readParts(new real('2026-11-28T06:00:00Z'))).map((x) => x.id), ['intakes-2027-Q1', 'intakes-2027-Q2', 'intakes-2027-Q3', 'intakes-2027-Q4']);
+  assert.deepStrictEqual(R.adventusIntakes(W.readParts(new real('2026-12-07T06:00:00Z'))).map((x) => x.id), ['intakes-2027-Q1', 'intakes-2027-Q2', 'intakes-2027-Q3', 'intakes-2027-Q4']);
 });
 
 test('while the January deadline is open only January is shown; once it has passed the page moves on to May', () => {

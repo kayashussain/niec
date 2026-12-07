@@ -1,8 +1,9 @@
 // The intake Universities works on (the owner, 28 Nov 2026: no intake written into the code). UK courses start in three seasons:
 //
 //   January    courses starting in January, February or March
-//   May        courses starting in April, May or June
-//   September  courses starting from July to December
+//   May        courses starting from April to August (the owner, 7 Dec 2026: "April/May: April, May, June, July and August")
+//   September  courses starting from September to December (the owner, 7 Dec 2026: "September, October, November and December")
+// Until 7 Dec 2026 May held April to June and September July to December; every month of the year still belongs to one season.
 //
 // The intake shown is the next season whose main month (January, May, September) has not come yet in office time: from September
 // to December it is January of the next year, from January to April it is May, from May to August it is September. On 28 Nov 2026
@@ -18,15 +19,15 @@
   const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const SEASONS = [
     { season: 'January', main: 0, months: [0, 1, 2] },
-    { season: 'May', main: 4, months: [3, 4, 5] },
-    { season: 'September', main: 8, months: [6, 7, 8, 9, 10, 11] },
+    { season: 'May', main: 4, months: [3, 4, 5, 6, 7] },
+    { season: 'September', main: 8, months: [8, 9, 10, 11] },
   ];
   // How the teams name each season (version 1.6, the owner, 4 Dec 2026: "January, April/May or September of the year"), and the
   // start months it holds, for the question "Which intake are you looking for?" on Universities.
   const PEOPLE = {
     January: { title: 'January', range: 'Courses starting January to March' },
-    May: { title: 'April/May', range: 'Courses starting April to June' },
-    September: { title: 'September', range: 'Courses starting July to December' },
+    May: { title: 'April/May', range: 'Courses starting April to August' },
+    September: { title: 'September', range: 'Courses starting September to December' },
   };
   // A month written as a word ("jan", "January", "Sept") or as a number in an ISO date ("2027-01").
   const WORDS = ['jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'may', 'june?', 'july?', 'aug(?:ust)?', 'sep(?:t(?:ember)?)?', 'oct(?:ober)?', 'nov(?:ember)?', 'dec(?:ember)?'];
@@ -47,21 +48,40 @@
   //
   // Version 1.1 (the owner, 29 Nov 2026): a season stays in view until its last start month ends, with the next season beside it.
   // From 1 January to 31 March the window is "January and May" of that year (February and March starts are still applied for);
-  // from 1 May to 30 June it is "May and September". The September season (July to December starts) moves on to January on
+  // from 1 May to 31 August it is "May and September" (7 Dec 2026: April/May runs to August). The September season (September to December starts) moves on to January on
   // 1 September as before. Before 1 January 2027 nothing changes: on 29 Nov 2026 the window is January 2027, as it always was.
   function of(date) {
     const { year, month } = officeMonth(date);
     const next = SEASONS.find((s) => s.main > month);
     const s = next || SEASONS[0];
     const y = next ? year : year + 1;
-    // The season whose main month has come and whose start months are still running (only the short January and May seasons).
-    const running = SEASONS.find((x) => x.months.length === 3 && x.main <= month && x.months[x.months.length - 1] >= month);
-    if (running && next && running !== next) {
-      const both = make({ season: running.season, months: [...running.months, ...next.months] }, year);
-      return { ...both, label: `${running.season} and ${next.season} ${year}`, seasons: [running.season, next.season], parts: [make(running, year), make(next, year)] };
+    // The season whose main month has come and whose start months are still running (answer 10): January until the end of March,
+    // April/May until the end of August. September (7 Dec 2026, so October, November and December starts are not missed) stays beside
+    // January while a start month is still ahead, September to November; in December the team works on January and later.
+    const stillRunning = (x) => x.main <= month && (x.season === 'September' ? x.months[x.months.length - 1] > month : x.months[x.months.length - 1] >= month);
+    const running = SEASONS.find(stillRunning);
+    if (running && running !== s) {
+      const parts = [make(running, year), make(s, y)];
+      const label = year === y ? `${running.season} and ${s.season} ${year}` : `${running.season} ${year} and ${s.season} ${y}`;
+      return { ...combine(parts), label, seasons: [running.season, s.season], parts };
     }
     const one = make(s, y);
     return { ...one, seasons: [s.season], parts: [one] };
+  }
+
+  // Two seasons shown together (the one still running and the next), also across a new year (September 2027 and January 2028).
+  function combine(parts) {
+    const months = parts.flatMap((p) => p.months);
+    const starts = parts.flatMap((p) => p.starts);
+    const where = (text) => { let at = 0; for (const p of parts) { const k = p.indexOf(text); if (k >= 0) return at + k; at += p.months.length; } return -1; };
+    return {
+      ...parts[0], months, names: parts.flatMap((p) => p.names), starts,
+      quarters: [...new Set(parts.flatMap((p) => p.quarters))],
+      test: (text) => parts.some((p) => p.test(text)),
+      startsWith: (text) => parts.some((p) => p.startsWith(text)),
+      indexOf: where,
+      nameOf: (text) => { const k = where(text); return k >= 0 ? starts[k] : ''; },
+    };
   }
 
   // The seasons the Thursday refresh reads and each university keeps (the owner, 2 Dec 2026): the season worked on and the two after it,
@@ -87,8 +107,17 @@
     const anywhere = new RegExp(`\\b${alt}\\.?\\s*${year}\\b|\\b${iso}\\b`, 'i');
     const atStart = new RegExp(`^(?:${alt}\\.?\\s*${year}\\b|${iso}\\b)`, 'i');
     const quarters = [...new Set(months.map((m) => Math.floor(m / 3) + 1))];
+    const starts = months.map((m) => `${NAMES[m]} ${year}`); // "April 2027" ... "August 2027"
+    const indexOf = (text) => {
+      const t = String(text == null ? '' : text).trim();
+      const m = new RegExp(`^(${WORDS.join('|')})\\b`, 'i').exec(t);
+      const i = m ? WORDS.findIndex((w) => new RegExp(`^${w}$`, 'i').test(m[1])) : -1;
+      return months.indexOf(i);
+    };
     return {
-      season: s.season, year, months, names: months.map((m) => NAMES[m]),
+      season: s.season, year, months, names: months.map((m) => NAMES[m]), starts,
+      // The start month a text names, written as the season has it ("Feb 2027" -> "February 2027"), or '' when it is not one of them.
+      nameOf: (text) => { const k = indexOf(text); return k >= 0 ? starts[k] : ''; },
       label: `${s.season} ${year}`, // "January 2027"
       // Version 1.6: the season as a short code for an address (?intake=2027-01) and as the teams name it ("April/May 2027").
       code: `${year}-${String(main + 1).padStart(2, '0')}`,
@@ -100,12 +129,7 @@
       // A text that starts with a month of this intake ("Jan 2027", "February 2027 - Semester 2", "2027-03-01").
       startsWith: (text) => atStart.test(String(text == null ? '' : text).trim()),
       // Where a month of this intake comes in the season (0 for its first month), or -1.
-      indexOf(text) {
-        const t = String(text == null ? '' : text).trim();
-        const m = new RegExp(`^(${WORDS.join('|')})\\b`, 'i').exec(t);
-        const i = m ? WORDS.findIndex((w) => new RegExp(`^${w}$`, 'i').test(m[1])) : -1;
-        return months.indexOf(i);
-      },
+      indexOf,
     };
   }
 

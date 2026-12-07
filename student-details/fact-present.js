@@ -509,7 +509,7 @@
   // The season of a course's intake ("May 2027", "January and February 2027") among the seasons read, else null: Share and the
   // shortlisted course read the course of that intake, not the automatic window's (version 1.6, fix round 1).
   const seasonOf = (intake) => (String(intake || '').trim() ? Window().readParts().find((p) => p.test(intake)) || null : null);
-  // The intake Universities works on (intake-window.js): January (Jan to Mar starts), May (Apr to Jun) or September (Jul to Dec),
+  // The intake Universities works on (intake-window.js): January (Jan to Mar starts), April/May (Apr to Aug) or September (Sep to Dec; 7 Dec 2026),
   // whichever comes next; it was fixed to January, February and March 2027 before (the owner, 20 Nov 2026, and 28 Nov 2026).
   const Window = () => (typeof module === 'object' && module.exports ? require('./intake-window') : self.IntakeWindow);
   const focus = () => Window().of();

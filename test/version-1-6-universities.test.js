@@ -22,10 +22,10 @@ test('C1: the three intakes to choose from, each with its code, title and months
   const c = W.choices(DEC);
   assert.deepStrictEqual(c.map((s) => s.code), ['2027-01', '2027-05', '2027-09']);
   assert.deepStrictEqual(c.map((s) => s.title), ['January 2027', 'April/May 2027', 'September 2027']);
-  assert.deepStrictEqual(c.map((s) => s.range), ['Courses starting January to March', 'Courses starting April to June', 'Courses starting July to December']);
+  assert.deepStrictEqual(c.map((s) => s.range), ['Courses starting January to March', 'Courses starting April to August', 'Courses starting September to December']);
   assert.strictEqual(W.suggested(DEC), '2027-01', 'the automatic window (answer 10) is the tile marked first');
   assert.strictEqual(W.byCode('2027-05', DEC).label, 'May 2027');
-  assert.ok(W.byCode('2027-05', DEC).test('April 2027') && W.byCode('2027-05', DEC).test('June 2027') && !W.byCode('2027-05', DEC).test('January 2027'));
+  assert.ok(W.byCode('2027-05', DEC).test('April 2027') && W.byCode('2027-05', DEC).test('August 2027') && !W.byCode('2027-05', DEC).test('September 2027') && !W.byCode('2027-05', DEC).test('January 2027'));
   assert.strictEqual(W.byCode('2026-09', DEC), null, 'a season the system does not read is not offered');
   assert.strictEqual(W.byCode('nonsense', DEC), null);
   // A student's intake, read from their sheet's name

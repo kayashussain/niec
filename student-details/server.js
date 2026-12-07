@@ -1370,7 +1370,7 @@ async function handleFacts(req, res, urlPath) {
       const levels = Levels.LIST_ORDER.filter((l) => d.courses.some((c) => c.level === l)); // with a college's "Foundation or Year One" (version 1.6)
       // The months of the intake worked on that this university has courses in (intake-window.js: January, May or September, whichever comes next).
       const w = FP.focus();
-      const intakes = w.names.map((m) => `${m} ${w.year}`).filter((m) => d.courses.some((c) => String(c.start || '').includes(m)));
+      const intakes = w.starts.filter((m) => d.courses.some((c) => String(c.start || '').includes(m)));
       return sendJSON(res, 200, { name: u.name, intakes: intakes.length ? intakes : [d.intake], levels, campuses: FP.campusesOf(u, d.courses), courses: d.courses.map((c) => ({ name: c.name, level: c.level, campus: c.campus || '', start: c.start || '' })) });
     }
     // Version 1.6 (the owner, 4 Dec 2026, answer 26): the tiles of "Which intake are you looking for?", and the list of one intake

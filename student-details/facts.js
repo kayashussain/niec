@@ -355,7 +355,7 @@ const q1Intakes = (u, season = null) => {
   const w = season || IntakeWindow.of();
   // Version 1.1: a partner page's courses as the page shows them (a season closed by its CAS deadline is left out).
   const names = u.profile && !u.profile.own ? FactPresent.pageData(u, season).courses.flatMap((c) => String(c.start || '').split(/,\s*/)) : u.intakes.map((i) => i.name);
-  return [...new Set(names.map((n) => String(n).trim()).filter((n) => w.test(n) && w.indexOf(n) >= 0).map((n) => `${w.names[w.indexOf(n)]} ${w.year}`))].sort((a, b) => w.indexOf(a) - w.indexOf(b));
+  return [...new Set(names.map((n) => String(n).trim()).filter((n) => w.test(n) && w.indexOf(n) >= 0).map((n) => w.nameOf(n)))].sort((a, b) => w.indexOf(a) - w.indexOf(b));
 };
 // A University whose own page has no logo shows the one the partners' pages in the code give for the same name (the owner, 27 Nov
 // 2026: every University has a logo; three pathway colleges had none). Names are compared without brackets and punctuation.

@@ -34,7 +34,7 @@
   const IC = window.IntakeChoice;
   let season = null;
   let MONTHS = [];
-  const setSeason = (s) => { season = s; const w = s || window.IntakeWindow.of(); MONTHS = w.names.map((n) => `${n} ${w.year}`); };
+  const setSeason = (s) => { season = s; const w = s || window.IntakeWindow.of(); MONTHS = w.starts.slice(); }; // each start month with its own year (a season beside the next can cross a new year)
   setSeason(null);
   // A student's card, "Find course" (?for=ID): the student, the card's level, and each university's eligibility answer for them.
   // A refresh of the page starts clean, with no student (the owner, 17 Nov 2026; fact-finder.js takes ?for= off the address then).
@@ -112,7 +112,7 @@
   const tagsOf = (co) => co.f || { levels: [], subjects: [], modes: [] };
   const monthsOf = (u, co) => {
     const w = season || window.IntakeWindow.of();
-    const named = (co.intakes || []).map((n) => { const k = w.indexOf(String(n)); return k >= 0 ? `${w.names[k]} ${w.year}` : ''; }).filter(Boolean);
+    const named = (co.intakes || []).map((n) => w.nameOf(String(n))).filter(Boolean);
     return named.length ? named : (u.intakes || []);
   };
   const inSearch = (u) => Boolean(query) && Array.isArray(u.courses) && u.courses.length > 0;
