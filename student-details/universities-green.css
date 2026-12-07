@@ -576,3 +576,17 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .p-dialog ol > li { background: #f5f6f8 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .p-dialog .p-link { color: var(--uv-green) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .p-dialog .p-link:hover { text-decoration: underline !important; }
+/* The shortlist tray at the bottom (deep review of 7 Dec 2026): it was still Chrome's (its own font, a blue number before each course).
+   Now in this page's look: IBM Plex Sans, a white card with a hairline, the course's number in the one green. Same contents and menu. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray { border: 1px solid var(--uv-line) !important; border-bottom: 0 !important; border-radius: 14px 14px 0 0 !important; background: var(--uv-card) !important; box-shadow: 0 -8px 28px rgba(16, 24, 40, .10) !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray * { font-family: var(--uv-font) !important; letter-spacing: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-who { border-radius: 10px !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-who:hover { background: var(--uv-ground) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-who .p-avatar { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-words b { font-size: 15px !important; font-weight: 600 !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-words small { font-size: 13px !important; color: var(--uv-muted) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-list li { border-top: 1px solid var(--uv-hair) !important; border-radius: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-list li:hover { background: var(--uv-soft) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-list li::before { width: 24px !important; height: 24px !important; background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; font: 600 12px/1 var(--uv-font) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-text b { font-size: 14px !important; font-weight: 600 !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-text span { font-size: 12.5px !important; color: var(--uv-muted) !important; }

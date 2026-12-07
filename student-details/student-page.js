@@ -306,7 +306,18 @@
     const c = el('section', 'nc-hero');
     const bar = el('div', 'nc-topbar');
     const back = h('a', { class: 'nc-back', href: '/students' });
-    back.append(icon('back'), 'All Students');
+    // Opened over another page (Today, Universities, a branch's Dashboard ...), Back closes the card onto that page, so it names it
+    // (the deep review of 7 Dec 2026: over Today it said "All Students" and went back to Today).
+    let backTo = 'All Students';
+    if (embedded) {
+      try {
+        const path = String(parent.location.pathname || '').replace(/\/+$/, '');
+        const PAGES = [['/today', 'Today'], ['/students', 'All Students'], ['/universities', 'Universities'], ['/my-dashboard', 'Dashboard'], ['/dashboard', 'Dashboard'], ['/bookings', 'Bookings'], ['/interview-guidelines', 'Interview guidelines']];
+        const hit = PAGES.find(([p2]) => path === p2 || path.endsWith(p2));
+        if (hit) backTo = hit[1];
+      } catch (e) { /* another origin: the usual words */ }
+    }
+    back.append(icon('back'), backTo);
     if (embedded) back.addEventListener('click', (e) => { e.preventDefault(); closeCard(); });
     const x = h('button', { class: 'nc-close', type: 'button', 'aria-label': 'Close the card', title: 'Close' });
     x.append(icon('close'));

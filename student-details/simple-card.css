@@ -496,3 +496,7 @@ main#page.p-page:not(#nc0):not(#nc1):not(#nc2):not(#nc3):has(#view > .p-card > .
 #view#view#view#view#view.nc .nc-tasks :is(.td-route, .td-route-meta) :is(.td-from-who, .td-to-who, .td-when) { color: inherit !important; }
 #view#view#view#view#view.nc .nc-tasks .tk-toggle { border-radius: 6px !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.p-muted, .p-goes, .lg-form > p.p-small) { color: #69707c !important; }
+/* Deep review of 7 Dec 2026: "+ Add a missing choice" / "+ Add an event that was held" under the source (Edit profile) was Chrome's blue
+   link; the card's one green, as its other words for actions. */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link { color: #166534 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link:hover { color: #14532d !important; }

@@ -67,8 +67,12 @@
         });
         if (wrong.length) {
           wrong.forEach(([k, text]) => window.NiecUI.fieldError(inputs[k], text));
-          if (picker) picker.check(); // the source's own needed box (Which platform, the event, the branch) is marked in the same go
-          msg.textContent = wrong[0][1]; msg.className = 'p-msg error'; inputs[wrong[0][0]].focus();
+          // the source's own needed box (Which platform, the event, the branch) is marked in the same go; it stands above the names, so
+          // when it is missing the line at the foot names it first (the deep review of 7 Dec 2026: the foot said "First name is needed."
+          // under a red "Choose where the student came from." at the top).
+          const sourceMissing = picker ? picker.check() : '';
+          msg.textContent = sourceMissing || wrong[0][1]; msg.className = 'p-msg error';
+          if (sourceMissing && picker.where && picker.where.input && !picker.where.input.value) picker.where.input.focus(); else inputs[wrong[0][0]].focus();
           return;
         }
         // Where the student came from must be complete (the event, or the campaign answer), so the student counts in its cost.
