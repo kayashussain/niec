@@ -3688,6 +3688,50 @@ ${TT} .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 ${TT} .tda-search input.td-search-input { width: 240px; }
 }
 `;
+
+// 🔴 CSS CHANGED (2026-12-07): the empty, loading and error states of every page in the canvas look | from: Chrome's pale blue
+// skeleton bars (#d3e3fd), Today's first drawing on Chrome's #f8fafd page with a shadowed card (before it knows whose Today it is, and
+// when it cannot load), All Students' "No students match" in Roboto with an emoji, Events' "Nothing matches" in Google Sans, and a few
+// Chrome greys (#444746, #1f1f1f, #f8fafd) left on Partners, Events, Activity and All Students | to: the canvas greys (#f0f2f5 bars, ink
+// #16181d, words #3d434d and #69707c), IBM Plex Sans, white pages and white boxes with a #e7e9ee hairline, a calm line in place of an
+// emoji | why: the overseer's QA of 7 Dec ("every page and list when it has nothing to show ... in the canvas look"). Words unchanged.
+const HAND_STATES = `
+${L} { --ui-skeleton-a: #f0f2f5; --ui-skeleton-b: #f8f9fa; }
+/* Today before its answer arrives, and when it cannot load: a white page, the box white with a hairline, the words calm. */
+${L}:has(body .niec-header[data-page="today"]), ${L} body:has(.niec-header[data-page="today"]), ${L} body:has(.niec-header[data-page="today"]) main.p-page { background: #fff; }
+${A} body:has(.niec-header[data-page="today"]) main.p-page > #view > .p-card { margin: 28px 0 0; padding: 16px 20px; border-radius: 12px; box-shadow: none; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400; }
+${L} body:has(.niec-header[data-page="today"]) main.p-page > #view > .p-card { background: #fff; border: 1px solid #e7e9ee; color: #3d434d; }
+/* "Nothing found" boxes (All Students' search with no result, Universities): IBM Plex, the title in ink, the line in grey, no emoji. */
+${A} body .ui-empty, ${A} body .ui-empty :is(strong, span) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${A} body .ui-empty .ui-empty-icon { display: none; }
+${A} body .ui-empty strong { font-size: 15px; line-height: 19px; font-weight: 600; }
+${A} body .ui-empty .ui-empty-text { font-size: 13px; line-height: 17px; font-weight: 400; }
+${L} body .ui-empty strong { color: #16181d; }
+${L} body .ui-empty, ${L} body .ui-empty .ui-empty-text { color: #69707c; }
+/* Events: "Nothing matches" in IBM Plex and the canvas greys; an applied share in grey. */
+${A} body .ev-page .ev-empty :is(b, p) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${L} body .ev-page .ev-empty b { color: #16181d; }
+${L} body .ev-page :is(.ev-empty p, .ev-appl > span) { color: #69707c; }
+/* Partners: a row's second words, "Not entered yet" and the main contact's name in the canvas greys and ink. */
+${L} body main.bp-page :is(.bp-num-cell small, .pl-login-none, .bp-more) { color: #69707c; }
+${L} body main.bp-page .bp-strong { color: #16181d; }
+/* Activity: "Any date" in grey, the list's heading in ink. */
+${L} body main.ac-page .p-date-text { color: #69707c; }
+${L} body main.ac-page .card-head h2 { color: #16181d; }
+/* All Students: a worked-out cell on the canvas's head grey (#fafbfc), not Chrome's blue-white; the heading's chevron grey. */
+${L} body #main #sheet td.calculated:not(.editing):not(.in-range) { background-color: #fafbfc; }
+${L} body #main #sheet thead th .filter-btn { color: #69707c; }
+/* All Students' note in the corner ("All changes saved") grey, its "Could not load data" in the canvas red; Interview guidelines'
+   "Loading…" grey. */
+${L} body #main .save-status { color: #69707c; }
+${L} body #main .save-status.error { color: #b42318; }
+/* The teams' Today: a search with no task found, its line grey. A window's close button in IBM Plex (it only draws the ×). */
+${L} body .td-search-n { color: #69707c; }
+${A} body dialog .p-x { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+${A} body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+${L} body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { color: #69707c; }
+`;
+
 const LEAKS = /^(?:table|thead|tbody|tfoot|tr|td|th)\b/;
 function scopeSel(sel, mark) {
   return splitTop(sel, ',').map((p) => {
@@ -3722,7 +3766,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

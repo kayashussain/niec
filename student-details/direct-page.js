@@ -61,7 +61,11 @@
       stats = st.stats || {};
       currentIntake = st.currentIntake || '';
       drawList();
-    } catch (e) { say('listMsg', e.message, true); }
+    } catch (e) {
+      // As B2B Partners and Agents: the loading bars give way to the notice (they stayed, as if still loading, above the message).
+      const list = document.getElementById('list');
+      if (list && list.querySelector('.sr360-skel')) { const n = document.createElement('div'); n.className = 'p-notice bad'; n.textContent = e.message; list.replaceChildren(n); } else say('listMsg', e.message, true);
+    }
   }
   const num = (n) => Number(n || 0).toLocaleString('en-GB');
   const statOf = (u) => stats[u.id] || { students: 0, visas: 0, applied: 0, offers: 0, thisIntake: 0 };
