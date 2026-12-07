@@ -42,3 +42,25 @@ test("one university's page gets its courses and course warnings inside it, the 
   assert.ok(page.includes("fetch('/api/course-watch?university=' + encodeURIComponent(id)"));
   assert.ok(page.includes("fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || '')"));
 });
+
+test("one university's page: the menu and its outline are drawn before the page's own scripts arrive; the scripts are as before", () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'university.html'), 'utf8');
+  const tags = [...html.matchAll(/<script src="([\w.-]+)"( data-early="[a-z-]+")?( defer)?><\/script>/g)].map((m) => m[1] + (m[3] ? ' defer' : ''));
+  assert.deepStrictEqual(tags, ['motion.js defer', 'phone-link.js defer', 'session.js', 'ui.js', 'header.js', 'backup-bar.js', 'card-fields.js', 'portal-ui.js',
+    'teams.js', 'intake-window.js', 'levels.js', 'fact-present.js', 'intake-choice.js', 'course-rows.js', 'fact-finder.js', 'university-page.js'], 'named and run as before');
+  const at = (s) => html.indexOf(s);
+  assert.ok(at('src="header.js"') < at('href="universities-green.css"') && at('href="universities-green.css"') < at('id="sr360-ready"') && at('id="sr360-ready"') < at('src="backup-bar.js"'),
+    'the green sheet (after the Chrome look header.js writes in) and the first-picture marker come right after the menu\'s scripts');
+  assert.ok(/<div id="view"><div class="uv-skel" role="status"/.test(html), 'the outline is in #view');
+  const green = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'universities-green.css'), 'utf8');
+  assert.ok(/\.page:has\(> #view > \.uv-skel\)/.test(green) && /\.uv-skel i\.uv-skel-hero/.test(green), 'the outline is drawn at the finished width, in the green sheet');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'university-page.js'), 'utf8');
+  assert.ok(/#view > \.uv-skel/.test(page), 'an error takes the outline away');
+});
+
+test('Add application and the Edit of the application details share one early answer of the partner list', () => {
+  const card = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'student-page.js'), 'utf8');
+  assert.strictEqual(card.split("api('/api/partner-choices')").length - 1, 1, 'asked only inside partnerChoices()');
+  assert.strictEqual((card.match(/await partnerChoices\(\)/g) || []).length, 2);
+  assert.ok(/if \(canApp\(\)\) warmPartnerChoices\(\)/.test(card), 'asked when the card is drawn for an account that may add an application');
+});
