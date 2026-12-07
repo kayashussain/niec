@@ -29405,14 +29405,14 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-line .rd-dot { background: #e8710a !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .dup-line .rd-dot { background: #fcad70 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .dup-page { border-radius: 12px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-page { border: 1px solid #e1e3e1 !important; background: transparent !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-page { border: 1px solid #e7e9ee !important; background: transparent !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .dup-page { border: 1px solid #444746 !important; background: transparent !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-page.is-kept { border-color: #a8c7fa !important; background: #ecf3fe !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-page.is-kept { border-color: #166534 !important; background: #e6f2ea !important; } /* night 7 sweep: the canvas green, not Chrome blue */
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .dup-page.is-kept { border-color: #0842a0 !important; background: #0b2a5c !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-role { color: #444746 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-role { color: #69707c !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .dup-role { color: #c4c7c5 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .dup-name { font-family: var(--cr-title) !important; font-weight: 500 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-name { color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .dup-name { color: #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .dup-name { color: #a8c7fa !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #c4c7c5 !important; }
@@ -30624,7 +30624,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age.is-late, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age.is-later { grid-column: 3 !important; grid-row: auto !important; justify-self: end !important; display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 9px !important; border-radius: 11px !important; font-size: 12px !important; line-height: 1 !important; font-weight: 500 !important; white-space: nowrap !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age { background: #eef0f3 !important; color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age.is-late { background: #fdeee3 !important; color: #9a3412 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age.is-later { background: #e8f0fe !important; color: #1849a9 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-age.is-later { background: #e6f2ea !important; color: #166534 !important; } /* night 7 sweep: a planned day in the one green (as the card's), not Chrome blue */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-chev { grid-column: 4 !important; grid-row: auto !important; width: 20px !important; height: 20px !important; background: transparent !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-chev { color: #69707c !important; background: transparent !important; }
 /* The opened task: one flat grey part, no frame. */
@@ -32270,7 +32270,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age.is-late, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age.is-later { grid-column: 3 !important; grid-row: auto !important; justify-self: end !important; display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 9px !important; border-radius: 11px !important; font-size: 12px !important; line-height: 1 !important; font-weight: 500 !important; white-space: nowrap !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age { background: #eef0f3 !important; color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age.is-late { background: #fdeee3 !important; color: #9a3412 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age.is-later { background: #e8f0fe !important; color: #1849a9 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-age.is-later { background: #e6f2ea !important; color: #166534 !important; } /* night 7 sweep: a planned day in the one green (as the card's), not Chrome blue */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-chev { grid-column: 4 !important; grid-row: auto !important; width: 20px !important; height: 20px !important; background: transparent !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-chev { color: #69707c !important; background: transparent !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx.is-open > .tdx-head, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx.is-open > .tdx-head:hover { background: #f4f5f7 !important; }
@@ -32566,6 +32566,14 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok:hover { border-color: #14532d !important; background: #14532d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border-color: #b42318 !important; background: #b42318 !important; color: #fff !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.nc-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+/* Night 7 regression sweep (7 Dec 2026): every question box (Restore this backup?, Clear all saved activity?, Remove this task? ...) has
+   the line under its title and the line over its buttons, edge to edge, as every window in the canvas look (G2, X3, Mark as done).
+   Seven ids so it wins over the page sheets' own question rules (canvas-activity/users/incentive.css, simple-card.css: six ids). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) { padding: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) form { margin: 0 !important; padding: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) h2 { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) p { margin: 0 !important; padding: 16px 20px 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) .ui-actions { margin: 18px 0 0 !important; padding: 14px 20px 18px !important; border-top: 1px solid #f0f2f5 !important; }
 /* The date picker, on every page and in every window. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sr360-cal { border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #fff !important; color: #16181d !important; box-shadow: 0 12px 32px rgba(16, 24, 40, .14) !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sr360-cal :is(button, span, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }

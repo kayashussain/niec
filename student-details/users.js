@@ -392,14 +392,24 @@
     $('addOpen').hidden = on;
     if (on) { showTab('people'); $('addName').focus(); }
   }
-  $('addOpen').addEventListener('click', () => showAdd(true));
+  // Words typed and not saved are never lost to a stray Escape or × (the night 7 regression sweep, 7 Dec 2026): as every other window
+  // (portal-ui.js), these ask "Leave without saving?" first, Stay first. Close stays a plain choice. Only boxes the person typed in count.
+  const leaveAsked = (boxes, typed) => {
+    if (!typed() || !boxes.some((b) => String(b.value || '').trim()) || !(window.NiecUI && NiecUI.confirm)) return Promise.resolve(true);
+    return NiecUI.confirm('What you typed in this window is not saved yet.', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true });
+  };
+  let addTyped = false;
+  $('addForm').addEventListener('input', (e) => { if (e.isTrusted && e.target.matches('input[type="text"], input[type="email"], input:not([type])')) addTyped = true; });
+  const addBoxes = () => [$('addName'), $('addUsername'), $('addEmail')];
+  $('addOpen').addEventListener('click', () => { addTyped = false; showAdd(true); });
   $('addClose').addEventListener('click', () => { showAdd(false); message('addMsg', ''); $('addOpen').focus(); });
-  // The × at the top right of the panel (board S2) closes it as Close does.
-  $('addX').addEventListener('click', () => $('addClose').click());
+  // The × at the top right of the panel (board S2) closes it as Close does, once typed words are let go.
+  $('addX').addEventListener('click', async () => { if (await leaveAsked(addBoxes(), () => addTyped)) $('addClose').click(); });
   // Escape closes the Add a person panel as it closes every other window (live QA, 7 Dec 2026), unless a window over it is open.
-  document.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', async (e) => {
     if (e.key !== 'Escape' || $('addCard').hidden || document.querySelector('dialog[open]') || e.defaultPrevented) return;
-    e.preventDefault(); $('addClose').click();
+    e.preventDefault();
+    if (await leaveAsked(addBoxes(), () => addTyped)) $('addClose').click();
   });
   $('addForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -435,8 +445,13 @@
     $('editDialog').showModal();
     $('editName').focus(); // the keyboard starts in the first box, as in every other window (the night review of 8 Dec 2026)
   }
+  let editTyped = false;
+  $('editForm').addEventListener('input', (e) => { if (e.isTrusted && e.target.matches('input[type="text"], input[type="email"], input:not([type])')) editTyped = true; });
+  $('editDialog').addEventListener('close', () => { editTyped = false; });
+  const editLeave = async () => { if (await leaveAsked([$('editName'), $('editEmail')], () => editTyped)) $('editDialog').close(); };
   $('editCancel').addEventListener('click', () => $('editDialog').close());
-  $('editX').addEventListener('click', () => $('editDialog').close());
+  $('editX').addEventListener('click', editLeave);
+  $('editDialog').addEventListener('cancel', (e) => { e.preventDefault(); editLeave(); });
   $('editForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!editing) return;

@@ -237,6 +237,10 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-tasks .td-sub { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 10px !important; margin-top: 3px !important; font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; }
 #view#view#view#view#view.nc .nc-tasks .td-sub * { font-size: 13px !important; }
 #view#view#view#view#view.nc .nc-tasks .td-tag-line { display: inline-flex !important; }
+/* Night 7 sweep: a task's university and course chips (Offer request, Submit the application) in the card's grey and one green, not
+   Chrome's blue and near-white. */
+#view#view#view#view#view.nc .nc-tasks .td-task-chips span { padding: 2px 10px !important; border-radius: 10px !important; background: var(--nc-line2) !important; color: var(--nc-ink2) !important; font: 500 13px var(--nc-font) !important; }
+#view#view#view#view#view.nc .nc-tasks .td-task-chips span.is-uni { background: var(--nc-pale) !important; color: var(--nc-green) !important; }
 #view#view#view#view#view.nc .nc-tasks .td-tag { height: 20px !important; padding: 0 8px !important; border-radius: 10px !important; border: 0 !important; background: var(--nc-line2) !important; color: var(--nc-ink2) !important; font: 500 12px var(--nc-font) !important; box-shadow: none !important; }
 #view#view#view#view#view.nc .nc-tasks :is(.td-route, .td-route-meta) { color: var(--nc-muted) !important; display: inline-flex !important; flex-wrap: wrap !important; gap: 4px 8px !important; }
 #view#view#view#view#view.nc .nc-tasks .td-waiting { color: var(--nc-amber) !important; background: transparent !important; padding: 0 !important; }

@@ -38,7 +38,7 @@
       if (asking) return;
       asking = true;
       try {
-        if (busy() && !(await root.NiecUI.confirm('You have changes on this card that are not saved. Leave without saving them?', { confirmText: 'Leave without saving', cancelText: 'Stay' }))) return;
+        if (busy() && !(await root.NiecUI.confirm('You have changes on this card that are not saved.', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true }))) return;
       } finally { asking = false; }
       if (current && current.drawer === drawer) close(); // still this card (not one opened meanwhile)
     };

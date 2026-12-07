@@ -1527,14 +1527,14 @@ ${L} body .up-hero :is(.up-logo, .up-logo span) { color: #0b57d0; }
 ${L} body .dup-line .rd-dot { background: #e8710a; }
 ${K} body .dup-line .rd-dot { background: #fcad70; }
 ${A} body .dup-page { border-radius: 12px; }
-${L} body .dup-page { border: 1px solid #e1e3e1; background: transparent; }
+${L} body .dup-page { border: 1px solid #e7e9ee; background: transparent; }
 ${K} body .dup-page { border: 1px solid #444746; background: transparent; }
-${L} body .dup-page.is-kept { border-color: #a8c7fa; background: #ecf3fe; }
+${L} body .dup-page.is-kept { border-color: #166534; background: #e6f2ea; } /* night 7 sweep: the canvas green, not Chrome blue */
 ${K} body .dup-page.is-kept { border-color: #0842a0; background: #0b2a5c; }
-${L} body .dup-role { color: #444746; }
+${L} body .dup-role { color: #69707c; }
 ${K} body .dup-role { color: #c4c7c5; }
 ${A} body .dup-name { font-family: var(--cr-title); font-weight: 500; }
-${L} body .dup-name { color: #0b57d0; }
+${L} body .dup-name { color: #166534; }
 ${K} body .dup-name { color: #a8c7fa; }
 ${L} body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #444746; }
 ${K} body :is(.rd-intro, .rd-what, .rd-facts dt) { color: #c4c7c5; }
@@ -3426,7 +3426,7 @@ ${L}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { color: #69707c; 
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-late, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { grid-column: 3; grid-row: auto; justify-self: end; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; line-height: 1; font-weight: 500; white-space: nowrap; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-age { background: #eef0f3; color: #3d434d; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-late { background: #fdeee3; color: #9a3412; }
-${L}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { background: #e8f0fe; color: #1849a9; }
+${L}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { background: #e6f2ea; color: #166534; } /* night 7 sweep: a planned day in the one green (as the card's), not Chrome blue */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-chev { grid-column: 4; grid-row: auto; width: 20px; height: 20px; background: transparent; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-chev { color: #69707c; background: transparent; }
 /* The opened task: one flat grey part, no frame. */
@@ -3932,6 +3932,14 @@ ${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok { border-color
 ${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok:hover { border-color: #14532d; background: #14532d; }
 ${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border-color: #b42318; background: #b42318; color: #fff; }
 ${L} body:not(.nc-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* Night 7 regression sweep (7 Dec 2026): every question box (Restore this backup?, Clear all saved activity?, Remove this task? ...) has
+   the line under its title and the line over its buttons, edge to edge, as every window in the canvas look (G2, X3, Mark as done).
+   Seven ids so it wins over the page sheets' own question rules (canvas-activity/users/incentive.css, simple-card.css: six ids). */
+${L} body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) { padding: 0 !important; }
+${L} body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) form { margin: 0 !important; padding: 0 !important; }
+${L} body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) h2 { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; }
+${L} body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) p { margin: 0 !important; padding: 16px 20px 0 !important; }
+${L} body dialog.ui-dialog:not(#uq0):not(#uq1):not(#uq2):not(#uq3):not(#uq4):not(#uq5):not(#uq6) .ui-actions { margin: 18px 0 0 !important; padding: 14px 20px 18px !important; border-top: 1px solid #f0f2f5 !important; }
 /* The date picker, on every page and in every window. */
 ${L} body .sr360-cal { border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; color: #16181d; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); }
 ${L} body .sr360-cal :is(button, span, div) { font-family: ${PLEX_F}; letter-spacing: 0; }

@@ -11,6 +11,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { writeFileAtomic, snapshotDaily } = require('../shared/server-utils');
 const { isoDay } = require('./cards');
+const { dayWords } = require('../shared/teams');
 
 const newId = () => crypto.randomBytes(6).toString('hex');
 const str = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\r\n?/g, '\n').slice(0, max).trim() : '');
@@ -175,7 +176,7 @@ function createPlanning(dir, { now = () => new Date() } = {}) {
       if (list === 'events') {
         const key = (x) => [x.name, x.date, x.channel, x.place].map((v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase()).join('|');
         const twin = data.events.find((x) => x.id !== id && key(x) === key(cleaned));
-        if (twin) return { error: `"${twin.name}" starting on ${twin.date} is already in the list. Open it there to change it.` };
+        if (twin) return { error: `"${twin.name}" starting on ${dayWords(twin.date)} is already in the list. Open it there to change it.` };
       }
       const stamp = { updatedAt: now().toISOString(), updatedBy: by || '' };
       let entry;
