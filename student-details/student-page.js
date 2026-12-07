@@ -333,6 +333,16 @@
     const reach = contactBar();
     if (reach) act.append(reach);
     if (data.can.assign) { const b = h('button', { class: 'nc-btn is-primary', type: 'button', onclick: assignTask }); b.append(icon('plus'), 'Assign a task'); act.append(b); }
+    // The Application Team and the Mock Team move a student who will not go on to Withdrawn (the owner, 7 Dec 2026): the reason, what the
+    // student said, then "Check before saving" (Portal.withdrawDialog, the same window as All Students' Status).
+    if (data.can.withdraw) {
+      act.append(h('button', { class: 'nc-btn nc-withdraw', type: 'button', onclick: async () => {
+        if (await window.Portal.withdrawDialog({ rowId: id, name: s.name, stage: s.stage, reasons: data.can.reasons || F.LOST_REASONS })) {
+          say(`${s.name} moved to Withdrawn`);
+          data = await api('/api/cards/' + encodeURIComponent(id)); render();
+        }
+      } }, 'Move to Withdrawn'));
+    }
     head.append(left, act);
     c.append(bar, head);
     return c;

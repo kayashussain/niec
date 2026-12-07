@@ -212,6 +212,13 @@
   // Its card opens for these teams whatever the stage (the owner, 1 Dec 2026: the team fills in its own details, such as the mocks or the
   // application, at any stage; portal-api teamReach). Only the stage moves stay with the team that has the stage.
   const cardClosed = (r) => lookOnly(r) && !Teams.browsesAll(me);
+  // The Application Team and the Mock Team move any student they see to Withdrawn, with the reason window (the owner, 7 Dec 2026;
+  // Portal.withdrawDialog). A student they only look at offers Withdrawn and nothing else; a branch's own student keeps the branch's way.
+  const withdrawsHere = (r) => Boolean(r && isTeam() && !branchStudent(r) && Teams.withdrawsAny(me, r));
+  function statusChoicesOf(row, val) {
+    const list = Teams.statusChoices(me, val, SELECT_COLS['APPLICATION STATUS'], row);
+    return lookOnly(row) ? (withdrawsHere(row) ? [...new Set([val, 'Withdrawn'])].filter(Boolean) : [val].filter(Boolean)) : list;
+  }
   const canEditCol = (col, row = null) => sheetOpen(col) && !lookOnly(row) && Teams.canEdit(me, col, row); // row: a student the person's team added can have its basics filled in
   let saving = false;
   let saveQueued = false;
@@ -2178,8 +2185,8 @@
   // Whether this account may change the dropdown (the same rule the dropdown itself uses).
   function selectAllowed(rowIdx, col, val) {
     const isStatus = col === 'APPLICATION STATUS';
-    const choices = isStatus ? Teams.statusChoices(me, val, SELECT_COLS[col], rows[rowIdx]) : SELECT_COLS[col];
-    return !(isStatus ? ((choices.length < 2 && isTeam()) || lookOnly(rows[rowIdx])) : !canEditCol(col, rows[rowIdx]));
+    const choices = isStatus ? statusChoicesOf(rows[rowIdx], val) : SELECT_COLS[col];
+    return !(isStatus ? ((choices.length < 2 && isTeam()) || (lookOnly(rows[rowIdx]) && !withdrawsHere(rows[rowIdx]))) : !canEditCol(col, rows[rowIdx]));
   }
   // The real dropdown of a cell, made from its face when first needed (null for a cell this account cannot change).
   function openSelectCell(td) {
@@ -2226,8 +2233,8 @@
     // A team picks only from its own moves (e.g. Application Stage → Mock Stage), and can't touch
     // the other dropdowns outside its columns.
     const isStatus = col === 'APPLICATION STATUS';
-    const choices = isStatus ? Teams.statusChoices(me, val, SELECT_COLS[col], rows[rowIdx]) : SELECT_COLS[col];
-    if (isStatus ? ((choices.length < 2 && isTeam()) || lookOnly(rows[rowIdx])) : !canEditCol(col, rows[rowIdx])) {
+    const choices = isStatus ? statusChoicesOf(rows[rowIdx], val) : SELECT_COLS[col];
+    if (isStatus ? ((choices.length < 2 && isTeam()) || (lookOnly(rows[rowIdx]) && !withdrawsHere(rows[rowIdx]))) : !canEditCol(col, rows[rowIdx])) {
       select.disabled = true;
       select.title = 'Your team can\'t change this';
     }
@@ -2261,6 +2268,17 @@
     select.addEventListener('change', async () => {
       listPressed = 0; // a choice was made: the list is closed
       const newVal = select.value;
+      // Withdrawn by the Application Team or the Mock Team: the reason window writes it on the server (never this sheet's save), then
+      // the sheet is brought up to date.
+      if (isStatus && newVal === 'Withdrawn' && withdrawsHere(student)) {
+        select.value = shown;
+        const name = [student['FIRST NAME'], student['LAST NAME']].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+        if (await window.Portal.withdrawDialog({ rowId: student._id, name, stage: String(student['APPLICATION STATUS'] || '').trim(), reasons: window.CardFields.LOST_REASONS })) {
+          NiecUI.toast(`${name || 'The student'} moved to Withdrawn`, { type: 'success' });
+          syncPresence();
+        }
+        return;
+      }
       // Every account's move is checked (version 1.6: Admin too, by what each stage needs; a team also by its own moves).
       if (isStatus) {
         const check = Teams.checkMove(me, student, newVal);
@@ -2797,6 +2815,7 @@
         }
         const rowIdx = indices[r.top + dr];
         if (!canEditCol(col, rows[rowIdx])) continue; // not this team's column
+        if (col === 'APPLICATION STATUS' && val === 'Withdrawn' && withdrawsHere(rows[rowIdx])) continue; // asks why: chosen from the Status drop-down only
         if (col === 'APPLICATION STATUS' && isTeam()) { const check = Teams.checkMove(me, rows[rowIdx], val); if (!check.ok || check.confirm) continue; } // only moves the drop-down allows without asking
         if (col === 'CONTACT NUMBER') { if (!window.CardFields.phoneLooksRight(val)) continue; val = window.CardFields.cleanPhone(val); } // a phone number, as when typed
         if ((rows[rowIdx][col] || '') !== val) changes.push({ rowIdx, col, val });
