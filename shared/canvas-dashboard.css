@@ -467,3 +467,8 @@
    over the ring's right side (the owner, 6 Dec 2026: "the list overlaps the pie chart"). The column now fits the ring. */
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .dd-donut-wrap { grid-template-columns: 180px minmax(0, 1fr) !important; gap: 24px !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash #panel-overview .dd-donut { max-width: 100% !important; }
+
+/* A branch's Dashboard while it loads and when it cannot load (the overseer's QA of 7 Dec 2026): a white page under the box (Chrome's
+   #f8fafd showed below it), the box white with a hairline and no shadow, its words calm. */
+html:has(body#cvMyDash):not(#cvMyDash0), html body#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash { background: #fff !important; }
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash main.p-page > #view > .p-card { margin: 0 !important; padding: 16px 20px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #fff !important; box-shadow: none !important; font-size: 14px !important; line-height: 20px !important; color: #3d434d !important; }

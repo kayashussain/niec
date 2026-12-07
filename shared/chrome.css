@@ -32279,3 +32279,38 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialo
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-search input.td-search-input { width: 240px !important; }
 }
+
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) { --ui-skeleton-a: #f0f2f5 !important; --ui-skeleton-b: #f8f9fa !important; }
+/* Today before its answer arrives, and when it cannot load: a white page, the box white with a hairline, the words calm. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):has(body .niec-header[data-page="today"]), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:has(.niec-header[data-page="today"]), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:has(.niec-header[data-page="today"]) main.p-page { background: #fff !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(.niec-header[data-page="today"]) main.p-page > #view > .p-card { margin: 28px 0 0 !important; padding: 16px 20px !important; border-radius: 12px !important; box-shadow: none !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-size: 14px !important; line-height: 20px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:has(.niec-header[data-page="today"]) main.p-page > #view > .p-card { background: #fff !important; border: 1px solid #e7e9ee !important; color: #3d434d !important; }
+/* "Nothing found" boxes (All Students' search with no result, Universities): IBM Plex, the title in ink, the line in grey, no emoji. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty :is(strong, span) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty .ui-empty-icon { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty strong { font-size: 15px !important; line-height: 19px !important; font-weight: 600 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty .ui-empty-text { font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty strong { color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty, html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-empty .ui-empty-text { color: #69707c !important; }
+/* Events: "Nothing matches" in IBM Plex and the canvas greys; an applied share in grey. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty :is(b, p) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-empty b { color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-empty p, .ev-appl > span) { color: #69707c !important; }
+/* Partners: a row's second words, "Not entered yet" and the main contact's name in the canvas greys and ink. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.bp-page :is(.bp-num-cell small, .pl-login-none, .bp-more) { color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.bp-page .bp-strong { color: #16181d !important; }
+/* Activity: "Any date" in grey, the list's heading in ink. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page .p-date-text { color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ac-page .card-head h2 { color: #16181d !important; }
+/* All Students: a worked-out cell on the canvas's head grey (#fafbfc), not Chrome's blue-white; the heading's chevron grey. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #main #sheet td.calculated:not(.editing):not(.in-range) { background-color: #fafbfc !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #main #sheet thead th .filter-btn { color: #69707c !important; }
+/* All Students' note in the corner ("All changes saved") grey, its "Could not load data" in the canvas red; Interview guidelines'
+   "Loading…" grey. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #main .save-status { color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body #main .save-status.error { color: #b42318 !important; }
+/* The teams' Today: a search with no task found, its line grey. A window's close button in IBM Plex (it only draws the ×). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .td-search-n { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog .p-x { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-size: 14px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { color: #69707c !important; }
