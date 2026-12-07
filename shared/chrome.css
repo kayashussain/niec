@@ -21249,7 +21249,7 @@ html.app-chrome:root body.p-student .p-pick-i {
   font-size: 14px;
   font-weight: 400;
 }
-html.app-chrome:not([data-theme="dark"]):root body.p-student .p-pick-i:hover {
+html.app-chrome:not([data-theme="dark"]):root body.p-student .p-pick-i:hover, html.app-chrome:not([data-theme="dark"]):root body.p-student .p-pick-i.is-key {
   background: #f8fafd;
 }
 html.app-chrome:not([data-theme="dark"]):root body.p-student .p-pick-i.is-on {
@@ -32690,6 +32690,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .oa-assign-text .p-muted.p-small { font-size: 13px !important; line-height: 18px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-link { color: #166534 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-link:hover { color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-pick-i.is-on { background: #e6f2ea !important; color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-pick-i.is-on .p-pick-s { color: #166534 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-pick-i:is(:hover, .is-key):not(.is-on) { background: #f4f5f7 !important; }
 /* The message after a save ("Saved on the student's card.", "Your slots are saved.") on every page of the teams, the card too: the
    canvas's type and ink (IBM Plex Sans 14px on #16181d, 10px corners), not Chrome's Roboto snackbar #303030 with 4px corners. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#cw0) .ui-toast { border: 0 !important; border-radius: 10px !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18) !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }

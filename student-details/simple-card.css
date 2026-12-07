@@ -528,3 +528,8 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
    link; the card's one green, as its other words for actions. */
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link { color: #166534 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link:hover { color: #14532d !important; }
+/* Night review of 8 Dec 2026 (keyboard): the University partner list of Add an application showed the chosen partner on Chrome's blue
+   fill; the canvas's chosen line, pale green with the green words. The one marked by the arrow keys is the grey of the pointer's hover. */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-pick-i.is-on { background: #e6f2ea !important; color: #14532d !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-pick-i.is-on .p-pick-s { color: #166534 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-pick-i:is(:hover, .is-key):not(.is-on) { background: #f4f5f7 !important; }

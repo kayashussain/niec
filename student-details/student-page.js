@@ -1853,6 +1853,25 @@
       partnerF.input.addEventListener('focus', () => { drawPick(); pick.hidden = false; });
       partnerF.input.addEventListener('input', () => { drawPick(); pick.hidden = false; });
       partnerF.input.addEventListener('blur', () => { pick.hidden = true; });
+      // By keyboard (the night review of 8 Dec 2026): ↓ and ↑ go through the list, Enter takes the one marked (or the only match), Escape
+      // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
+      partnerF.input.setAttribute('role', 'combobox');
+      partnerF.input.setAttribute('aria-autocomplete', 'list');
+      partnerF.input.addEventListener('keydown', (e) => {
+        const opts = [...pick.querySelectorAll('.p-pick-i')];
+        const at = opts.findIndex((o) => o.classList.contains('is-key'));
+        const mark = (i) => { opts.forEach((o, k) => o.classList.toggle('is-key', k === i)); if (opts[i]) opts[i].scrollIntoView({ block: 'nearest' }); };
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (pick.hidden) { drawPick(); pick.hidden = false; return; }
+          if (opts.length) mark(at < 0 ? (e.key === 'ArrowDown' ? 0 : opts.length - 1) : (at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length);
+        } else if (e.key === 'Enter' && !pick.hidden) {
+          const take = opts[at] || (opts.length === 1 ? opts[0] : null);
+          if (take) { e.preventDefault(); take.click(); }
+        } else if (e.key === 'Escape' && !pick.hidden) {
+          e.preventDefault(); e.stopPropagation(); pick.hidden = true;
+        }
+      });
       partnerF.wrap.append(pick);
       const applied = field('Application submitted on', { kind: 'date', value: '' });
       const result = field('Update on the application', { kind: 'select', choices: answerChoices(''), value: '', wide: true });

@@ -1459,7 +1459,11 @@
       e.preventDefault();
       if (t === head || !t.matches('input, textarea, select')) head.click();
       else head.focus(); // Escape in a box leaves the box first; a second Escape closes the row
-      setTimeout(() => { const again = row.isConnected ? row.querySelector(':scope > .tdx-head') : (row.dataset.taskId ? page.querySelector(`.tdx[data-task-id="${row.dataset.taskId}"] > .tdx-head`) : [...page.querySelectorAll('.tdy-missrow')].find((n) => n.dataset.missKey === row.dataset.missKey)?.querySelector('.tdx-head')); if (again) again.focus({ preventScroll: true }); }, 0);
+      // The row is drawn again (at once, or with the page a moment later): the keyboard goes back to its line once it is there.
+      const find = () => (row.isConnected ? row.querySelector(':scope > .tdx-head') : (row.dataset.taskId ? page.querySelector(`.tdx[data-task-id="${row.dataset.taskId}"] > .tdx-head`) : ([...page.querySelectorAll('.tdy-missrow')].find((n) => n.dataset.missKey === row.dataset.missKey) || { querySelector: () => null }).querySelector('.tdx-head')));
+      const lost = () => { const a = document.activeElement; return !a || a === document.body || !a.isConnected; }; // never taken from where the person has gone since
+      const refocus = (tries) => { const again = find(); if (again && again.isConnected && lost()) again.focus({ preventScroll: true }); if (tries) setTimeout(() => refocus(tries - 1), 60); };
+      setTimeout(() => refocus(8), 0);
     });
   }).catch((e) => view.replaceChildren(el('div', 'p-card', e.message)));
 })();

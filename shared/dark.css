@@ -7075,7 +7075,7 @@ html[data-theme="dark"]:root body.p-student .p-pick-h {
 html[data-theme="dark"]:root body.p-student .p-pick-i {
   color: #e8eaed;
 }
-html[data-theme="dark"]:root body.p-student .p-pick-i:hover {
+html[data-theme="dark"]:root body.p-student .p-pick-i:hover, html[data-theme="dark"]:root body.p-student .p-pick-i.is-key {
   background: #202124;
 }
 html[data-theme="dark"]:root body.p-student .p-pick-i.is-on {
