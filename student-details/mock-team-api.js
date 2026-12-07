@@ -214,6 +214,8 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       if (b.answer && (!last.has(b.rowId) || last.get(b.rowId).answer.at < b.answer.at)) last.set(b.rowId, b);
       if (b.status === 'booked' && !b.answer && bookings.endOf(b) > t) comingFor.add(b.rowId);
     });
+    // A mock answered from its Feedback task on Today has no result (that window asks only joined and the feedback): it is listed under
+    // Next mock to book as before, and says so, rather than reading as "Needs another mock" (journey review, 7 Dec 2026).
     const ready = []; const next = [];
     for (const [rowId, b] of last) {
       const found = visible.get(rowId);
@@ -221,7 +223,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       const held = [1, 2, 3, 4].filter((n) => text(found.row[`MOCK SCHEDULE ${n}`])).length;
       const item = { rowId, name: nameOf(found.row), university: text(found.row['UNIVERSITY NAME']), course: text(found.row['COURSE NAME']), held };
       if (b.answer.joined && b.answer.result === 'ready') { if (!text(found.row['PRE CAS INTERVIEW'])) ready.push(item); }
-      else if (!comingFor.has(rowId) && held < 4) next.push({ ...item, nextMock: [1, 2, 3, 4].find((n) => !text(found.row[`MOCK SCHEDULE ${n}`])) || 0, noShow: !b.answer.joined, bookingId: b.answer.joined ? '' : b.id });
+      else if (!comingFor.has(rowId) && held < 4) next.push({ ...item, nextMock: [1, 2, 3, 4].find((n) => !text(found.row[`MOCK SCHEDULE ${n}`])) || 0, noShow: !b.answer.joined, noResult: Boolean(b.answer.joined) && !b.answer.result, bookingId: b.answer.joined ? '' : b.id });
     }
     // Mock Stage students with no mock at all yet: nothing booked for them (to come, ended or answered) and no mock on the sheet. No other
     // Bookings list holds them (they are built from bookings), so without this a new Mock Stage student is on no Mock Team list. Only
