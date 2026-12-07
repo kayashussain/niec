@@ -111,9 +111,11 @@
       const foot = el('div', 'p-dialog-foot');
       const ok = btn('btn btn-primary', 'Add', async () => {
         const value = name.input.value.trim().replace(/\s+/g, ' ');
-        if (!value) { msg.textContent = 'Write the name.'; msg.className = 'p-msg error'; name.input.focus(); return; }
+        // The mistake under the name box (it was a line between the box and the buttons, cut in half by the window's foot line).
+        const wrong = (words) => { if (window.NiecUI && window.NiecUI.fieldError) window.NiecUI.fieldError(name.input, words); else { msg.textContent = words; msg.className = 'p-msg error'; } name.input.focus(); };
+        if (!value) { wrong('Write the name.'); return; }
         ok.disabled = true;
-        try { const made = await api(API, { name: value }); close(); say(`${value} added`); justSaved = made && made.id; await load(); if (made && made.id) open(made.id); } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; ok.disabled = false; }
+        try { const made = await api(API, { name: value }); close(); say(`${value} added`); justSaved = made && made.id; await load(); if (made && made.id) open(made.id); } catch (e) { if (/name|already|full/i.test(e.message)) wrong(e.message); else say(e.message, true); ok.disabled = false; }
       });
       name.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
       foot.append(btn('btn', 'Cancel', () => close()), ok);
@@ -225,7 +227,7 @@
     };
     items.forEach(add);
     node.append(box, btn('btn btn-sm bp-add-row', '+ ' + addLabel, () => add({})));
-    return { node, values: () => rows.map((i) => Object.fromEntries(Object.entries(i).map(([k, x]) => [k, x.value]))) };
+    return { node, rows, values: () => rows.map((i) => Object.fromEntries(Object.entries(i).map(([k, x]) => [k, x.value]))) };
   }
   function commissionEditor(id, p) {
     const node = el('div');
@@ -262,7 +264,27 @@
     };
     (p.commissions || []).forEach(add);
     node.append(box, btn('btn btn-sm bp-add-row', '+ Add an intake', () => add({})));
-    return { node, values: () => rows.map((x) => ({ intake: x.intake.input.value, link: x.link.input.value, fileId: x.st.fileId, note: '' })) };
+    return { node, rows, values: () => rows.map((x) => ({ intake: x.intake.input.value, link: x.link.input.value, fileId: x.st.fileId, note: '' })) };
+  }
+  // Before a save: every box the server would refuse (or, before, drop without a word) gets a short red line under it, and nothing is
+  // sent until they are right (the error-states review of 7 Dec 2026). The server checks the same (b2b.js partnerProblem).
+  const LINK = /^https?:\/\/[^\s<>"']+$/i;
+  const looksLikeLink = (v) => { let x = String(v || '').trim(); if (!/^[a-z][a-z0-9+.-]*:/i.test(x) && /^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$/.test(x)) x = 'https://' + x; try { const u = new URL(x); return /^https?:$/.test(u.protocol) && u.hostname.includes('.'); } catch (e) { return false; } };
+  function wrongBoxes({ apply, applyCc, contacts, commissions }) {
+    const wrong = [];
+    const mark = (input, words) => { wrong.push(input); if (window.NiecUI && window.NiecUI.fieldError) window.NiecUI.fieldError(input, words); };
+    if (apply) {
+      const v = apply.input.value.trim();
+      if (v && !EMAIL.test(v) && !looksLikeLink(v)) mark(apply.input, 'Write a web address (https://…) or one or more email addresses.');
+      if (v && EMAIL.test(v) && applyCc && applyCc.input.value.trim() && !EMAIL.test(applyCc.input.value.trim())) mark(applyCc.input, 'Write one or more email addresses, separated by commas.');
+    }
+    (contacts ? contacts.rows : []).forEach((r) => {
+      if (r.email && r.email.value.trim() && !EMAIL.test(r.email.value.trim())) mark(r.email, 'That email address does not look right.');
+      if (r.phone && r.phone.value.trim() && (r.phone.value.match(/\d/g) || []).length < 6) mark(r.phone, 'That is not a phone number.');
+    });
+    (commissions ? commissions.rows : []).forEach((r) => { const v = r.link.input.value.trim(); if (v && !LINK.test(v)) mark(r.link.input, 'A link starts with https://'); });
+    if (wrong.length) { wrong[0].focus(); say(wrong.length === 1 ? 'One box needs a change before saving. Nothing was saved.' : `${wrong.length} boxes need a change before saving. Nothing was saved.`, true); }
+    return wrong.length > 0;
   }
 
   // A partner as the page uses it: every list present, whatever an older or partial record holds.
@@ -304,6 +326,7 @@
           apply.input.addEventListener('input', showLogin); showLogin();
           const bar = el('div', 'bp-form-bar');
           const save = btn('btn btn-primary', 'Save', async () => {
+            if (wrongBoxes({ apply, applyCc: cc })) return;
             save.disabled = true;
             try {
               const saved = await api(`${API}/${id}`, { apply: apply.input.value, applyUser: user.input.value, applyPassword: pass.input.value, applyCc: cc.input.value });
@@ -441,6 +464,7 @@
 
     const bar = el('div', 'bp-savebar');
     const save = btn('btn btn-primary', 'Save', async () => {
+      if (wrongBoxes({ apply, applyCc, contacts, commissions: full ? commissions : null })) return;
       try {
         // The end date is no longer asked; one kept in an older record stays as it was.
         const body = { name: name.input.value, status: status.input.value, city: city.input.value, agreementStart: start.input.value || (isoDay(p.agreementStart) ? '' : p.agreementStart || ''), agreementEnd: p.agreementEnd || '', contacts: contacts.values() };

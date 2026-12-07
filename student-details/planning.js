@@ -170,6 +170,13 @@ function createPlanning(dir, { now = () => new Date() } = {}) {
       const problem = (spec.check && spec.check(input || {})) || spec.valid(cleaned);
       if (problem) return { error: problem };
       const id = /^[a-f0-9]{12}$/.test(input && input.id) ? input.id : '';
+      // The same event saved twice (a second window, Save pressed again after a slow answer) would count its cost and its students
+      // twice (the error-states review of 7 Dec 2026): another event with the same name, start and place is refused.
+      if (list === 'events') {
+        const key = (x) => [x.name, x.date, x.channel, x.place].map((v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase()).join('|');
+        const twin = data.events.find((x) => x.id !== id && key(x) === key(cleaned));
+        if (twin) return { error: `"${twin.name}" starting on ${twin.date} is already in the list. Open it there to change it.` };
+      }
       const stamp = { updatedAt: now().toISOString(), updatedBy: by || '' };
       let entry;
       let items;

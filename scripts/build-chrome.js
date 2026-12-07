@@ -3870,6 +3870,10 @@ ${L} ${WD} dialog.p-dialog::backdrop { background: rgba(22, 24, 29, .32); }
 /* A long window (Edit profile, Payment, Mock) keeps its buttons in sight at the foot while its body scrolls (the owner, 7 Dec 2026,
    answer 62): the row of buttons sticks to the bottom of the scrolling body, white, over what scrolls under it. */
 ${A} ${WD} dialog.p-dialog .p-dialog-body .p-dialog-foot { position: sticky !important; bottom: 0 !important; z-index: 2; background: #fff !important; }
+/* The row of buttons reaches the window's bottom edge with a margin of -24px over the body's 24px padding (theme.css); stuck at
+   bottom 0 it then sat 24px higher than its place and covered the line above it, a window's red mistake line (Add a partner, New
+   event or campaign: Save seemed to do nothing; the error-states review of 7 Dec 2026). Stuck at -24px it sits in its place. */
+${A} ${WD} dialog.p-dialog .p-dialog-body > .p-dialog-foot:last-child { bottom: -24px !important; margin-bottom: -24px !important; }
 ${L} ${WD} dialog.p-dialog :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, small, td, th) { font-family: ${PLEX_F}; letter-spacing: 0; }
 ${L} ${WD} dialog.p-dialog .p-dialog-head { border-bottom: 1px solid #f0f2f5; background: #fff; }
 ${L} ${WD} dialog.p-dialog .p-dialog-head h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }

@@ -112,7 +112,10 @@
   // ends while it is open (logged out in another tab, or run out), the page stays where it is: the window keeps what was typed, its save
   // says "Please log in again." and a notice says what to do (the rights and error review of 7 Dec 2026: before, the page went to the
   // login at once and the typed words were lost without a word). Once no window is open, the next refused question goes to the login.
-  const windowOpen = () => { try { return Boolean(root.document && root.document.querySelector('dialog[open]')); } catch (e) { return false; } };
+  // Also words being written outside a window: a task's update box on Today or the card, Add a person's panel on Users (the error-states
+  // review of 7 Dec 2026: Post with the login ended went to the login and the update was lost).
+  const typing = (d) => [...d.querySelectorAll('textarea.tk-input, #addCard:not([hidden]) input, main textarea')].some((x) => String(x.value || '').trim());
+  const windowOpen = () => { try { return Boolean(root.document && (root.document.querySelector('dialog[open]') || typing(root.document))); } catch (e) { return false; } };
   let windowNoticeShown = false;
   function windowNotice() {
     if (windowNoticeShown) return;

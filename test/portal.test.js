@@ -552,7 +552,9 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual((await app('GET', '/api/agents')).json.access, 'team', 'the Application Team looks at Agents without the commission');
   const agent = (await admin('POST', '/api/agents', { name: 'Gorkha Agents' })).json;
   assert.strictEqual(agent.name, 'Gorkha Agents');
-  assert.ok((await admin('POST', `/api/agents/${agent.id}`, { name: 'Gorkha Agents', contacts: [{ name: 'Mina', phone: '9801111111' }], commissions: [{ intake: 'Jan Intake 2027', link: 'https://example.org/rates', note: '' }, { intake: 'x', link: 'javascript:1' }] })).json.commissions[1].link === '', 'only a web address is kept as a link');
+  // Only a web address is a link: one that is not is refused with the save, never dropped without a word (night review 3 C, 7 Dec 2026).
+  assert.strictEqual((await admin('POST', `/api/agents/${agent.id}`, { name: 'Gorkha Agents', contacts: [{ name: 'Mina', phone: '9801111111' }], commissions: [{ intake: 'Jan Intake 2027', link: 'https://example.org/rates', note: '' }, { intake: 'x', link: 'javascript:1' }] })).status, 400, 'a link that is not a web address is refused');
+  assert.strictEqual((await admin('POST', `/api/agents/${agent.id}`, { name: 'Gorkha Agents', contacts: [{ name: 'Mina', phone: '9801111111' }], commissions: [{ intake: 'Jan Intake 2027', link: 'https://example.org/rates', note: '' }] })).json.commissions[0].link, 'https://example.org/rates');
   assert.deepStrictEqual((await app('GET', '/api/card-lists')).json.partners, ['Gorkha Agents'], 'the Agent choice on a student card lists the agents');
   assert.strictEqual((await admin('GET', '/api/b2b')).json.partners.length, 1, 'B2B partners do not mix with agents');
 
