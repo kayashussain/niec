@@ -1584,7 +1584,16 @@ ${A} body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 8px; }
 // own hand-drawn measures, and the Assign a task finder (one more id) its own.
 const CARD_WINDOWS = '\n' + fs.readFileSync(path.join(root, 'student-details', 'simple-card.css'), 'utf8').split('\n')
   .filter((l) => /^html body\.nc-page dialog\.(?:p|ui)-dialog:not\(#nc0\)/.test(l))
-  .map((l) => l.replace(/^html body\.nc-page (dialog\.(?:p|ui)-dialog)(?::not\(#nc\d\))+/, `${A}.app-only body:where(:not(.nc-page)):not(#cw0) $1:where(:not(:has(.ig-win)))`)).join('\n') + '\n';
+  .map((l) => l.replace(/^html body\.nc-page (dialog\.(?:p|ui)-dialog)(?::not\(#nc\d\))+/, `${A}.app-only body:where(:not(.nc-page)):not(#cw0) $1:where(:not(:has(.ig-win)))`)).join('\n') + `
+/* The message after a save ("Saved on the student's card.", "Your slots are saved.") on every page of the teams, the card too: the
+   canvas's type and ink (IBM Plex Sans 14px on #16181d, 10px corners), not Chrome's Roboto snackbar #303030 with 4px corners. */
+${A}.app-only body:not(#cw0) .ui-toast { border: 0; border-radius: 10px; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+${A}.app-only body:not(#cw0) .ui-toast :is(.ui-toast-text, button) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0; }
+${L}.app-only body:not(#cw0) .ui-toast { background: #16181d; color: #fff; }
+${L}.app-only body:not(#cw0) .ui-toast .ui-toast-text { color: #fff; }
+${L}.app-only body:not(#cw0) .ui-toast .ui-toast-action { color: #86efac; }
+${L}.app-only body:not(#cw0) .ui-toast button:not(.ui-toast-action) { color: #c9cdd4; }
+`;
 const PLEX = `
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }

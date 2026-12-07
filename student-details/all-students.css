@@ -242,6 +242,10 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card { flex: 0 0 auto !important; width: auto !important; max-width: none !important; border: 1px solid var(--as-line) !important; border-radius: 12px !important; background: var(--as-panel) !important; box-shadow: none !important; color: var(--as-ink) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card:hover { background: var(--as-hover) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card .stat-value { color: var(--as-ink) !important; }
+/* 🔴 CSS CHANGED (2026-12-07, the Mock Team's deep check): the four numbers (13, 29, 1, 96.7%) in IBM Plex Sans like the words under
+   them | from: Roboto, from the Chrome look's numbers | to: the page's font | why: the owner, 7 Dec 2026, every part of the Mock
+   Team's view in the new design. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card :is(.stat-value, .stat-label, .stat-group-title) { font-family: var(--as-font) !important; letter-spacing: 0 !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-card .stat-label, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) .stat-group-title { color: var(--as-mute) !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; max-width: none !important; }
 @media (max-width: 900px) { :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .status-summary:not(.as-numbers) { margin: 0 16px 16px !important; } }
 

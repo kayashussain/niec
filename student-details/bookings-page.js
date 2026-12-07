@@ -178,7 +178,7 @@
         if (!(await window.NiecUI.confirm(`Take back the "did not join" answer for ${s.name}? The mock will ask again.`, { confirmText: 'Take it back', cancelText: 'Keep it' }))) return;
         try { data = await api(`/api/bookings/${s.bookingId}/reopen`, {}); toast('Taken back. The mock asks again.'); draw(); } catch (e) { toast(e.message, 'error'); }
       } }, 'Undo') : null;
-      const row = h('div', { class: 'mt-person', ...(tip ? { title: tip(s) } : {}) }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), el('span', '', sub(s))), ...(undo ? [undo] : []));
+      const row = h('div', { class: 'mt-person', ...(tip ? { title: tip(s) } : {}) }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), h('span', { title: sub(s) }, sub(s))), ...(undo ? [undo] : [])); // the line ends in … when long (board K1): the whole of it on hover
       if (list.indexOf(s) >= SHOWN) row.hidden = true;
       card.append(row);
     });

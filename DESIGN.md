@@ -296,3 +296,6 @@ set to Apple's timings above.
 - Tasks on the card fold their updates (`taskCard(..., { fold: true })` in portal-ui.js): the last update in grey and "N updates · Reply";
   Today and every other list keep the open writing box as before.
 - Printing hides every button, word action, the note box and the filter chips; the tab strip stays inside A4.
+- **One window look (7 Dec 2026):** the card's window lines (`html body.nc-page dialog.p-dialog...` in simple-card.css) are copied by
+  `scripts/build-chrome.js` (CARD_WINDOWS) into chrome.css for every other page of the Mock and Application Teams, so Today's and
+  Bookings' windows are the card's. Change a window line in simple-card.css, then run build-chrome.js (`test/mock-deep.test.js`).

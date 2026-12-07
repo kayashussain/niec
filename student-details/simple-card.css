@@ -459,6 +459,7 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
    (scripts/build-chrome.js, CARD_WINDOWS). */
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-muted { color: #69707c !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head .td-done-task { flex-basis: 100% !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.4 !important; color: #3d434d !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-group { border-top-color: #f0f2f5 !important; } /* the line between Mock 1, Mock 2 ... in the canvas hairline (Chrome's #e1e3e1 before) */
 /* The card's short questions (leave without saving, remove a note, ...: NiecUI.confirm): the same canvas question as Activity's (board
    V2), not Chrome's (Google Sans, 28px corners, blue pill buttons). The words and the answers are unchanged. */
 html body.nc-page dialog.ui-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) { width: 420px !important; max-width: calc(100% - 32px) !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #ffffff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18) !important; }
