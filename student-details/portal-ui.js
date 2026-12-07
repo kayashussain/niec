@@ -396,7 +396,7 @@
     return dialog('Reassign task', (body, close) => {
       const choices = teams.filter((t) => t.id !== task.team).map((t) => [t.id, t.label]);
       body.append(el('p', 'p-muted p-small', 'The task and its updates move to the new team.'));
-      const team = field('Reassign to', { kind: 'select', choices });
+      const team = field('Reassign to', { kind: 'select', choices, wide: true });
       const why = field('Reason and next step', { kind: 'area', max: 2000, wide: true, placeholder: 'e.g. Mock passed. Please request the CAS.' });
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
@@ -1169,16 +1169,21 @@
       body.append(ask, sure);
     }).then(() => saved);
   }
-  const KINDS_OF_TEAM = { application: ['application', 'documents', 'noc', 'medical', 'other'], mock: ['mock', 'mock-feedback', 'mock-booking', 'mock-precas', 'other'] };
+  // The kinds a task's own team is given them with (assign-task.js kindsFor, the owner, 7 Dec 2026), so Edit and Change the tag never
+  // offer the Mock Team's kinds on an Application Team task or the reverse. Unknown team: every kind still offered, as before.
+  const kindsForTask = (task) => {
+    const team = String(task.team || '');
+    if (team === 'application') return [['application', 'Application'], ['documents', 'Documents'], ['noc', 'NOC'], ['medical', 'Medical'], ['other', 'Other']];
+    if (team === 'mock') return [['mock', 'Mock interview'], ['mock-feedback', 'Feedback'], ['mock-booking', 'Date booking'], ['mock-precas', 'Pre-CAS result'], ['other', 'Other']];
+    if (/branch$/i.test(String(task.teamLabel || ''))) return [['documents', 'Documents'], ['other', 'Student update'], ['payment', 'Payment update']];
+    return undefined;
+  };
   function editTask(task, { rowId, stage }) {
     return dialog('Edit the task', (body, close) => {
       const words = field('What should they do?', { kind: 'area', max: 2000, wide: true, value: task.text });
       words.input.rows = 3;
       // The tag is chosen by hand here too (the owner, 15 Nov 2026); an older task with none shows the one it was shown with.
-      // The kinds offered are those of the team the task is with, as in Assign a task (assign-task.js kindsFor): a task with the
-      // Application Team was offered Feedback, Date booking and Pre-CAS result, the Mock Team's kinds (night review, 7 Dec 2026).
-      const ids = KINDS_OF_TEAM[task.team] || null;
-      const tg = tagPicker(tagOf(task, stage), ids ? (F().TASK_TAGS_CHOOSABLE || TAGS()).filter(([k]) => ids.includes(k)).sort((a, b) => ids.indexOf(a[0]) - ids.indexOf(b[0])) : undefined);
+      const tg = tagPicker(tagOf(task, stage), kindsForTask(task));
       const field2 = (label, ...nodes) => { const w = el('div', 'p-field p-wide'); w.append(el('span', 'p-label', label), ...nodes); return w; };
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
@@ -1220,7 +1225,7 @@
   }
   function changeTask(task, { rowId, tag }) {
     return dialog('Change the tag', (body, close) => {
-      const tg = tagPicker(tag);
+      const tg = tagPicker(tag, kindsForTask(task));
       const foot = el('div', 'p-dialog-foot');
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
       ok.addEventListener('click', async () => {

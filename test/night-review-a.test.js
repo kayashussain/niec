@@ -26,14 +26,14 @@ test('the sheet\'s cell cursor, picked rows and ranges are in the design\'s gree
 
 test('Edit the task offers the kinds of the team the task is with, as Assign a task does', () => {
   const ui = read('student-details/portal-ui.js');
-  const k = /const KINDS_OF_TEAM = (\{[^\n]+\});/.exec(ui);
-  assert.ok(k, 'KINDS_OF_TEAM is defined');
-  const kinds = vm.runInNewContext(`(${k[1]})`);
   const assign = read('student-details/assign-task.js');
-  assert.ok(assign.includes(`teamId === 'application' ? ${JSON.stringify(kinds.application).replace(/"/g, "'").replace(/,/g, ', ')}`), 'the Application Team\'s kinds as in Assign a task');
-  assert.ok(assign.includes(`teamId === 'mock' ? ${JSON.stringify(kinds.mock).replace(/"/g, "'").replace(/,/g, ', ')}`), 'the Mock Team\'s kinds as in Assign a task');
+  const idsOf = (team) => { const m = new RegExp(`if \\(team === '${team}'\\) return (\\[\\[.*?\\]\\]);`).exec(ui); assert.ok(m, team); return vm.runInNewContext(`(${m[1]})`).map(([k]) => k); };
+  for (const team of ['application', 'mock']) {
+    const ids = idsOf(team);
+    assert.ok(assign.includes(`teamId === '${team}' ? ${JSON.stringify(ids).replace(/"/g, "'").replace(/,/g, ', ')}`), `the ${team} kinds as in Assign a task`);
+  }
   const edit = ui.slice(ui.indexOf('function editTask('), ui.indexOf('function scheduleTask('));
-  assert.match(edit, /KINDS_OF_TEAM\[task\.team\]/, 'the window reads the task\'s team');
+  assert.match(edit, /kindsForTask\(task\)/, 'the window reads the task\'s team');
 });
 
 test('the quick search lists a name that starts with what was typed first', () => {

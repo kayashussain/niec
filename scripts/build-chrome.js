@@ -623,7 +623,6 @@ ${K}${OFFICE} body .eg-overlay input { accent-color: #a8c7fa; }
 ${A} body :is(#intake, .tr-source select, .p-table select, #fPerson, #fType, #finderBox .fd-form select) { border-color: transparent; }
 ${A} body.sr360-admin :is(#fPerson, #fType) { font-size: 14px; }
 ${L} body.sr360-admin :is(#fPerson, #fType) { color: #1f1f1f; }
-/* A chosen item in a dropdown list: Chrome's chosen colours; group headings 500. */
 /* Night review of 7 Dec 2026: the chosen item of every dropdown list in the canvas green (it was Chrome's blue #d3e3fd, as in the
    stage list of All Students, on every page and for every team). */
 ${L} body select option:checked { background: #e6f2ea; color: #14532d; }
@@ -2378,7 +2377,7 @@ ${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; bor
 ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
 /* The heading row and the student rows are separate grids: the last column is a fixed width in both, so every heading stands over its column (an "auto" last column was 24px in the heading and 201px in a row, which pushed the headings right). */
 ${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
-${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 72px; }
+${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 80px; }
 ${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
 ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax(110px, .6fr) minmax(220px, 1.6fr) minmax(150px, auto); }
 /* Boards F1 to F3: the rows at the board's height (line-height normal, as drawn), the row numbers regular (Follow-up QA, 7 Dec). */
@@ -2425,6 +2424,22 @@ ${A} ${FU} .fu-opt.on, ${A} ${FU} .fu-opt.on:hover { background: #fff; color: #1
 ${A} ${FU} .fu-opt:focus-visible { outline: 2px solid #166534; outline-offset: 1px; border-radius: 7px; }
 ${A} ${FU} .fu-act { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: nowrap; }
 ${A} ${FU} .fu-view { font-size: 13px; color: #69707c; }
+/* Night review (7 Dec 2026): In Application and Applying. The progress line was Chrome's (blue #0b57d0 steps and the step reached in blue
+   words) and "View only" broke onto two lines; now the canvas green on #e4e7ec, the step reached in green, "View only" on one line. */
+${A} ${FU} .fu-view { white-space: nowrap; }
+/* In Application and Applying need more room than the list has at browser zoom 150% (910 px): the list scrolls sideways inside its
+   frame then, so View only is never cut off. */
+${A} ${FU} .fu-panel.fu-list:has(> .fu-row.moved) { overflow-x: auto; }
+${A} ${FU} .fu-track li { color: #69707c; font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif; }
+${A} ${FU} .fu-track li::before { background: #e4e7ec; }
+${A} ${FU} .fu-track li.d { color: #16181d; }
+${A} ${FU} .fu-track li.d::before { background: #166534; }
+${A} ${FU} .fu-track li.n { color: #14532d; font-weight: 600; }
+${A} ${FU} .fu-track li.n::before { background: linear-gradient(90deg, #166534 0 50%, #e4e7ec 50%); }
+${A} ${FU} .fu-track li { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1100px) {
+${A} ${FU} .fu-track li { font-size: 11px; letter-spacing: 0; }
+}
 /* Add Note opened in its row (board F2): what they said and the next day side by side, the quick days and the buttons under them. */
 ${A} ${FU} .fu-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto 200px; column-gap: 12px; row-gap: 0; align-items: end; padding: 4px 12px 16px 61px; border-top: 0; background: transparent; }
 ${A} ${FU} .fu-strip-grid { display: contents; }
@@ -3187,6 +3202,9 @@ ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialo
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 3px solid #e6f2ea !important; outline-offset: 0 !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534 !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #fff !important; }
+/* Night review (7 Dec 2026): on these pages the line over a window's buttons stopped 20px short of each side (Mark as done?, whose foot
+   sits in a step box, and Add email); it runs the window's full width, as on every other canvas window. */
+${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .p-dialog-body .p-dialog-foot { margin-left: -20px !important; margin-right: -20px !important; padding-left: 20px !important; padding-right: 20px !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn:hover:not(:disabled) { background: #f4f5f7 !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
@@ -3773,9 +3791,9 @@ ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-a
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-body { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px 20px; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box) .p-dialog-body { overflow: visible; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find-ask { margin: 0 0 -8px; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box { font-weight: 400; width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box::placeholder { color: #69707c; }
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box) input.bt-find-box { font-weight: 400; width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box) input.bt-find-box::placeholder { color: #69707c; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(6 * 52px + 8px); margin: 0 -8px; padding: 0 0 8px; overflow-y: auto; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find-row { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; height: 52px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) :is(.bt-find-row:is(:hover, :focus-visible), .bt-find-row:first-child) { background: #f4f5f7; }
