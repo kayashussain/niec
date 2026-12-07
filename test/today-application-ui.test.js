@@ -135,7 +135,7 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.strictEqual(await again.locator('.tdx-actions .td-more-btn').count(), 0, 'no ... pill');
   // The "Mark as done?" window, as in the approved design F5 (the owner, 23-24 Nov 2026): a grey header with MARK AS DONE? and the
   // student's name; What happened (Applied or Not submitted), Why only when not submitted, the day it happened and optional notes, no
-  // asterisks, no close cross; then Save (no Check before saving step: the owner, 24 Nov 2026). A problem shows in the window.
+  // asterisks, a close cross (answer 62, 7 Dec 2026); then Save (no Check before saving step: the owner, 24 Nov 2026). A problem shows in the window.
   await again.locator('.tdx-done').click();
   const win = page.locator('dialog.p-dialog[open]');
   await win.locator('.td-done-form').waitFor();
@@ -144,7 +144,7 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.ok(Math.abs(parseFloat(await win.evaluate((d) => getComputedStyle(d).width)) - 640) < 1, 'a 640px window (to the rounding of the text size)');
   assert.match(await win.innerText(), /Test University/);
   assert.strictEqual(await win.locator('.td-done-stepno').count(), 0, 'one step: no step number');
-  assert.strictEqual(await win.locator('.p-x').isVisible(), false, 'no close cross');
+  assert.strictEqual(await win.locator('.p-x').isVisible(), true, 'a close cross, as every window (the owner, 7 Dec 2026, answer 62)');
   for (const r of [/^What happened/, /^Day it happened/, /^Notes \(optional\)$/]) assert.ok(await win.locator('.p-label', { hasText: r }).count(), String(r));
   assert.strictEqual(await win.locator('.p-req:visible').count(), 0, 'no asterisks');
   assert.strictEqual(await win.getByText('Nothing is saved until you check it on the next step.').count(), 0);

@@ -3850,6 +3850,9 @@ const HAND_WINDOWS = `
 /* The windows (dialog.p-dialog): white, 14px corners, a soft shadow, IBM Plex, a hairline under the title and over the buttons. */
 ${L} ${WD} dialog.p-dialog { border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08); outline: 0; }
 ${L} ${WD} dialog.p-dialog::backdrop { background: rgba(22, 24, 29, .32); }
+/* A long window (Edit profile, Payment, Mock) keeps its buttons in sight at the foot while its body scrolls (the owner, 7 Dec 2026,
+   answer 62): the row of buttons sticks to the bottom of the scrolling body, white, over what scrolls under it. */
+${A} ${WD} dialog.p-dialog .p-dialog-body .p-dialog-foot { position: sticky !important; bottom: 0 !important; z-index: 2; background: #fff !important; }
 ${L} ${WD} dialog.p-dialog :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, small, td, th) { font-family: ${PLEX_F}; letter-spacing: 0; }
 ${L} ${WD} dialog.p-dialog .p-dialog-head { border-bottom: 1px solid #f0f2f5; background: #fff; }
 ${L} ${WD} dialog.p-dialog .p-dialog-head h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }

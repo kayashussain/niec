@@ -294,6 +294,10 @@ Read this before proposing or building any change. README.md explains the system
     wants to remove one): a note by whoever wrote it, a task by whoever gave it; Admin and the Manager remove any. The team a task was
     given to cannot remove it. A question ("Remove this note?" / "Remove this task?", Cancel and a red Remove) comes first; a removed task
     leaves a line in Notes and history saying who removed it.
+62. **The night review's four questions** (the owner, 7 Dec 2026, "yes to all four recommendations"): "Mark as done?" shows the close
+    cross like every window; a long window (Edit profile, Payment, Mock) keeps its buttons fixed at its foot while its body scrolls; the
+    browser's own Application Status list keeps its blue chosen line (it is the system's list); the Application Team keeps Share without
+    Shortlist on Universities (21 Nov).
 
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
