@@ -3680,6 +3680,9 @@ ${L} body #main #sheet thead th .filter-btn { color: #69707c; }
    "Loading…" grey. */
 ${L} body #main .save-status { color: #69707c; }
 ${L} body #main .save-status.error { color: #b42318; }
+/* The teams' Today: a search with no task found, its line grey. A window's close button in IBM Plex (it only draws the ×). */
+${L} body .td-search-n { color: #69707c; }
+${A} body dialog .p-x { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 ${A} body:has(.niec-header[data-page="guidelines"]) main #view > .p-muted { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
 ${L} body:has(.niec-header[data-page="guidelines"]) main #view > .p-muted { color: #69707c; }
 `;
