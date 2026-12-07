@@ -7455,6 +7455,22 @@ html[data-theme="dark"] .bk-plain:hover {
 html[data-theme="dark"] .bk-plain.bk-danger {
   color: #f28b82;
 }
+html[data-theme="dark"] .bk-ask {
+  background: #292a2d;
+  color: #e8eaed;
+}
+html[data-theme="dark"] .bk-ask::backdrop {
+  background: rgba(84, 84, 84, 0.32);
+}
+html[data-theme="dark"] .bk-ask p {
+  color: #9aa0a6;
+}
+html[data-theme="dark"] .bk-go.bk-go-danger {
+  background: #c6271a;
+}
+html[data-theme="dark"] .bk-go.bk-go-danger:hover {
+  background: #a3241b;
+}
 @media (max-width: 900px) {
 html[data-theme="dark"] .bk-about {
   border-bottom-color: #2b2b2b;

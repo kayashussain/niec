@@ -440,6 +440,12 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.strictEqual((await app('GET', '/api/cards/no-such-row')).status, 404);
   assert.deepStrictEqual((await follow('GET', '/api/students/search?q=sita')).json.students, [], 'search only finds the students the account sees');
   assert.strictEqual((await app('GET', '/api/students/search?q=9800000001')).json.students[0].name, 'Sita Sharma');
+  // The quick search (Ctrl K, `wide=1`) finds every student the team's All Students lists and whose card it opens (night review round 2,
+  // 7 Dec 2026: "Ram" found nothing for the Application Team while Ram Thapa, Mock Stage, was on its All Students); the other finders
+  // keep the team's own stage, and an account without that wider list gets nothing more.
+  assert.deepStrictEqual((await app('GET', '/api/students/search?q=hari')).json.students, [], 'Assign a task and Universities still find the team\'s own stage');
+  assert.deepStrictEqual((await app('GET', '/api/students/search?wide=1&q=hari')).json.students.map((s) => s.name), ['Hari'], 'Ctrl K finds Hari (Inquiry), whose card the team opens');
+  assert.deepStrictEqual((await follow('GET', '/api/students/search?wide=1&q=sita')).json.students, [], 'the Follow-up Team still finds only its own students');
 
   // The Student Source is chosen on the card (it is no longer a column of the sheet), with the rules of the sheet.
   // The Application Team changes the Source on the card (the owner, 22 Nov 2026), but never to a branch: Admin does that.

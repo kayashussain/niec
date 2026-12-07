@@ -22319,6 +22319,37 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block
 .app-chrome:not([data-theme="dark"]) .bk-plain.bk-danger {
   color: #b3261e;
 }
+.app-chrome:not([data-theme="dark"]) .bk-ask {
+  border: 0;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+.app-chrome .bk-ask {
+  border-radius: 8px;
+  box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
+  font-family: inherit;
+}
+.app-chrome:not([data-theme="dark"]) .bk-ask::backdrop {
+  background: rgba(68, 71, 70, 0.32);
+}
+.app-chrome .bk-ask h2 {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.app-chrome:not([data-theme="dark"]) .bk-ask p {
+  color: #444746;
+}
+.app-chrome .bk-ask p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.app-chrome:not([data-theme="dark"]) .bk-go.bk-go-danger {
+  background: #b3261e;
+}
+.app-chrome:not([data-theme="dark"]) .bk-go.bk-go-danger:hover {
+  background: #b3261e;
+}
 @media (max-width: 900px) {
 .app-chrome:not([data-theme="dark"]) .bk-about {
   border-right: 0;
@@ -32576,7 +32607,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) input[type="file"]::file-selector-button { height: 32px !important; margin-right: 10px !important; padding: 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #ffffff !important; color: #16181d !important; font: 500 13px "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; cursor: pointer !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) input[type="file"]::file-selector-button:hover { background: #f4f5f7 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) select:not([multiple]) { -webkit-appearance: none !important; appearance: none !important; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .td-done-task { margin: 0 0 16px !important; padding: 0 0 14px !important; border-bottom: 1px solid #f0f2f5 !important; font-size: 16px !important; font-weight: 600 !important; line-height: 1.4 !important; color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .td-done-task { margin: 0 0 16px !important; padding: 0 0 14px !important; border: 0 !important; border-bottom: 1px solid #f0f2f5 !important; border-radius: 0 !important; background: transparent !important; font-size: 16px !important; font-weight: 600 !important; line-height: 1.4 !important; color: #16181d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .td-course b { font-size: 15px !important; font-weight: 600 !important; color: #16181d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) :is(.td-sofar-course, .td-hint) { font-size: 13px !important; font-weight: 400 !important; color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .td-tag-pick { gap: 8px !important; }
@@ -32599,6 +32630,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .ck-warn { border-radius: 10px !important; background: #fdf1dc !important; color: #7a4a00 !important; font-size: 13px !important; line-height: 1.5 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-msg:empty { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-muted { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) p.p-small { font-size: 13px !important; line-height: 18px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-form > .p-field { margin-bottom: 0 !important; } /* the board's 16px between one question and the next (the form's own gap), not 16px and a 12px margin */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .p-dialog-head .td-done-task { flex-basis: 100% !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.4 !important; color: #3d434d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.p-dialog:where(:not(:has(.ig-win))) .lg-form-group { border-top-color: #f0f2f5 !important; } /* the line between Mock 1, Mock 2 ... in the canvas hairline (Chrome's #e1e3e1 before) */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:where(:not(.nc-page)):not(#cw0) dialog.ui-dialog:where(:not(:has(.ig-win))) { width: 420px !important; max-width: calc(100% - 32px) !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #ffffff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18) !important; }
