@@ -590,3 +590,34 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-list li::before { width: 24px !important; height: 24px !important; background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; font: 600 12px/1 var(--uv-font) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-text b { font-size: 14px !important; font-weight: 600 !important; color: var(--uv-ink) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-text span { font-size: 12.5px !important; color: var(--uv-muted) !important; }
+
+/* Night review 2 (7 Dec 2026), board U4: Entry requirements as drawn. The levels side by side (two to a row), each a framed table: a grey
+   bar with the level's name and its two counts as small labels (courses grey, "asks more" amber), then one row per fact, the name in grey
+   (150px) and the words in ink, 14px regular, a hairline between rows; no tiles, icons or bullets. Same contents and links. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-section:has(> .up-level) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)) !important; gap: 16px !important; align-items: start !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-section:has(> .up-level) > :not(.up-level) { grid-column: 1 / -1 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-section > .up-level { margin: 0 !important; padding: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-section > .up-level::before { display: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level > .up-level-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 !important; padding: 12px 18px !important; background: var(--uv-bar) !important; border: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level > .up-level-head h3 { margin: 0 !important; font: 600 15px var(--uv-font) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level-head .up-level-link { display: flex !important; align-items: center !important; gap: 6px !important; padding: 0 !important; background: transparent !important; text-decoration: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level-head .up-level-link > span, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level-head .up-level-link > em { display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 8px !important; border-radius: 6px !important; font: 500 12px var(--uv-font) !important; font-style: normal !important; white-space: nowrap !important; background: var(--uv-grey-s) !important; color: var(--uv-ink2) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level-head .up-level-link > em.up-level-more { background: var(--uv-amber-s) !important; color: var(--uv-amber) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level-head .up-level-link:hover > span { color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level > .up-money, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level > .up-reqs { display: block !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; border: 0 !important; background: transparent !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-money-tile, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req { display: grid !important; grid-template-columns: 150px minmax(0, 1fr) !important; column-gap: 12px !important; row-gap: 0 !important; align-items: start !important; margin: 0 !important; padding: 12px 18px !important; border: 0 !important; border-top: 1px solid var(--uv-hair) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-money-k, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req-k { grid-column: 1 !important; grid-row: 1 / span 9 !important; display: block !important; margin: 0 !important; padding: 0 !important; font: 400 14px/1.45 var(--uv-font) !important; color: var(--uv-muted) !important; text-transform: none !important; letter-spacing: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-money-k::before, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req-k::before { display: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-money-v { grid-column: 2 !important; display: block !important; margin: 0 !important; font: 400 14px/1.45 var(--uv-font) !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-money-d { grid-column: 2 !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; font: 400 13px/1.4 var(--uv-font) !important; color: var(--uv-muted) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-money-d p { margin: 0 !important; font: inherit !important; color: inherit !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req ul { grid-column: 2 !important; margin: 0 !important; padding: 0 !important; list-style: none !important; display: block !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req li { margin: 0 !important; padding: 0 !important; font: 400 14px/1.45 var(--uv-font) !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req li::before { display: none !important; }
+/* Night review 2, boards U7 and U8: the close of a window on these pages is the drawn 16px cross (stroke 2) on its grey square, not the
+   small "×" letter; "· 2 days left" after Apply by in the same regular weight as the date. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody dialog.p-dialog:not(#uv0) .p-x { font-size: 0 !important; color: transparent !important; background: var(--uv-track) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d434d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / 16px 16px no-repeat !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody dialog.p-dialog:not(#uv0) .p-x:hover { background-color: var(--uv-line) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-share-win .sl-share-left { font-weight: 400 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req > p { grid-column: 2 !important; margin: 0 !important; padding: 0 !important; font: 400 14px/1.45 var(--uv-font) !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req > p.dim { color: var(--uv-muted) !important; }

@@ -51,7 +51,7 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn:hover:not(:disabled) { background: var(--as-hover) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.btn-primary.as-btn { border-color: transparent !important; background: var(--as-btn) !important; color: #fff !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.btn-primary.as-btn:hover:not(:disabled) { background: var(--as-btn-hover) !important; }
-:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.on { border-color: var(--as-btn) !important; background: var(--as-pale) !important; color: var(--as-green) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.on, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.on:hover:not(:disabled) { border-color: var(--as-btn) !important; background: var(--as-pale) !important; color: var(--as-green) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-add:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tool:focus-visible, :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-numbers button:focus-visible { outline: 2px solid var(--as-btn) !important; outline-offset: 2px; }
 
 /* The second row: the intake picker with + beside it; search, Source and Show numbers */
@@ -88,7 +88,7 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row[hidden] { display: none; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tick { width: 16px; height: 16px; flex: none; display: grid; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-tick svg { width: 16px; height: 16px; }
-:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-label { font-weight: inherit !important; color: inherit !important; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row .sheet-tab-count { margin-right: auto; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row:not([aria-selected="true"]) .sheet-tab-count { color: var(--as-ink2) !important; background: var(--as-pill) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-intake-row[aria-selected="true"] .sheet-tab-count { background: var(--as-panel) !important; }
