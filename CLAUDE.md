@@ -270,6 +270,14 @@ Read this before proposing or building any change. README.md explains the system
     43's "at the canvas size (100%, 232px wide)"; everything else of the menu stays exactly the canvas. `--sr360-menu` in HAND9 of
     scripts/build-chrome.js.
 
+## The owner's answer (7 Dec 2026, intakes and Universities filters)
+
+59. **Every start month belongs to an intake:** January = courses starting January to March; April/May = April to August; September =
+    September to December (`student-details/intake-window.js`). September stays beside January from September to November, so October
+    to December starts are not missed. On Universities: a **Start month** filter (quick button and All filters tab, every month of the
+    intake with its count) and **Open for applications** (on by default, remembered on each computer): a place whose apply-by dates
+    for the intake have all passed is left out of the list and of course searches; one with no date known stays.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines
