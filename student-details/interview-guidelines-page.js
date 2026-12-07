@@ -38,7 +38,7 @@
   // A phone or a tablet shows no more than the first page of a PDF inside a page, so there it opens on its own.
   const framesPdf = () => navigator.pdfViewerEnabled !== false && !window.matchMedia('(max-width: 760px)').matches && !(navigator.maxTouchPoints > 1 && /Mac|iPad|iPhone/.test(navigator.userAgent));
 
-  const day = (iso) => { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kathmandu' }); } catch (e) { return ''; } };
+  const day = (iso) => { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kathmandu' }).replace(/\bSept\b/, 'Sep'); } catch (e) { return ''; } };
   const filesOf = (name) => data.files.filter((f) => f.university.toLowerCase() === String(name).toLowerCase());
   const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
   // A University is filed under the first letter of its name without "University of " or "The ", so the A to Z headings are in order.

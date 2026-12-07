@@ -928,7 +928,7 @@ function createPortalApi({
     return lines.join(' ').replace(/\.\./g, '.');
   }
   const NICE_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); // made once: it is slow to make
-  const niceDay = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return Number.isNaN(d.getTime()) ? iso : NICE_DAY.format(d); };
+  const niceDay = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return Number.isNaN(d.getTime()) ? iso : NICE_DAY.format(d).replace(/\bSept\b/, 'Sep'); }; // "Sep" as every short month
   const sentence = (t) => { const x = text(t).trim(); return x ? (/[.!?]$/.test(x) ? x : x + '.') : ''; };
   // A sheet value as people read it: a date as "16 Nov 2026", anything else as it is, "(empty)" for nothing.
   const shown = (v) => { const t = text(v); if (!t) return '(empty)'; const d = isoDate(t); return d && /^\d{4}-\d{2}-\d{2}$/.test(t) ? niceDay(d) : t; };
@@ -2204,7 +2204,14 @@ function createPortalApi({
       const card = all[row._id] || {};
       list.push({ id: row._id, name: nameOf(row), row, card, apps: applicationsOf(row, card), intake: text(sheet.name), moved: movedOf(card) });
     }));
-    const cur = currentIntake();
+    // The intake the page opens on and lists by name: the portal's current intake, or, while the branch has no student on it yet, the
+    // newest intake that holds its students, as All Students opens for a branch (app.js; the overseer, 7 Dec 2026: Chitwan opened on an
+    // April/May 2027 of zeros while its 11 January students were shown in numbers only). The tabs stay as they were.
+    let cur = currentIntake();
+    if (cur && !list.some((s) => s.intake === text(cur.name))) {
+      const held = sheets.filter((sh) => list.some((s) => s.intake === text(sh.name)));
+      if (held.length) cur = Teams.newestSheet(held);
+    }
     // The branch's own name for the page's subtitle ("Chitwan Branch · its own students"), from its team.
     const own = user.taskTeam && Teams.DEPARTMENTS[user.taskTeam] && Teams.DEPARTMENTS[user.taskTeam].source ? [user.taskTeam] : teamsOf(user).filter((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source);
     const branchName = own.map((d) => Teams.DEPARTMENTS[d].label).join(' and ');

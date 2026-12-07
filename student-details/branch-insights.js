@@ -208,7 +208,7 @@ function figuresOf(parts) {
   m.conversion = pct(m.visas, m.students);
   const days = apps.map((a) => span(a.applied, a.offer)).filter((d) => d !== null);
   m.offerDays = { count: days.length, average: average(days), median: median(days) };
-  const steps = [['All students', m.students], ['Applied', m.applied], ['Offer received', m.offered], ['Mock interview held', m.mocked], ['Final interview sat', m.fin], ['Final interview passed', m.passed],
+  const steps = [['All students', m.students], ['Applied', m.applied], ['Students with an offer', m.offered], ['Mock interview held', m.mocked], ['Final interview sat', m.fin], ['Final interview passed', m.passed],
     ['Deposit paid', m.paid], ['CAS received', m.cas], ['Visa applied', m.lodged], ['Visa received', m.visas]];
   const funnel = steps.map(([label, n], i) => {
     const before = i ? steps[i - 1][1] : null;

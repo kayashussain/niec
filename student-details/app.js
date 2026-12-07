@@ -2536,7 +2536,7 @@
     label.textContent = [col.charAt(0) + col.slice(1).toLowerCase(), describeRow(row)].join(' | ');
     const body = document.createElement('p');
     const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    body.textContent = iso ? new Date(Date.UTC(+iso[1], +iso[2] - 1, +iso[3])).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : value || 'No date';
+    body.textContent = iso ? new Date(Date.UTC(+iso[1], +iso[2] - 1, +iso[3])).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep') : value || 'No date';
     box.append(label, body);
     if (n) { const f = document.createElement('p'); f.className = 'cell-peek-more'; f.textContent = feedback ? `Feedback ${n}: ${feedback}` : `Feedback ${n}: not written yet`; box.append(f); }
     document.body.append(box);

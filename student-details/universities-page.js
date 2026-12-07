@@ -85,7 +85,7 @@
   const urgency = (days) => (days <= 7 ? 'is-urgent' : days <= 30 ? 'is-soon' : '');
   const left = (days) => (days === 0 ? 'Closes today' : days === 1 ? '1 day left' : `${days} days left`);
   const milesText = (m) => (m < 1 ? 'Under 1 mile' : Math.round(m) === 1 ? '1 mile' : `${Math.round(m)} miles`);
-  const when = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const when = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep');
 
   // Two letters from the university's name ("University of West London" -> "WL"), for its badge when there is no logo.
   function monogram(name) {

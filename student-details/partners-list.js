@@ -284,7 +284,7 @@
   // The day a partner was stopped, and by whom, for its row and its panel ("Ended on 4 Dec 2026 by Owner").
   const endedLine = (p) => {
     if (!p || p.status !== 'Ended') return '';
-    const day = p.endedAt ? new Date(p.endedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const day = p.endedAt ? new Date(p.endedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep') : '';
     return ['Ended', day ? `on ${day}` : '', p.endedBy ? `by ${p.endedBy}` : ''].filter(Boolean).join(' ');
   };
 

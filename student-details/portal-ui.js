@@ -11,7 +11,9 @@
     const key = String(locale) + JSON.stringify(options || {});
     let f = DATE_FORMATS.get(key);
     if (!f) { f = new Intl.DateTimeFormat(locale, options); DATE_FORMATS.set(key, f); }
-    return f.format(d);
+    // September as "Sep", as every other short month and the dates written by hand: newer browsers write "Sept" (the overseer,
+    // 7 Dec 2026). The rest of the text is exactly the browser's.
+    return f.format(d).replace(/\bSept\b/, 'Sep');
   }
   function el(tag, cls, text) {
     const e = document.createElement(tag);

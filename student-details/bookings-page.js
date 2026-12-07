@@ -156,7 +156,7 @@
     // course under the name; since when the student is at Mock Stage shows on pointing at the row.
     side.append(listCard('No mock booked yet', 'At Mock Stage with no mock booked or held. Send them your booking link.', data.unbooked || [],
       (s) => [s.university || 'No University yet', s.course].filter(Boolean).join(SEP), 'Nobody is waiting.',
-      (s) => (s.since ? `At Mock Stage since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'At Mock Stage')));
+      (s) => (s.since ? `At Mock Stage since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace(/\bSept\b/, 'Sep')}` : 'At Mock Stage')));
     grid.append(side);
     wrap.append(grid);
     return wrap;
@@ -307,7 +307,7 @@
       dirty();
       dateRows.replaceChildren();
       Object.keys(dates).sort().forEach((day) => {
-        const label = new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+        const label = new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep');
         const row = dayRow(label, dates[day], drawDates, null, null, () => { delete dates[day]; drawDates(); });
         dateRows.append(row);
       });

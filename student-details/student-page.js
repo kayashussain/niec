@@ -864,7 +864,7 @@
       // of 6 Dec 2026). A Word (.docx) document opens in a window, read in the browser (mammoth.js, the owner, 6 Dec 2026).
       const all = docsOf(t.key);
       const shown = t.name.replace(/ Of /g, ' of '); // shown in sentence style; the stored type name stays as it is
-      const localDay = (iso) => { const x = new Date(iso); return isNaN(x) ? day(String(iso || '').slice(0, 10)) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+      const localDay = (iso) => { const x = new Date(iso); return isNaN(x) ? day(String(iso || '').slice(0, 10)) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep'); };
       const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
       const fileLinks = (f, into) => {
         const url = fileUrl(f); const join = (f.slot || 1) > 1 ? '&' : '?';
@@ -1735,7 +1735,8 @@
       if (forOffer && !now) { setTimeout(() => result.input.focus(), 50); }
       result.input.addEventListener('change', show);
       show();
-      form.append(uniF.wrap, courseF.wrap, result.wrap, applied.wrap, when2.wrap, reason.wrap);
+      // The same fields in the same order as Add application (the overseer, 7 Dec 2026): the day it was submitted, then the update.
+      form.append(uniF.wrap, courseF.wrap, applied.wrap, result.wrap, when2.wrap, reason.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');

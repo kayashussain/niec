@@ -294,7 +294,7 @@ function glanceOf(u, season) {
       // The date written short, as a direct route's page, its rows and Share write it ("4 Dec 2026"; version 1.6, fix round 2).
       // A date read from a partner's own wording ("7th DEC") is written the same way as the rest ("7 Dec 2026").
       const read = open ? FactPresent.parseDate(open.applyBy.when, open.name) : null;
-      const day = read && read.date instanceof Date ? read.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+      const day = read && read.date instanceof Date ? read.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep') : '';
       next = open ? { intake: open.name, when: day || FactPresent.shortMonths(open.applyBy.when), days: open.applyBy.days } : null;
       closed = mine.length > 0 && !open;
     }

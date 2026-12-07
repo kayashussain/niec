@@ -18,7 +18,7 @@
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const P = window.FactPresent;
   // A date typed in a partner's own way ("7th DEC") written as every other date ("7 Dec 2026"); anything that is not a date stays as it is.
-  const tidyDay = (when, intake) => { const r = when && P.parseDate ? P.parseDate(String(when), intake || '') : null; return r && r.date instanceof Date && !/closed/i.test(String(when)) ? r.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : when; };
+  const tidyDay = (when, intake) => { const r = when && P.parseDate ? P.parseDate(String(when), intake || '') : null; return r && r.date instanceof Date && !/closed/i.test(String(when)) ? r.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep') : when; };
   let uni = null;
   let me = {};
   let courseData = null;
@@ -425,7 +425,7 @@
   }
   // "Partners differ" (version 1.6, D3): under a figure two partners give differently, each partner's value and the day it was read.
   // Closed by default; the figure shown stays the main partner's.
-  const shortDay = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kathmandu' }); };
+  const shortDay = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kathmandu' }).replace(/\bSept\b/, 'Sep'); };
   function differNote(box, list, isMoney = false) {
     if (!box || !Array.isArray(list) || list.length < 2) return;
     const d = el('details', 'up-differ no-print');

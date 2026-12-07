@@ -216,7 +216,19 @@
   // The three bars under a figure: this intake and the two before it (oldest first), this one in blue. "J27" is Jan 2027.
   // "Jan 2027" is "January 2027" on the intake tabs (board B2); a name in some other way stays as it is.
   const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const fullLabel = (label) => { const x = /^([A-Za-z]{3}) (\d{4})$/.exec(label); const i = x ? MONTHS_FULL.findIndex((n) => n.startsWith(x[1])) : -1; return i >= 0 ? `${MONTHS_FULL[i]} ${x[2]}` : label; };
+  // One name for each intake on the whole page (the overseer, 7 Dec 2026): the season the teams name, "January 2027", "April/May 2027"
+  // or "September 2026", in the tabs, under the bars, over the growth panels and the Universities table, and after "Deferred from".
+  // The intakes' months as answer 59 has them (intake-window.js): January to March, April to August, September to December. The page
+  // is given each intake's short label ("Jan 2027", "May 2027" for the sheet "April/May 2027"); one in some other form stays as it is.
+  const SEASONS = [{ name: 'January', last: 2 }, { name: 'April/May', last: 7 }, { name: 'September', last: 11 }];
+  const seasonOf = (label) => {
+    const x = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(String(label || '').trim());
+    const month = x ? MONTHS_FULL.findIndex((n) => n.slice(0, 3).toLowerCase() === x[1].toLowerCase()) : -1;
+    if (month < 0) return null;
+    const s = SEASONS.find((z) => month <= z.last);
+    return { name: `${s.name} ${x[2]}`, ends: new Date(Number(x[2]), s.last + 1, 1) };
+  };
+  const intakeName = (label) => { const s = seasonOf(label); return s ? s.name : String(label || ''); };
   const shortLabel = (label) => { const x = /^([A-Za-z]{3}) \d{2}(\d{2})$/.exec(label); return x ? x[1][0] + x[2] : label; };
   function miniBars(values, labels) {
     const NS = 'http://www.w3.org/2000/svg';
@@ -251,7 +263,8 @@
     const list = [
       ['students', m.students, 'Students', m.deferredIn ? `${m.deferredIn} deferred in` : 'In this intake'],
       ['applications', m.applications, 'Applications', `From ${count(m.applied, 'student')}`],
-      ['offers', m.offers, 'Offers', `To ${count(m.offered, 'student')}`],
+      // The tile counts offers; its note the students with one (the overseer, 7 Dec 2026: "9 offers · To 10 students" read as a contradiction).
+      ['offers', m.offers, 'Offers', `${count(m.offered, 'student')} with an offer`],
       ['mocks', m.mocked, 'Mock interviews', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
       ['payments', m.paid, 'Deposits paid', 'Payment Date saved'], // decision 2: the saved date is the event, as on board B2
@@ -278,7 +291,7 @@
   function funnelCard(it) {
     const m = it.m;
     const days = m.offerDays;
-    const tip = `Students who reached each step. The chip at the end is the share of the step before; amber marks a step where fewer than 60% moved on. ${count(m.offers, 'offer')} ${m.offers === 1 ? 'goes' : 'go'} to ${count(m.offered, 'student')}, because a student can get offers from more than one university.${days.count ? ` An offer takes ${count(days.average, 'day')} on average (middle ${count(days.median, 'day')}), from ${count(days.count, 'offer')} with both days recorded.` : ''}${it.current ? ' This intake is still running, so its later steps will fill in.' : ''}`;
+    const tip = `Students who reached each step. The chip at the end is the share of the step before; amber marks a step where fewer than 60% moved on. Offers and students with an offer are counted apart: ${count(m.offers, 'offer')} saved, ${count(m.offered, 'student')} with an offer. A student can get offers from more than one university, and a student who has gone past the offer (a mock held, a later stage) without its day saved counts as a student with an offer, not as an offer.${days.count ? ` An offer takes ${count(days.average, 'day')} on average (middle ${count(days.median, 'day')}), from ${count(days.count, 'offer')} with both days recorded.` : ''}${it.current ? ' This intake is still running, so its later steps will fill in.' : ''}`;
     const c = card('Conversion', tip, 'bd-card');
     c.querySelector('.md-card-head').after(el('p', 'bd-card-sub', 'From saved dates only')); // board B2 (6 Dec 2026); the "?" stays
     const top = Math.max(1, it.funnel[0].n);
@@ -340,14 +353,12 @@
 
   // Intake by intake: a group of four bars for each intake, oldest first, then the two intakes to come (dashed, expected). The
   // numbers sit on the bars; how the expected ones are worked out sits behind the "?".
-  // An intake whose start month has not ended yet is still running, whether or not it is the newest sheet (live, 7 Dec 2026: the
-  // January 2027 intake, its students still on their way to a visa, read "Complete" under its bars once an April/May sheet was added).
-  // The label is "Jan 2027" (branch-insights.js intakeLabel); a label without a month and year keeps the old reading.
+  // An intake whose last start month has not ended yet is still running, whether or not it is the intake the page opens on (live,
+  // 7 Dec 2026: January 2027 read "Complete" under its bars once an April/May sheet was added). January runs to the end of March,
+  // April/May to the end of August, September to the end of December (answer 59).
   function notOver(label) {
-    const m = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\W*(\d{4})/i.exec(String(label || ''));
-    if (!m) return false;
-    const month = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[1].toLowerCase());
-    return new Date() < new Date(Number(m[2]), month + 1, 1);
+    const s = seasonOf(label);
+    return Boolean(s) && new Date() < s.ends;
   }
   function chartCard(d) {
     const ex = d.expected;
@@ -355,14 +366,14 @@
     if (ex) {
       const g = ex.growth;
       const r = ex.rates;
-      tip += ` The two dashed groups are the next intakes, expected and not recorded. New students: each intake has brought ${Math.abs(g)}% ${g < 0 ? 'fewer' : 'more'} new students than the one before, on average, and that is carried on. Offers, interviews passed and visas: new students times what ${ex.basis.join(' and ')} achieved for each student (${r.offers.toFixed(1)} offers, ${r.passed.toFixed(1)} interviews passed and ${r.visas.toFixed(1)} visas for every student, on average). A rough guide, not a target; students who defer in come on top.`;
+      tip += ` The two dashed groups are the next intakes, expected and not recorded. New students: each intake has brought ${Math.abs(g)}% ${g < 0 ? 'fewer' : 'more'} new students than the one before, on average, and that is carried on. Offers, interviews passed and visas: new students times what ${ex.basis.map(intakeName).join(' and ')} achieved for each student (${r.offers.toFixed(1)} offers, ${r.passed.toFixed(1)} interviews passed and ${r.visas.toFixed(1)} visas for every student, on average). A rough guide, not a target; students who defer in come on top.`;
     } else {
       tip += ' There are not enough intakes yet to say what the next ones will bring. Once there is an earlier intake with students, the two to come are shown here.';
     }
     const c = card('Intake by intake', tip, 'bd-card');
     const real = [...d.intakes].reverse();
-    const groups = real.map((i) => ({ label: i.label, vals: [i.m.students, i.m.offers, i.m.passed, i.m.visas], foot: `${i.current || notOver(i.label) ? 'Running' : 'Complete'}${i.m.conversion === null ? '' : ` · ${i.m.conversion}% to a visa`}`, dash: false }));
-    if (ex) ex.next.forEach((n) => groups.push({ label: n.label, vals: [n.students, n.offers, n.passed, n.visas], foot: `Expected${n.students ? ` · ${P(pctOf(n.visas, n.students))} to a visa` : ''}`, dash: true }));
+    const groups = real.map((i) => ({ label: intakeName(i.label), vals: [i.m.students, i.m.offers, i.m.passed, i.m.visas], foot: `${i.current || notOver(i.label) ? 'Running' : 'Complete'}${i.m.conversion === null ? '' : `\n${i.m.conversion}% to a visa`}`, dash: false }));
+    if (ex) ex.next.forEach((n) => groups.push({ label: intakeName(n.label), vals: [n.students, n.offers, n.passed, n.visas], foot: `Expected${n.students ? `\n${P(pctOf(n.visas, n.students))} to a visa` : ''}`, dash: true }));
     const max = Math.max(1, ...groups.flatMap((g) => g.vals));
     const key = el('div', 'bd-key');
     [['students', 'Students'], ['offers', 'Offers received'], ['passed', 'Interviews passed'], ['visas', 'Visas received']].forEach(([k, l]) => key.append(el('span', `bd-key-${k}`, l)));
@@ -387,7 +398,7 @@
   // One line for each university the branch applied to, ending with the intake's own total.
   function universitiesCard(it) {
     const m = it.m;
-    const c = card(`Universities · ${it.name}`, 'One line for each university the branch applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.', 'bd-card');
+    const c = card(`Universities · ${intakeName(it.label)}`, 'One line for each university the branch applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.', 'bd-card');
     const rows = it.universities.map((u) => ({ cells: [cell(el('b', '', u.name)), cell(String(u.applications)), cell(String(u.offers)), cell(ratePill(u.offerRate)), cell(String(u.fin)), cell(String(u.passed)), cell(ratePill(u.passRate)), cell(String(u.lodged)), cell(String(u.visas)), cell(ratePill(u.visaRate))] }));
     if (!rows.length) { c.append(el('p', 'md-quiet', 'No application has been made yet.')); return c; }
     rows.push({ cls: 'is-total', cells: [cell(el('b', '', 'All universities')), cell(String(m.applications)), cell(String(m.offers)), cell(ratePill(m.offerRate)), cell(String(m.fin)), cell(String(m.passed)), cell(ratePill(m.passRate)), cell(String(m.lodged)), cell(String(m.visas)), cell(ratePill(m.visaRate))] });
@@ -405,7 +416,7 @@
       const running = r.tag === 'Still running' || notOver(r.label); // the same reading as under the bars of Intake by intake
       const panel = el('div', 'bd-ic');
       const head = el('div', 'bd-ic-head');
-      head.append(el('span', '', r.name));
+      head.append(el('span', '', intakeName(r.label)));
       if (r.tag || running) head.append(el('span', `bd-pill ${running ? '' : r.tag === 'Strongest' ? 'is-good' : r.tag === 'Weakest' ? 'is-low' : ''}`.trim(), running ? 'Running' : r.tag));
       const sub = [r.deferredIn ? `${r.deferredIn} deferred in` : '', r.deferredOut ? `${r.deferredOut} deferred out` : ''].filter(Boolean);
       panel.append(head, el('b', 'bd-ic-big', P(r.conversion.value)), el('span', 'bd-ic-cap', ['converted to a visa', ...sub].join(' · ')));
@@ -434,7 +445,7 @@
     }
   }
   const trOf = (cells) => { const tr = el('tr'); cells.forEach((c) => tr.append(c)); return tr; };
-  const nameCell = (p, ids) => { const box = el('span', 'bd-who'); box.append(studentLink(p.id, ids, 'bd-name')); box.firstChild.textContent = p.name; if (p.from) box.append(el('small', '', `Deferred from ${p.from}`)); return cell(box); };
+  const nameCell = (p, ids) => { const box = el('span', 'bd-who'); box.append(studentLink(p.id, ids, 'bd-name')); box.firstChild.textContent = p.name; if (p.from) box.append(el('small', '', `Deferred from ${intakeName(p.from)}`)); return cell(box); };
 
   // One line for each university a student applied to, so a student appears once for each.
   function applicationsCard(it) {
@@ -527,7 +538,7 @@
         seg.setAttribute('role', 'tablist');
         seg.setAttribute('aria-label', 'Which intake');
         d.branch.intakes.forEach((i) => {
-          const b = h('button', { class: 'tda-view', type: 'button', role: 'tab', 'aria-selected': String(i === it), title: i.name }, fullLabel(i.label));
+          const b = h('button', { class: 'tda-view', type: 'button', role: 'tab', 'aria-selected': String(i === it), title: i.name }, intakeName(i.label));
           b.addEventListener('click', () => { chosen = i.name; draw2(); });
           seg.append(b);
         });
@@ -540,7 +551,7 @@
       // the same students (6 Dec 2026).
       if (it.todo && it.todo.length) out.splice(2, 0, todoCard(it.todo));
       if (it.people) out.push(applicationsCard(it), everyStudentCard(it));
-      else out.push(el('p', 'bd-quiet', `The applications and every student step by step are listed for the current intake (${(d.branch.intakes.find((i) => i.current) || d.branch.intakes[0]).label}). Another intake is shown in numbers, with its own Needs attention.`));
+      else out.push(el('p', 'bd-quiet', `The applications and every student step by step are listed for ${intakeName((d.branch.intakes.find((i) => i.current) || d.branch.intakes[0]).label)}. Another intake is shown in numbers, with its own Needs attention.`));
       page.replaceChildren(...out);
     };
     const draw2 = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };

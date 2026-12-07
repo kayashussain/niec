@@ -13,7 +13,7 @@
   const P = window.Portal;
   if (!P) return;
   const { el } = P;
-  const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never');
+  const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\bSept\b/, 'Sep') : 'Never');
   const WORD = { ok: 'Working', failing: 'Needs attention', waiting: 'Not run yet', off: 'Switched off' };
 
   function details(data) {

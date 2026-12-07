@@ -97,7 +97,7 @@
     if (m) {
       const [a, b] = [+m[1], +m[2]];
       const [dd, mm] = a > 12 ? [a, b] : b > 12 ? [b, a] : [a, b];
-      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) { const date = new Date(Date.UTC(+m[3], mm - 1, dd)); return { date, text: date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), raw: m[0] }; }
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) { const date = new Date(Date.UTC(+m[3], mm - 1, dd)); return { date, text: date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep'), raw: m[0] }; }
     }
     let day; let month; let year; let found;
     m = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]{3,9})\.?,?(?:\s+(\d{4}))?\b/.exec(t);
@@ -174,7 +174,7 @@
       const d = parseDate(line);
       if (!d) continue;
       const days = daysLeft(d.date, now);
-      if (days >= 0) return { date: d.date, days, when: d.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) };
+      if (days >= 0) return { date: d.date, days, when: d.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep') };
     }
     return null;
   }
@@ -523,7 +523,7 @@
   // of the window, unless the line is headed by an intake of another season. When the last of them has passed, that season is closed
   // for this university: { season, when }, else null. A page with no CAS date written closes by the calendar (intake-window.js).
   const HEAD = /^([A-Za-z]+\.?\s+\d{4})\s*:/;
-  const fmtDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const fmtDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep');
   // The lines of a partner page that belong to one season: those headed by a month of it ("May 2027: Apply by ..."); a line with no
   // heading belongs to the first season read (the page as it was before more seasons were kept).
   const linesOfSeason = (lines, part, isFirst) => (lines || []).filter((l) => { const h = HEAD.exec(String(l).trim()); return h ? part.startsWith(h[1]) : isFirst; });

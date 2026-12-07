@@ -151,7 +151,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
   };
   const write = (d) => { cache = d; fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(file, JSON.stringify(d, null, 1)); };
   const isOn = (id) => enabled[id] === undefined || (typeof enabled[id] === 'function' ? Boolean(enabled[id]()) : Boolean(enabled[id]));
-  const when = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso || ''); } };
+  const when = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\bSept\b/, 'Sep'); } catch (e) { return String(iso || ''); } };
   const newId = () => require('crypto').randomBytes(6).toString('hex');
 
   // Tells Admin: the notification, the line in Activity and (for a problem) the email, at most one a day for this reading.

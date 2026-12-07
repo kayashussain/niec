@@ -334,7 +334,7 @@
     head.append(el('h2', '', uni.name), el('span', `bp-status ${PILL[uni.status] || 'green'}`, uni.status || 'Active'));
     // As on B2B Partners: the students and visas under the name, and when it was last saved, in the office's date style.
     const st = statOf(uni);
-    const saved = uni.updatedAt ? `Saved ${new Date(uni.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${uni.updatedBy ? ' by ' + uni.updatedBy : ''}` : '';
+    const saved = uni.updatedAt ? `Saved ${new Date(uni.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep')}${uni.updatedBy ? ' by ' + uni.updatedBy : ''}` : '';
     form.append(head, el('p', 'pu-saved', [st.students ? `${plural(st.visas, 'visa')} from ${plural(st.students, 'student')}` : '', saved].filter(Boolean).join(' · ')));
     if (uni.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(uni)}. The students who went through it keep it on their row and card.`));
     // How to apply and the students at a glance, as on its card before (Open portal, the login with copy buttons; applied, offers, visas).

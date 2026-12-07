@@ -88,7 +88,7 @@ test('in the browser: each mark is on exactly while the page holds the part, aft
   }
 });
 
-test('dates on Today, Follow-up, the card and My dashboard: one kept formatter per style writes exactly what toLocaleDateString wrote', () => {
+test('dates on Today, Follow-up, the card and My dashboard: one kept formatter per style writes exactly what toLocaleDateString wrote, with September as "Sep"', () => {
   const vm = require('node:vm');
   const box = { console };
   vm.runInNewContext(read('student-details/portal-ui.js'), box);
@@ -103,12 +103,14 @@ test('dates on Today, Follow-up, the card and My dashboard: one kept formatter p
   for (let i = 0; i < 3000; i++) {
     const d = new Date(Date.UTC(2024, 0, 1) + i * 37 * 3600000 + (i % 60) * 60000);
     for (const [locale, options] of STYLES) {
-      const before = options.hour ? d.toLocaleTimeString(locale, options) : d.toLocaleDateString(locale, options);
+      // The browser's own words, except September short, which the portal writes "Sep" as every other short month (7 Dec 2026).
+      const before = (options.hour ? d.toLocaleTimeString(locale, options) : d.toLocaleDateString(locale, options)).replace(/\bSept\b/, 'Sep');
       assert.strictEqual(dateText(d, locale, options), before);
       checked++;
     }
   }
   assert.strictEqual(dateText(new Date('not a date'), 'en-GB', { day: 'numeric' }), new Date('not a date').toLocaleDateString('en-GB', { day: 'numeric' }));
+  assert.strictEqual(dateText(new Date(Date.UTC(2026, 8, 19, 12)), 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), '19 Sep 2026');
   assert.ok(checked === 24000);
   for (const file of ['student-details/portal-ui.js', 'student-details/followup-page.js', 'student-details/my-dashboard-page.js']) {
     assert.ok(!/\.toLocale(Date|Time)String\(/.test(read(file)), `${file}: write dates with Portal.dateText (a kept formatter)`);
