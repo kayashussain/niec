@@ -46,6 +46,8 @@
     try {
       const r = await api(`/api/cards/${encodeURIComponent(state.student.id)}`);
       state.options = (r.card && r.card.options) || [];
+      // A Hold or Withdrawn student of the Follow-up Team: shortlisted, but sent on only after Admin brings them back (answer 41).
+      state.canSend = !(r.can && r.can.sendCourses === false);
       state.student.email = (r.student && r.student.row && r.student.row.EMAIL) || '';
       if (r.student && r.student.name) state.student.name = r.student.name;
     } catch (e) { state.student = null; remember(null); state.options = []; }
@@ -220,7 +222,8 @@
     const menu = root.Portal.taskMenu([
       ['Open the student card', () => window.open(`/student?id=${sid}#options`, '_blank', 'noopener')],
       list.length ? ['Share options with the student', () => emailOptions(state.student, list).then((r) => { if (r) loadOptions().then(changed); })] : null,
-      list.length ? ['Assign to the Application Team', () => assign(state.student, list).then((r) => { if (r) { state.order = null; loadOptions().then(changed); } })] : null,
+      list.length && state.canSend === false ? ['Assign to the Application Team: Admin brings the student back first', () => say((root.TeamRules && root.TeamRules.FOLLOWUP_SEND_REFUSAL) || 'Ask Admin to bring the student back to Inquiry or Defer first.', true)] : null,
+      list.length && state.canSend !== false ? ['Assign to the Application Team', () => assign(state.student, list).then((r) => { if (r) { state.order = null; loadOptions().then(changed); } })] : null,
       ['Change student', () => choose()],
       ['Stop shortlisting', () => stop(), true],
     ]);

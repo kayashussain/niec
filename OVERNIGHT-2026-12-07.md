@@ -8,7 +8,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 - Every upload: a zip of the data and of the code in `~/backups` first, the live files compared with the last upload (nothing changed
   by hand), the changed files uploaded and read back byte for byte, a restart, `/healthz` watched, then a browser check of every Admin
   page at 1366 x 768, 910 and 2040 px wide (browser zoom 150% and 67% on the laptop). Students on live: 382 in 3 intakes, before and after.
-- `npm test` before every upload, with the accessibility checker installed (826 tests, all passing at the last upload).
+- `npm test` before every upload, with the accessibility checker installed (829 tests, all passing at the last upload).
 
 ## Live versions tonight (code shown by /healthz)
 | Wave | Code | What it brought |
@@ -24,6 +24,19 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 13 | cb4dbb82 | **Admin's and the Manager's Dashboard drew nothing since wave 10** (it stayed grey): a script order, found by live QA round 3 and fixed with a test; Bookings K1-K4 and the public booking page; Universities U3 (All filters), U5/U6 (courses), U7 (Share), U8 (Shortlist), the video tile |
 | 13b | c1e6e62a | "What to act on" asks for costs on Events and marketing (the Channels page is gone); no "Mock Team" line above Interview guidelines |
 | 14 | dbbf7264 | Every window on the student card in the canvas look for every team (Assign a task, Record offer, Add application, Payment, CAS, Visa, Mock, Upload, Mark as done, Reschedule, Reassign, questions); Incentive I2, Events E2-E4, Restore data V2 (Start fresh now red); a university's page draws its menu and outline before its scripts arrive; Add application opens at once (0.07 s instead of 0.8 s) |
+| 15 | c023a3ed | The side menu measured against every menu board for every account (account block, section labels, Fold the menu as a plain row, folded positions, Ctrl K window, Add email); the Follow-up Team: on a Hold or Withdrawn student the send button says why it cannot send (answer 41) instead of opening a window, notes typed in 400, the list whole at 150% |
+| 16a | 6f8bedfb | The student card's six tabs fit All Students' side panel at browser zoom 150% (CAS was cut and Visa hidden past the edge) |
+
+## Final checks of the night
+- **Live QA round 4 (wave 15): no faults.** Admin, Application Team, Mock Team and a branch, at 1366, 910 and 2040 px: every menu page,
+  the account menu, fold, Ctrl K, the intake picker and +, Show numbers, column filters, Add student, every card tab and its windows,
+  Assign a task, Users, Partners, Events, Bookings, /book, Universities (All filters, courses, Share, Shortlist), the Dashboard drawn in
+  full. No sideways spill, no script errors, no failed requests, every window closes with Escape.
+- **Code review rounds 2, 3 and 4: nothing to fix** (rights of the early answers, the inline script hashes, generated files in step,
+  no rule that matches nothing, no script waiting for one loaded later).
+- **The side menu on live**, four logins x three widths, open and folded: equal to the boards.
+- A cold first open from the cloud takes about 5 s (distance and old-style connections); from the office it should be quicker, and after
+  the first visit the files come from the browser's cache. Speed round 3 (above) is the next step.
 
 ## Decisions for you (nothing here was changed without you)
 1. **Ctrl K on the menu** is #666d79, one shade darker than the canvas's #69707c: the canvas colour fails the accessibility contrast
@@ -39,6 +52,15 @@ For the owner, to read in the morning. Everything below is live on https://stude
    Visa Issued, nothing misfiled).
 7. **Follow-up Team and Manager** have no login in the cloud environment, so they were checked on the demo only (both look and work
    like the boards). Add `NIEC_FOLLOWUP_*` and `NIEC_MANAGER_*` to the environment to have them checked live too.
+
+## Ready but not uploaded (on purpose)
+- **Speed round 3**, branch `claude/speed-3` (5ea853c): the server joins each page's scripts into one cached file as it sends the page
+  (All Students 17 script requests to 6). Demo: All Students rows 4.2 s to 3.1 s, Today 3.4 s to 2.4 s; every style identical. Held back
+  because it changes when scripts run, the same kind of change that left the Dashboard blank tonight, and the last hour left no time for a
+  full live check after it. Upload it in the day with a live QA round straight after. Its other part (no Inter font preload on pages that
+  never use it) is safe.
+- Roboto stays preloaded: the hidden "Skip to content" link and the toasts are drawn in Roboto. Moving them to IBM Plex is a look change
+  for you to decide.
 
 ## Not a fault (checked)
 - A team's new student goes into the newest intake and the page switches there to show the row (the window says which intake).

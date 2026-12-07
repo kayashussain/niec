@@ -338,6 +338,16 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tl-item:is(.is-auto, .i
   #view#view#view#view#view.nc .nc-app-right { grid-column: 2 !important; justify-content: space-between !important; }
   #view#view#view#view#view.nc .nc-app-dates { text-align: left !important; }
 }
+/* The card in All Students' side panel at browser zoom 125% to 150% on the laptop (the panel's page is about 814 to 900px wide): the six tabs as six
+   equal columns that always fit, their short line wrapping onto a second row, as the board's strip at 1366 (N1 to N6). The phone rule
+   above made them a sideways scroller with 140px tabs, so CAS was cut and Visa hidden past the edge (the overseer's QA, 7 Dec 2026).
+   A phone (under 600px) keeps the scroller. */
+@media (min-width: 600px) and (max-width: 900px) {
+  #view#view#view#view#view.nc .nc-tabs { display: grid !important; grid-template-columns: repeat(var(--nc-tabs, 6), minmax(0, 1fr)) !important; gap: 10px !important; padding: 0 20px !important; overflow: visible !important; }
+  #view#view#view#view#view.nc .nc-tab { flex: none !important; min-width: 0 !important; padding: 12px 2px 10px !important; }
+  #view#view#view#view#view.nc .nc-tab-top { gap: 6px !important; font-size: 14px !important; }
+  #view#view#view#view#view.nc .nc-tab-sub { padding-left: 26px !important; font-size: 12px !important; line-height: 1.35 !important; overflow-wrap: normal !important; word-break: normal !important; }
+}
 @media (max-width: 520px) {
   #view#view#view#view#view.nc .nc-row { grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
   #view#view#view#view#view.nc .nc-actions { width: 100% !important; }

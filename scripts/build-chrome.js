@@ -2178,6 +2178,42 @@ ${A} body .niec-header .niec-sep { padding-top: 6px; padding-bottom: 2px; }
 @media (max-height: 520px) {
 ${A} body .niec-header .niec-nav { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; }
 }
+/* Menu QA of 7 Dec against boards M1, M2 and P1 to P4, measured in CSS px (the menu is drawn at 100%, answer 43). The words at the font's
+   own line height; the section label .04em apart, 39px; the account 52px with a 32px mark in #dcfce7, the name 600 and the team 12px, a
+   16px caret; a 1px #e1e4ea line 4px in from each side, 8px above the account; Fold the menu a plain row as drawn (no box, #69707c, one
+   chevron), the two chevrons only on the folded menu's Unfold; in the account menu the head at the font's line height and a hairline
+   above Log out. Fold the menu stays under the account (answer 43). */
+${A} body:not(#qa1):not(#qa2) .niec-header :is(.niec-lbl, .niec-brand-name, .niec-search-lbl, .niec-fold-lbl, .niec-account-name, .niec-account-role, .niec-menu-head b, .niec-menu-head span, .niec-menu-note) { line-height: normal; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-sep, ${A} body:not(#qa1):not(#qa2) .niec-header .niec-sep span { letter-spacing: .04em; line-height: normal; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-account { margin-top: auto; padding-top: 8px; border-top: 0; position: relative; }
+${L} body:not(#qa1):not(#qa2) .niec-header .niec-account::before { content: ""; position: absolute; top: 0; left: 4px; right: 4px; height: 1px; background: #e1e4ea; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-account-btn { min-height: 52px; height: 52px; padding: 0 10px; gap: 10px; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-avatar { flex: 0 0 32px; width: 32px; height: 32px; font-size: 12px; }
+${L} body:not(#qa1):not(#qa2) .niec-header .niec-avatar { background: #dcfce7; color: #14532d; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-account-name { font-weight: 600; }
+${A}:not(#cr0):not(#cr1):not(#cr2) body:not(#qa1):not(#qa2) .niec-header .niec-account-role:not(#qa3) { font-size: 12px; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-caret, ${A} body:not(#qa1):not(#qa2) .niec-header .niec-caret svg { width: 16px; height: 16px; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-toggle { padding: 0 14px; gap: 12px; font-weight: 400; }
+${L} body:not(#qa1):not(#qa2) .niec-header .niec-toggle { background: transparent; border: 0; color: #69707c; }
+${L} body:not(#qa1):not(#qa2) .niec-header .niec-toggle:hover { background: #e9ebef; color: #16181d; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-fold-ico svg { stroke-width: 1.8; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-fold-ico .niec-fold-two { display: none; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-fold-ico .niec-fold-one { display: none; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-fold-ico .niec-fold-two { display: inline; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-fold-ico svg { stroke-width: 1.9; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-toggle { width: 48px; padding: 0; gap: 0; }
+${L}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-toggle { background: #fff; border: 1px solid #e7e9ee; color: #3d434d; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-account { padding-top: 0; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-account::before { content: none; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-account-btn { height: 36px; min-height: 36px; padding: 0; margin: 0 0 10px; }
+/* Boards X2, X3 and K1 to K3 (folded): 20px above the mark and under Unfold, the mark 14px over Search, Search 8px over Today. */
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header { padding: 20px 12px; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-brand { padding: 0 0 14px; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-search { margin: 0 0 8px; }
+${A}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-avatar { flex-basis: 36px; width: 36px; height: 36px; font-size: 13px; }
+${L}[data-nav="closed"] body:not(#qa1):not(#qa2) .niec-header .niec-avatar { background: #e6f2ea; color: #14532d; }
+${A} body:not(#qa1):not(#qa2) .niec-header .niec-logout { position: relative; }
+${L} body:not(#qa1):not(#qa2) .niec-header .niec-logout::before { content: ""; position: absolute; top: -7px; left: 0; right: 0; height: 1px; background: #f0f2f5; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the Follow-up Team's All Students (followup.html) and the windows every team opens (Add student, the
@@ -2237,6 +2273,8 @@ ${A} ${FU} .fu-thread :is(.tk-thread, .tk-body, .tk-inner) { margin: 0; padding:
 ${A} ${FU} .fu-thread .tk-compose { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
 ${A} ${FU} .fu-thread .tk-input { flex: 1; height: 40px; min-height: 40px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; line-height: 20px; box-shadow: none; resize: none; }
 ${A} ${FU} .fu-thread .tk-input::placeholder { color: #69707c; opacity: 1; }
+/* F2 and F3 (QA of 7 Dec 2026): what is typed in a note or an update is regular, as drawn (the Chrome look made it 500) */
+${A} ${FU} :is(.fu-strip textarea, .fu-thread .tk-input) { font-weight: 400; }
 ${A} ${FU} .fu-thread .tk-input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
 ${A} ${FU} .fu-thread .tk-send, ${A} ${FU} .fu-thread .tk-send:disabled { flex: none; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; box-shadow: none; opacity: 1; }
 ${A} ${FU} .fu-thread .tk-send:disabled { cursor: default; }
@@ -2275,7 +2313,8 @@ ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax
 ${A} ${FU} :is(.fu-panel, .fu-bar, .fu-tags) { line-height: normal; }
 ${A} ${FU} :is(.fu-panel, .fu-bar, .fu-tags) * { line-height: inherit; }
 ${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
-${A} ${FU} .fu-row.head > * { white-space: nowrap; }
+/* a heading wraps to a second line on a narrow window rather than running into the next one (QA of 7 Dec 2026: "Next follow-up" ran into "Interest level" at 910px) */
+${A} ${FU} .fu-row.head > * { white-space: normal; line-height: 1.3; }
 ${A} ${FU} #list > .fu-item, ${A} ${FU} #list > .fu-row:not(.head) { border-bottom: 1px solid #eef0f3; contain-intrinsic-size: auto 82px; }
 ${A} ${FU} #list > .fu-item:has(> .fu-strip) { border-bottom-color: #e7e9ee; background: #fbfcfd; }
 ${A} ${FU} #list > .fu-item:has(> .fu-strip) > .fu-row { border-bottom: 1px solid #eef0f3; }
@@ -2351,7 +2390,7 @@ ${A} ${FU} .fu-empty { padding: 34px 20px; border: 0; font-size: 14px; color: #6
 ${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {
-${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) auto; }
+${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) 118px; } /* the buttons' column a fixed width, so the headings line up with the rows (an auto column sized itself to the empty heading cell; QA of 7 Dec 2026) */
 /* Follow-up QA of 7 Dec 2026 at 910px: the interest level and the pill kept whole, the two buttons one above the other. */
 ${A} ${FU} .fu-tgv { width: auto; }
 ${A} ${FU} .fu-act { flex-direction: column; align-items: stretch; }
@@ -2424,6 +2463,9 @@ ${A} ${PAL} .fly-pal-main b { display: block; font-size: 14px; font-weight: 500;
 ${A} ${PAL} .fly-pal-main small { font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${A} ${PAL} .fly-pal-empty { padding: 14px 10px; font-size: 14px; color: #69707c; }
 ${A} ${PAL} .fly-pal-foot { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid #e7e9ee; background: #fafbfc; font-size: 12px; font-weight: 400; color: #69707c; }
+/* Menu QA of 7 Dec, board X2: the group name and the foot at the font's own line height; the foot's words regular, as drawn. */
+${A} ${PAL} .fly-pal-group, ${A} ${PAL} .fly-pal-foot, ${A} ${PAL} .fly-pal-foot span { line-height: normal; }
+${A} ${PAL} .fly-pal-foot span { font-weight: 400; }
 /* ---- X3: Add email (/my-email): the page frame ---- */
 ${L}:has(${BK}), ${L} body.sr360-bulk { background-color: #fff; }
 ${A} ${BK} { box-sizing: border-box; max-width: none; margin: 0; padding: 0 40px 28px; color: #16181d; }
@@ -2449,6 +2491,9 @@ ${A} ${SS} .ss-ico-signature { background-image: ${SVG('M4 20h4L19 9l-4-4L4 16zM
 ${A} ${SS} .ss-ico-whatsapp { background-image: ${SVG('M4 20l1.5-4A8 8 0 1112 20a8 8 0 01-4-1z', '%2314532d')}; }
 ${A} ${SS} .ss-ico .ss-dot { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 8px; background: #b45309; color: #fff; font-size: 10px; line-height: 1; font-weight: 700; }
 ${A} ${SS} .ss-ico .ss-dot.is-ok { background: #166534 ${SVG('M5 12l5 5L20 7', '%23fff', '3')} no-repeat center / 10px 10px; color: transparent; font-size: 0; }
+/* Menu QA of 7 Dec, board X3: the state dot 16px inside a 2px white ring (20px in all), 4px out at the corner. */
+${A} ${SS} .ss-ico .ss-dot:not(#qa1):not(#qa2) { right: -4px; bottom: -4px; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid #fff; border-radius: 8px; }
+${A} ${BK} #view > .p-head > div > h1 ~ p.p-sub, ${A} ${SS} details > summary { line-height: normal; }
 ${A} ${SS} .ss-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 ${A} ${SS} .ss-text b { font-size: 15px; line-height: 1.3; font-weight: 600; color: #16181d; }
 ${A} ${SS} .ss-text span { font-size: 13px; line-height: 1.4; font-weight: 400; color: #9a3412; }
