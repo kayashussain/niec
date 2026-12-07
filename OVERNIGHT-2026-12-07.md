@@ -8,7 +8,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 - Every upload: a zip of the data and of the code in `~/backups` first, the live files compared with the last upload (nothing changed
   by hand), the changed files uploaded and read back byte for byte, a restart, `/healthz` watched, then a browser check of every Admin
   page at 1366 x 768, 910 and 2040 px wide (browser zoom 150% and 67% on the laptop). Students on live: 382 in 3 intakes, before and after.
-- `npm test` before every upload, with the accessibility checker installed (826 tests, all passing at the last upload).
+- `npm test` before every upload, with the accessibility checker installed (828 tests, all passing at the last upload).
 
 ## Live versions tonight (code shown by /healthz)
 | Wave | Code | What it brought |
@@ -24,6 +24,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 13 | cb4dbb82 | **Admin's and the Manager's Dashboard drew nothing since wave 10** (it stayed grey): a script order, found by live QA round 3 and fixed with a test; Bookings K1-K4 and the public booking page; Universities U3 (All filters), U5/U6 (courses), U7 (Share), U8 (Shortlist), the video tile |
 | 13b | c1e6e62a | "What to act on" asks for costs on Events and marketing (the Channels page is gone); no "Mock Team" line above Interview guidelines |
 | 14 | dbbf7264 | Every window on the student card in the canvas look for every team (Assign a task, Record offer, Add application, Payment, CAS, Visa, Mock, Upload, Mark as done, Reschedule, Reassign, questions); Incentive I2, Events E2-E4, Restore data V2 (Start fresh now red); a university's page draws its menu and outline before its scripts arrive; Add application opens at once (0.07 s instead of 0.8 s) |
+| 15 | c023a3ed | The side menu measured against every menu board for every account (account block, section labels, Fold the menu as a plain row, folded positions, Ctrl K window, Add email); the Follow-up Team: on a Hold or Withdrawn student the send button says why it cannot send (answer 41) instead of opening a window, notes typed in 400, the list whole at 150% |
 
 ## Decisions for you (nothing here was changed without you)
 1. **Ctrl K on the menu** is #666d79, one shade darker than the canvas's #69707c: the canvas colour fails the accessibility contrast
