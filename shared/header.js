@@ -180,7 +180,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   header.innerHTML = `
-    <button type="button" class="niec-toggle" aria-label="Fold the menu" aria-expanded="true" title="Fold the menu"><span class="niec-fold-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></span><span class="niec-fold-lbl">Fold the menu</span></button>
+    <button type="button" class="niec-toggle" aria-label="Fold the menu" aria-expanded="true" title="Fold the menu"><span class="niec-fold-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path class="niec-fold-one" d="M15 6l-6 6 6 6"/><path class="niec-fold-two" d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></span><span class="niec-fold-lbl">Fold the menu</span></button>
     <a class="niec-brand" href="/today" title="Home" id="niecHome" aria-label="Student Recruit 360 home">
       <span class="niec-sr" aria-hidden="true">SR</span><span class="niec-brand-name">Student Recruit 360</span>
     </a>
