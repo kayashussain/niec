@@ -245,7 +245,7 @@ test('a matched mock not answered: Missing details opens its Feedback task, or B
   // With no Feedback task open (taken off): the line goes to Bookings, and Bookings lists the mock to answer there.
   assert.strictEqual((await admin('POST', `/api/cards/${sita}/tasks/${task.id}/delete`, {})).status, 200);
   line = await lineOf();
-  assert.strictEqual(line.action.href, '/bookings#answer');
+  assert.strictEqual(line.action.href, `/bookings#answer-${bookingId}`, 'opens this mock\'s own window on Bookings');
   const waiting = (await mock('GET', '/api/bookings')).json.waiting;
   assert.deepStrictEqual(waiting.map((w) => [w.id, w.rowId]), [[bookingId, sita]], 'the matched mock, with its student');
   const tasksBefore = ((await admin('GET', `/api/cards/${sita}`)).json.card.tasks || []).length;

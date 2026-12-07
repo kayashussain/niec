@@ -21,8 +21,12 @@
   const NOTICE = [[60, '1 hour before'], [120, '2 hours before'], [240, '4 hours before'], [1440, '1 day before']];
   let data = null;
   const hash0 = (location.hash || '').replace('#', '');
-  let tab = hash0 && hash0 !== 'answer' ? hash0 : 'upcoming';
-  let openAnswer = hash0 === 'answer'; // the Answer button on Today comes here and opens the window at once
+  // #answer (the first mock waiting) or #answer-<booking id> (that mock): the Answer button on Today comes here and opens the window
+  // at once. A booking not matched to a student yet came with no #answer and landed on the page with nothing open (7 Dec 2026).
+  const answerOf = (k) => (/^answer(?:-([\w-]+))?$/.exec(k) || null);
+  let tab = hash0 && !answerOf(hash0) ? hash0 : 'upcoming';
+  let openAnswer = answerOf(hash0);
+  const answerAt = (m) => Math.max(0, m && m[1] ? data.waiting.findIndex((w) => w.id === m[1]) : 0);
 
   const linkOf = (p) => (p && p.slug ? `${location.origin}/book/${p.slug}` : '');
   const niceTime = (t) => { const [hh, mm] = String(t).split(':').map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`; };
@@ -55,7 +59,7 @@
     const body = tab === 'slots' ? slotsView() : tab === 'setup' ? setupView() : upcomingView();
     const banner = tab === 'upcoming' ? waitingBanner() : null; // the notice is about Upcoming: it does not sit above Slots or Setup
     view.replaceChildren(...(banner ? [banner, body] : [body]));
-    if (openAnswer && data.waiting.length) { openAnswer = false; history.replaceState(null, '', `#${tab}`); askNext(0); }
+    if (openAnswer && data.waiting.length) { const i = answerAt(openAnswer); openAnswer = null; history.replaceState(null, '', `#${tab}`); askNext(i); }
   }
   // After an answer: the Upcoming tab is drawn again; on Slots or Setup only the banner changes, so nothing typed there is lost.
   function refresh() {
@@ -174,7 +178,7 @@
         if (!(await window.NiecUI.confirm(`Take back the "did not join" answer for ${s.name}? The mock will ask again.`, { confirmText: 'Take it back', cancelText: 'Keep it' }))) return;
         try { data = await api(`/api/bookings/${s.bookingId}/reopen`, {}); toast('Taken back. The mock asks again.'); draw(); } catch (e) { toast(e.message, 'error'); }
       } }, 'Undo') : null;
-      const row = h('div', { class: 'mt-person', ...(tip ? { title: tip(s) } : {}) }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), el('span', '', sub(s))), ...(undo ? [undo] : []));
+      const row = h('div', { class: 'mt-person', ...(tip ? { title: tip(s) } : {}) }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), h('span', { title: sub(s) }, sub(s))), ...(undo ? [undo] : [])); // the line ends in … when long (board K1): the whole of it on hover
       if (list.indexOf(s) >= SHOWN) row.hidden = true;
       card.append(row);
     });
@@ -451,7 +455,7 @@
   // Back and forward, or a link to #slots or #setup, open that part of the page.
   window.addEventListener('hashchange', () => {
     const k = (location.hash || '').replace('#', '') || 'upcoming';
-    if (k === 'answer') { if (data && data.waiting.length) { history.replaceState(null, '', `#${tab}`); askNext(0); } return; }
+    if (answerOf(k)) { if (data && data.waiting.length) { history.replaceState(null, '', `#${tab}`); askNext(answerAt(answerOf(k))); } return; }
     if (data && ['upcoming', 'slots', 'setup'].includes(k) && k !== tab) { tab = k; draw(); }
   });
   window.addEventListener('popstate', () => window.dispatchEvent(new HashChangeEvent('hashchange')));
