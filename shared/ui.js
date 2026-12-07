@@ -157,9 +157,13 @@
     if (quick || !document.startViewTransition || document.hidden) { change(); return Promise.resolve(); }
     const html = document.documentElement;
     html.classList.toggle('sr360-swap-soft', soft);
-    let t;
-    try { t = document.startViewTransition(change); } catch (e) { change(); return Promise.resolve(); }
+    let t; let ran = false;
+    const once = () => { if (ran) return undefined; ran = true; return change(); };
+    try { t = document.startViewTransition(once); } catch (e) { once(); return Promise.resolve(); }
     t.ready.catch(() => {});
+    // A transition the browser cuts short ("Page already revealed" while the page is still arriving) rejects updateCallbackDone; the
+    // change is then made at once, so the page never stays on the old picture and no error is left unhandled.
+    if (t.updateCallbackDone) t.updateCallbackDone.catch(() => { once(); });
     return t.finished.catch(() => {}).then(() => { html.classList.remove('sr360-swap-soft'); });
   }
 
