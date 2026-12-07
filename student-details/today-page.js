@@ -1463,7 +1463,7 @@
       const find = () => (row.isConnected ? row.querySelector(':scope > .tdx-head') : (row.dataset.taskId ? page.querySelector(`.tdx[data-task-id="${row.dataset.taskId}"] > .tdx-head`) : ([...page.querySelectorAll('.tdy-missrow')].find((n) => n.dataset.missKey === row.dataset.missKey) || { querySelector: () => null }).querySelector('.tdx-head')));
       const lost = () => { const a = document.activeElement; return !a || a === document.body || !a.isConnected; }; // never taken from where the person has gone since
       const refocus = (tries) => { const again = find(); if (again && again.isConnected && lost()) again.focus({ preventScroll: true }); if (tries) setTimeout(() => refocus(tries - 1), 60); };
-      setTimeout(() => refocus(8), 0);
+      setTimeout(() => refocus(25), 0);
     });
   }).catch((e) => view.replaceChildren(el('div', 'p-card', e.message)));
 })();

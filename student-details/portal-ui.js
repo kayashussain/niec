@@ -211,7 +211,7 @@
         if (d.dataset.busy || asking) return;
         if (!wordsLeft() || !(root.NiecUI && root.NiecUI.confirm)) { close(); return; }
         asking = true;
-        root.NiecUI.confirm('What you typed in this window is not saved. Leave without saving it?', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true })
+        root.NiecUI.confirm('What you typed in this window is not saved yet.', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true })
           .then((yes) => { asking = false; if (yes) close(); });
       };
       // Enter in a one-line box presses the window's main button, as a form does (the night review of 8 Dec 2026); Ctrl+Enter does it from

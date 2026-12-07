@@ -169,6 +169,7 @@ test('the keyboard in the browser: windows, Today, All Students and the green ri
   assert.ok(await day.evaluate(() => Boolean(document.activeElement.closest('.tdx.is-open'))), 'Tab goes into the opened task');
   await day.keyboard.press('Escape');
   await day.waitForFunction(() => !document.querySelector('.tdx.is-open'));
+  await day.waitForFunction((want) => document.activeElement && document.activeElement.matches('.tdx-head') && document.activeElement.textContent === want, second, { timeout: 5000 });
   assert.strictEqual(await label(), second, 'the keyboard stays on the closed task');
   // 1: the green ring on a Today kind reached with Tab.
   await day.locator('.tda-pill').nth(1).focus();

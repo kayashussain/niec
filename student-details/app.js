@@ -1186,7 +1186,7 @@
         document.execCommand('copy');
         flashStatus(`Copied "${sheet.name}" to clipboard`);
       } catch (e2) {
-        NiecUI.toast('Could not copy.', { type: 'error' });
+        NiecUI.toast('Could not copy: the browser did not allow it. Try again, or select the cells and press Ctrl+C.', { type: 'error' });
       }
       document.body.removeChild(ta);
     }

@@ -96,7 +96,7 @@
             if (!ok) return;
             go.disabled = true;
             let answer = null;
-            try { const r = await fetch('/api/facts/merge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keep: pair.keep.id, drop: pair.drop.id, confirmed: true }) }); answer = await r.json().catch(() => null); if (!r.ok) throw new Error((answer && answer.error) || 'That did not work. Try again.'); } catch (e) { go.disabled = false; window.NiecUI.toast(e.message, { type: 'error' }); return; }
+            try { const r = await fetch('/api/facts/merge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keep: pair.keep.id, drop: pair.drop.id, confirmed: true }) }); answer = await r.json().catch(() => null); if (!r.ok) throw new Error((answer && answer.error) || 'The two could not be merged: the server did not answer. Try again in a moment.'); } catch (e) { go.disabled = false; window.NiecUI.toast(e.message, { type: 'error' }); return; }
             window.NiecUI.toast(`Merged into ${pair.keep.name}.`);
             pairs = pairs.filter((x) => x !== pair && x.keep.id !== pair.drop.id && x.drop.id !== pair.drop.id);
             setCount(line, pairs.length);
