@@ -94,3 +94,8 @@ test('boards U3, U5 to U8 (7 Dec 2026): All filters 920 wide, one courses table 
   assert.match(CSS, /\.p-dialog:has\(\.sl-share-win\) \{ width: 560px !important/);
   assert.match(CSS, /\.p-dialog:has\(\.sl-pick-win\) \{ width: 620px !important/);
 });
+
+test('a pathway college route is a line of whole parts under the level heading (the live check of 7 Dec 2026)', () => {
+  assert.match(CSS, /\.up-clist \.up-route \{ grid-column: 1 \/ -1 !important; grid-row: 2 !important;[^}]*display: flex !important; flex-wrap: wrap !important/);
+  assert.match(CSS, /\.up-clist \.up-route-part \+ \.up-route-part::before \{ content: none !important; \}/, 'no dot at the start of a wrapped line');
+});
