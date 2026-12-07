@@ -396,6 +396,16 @@
     return { button, takeBack, status, bindDrop };
   }
 
+  // An intake's name as the review window (board E4) writes it, for display only (the sheet keeps its name): "January 2027" in the
+  // picker, "Jan 2027" in the list. Any other name is shown as it is.
+  const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const intakeParts = (name) => {
+    const m = /^\s*([A-Za-z]{3,9})\.?\s*(?:intake)?\s*[-,]?\s*(\d{4})\s*(?:intake)?\s*$/i.exec(String(name || ''));
+    const i = m ? MONTHS_LONG.findIndex((x) => x.slice(0, 3).toLowerCase() === m[1].slice(0, 3).toLowerCase()) : -1;
+    return i < 0 ? null : [MONTHS_LONG[i], m[2]];
+  };
+  const intakeLong = (name) => { const p = intakeParts(name); return p ? `${p[0]} ${p[1]}` : String(name || ''); };
+  const intakeShort = (name) => { const p = intakeParts(name); return p ? `${p[0].slice(0, 3)} ${p[1]}` : String(name || ''); };
   const WHAT = { new: 'New', link: 'Match', update: 'Update', already: 'Already linked', other: 'Other event', check: 'Check', removed: 'Removed before', joined: 'Joined', problem: 'Skipped' };
   // The colour of each kind of line (the design of 6 Dec 2026): green is added, blue is changed, orange asks for a look, red is not added
   // back, grey is left as it is.
@@ -419,7 +429,7 @@
       const sub = el('p', 'ev-rv-sub', `${file} · ${rows.length} line${rows.length === 1 ? '' : 's'} · nothing is saved until you confirm`);
       const counts = el('div', 'ev-rv-counts');
       const intake = h('select', { 'aria-label': 'Intake for new inquiries' });
-      (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id }, s.name)));
+      (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id, title: s.name }, intakeLong(s.name))));
       if (sheetId) intake.value = sheetId;
       const pick = el('div', 'ev-rv-intake');
       const lab = el('label'); lab.append('Intake for new inquiries', intake);
@@ -455,7 +465,14 @@
         [...pre.rows].sort((x, y) => order.indexOf(x.action) - order.indexOf(y.action)).forEach((r) => {
           const tr = h('tr', {});
           const res = el('span', `ev-rv-pill ${TONE[r.action] || 'quiet'}`, WHAT[r.action] || r.action);
-          [el('b', '', r.name || '(no name)'), r.phone || '-', r.email || '-', ['problem', 'joined'].includes(r.action) ? '-' : (r.intake || r.intakeName || '-'), res, el('span', 'why', r.note)].forEach((v) => { const td = h('td', {}); td.append(v); tr.append(td); });
+          const intakeName = ['problem', 'joined'].includes(r.action) ? '-' : (r.intake || r.intakeName || '-');
+          // One line a row, as board E4 draws it: a cut cell shows its whole text on hover.
+          [el('b', '', r.name || '(no name)'), r.phone || '-', r.email || '-', intakeName === '-' ? '-' : intakeShort(intakeName), res, el('span', 'why', r.note)].forEach((v, i) => {
+            const td = h('td', {}); td.append(v);
+            const full = i === 3 ? intakeName : (typeof v === 'string' ? v : v.textContent);
+            if (full && full !== '-') td.title = full;
+            tr.append(td);
+          });
           tb.append(tr);
         });
         t.append(h('thead', {}, head), tb);

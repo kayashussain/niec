@@ -918,10 +918,19 @@ function renderTabs() {
     const count = (state.byIntake[intake] || []).length;
     const btn = document.createElement('button');
     btn.className = 'tab' + (intake === state.activeIntake ? ' active' : '');
-    btn.innerHTML = `${esc(intake)} <span class="count"><span class="count-br">(</span>${count}<span class="count-br">)</span></span>`; // the brackets apart, so the Chrome look can show the bare number in its pill
+    btn.title = intake;
+    btn.innerHTML = `${esc(intakeLabel(intake))} <span class="count"><span class="count-br">(</span>${count}<span class="count-br">)</span></span>`; // the brackets apart, so the Chrome look can show the bare number in its pill
     btn.addEventListener('click', () => switchIntake(intake));
     tabsEl.appendChild(btn);
   });
+}
+
+// An intake's name as board I2 writes it, for display only ("Jan Intake 2026" is "January 2026"; the sheet keeps its name).
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function intakeLabel(name) {
+  const m = /^\s*([A-Za-z]{3,9})\.?\s*(?:intake)?\s*[-,]?\s*(\d{4})\s*(?:intake)?\s*$/i.exec(String(name || ''));
+  const i = m ? MONTHS_LONG.findIndex((x) => x.slice(0, 3).toLowerCase() === m[1].slice(0, 3).toLowerCase()) : -1;
+  return i < 0 ? String(name || '') : `${MONTHS_LONG[i]} ${m[2]}`;
 }
 
 function renderHead() {
@@ -1397,7 +1406,7 @@ function applySelectionClasses() {
     }
   });
 
-  let text = `${visible.length} student${visible.length === 1 ? '' : 's'}`;
+  let text = `${visible.length} student${visible.length === 1 ? '' : 's'}${state.activeIntake ? ` in ${intakeLabel(state.activeIntake)}` : ''}`;
   if (multi) {
     const cells = selectedCells();
     text += ` · ${cells.length} cells selected`;

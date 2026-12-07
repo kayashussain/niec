@@ -1135,3 +1135,17 @@
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card p {
   line-height: normal !important;
 }
+
+/* Measured QA of 7 Dec 2026 against board V2: "Restore from a backup" with its line in a 52px head as drawn (the title 20px, its line
+   17px, 2px apart, centred), so the table starts 54px under the box's top, not 69px. */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:last-child > h2 { padding: 7px 16px 0 !important; line-height: 20px !important; }
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:last-child > p { padding: 2px 16px 7px !important; margin: 0 !important; line-height: 17px !important; }
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > .card:last-child > p b { font-size: 13px !important; line-height: 17px !important; }
+/* A backup's row 54px as drawn: the day on an 18px line, its kind under it on a 15px line. */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore tbody td { line-height: 18px !important; }
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore tbody td .muted { line-height: 15px !important; }
+/* Start fresh's "Start fresh now" in the canvas red, as Restore these and Show what would change (it deletes; it was green), and the
+   Off-site copy box keeps its words at the top when Start fresh beside it grows (Show what would change opened). */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore #freshDo.btn { background: #b42318 !important; border-color: #b42318 !important; color: #fff !important; }
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore #freshDo.btn:hover:not(:disabled) { background: #912018 !important; border-color: #912018 !important; }
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore > #offsiteCard { align-content: start !important; }

@@ -465,7 +465,7 @@
   function applicationDetails() {
     const r = rowOf();
     const { sec, head } = box('Application details', 'lg-appdetails');
-    if (tabEdit('application') && APP_EDIT.some(mayEdit)) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editApplicationDetails }, 'Edit'));
+    if (tabEdit('application') && APP_EDIT.some(mayEdit)) { head.append(h('button', { class: 'nc-link', type: 'button', onclick: editApplicationDetails }, 'Edit')); warmPartnerChoices(); }
     const med = (data.card.medical && data.card.medical.date) || '';
     sec.append(detailsList([
       ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ['University partner', r['UNIVERSITY PARTNER']],
@@ -474,10 +474,23 @@
     ], tabEdit('application') && APP_EDIT.some(mayEdit) ? editApplicationDetails : null));
     return sec;
   }
+  // Speed (6 Dec 2026): the list of partners that Add application and the application's Edit offer is asked for once the card shows
+  // either button, not when it is pressed (the window waited 0.3 to 2.3 s for it). The answer is used for a minute after it was
+  // asked; a window opened later asks the server again, as before. An answer that failed is asked again at the next press.
+  let partnerChoicesAsked = null; // { at, answer }
+  function partnerChoices() {
+    if (!partnerChoicesAsked || Date.now() - partnerChoicesAsked.at > 60000) {
+      const answer = api('/api/partner-choices');
+      partnerChoicesAsked = { at: Date.now(), answer };
+      answer.catch(() => { if (partnerChoicesAsked && partnerChoicesAsked.answer === answer) partnerChoicesAsked = null; });
+    }
+    return partnerChoicesAsked.answer;
+  }
+  function warmPartnerChoices() { if (!partnerChoicesAsked) setTimeout(() => { partnerChoices().catch(() => { /* asked again when the window opens */ }); }, 0); }
   async function editApplicationDetails() {
     const r = rowOf();
     let choices = { offices: [], agents: [] };
-    try { choices = await api('/api/partner-choices'); } catch (e) { /* the list stays short: the current value is still offered */ }
+    try { choices = await partnerChoices(); } catch (e) { /* the list stays short: the current value is still offered */ }
     const lang = String(r['LANGUAGE TEST DATE'] || '').trim();
     const before = {
       'RECEIVING PARTNER': String(r['RECEIVING PARTNER'] || '').trim(), 'LANGUAGE TEST DATE': lang, 'STUDENT ID': String(r['STUDENT ID'] || '').trim(),
@@ -1780,7 +1793,7 @@
   // University options like any other application, so Update, the Priority University and the timeline work on it the same way.
   async function addApplication() {
     const todayIso = data.today || new Date().toISOString().slice(0, 10);
-    const pc = await api('/api/partner-choices').catch(() => null);
+    const pc = await partnerChoices().catch(() => null);
     const endedSet = new Set((pc && pc.endedPartners) || []);
     const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
     const saved = await dialog('Add an application', (body, close) => {
@@ -1912,7 +1925,7 @@
     head.append(el('h2', '', 'Universities'));
     const acts = headActs(head);
     if (canShort() && !waitingOptions().length) acts.append(h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course'));
-    if (canApp()) acts.append(h('button', { class: 'nc-link', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, 'Add application'));
+    if (canApp()) { acts.append(h('button', { class: 'nc-link', type: 'button', title: 'Add an application made outside the portal', onclick: () => addApplication() }, 'Add application')); warmPartnerChoices(); }
     box.append(head);
     // Version 1.6, fix round 2: the hint names only the buttons this account has (the Follow-up Team shortlists; a view-only card has none).
     if (!apps.length) {
@@ -2171,6 +2184,7 @@
     const heroEl = hero();
     frag.append(heroEl);
     if (!tabsOf().tabs.includes(currentTab)) currentTab = 'profile';
+    if (canApp()) warmPartnerChoices(); // Add application and the application's Edit open without waiting (speed, 6 Dec 2026)
     // Next step and Details to check (only when there is something) sit under the tabs, a soft grey line each.
     let top = [];
     { const n = nextStep(); const cb = (data.checks || []).length ? checksBox() : null;
