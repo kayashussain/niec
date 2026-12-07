@@ -30242,6 +30242,10 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-sr { display: grid !important; place-items: center !important; flex: 0 0 32px !important; width: 32px !important; height: 32px !important; border-radius: 8px !important; background: #14532d !important; color: #fff !important; font: 600 13px/1 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand-name { display: block !important; font: 600 15px/1.25 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; white-space: nowrap !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand-name { color: #16181d !important; }
+/* The "Skip to content" link (seen on the first Tab): the menu's font and green, not Roboto on Chrome blue (live polish, 7 Dec 2026). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body a.niec-skip { font: 500 14px/1.2 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; border-radius: 10px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body a.niec-skip { background: #14532d !important; color: #ffffff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body a.niec-skip:is(:focus, :focus-visible) { outline: 2px solid #14532d !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-brand-name { color: #f1f3f5 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav { gap: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-nav a { min-height: 40px !important; height: 40px !important; padding: 0 14px !important; gap: 12px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 400 !important; box-shadow: none !important; }
@@ -31407,6 +31411,8 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-linkbar-title { flex: none !important; font-size: 14px !important; font-weight: 600 !important; white-space: nowrap !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-linkbar-title { color: #16181d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page input.mt-linkbox { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+/* Zoomed in, the link is cut with "…" rather than mid-word (live polish, 7 Dec 2026). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page input.mt-linkbox { text-overflow: ellipsis !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page input.mt-linkbox { background: #f7f8fa !important; color: #16181d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-linkbar .btn { flex: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-linkbar-note { flex: none !important; font-size: 12px !important; font-weight: 400 !important; white-space: nowrap !important; }
