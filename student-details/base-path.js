@@ -63,7 +63,11 @@ function patchSource(base) {
   return '(function(){var B=' + JSON.stringify(base) + ';function f(u){return typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u.indexOf(B+"/")!==0&&u!==B?B+u:u}' +
     'var F=window.fetch;if(F)window.fetch=function(u,o){return F.call(this,typeof u==="string"?f(u):u,o)};' +
     'var O=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=f(u);return O.apply(this,arguments)};' +
-    'if(window.EventSource){var E=window.EventSource;window.EventSource=function(u,o){return new E(f(u),o)};window.EventSource.prototype=E.prototype}})();';
+    'if(window.EventSource){var E=window.EventSource;window.EventSource=function(u,o){return new E(f(u),o)};window.EventSource.prototype=E.prototype}' +
+    // A link whose address came in an answer from the server (not written in a script, so not moved here), e.g. Today's "Answer" to a
+    // booking (/bookings): moved under the folder the moment it is used, by any button of the mouse (the owner, 7 Dec 2026: Mock Team 404).
+    'function L(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){var h=a.getAttribute("href"),g=f(h);if(g!==h)a.setAttribute("href",g)}}' +
+    'document.addEventListener("click",L,true);document.addEventListener("auxclick",L,true);document.addEventListener("contextmenu",L,true)})();';
 }
 
 // The page's security policy only runs inline scripts it has a hash for; the moved addresses change those hashes, so the new ones are added.
