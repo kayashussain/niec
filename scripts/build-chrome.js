@@ -1668,6 +1668,9 @@ ${A} body .niec-header .niec-avatar { flex: 0 0 36px; width: 36px; height: 36px;
 ${L} body .niec-header .niec-avatar { background: #e6f2ea; color: #14532d; }
 ${K} body .niec-header .niec-avatar { background: #14532d; color: #dcfce7; }
 ${A} body .niec-header .niec-account-name { font-size: 14px; font-weight: 500; }
+/* A long account name ends in "..." inside the menu's width: at 130px it was wider than the 0.9 menu's text column (answer 58), which
+   cut it mid-letter with no dots ("Palpa Branch Dem"; fresh eyes, 8 Dec 2026). The whole name is on the button's title. */
+${A} body .niec-header .niec-account-name { max-width: 100%; }
 /* The role under the name is 12px as drawn; two more id tests than the live rule that sets every small label to 13px. */
 ${A} body:not(#qa1):not(#qa2) .niec-header .niec-account-role { font-size: 12px; font-weight: 400; }
 ${L} body .niec-header .niec-account-name { color: #16181d; }
@@ -3849,6 +3852,10 @@ ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-a
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: transparent; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-msg:empty, ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-goes:empty { display: none; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 0 -20px -18px; padding: 14px 20px 18px; border-top: 1px solid #f0f2f5; }
+/* Assign a task scrolls once a kind with many questions is chosen (Application: university, intake, level, place, course): its row of
+   buttons stuck at bottom 0 sat 18px above the window's edge (the body's padding), and the questions showed through that band under
+   the buttons (fresh eyes, 8 Dec 2026). Stuck at -18px, with the margin that cancels the padding, it sits on the window's edge. */
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-body > .p-dialog-foot:last-child { bottom: -18px !important; margin-bottom: -18px !important; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn { display: inline-flex; align-items: center; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 10px; box-shadow: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary { background: #166534; color: #fff; border: 0; }

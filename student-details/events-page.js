@@ -642,8 +642,10 @@
         try {
           // The older "type" of an entry is sent back as it was, so nothing stored is lost.
           const typed = Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.input.value]));
-          await api('/api/planning/events', { ...(a ? { id: a.id, type: a.type } : {}), channel, ...typed, costAmount: typed.cost, costCurrency: currency });
-          close(true);
+          const made = await api('/api/planning/events', { ...(a ? { id: a.id, type: a.type } : {}), channel, ...typed, costAmount: typed.cost, costCurrency: currency });
+          // A new event or campaign opens once saved (fresh eyes, 8 Dec 2026): its next step, Upload the inquiry list, is there; it was
+          // one more press on its row in the list. A change to one already there stays where it was.
+          close(!a && made && made.entry && made.entry.id ? { opened: made.entry.id } : true);
         } catch (e) { ok.disabled = false; msg.textContent = e.message; msg.className = 'p-msg error'; }
       });
       foot.append(ok);
@@ -653,6 +655,7 @@
       say(changed === 'removed' ? 'Removed' : 'Saved');
       if (changed === 'removed') closeEvent();
       await refresh();
+      if (changed.opened && data.activities.some((x) => x.id === changed.opened)) openEvent(changed.opened);
     });
   }
 

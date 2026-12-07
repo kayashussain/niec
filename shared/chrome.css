@@ -30344,6 +30344,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avata
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #e6f2ea !important; color: #14532d !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-avatar { background: #14532d !important; color: #dcfce7 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { font-size: 14px !important; font-weight: 500 !important; }
+/* A long account name ends in "..." inside the menu's width: at 130px it was wider than the 0.9 menu's text column (answer 58), which
+   cut it mid-letter with no dots ("Palpa Branch Dem"; fresh eyes, 8 Dec 2026). The whole name is on the button's title. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { max-width: 100% !important; }
 /* The role under the name is 12px as drawn; two more id tests than the live rule that sets every small label to 13px. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa1):not(#qa2) .niec-header .niec-account-role { font-size: 12px !important; font-weight: 400 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-account-name { color: #16181d !important; }
@@ -32465,6 +32468,10 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialo
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .td-tag[aria-checked="true"] { background: #e6f2ea !important; color: #14532d !important; border-color: transparent !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-msg:empty, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-goes:empty { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 0 -20px -18px !important; padding: 14px 20px 18px !important; border-top: 1px solid #f0f2f5 !important; }
+/* Assign a task scrolls once a kind with many questions is chosen (Application: university, intake, level, place, course): its row of
+   buttons stuck at bottom 0 sat 18px above the window's edge (the body's padding), and the questions showed through that band under
+   the buttons (fresh eyes, 8 Dec 2026). Stuck at -18px, with the margin that cancels the padding, it sits on the window's edge. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-body > .p-dialog-foot:last-child { bottom: -18px !important; margin-bottom: -18px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn { display: inline-flex !important; align-items: center !important; height: 40px !important; min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; box-shadow: none !important; font-size: 14px !important; font-weight: 500 !important; white-space: nowrap !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn:not(.btn-primary) { background: #fff !important; color: #16181d !important; border: 1px solid #e7e9ee !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary { background: #166534 !important; color: #fff !important; border: 0 !important; }

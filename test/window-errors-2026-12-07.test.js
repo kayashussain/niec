@@ -160,6 +160,9 @@ test('the page: mistakes are short red lines under their boxes, never the browse
   await win.locator('input[type="date"]').first().fill('2026-12-20');
   await win.getByRole('button', { name: 'Save' }).click();
   await win.waitFor({ state: 'detached' });
+  // A new event opens once saved (fresh eyes, 8 Dec 2026): back to the list for the second try.
+  await page.locator('button:has-text("Upload the inquiry list")').waitFor();
+  await page.goto('/events');
   await page.locator('#add').click();
   await win.locator('input').first().fill('Made-up Fair'); await win.locator('select').first().selectOption({ index: 1 });
   await win.locator('input[type="date"]').first().fill('2026-12-20');

@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'V6RY5OdnzQ' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'YRRAHRuK0j'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'a2RDIst8dC'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -452,7 +452,7 @@
     account.innerHTML = `
       <button type="button" class="niec-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${esc(me.name)}">
         <span class="niec-avatar" aria-hidden="true">${esc(initials)}</span>
-        <span class="niec-account-text"><span class="niec-account-name">${esc(me.name)}</span><span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
+        <span class="niec-account-text"><span class="niec-account-name" title="${esc(me.name)}">${esc(me.name)}</span><span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
         <span class="niec-caret" aria-hidden="true">${ICONS['chevron-up']}</span>
       </button>
       <div class="niec-menu" role="menu" hidden>

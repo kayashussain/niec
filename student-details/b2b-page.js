@@ -97,7 +97,9 @@
     const items = [...all.map((p) => ({ p })), ...sheet.map((x) => ({ x }))].sort(busiest);
     list.draw(items.map((it) => (it.p ? row(it.p) : sheetRow(it.x))));
   }
-  // "Add partner" / "Add agent" (Admin only): the name first, then the new partner opens so the rest can be filled in.
+  // "Add partner" / "Add agent" (Admin only): the name first, then the new partner opens ready to fill in (its editor, as a university
+  // added on Partner Universities does), not the read view where every part said "Not entered yet" and Edit was one more press
+  // (fresh eyes, 8 Dec 2026). "Add as partner" from the sheet does the same.
   function addButton(show) {
     let b = $('addBtn');
     // The plus drawn as on board R1, not a typed "+" (Manager QA, 7 Dec 2026).
@@ -115,7 +117,7 @@
         const wrong = (words) => { if (window.NiecUI && window.NiecUI.fieldError) window.NiecUI.fieldError(name.input, words); else { msg.textContent = words; msg.className = 'p-msg error'; } name.input.focus(); };
         if (!value) { wrong('Write the name.'); return; }
         ok.disabled = true;
-        try { const made = await api(API, { name: value }); close(); say(`${value} added`); justSaved = made && made.id; await load(); if (made && made.id) open(made.id); } catch (e) { if (/name|already|full/i.test(e.message)) wrong(e.message); else say(e.message, true); ok.disabled = false; }
+        try { const made = await api(API, { name: value }); close(); say(`${value} added`); justSaved = made && made.id; await load(); if (made && made.id) edit(made.id); } catch (e) { if (/name|already|full/i.test(e.message)) wrong(e.message); else say(e.message, true); ok.disabled = false; }
       });
       name.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } });
       foot.append(btn('btn', 'Cancel', () => close()), ok);
@@ -149,7 +151,7 @@
     if (data.access === 'full') {
       const add = btn('btn btn-sm btn-primary', KIND === 'agents' ? 'Add as agent' : 'Add as partner', async () => {
         add.disabled = true;
-        try { const made = await api(API, { name: x.name }); say(`${x.name} added`); justSaved = made && made.id; await load(); if (made && made.id) open(made.id); } catch (e) { say(e.message, true); add.disabled = false; }
+        try { const made = await api(API, { name: x.name }); say(`${x.name} added`); justSaved = made && made.id; await load(); if (made && made.id) edit(made.id); } catch (e) { say(e.message, true); add.disabled = false; }
       });
       actions.push(add);
     }
@@ -492,7 +494,7 @@
     form.append(bar);
     if (inUseNote) form.append(inUseNote);
     ed.replaceChildren(form);
-    PL.open({ title: WORD.title });
+    PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' }); // the same title as the read view (it said "B2B Partners")
   }
   function closeEditor() { PL.close(); }
 

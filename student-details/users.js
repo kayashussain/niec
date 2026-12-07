@@ -421,7 +421,11 @@
       const result = await api('/api/users', {
         name: $('addName').value, username: $('addUsername').value, email: $('addEmail').value, ...access,
       });
-      message('addMsg', `${result.user.name} was added: ${result.user.accessLabel}${result.user.taskTeam ? `, their own team is the ${result.user.roleLabel}` : ''}.`);
+      // When the email did not go, the one-time password is also written here, in the panel that stays open: the box on the page
+      // with it sits behind this panel's shade (fresh eyes, 8 Dec 2026: Admin had to close the panel to read it).
+      const handOver = result.temporaryPassword && !(result.email && result.email.status === 'sent')
+        ? ` Temporary password: ${result.temporaryPassword} (give it in person; it works once, for 72 hours).` : '';
+      message('addMsg', `${result.user.name} was added: ${result.user.accessLabel}${result.user.taskTeam ? `, their own team is the ${result.user.roleLabel}` : ''}.${handOver}`);
       showSetupResult(result.user.name, result);
       $('addForm').reset();
       wireAccess($('addAccess'), 'add');

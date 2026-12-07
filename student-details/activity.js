@@ -185,7 +185,10 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
     if (old) old.remove();
     const tr = el('tr'); tr.id = 'restoreChoice';
     const td = el('td'); td.colSpan = 4;
-    td.append(el('b', '', `Restore from ${b.id}`));
+    // The backup named as its row names it ("Tue, 8 Dec 2026, daily backup 4:47 am"), not by its file name: daily-2026-12-07 is the
+    // server's day (UTC), so a backup made early in the Nepal morning read as the day before (fresh eyes, 8 Dec 2026).
+    const named = b.label || b.id;
+    td.append(el('b', '', `Restore from ${named}`));
     const box = el('div', 'filter-row'); box.style.marginTop = '8px';
     const parts = [['students', `Students${b.counts && b.counts.students != null ? ` (${b.counts.students})` : ''}`], ['facts', `Universities${b.counts && b.counts.facts != null ? ` (${b.counts.facts})` : ''}`], ['partners', `Partner Universities${b.counts && b.counts.partners != null ? ` (${b.counts.partners})` : ''}`]];
     const boxes = parts.map(([key, label]) => {
@@ -201,7 +204,7 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
     go.addEventListener('click', async () => {
       const chosen = boxes.filter((c) => c.checked).map((c) => c.value);
       if (!chosen.length) { restoreSay('Tick at least one thing to restore.', true); return; }
-      const yes = await NiecUI.confirm(`The ${chosen.map((k) => ({ students: 'students', facts: 'Universities', partners: 'Partner Universities' }[k])).join(', ')} will be replaced with the copy saved as ${b.id}. Today’s data is saved first, so it can be undone.`,
+      const yes = await NiecUI.confirm(`The ${chosen.map((k) => ({ students: 'students', facts: 'Universities', partners: 'Partner Universities' }[k])).join(', ')} will be replaced with the copy saved on ${named}. Today’s data is saved first, so it can be undone.`,
         { title: 'Restore this backup?', confirmText: 'Restore', danger: true });
       if (!yes) return;
       go.disabled = true; restoreSay('Restoring...');
@@ -251,6 +254,7 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
         const time = Number.isNaN(d.getTime()) ? '' : `, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
         const name = el('td'); name.append(el('b', '', dayWords), el('div', 'muted', `${KIND[b.kind] || b.kind}${time}`));
         name.title = b.id;
+        b.label = `${dayWords}${time ? `, ${(KIND[b.kind] || b.kind).toLowerCase()}${time.replace(/^,/, '')}` : ''}`;
         const c = b.counts;
         const num = (n) => (n == null ? '-' : Number(n).toLocaleString('en-US'));
         const holds = el('td', '', c ? `${num(c.students)} students \u00b7 ${num(c.facts)} universities \u00b7 ${num(c.partners)} partners` : 'Could not be read');

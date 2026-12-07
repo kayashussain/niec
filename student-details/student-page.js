@@ -1991,8 +1991,11 @@
     box.append(head);
     // Version 1.6, fix round 2: the hint names only the buttons this account has (the Follow-up Team shortlists; a view-only card has none).
     if (!apps.length) {
-      const hint = canApp() ? 'Nothing assigned yet. Find courses in the Shortlist and press "Assign to the Application Team", or press Add application for one made outside the portal.'
-        : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.';
+      // An application given as a task ("Assign a task", Application) is not on this list: say so, so "Nothing assigned yet" does not
+      // read as if it were lost (fresh eyes, 8 Dec 2026: a branch gave one and the card said nothing was assigned).
+      const asked = [...new Set((data.card.tasks || []).filter((t) => !t.done && t.tag === 'application' && t.app && t.app.university).map((t) => t.app.university))];
+      const hint = asked.length ? `Nothing assigned here yet. An application task is open for ${asked.join(', ')}: see Tasks.` : (canApp() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team", or press Add application for one made outside the portal.'
+        : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.');
       box.append(el('p', 'nc-empty', hint)); return box;
     }
     const order = (o) => (isGoingAhead(o) ? -1 : o.offer ? 0 : o.applied && !o.refused && !o.withdrawn ? 1 : o.sent && !o.applied && !o.skipped ? 2 : 3);
