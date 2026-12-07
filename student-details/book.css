@@ -94,6 +94,16 @@ html, body { margin: 0; }
 .bk-main > .bk-plain { align-self: flex-start; }
 .bk-now { margin: 0; }
 
+/* 🔴 CSS CHANGED (2026-12-07, night review round 2): Cancel the booking asks in the canvas's short question (as Bookings' "Are you
+   sure?": 14px corners, 18px semi-bold title, one grey sentence, Keep it outlined and Cancel the mock red), not the browser's grey box. */
+.bk-ask { width: 400px; max-width: calc(100% - 32px); padding: 22px 24px 20px; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); font-family: inherit; }
+.bk-ask::backdrop { background: rgba(22, 24, 29, .32); }
+.bk-ask h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.bk-ask p { margin: 0; font-size: 14px; line-height: 1.5; color: #3d434d; }
+.bk-ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.bk-go.bk-go-danger { background: #b42318; }
+.bk-go.bk-go-danger:hover { background: #912018; }
+
 /* A laptop at a large zoom (150%, about 910px): the same card, the left part and the times a little narrower, so nothing wraps. */
 @media (max-width: 1140px) {
   .bk-card { grid-template-columns: 260px minmax(0, 1fr); }

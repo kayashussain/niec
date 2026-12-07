@@ -3894,11 +3894,27 @@ function createPortalApi({
   }
 
   // ---- lists across students ----
-  function searchStudents(user, q) {
+  // `wide` (the quick search, Ctrl K; night review round 2, 7 Dec 2026): the Application Team and the Mock Team find every student their
+  // All Students lists (Teams.sheetViewFor) and whose card they may open, not only those at their own stage ("Ram" found nothing for
+  // the Application Team while Ram Thapa, Mock Stage, was on its All Students). The other finders (Assign a task, Universities) keep
+  // visibleStudents.
+  function sheetStudents(user) {
+    const wb = getWorkbook();
+    if (!wb || !Teams.browsesAll(user)) return visibleStudents(user);
+    const out = [];
+    const whole = rowIndex();
+    Teams.sheetViewFor(user, wb).sheets.forEach((sheet) => sheet.rows.forEach((row) => {
+      if (!row || !row._id || !isStudent(row)) return;
+      const f = whole.get(row._id);
+      out.push({ sheet, row: f && f.row._id === row._id ? f.row : row });
+    }));
+    return out;
+  }
+  function searchStudents(user, q, { wide = false } = {}) {
     const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5);
     const digits = String(q || '').replace(/\D/g, '');
     const out = [];
-    for (const { sheet, row } of visibleStudents(user)) {
+    for (const { sheet, row } of (wide ? sheetStudents(user) : visibleStudents(user))) {
       const b = brief(sheet, row);
       const hay = `${b.name} ${b.email} ${b.university} ${b.course}`.toLowerCase();
       const phone = b.phone.replace(/\D/g, '');
@@ -4727,7 +4743,7 @@ function createPortalApi({
         return true;
       } }
     if (urlPath === '/api/card-lists' && req.method === 'GET') { sendJSON(res, 200, cardLists(req.user)); return true; }
-    if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: searchStudents(req.user, (query().get('q') || '').slice(0, 100)) }); return true; }
+    if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: searchStudents(req.user, (query().get('q') || '').slice(0, 100), { wide: query().get('wide') === '1' }) }); return true; }
     if (urlPath === '/api/students/new' && req.method === 'POST') return handleNewStudent(req, res);
     if (urlPath === '/api/students/merge' && req.method === 'POST') return handleMerge(req, res);
     // The Follow-up section (one message to many students) was removed: its addresses say so to everyone, before any check of who asks,

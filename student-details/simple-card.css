@@ -436,7 +436,7 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) select:not([multiple]) { -webkit-appearance: none !important; appearance: none !important; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important; }
 /* Mark as done? (a task's window, every team): the task's words, its university and course, the answers and the hint in the canvas
    window's type; the answers as board H3's choices (outlined 36px, 8px corners; pale green when chosen), not Chrome's blue-grey pills. */
-html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-done-task { margin: 0 0 16px !important; padding: 0 0 14px !important; border-bottom: 1px solid #f0f2f5 !important; font-size: 16px !important; font-weight: 600 !important; line-height: 1.4 !important; color: #16181d !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-done-task { margin: 0 0 16px !important; padding: 0 0 14px !important; border: 0 !important; border-bottom: 1px solid #f0f2f5 !important; border-radius: 0 !important; background: transparent !important; font-size: 16px !important; font-weight: 600 !important; line-height: 1.4 !important; color: #16181d !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-course b { font-size: 15px !important; font-weight: 600 !important; color: #16181d !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.td-sofar-course, .td-hint) { font-size: 13px !important; font-weight: 400 !important; color: #69707c !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .td-tag-pick { gap: 8px !important; }
@@ -465,6 +465,12 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
    (two hairlines one under the other before). These lines are also the windows of every other page the teams open
    (scripts/build-chrome.js, CARD_WINDOWS). */
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-muted { color: #69707c !important; }
+/* 🔴 CSS CHANGED (2026-12-07, night review round 2, against board H3): a window's grey sentence ("Nothing is saved until you check it
+   on the next step.", "The task and its updates move to the new team.", "It comes back to Today on that day.") in the board's 13px, not
+   16px (larger than the labels under it); and the task named at the top of Mark as done? on the card as a plain title with a hairline,
+   not on Chrome's pale blue #f8fafd with no inner space. */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) p.p-small { font-size: 13px !important; line-height: 18px !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-form > .p-field { margin-bottom: 0 !important; } /* the board's 16px between one question and the next (the form's own gap), not 16px and a 12px margin */
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head .td-done-task { flex-basis: 100% !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.4 !important; color: #3d434d !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-group { border-top-color: #f0f2f5 !important; } /* the line between Mock 1, Mock 2 ... in the canvas hairline (Chrome's #e1e3e1 before) */
 /* The card's short questions (leave without saving, remove a note, ...: NiecUI.confirm): the same canvas question as Activity's (board

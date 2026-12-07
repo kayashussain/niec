@@ -29,6 +29,28 @@
     if (!res.ok) throw new Error(json.error || 'Something went wrong. Please try again.');
     return json;
   }
+  // "Cancel your mock interview?" as the canvas's short question (Bookings' "Are you sure?": the title, one sentence, an outlined
+  // button and a red one), not the browser's own grey box (night review round 2, 7 Dec 2026). Escape, the outlined button or a click
+  // outside keeps the booking.
+  function ask() {
+    return new Promise((done) => {
+      const keep = h('button', { type: 'button', class: 'bk-plain' }, 'Keep it');
+      const yes = h('button', { type: 'button', class: 'bk-go bk-go-danger' }, 'Cancel the mock');
+      const box = h('dialog', { class: 'bk-ask', 'aria-labelledby': 'bk-ask-title' },
+        h('h2', { id: 'bk-ask-title' }, 'Cancel your mock interview?'),
+        h('p', {}, 'You can book another time from the same link whenever you are ready.'),
+        h('div', { class: 'bk-ask-actions' }, keep, yes));
+      let answer = false;
+      const end = (v) => { answer = v; if (box.open) box.close(); };
+      keep.addEventListener('click', () => end(false));
+      yes.addEventListener('click', () => end(true));
+      box.addEventListener('click', (e) => { if (e.target === box) end(false); });
+      box.addEventListener('close', () => { box.remove(); done(answer); });
+      document.body.append(box);
+      box.showModal();
+      keep.focus();
+    });
+  }
   // The canvas mark (board K4, approved 6 Dec 2026): a green square with "SR" and the name beside it, in place of the picture logo.
   const logo = () => h('div', { class: 'bk-logo' }, h('span', { class: 'bk-mark', 'aria-hidden': 'true' }, 'SR'), h('span', { class: 'bk-brand' }, 'Student Recruit 360'));
   // The board's line icons.
@@ -170,7 +192,7 @@
     const cancel = h('button', { type: 'button', class: 'bk-plain bk-danger' }, 'Cancel the booking');
     const msg = h('p', { class: 'bk-msg', role: 'status' });
     cancel.addEventListener('click', async () => {
-      if (!window.confirm('Cancel your mock interview?')) return;
+      if (!(await ask())) return;
       cancel.disabled = true;
       try { await call(`/api/booking/${tk}/cancel`, {}); bookingPage(tk); } catch (e) { msg.textContent = e.message; cancel.disabled = false; }
     });
