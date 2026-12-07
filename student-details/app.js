@@ -2893,7 +2893,8 @@
   }
 
   // The Mock Team's numbers are asked for at most every 30 seconds (the summary is drawn again on every edit).
-  let mockNumbers = { at: 0, data: null };
+  let mockNumbers = {}; // sheet id -> { at, data }
+  let mockCurrent = ''; // the intake the server counts when none is named (its first answer says which)
   function renderStatusSummary() {
     updateSheetCounts(); // a student added, removed or moved on changes the intake's number too
     const statusOptions = SELECT_COLS['APPLICATION STATUS'];
@@ -2942,7 +2943,8 @@
     // The Application Team's numbers (the owner, 22 Nov 2026): only its own four, counted from the students on its sheet now (a student
     // moved on to Mock Stage leaves the sheet, so the numbers follow).
     if (appOwn()) {
-      const has = (i, col) => String(rows[i][col] || '').trim() !== '';
+      // A real day, as the Dashboard, Today and Partners count them (version 1.2: a word typed in a date cell is no application or offer).
+      const has = (i, col) => Boolean(Teams.isoDay(rows[i][col]));
       const submitted = indices.filter((i) => has(i, 'APPLICATION SUBMISSION DATE')).length;
       const offered = indices.filter((i) => has(i, 'OFFER RECEIVED DATE')).length;
       const waiting = indices.filter((i) => has(i, 'APPLICATION SUBMISSION DATE') && !has(i, 'OFFER RECEIVED DATE')).length;
@@ -2958,10 +2960,18 @@
       const boxes = [card('…', 'In the mock interviews'), card('…', 'Passed the Pre-CAS interview'), card('…', 'Failed the Pre-CAS interview'), card('…', 'Pass ratio', '', 'Passed out of those who passed or failed')];
       boxes[0].classList.add('stat-total');
       g.append(...boxes);
-      const fresh = mockNumbers.data && Date.now() - mockNumbers.at < 30000;
-      (fresh ? Promise.resolve(mockNumbers.data) : fetch('/api/mock-numbers', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))).then((d) => {
-        if (!d) return;
-        if (!fresh) mockNumbers = { at: Date.now(), data: d };
+      // The intake on screen (review of 7 Dec 2026: an earlier intake showed the current intake's numbers). The first answer is the
+      // current intake's (it may come inside the page); another intake is asked for by its id. Each is kept for 30 seconds.
+      const want = activeSheetId;
+      const kept = mockNumbers[want];
+      const fresh = kept && Date.now() - kept.at < 30000;
+      const ask = (q) => fetch('/api/mock-numbers' + q, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+      const byId = () => ask('?intake=' + encodeURIComponent(want));
+      const asked = () => (mockCurrent && want && want !== mockCurrent ? byId()
+        : ask('').then((d) => { if (d && d.intake) mockCurrent = d.intake; return !d || !want || d.intake === want ? d : byId(); }));
+      (fresh ? Promise.resolve(kept.data) : asked()).then((d) => {
+        if (!d || want !== activeSheetId) return; // another intake was chosen meanwhile: its own numbers are on their way
+        if (!fresh) mockNumbers[d.intake || want] = { at: Date.now(), data: d };
         const set = (box, v) => { box.querySelector('.stat-value').textContent = v; };
         set(boxes[0], d.inMock); set(boxes[1], d.passed); set(boxes[2], d.failed); set(boxes[3], d.ratio === null ? '-' : d.ratio + '%');
       }).catch(() => {});
