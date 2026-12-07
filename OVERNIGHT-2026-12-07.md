@@ -8,7 +8,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 - Every upload: a zip of the data and of the code in `~/backups` first, the live files compared with the last upload (nothing changed
   by hand), the changed files uploaded and read back byte for byte, a restart, `/healthz` watched, then a browser check of every Admin
   page at 1366 x 768, 910 and 2040 px wide (browser zoom 150% and 67% on the laptop). Students on live: 382 in 3 intakes, before and after.
-- `npm test` before every upload, with the accessibility checker installed (822 tests, all passing at the last upload).
+- `npm test` before every upload, with the accessibility checker installed (824 tests, all passing at the last upload).
 
 ## Live versions tonight (code shown by /healthz)
 | Wave | Code | What it brought |
@@ -21,6 +21,8 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 10b | 51f0df52 | Users table never spills at 125-150% zoom |
 | 11 | e78fd740 | Donut beside its list (it overlapped); branch Dashboard B2; Universities U1, U2 (covers kept, answer 50), U4; Interview guidelines |
 | 12 | fbdba18b | Admin's and the Manager's Today as D1 and D2 (rows 80px, opened task within 0.4px); "student cannot be opened" notice in the canvas look |
+| 13 | cb4dbb82 | **Admin's and the Manager's Dashboard drew nothing since wave 10** (it stayed grey): a script order, found by live QA round 3 and fixed with a test; Bookings K1-K4 and the public booking page; Universities U3 (All filters), U5/U6 (courses), U7 (Share), U8 (Shortlist), the video tile |
+| 13b | c1e6e62a | "What to act on" asks for costs on Events and marketing (the Channels page is gone); no "Mock Team" line above Interview guidelines |
 
 ## Decisions for you (nothing here was changed without you)
 1. **Ctrl K on the menu** is #666d79, one shade darker than the canvas's #69707c: the canvas colour fails the accessibility contrast
