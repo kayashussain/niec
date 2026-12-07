@@ -213,6 +213,11 @@ Read this before proposing or building any change. README.md explains the system
   jobs. The Terminal websocket refuses it (403), so it gives no shell. What works without a shell (the LIVE session, 6 Dec 2026):
   zip a folder to ~/backups (Fileman fileop compress), upload changed files (Fileman/upload_files, overwrite=1), read them back to
   compare byte for byte, and restart by writing `Production/tmp/restart.txt`, then watch `/healthz` for the new code.
+- **The old-process trap** (3 and 7 Dec 2026): the copy holding `server.lock` used to ignore `tmp/restart.txt`, so the new copies only
+  passed requests to it and the old code kept serving. Since wave 24c (7 Dec, 12:54 UTC) the lock holder checks `tmp/restart.txt`
+  every 5 s and, when it was touched after the copy started, stops cleanly (`test/restart-file.test.js`), so writing restart.txt is
+  enough. If it ever fails again: with the owner's yes, write `server.lock` in the data folder as `{"pid":1,"at":<now - 55000 ms>}`;
+  the old copy stops at its next beat and a fresh copy takes the lock (one 503, a few seconds).
 - **Read files back with api2 `Fileman::viewfile` (html-unescape the contents), not UAPI `Fileman/get_file_content`:** the UAPI reader
   inserts `<meta charset="utf-8">` after anything starting with `<head` (even `<header` in a comment). The files on disk are clean; the
   "mass charset edit" seen on 6 Dec was this reader, not the server. Large files (chrome.css) are compared by size from `list_files`.
@@ -285,6 +290,10 @@ Read this before proposing or building any change. README.md explains the system
     refuses any other stage move for them (`Teams.withdrawsAny`, POST /api/students/:id/withdraw). After Withdrawn the student is the
     Follow-up Team's (answer 41). **A task for the Mock Team can be "Other"** with the person's own words, beside Mock interview,
     Feedback, Date booking and Pre-CAS result.
+61. **Everyone may remove their own tasks and notes** (the owner, 7 Dec 2026: a branch may give a demo task; the Mock Team sometimes
+    wants to remove one): a note by whoever wrote it, a task by whoever gave it; Admin and the Manager remove any. The team a task was
+    given to cannot remove it. A question ("Remove this note?" / "Remove this task?", Cancel and a red Remove) comes first; a removed task
+    leaves a line in Notes and history saying who removed it.
 
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
