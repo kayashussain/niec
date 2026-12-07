@@ -2105,6 +2105,9 @@ ${L} body ${SH} .bp-funnel-step.is-visa i { background: linear-gradient(90deg, #
    Edit green at the right; it stays at the bottom of the panel however short or long the partner is. */
 ${A} body ${SH} .bp-sheet-body:has(> .bp-detail > .bp-viewbar) { display: flex; flex-direction: column; }
 ${A} body ${SH} .bp-detail:has(> .bp-viewbar) { display: flex; flex-direction: column; flex: 1 0 auto; }
+/* Board R2 (night review C): 16px between the panel's boxes, not the 12px gap plus a 16px margin. */
+${A} body:not(#pt0) ${SH} .bp-detail > .bp-panel { margin-bottom: 0; }
+${A} body:not(#pt0) ${SH} .bp-detail { gap: 16px; }
 ${A} body ${SH} .bp-viewbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; margin: auto -24px 0; padding: 0 24px; box-sizing: border-box; }
 ${L} body ${SH} .bp-viewbar { background: #fff; border-top: 1px solid #e7e9ee; }
 ${A} body ${SH} .bp-viewbar .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: none; }
@@ -2148,6 +2151,9 @@ ${A} body:not(#pt0) ${PT} :is(.bp-table, .p-table) td { font-weight: 400; box-si
 ${A} body:not(#pt0) ${PT} .bp-row-name { font-size: 14px; font-weight: 500; line-height: 18px; }
 ${A} body:not(#pt0) ${PT} :is(.bp-row-sub, .bp-table .bp-muted, .bp-num-cell small) { font-size: 12px; font-weight: 400; line-height: 15px; }
 ${A} body:not(#pt0) ${PT} .bp-num-cell b { font-size: 14px; font-weight: 500; line-height: 18px; }
+/* R1 (night review C, 7 Dec 2026): the students and the visas on one line, "42 · 15 visas", right-aligned, as drawn. */
+${A} body:not(#pt0) ${PT} .bp-num-cell { display: flex; justify-content: flex-end; align-items: baseline; gap: 0; white-space: nowrap; }
+${A} body:not(#pt0) ${PT} .bp-num-cell small::before { content: "\\00a0\\00b7\\00a0"; }
 ${A} body:not(#pt0) ${PT} .bp-count, ${A} body:not(#pt0) ${PT} .bp-search input, ${A} body:not(#pt0) ${PT} .bp-tools #q { font-weight: 400; }
 /* R2: the panel 600px wide; its titles, headings and labels in IBM Plex like the rest of it (the Chrome look set Google Sans on them). */
 ${A} body:not(#pt0) ${SH} .bp-sheet { width: min(600px, calc(100vw - 40px)); }
@@ -2652,7 +2658,7 @@ ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn-primary:disabled 
 ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn.btn-danger { background: #fff; color: #9f1d14; border: 1px solid #e7e9ee; }
 ${L} body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 ${L} body .ev-page a { color: #166534; }
-${L} body .ev-page .ev-psub a { color: #1d4ed8; }
+${L} body .ev-page :is(.ev-psub, .ev-phone) a { color: #1d4ed8; }
 /* The intake picker, the searches and the fields: white, a hairline, 10px corners, a green ring when chosen. */
 ${A} body .ev-page :is(#intake, .ev-search), ${A} body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 10px; box-shadow: none; font-size: 14px; }
 ${A} body .ev-page #intake { height: 40px; font-weight: 500; }
@@ -2703,7 +2709,9 @@ ${A} body .ev-page .ev-tag { height: 24px; padding: 0 10px; border-radius: 12px;
 ${L} body .ev-page .ev-tag { background: #f0f2f5; color: #3d434d; border: 0; }
 ${L} body .ev-page .ev-flow2-line i { background: #eef0f3; }
 ${L} body .ev-page .ev-flow2-line.is-0 i::after { background: #86b996; }
-${L} body .ev-page .ev-flow2-line:is(.is-1, .is-2) i::after { background: #166534; }
+${L} body .ev-page .ev-flow2-line:not(.is-0) i::after { background: #166534; }
+${A} body .ev-page .ev-flow2-note { margin: 10px 0 0; font: 400 12px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+${L} body .ev-page .ev-flow2-note { color: #69707c; }
 ${L} body .ev-page .ev-flow2-line > span { color: #3d434d; }
 ${L} body .ev-page .ev-who-row { border-color: #f0f2f5; color: #16181d; }
 ${L} body .ev-page .ev-who-row.is-none span { color: #9f1d14; }
@@ -2733,7 +2741,7 @@ ${A} body main.ev-page .ev-note { margin: 0 0 16px; padding: 10px 14px; font-siz
 ${A} body main.ev-page .ev-note.ev-note-row { display: flex; align-items: center; gap: 10px; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 ${A} body main.ev-page .ev-note.ev-note-row b { font-weight: 600; }
 ${A} body main.ev-page .ev-note-row .ev-note-show { margin-left: auto; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; height: auto; font: 500 14px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-${L} body main.ev-page .ev-note-row .ev-note-show { color: #8a4b00; }
+${L} body main.ev-page .ev-note-row .ev-note-show { color: #8a4b00; text-decoration: underline; text-underline-offset: 2px; }
 ${A} body main.ev-page .ev-note-who { margin: -8px 0 16px; padding: 0 14px; font: 400 14px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 ${L} body main.ev-page .ev-note-who a { color: #14532d; }
 ${A} body main.ev-page .ev-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; }
@@ -2795,6 +2803,9 @@ ${A} body dialog.p-dialog:has(.ev-win) { border-radius: 16px; box-shadow: 0 24px
 ${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head { padding: 20px 24px; border-bottom: 1px solid #e7e9ee; }
 ${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x { width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #3d434d; box-shadow: none; display: grid; place-items: center; }
 ${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x:hover { background: #f4f5f7; color: #16181d; }
+/* Boards E3 and E4: the × on no grey (the windows' common grey square, HAND_WINDOWS, is light-only and outranked the line above). */
+${L} body:not(#pt0) dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x { background: transparent; }
+${L} body:not(#pt0) dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x:hover { background: #f4f5f7; }
 ${A} body dialog.p-dialog:has(.ev-win) > .p-dialog-body.ev-win { padding: 20px 24px 24px; }
 ${A} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { margin: 8px -24px -24px; padding: 16px 24px; border-top: 1px solid #e7e9ee; border-radius: 0 0 16px 16px; }
 ${L} body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { background: #fafbfc; }
@@ -2889,6 +2900,9 @@ ${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-pill::before { content: ""; 
 ${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-foot { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 24px; border-top: 1px solid #e7e9ee; }
 ${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-again { padding: 0; border: 0; background: none; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 ${L} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-again { color: #16181d; }
+/* The removal review (night review C): its foot as E4's, the words left, Cancel and the red button right. */
+${A} body dialog.p-dialog .ev-win .ev-rm-foot { display: flex; align-items: center; gap: 8px; }
+${A} body dialog.p-dialog .ev-win .ev-rm-foot .ev-rv-gap { flex: 1 1 auto; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the Mock Team's Bookings page (Upcoming, Available slots, Setup) in the canvas look | from: the Chrome
@@ -3451,6 +3465,9 @@ ${A}${PT_TODAY} body .dw-page .dt-col .tdx-actions > .btn:not(.btn-primary):not(
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-actions > .btn:not(.btn-primary):not(.tdx-profile) + .btn:not(.tdx-profile) { --dt-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12'/%3E%3C/svg%3E"); }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-actions > .btn.tdx-profile { --dt-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'/%3E%3C/svg%3E"); }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-actions > .td-menu-wrap { margin-left: auto; }
+/* The opened task's "..." menu opens upwards (night review C, 7 Dec 2026): the row and its panel hide what spills past them, so a
+   menu opening downwards was cut after its first line (Edit the task showed, Remove the task did not). */
+${A} body :is(.dt-col, .tda-panel) .tdx-actions .td-menu { top: auto; bottom: calc(100% + 6px); }
 ${A}${PT_TODAY} body .dw-page .dt-col .td-more-btn { width: 40px; height: 40px; border-radius: 10px; border: 0; box-shadow: none; display: grid; place-items: center; }
 ${L}${PT_TODAY} body .dw-page .dt-col .td-more-btn { background: transparent; color: #69707c; }
 ${L}${PT_TODAY} body .dw-page .dt-col .td-more-btn:hover { background: #e4e7ec; color: #16181d; }
@@ -3930,6 +3947,7 @@ ${L} body .ui-toast button:hover { background: rgba(255, 255, 255, .1); color: #
 /* Small menus ("...", a task's menu) and a column's filter: the canvas's shadow, green focus; the file box without Chrome's grey ring. */
 ${L} body :is(.lg-menu, .td-menu) { border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); }
 ${L} body :is(.lg-menu, .td-menu) :is(button, a) { font-family: ${PLEX_F}; letter-spacing: 0; color: #16181d; }
+${L} body .td-menu .td-menu-item.danger { color: #b42318; } /* Remove the task in red, as every remove (night review C) */
 ${L} body .filter-menu-search > input { border: 1px solid #e7e9ee; border-radius: 10px; box-shadow: none; color: #16181d; font-family: ${PLEX_F}; }
 ${L} body .filter-menu-search > input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
 ${L} body label.filter-menu-item > input { accent-color: #166534; }

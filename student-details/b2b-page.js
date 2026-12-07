@@ -55,7 +55,13 @@
     const t = new Date(s + ' 12:00');
     return Number.isNaN(t.getTime()) ? '' : `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   }
-  const started = (p) => (p.agreementStart ? 'Started ' + window.Portal.day(isoDay(p.agreementStart) || p.agreementStart) : '');
+  // Board R2: "working together since Jun 2025" (the month and year of the agreement's start).
+  const started = (p) => {
+    if (!p.agreementStart) return '';
+    const d = isoDay(p.agreementStart);
+    const m = /^(\d{4})-(\d{2})/.exec(d || '');
+    return `working together since ${m ? `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1]} ${m[1]}` : window.Portal.day(d || p.agreementStart)}`;
+  };
   // The partner just saved: its row glows once when the list comes back.
   let justSaved = '';
 

@@ -310,7 +310,7 @@
         <td><div class="who"><span class="avatar tone-${toneOf(u)}" aria-hidden="true">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><span>${esc(u.username)}${u.email && u.email.toLowerCase() !== String(u.username || '').toLowerCase() ? ' &middot; ' + esc(u.email) : ''}</span></div></div></td>
         <td data-label="Access"><div class="chips">${accessChips(u)}</div></td>
         <td data-label="Status">${status(u)}</td>
-        <td data-label="Last login">${lastLogin(u.lastLoginAt)}</td>
+        <td data-label="Last login">${u.lastLoginAt ? lastLogin(u.lastLoginAt) : '<span class="us-never">Never</span>'}</td>
         <td data-label="Devices">${u.loggedInDevices}</td>
         <td>${actions}</td>
       </tr>`;
@@ -457,7 +457,7 @@
       <td data-label="IP address">${esc(s.ip)}</td>
       <td data-label="Logged in">${seen(s.created)}</td>
       <td data-label="Last active">${seen(s.lastSeen)}</td>
-      <td>${s.current ? '' : s.adminOwn ? '<span class="muted" title="Only Admin logs an Admin account out.">Admin\'s own</span>' : `<div class="actions"><button class="btn btn-sm" data-end="${s.id}">Log out</button></div>`}</td>
+      <td>${s.current ? '<div class="actions"><span class="us-this">This device</span></div>' : s.adminOwn ? '<span class="muted" title="Only Admin logs an Admin account out.">Admin\'s own</span>' : `<div class="actions"><button class="btn btn-sm" data-end="${s.id}">Log out</button></div>`}</td>
     </tr>`; }).join('') || '<tr><td class="muted" colspan="6">No one is logged in.</td></tr>';
     narrowDevices();
   }

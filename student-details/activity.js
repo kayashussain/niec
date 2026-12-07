@@ -180,7 +180,7 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
     const old = document.getElementById('restoreChoice');
     if (old) old.remove();
     const tr = el('tr'); tr.id = 'restoreChoice';
-    const td = el('td'); td.colSpan = 6;
+    const td = el('td'); td.colSpan = 4;
     td.append(el('b', '', `Restore from ${b.id}`));
     const box = el('div', 'filter-row'); box.style.marginTop = '8px';
     const parts = [['students', `Students${b.counts && b.counts.students != null ? ` (${b.counts.students})` : ''}`], ['facts', `Universities${b.counts && b.counts.facts != null ? ` (${b.counts.facts})` : ''}`], ['partners', `Partner Universities${b.counts && b.counts.partners != null ? ` (${b.counts.partners})` : ''}`]];
@@ -238,12 +238,18 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
       const n = json.now;
       $('restoreNow').textContent = `Right now: ${n.students == null ? '?' : n.students} students, ${n.facts} universities, ${n.partners} partners.`; // board V2's words
       const body = $('backupRows');
-      if (!json.backups.length) { body.replaceChildren(Object.assign(el('tr'), {})); const td = el('td', 'muted', 'No backups yet.'); td.colSpan = 6; body.firstChild.append(td); return; }
+      if (!json.backups.length) { body.replaceChildren(Object.assign(el('tr'), {})); const td = el('td', 'muted', 'No backups yet.'); td.colSpan = 4; body.firstChild.append(td); return; }
       body.replaceChildren(...json.backups.map((b) => {
         const tr = el('tr');
-        const name = el('td'); name.append(el('b', '', b.id.replace(/^[a-z-]+?-(\d{4})/, '$1')), el('div', 'muted', KIND[b.kind] || b.kind));
+        // Board V2: the day in words, with what kind of backup it is and its time under it; then what it holds, its size, View and Restore.
+        const d = new Date(b.createdAt);
+        const dayWords = Number.isNaN(d.getTime()) ? b.id.replace(/^[a-z-]+?-(\d{4})/, '$1') : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep').replace(/^(\w+) /, '$1, ');
+        const time = Number.isNaN(d.getTime()) ? '' : `, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+        const name = el('td'); name.append(el('b', '', dayWords), el('div', 'muted', `${KIND[b.kind] || b.kind}${time}`));
+        name.title = b.id;
         const c = b.counts;
-        const holds = el('td', '', c ? `${c.students ?? '-'} students, ${c.facts ?? '-'} universities, ${c.partners ?? '-'} partners` : 'Could not be read');
+        const num = (n) => (n == null ? '-' : Number(n).toLocaleString('en-US'));
+        const holds = el('td', '', c ? `${num(c.students)} students \u00b7 ${num(c.facts)} universities \u00b7 ${num(c.partners)} partners` : 'Could not be read');
         const act = el('td'); act.style.whiteSpace = 'nowrap';
         if (c) {
           const view = el('a', 'btn btn-sm', 'View'); view.href = `/students?backup=${encodeURIComponent(b.id)}`; view.target = '_blank'; view.rel = 'noopener';
@@ -251,11 +257,10 @@ const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s
           const btn = el('button', 'btn btn-sm', 'Restore'); btn.type = 'button'; btn.style.marginLeft = '6px'; btn.addEventListener('click', () => restorePanel(b, tr));
           act.append(view, btn);
         }
-        const d = new Date(b.createdAt);
-        tr.append(name, el('td', '', d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep')), el('td', '', d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })), holds, el('td', '', size(b.bytes)), act);
+        tr.append(name, holds, el('td', '', size(b.bytes)), act);
         return tr;
       }));
-    } catch (err) { $('backupRows').replaceChildren(Object.assign(el('tr'), {})); const td = el('td', 'muted', err.message); td.colSpan = 6; $('backupRows').firstChild.append(td); }
+    } catch (err) { $('backupRows').replaceChildren(Object.assign(el('tr'), {})); const td = el('td', 'muted', err.message); td.colSpan = 4; $('backupRows').firstChild.append(td); }
   }
 
   // The off-site copy (OFFSITE-BACKUP.md): whether it is on, when a copy last left the server, and a test (the owner, 28 Nov 2026).
