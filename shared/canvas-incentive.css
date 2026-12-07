@@ -180,3 +180,7 @@
   #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap > #tabs { grid-column: 1 / -1 !important; margin-right: 0 !important; }
   #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .top input#search { grid-row: 6 !important; grid-column: 1 / -1 !important; }
 }
+/* Night review 9 (a), 7 Dec 2026: a heading longer than its fixed column ("Enrollment Incentive from University", "Flywire Fee
+   Payment (£)") was cut off on one line. A heading in a number column now takes a second line when it needs it (the row grows
+   from the board's 40px only then); the columns and their widths are unchanged (answer 63). */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet thead th.num { white-space: normal !important; height: auto !important; min-height: 40px !important; padding: 6px 12px !important; vertical-align: middle !important; overflow-wrap: normal !important; }
