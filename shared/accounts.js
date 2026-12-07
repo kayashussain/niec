@@ -400,9 +400,13 @@ function createAccounts({
   // A request a page on another website made the browser send. SameSite=Strict already keeps the
   // cookie off those; this refuses them outright as well.
   // Also refused: a request whose Origin names another website than the one it was sent to (older browsers send no Sec-Fetch-Site).
+  // An Origin of "null" is refused too (the security review of 7 Dec 2026): a browser sends it from a page with no origin of its own, such
+  // as a sandboxed frame another website puts on its page, so it hid exactly the request this check is for. The portal's own pages
+  // always send their real origin.
   const otherOrigin = (req) => {
     const origin = String(req.headers.origin || '');
-    if (!origin || origin === 'null') return false;
+    if (!origin) return false;
+    if (origin === 'null') return true;
     let host = '';
     try { host = new URL(origin).host.toLowerCase(); } catch (e) { return true; }
     const own = [req.headers.host, String(req.headers['x-forwarded-host'] || '').split(',')[0]].map((h) => String(h || '').trim().toLowerCase()).filter(Boolean);
