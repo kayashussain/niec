@@ -19,7 +19,7 @@
     wrap = el('div', 'bp-sheet-wrap');
     wrap.hidden = true;
     const scrim = el('div', 'bp-scrim');
-    scrim.addEventListener('click', () => close());
+    scrim.addEventListener('click', () => dismiss());
     const panel = el('aside', 'bp-sheet');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
@@ -28,15 +28,16 @@
     const title = el('span', 'bp-sheet-title');
     const x = el('button', 'bp-sheet-x');
     x.type = 'button'; x.innerHTML = X_ICON; x.title = 'Close'; x.setAttribute('aria-label', 'Close');
-    x.addEventListener('click', () => close());
+    x.addEventListener('click', () => dismiss());
     bar.append(title, x);
     panel.append(bar);
     if (ed) { ed.hidden = false; ed.classList.add('bp-sheet-body'); panel.append(ed); }
     wrap.append(scrim, panel);
     document.body.append(wrap);
+    panel.addEventListener('input', (e) => { if (e.isTrusted && isWordBox(e.target)) typed = true; });
     document.addEventListener('keydown', (e) => {
       if (wrap.hidden || document.querySelector('dialog[open], .eg-overlay')) return;
-      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); dismiss(); return; }
       if (e.key === 'Tab') keepFocusIn(panel, e);
     });
     return wrap;
@@ -62,6 +63,7 @@
     w.querySelector('.bp-sheet').setAttribute('aria-label', title || 'Details');
     if (w.hidden) lastFocus = document.activeElement;
     onClose = closed;
+    typed = false;
     w.hidden = false;
     document.documentElement.classList.add('bp-sheet-open');
     const body = w.querySelector('.bp-sheet-body');
@@ -75,6 +77,20 @@
     const done = onClose; onClose = null;
     if (done) done();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  }
+  // Words typed in the panel and not saved are never lost to a stray Escape, × or click on the scrim (the night 7 regression sweep,
+  // 7 Dec 2026): as every window (portal-ui.js), those ask "Leave without saving?" first, Stay first. The page's own Cancel and a save
+  // close it at once. Only boxes the person typed in count, and only while one still holds words.
+  let typed = false; let asking = false;
+  const WORDS = 'textarea, input:not([type]), input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"]';
+  const isWordBox = (t) => t && t.matches && t.matches(WORDS) && !t.matches('[role="combobox"], [list], [type="search"], [class*="find"], [class*="search"]');
+  function dismiss() {
+    if (!wrap || wrap.hidden || asking) return;
+    const left = typed && [...wrap.querySelector('.bp-sheet').querySelectorAll(WORDS)].some((b) => isWordBox(b) && String(b.value || '').trim());
+    if (!left || !(window.NiecUI && window.NiecUI.confirm)) { close(); return; }
+    asking = true;
+    window.NiecUI.confirm('What you typed in this window is not saved yet.', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true })
+      .then((yes) => { asking = false; if (yes) close(); });
   }
   const isOpen = () => Boolean(wrap && !wrap.hidden);
 

@@ -51,3 +51,27 @@ test('task chips on the card and the duplicates window are in the canvas green, 
   assert.match(light('body .dup-name') || '', /color: #166534/);
   assert.match(light('body .dup-page.is-kept') || '', /background: #e6f2ea/);
 });
+
+//   6 Admin's and the Manager's Today showed a task planned for a later day ("Thu 10 Dec") in Chrome's blue; the teams' Today and the
+//     card show it in the one green.
+test('a task planned for a later day is green on Admin\'s Today as on the teams\'', () => {
+  const css = read('shared/chrome.css');
+  const block = css.split('}').find((b) => /:is\(\.app-admin, \.app-manager\)/.test(b) && b.includes('.dt-col .tdx-age.is-later {') && b.includes('background'));
+  assert.ok(block, 'the rule is there');
+  assert.match(block, /background: #e6f2ea/);
+  assert.ok(!/#e8f0fe|#1849a9/.test(block));
+});
+
+//   7 Escape (and the ×, and a click on the scrim) closed Users' "Add a person" and "Edit person" and the Partners side panel at once,
+//     losing what was typed, where every other window asks "Leave without saving?" first (the keyboard wave met the panels' own
+//     Escape of the live QA).
+test('Users\' panels and the Partners side panel ask "Leave without saving?" before dropping typed words', () => {
+  const users = read('student-details/users.js');
+  assert.match(users, /title: 'Leave without saving\?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true/);
+  assert.match(users, /\$\('addX'\)\.addEventListener\('click', async \(\) => \{ if \(await leaveAsked\(/);
+  assert.match(users, /\$\('editDialog'\)\.addEventListener\('cancel', \(e\) => \{ e\.preventDefault\(\); editLeave\(\); \}\);/);
+  assert.match(users, /if \(await leaveAsked\(addBoxes\(\), \(\) => addTyped\)\) \$\('addClose'\)\.click\(\);/);
+  const panel = read('student-details/partners-list.js');
+  for (const way of ["scrim.addEventListener('click', () => dismiss());", "x.addEventListener('click', () => dismiss());", "if (e.key === 'Escape') { e.preventDefault(); dismiss(); return; }"]) assert.ok(panel.includes(way), way);
+  assert.match(panel, /title: 'Leave without saving\?'/);
+});

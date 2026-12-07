@@ -3426,7 +3426,7 @@ ${L}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { color: #69707c; 
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-late, ${A}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { grid-column: 3; grid-row: auto; justify-self: end; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; line-height: 1; font-weight: 500; white-space: nowrap; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-age { background: #eef0f3; color: #3d434d; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-late { background: #fdeee3; color: #9a3412; }
-${L}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { background: #e8f0fe; color: #1849a9; }
+${L}${PT_TODAY} body .dw-page .dt-col .tdx-age.is-later { background: #e6f2ea; color: #166534; } /* night 7 sweep: a planned day in the one green (as the card's), not Chrome blue */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-chev { grid-column: 4; grid-row: auto; width: 20px; height: 20px; background: transparent; }
 ${L}${PT_TODAY} body .dw-page .dt-col .tdx-chev { color: #69707c; background: transparent; }
 /* The opened task: one flat grey part, no frame. */
