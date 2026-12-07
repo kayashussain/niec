@@ -3653,7 +3653,7 @@ ${TT} .tda-search input.td-search-input { width: 240px; }
 const HAND_STATES = `
 ${L} { --ui-skeleton-a: #f0f2f5; --ui-skeleton-b: #f8f9fa; }
 /* Today before its answer arrives, and when it cannot load: a white page, the box white with a hairline, the words calm. */
-${L} body:has(.niec-header[data-page="today"]), ${L} body:has(.niec-header[data-page="today"]) main.p-page { background: #fff; }
+${L}:has(body .niec-header[data-page="today"]), ${L} body:has(.niec-header[data-page="today"]), ${L} body:has(.niec-header[data-page="today"]) main.p-page { background: #fff; }
 ${A} body:has(.niec-header[data-page="today"]) main.p-page > #view > .p-card { margin: 28px 0 0; padding: 16px 20px; border-radius: 12px; box-shadow: none; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400; }
 ${L} body:has(.niec-header[data-page="today"]) main.p-page > #view > .p-card { background: #fff; border: 1px solid #e7e9ee; color: #3d434d; }
 /* "Nothing found" boxes (All Students' search with no result, Universities): IBM Plex, the title in ink, the line in grey, no emoji. */
