@@ -74,6 +74,8 @@
   const svg = (markup) => { const s = el('span', 'us-ico'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = markup; return s; }; // fixed drawings written here, never data
   const ICON = {
     x: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+    // The window's close (board U3): 16px, stroke 2.
+    close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     tick: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     sliders: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
@@ -82,7 +84,8 @@
     campus: '<svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M8 26L32 12l24 14z"/><path d="M12 26v22M22 26v22M32 26v22M42 26v22M52 26v22M6 52h52M10 48h44"/></svg>',
     fit: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
   };
-  const urgency = (days) => (days <= 7 ? 'is-urgent' : days <= 30 ? 'is-soon' : '');
+  // As drawn on board U2: red up to 5 days, amber up to 14 (the "Closing in 14 days" chip), grey after that.
+  const urgency = (days) => (days <= 5 ? 'is-urgent' : days <= 14 ? 'is-soon' : '');
   const left = (days) => (days === 0 ? 'Closes today' : days === 1 ? '1 day left' : `${days} days left`);
   const milesText = (m) => (m < 1 ? 'Under 1 mile' : Math.round(m) === 1 ? '1 mile' : `${Math.round(m)} miles`);
   const when = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep');
@@ -733,7 +736,7 @@
     const x = el('button', 'us-modal-x');
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
-    x.append(svg(ICON.x));
+    x.append(svg(ICON.close));
     x.addEventListener('click', closeModal);
     const n = shown().length;
     head.append(el('h2', '', 'All filters'), el('span', 'us-modal-n', `${n} ${n === 1 ? 'place' : 'places'}`), x);

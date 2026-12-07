@@ -1846,8 +1846,8 @@ ${IG_PAGE} .ig-first .ig-ico, ${IG_PAGE} .ig-first .ig-ico svg { width: 17px; he
 ${IG_DLG}:has(.ig-win) { width: 560px; max-width: calc(100vw - 48px); padding: 0; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
 ${IG_DLG}:has(.ig-win) .p-dialog-head { margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; }
 ${IG_DLG}:has(.ig-win) .p-dialog-head h2 { margin: 0; color: #16181d; font: 600 18px ${IG_FONT}; letter-spacing: 0; }
-${IG_DLG}:has(.ig-win) .p-dialog-head .p-x { width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f4f5f7; color: #3d434d; box-shadow: none; }
-${IG_DLG}:has(.ig-win) .p-dialog-head .p-x:hover { background: #e4e7ec; color: #16181d; }
+${IG_DLG}:has(.ig-win) .p-dialog-head .p-x { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d434d' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") no-repeat center / 16px 16px; color: transparent; font-size: 0; box-shadow: none; }
+${IG_DLG}:has(.ig-win) .p-dialog-head .p-x:hover { background-color: #e4e7ec; }
 ${IG_DLG} .p-dialog-body.ig-win { gap: 18px; padding: 18px 20px 0; }
 ${IG_DLG} .ig-win .ig-win-who { gap: 12px; padding: 10px 12px; border-radius: 10px; background: #f4f5f7; }
 ${IG_DLG} .ig-win .ig-win-who p { color: #3d434d; font: 400 14px/1.4 ${IG_FONT}; }
@@ -2403,7 +2403,7 @@ ${A} ${FU} .fu-who-text > .fu-name { grid-column: 1 / -1; font-size: 14px; font-
 ${A} ${FU} .fu-name { min-height: 0; padding: 0; border: 0; background: none; letter-spacing: 0; box-shadow: none; }
 ${A} ${FU} .fu-name:hover { color: #166534; text-decoration: underline; }
 ${A} ${FU} .fu-who-text > .fu-phone { grid-column: 1; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin: 0; font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; }
-${A} ${FU} .fu-phone a, ${A} ${FU} a.fu-phone { color: #166534; text-decoration: none; }
+${A} ${FU} .fu-phone a, ${A} ${FU} a.fu-phone { color: #166534; font-weight: 400; text-decoration: none; }
 ${A} ${FU} .fu-phone a:hover, ${A} ${FU} a.fu-phone:hover { text-decoration: underline; }
 ${A} ${FU} .fu-who-text > .fu-sub { grid-column: 2; justify-self: stretch; display: block; min-width: 0; margin: 0; font-size: 12px; font-weight: 400; color: #69707c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${A} ${FU} .fu-who-text > :is(.fu-phone, a) + .fu-sub::before { content: "\\00a0·\\00a0"; }
