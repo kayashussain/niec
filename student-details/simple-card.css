@@ -489,3 +489,8 @@ main#page.p-page:not(#nc0):not(#nc1):not(#nc2):not(#nc3):has(#view > .p-card > .
   /* Zoomed in on a laptop each tab is about 100px wide: its caption starts under the tick, so "1 document missing" takes two lines, not three. */
   #view#view#view#view#view.nc .nc-tab-sub { padding-left: 0 !important; font-size: 12px !important; line-height: 1.35 !important; }
 }
+
+/* Deep review of 7 Dec 2026: "+ Add a missing choice" / "+ Add an event that was held" under the source (Edit profile) was Chrome's blue
+   link; the card's one green, as its other words for actions. */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link { color: #166534 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link:hover { color: #14532d !important; }

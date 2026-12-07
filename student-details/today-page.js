@@ -696,7 +696,7 @@
     const tiles = el('div', `tda-tiles${branch ? ' is-two' : ''}`);
     const four = branch
       ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, 'With our teams', 'gave', '']]
-      : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
+      : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, nLate ? `Tasks for today, ${nLate} of them late` : 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
     four.forEach(([label, n, line, view2, cls]) => {
       const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
       tile.append(el('span', 'tda-tile-k', label), el('span', 'tda-tile-n', String(n)), el('span', 'tda-tile-s', line));

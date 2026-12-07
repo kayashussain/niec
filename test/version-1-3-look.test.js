@@ -77,7 +77,9 @@ test('NiecUI.fieldError marks one field (red ring, a line under it, aria-invalid
 test('Add student marks every wrong required box and keeps the first message at the foot', () => {
   const js = read('student-details/new-student.js');
   assert.ok(js.includes("wrong.forEach(([k, text]) => window.NiecUI.fieldError(inputs[k], text));"));
-  assert.ok(js.includes("msg.textContent = wrong[0][1]; msg.className = 'p-msg error'; inputs[wrong[0][0]].focus();"));
+  // The first message: the source's when it is missing (it stands at the top of the form, deep review of 7 Dec 2026), else the first name box's.
+  assert.ok(js.includes("msg.textContent = sourceMissing || wrong[0][1]; msg.className = 'p-msg error';"));
+  assert.ok(js.includes("else inputs[wrong[0][0]].focus();"));
   for (const words of ['First name', 'Last name', 'Email', 'WhatsApp number', 'That email does not look right.']) assert.ok(js.includes(words));
 });
 

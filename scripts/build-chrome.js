@@ -2143,24 +2143,27 @@ ${L} body:not(#pt0) ${SH} :is(.p-label, .p-field > span, .pu-field > span) { col
 ${L} body:not(#pt0) ${SH} :is(.bp-remove, .pu-remove) { color: #69707c; }
 /* Live QA round 2 (6 Dec 2026): the windows opened from Partners (Add a partner university, Add a B2B partner, Add an agent, Edit)
    were still Chrome's (Roboto-like title, blue focus ring, blue Add). Now the canvas window of boards X1 and H3, as the student card's:
-   IBM Plex Sans, a line under the title and over the buttons, green focus and a green main button. Fields and buttons unchanged. */
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog { padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #fff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08) !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, small) { font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; letter-spacing: 0 !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-dialog-head { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; background: #fff !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-dialog-head h2 { margin: 0 !important; font-size: 18px !important; line-height: 1.3 !important; font-weight: 600 !important; color: #16181d !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-x { border: 0 !important; border-radius: 10px !important; background: #f0f2f5 !important; color: #3d434d !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-x:hover { background: #e4e7ec !important; color: #16181d !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; text-transform: none !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-req { color: #b42318 !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background-color: #fff !important; color: #16181d !important; box-shadow: none !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 3px solid #e6f2ea !important; outline-offset: 0 !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534 !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #fff !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn:hover:not(:disabled) { background: #f4f5f7 !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; }
-${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-danger { color: #b42318 !important; }
+   IBM Plex Sans, a line under the title and over the buttons, green focus and a green main button. Fields and buttons unchanged.
+   Deep review of 7 Dec 2026: Today's own windows (Mark as done, Reschedule, Reassign, Edit the task, Reopen, Change the tag) were
+   still Chrome's too, for every team and Admin; the same canvas window now (:has(main .td-page)). */
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog { padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #fff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08) !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, small) { font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; letter-spacing: 0 !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-dialog-head { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; background: #fff !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-dialog-head h2 { margin: 0 !important; font-size: 18px !important; line-height: 1.3 !important; font-weight: 600 !important; color: #16181d !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-x { border: 0 !important; border-radius: 10px !important; background: #f0f2f5 !important; color: #3d434d !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-x:hover { background: #e4e7ec !important; color: #16181d !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; text-transform: none !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-req { color: #b42318 !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background-color: #fff !important; color: #16181d !important; box-shadow: none !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 3px solid #e6f2ea !important; outline-offset: 0 !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534 !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #fff !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .btn { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .btn:hover:not(:disabled) { background: #f4f5f7 !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-danger { color: #b42318 !important; }
+${A} body:is(:has(main.bp-page), .sr360-apply-through, :has(main .td-page)):not(#pt0):not(#pt1) dialog.p-dialog .p-link { color: #166534 !important; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the side menu on a short window (browser zoom 125% to 150% on the owner's 1366 x 768 laptop) | from:
@@ -2424,6 +2427,8 @@ ${A} ${FU} .fu-strip { padding-left: 52px; }
 /* ---- X1: Add student, the window ---- */
 ${A} ${NS} { width: 620px; max-width: calc(100vw - 32px); padding: 0; border: 0; border-radius: 14px; background: #fff; color: #16181d; box-shadow: 0 12px 40px rgba(16, 24, 40, .18); }
 ${A} ${NS}::backdrop { background: rgba(22, 24, 29, .32); }
+/* Deep review of 7 Dec 2026: the source's "+ Add a missing choice" link in the one green, not Chrome's blue. */
+${L} ${NS} .p-link { color: #166534; }
 ${A} ${NS} .p-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 18px 20px 14px; border-bottom: 1px solid #f0f2f5; background: #fff; }
 ${A} ${NS} .p-dialog-head h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: #16181d; }
 ${A} ${NS} .p-dialog-head .p-x { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 10px; background: #f4f5f7 ${SVG('M6 6l12 12M18 6L6 18', '%233d434d', '1.9')} no-repeat center / 16px 16px; color: transparent; font-size: 0; box-shadow: none; }
