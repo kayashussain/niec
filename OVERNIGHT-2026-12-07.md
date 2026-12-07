@@ -74,3 +74,31 @@ For the owner, to read in the morning. Everything below is live on https://stude
 - A team's new student goes into the newest intake and the page switches there to show the row (the window says which intake).
 - "Delete rows" for the Application Team only deletes students at its own stages; the server refuses the rest.
 - The first open of a page after an upload is slower once (every file has a new version mark); after that the files come from the cache.
+
+## Morning of 7 Dec (on the owner's word)
+| Wave | Code | What it brought |
+|---|---|---|
+| 18 | 3cdf8d0f | The side menu at 0.9 of the canvas size (209px; answer 58), to balance the pages |
+| 19a | b198bba7 | Live polish, Admin: "Not added" in Partners' empty cells, emails whole, Apply through's box in the canvas look, Users status whole, one clock on Restore; amount headings over their figures; Activity's device on one line; university names on two lines; the off-site note in plain words; Today's two empty boxes one height |
+| 19b | b3fb1366 | Live polish, All Students and the card: fees in one format (14,200.00), a calm grey row under the pointer, long courses and universities wrap on the card, one clock (11:11 am); teams: the branch Dashboard's figures in line at 150%, "Running" for an intake still running, Skip to content in the canvas look, the booking link ends with dots |
+
+Note: between 03:58 and 04:09 UTC wave 19b's files were on the server before the restart (two screenshots in the repository stopped the
+upload script after the upload and before the restart). Pages could be drawn without their styles in those minutes. The upload script now
+leaves pictures out, and live was restarted and checked: every page, four logins, no errors.
+
+### Data for the owner to correct (found on live, nothing edited)
+- Universities spelled two ways or in small letters: "University Of West London" / "University of West London", "university of staffordshire",
+  "university of Gloucestershire" / "University of Gloucestershire".
+- Course names in mixed forms: "Msc.International Project Management" / "MSc International Project Management", "Bsc Hons Nursing (Adult)",
+  "Msc Biology", "BSc (Hons) Nursing Studies(Top Up)".
+- Application Stage students with no University Partner (Utsav Pokharel, Saroj Magar, Jan 2027) or no Receiving Partner (e.g. Aasha Kumari Jaiswal).
+- Nine Jan 2027 students without a last name; some first names are not real names ("LUFFY", "Barsha_.", "Feminist").
+- Mock feedback pasted without its line breaks (e.g. Shruti Limbu: name, student ID and text run together).
+- Manisha Khawas (Sep 2026, Visa Issued): a Payment Date but no offer recorded. Kusum Gurung (CAS Stage): no Payment Date.
+- 7 contact numbers in Jan 2027 are not 10-digit 98/97 numbers.
+- Partners: Oxford International Education Group and Northumbria University London have "NA" as the portal username; "Applyboard" and
+  "Apply Board" are one partner written two ways; "Suva Consultancy" and "Suva Education Consultancy" look like one agent.
+- No partner has an agreement file uploaded; no university has an interview guideline uploaded yet (0 of 234).
+- Users: the test user "Test" (Chitwan Branch) is still active; Swagat K C's temporary password has expired; 300+ old logins from
+  checks are listed under Logged-in devices ("Log everyone else out" clears them).
+
