@@ -1,5 +1,9 @@
 # Overnight report, 6 to 7 Dec 2026 (the overseer, "Admin View" session)
 
+**State at 01:10 UTC (6:55 a.m. Nepal):** live runs wave 16 (code 7f6ab584 on /healthz), the same as master on GitHub. 382 students in
+3 intakes, unchanged all night; a backup zip of the data and of the code was made before every one of the 17 uploads (in ~/backups).
+The last live checks found no fault. Two items wait for you below: "Ready but not uploaded" and "Decisions for you".
+
 For the owner, to read in the morning. Everything below is live on https://studentrecruit360.com/niec unless it says otherwise.
 
 ## How the night was run
@@ -8,7 +12,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 - Every upload: a zip of the data and of the code in `~/backups` first, the live files compared with the last upload (nothing changed
   by hand), the changed files uploaded and read back byte for byte, a restart, `/healthz` watched, then a browser check of every Admin
   page at 1366 x 768, 910 and 2040 px wide (browser zoom 150% and 67% on the laptop). Students on live: 382 in 3 intakes, before and after.
-- `npm test` before every upload, with the accessibility checker installed (829 tests, all passing at the last upload).
+- `npm test` before every upload, with the accessibility checker installed (832 tests, all passing at the last upload).
 
 ## Live versions tonight (code shown by /healthz)
 | Wave | Code | What it brought |
@@ -26,6 +30,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 14 | dbbf7264 | Every window on the student card in the canvas look for every team (Assign a task, Record offer, Add application, Payment, CAS, Visa, Mock, Upload, Mark as done, Reschedule, Reassign, questions); Incentive I2, Events E2-E4, Restore data V2 (Start fresh now red); a university's page draws its menu and outline before its scripts arrive; Add application opens at once (0.07 s instead of 0.8 s) |
 | 15 | c023a3ed | The side menu measured against every menu board for every account (account block, section labels, Fold the menu as a plain row, folded positions, Ctrl K window, Add email); the Follow-up Team: on a Hold or Withdrawn student the send button says why it cannot send (answer 41) instead of opening a window, notes typed in 400, the list whole at 150% |
 | 16a | 6f8bedfb | The student card's six tabs fit All Students' side panel at browser zoom 150% (CAS was cut and Visa hidden past the edge) |
+| 16 | 7f6ab584 | **The last upload of the night.** Pathway colleges' route and scholarship whole under the level heading (was cut on live); empty, loading and error states in the canvas look on every page (grey loading bars, calm nothing-found boxes, white pages while loading) |
 
 ## Final checks of the night
 - **Live QA round 4 (wave 15): no faults.** Admin, Application Team, Mock Team and a branch, at 1366, 910 and 2040 px: every menu page,

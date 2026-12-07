@@ -219,6 +219,11 @@ Read this before proposing or building any change. README.md explains the system
 - **One uploader, one integration branch** (6 Dec 2026): sessions push their own branches; the overseer merges them into
   `claude/integration-wave<N>`, rebuilds chrome.css and dark.css with the scripts, tests, backs up live (Production and niec to
   ~/backups), uploads only the changed files, reads them back, restarts and checks every page live; then master = what is live.
+- **Uploading (learnt the night of 6-7 Dec 2026):** one session uploads; the others push branches. Merging, a generated file in
+  conflict (chrome.css, dark.css, the stamp in header.js) is taken from ours and rebuilt with both build scripts, but taking ours for
+  header.js drops any real change the branch made in it: check every non-stamp line of the branch is still there. Run `npm test` with
+  `npm i --no-save axe-core@4.14.1` first, or the accessibility test skips itself. After an upload, check that the Dashboard draws
+  (it once stayed grey while every request answered 200: a script needed by an early answer was loaded after it).
 - **The owner's checker** (6 Dec 2026): Security S6 blocks every automated browser. One that sends the header `X-Checker-Key` equal to
   the server's environment variable `SR360_CHECKER_KEY` (24 characters or more, set on the Node app in cPanel, never in code or data)
   may log in and keeps its login; Activity notes the login as the checker's. In a cloud session the key is a network secret for
