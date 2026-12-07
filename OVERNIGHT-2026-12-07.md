@@ -58,12 +58,15 @@ For the owner, to read in the morning. Everything below is live on https://stude
 7. **Follow-up Team and Manager** have no login in the cloud environment, so they were checked on the demo only (both look and work
    like the boards). Add `NIEC_FOLLOWUP_*` and `NIEC_MANAGER_*` to the environment to have them checked live too.
 
-## Ready but not uploaded (on purpose)
-- **Speed round 3**, branch `claude/speed-3` (5ea853c): the server joins each page's scripts into one cached file as it sends the page
-  (All Students 17 script requests to 6). Demo: All Students rows 4.2 s to 3.1 s, Today 3.4 s to 2.4 s; every style identical. Held back
-  because it changes when scripts run, the same kind of change that left the Dashboard blank tonight, and the last hour left no time for a
-  full live check after it. Upload it in the day with a live QA round straight after. Its other part (no Inter font preload on pages that
-  never use it) is safe.
+## Uploaded in the morning (on the owner's word)
+- **Wave 17, code bc7c796a: speed round 3** (branch `claude/speed-3`). The server joins each page's scripts into one cached file as it
+  sends the page; the Inter font is no longer fetched on pages that never use it. Checked on live after the upload, read-only: every
+  menu page of Admin, the Application Team, the Mock Team and a branch draws in full (the Dashboard too) at 1366, 910 and 2040 px, with
+  no script errors; Ctrl K, column filters, Show numbers, the card drawer, every card tab, Assign a task, the Application windows,
+  Today's task rows, Universities and one university, the account menu and fold all work for those four logins. 837 tests pass.
+- Measured on live from the cloud (Admin, fresh browser, two runs each, before / after):
+  All Students rows, first open 8.3 s and 6.6 s / 4.9 s and 4.8 s; already opened 3.0 s and 2.9 s / 2.9 s and 2.4 s.
+  Today, first open 2.0 s and 2.2 s / 2.5 s and 2.4 s (no gain); the card 1.2 s and 2.4 s / 1.0 s and 1.1 s; the Dashboard about the same.
 - Roboto stays preloaded: the hidden "Skip to content" link and the toasts are drawn in Roboto. Moving them to IBM Plex is a look change
   for you to decide.
 
