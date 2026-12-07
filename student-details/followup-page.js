@@ -377,7 +377,6 @@
     cancel.addEventListener('click', () => { close(); draw(); });
     btns.append(ok, cancel);
     grid.append(l1, l2, l3, btns);
-    area.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); draw(); } });
     saveKey(area, ok);
     box.append(grid, quick, err, el('span', 'fu-hint', s.stopped && s.stopped.team && !/follow-up/i.test(s.stopped.team) ? 'Saved on the student card. The team that stopped the student gets a short task to tell them.' : 'What you write is saved on the student card and its timeline.'));
     return box;
@@ -480,7 +479,6 @@
       btns.append(cancel);
       grid.append(l1, l2, btns);
     }
-    area.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); draw(); } });
     box.append(grid, ...(dateIn ? [quickDates(dateIn)] : []), err, el('span', 'fu-hint', withdrawing ? 'The stage moves to Withdrawn and the card says why.' : only ? 'A note on the card.' : 'Must be filled: what the student said and the next follow-up date. Defer and Withdrawn change the stage by themselves.'));
     setTimeout(grow, 0);
     return box;
@@ -514,7 +512,23 @@
     const made = await window.NewStudent.open({ me, defaultStage: 'Inquiry' });
     if (made) await load();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !document.querySelector('dialog[open]')) { close(); draw(); } });
+  // Escape closes the Note (or Bring back) line; with words typed in it, it asks "Leave without saving?" first, Stay first, as every
+  // window does since wave 32 (portal-ui.js) (night review C, 7 Dec 2026: Escape dropped a typed note without a word). Cancel stays a
+  // plain choice. One listener for the line (it was two, one on the note box and one here).
+  let asking = false;
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !open || asking || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    if (!String(draft.text || '').trim() || !(window.NiecUI && window.NiecUI.confirm)) { close(); draw(); return; }
+    asking = true;
+    const was = open;
+    window.NiecUI.confirm('What you typed in this line is not saved yet.', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true })
+      .then((yes) => {
+        asking = false;
+        if (yes && open === was) { close(); draw(); return; }
+        if (open === was) focusStrip();
+      });
+  });
   // Your email and signature (the student card's Email button sends from them): reached from the card's "set up your email" link.
   function setup() {
     if (location.hash !== '#setup' || !window.SenderSetup) return;

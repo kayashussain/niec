@@ -1,7 +1,11 @@
 // The Activity page (activity.html, Admin only): the record of every login and change, with filters.
 
 // No file paths on the screen (the owner, 5 Dec 2026): "Saved in version-backups/2026-12-05T18..." reads as code. The words stay.
-const plainLine = (t) => String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s*\((?:version-backups|backups)\/[^)]*\)/g, '').replace(/\b(?:version-backups|backups)\/\S+/g, 'the copy').replace(/\s›\s[a-z]?[0-9a-f]{8,}(?=\s›|\s*$)/gi, '');
+// A day kept in a change as the sheet stores it ("2026-12-07") is shown as every day in the portal, "7 Dec 2026" (night review C,
+// 7 Dec 2026); only the words on the screen change, the record keeps what was saved. A moment ("2026-12-07T...") is left alone.
+const ACT_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayWords = (t) => t.replace(/\b(\d{4})-(\d{2})-(\d{2})\b(?![T:\d-])/g, (all, y, m, d) => (new Date(Date.UTC(+y, +m - 1, +d)).getUTCDate() === +d && +m >= 1 && +m <= 12 ? `${+d} ${ACT_MON[+m - 1]} ${y}` : all));
+const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').replace(/\s*\((?:version-backups|backups)\/[^)]*\)/g, '').replace(/\b(?:version-backups|backups)\/\S+/g, 'the copy').replace(/\s›\s[a-z]?[0-9a-f]{8,}(?=\s›|\s*$)/gi, ''));
 // The server does the filtering and paging (see createActivityLog in shared/server-utils.js).
 (function () {
   const $ = (id) => document.getElementById(id);
