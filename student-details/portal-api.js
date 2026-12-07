@@ -269,7 +269,8 @@ function createPortalApi({
   // task saved without one (Fields.taskTag): such a note is left out (null). A task chosen as Payment or Visa whose words do not say so
   // keeps its first line, without its updates when they speak of payment, CAS or visa or hold one of the student's values. Read time
   // only; the note stays as it was. Returns the words to send (the same string when nothing changes).
-  const REMOVED_TASK = /^Task removed \(given by (.*?) to (.*?)(?:, it was done)?\): ([^\n]*)/;
+  // Since 7 Dec 2026 every removal is written, with who removed it: "Task removed by <who> (given by ..."; the older lines have no "by".
+  const REMOVED_TASK = /^Task removed (?:by [^\n(]*? )?\(given by (.*?) to (.*?)(?:, it was done)?\): ([^\n]*)/;
   const STAGE_TALK = /\b(pay|paid|payments?|fees?|tuition|deposits?|installments?|instalments?|receipts?|scholarships?|discounts?|flywire|convera|bank|cas|visas?|vfs|ukvi|e-?visa|share code|refus\w*|lodg\w*)\b|£/i;
   function removedTaskFor(user, words, stage, row, card) {
     const m = REMOVED_TASK.exec(words);
