@@ -857,7 +857,7 @@ async function loadAll() {
         return r.json();
       })));
     liveDot.classList.remove('stale');
-    liveText.textContent = 'synced ' + new Date().toLocaleTimeString();
+    liveText.textContent = 'Synced ' + new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }); // board I2: "1:21 pm", no seconds
 
     const snapshot = JSON.stringify([syncRes, commRes, advRes]);
     if (snapshot === lastSnapshot) return; // nothing changed: leave the table (and the selection) alone

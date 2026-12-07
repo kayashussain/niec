@@ -25880,6 +25880,9 @@ html.app-chrome body .ev-search:focus {
 .app-chrome:not([data-theme="dark"]) .ev-psub a {
   color: #0b57d0;
 }
+.app-chrome:not([data-theme="dark"]) .ev-phone a {
+  color: #0b57d0;
+}
 .app-chrome:not([data-theme="dark"]) .ev-when {
   color: #1f1f1f;
 }
@@ -28182,6 +28185,9 @@ html.app-chrome:where([data-theme="dark"]) .ev-person .who:hover {
   color: #a8c7fa;
 }
 html.app-chrome:where([data-theme="dark"]) .ev-psub a {
+  color: #a8c7fa;
+}
+html.app-chrome:where([data-theme="dark"]) .ev-phone a {
   color: #a8c7fa;
 }
 html.app-chrome[data-theme="dark"] .ev-upload label.ev-drop:hover,
@@ -30630,6 +30636,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-actions > .btn:not(.btn-primary):not(.tdx-profile) + .btn:not(.tdx-profile) { --dt-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12'/%3E%3C/svg%3E") !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-actions > .btn.tdx-profile { --dt-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'/%3E%3C/svg%3E") !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-actions > .td-menu-wrap { margin-left: auto !important; }
+/* The opened task's "..." menu opens upwards (night review C, 7 Dec 2026): the row and its panel hide what spills past them, so a
+   menu opening downwards was cut after its first line (Edit the task showed, Remove the task did not). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.dt-col, .tda-panel) .tdx-actions .td-menu { top: auto !important; bottom: calc(100% + 6px) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .td-more-btn { width: 40px !important; height: 40px !important; border-radius: 10px !important; border: 0 !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .td-more-btn { background: transparent !important; color: #69707c !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .td-more-btn:hover { background: #e4e7ec !important; color: #16181d !important; }
@@ -30750,7 +30759,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn.btn.btn-danger { background: #fff !important; color: #9f1d14 !important; border: 1px solid #e7e9ee !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.ev-page, dialog.p-dialog:has(.ev-win)) .btn:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page a { color: #166534 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-psub a { color: #1d4ed8 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(.ev-psub, .ev-phone) a { color: #1d4ed8 !important; }
 /* The intake picker, the searches and the fields: white, a hairline, 10px corners, a green ring when chosen. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page :is(#intake, .ev-search), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 10px !important; box-shadow: none !important; font-size: 14px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page #intake { height: 40px !important; font-weight: 500 !important; }
@@ -30801,7 +30810,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tag { heigh
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-tag { background: #f0f2f5 !important; color: #3d434d !important; border: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line i { background: #eef0f3 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line.is-0 i::after { background: #86b996 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line:is(.is-1, .is-2) i::after { background: #166534 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line:not(.is-0) i::after { background: #166534 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-note { margin: 10px 0 0 !important; font: 400 12px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-note { color: #69707c !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-flow2-line > span { color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-who-row { border-color: #f0f2f5 !important; color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ev-page .ev-who-row.is-none span { color: #9f1d14 !important; }
@@ -30831,7 +30842,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note { 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note.ev-note-row { display: flex !important; align-items: center !important; gap: 10px !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note.ev-note-row b { font-weight: 600 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note-row .ev-note-show { margin-left: auto !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; font: 500 14px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; cursor: pointer !important; white-space: nowrap !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note-row .ev-note-show { color: #8a4b00 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note-row .ev-note-show { color: #8a4b00 !important; text-decoration: underline !important; text-underline-offset: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note-who { margin: -8px 0 16px !important; padding: 0 14px !important; font: 400 14px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-note-who a { color: #14532d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.ev-page .ev-back { display: inline-flex !important; align-items: center !important; gap: 4px !important; margin: 0 0 10px !important; padding: 0 !important; border: 0 !important; background: none !important; font-size: 13px !important; font-weight: 500 !important; }
@@ -30893,6 +30904,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > .p-dialog-head { padding: 20px 24px !important; border-bottom: 1px solid #e7e9ee !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x { width: 36px !important; height: 36px !important; min-width: 36px !important; padding: 0 !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; color: #3d434d !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x:hover { background: #f4f5f7 !important; color: #16181d !important; }
+/* Boards E3 and E4: the × on no grey (the windows' common grey square, HAND_WINDOWS, is light-only and outranked the line above). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x { background: transparent !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) dialog.p-dialog:has(.ev-win) > .p-dialog-head .p-x:hover { background: #f4f5f7 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) > .p-dialog-body.ev-win { padding: 20px 24px 24px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { margin: 8px -24px -24px !important; padding: 16px 24px !important; border-top: 1px solid #e7e9ee !important; border-radius: 0 0 16px 16px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-win) :is(.p-dialog-foot, .ev-rv-foot) { background: #fafbfc !important; }
@@ -30987,6 +31001,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-foot { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 !important; padding: 16px 24px !important; border-top: 1px solid #e7e9ee !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-again { padding: 0 !important; border: 0 !important; background: none !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: underline !important; text-underline-offset: 3px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-again { color: #16181d !important; }
+/* The removal review (night review C): its foot as E4's, the words left, Cancel and the red button right. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ev-win .ev-rm-foot { display: flex !important; align-items: center !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ev-win .ev-rm-foot .ev-rv-gap { flex: 1 1 auto !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) *:not(svg):not(svg *), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap *:not(svg):not(svg *) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):has(main.bp-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):has(body.sr360-apply-through), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.p-body:has(main.bp-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through { background: #fff !important; }
@@ -31201,6 +31218,9 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
    Edit green at the right; it stays at the bottom of the panel however short or long the partner is. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-sheet-body:has(> .bp-detail > .bp-viewbar) { display: flex !important; flex-direction: column !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-detail:has(> .bp-viewbar) { display: flex !important; flex-direction: column !important; flex: 1 0 auto !important; }
+/* Board R2 (night review C): 16px between the panel's boxes, not the 12px gap plus a 16px margin. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-detail > .bp-panel { margin-bottom: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-detail { gap: 16px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-viewbar { position: sticky !important; bottom: 0 !important; z-index: 2 !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 68px !important; margin: auto -24px 0 !important; padding: 0 24px !important; box-sizing: border-box !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-viewbar { background: #fff !important; border-top: 1px solid #e7e9ee !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-viewbar .btn { display: inline-flex !important; align-items: center !important; gap: 6px !important; white-space: nowrap !important; box-shadow: none !important; }
@@ -31244,6 +31264,9 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-pa
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-row-name { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) :is(.bp-row-sub, .bp-table .bp-muted, .bp-num-cell small) { font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-num-cell b { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; }
+/* R1 (night review C, 7 Dec 2026): the students and the visas on one line, "42 · 15 visas", right-aligned, as drawn. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-num-cell { display: flex !important; justify-content: flex-end !important; align-items: baseline !important; gap: 0 !important; white-space: nowrap !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-num-cell small::before { content: "\00a0\00b7\00a0" !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-count, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search input, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools #q { font-weight: 400 !important; }
 /* R2: the panel 600px wide; its titles, headings and labels in IBM Plex like the rest of it (the Chrome look set Google Sans on them). */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .bp-sheet { width: min(600px, calc(100vw - 40px)) !important; }
@@ -32247,6 +32270,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-actions > .btn:not(.btn-primary):not(.tdx-profile) + .btn:not(.tdx-profile) { --dt-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12'/%3E%3C/svg%3E") !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-actions > .btn.tdx-profile { --dt-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'/%3E%3C/svg%3E") !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-actions > .td-menu-wrap { margin-left: auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(.dt-col, .tda-panel) .tdx-actions .td-menu { top: auto !important; bottom: calc(100% + 6px) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .td-more-btn { width: 40px !important; height: 40px !important; border-radius: 10px !important; border: 0 !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .td-more-btn { background: transparent !important; color: #69707c !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .td-more-btn:hover { background: #e4e7ec !important; color: #16181d !important; }
@@ -32518,6 +32542,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 /* Small menus ("...", a task's menu) and a column's filter: the canvas's shadow, green focus; the file box without Chrome's grey ring. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.lg-menu, .td-menu) { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; box-shadow: 0 12px 32px rgba(16, 24, 40, .14) !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.lg-menu, .td-menu) :is(button, a) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .td-menu .td-menu-item.danger { color: #b42318 !important; } /* Remove the task in red, as every remove (night review C) */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .filter-menu-search > input { border: 1px solid #e7e9ee !important; border-radius: 10px !important; box-shadow: none !important; color: #16181d !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .filter-menu-search > input:is(:focus, :focus-visible) { border-color: #166534 !important; outline: 0 !important; box-shadow: 0 0 0 3px #e6f2ea !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body label.filter-menu-item > input { accent-color: #166534 !important; }

@@ -8668,6 +8668,9 @@ html[data-theme="dark"] .ev-person .who:hover {
 html[data-theme="dark"] .ev-psub a {
   color: #8ab4f8;
 }
+html[data-theme="dark"] .ev-phone a {
+  color: #8ab4f8;
+}
 html[data-theme="dark"] .ev-when {
   color: #e8eaed;
 }

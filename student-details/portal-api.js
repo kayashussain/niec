@@ -2368,7 +2368,7 @@ function createPortalApi({
     const wb = getWorkbook();
     const plan = planning.all();
     const all = cards.all();
-    const list = plan.events.map((e) => ({ ...e, leads: 0, applied: 0, visas: 0, students: [], perIntake: {}, follow: { new: 0, due: 0, ok: 0, inactive: 0 } }));
+    const list = plan.events.map((e) => ({ ...e, leads: 0, applied: 0, offers: 0, paid: 0, cas: 0, visas: 0, students: [], perIntake: {}, follow: { new: 0, due: 0, ok: 0, inactive: 0 } }));
     const todayNo = todayNumber();
     const byName = (detail) => eventFor(list, detail);
     // Students from social media not tagged with any campaign, so in no campaign's cost per inquiry. Those marked Organic (they came
@@ -2384,8 +2384,13 @@ function createPortalApi({
       e.leads += 1;
       e.perIntake[sheet.id] = (e.perIntake[sheet.id] || 0) + 1;
       const stage = text(row[STATUS]);
-      if (reached(row, stage).applied) e.applied += 1; // version 1.2: applied as the Dashboard counts it (the day, or Mock Stage onward)
-      if (reached(row, stage).visa) e.visas += 1;
+      const got = reached(row, stage);
+      if (got.applied) e.applied += 1; // version 1.2: applied as the Dashboard counts it (the day, or Mock Stage onward)
+      // Board E2's steps: payment, CAS and visa only from their saved dates (decision 2), as the Dashboard counts them.
+      if (got.offer) e.offers += 1;
+      if (got.paid) e.paid += 1;
+      if (got.cas) e.cas += 1;
+      if (got.visa) e.visas += 1;
       const f = followOf(row, card, todayNo).state;
       if (f in e.follow) e.follow[f] += 1;
       if (e.students.length < 60) e.students.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name });
@@ -2404,7 +2409,7 @@ function createPortalApi({
     const nameOfSheet = (id) => (sheets.find((sh) => sh.id === id) || {}).name || '';
     const shaped = list.sort((a, b) => b.date.localeCompare(a.date)).map((e) => ({
       id: e.id, name: e.name, kind: e.kind || 'Event', type: e.type, channel: channelOf(e), place: e.place, date: e.date, endDate: e.endDate || '',
-      days: e.date ? (e.endDate ? day(e.endDate) - day(e.date) + 1 : 1) : 0, note: e.note, cost: e.cost, costCurrency: e.costCurrency || 'NPR', costAmount: e.costAmount === undefined ? e.cost : e.costAmount, costRate: e.costRate || 0, leads: e.leads, applied: e.applied, visas: e.visas,
+      days: e.date ? (e.endDate ? day(e.endDate) - day(e.date) + 1 : 1) : 0, note: e.note, cost: e.cost, costCurrency: e.costCurrency || 'NPR', costAmount: e.costAmount === undefined ? e.cost : e.costAmount, costRate: e.costRate || 0, leads: e.leads, applied: e.applied, offers: e.offers, paid: e.paid, cas: e.cas, visas: e.visas,
       costPerLead: e.cost > 0 && e.leads > 0 ? Math.round(e.cost / e.leads) : null, costPerVisa: e.cost > 0 && e.visas > 0 ? Math.round(e.cost / e.visas) : null,
       students: e.students, registered: e.registered, attended: e.attended, follow: e.follow,
       ...(() => { const i = intakeOf(e); return { intake: i.id, intakeName: nameOfSheet(i.id), intakeHow: i.how, chosenIntake: e.intake && order.has(e.intake) ? e.intake : '' }; })(),

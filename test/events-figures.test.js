@@ -60,6 +60,8 @@ test('an event: the same inquiries everywhere, and a list upload is not a contac
   // Version 1.2: "applied" is an application submitted (its day, or Mock Stage onward), as on the Dashboard; the two at Application
   // Stage have not submitted one yet.
   assert.deepStrictEqual([a.leads, a.applied, a.visas, a.costPerLead], [30, 0, 0, 1000]);
+  // Board E2's steps (night review C, 7 Dec 2026): offer, payment and CAS, from saved dates only, never from a stage (decision 2).
+  assert.deepStrictEqual([a.offers, a.paid, a.cas], [0, 0, 0], 'no offer, payment or CAS day is saved yet');
   assert.strictEqual(people.students.length, a.leads, 'the follow-up lists as many students as the event counts');
   assert.strictEqual(people.students.filter((s) => s.follow === 'new').length, 28, 'the note an uploaded list writes is not a contact');
   assert.strictEqual(a.follow.new, 28);

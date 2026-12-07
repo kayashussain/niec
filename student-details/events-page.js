@@ -57,11 +57,24 @@
     if (due) return el('span', 'ev-fu warn', `${number(due)} follow-up due`);
     return a.leads ? el('span', 'ev-fu good', 'All followed up') : el('span', 'ev-fu quiet', 'No students yet');
   }
+  // Board E1: the picture says where it ran. A hall or hotel is a building, our office or a college a talk at a screen, a campaign a
+  // megaphone (blue), anything else a signpost; an older place keeps the calendar.
   const ICON = {
     Event: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',
     Marketing: '<path d="M3 10v4l11 5V5zM14 8a4 4 0 010 8"/>',
+    Venue: '<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/>',
+    Talk: '<path d="M4 5h16v11H4zM8 20h8M12 16v4"/>',
+    Sign: '<path d="M12 3v18M5 6h12l2 3-2 3H5z"/>',
   };
-  const icon = (a) => { const s = el('span', `ev-ico${a.kind === 'Marketing' ? ' is-campaign' : ''}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[a.kind === 'Marketing' ? 'Marketing' : 'Event']}</svg>`; return s; };
+  const iconOf = (a) => {
+    if (a.kind === 'Marketing') return 'Marketing';
+    const c = String(a.channel || '');
+    if (/^Another venue/.test(c)) return 'Venue';
+    if (c === 'Our office' || c === 'A college or school') return 'Talk';
+    if (c === 'Other') return 'Sign';
+    return 'Event';
+  };
+  const icon = (a) => { const s = el('span', `ev-ico${a.kind === 'Marketing' ? ' is-campaign' : ''}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[iconOf(a)]}</svg>`; return s; };
   // One event or campaign in the list (the design of 6 Dec 2026, "Events and marketing as it opens: one intake, compact list"): a
   // row with what and where, when, its cost, how far its students got and who still waits for a follow-up. The name opens it, and so
   // does a click anywhere on the row.
@@ -195,16 +208,17 @@
       ['Applied', number(a.applied), pc(a.applied)],
       ['Visas', number(a.visas), a.cost > 0 && a.visas > 0 ? `${per(a.cost, a.visas)} for each visa` : pc(a.visas)],
     ]);
-    // From inquiry to visa: the event's own three figures as bars.
+    // From inquiry to visa (board E2): the event's students at each step as bars, payment, CAS and visa from their saved dates.
     const funnel = el('section', 'ev-box ev-side');
     funnel.append(el('h3', 'ev-box-title', 'From inquiry to visa'));
     const flow = el('div', 'ev-flow2');
-    [['Inquiries', a.leads], ['Applied', a.applied], ['Visas', a.visas]].forEach(([label, n], k) => {
+    [['Inquiries', a.leads], ['Applied', a.applied], ['Offer', a.offers], ['Payment made', a.paid], ['CAS issued', a.cas], ['Visa issued', a.visas]].forEach(([label, n], k) => {
       const line = el('div', `ev-flow2-line is-${k}`);
       const bar = el('i'); bar.style.setProperty('--w', n && a.leads ? `${Math.max(2, Math.min(100, Math.round((n / a.leads) * 100)))}%` : '0%');
       line.append(el('span', '', label), bar, el('b', '', number(n || 0)));
       flow.append(line);
     });
+    flow.append(el('p', 'ev-flow2-note', 'Payment, CAS and visa are counted from their saved dates, not from the stage.'));
     funnel.append(flow);
     const who = el('section', 'ev-box ev-side');
     who.append(el('h3', 'ev-box-title', 'Who followed up'));
@@ -273,12 +287,14 @@
         .sort((x, y) => FOLLOW_ORDER.indexOf(x.follow) - FOLLOW_ORDER.indexOf(y.follow) || (y.days ?? 999) - (x.days ?? 999) || x.name.localeCompare(y.name));
       showing.textContent = state ? `${VIEWS.find((x) => x[0] === state)[1]}: ${number(shown.length)}` : `Everyone: ${number(shown.length)}`;
       if (!shown.length) { rows.replaceChildren(el('div', 'ev-empty small', q ? 'No student matches.' : 'Nobody here right now.')); return; }
-      const hd = el('div', 'ev-person head'); ['Student', 'Stage', 'Last contact', 'Remarks', ''].forEach((x) => hd.append(el('div', '', x)));
+      const hd = el('div', 'ev-person head'); ['Student', 'Phone', 'Stage', 'Last contact', 'Remark', ''].forEach((x) => hd.append(el('div', '', x)));
       rows.replaceChildren(hd, ...shown.map((s) => {
         const r = el('div', 'ev-person');
         const name = el('div');
         name.append(h('button', { class: 'who', type: 'button', onclick: () => window.CardDrawer.open(s.id, { onClose: () => refresh() }) }, s.name));
-        if (s.phone) { const sub = el('div', 'ev-psub'); sub.append(h('a', { href: `tel:${String(s.phone).replace(/[^\d+]/g, '')}`, title: `Call ${s.name}` }, s.phone)); name.append(sub); }
+        // Board E2: the phone in a column of its own, after the name.
+        const phone = el('div', 'ev-phone');
+        if (s.phone) phone.append(h('a', { href: `tel:${String(s.phone).replace(/[^\d+]/g, '')}`, title: `Call ${s.name}` }, s.phone));
         const stageCell = el('div'); stageCell.append(window.Portal.stagePill(s.stage));
         // The last contact: when and by whom, then its words; an inquiry still waiting says so in orange.
         const last = el('div');
@@ -290,7 +306,7 @@
         if (s.follow === 'due') last.title = 'At Inquiry, and the next follow-up date has come (or none was set)';
         const remark = el('div', 'ev-remark');
         const said = [s.remarks && (!lc || s.remarks !== lc.text) ? s.remarks : '', s.follow === 'inactive' && s.lostReason ? `Why: ${s.lostReason}` : ''].filter(Boolean);
-        if (said.length) remark.textContent = said.join(' \u00b7 '); else remark.append(el('span', 'ev-none', '-'));
+        if (said.length) remark.textContent = said.join(' \u00b7 '); else remark.append(el('span', 'ev-none', 'No remark'));
         const act = el('div', 'ev-pact');
         if (s.canNote) {
           const add = h('button', { class: 'btn btn-sm', type: 'button', title: `Write a note on ${s.name}'s card` }, 'Note');
@@ -298,7 +314,7 @@
           add.addEventListener('click', () => quickNote(r, s, add));
           act.append(add);
         }
-        r.append(name, stageCell, last, remark, act);
+        r.append(name, phone, stageCell, last, remark, act);
         return r;
       }));
     };
@@ -519,7 +535,8 @@
         await refresh();
       } catch (e) { say(e.message, true); ok.disabled = false; }
     });
-    const actions = el('div', 'ev-actions'); actions.append(ok, h('button', { class: 'btn', type: 'button', onclick: onCancel }, 'Cancel'), el('span', 'p-muted', 'Nothing is removed until you confirm.'));
+    // The canvas window: a line over the buttons, the words at the left, Cancel then the red button at the right (as board E4).
+    const actions = el('div', 'ev-actions ev-rv-foot ev-rm-foot'); actions.append(el('span', 'p-muted', 'Nothing is removed until you confirm.'), el('span', 'ev-rv-gap'), h('button', { class: 'btn', type: 'button', onclick: onCancel }, 'Cancel'), ok);
     box.append(counts, list, actions);
     return box;
   }

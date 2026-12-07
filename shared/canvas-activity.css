@@ -937,8 +937,8 @@
   font: 400 12px/1.35 var(--cv-font) !important;
   color: var(--cv-muted) !important;
 }
-#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore th:nth-child(5),
-#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:nth-child(5) {
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore th:nth-child(3),
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:nth-child(3) {
   text-align: right !important;
 }
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:last-child {
