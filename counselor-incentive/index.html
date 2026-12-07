@@ -269,7 +269,7 @@
   <p class="summary-title" id="summaryTitle">Payment Summary</p>
   <div class="summary-card">
     <div class="summary-row rate-row">
-      <span class="label">Exchange rate <span class="info" title="The live pound to rupee rate used for every pound and percent incentive below. It is fetched once a day.">ⓘ</span></span>
+      <span class="label">Exchange rate <span class="info" title="The live pound to rupee rate used for every pound and percent incentive below. It is fetched again every hour.">ⓘ</span></span>
       <span class="value"><span id="sumRate">-</span><span class="hint" id="sumRateTime"></span></span>
     </div>
     <div class="summary-row" id="manualRateRow">
@@ -851,7 +851,8 @@ let lastSnapshot = '';
 async function loadAll() {
   try {
     const [syncRes, commRes, advRes] = await Promise.all(['/api/sync', '/api/commissions', '/api/advances'].map((p) =>
-      fetch(BASE + p, { cache: 'no-store', headers: activeHeader() }).then((r) => {
+      // A server that stops answering (not just refusing) must not leave "Synced" showing for ever: give up after 15 seconds and say so.
+      fetch(BASE + p, { cache: 'no-store', headers: activeHeader(), signal: AbortSignal.timeout(15000) }).then((r) => {
         if (r.status === 403) { keepUnsaved(); location.reload(); throw new Error('locked'); } // the password window ended: show the password page (edits kept)
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
@@ -953,6 +954,23 @@ function currentStudents() {
 
 let renderPending = false;
 
+// What an empty list says (it was a blank box): why nobody is listed, in plain words.
+function emptyText() {
+  if (!state.activeIntake) return 'No intake yet. Intakes come from the sheets in All Students.';
+  const q = searchInput.value.trim();
+  if (q && intakeStudents().length) return `No student in ${intakeLabel(state.activeIntake)} matches "${q}".`;
+  return `No student in ${intakeLabel(state.activeIntake)} has a Visa Received Date yet. A student is listed here once that date is saved on the card.`;
+}
+// The Visa Received Date as the board shows it ("22 Nov 2025"); the list sends it as 11/22/2025 or 2025-11-22.
+function visaDay(v) {
+  const t = String(v || '').trim();
+  const us = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const m = us ? [us[3], us[1], us[2]] : (t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/) || []).slice(1);
+  const [y, mo, d] = m.map(Number);
+  if (!y || mo < 1 || mo > 12 || d < 1 || d > 31) return t;
+  return `${d} ${MONTHS_LONG[mo - 1].slice(0, 3)} ${y}`; // "18 Sep 2025" (the browser's own en-GB words say "Sept")
+}
+
 function render() {
   // Rebuilding the table would throw away a cell that's being typed in: wait until it's finished.
   if (editing) { renderPending = true; return; }
@@ -964,6 +982,7 @@ function render() {
   const hadGridFocus = !ae || ae === document.body || rowsEl.contains(ae);
   visible = currentStudents();
   emptyStateEl.hidden = visible.length > 0;
+  emptyStateEl.textContent = visible.length ? '' : emptyText();
 
   const frag = document.createDocumentFragment();
   visible.forEach((s, i) => {
@@ -1003,7 +1022,7 @@ function render() {
         }
       } else {
         td.title = INFO_HINT;
-        if (s[col.key]) td.textContent = s[col.key];
+        if (s[col.key]) td.textContent = col.key === 'visaIssuedDate' ? visaDay(s[col.key]) : s[col.key];
         else td.innerHTML = '<span class="muted">-</span>';
         if (col.synced && s[col.key]) td.insertAdjacentHTML('beforeend', '<span class="synced-badge">SYNCED</span>');
       }
@@ -1861,7 +1880,7 @@ $('#exportExcelBtn').addEventListener('click', async () => {
   });
 
   students.forEach((s, i) => {
-    const row = ws.addRow([i + 1, ...COLUMNS.map((c) => (c.flex ? incentiveLabel(commissionValue(s.id, c.key), unitOf(s.id, c.key)) : c.money ? commissionValue(s.id, c.key) : c.amount ? num(infoValue(s, c)) : s[c.key] || ''))]);
+    const row = ws.addRow([i + 1, ...COLUMNS.map((c) => (c.flex ? incentiveLabel(commissionValue(s.id, c.key), unitOf(s.id, c.key)) : c.money ? commissionValue(s.id, c.key) : c.amount ? num(infoValue(s, c)) : c.key === 'visaIssuedDate' ? visaDay(s[c.key]) : s[c.key] || ''))]);
     row.height = 24;
     row.font = { size: 11 };
     EXCEL_COLUMNS.forEach((col, idx) => {
@@ -1884,7 +1903,7 @@ $('#exportExcelBtn').addEventListener('click', async () => {
   titleRow.getCell(2).alignment = { vertical: 'middle' };
 
   addExcelSummaryRow(ws, 'Exchange rate (£1 = Rs)', earningsRate ? earningsRate.rate : 'not available');
-  if (earningsRate) addExcelSummaryRow(ws, earningsRate.locked ? 'Exchange rate fixed from the first payment, rate fetched' : 'Exchange rate fetched', fetchedText(earningsRate));
+  if (earningsRate) addExcelSummaryRow(ws, earningsRate.source === 'manual' ? (earningsRate.locked ? 'Exchange rate fixed from the first payment' : 'Exchange rate') : (earningsRate.locked ? 'Exchange rate fixed from the first payment, rate fetched' : 'Exchange rate fetched'), fetchedText(earningsRate));
   addExcelSummaryRow(ws, 'Incentives entered in rupees (NPR)', s.nprEntered);
   addExcelSummaryRow(ws, 'Incentives entered in pounds (£)', s.gbpEntered);
   addExcelSummaryRow(ws, 'Pounds changed to rupees', s.gbpConverted);
@@ -1915,7 +1934,7 @@ $('#exportExcelBtn').addEventListener('click', async () => {
   addExcelSummaryRow(ws, `Total Branch Share Deducted (${BRANCH_SHARE_PERCENT}%) (-) (£)`, e.branchShareGbp, { color: 'FFDC2626' });
   addExcelSummaryRow(ws, 'Total Company Earnings (£)', e.headOfficeGbp, { bold: true, color: 'FF1D4ED8', fill: 'FFEAF1FF' });
   if (e.companyNpr !== null) {
-    addExcelSummaryRow(ws, `Company Earnings (NPR, £1 = ${earningsRate.rate}, fetched ${fetchedText(earningsRate)})`, e.companyNpr, { bold: true, color: 'FF1D4ED8', fill: 'FFEAF1FF' });
+    addExcelSummaryRow(ws, `Company Earnings (NPR, £1 = ${earningsRate.rate}, ${earningsRate.source === 'manual' ? '' : 'fetched '}${fetchedText(earningsRate)})`, e.companyNpr, { bold: true, color: 'FF1D4ED8', fill: 'FFEAF1FF' });
   }
   addExcelSummaryRow(ws, 'Basic Salary (per month, NPR)', intakeSetting('basicSalary', DEFAULT_BASIC_SALARY));
   addExcelSummaryRow(ws, 'Total Months for this Intake', intakeSetting('salaryMonths', DEFAULT_SALARY_MONTHS));
