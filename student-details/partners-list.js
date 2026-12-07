@@ -393,7 +393,7 @@
     }
   }
   async function stop(api, p, done, word = 'partner') {
-    const ok = await window.NiecUI.confirm(`Stop working with ${p.name}? It leaves the working list and is kept under ${pastOf(word)} with everything it holds. The students who went through it keep it on their row and card, and earlier intakes do not change. You can start again at any time.`, { confirmText: 'Stop working with', danger: true });
+    const ok = await window.NiecUI.confirm(`Stop working with ${p.name}? It leaves the working list and is kept under ${pastOf(word)} with everything it holds. The students who went through it keep it on their row and card, and earlier intakes do not change. You can start again at any time.`, { title: 'Stop working with this partner?', confirmText: 'Stop working with', danger: true });
     if (!ok) return false;
     const { res, j } = await ask(`${api}/${p.id}/end`, {});
     if (!res.ok) { window.NiecUI.toast(j.error || 'Could not change it. Try again.', { type: 'error' }); return false; }
@@ -402,7 +402,7 @@
     return true;
   }
   async function again(api, p, done) {
-    const ok = await window.NiecUI.confirm(`Start working with ${p.name} again? It goes back to the working list as Active.`, { confirmText: 'Start again' });
+    const ok = await window.NiecUI.confirm(`Start working with ${p.name} again? It goes back to the working list as Active.`, { title: 'Work with this partner again?', confirmText: 'Start again' });
     if (!ok) return false;
     const { res, j } = await ask(`${api}/${p.id}/end`, { again: true });
     if (!res.ok) { window.NiecUI.toast(j.error || 'Could not change it. Try again.', { type: 'error' }); return false; }
@@ -411,7 +411,7 @@
     return true;
   }
   async function remove(api, p, done) {
-    const ok = await window.NiecUI.confirm(`Delete ${p.name}? Only for a partner added by mistake: it is removed for good.`, { danger: true, confirmText: 'Delete' });
+    const ok = await window.NiecUI.confirm(`Delete ${p.name}? Only for a partner added by mistake: it is removed for good.`, { title: 'Delete this partner?', danger: true, confirmText: 'Delete' });
     if (!ok) return false;
     const { res, j } = await ask(`${api}/${p.id}/delete`, {});
     if (!res.ok) { window.NiecUI.toast(j.error || 'Could not delete it.', { type: 'error' }); return false; }

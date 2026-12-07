@@ -526,7 +526,7 @@
     pre.before.forEach((x) => line(x, 'Stays', 'already', x.why));
     const ok = h('button', { class: 'btn btn-danger', type: 'button', disabled: !pre.remove.length }, pre.remove.length ? `Remove ${pre.remove.length} inquir${pre.remove.length === 1 ? 'y' : 'ies'}` : 'Nothing to remove');
     ok.addEventListener('click', async () => {
-      if (!(await window.NiecUI.confirm(`Remove the ${pre.remove.length} inquir${pre.remove.length === 1 ? 'y' : 'ies'} this list added? A copy is saved first.`, { danger: true, confirmText: 'Remove' }))) return;
+      if (!(await window.NiecUI.confirm(`Remove the ${pre.remove.length} inquir${pre.remove.length === 1 ? 'y' : 'ies'} this list added? A copy is saved first.`, { title: 'Remove these inquiries?', danger: true, confirmText: 'Remove' }))) return;
       ok.disabled = true;
       try {
         const done = await api(`/api/activities/${a.id}/students/remove`, {});
@@ -608,7 +608,7 @@
       if (a) {
         const remove = h('button', { class: 'btn btn-danger', type: 'button' }, 'Remove');
         remove.addEventListener('click', async () => {
-          if (remove.disabled || !(await window.NiecUI.confirm('Remove this event? Its students stay.', { danger: true, confirmText: 'Remove' }))) return;
+          if (remove.disabled || !(await window.NiecUI.confirm('Its students stay.', { title: 'Remove this event?', danger: true, confirmText: 'Remove' }))) return;
           remove.disabled = true;
           try { await api(`/api/planning/events/${a.id}/delete`, {}); close('removed'); } catch (e) {
             // The window stays open with the event as it was, and says why.

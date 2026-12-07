@@ -27,7 +27,7 @@
     let r;
     try { r = await fetch(url, opts); } catch (e) { const err = new Error(e && e.name === 'TimeoutError' ? 'Student Recruit 360 did not answer in time. Check the internet and try again.' : 'No connection to Student Recruit 360. Check the internet and try again.'); err.status = 0; throw err; }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error || 'Something went wrong.'); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(j.error || `The server could not finish this (error ${r.status}). Please try again in a moment.`); e.status = r.status; throw e; }
     return j;
   }
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -103,7 +103,7 @@
       stop();
       body.replaceChildren(el('p', 'pc-loading', 'Making your code...'));
       let made; let qr;
-      try { [made, qr] = await Promise.all([api('/api/push/pair-code', {}), loadQr()]); } catch (e) { body.replaceChildren(el('div', 'p-notice bad', e.message || 'Something went wrong.')); return; }
+      try { [made, qr] = await Promise.all([api('/api/push/pair-code', {}), loadQr()]); } catch (e) { body.replaceChildren(el('div', 'p-notice bad', e.message || 'The phone link could not be made. Please try again in a moment.')); return; }
       const top = again
         ? hero(ICON_CHAT, 'Connect another phone', 'Do the same on the other phone. Both will get the WhatsApp chats you open here.')
         : hero(ICON_CHAT, 'Open student chats on your own phone', 'Set it up once. Then press WhatsApp on any student here, tap the notification on your phone, and the chat opens. Nothing is saved on your phone, and your WhatsApp never touches this computer.');

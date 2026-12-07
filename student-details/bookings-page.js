@@ -175,7 +175,7 @@
     if (!list.length) card.append(el('p', 'mt-empty', empty));
     list.forEach((s) => {
       const undo = s.bookingId && data.access !== 'view' ? h('button', { type: 'button', class: 'p-link mt-undo', title: 'Take back the "did not join" answer', onclick: async () => {
-        if (!(await window.NiecUI.confirm(`Take back the "did not join" answer for ${s.name}? The mock will ask again.`, { confirmText: 'Take it back', cancelText: 'Keep it' }))) return;
+        if (!(await window.NiecUI.confirm(`Take back the "did not join" answer for ${s.name}? The mock will ask again.`, { title: 'Take back "did not join"?', confirmText: 'Take it back', cancelText: 'Keep it' }))) return;
         try { data = await api(`/api/bookings/${s.bookingId}/reopen`, {}); toast('Taken back. The mock asks again.'); draw(); } catch (e) { toast(e.message, 'error'); }
       } }, 'Undo') : null;
       const row = h('div', { class: 'mt-person', ...(tip ? { title: tip(s) } : {}) }, monogram(s.name), h('div', { class: 'mt-person-words' }, h('a', { href: `/student?id=${encodeURIComponent(s.rowId)}` }, s.name), h('span', { title: sub(s) }, sub(s))), ...(undo ? [undo] : [])); // the line ends in … when long (board K1): the whole of it on hover
@@ -190,7 +190,7 @@
     return card;
   }
   async function cancel(b) {
-    if (!(await window.NiecUI.confirm(`Cancel the mock with ${b.name} on ${b.dayLabel} at ${niceTime(b.time)}? The student is told by email.`, { danger: true, confirmText: 'Cancel the mock', cancelText: 'Keep it' }))) return;
+    if (!(await window.NiecUI.confirm(`Cancel the mock with ${b.name} on ${b.dayLabel} at ${niceTime(b.time)}? The student is told by email.`, { title: 'Cancel this mock?', danger: true, confirmText: 'Cancel the mock', cancelText: 'Keep it' }))) return;
     try { data = await api(`/api/bookings/${b.id}/cancel`, {}); toast('Cancelled. The student is told.'); draw(); } catch (e) { toast(e.message, 'error'); }
   }
 

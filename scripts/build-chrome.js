@@ -4003,6 +4003,13 @@ ${A} body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"]))
 ${L} body:has(.niec-header:is([data-page="guidelines"], [data-page="bookings"])) main #view > .p-muted { color: #69707c; }
 `;
 
+// 🔴 CSS CHANGED (2026-12-08): the focus ring of the Today views and kinds, the Users and Activity tabs and the Dashboard tabs | from: none
+// (each was drawn with outline 0, so a person moving with Tab could not see where they were) | to: the canvas green ring, 2px, 2px off
+// | why: the night review of 8 Dec 2026 (keyboard): "focus always visible: a green ring in the canvas look". Only on keyboard focus.
+const HAND_FOCUS = `
+${L} body :is(.tda-pill, .tda-view, .tabs > :is(button, a), .bd-tab, .bd-view):focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+`;
+
 const LEAKS = /^(?:table|thead|tbody|tfoot|tr|td|th)\b/;
 function scopeSel(sel, mark) {
   return splitTop(sel, ',').map((p) => {
@@ -4037,7 +4044,26 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS));
+  return greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS)));
+}
+
+// 🔴 CSS CHANGED (2026-12-08): the focus ring, on every page of every team (light) | from: Chrome's blue (#0b57d0, #2f6feb, Apple's
+// #0071e3 and their pale rings) on the menu, the sheet's headings, the date boxes, the searches and many fields | to: the canvas green
+// (#166534, its pale ring rgba(22, 101, 52, .18)) | why: the night review of 8 Dec 2026 (keyboard): "focus always visible: a green ring in
+// the canvas look, never Chrome blue". Only rules about focus (:focus, :focus-visible, :focus-within) change, and only their blues; the
+// dark look keeps its own rings (answer 44).
+const FOCUS_BLUES = [
+  [/#(?:0b57d0|2f6feb|0071e3)\b/gi, '#166534'],
+  [/rgba\(\s*(?:11,\s*87,\s*208|0,\s*113,\s*227|47,\s*111,\s*235)\s*,/g, 'rgba(22, 101, 52,'],
+];
+function greenFocus(css) {
+  return css.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
+    const bare = sel.replace(/\/\*[\s\S]*?\*\//g, '');
+    if (!/:focus/.test(bare) || /(?<!:not\()\[data-theme="dark"\]/.test(bare)) return m;
+    let out = body;
+    FOCUS_BLUES.forEach(([re, to]) => { out = out.replace(re, to); });
+    return out === body ? m : `${sel}{${out}}`;
+  });
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

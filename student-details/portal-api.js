@@ -3099,7 +3099,7 @@ function createPortalApi({
       const refused = Teams.addProblem(row);
       if (refused) return { status: 400, json: { error: refused.replace(/\n\n• /, ' ').replace(/\n• /g, ', ') } };
       const next ={ ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((s) => (s.id === sheet.id ? { ...s, rows: [...s.rows, row] } : s)) };
-      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[new student]', e); return { status: 500, json: { error: 'save failed' } }; }
+      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[new student]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
       recordChanges(req, wb, next);
     } else {
       const depts = Teams.addableDepartments(req.user);
@@ -3261,7 +3261,7 @@ function createPortalApi({
   // Puts what newsFor found on the student: the sheet, the card, and one note saying what came from which list.
   function applyNews(req, x, news, ev, intro) {
     const found = rowIndex().get(x.id);
-    if (!found) return { error: 'not found' };
+    if (!found) return { error: 'This student was not found. They may have been removed; reload the page.' };
     if (Object.keys(news.fill).length) { const r = setColumns(req, found, news.fill); if (r.error) return r; }
     if (Object.keys(news.profile).length) cards.setProfile(x.id, news.profile, by(req));
     (news.untidy || []).forEach((noteId) => cards.removeNote(x.id, noteId, by(req), true));
@@ -3510,7 +3510,7 @@ function createPortalApi({
     const wb = getWorkbook();
     const gone = new Set(remove.map((x) => x.id));
     const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => (sh.rows.some((r) => gone.has(r._id)) ? { ...sh, rows: sh.rows.filter((r) => !gone.has(r._id)) } : sh)) };
-    try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[remove list]', e); return { status: 500, json: { error: 'save failed' } }; }
+    try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[remove list]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
     recordChanges(req, wb, next);
     cards.forget([...gone]);
     note(req, [`${ev.name}: removed the ${gone.size} student${gone.size === 1 ? '' : 's'} its list had added (${worked.length} worked on and ${before.length} in Student Recruit 360 before were kept)${copy ? `; a copy was saved first (${copy})` : ''}`], 'Removed an event list');
@@ -3831,7 +3831,7 @@ function createPortalApi({
       const stillOpen = ((cards.get(rowId) || {}).tasks || []).filter((t) => !t.done && t.team === tellTeam).length; // only that team's own
       const n = cards.addNote(rowId, { kind: 'call', text: `Brought back from ${from} to ${to}: ${words}`.slice(0, 3900) }, who);
       if (n.error) return { status: 400, json: { error: n.error } };
-      try { writeColumnsFor(req, rowId, { [STATUS]: to }); } catch (e) { console.error('[follow-up return]', e); return { status: 500, json: { error: 'save failed' } }; }
+      try { writeColumnsFor(req, rowId, { [STATUS]: to }); } catch (e) { console.error('[follow-up return]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
       cards.setProfile(rowId, { lostReason: '' }, who); // the student is no longer lost; the old reason stays on the timeline
       cards.setFollow(rowId, { via: null, next: to === 'Inquiry' ? { date, by: who, at: n.note.at } : null }, who);
       note(req, [`${name}: brought back from ${from} to ${to}`], 'Edited student card', 'Follow-up');
@@ -3871,7 +3871,7 @@ function createPortalApi({
       const n = cards.addNote(rowId, { kind: 'call', text: words }, who);
       if (n.error) return { status: 400, json: { error: n.error } };
       if (to === 'Withdrawn') { cards.setProfile(rowId, { lostReason: reason }, who); cards.setFollow(rowId, { via: 'withdrawn', viaBy: who, viaAt: new Date().toISOString(), next: null }, who); } else cards.setFollow(rowId, { next: null }, who);
-      try { writeColumnsFor(req, rowId, { [STATUS]: to }); } catch (e) { console.error('[follow-up move]', e); return { status: 500, json: { error: 'save failed' } }; }
+      try { writeColumnsFor(req, rowId, { [STATUS]: to }); } catch (e) { console.error('[follow-up move]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
       return { status: 200, json: { ok: true } };
     }
     return { status: 400, json: { error: 'Unknown action.' } };

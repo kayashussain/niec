@@ -933,7 +933,7 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   }
   if (!mineView || !Array.isArray(mineView.sheets)
     || !mineView.sheets.every((s) => s && typeof s.id === 'string' && Array.isArray(s.rows)
-      && s.rows.every((r) => r && typeof r === 'object' && !Array.isArray(r)))) return { status: 400, body: { error: 'invalid payload' } };
+      && s.rows.every((r) => r && typeof r === 'object' && !Array.isArray(r)))) return { status: 400, body: { error: 'The sheet that was sent could not be read. Reload the page and try again.' } };
   const worked = teamChanges(req.user, baseView, mineView, CALCULATED_COLUMNS);
   const { errors, adds, deletes } = worked;
   // The Application Team changes a student only on the student card (the owner, 22 Nov 2026): from the sheet only a row's colour and its
@@ -1166,7 +1166,7 @@ async function handleSave(req, res) {
     if (!full) return sendJSON(res, 412, { error: 'send-full' });
     parsed = { sheets: full.sheets, activeSheetId: full.activeSheetId, baseRevision: parsed.baseRevision };
   }
-  if (!isValidWorkbook(parsed)) return sendJSON(res, 400, { error: 'invalid payload' });
+  if (!isValidWorkbook(parsed)) return sendJSON(res, 400, { error: 'The sheet that was sent could not be read. Reload the page and try again.' });
   // A tab opened before a column rename still sends the old names.
   const mine = migrateWorkbook({ sheets: parsed.sheets, activeSheetId: parsed.activeSheetId });
   try {
@@ -1223,7 +1223,7 @@ async function handleSave(req, res) {
     return sendJSON(res, 200, { ok: true, revision: merged.revision, merged: true, workbook: merged, ...(notSaved.length ? { notSaved: notSaved.slice(0, 20) } : {}) });
   } catch (e) {
     console.error('[save]', e);
-    return sendJSON(res, 500, { error: 'save failed' });
+    return sendJSON(res, 500, { error: 'The change could not be saved on the server. Please try again in a moment.' });
   }
 }
 
@@ -2350,7 +2350,7 @@ const handle = async (req, res) => {
   } catch (e) {
     console.error(e);
     if (res.headersSent) return;
-    if (String(req.url || '').split('?')[0].startsWith('/api/')) sendJSON(res, 500, { error: 'Server error' });
+    if (String(req.url || '').split('?')[0].startsWith('/api/')) sendJSON(res, 500, { error: 'The server could not finish this. Please try again in a moment.' });
     else send(res, 500, 'Server error');
   }
 };

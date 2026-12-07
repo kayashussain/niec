@@ -187,7 +187,7 @@
     if (type !== 'DOC' && type !== 'DOCX') box.append(h('a', { class: 'ig-round ig-full', href: `/api/guidelines/${f.id}?view=1`, target: '_blank', rel: 'noopener', 'aria-label': 'Open full screen', title: 'Open full screen' }, icon('expand')));
     if (data.canRemove) {
       box.append(h('button', { type: 'button', class: 'ig-round ig-remove', 'aria-label': `Remove ${f.title}`, title: 'Remove', onclick: async () => {
-        if (!(await window.NiecUI.confirm(`Remove "${f.title}" from ${f.university}?`, { danger: true, confirmText: 'Remove' }))) return;
+        if (!(await window.NiecUI.confirm(`Remove "${f.title}" from ${f.university}?`, { title: 'Remove this guideline?', danger: true, confirmText: 'Remove' }))) return;
         try { await api(`/api/guidelines/${f.id}/delete`, {}); toast('Removed.'); await load(); } catch (e) { toast(e.message, 'error'); }
       } }, icon('trash')));
     }

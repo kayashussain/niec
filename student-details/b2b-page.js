@@ -143,7 +143,7 @@
     const st = stats(x.name);
     const notWord = KIND === 'agents' ? 'Not an agent' : 'Not a partner';
     const actions = [btn('btn btn-sm', notWord, async () => {
-      if (!(await window.NiecUI.confirm(`${x.name} is not ${KIND === 'agents' ? 'an agent' : 'a B2B partner'}? It is hidden from the list. You can show it again.`, { confirmText: notWord }))) return;
+      if (!(await window.NiecUI.confirm(`${x.name} is not ${KIND === 'agents' ? 'an agent' : 'a B2B partner'}? It is hidden from the list. You can show it again.`, { title: 'Hide it from the list?', confirmText: notWord }))) return;
       await api(`${API}/not-partner`, { name: x.name }); say(`${x.name} hidden`); load();
     })];
     if (data.access === 'full') {

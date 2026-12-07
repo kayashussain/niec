@@ -172,7 +172,7 @@
         s.crossOrigin = 'anonymous';
         s.referrerPolicy = 'no-referrer';
         s.onload = () => resolve(root.ExcelJS);
-        s.onerror = () => { excel = null; reject(new Error('Excel library failed to load')); };
+        s.onerror = () => { excel = null; reject(new Error('The Excel tool did not load. Check the internet connection and try again.')); };
         document.head.appendChild(s);
       });
     }

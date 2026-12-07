@@ -433,6 +433,7 @@
     editNote(person.role === 'admin' ? '' : 'Changing access logs the person out.');
     [$('editName'), $('editEmail')].forEach((b) => { if (window.NiecUI && NiecUI.clearFieldError) NiecUI.clearFieldError(b); });
     $('editDialog').showModal();
+    $('editName').focus(); // the keyboard starts in the first box, as in every other window (the night review of 8 Dec 2026)
   }
   $('editCancel').addEventListener('click', () => $('editDialog').close());
   $('editX').addEventListener('click', () => $('editDialog').close());

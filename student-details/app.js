@@ -427,7 +427,11 @@
       clearTimeout(timer);
       const value = input.value;
       if (value === original) return;
-      confirmChange(() => apply(value), () => { input.value = original; markEmptyDate(input); });
+      // Said as a typed cell says it: "Sarita Shrestha: Mock schedule 1 from "empty" to "1 Dec 2027"." (the box's label names both).
+      const day = (v) => { const t = Date.parse(String(v || '') + 'T00:00:00Z'); return v && Number.isFinite(t) ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : v || 'empty'; };
+      const m = /^(.+) for (.+)$/.exec(input.getAttribute('aria-label') || '');
+      const detail = m ? `${m[2]}: ${m[1].charAt(0) + m[1].slice(1).toLowerCase()} from "${day(original)}" to "${day(value)}".` : undefined;
+      confirmChange(() => apply(value), () => { input.value = original; markEmptyDate(input); }, detail);
     };
     markEmptyDate(input);
     input.addEventListener('input', () => markEmptyDate(input));
@@ -1194,7 +1198,7 @@
     if (!sheet || !trimmed || trimmed === sheet.name) { renderSheetTabs(); return; }
     if (sheets.some((s) => s.id !== id && s.name.trim().toLowerCase() === trimmed.toLowerCase())) {
       // The Incentive page groups students (and each intake's payments and rates) by sheet name.
-      NiecUI.toast(`There's already a sheet called "${trimmed}". Please pick a different name.`, { type: 'error' });
+      NiecUI.toast(`There is already an intake called "${trimmed}". Choose another name.`, { type: 'error' });
       renderSheetTabs();
       return;
     }
@@ -1215,11 +1219,11 @@
   }
 
   async function deleteSheet(id) {
-    if (shownSheets().length <= 1) { NiecUI.toast('A workbook needs at least one sheet.', { type: 'error' }); return; }
+    if (shownSheets().length <= 1) { NiecUI.toast('There must be at least one intake: this is the last one.', { type: 'error' }); return; }
     const sheet = sheets.find((s) => s.id === id);
     if (!sheet) return;
-    const yes = await NiecUI.confirm(`Remove "${sheet.name}" and its ${sheet.rows.length} row${sheet.rows.length === 1 ? '' : 's'}? Ctrl+Z undoes it.`,
-      { title: 'Delete this sheet?', confirmText: 'Delete sheet', danger: true });
+    const yes = await NiecUI.confirm(`Delete "${sheet.name}" and its ${sheet.rows.length} student${sheet.rows.length === 1 ? '' : 's'}? Ctrl+Z undoes it.`,
+      { title: 'Delete this intake?', confirmText: 'Delete intake', danger: true });
     if (!yes || !sheets.includes(sheet)) return;
     pushUndo();
     const idx = sheets.findIndex((s) => s.id === id);
@@ -2604,7 +2608,9 @@
     if (!td || !rows[rowIdx] || CALC_COLS[col]) return;
     // The Application Team still moves a student on with Status (Application Stage to Mock Stage): the student card has no stage control.
     if (mockOwn() && col !== 'APPLICATION STATUS') { peekCell(td, col, rows[rowIdx]); return; }
-    if (!sheetOpen(col) && col !== 'APPLICATION STATUS') { flashStatus('Open the student card to change a detail'); return; }
+    // Enter or F2 on a cell the team fills in on the card opens that card, as a click does (the night review of 8 Dec 2026, keyboard).
+    if (!sheetOpen(col) && col !== 'APPLICATION STATUS' && cardOnly() && replaceWith === null) { openCardOfRow(rowIdx); return; }
+    if (!sheetOpen(col) && col !== 'APPLICATION STATUS') { flashStatus(cardOnly() ? 'Press Enter to open the student card and change a detail' : 'Open the student card to change a detail'); return; }
     if (!canEditCol(col, rows[rowIdx]) && col !== 'APPLICATION STATUS') { flashStatus(isViewOnly() ? 'This account is view only' : "Your team can't change this column"); return; }
     const busy = peerOnCell(rowIdx, col, isTextCell(col));
     if (busy) { warnPeerOnCell(busy); return; }
@@ -2687,7 +2693,7 @@
       const hint = SUGGEST_COLS.has(col) ? window.NiecSuggest.suggest(newVal, knownValues(col)) : null;
       if (hint) {
         // Looks mistyped: offer what was most likely meant. OK saves that, Keep mine saves what was typed.
-        const why = hint.reason === 'capitals' ? 'a capitalization error' : 'a spelling mistake';
+        const why = hint.reason === 'capitals' ? 'wrong capital letters' : 'a spelling mistake';
         NiecUI.confirm(`"${newVal}" looks like it has ${why}.\n\nDo you want to change it to "${hint.value}"?`,
           { title: 'Is this what you meant?', confirmText: 'Yes, change it', cancelText: 'No, keep mine' })
           .then((yes) => save(yes ? hint.value : newVal));
@@ -2750,7 +2756,7 @@
       cells.forEach(({ rowIdx, col }) => { rows[rowIdx][col] = ''; });
       markDirty();
       renderBody();
-    });
+    }, null, cellsDetail('Empty', cells));
   }
 
   // Copy/paste as tab-separated text, so ranges move to and from Excel and Google Sheets.
@@ -2871,11 +2877,11 @@
       selRanges = [{ anchor: { ...activeCell }, focus: { rowIdx: indices[bottom], col: columns[right] } }];
       markDirty();
       renderBody();
-    });
+    }, null, cellsDetail('Paste into', changes));
     if (!fixes.length) { applyAll(false); return; }
     const sample = fixes.slice(0, 3).map(({ ch, hint }) => `"${ch.val}" → "${hint.value}"`).join('\n');
     const more = fixes.length > 3 ? `\n…and ${fixes.length - 3} more` : '';
-    NiecUI.confirm(`${fixes.length} pasted value${fixes.length === 1 ? '' : 's'} may have a capitalization or spelling error:\n\n${sample}${more}\n\nDo you want to change ${fixes.length === 1 ? 'it' : 'them'} to the suggestion?`,
+    NiecUI.confirm(`${fixes.length} pasted value${fixes.length === 1 ? '' : 's'} may have wrong capital letters or a spelling mistake:\n\n${sample}${more}\n\nDo you want to change ${fixes.length === 1 ? 'it' : 'them'} to the suggestion?`,
       { title: 'Is this what you meant?', confirmText: 'Yes, change them', cancelText: 'No, keep as pasted' })
       .then(applyAll);
   }
@@ -3532,6 +3538,13 @@
   function describeRow(row) {
     return [row['FIRST NAME'], row['LAST NAME']].filter(Boolean).join(' ') || 'this row';
   }
+  // "Make this change?" says what changes (the night review of 8 Dec 2026: a paste or a Delete asked "Do you really want to make this
+  // change to the sheet?" without saying which cells): the number of cells and the first few, by student and column.
+  function cellsDetail(verb, list) {
+    const colName = (c) => c.charAt(0) + c.slice(1).toLowerCase();
+    const named = list.slice(0, 3).map(({ rowIdx, col }) => `${colName(col)} of ${describeRow(rows[rowIdx] || {})}`);
+    return `${verb} ${list.length} cell${list.length === 1 ? '' : 's'}: ${named.join('; ')}${list.length > 3 ? `; and ${list.length - 3} more` : ''}.`;
+  }
 
   async function deleteRow() {
     if (selectedRows.size === 0) {
@@ -3554,8 +3567,8 @@
       ? describeRow(rows[indicesToDelete[0]])
       : `${indicesToDelete.length} students`;
     const yes = await NiecUI.confirm(isTeam()
-      ? `Remove ${label}? For duplicates only. This cannot be undone.`
-      : `Remove ${label}? Ctrl+Z undoes it.`,
+      ? `Delete ${label}? For duplicates only. This cannot be undone.`
+      : `Delete ${label}? Ctrl+Z undoes it.`,
       { title: indicesToDelete.length === 1 ? 'Delete this student?' : `Delete ${indicesToDelete.length} students?`, confirmText: 'Delete', danger: true });
     if (!yes) return;
     // The sheet may have changed while the question was open (someone else's save, a redraw): delete the

@@ -2339,7 +2339,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   outline: none;
 }
 .app-chrome body:is(.sr360-sheet, #sheet) .topbar #search:focus, .app-chrome body:is(.sr360-sheet, #sheet) .topbar .came-from:focus {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.18);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.18);
 }
 .app-chrome:not([data-theme="dark"]) body:is(.sr360-sheet, #sheet) .topbar .toolbar-group .btn {
   border: 0;
@@ -2627,7 +2627,7 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
   border-color: var(--focus);
 }
 .app-chrome body:is(.sr360-card, .p-embed-bar) .p-field input:focus, .app-chrome body:is(.sr360-card, .p-embed-bar) .p-field select:focus, .app-chrome body:is(.sr360-card, .p-embed-bar) .p-field textarea:focus {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.18);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.18);
 }
 .app-chrome:not([data-theme="dark"]) body:is(.sr360-card, .p-embed-bar) .td-task {
   border-color: var(--border);
@@ -2786,10 +2786,10 @@ html.app-chrome, .app-chrome body, .app-chrome button, .app-chrome input, .app-c
 }
 .app-chrome:not([data-theme="dark"]) input:focus-visible, .app-chrome:not([data-theme="dark"]) select:focus-visible, .app-chrome:not([data-theme="dark"]) textarea:focus-visible, .app-chrome:not([data-theme="dark"]) .p-field input:focus, .app-chrome:not([data-theme="dark"]) .p-field select:focus, .app-chrome:not([data-theme="dark"]) .p-field textarea:focus, .app-chrome:not([data-theme="dark"]) .p-input:focus {
   outline: none;
-  border-color: #0b57d0 !important;
+  border-color: #166534 !important;
 }
 .app-chrome input:focus-visible, .app-chrome select:focus-visible, .app-chrome textarea:focus-visible, .app-chrome .p-field input:focus, .app-chrome .p-field select:focus, .app-chrome .p-field textarea:focus, .app-chrome .p-input:focus {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.18) !important;
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.18) !important;
 }
 .app-chrome:not([data-theme="dark"]) .p-tabs {
   border: 0;
@@ -3132,7 +3132,7 @@ html.app-chrome:not([data-theme="dark"]) body .ev-tag.mk {
   background: #d3d7dd;
 }
 .app-chrome:not([data-theme="dark"]) .md-todo-name:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 .app-chrome:not([data-theme="dark"]) .md-todo-more {
   color: #444746;
@@ -3358,10 +3358,10 @@ html.app-chrome:not([data-theme="dark"]) body .ev-tag.mk {
   font-size: 14px;
 }
 .app-chrome:not([data-theme="dark"]) .tk-compose:focus-within {
-  border-color: #0b57d0;
+  border-color: #166534;
 }
 .app-chrome .tk-compose:focus-within {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.14);
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.14);
 }
 html.app-chrome:not([data-theme="dark"]) body .tk-compose textarea.tk-input {
   border: 0 !important;
@@ -3720,7 +3720,7 @@ html.app-chrome:not([data-theme="dark"]).sr360-cal-on input[type="date"]:hover::
   background: #ffffff;
 }
 .app-chrome:not([data-theme="dark"]) .sr360-top:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.5);
+  outline: 3px solid rgba(22, 101, 52, 0.5);
 }
 @media (max-width: 600px) {
 html.app-chrome:root body .sr360-top {
@@ -4043,7 +4043,7 @@ html.app-chrome:root body .sr360-top {
   color: #b3261e;
 }
 .app-chrome:not([data-theme="dark"]) .td-act:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 .app-chrome:not([data-theme="dark"]) .td-pulse {
   background: #ffffff;
@@ -4699,11 +4699,11 @@ html.app-chrome:root body .sr360-top {
   font: 400 15px var(--cr-font);
 }
 html.app-chrome:not([data-theme="dark"]) body .td-search-field .td-search-input:focus {
-  border-color: #0b57d0;
+  border-color: #166534;
   outline: none;
 }
 html.app-chrome body .td-search-field .td-search-input:focus {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.15);
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.15);
 }
 .app-chrome:not([data-theme="dark"]) .td-search-n {
   color: #444746;
@@ -4879,7 +4879,7 @@ html.app-chrome body .td-search-field .td-search-input:focus {
   line-height: 1.4;
 }
 .app-chrome .bp-upload:focus-within {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.2);
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.2);
 }
 .app-chrome:not([data-theme="dark"]) .bp-hidden-btn {
   border: 0;
@@ -5719,17 +5719,17 @@ html.app-chrome body .btn, html.app-chrome body button.btn, html.app-chrome body
   letter-spacing: 0;
 }
 html.app-chrome:not([data-theme="dark"]) body :focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 html.app-chrome body :focus-visible {
   border-radius: 8px;
 }
 html.app-chrome:not([data-theme="dark"]) body input:focus-visible, html.app-chrome:not([data-theme="dark"]) body select:focus-visible, html.app-chrome:not([data-theme="dark"]) body textarea:focus-visible {
   outline: none;
-  border-color: #0b57d0;
+  border-color: #166534;
 }
 html.app-chrome body input:focus-visible, html.app-chrome body select:focus-visible, html.app-chrome body textarea:focus-visible {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.18);
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.18);
 }
 .app-chrome:not([data-theme="dark"]) ::selection {
   background: rgba(11, 87, 208, 0.18);
@@ -6293,7 +6293,7 @@ html.app-chrome:root body .pt-switch {
   outline: 0;
 }
 .app-chrome .bk .ss-form input:not([type="file"]):not([type="checkbox"]):focus, .app-chrome .bk .ss-form select:focus {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.22);
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.22);
 }
 .app-chrome:not([data-theme="dark"]) .bk .ss-form > p {
   color: #444746;
@@ -6575,7 +6575,7 @@ html.app-chrome body .doc .course-filter .search {
   border-radius: 999px;
 }
 html.app-chrome:not([data-theme="dark"]) body .doc .course-filter .search:focus {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
   background: #ffffff;
 }
 .app-chrome:not([data-theme="dark"]) .course-filter-info {
@@ -6684,8 +6684,8 @@ html.app-chrome:not([data-theme="dark"]) body .sl-pick.is-sent {
   font: 500 15px var(--cr-font);
 }
 .app-chrome:not([data-theme="dark"]) .p-drawer-nav .p-drawer-jump:focus {
-  border-color: #0b57d0;
-  outline: 3px solid rgba(11, 87, 208, 0.25);
+  border-color: #166534;
+  outline: 3px solid rgba(22, 101, 52, 0.25);
 }
 .app-chrome:not([data-theme="dark"]) button.ov-kpi {
   color: inherit;
@@ -6697,7 +6697,7 @@ html.app-chrome:not([data-theme="dark"]) body .sl-pick.is-sent {
   box-shadow: var(--pl-shadow-hover, 0 10px 30px -14px rgba(0, 0, 0, .25));
 }
 .app-chrome:not([data-theme="dark"]) button.ov-kpi:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 .app-chrome:not([data-theme="dark"]) button.ov-kpi .ov-kpi-hint::after {
   color: #0b57d0;
@@ -6715,7 +6715,7 @@ html.app-chrome:not([data-theme="dark"]) body .sl-pick.is-sent {
   font: 15px var(--cr-font);
 }
 .app-chrome:not([data-theme="dark"]) .ov-people-search:focus {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 .app-chrome:not([data-theme="dark"]) .ov-person {
   color: inherit;
@@ -6934,7 +6934,7 @@ html.app-chrome:not([data-theme="dark"]) body .sl-pick.is-sent {
   border-radius: 6px;
 }
 .app-chrome:not([data-theme="dark"]) button.md-todo-more:hover, .app-chrome:not([data-theme="dark"]) button.md-todo-more:focus-visible {
-  color: #0b57d0;
+  color: #166534;
 }
 .app-chrome:not([data-theme="dark"]) body:is(.sr360-card, .p-embed-bar) #view .p-apps .p-card:not(.p-hero) .p-card-head, html.app-chrome:not([data-theme="dark"]) body .p-apps .p-card-head {
   border-bottom: 0;
@@ -6992,10 +6992,10 @@ html.app-chrome body .p-apps select.p-priority-select {
 }
 html.app-chrome:not([data-theme="dark"]) body .p-apps select.p-priority-select:focus {
   outline: none;
-  border-color: #0b57d0;
+  border-color: #166534;
 }
 html.app-chrome body .p-apps select.p-priority-select:focus {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.2);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.2);
 }
 html.app-chrome:not([data-theme="dark"]) body .p-apps ol.p-chosen {
   border: 1px solid rgba(68, 71, 70, 0.08);
@@ -7945,7 +7945,7 @@ html.app-chrome body .fd-form .p-field input, html.app-chrome body .fd-form .p-f
   border-radius: 0;
 }
 .app-chrome:not([data-theme="dark"]) .up-film:focus-visible {
-  outline: 3px solid #0b57d0;
+  outline: 3px solid #166534;
 }
 .app-chrome:not([data-theme="dark"]) .up-level-more {
   background: #feefc3;
@@ -8258,10 +8258,10 @@ html.app-chrome:not([data-theme="dark"]):root {
   box-shadow: none;
 }
 .app-chrome:not([data-theme="dark"]) dialog.p-dialog :is(input, select, textarea):focus {
-  border-color: #0b57d0;
+  border-color: #166534;
 }
 .app-chrome dialog.p-dialog :is(input, select, textarea):focus {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.18);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.18);
 }
 .app-chrome:not([data-theme="dark"]) dialog.p-dialog .td-tag-pick :is(.td-tag, .td-prio), .app-chrome:not([data-theme="dark"]) .p-assign .td-tag-pick :is(.td-tag, .td-prio) {
   border: 1px solid #c4c7c5;
@@ -8729,7 +8729,7 @@ html.app-chrome:not([data-theme="dark"]) body .tdx-head:hover {
   background: #f8fafd;
 }
 html.app-chrome:not([data-theme="dark"]) body .tdx-head:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 html.app-chrome:not([data-theme="dark"]) body .tdx-av {
   background: #d3e3fd;
@@ -9090,7 +9090,7 @@ html.app-chrome:not([data-theme="dark"]) body .tdy-cp:hover {
   color: #1f1f1f;
 }
 html.app-chrome:not([data-theme="dark"]) body .tdy-cp:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 html.app-chrome:not([data-theme="dark"]) body .tdy-cp.is-done {
   color: #146c2e;
@@ -9112,7 +9112,7 @@ html.app-chrome body .tdy-upd {
   font: inherit;
 }
 html.app-chrome:not([data-theme="dark"]) body .tdy-upd:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 html.app-chrome:not([data-theme="dark"]) body .tdy-cap {
   color: #1f1f1f;
@@ -9376,7 +9376,7 @@ html.app-chrome:not([data-theme="dark"]) body .tda-view[aria-selected="true"] {
   color: #ffffff;
 }
 html.app-chrome:not([data-theme="dark"]) body .tda-view:focus-visible, html.app-chrome:not([data-theme="dark"]) body .tda-pill:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 html.app-chrome body .tda-view-n {
   font-weight: 500;
@@ -9397,11 +9397,11 @@ html.app-chrome body .tda-search .td-search-input::placeholder {
   font-weight: 500;
 }
 html.app-chrome:not([data-theme="dark"]) body .tda-search .td-search-input:focus {
-  border-color: #0b57d0;
+  border-color: #166534;
   outline: none;
 }
 html.app-chrome body .tda-search .td-search-input:focus {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.2);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.2);
 }
 html.app-chrome:not([data-theme="dark"]) body .tda-pill {
   border: 0;
@@ -9585,7 +9585,7 @@ html.app-chrome body .tda-search .td-search-input:not([type="checkbox"]):not([ty
   border-radius: 8px;
 }
 html.app-chrome:not([data-theme="dark"]) body .tda-search .td-search-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus {
-  border-color: #0b57d0;
+  border-color: #166534;
 }
 html.app-chrome body .tda-date, html.app-chrome body .tdy-sech, html.app-chrome body .tdy-cap {
   font-weight: 500;
@@ -9959,7 +9959,7 @@ html.app-chrome body dialog.td-done-app .td-check-two .td-check-from {
   font: 500 15px/1.2 var(--cr-font);
 }
 .app-chrome:not([data-theme="dark"]) .niec-skip:focus, .app-chrome:not([data-theme="dark"]) .niec-skip:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 /* ---- shared/ui.css ---- */
 :root.app-chrome:not([data-theme="dark"]) {
@@ -10238,7 +10238,7 @@ html.app-chrome:not([data-theme="dark"]):root body input:focus, html.app-chrome:
   outline: none;
 }
 html.app-chrome:root body input:focus, html.app-chrome:root body select:focus, html.app-chrome:root body textarea:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body .tda-date {
   color: var(--apple-grey);
@@ -10306,7 +10306,7 @@ html.app-chrome:not([data-theme="dark"]):root body .tda-search .td-search-input:
   background: #ffffff;
 }
 html.app-chrome:root body .tda-search .td-search-input:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body .tda-pill {
   border: 0;
@@ -11272,7 +11272,7 @@ html.app-chrome:root body {
   font-feature-settings: "cv11", "ss01";
 }
 html.app-chrome:not([data-theme="dark"]):root body :focus-visible {
-  outline: var(--sr360-ring) solid #0b57d0;
+  outline: var(--sr360-ring) solid #166534;
 }
 html.app-chrome:root body :focus-visible {
   border-radius: 8px;
@@ -11520,7 +11520,7 @@ html.app-chrome:not([data-theme="dark"]):root body .tda-segslot .tda-search .td-
   background-color: #ffffff !important;
 }
 html.app-chrome:root body .tda-segslot .tda-search .td-search-input:not([type="x"]):focus {
-  box-shadow: inset 0 0 0 2px #0b57d0 !important;
+  box-shadow: inset 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body .tda-segslot .tda-search .td-search-input:not([type="x"]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2.3' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E") !important;
@@ -11664,7 +11664,7 @@ html.app-chrome:not([data-theme="dark"]):root body dialog.td-done-app .td-done-f
   outline: 0;
 }
 html.app-chrome:root body dialog.td-done-app .td-done-form input:focus, html.app-chrome:root body dialog.td-done-app .td-done-form textarea:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0 !important;
+  box-shadow: inset 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body #sheet .status-select {
   border: 0 !important;
@@ -12161,7 +12161,7 @@ html.app-chrome.app-mock:root body dialog.p-dialog .mt-seg button[aria-checked="
   box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body dialog.p-dialog .mt-seg button:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body dialog.p-dialog .mt-ask-note {
   border: 0;
@@ -12184,7 +12184,7 @@ html.app-chrome.app-mock:root body dialog.p-dialog .mt-ask-text {
   font-weight: 400;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body dialog.p-dialog .mt-ask-text:focus {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body dialog.p-dialog .mt-ask-bar {
   border-top: 1px solid var(--apple-hair);
@@ -12220,7 +12220,7 @@ html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-slots .p-i
   outline: 0;
 }
 html.app-chrome.app-mock:root body #page .mt-slots .p-input:focus, html.app-chrome.app-mock:root body #page .mt-setup .p-input:focus, html.app-chrome.app-mock:root body #page .mt-prefix:focus-within {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-slots select.p-input {
   background-color: var(--apple-btn);
@@ -12230,7 +12230,7 @@ html.app-chrome.app-mock:root body #page .mt-slots select.p-input {
   font-weight: 500;
 }
 html.app-chrome.app-mock:root body #page .mt-slots select.p-input:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-day-row {
   border-top: 1px solid var(--apple-hair);
@@ -12257,7 +12257,7 @@ html.app-chrome.app-mock:root body #page .mt-slot .p-input {
   font-weight: 500;
 }
 html.app-chrome.app-mock:root body #page .mt-slot .p-input:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-to {
   color: var(--apple-grey);
@@ -12292,7 +12292,7 @@ html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-x:hover {
   color: #1f1f1f;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-tool:focus-visible, html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-x:focus-visible, html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-seg button:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-inline {
   color: var(--apple-grey);
@@ -12386,7 +12386,7 @@ html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-upload .p-
   outline: 0;
 }
 html.app-chrome.app-mock:root body #page .mt-upload .p-input:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]).app-mock:root body #page .mt-upload input[type="file"] {
   color: var(--apple-grey);
@@ -12468,7 +12468,7 @@ html.app-chrome:not([data-theme="dark"]):root body dialog.p-dialog input:focus, 
   outline: 0 !important;
 }
 html.app-chrome:root body dialog.p-dialog input:focus, html.app-chrome:root body dialog.p-dialog select:focus, html.app-chrome:root body dialog.p-dialog textarea:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0 !important;
+  box-shadow: inset 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body dialog.p-dialog input:disabled, html.app-chrome:not([data-theme="dark"]):root body dialog.p-dialog input[readonly] {
   background-color: #f8fafd !important;
@@ -12548,7 +12548,7 @@ html.app-chrome:not([data-theme="dark"]):root body #sheet td select.status-selec
   outline: 0 !important;
 }
 html.app-chrome:root body #sheet td select.status-select:focus-visible, html.app-chrome:root body #sheet td select.status-select:open {
-  box-shadow: 0 0 0 2px #0b57d0 !important;
+  box-shadow: 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body #sheet td select.status-select::picker(select) {
   border: 0;
@@ -13306,7 +13306,7 @@ html.app-chrome:not([data-theme="dark"]):root body .tk-thread .tk-input:focus {
   background: #ffffff;
 }
 html.app-chrome:root body .tk-thread .tk-input:focus {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 html.app-chrome:root body .tk-thread .tk-send {
   border-radius: 12px;
@@ -13412,7 +13412,7 @@ html.app-chrome:not([data-theme="dark"]):root body .fd-form input:focus, html.ap
   outline: 0;
 }
 html.app-chrome:root body .fd-form input:focus, html.app-chrome:root body .fd-form select:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:root body .fd-go {
   border-radius: 980px;
@@ -13729,13 +13729,13 @@ html.app-chrome:not([data-theme="dark"]):root body a:not(.btn):not([class*="niec
   color: #0b57d0;
 }
 html.app-chrome:not([data-theme="dark"]):root body :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
-  outline: var(--sr360-ring) solid #0b57d0;
+  outline: var(--sr360-ring) solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .topbar :is(input#search, select#cameFrom):focus-visible {
-  outline: var(--sr360-ring) solid #0b57d0;
+  outline: var(--sr360-ring) solid #166534;
 }
 html.app-chrome:root body #usSearch .us-field:focus-within {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 html.app-chrome:root body #page.ig-page .p-head h1 {
   font-size: 34px;
@@ -13801,7 +13801,7 @@ html.app-chrome:not([data-theme="dark"]):root body #page .ig-search input.ig-sea
   outline: 0;
 }
 html.app-chrome:root body #page .ig-search input.ig-search-box:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body #page .ig-ico svg {
   fill: none;
@@ -14689,7 +14689,7 @@ html.app-chrome:not([data-theme="dark"]):root body a.dw-row:hover {
   background: #f8fafd;
 }
 html.app-chrome:not([data-theme="dark"]):root body a.dw-row:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body .dw-av {
   background: #d3e3fd;
@@ -14757,7 +14757,7 @@ html.app-chrome:root body:is([data-role="admin"], [data-role="manager"], [data-b
   font-weight: 500;
 }
 html.app-chrome:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar select.came-from:focus-visible {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search {
   background: #ffffff !important;
@@ -14767,7 +14767,7 @@ html.app-chrome:root body:is([data-role="admin"], [data-role="manager"], [data-b
   box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15) !important;
 }
 html.app-chrome:root body:is([data-role="admin"], [data-role="manager"], [data-branch]):is(.sr360-sheet, #sheet) .topbar input#search:focus-visible {
-  box-shadow: 0 0 0 2px #0b57d0 !important;
+  box-shadow: 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-title {
   color: #444746;
@@ -14800,7 +14800,7 @@ html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .sta
   background: rgba(68, 71, 70, 0.04) !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-pick:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body:is(.sr360-sheet, #sheet) .status-summary.stat-grouped .stat-group-cards .stat-card.stat-pick[aria-pressed="true"]:not(.stat-total) {
   background: #ecf3fe !important;
@@ -14915,7 +14915,7 @@ html.app-chrome:root body .ev-page .ev-card:hover {
   box-shadow: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
 }
 html.app-chrome:not([data-theme="dark"]):root body .ev-page .ev-card:focus-visible {
-  outline: 3px solid #0b57d0;
+  outline: 3px solid #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body .ev-page .ev-leaf {
   background: #ecf3fe;
@@ -15238,7 +15238,7 @@ html.app-chrome:not([data-theme="dark"]):root body main.us-page #peopleFind:focu
   outline: 0;
 }
 html.app-chrome:root body main.us-page #peopleFind:focus {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body main.us-page .us-list table, html.app-chrome:not([data-theme="dark"]):root body main.us-page .us-list tbody {
   background: transparent;
@@ -15538,7 +15538,7 @@ html.app-chrome:not([data-theme="dark"]):root body #panel-overview .tr-growth .t
   background: #f9fbfd;
 }
 html.app-chrome:not([data-theme="dark"]):root body #panel-overview .tr-fold-head:focus-visible {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid #166534;
 }
 html.app-chrome:root body #panel-overview .tr-fold-head:focus-visible {
   border-radius: 8px;
@@ -15847,7 +15847,7 @@ html.app-chrome:not([data-theme="dark"]):root body dialog.p-dialog input.bt-find
   outline: 0;
 }
 html.app-chrome:root body dialog.p-dialog input.bt-find-box:focus-visible {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]):root body dialog.p-dialog button.bt-find-row {
   border: 0;
@@ -17903,7 +17903,7 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   box-shadow: none;
 }
 .app-chrome .bp-search:focus-within {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 .app-chrome:not([data-theme="dark"]) .bp-chip {
   border: 1px solid #c4c7c5;
@@ -18336,7 +18336,7 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   border-radius: 8px;
 }
 .app-chrome:not([data-theme="dark"]) #view .sc-name.is-editable:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.4);
+  outline: 3px solid rgba(22, 101, 52, 0.4);
 }
 .app-chrome:not([data-theme="dark"]) .sc-name-pen {
   fill: none;
@@ -18373,7 +18373,7 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   background: #d3d7dd;
 }
 .app-chrome:not([data-theme="dark"]) .sc-reach-btn:focus-visible, .app-chrome:not([data-theme="dark"]) #view .btn:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.4);
+  outline: 3px solid rgba(22, 101, 52, 0.4);
 }
 .app-chrome:not([data-theme="dark"]) .sc-reach-ico svg {
   fill: none;
@@ -18554,7 +18554,7 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   outline: none;
 }
 .app-chrome .sc-row:focus-visible {
-  box-shadow: 0 0 0 2px rgba(11, 87, 208, 0.45);
+  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.45);
 }
 .app-chrome:not([data-theme="dark"]) .sc-row-label {
   color: var(--sc-grey);
@@ -18606,7 +18606,7 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   border-color: var(--sc-blue);
 }
 .app-chrome .sc-input:focus {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.15);
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.15);
 }
 .app-chrome:not([data-theme="dark"]) .sc-row-hint {
   color: var(--sc-grey);
@@ -18841,7 +18841,7 @@ html.app-chrome body #view .sc-tl-page > .p-card, html.app-chrome body #view .p-
   box-shadow: 0 0 0 1px #c4c7c5;
 }
 .app-chrome .sc-tl-compose-field:focus-within {
-  box-shadow: 0 0 0 1px var(--sc-blue), 0 0 0 4px rgba(0, 113, 227, .15);
+  box-shadow: 0 0 0 1px var(--sc-blue), 0 0 0 4px rgba(22, 101, 52, .15);
 }
 .app-chrome:not([data-theme="dark"]) .sc-tl-input {
   border: 0;
@@ -19606,10 +19606,10 @@ html.app-chrome body #view#view .lg-tasks > .p-card-head h2 {
   font: 500 16px var(--cr-font);
 }
 .app-chrome:not([data-theme="dark"]) .lg-input:focus {
-  border-color: #0b57d0;
+  border-color: #166534;
 }
 .app-chrome .lg-input:focus {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.18);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.18);
 }
 .app-chrome textarea.lg-input {
   line-height: 1.4;
@@ -19735,7 +19735,7 @@ html.app-chrome body #view#view .lg-tasks > .p-card-head h2 {
   background: #e9eef6;
 }
 .app-chrome:not([data-theme="dark"]) .lg-more:focus-visible, .app-chrome:not([data-theme="dark"]) .lg-seg-btn:focus-visible, .app-chrome:not([data-theme="dark"]) .lg-menu-item:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 .app-chrome:not([data-theme="dark"]) .lg-menu {
   border: 1px solid #c4c7c5;
@@ -20051,7 +20051,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .btn:focus-visible,
   outline: 0 !important;
 }
 html.app-chrome:root body.p-student .btn:focus-visible, html.app-chrome:root body.p-student a:focus-visible, html.app-chrome:root body.p-student button:focus-visible {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.4) !important;
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.4) !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-box, html.app-chrome:not([data-theme="dark"]):root body.p-student section.p-card.lg-box, html.app-chrome:not([data-theme="dark"]):root body.p-student .sc-hero {
   border: 0 !important;
@@ -20484,7 +20484,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student .lg-input:focus {
   outline: 0 !important;
 }
 html.app-chrome:root body.p-student .lg-input:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0 !important;
+  box-shadow: inset 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body.p-student table.lg-table th {
   border: 0 !important;
@@ -20691,7 +20691,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student dialog.p-dialog inp
   outline: 0 !important;
 }
 html.app-chrome:root body.p-student dialog.p-dialog input:focus, html.app-chrome:root body.p-student dialog.p-dialog select:focus, html.app-chrome:root body.p-student dialog.p-dialog textarea:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0 !important;
+  box-shadow: inset 0 0 0 2px #166534 !important;
 }
 html.app-chrome:not([data-theme="dark"]):root body.p-student dialog.p-dialog .td-tag-pick .td-tag {
   border: 0 !important;
@@ -24274,7 +24274,7 @@ html.app-chrome body #usSearch .us-field input::placeholder {
   font-weight: 400;
 }
 .app-chrome #usSearch .us-field:focus-within {
-  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.35);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.35);
 }
 html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field input:focus-visible, html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field select:focus-visible, html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field input:focus, html.app-chrome:not([data-theme="dark"]) body #usSearch .us-field select:focus {
   outline: 0;
@@ -25042,7 +25042,7 @@ html.app-chrome body .ic-tile.is-pick {
   box-shadow: inset 0 0 0 2px #0b57d0;
 }
 html.app-chrome:not([data-theme="dark"]) body .ic-tile:focus-visible {
-  outline: 3px solid #0b57d0;
+  outline: 3px solid #166534;
 }
 .app-chrome:not([data-theme="dark"]) .ic-tile-top {
   color: #0b57d0;
@@ -25310,7 +25310,7 @@ html.app-chrome:not([data-theme="dark"]) body .up-clist .up-ctool {
   border-radius: 980px;
 }
 .app-chrome .up-cfind:focus-within {
-  box-shadow: 0 0 0 2px #0b57d0;
+  box-shadow: 0 0 0 2px #166534;
 }
 html.app-chrome:not([data-theme="dark"]) body #upCourseFind {
   border: 0;
@@ -25745,7 +25745,7 @@ html.app-chrome:not([data-theme="dark"]) body .ev-search:focus {
   outline: none;
 }
 html.app-chrome body .ev-search:focus {
-  box-shadow: 0 0 0 4px rgba(11, 87, 208, 0.18), 0 0 0 1px #0b57d0 inset !important;
+  box-shadow: 0 0 0 4px rgba(22, 101, 52, 0.18), 0 0 0 1px #166534 inset !important;
 }
 .app-chrome:not([data-theme="dark"]) .ev-intake {
   color: #444746;
@@ -26687,7 +26687,7 @@ html.app-chrome:not([data-theme="dark"]) body .fu-page .fu-search:focus {
   outline: none;
 }
 html.app-chrome body .fu-page .fu-search:focus {
-  box-shadow: inset 0 0 0 2px #0b57d0;
+  box-shadow: inset 0 0 0 2px #166534;
 }
 .app-chrome:not([data-theme="dark"]) .fu-tags > span {
   color: #444746;
@@ -27098,7 +27098,7 @@ html.app-chrome:not([data-theme="dark"]) body .fu-page .fu-opt.on::before {
   background: radial-gradient(#0b57d0 0 3.5px, #ffffff 4.5px);
 }
 html.app-chrome:not([data-theme="dark"]) body .fu-page .fu-opt:focus-visible {
-  outline: 3px solid rgba(11, 87, 208, 0.45);
+  outline: 3px solid rgba(22, 101, 52, 0.45);
 }
 html.app-chrome body .fu-page .fu-opt:focus-visible {
   border-radius: 4px;
@@ -28482,7 +28482,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .shee
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .sheet-tab + .sheet-tab { border-left: 1px solid #747775 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .sheet-tab::after { content: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .sheet-tab.active::before { content: "\2713" !important; font-size: 15px !important; font-weight: 700 !important; line-height: 1 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .sheet-tab:focus-visible { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .sheet-tab:focus-visible { box-shadow: inset 0 0 0 2px #166534 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list .sheet-tab-count { min-width: 20px !important; padding: 0 6px !important; border-radius: 10px !important; font-size: 12px !important; line-height: 18px !important; font-weight: 500 !important; text-align: center !important; font-variant-numeric: tabular-nums !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list .sheet-tab-menu-btn { width: 24px !important; height: 24px !important; padding: 0 !important; border-radius: 12px !important; background: transparent !important; color: inherit !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .sheet-tabs-list > .sheet-tab { background: transparent !important; color: #1f1f1f !important; }
@@ -29046,7 +29046,7 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .dd-p
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-sheet .topbar :is(input#search, select#cameFrom) { height: 40px !important; border: 0 !important; border-radius: 8px !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #e9eef6 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-sheet .topbar :is(input#search, select#cameFrom) { background-color: #3c4043 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-sheet .topbar :is(input#search, select#cameFrom):focus { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body td select.status-select::picker(select) { border: 1px solid #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body dialog.ui-dialog p { color: #c4c7c5 !important; }
@@ -29062,7 +29062,7 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body input
 
 /* A field in any window gets the 2px blue ring while typing, in light as in dark (every team). Fields on the pages keep the approved
    look; the dark rings round 3 had added to them, and to the Universities search boxes the owner cleared on 3 Dec, are taken out. */
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus { box-shadow: inset 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 
 /* Partners: the line under a name second words in dark; one size of Hide; the funnel's empty track the hairline grey; Apply through's
@@ -29174,17 +29174,17 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 /* Universities: All filters' section labels in sentence case (the Apple look keeps its capitals in universities.css); a town field in the
    window shows the 2px blue ring on its box while typing. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body #usModal .us-pane-label { text-transform: none !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .us-modal .us-find:focus-within { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 /* Users and Incentive: typing in the search draws the Mock Team's 2px ring, no halo; Users' Edit window as every other window; the
    card labels second words in dark. */
 /* 🔴 round 7: the searches as the Mock Team's All Students search: no frame at rest, a 3px outline while typing (2 screen pixels at
    the 80% page size, as the Mock Team's; 2px would be drawn as one). */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:not(:focus), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:not(:focus), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-apply-through #q { box-shadow: none !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-apply-through #q:focus { box-shadow: none !important; outline: 3px solid #0b57d0 !important; outline-offset: -3px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-apply-through #q:focus { box-shadow: none !important; outline: 3px solid #166534 !important; outline-offset: -3px !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page #peopleFind:focus, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) .toolbar #search:focus, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager, .app-follow, .app-all) body.sr360-apply-through #q:focus { outline-color: #a8c7fa !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog > form > h2 { font-family: var(--cr-title) !important; font-size: 20px !important; font-weight: 400 !important; line-height: 26px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body dialog#editDialog :is(input, select):focus { outline: none !important; box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body main.us-page .us-list tbody tr[data-groups] > :is(td[data-label="Last login"], td[data-label="Devices"])::before { color: #9aa0a6 !important; }
 /* 🔴 round 7: Users' Edit window fields at 400 as every window's; Activity's filters at 400 as the dates beside them; Partner
@@ -29231,7 +29231,7 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .fu-p
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .fu-page input.fu-search { background-repeat: no-repeat !important; background-position: 15px 50% !important; background-size: 16px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .fu-page input.fu-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444746' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .fu-page input.fu-search { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4c7c5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .fu-page input.fu-search:focus { box-shadow: inset 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .fu-page input.fu-search:focus { box-shadow: inset 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .fu-page input.fu-search:focus { box-shadow: inset 0 0 0 2px #a8c7fa !important; }
 /* A task's updates open on the card itself, so the box to write in shows as the Mock Team's opened task draws it (a tinted box on
    the card; on the old grey band the two were the same colour). */
@@ -29306,7 +29306,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-search { border: 0 !
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-search input, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-search input:focus { height: 38px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0 !important; background: transparent !important; font-family: var(--cr-font) !important; font-size: 14px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-search { background: #e9eef6 !important; color: #444746 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-search input { color: #1f1f1f !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-search:focus-within { box-shadow: 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-search:focus-within { box-shadow: 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-search { background: #3c4043 !important; color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-search input { color: #e8eaed !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-search:focus-within { box-shadow: 0 0 0 2px #a8c7fa !important; }
@@ -29375,7 +29375,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-x { color: #c4c7c5 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-x:hover { background: rgba(68, 71, 70, .08) !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-x:hover { background: rgba(227, 227, 227, .08) !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-x:focus-visible { box-shadow: 0 0 0 2px #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-x:focus-visible { box-shadow: 0 0 0 2px #166534 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-x:focus-visible { box-shadow: 0 0 0 2px #a8c7fa !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet:focus { outline: 0 !important; }
 /* In the panel the editor is the page itself: no card in a card. */
@@ -29682,7 +29682,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose { 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose .tk-input { min-height: 36px !important; padding: 8px 0 !important; background: transparent !important; border: 0 !important; font-size: 14px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose .tk-send { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:focus-within .tk-send, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:has(.tk-input:not(:placeholder-shown)) .tk-send { display: inline-flex !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:focus-within { border-bottom-color: #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .tk-compose:focus-within { border-bottom-color: #166534 !important; }
 /* the window over All Students: Close sits on the card's right edge, in the same column as the card */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student.p-embed .p-embed-bar { box-sizing: border-box !important; height: 60px !important; margin: 0 !important; padding: 0 max(28px, calc((100% - 1320px) / 2 + 28px)) !important; display: flex !important; align-items: center !important; justify-content: flex-end !important; background: #f8fafd !important; border: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student .p-embed-bar .btn { min-height: 36px !important; padding: 0 16px !important; border-radius: 18px !important; }
@@ -29945,7 +29945,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button.is-zero { color: #a8adb3 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td.is-total button, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tr.is-all td button { font-weight: 500 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button[aria-pressed="true"] { background: #d3e3fd !important; color: #041e49 !important; font-weight: 500 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button:focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 1px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table { background: #1f1f1f !important; border: 1px solid #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table thead th { background: #282a2c !important; color: #c4c7c5 !important; border-bottom: 1px solid #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table tbody th, html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-table td button { color: #e3e3e3 !important; }
@@ -30008,7 +30008,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total):hover { background: #f1f3f4 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total)[aria-pressed="true"] { background: #d3e3fd !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total)[aria-pressed="true"] :is(span, b) { color: #041e49 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total):focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 1px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-row, .sb-total):focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box { background: #1f1f1f !important; border: 1px solid #444746 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-label, .sb-row, .sb-unit) { color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .stat-box :is(.sb-num, .sb-row b) { color: #e3e3e3 !important; }
@@ -30035,7 +30035,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-hint { font-size
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-hint { color: #5f6368 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input { height: 44px !important; padding: 0 14px !important; border-radius: 8px !important; font-size: 16px !important; font-family: var(--cr-font) !important; box-sizing: border-box !important; width: 100% !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input { border: 1px solid #747775 !important; background: #ffffff !important; color: #1f1f1f !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input:focus { outline: 2px solid #0b57d0 !important; outline-offset: -1px !important; border-color: #0b57d0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input:focus { outline: 2px solid #166534 !important; outline-offset: -1px !important; border-color: #166534 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-field input:disabled { background: #f1f3f4 !important; border-color: #dadce0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-result { display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 12px 14px !important; border-radius: 12px !important; font-size: 14px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .us-eng-result { background: #e6f4ea !important; color: #0d652d !important; }
@@ -30097,7 +30097,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) .tdx-fact .td
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) .tdx-fact .tdx-value a:hover { text-decoration: underline !important; }
 /* The page-head search (Apply through and others) as the search on every other page: a pill with a search icon */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) main .p-head .p-actions > input.p-input#q { box-sizing: border-box !important; width: 360px !important; height: 44px !important; padding: 0 18px 0 46px !important; border: 0 !important; border-radius: 22px !important; background: #e9eef6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='%23444746' stroke-width='1.8'/%3E%3Cpath d='M15.5 15.5 20 20' stroke='%23444746' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 16px center / 20px 20px !important; font-size: 15px !important; color: #1f1f1f !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) main .p-head .p-actions > input.p-input#q:focus { background-color: #fff !important; outline: 2px solid #0b57d0 !important; outline-offset: -2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa18) main .p-head .p-actions > input.p-input#q:focus { background-color: #fff !important; outline: 2px solid #166534 !important; outline-offset: -2px !important; }
 /* ===== The student card, design 4E (the owner, 6 Dec 2026: "build 4e", from the canvas "Open student card, Chrome style design",
    page "4E: compact panel, two-column content"): a sheet from the right over the dimmed All Students; on the left the student, the
    contact buttons, Assign a task and the progress going down; on the right the six stages as chips, then the stage open: Applications,
@@ -30115,7 +30115,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-back:hover { background: rgba(11, 87, 208, .08) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-x { display: grid !important; place-items: center !important; width: 40px !important; height: 40px !important; padding: 0 !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; color: #444746 !important; cursor: pointer !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet-x:hover { background: rgba(68, 71, 70, .08) !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) :is(.sc-sheet-back, .sc-sheet-x):focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) :is(.sc-sheet-back, .sc-sheet-x):focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
 /* the sheet: a compact panel and the content */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view { max-width: none !important; margin: 0 !important; padding: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-sheet { display: grid !important; grid-template-columns: 272px minmax(0, 1fr) !important; align-items: start !important; background: #fff !important; }
@@ -30168,7 +30168,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab { display: inline-flex !important; align-items: center !important; gap: 8px !important; width: auto !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; border: 1px solid #c4c7c5 !important; border-radius: 20px !important; background: transparent !important; color: #444746 !important; font: 500 15px var(--cr-font) !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab:hover:not([aria-selected="true"]) { background: rgba(68, 71, 70, .08) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab[aria-selected="true"] { border-color: transparent !important; background: #c2e7ff !important; color: #001d35 !important; box-shadow: none !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab:focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .p-tabs.sc-tabs > button.sc-tab:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-ico { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-label { font: inherit !important; color: inherit !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) #view .sc-body .sc-tab .sc-tab-badge { min-width: 0 !important; height: auto !important; padding: 0 !important; background: transparent !important; color: inherit !important; opacity: .75 !important; font: 500 13px var(--cr-font) !important; box-shadow: none !important; }
@@ -30207,7 +30207,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 0 8px !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose textarea.lg-input { box-sizing: border-box !important; flex: 1 !important; height: 48px !important; min-height: 48px !important; padding: 12px 20px !important; border: 1px solid #c4c7c5 !important; border-radius: 24px !important; background: #fff !important; font-size: 15px !important; resize: none !important; box-shadow: none !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose textarea.lg-input:focus { border-color: #0b57d0 !important; outline: 1px solid #0b57d0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose textarea.lg-input:focus { border-color: #166534 !important; outline: 1px solid #166534 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose > .btn.btn-primary { height: 48px !important; min-height: 48px !important; padding: 0 24px !important; border-radius: 24px !important; background: #e9eef6 !important; color: #0b57d0 !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .lg-compose > .btn.btn-primary:hover { background: #dde3ea !important; }
 /* Back, "n of 6", Next */
@@ -30257,7 +30257,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star:hover { background: rgba(68, 71, 70, .08) !important; color: #0b57d0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star.is-on { color: #0b57d0 !important; cursor: default !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star.is-on svg path { fill: currentColor !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star:focus-visible { outline: 2px solid #0b57d0 !important; outline-offset: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-star:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) .sc-body .p-chosen-tools { display: flex !important; align-items: center !important; gap: 4px !important; }
 /* A Word document opened with View: the page in a calm frame */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not(#qa17) iframe.lg-word-view { display: block !important; width: 100% !important; height: 70vh !important; border: 1px solid #e1e3e1 !important; border-radius: 12px !important; background: #fff !important; }
@@ -30273,7 +30273,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.p-student:not(#qa16):not
 
 /* ---- text fields: a fallback only (low weight, no !important) ---- */
 html.app-chrome :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]), select, span.status-select, textarea) { border-radius: 8px; }
-html.app-chrome:not([data-theme="dark"]) :where(input, select, textarea):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #0b57d0; }
+html.app-chrome:not([data-theme="dark"]) :where(input, select, textarea):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #166534; }
 
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
@@ -30328,7 +30328,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search { background: #26282c !important; border: 1px solid #3a3d42 !important; color: #9aa1ab !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search:hover { border-color: #565a61 !important; color: #e8eaed !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search .niec-kbd { color: #d5d9de !important; background: #303236 !important; border: 1px solid #3a3d42 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search:focus-visible { outline: 2px solid #2f6feb !important; outline-offset: 2px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-search:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
 /* Fold menu and the account, at the bottom under one hairline. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { border-radius: 10px !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .niec-header .niec-toggle { color: #3d434d !important; background: #fff !important; border: 1px solid #e7e9ee !important; }
@@ -31119,17 +31119,17 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .pt-switch .pt-n { min-width: 0 !important; height: auto !important; padding: 1px 8px !important; border-radius: 9px !important; font-size: 12px !important; font-weight: 500 !important; line-height: 18px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .pt-switch .pt-n { background: #e1e4e9 !important; color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .pt-switch a[aria-current="page"] .pt-n { background: #e6f2ea !important; color: #14532d !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .pt-switch a:focus-visible { outline: 2px solid #2f6feb !important; outline-offset: 1px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .pt-switch a:focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search { display: flex !important; align-items: center !important; gap: 8px !important; flex: 0 0 260px !important; width: 260px !important; min-width: 0 !important; height: 40px !important; padding: 0 12px !important; box-sizing: border-box !important; border-radius: 10px !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search { background: #fff !important; border: 1px solid #e7e9ee !important; color: #69707c !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search:focus-within { border-color: #2f6feb !important; box-shadow: 0 0 0 1px #2f6feb !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search:focus-within { border-color: #166534 !important; box-shadow: 0 0 0 1px #166534 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search svg { flex: 0 0 17px !important; width: 17px !important; height: 17px !important; stroke-width: 1.8 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search input, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search input:focus { height: 38px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; font-size: 14px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search input { color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-search input::placeholder { color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools #q { width: 260px !important; height: 40px !important; min-height: 40px !important; padding: 0 12px !important; box-sizing: border-box !important; border-radius: 10px !important; font-size: 14px !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools #q { background: #fff !important; border: 1px solid #e7e9ee !important; color: #16181d !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools #q:focus { border-color: #2f6feb !important; box-shadow: 0 0 0 1px #2f6feb !important; outline: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools #q:focus { border-color: #166534 !important; box-shadow: 0 0 0 1px #166534 !important; outline: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools .bp-hidden-btn { height: 40px !important; min-height: 40px !important; padding: 0 14px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools .bp-hidden-btn { background: #fff !important; border: 1px solid #e7e9ee !important; color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(main.bp-page, body.sr360-apply-through main.p-page) .bp-tools .bp-hidden-btn:hover { background: #f7f8fa !important; }
@@ -31285,7 +31285,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(.bp-savebar, .pu-savebar) { background: #fff !important; border-top: 1px solid #e7e9ee !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) { border-radius: 8px !important; font-size: 14px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) { background: #fff !important; border-color: #d5d9e0 !important; color: #16181d !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: #2f6feb !important; box-shadow: 0 0 0 1px #2f6feb !important; outline: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: #166534 !important; box-shadow: 0 0 0 1px #166534 !important; outline: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap :is(label, .p-field > span, .pu-field > span) { color: #3d434d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap a:not(.btn) { color: #1d4ed8 !important; }
 /* Open portal in the opened partner: outlined, as on the list's row (the live filled blue button took the panel's link colour and lost its words). */
@@ -32698,3 +32698,5 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#cw0) .ui-toast .ui-toast-text { color: #fff !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#cw0) .ui-toast .ui-toast-action { color: #86efac !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#cw0) .ui-toast button:not(.ui-toast-action) { color: #c9cdd4 !important; }
+
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body :is(.tda-pill, .tda-view, .tabs > :is(button, a), .bd-tab, .bd-view):focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }

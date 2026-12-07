@@ -56,7 +56,7 @@
         <label><input type="checkbox" class="eg-snooze"> Don't ask again for 5 minutes</label>
         <div class="eg-actions">
           <button type="button" class="eg-cancel">Cancel</button>
-          <button type="button" class="eg-ok">OK</button>
+          <button type="button" class="eg-ok">Yes, change it</button>
         </div>
       </div>`;
     if (detail) overlay.querySelector('#eg-text').textContent = detail;

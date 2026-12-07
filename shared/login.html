@@ -123,8 +123,8 @@
 </aside>
 <div class="side">
 <main class="card">
-  <h1>Sign in</h1>
-  <p class="sub" id="subtitle">Log in to continue</p>
+  <h1>Log in</h1>
+  <p class="sub" id="subtitle">With your username and password</p>
 
   <!-- First start only: no accounts exist yet. -->
   <form id="step-first-admin" hidden>
@@ -144,7 +144,7 @@
     <label for="password">Password</label>
     <div class="pw"><input id="password" type="password" autocomplete="current-password" required /><button type="button" class="pw-toggle" aria-pressed="false" aria-label="Show password">Show</button></div>
     <p class="caps" id="caps" hidden>Caps Lock is on.</p>
-    <button type="submit">Sign in</button>
+    <button type="submit">Log in</button>
     <p class="login-notice">Student data belongs to NIEC. What you open and download is recorded.</p>
   </form>
 
@@ -160,7 +160,7 @@
   </form>
 
   <p class="error" id="error" role="alert" hidden></p>
-  <p class="footnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Staff only. Sign in with your own account.</span></p>
+  <p class="footnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Staff only. Log in with your own account.</span></p>
 </main>
 </div>
 <script>
@@ -203,7 +203,7 @@
   })();
   const subtitles = {
     'first-admin': 'First-time setup',
-    password: 'Log in to continue',
+    password: 'With your username and password',
     'new-password': 'Set up your login',
   };
 
@@ -224,7 +224,7 @@
       throw new Error('Could not reach the server. Check your connection and try again.');
     }
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || `Something went wrong (server error ${res.status}).`);
+    if (!res.ok) throw new Error(json.error || `The server could not log you in just now (error ${res.status}). Please try again in a moment.`);
     return json;
   }
 

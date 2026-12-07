@@ -32,7 +32,7 @@
   async function api(url, body) {
     const res = await fetch(url, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || 'Something went wrong.');
+    if (!res.ok) throw new Error(json.error || `The server could not finish this (error ${res.status}). Please try again in a moment.`);
     return json;
   }
   const btn = (cls, label, onClick) => { const b = el('button', cls, label); b.type = 'button'; if (onClick) b.addEventListener('click', onClick); return b; };
@@ -412,7 +412,7 @@
         if (!BACKUP) { link.href = `/api/direct/${uni.id}/files/${a.id}`; link.setAttribute('download', a.name); }
         const info = el('span', 'pu-hint', `${size(a.size)} · uploaded ${new Date(a.uploadedAt).toLocaleDateString()}${a.uploadedBy ? ' by ' + a.uploadedBy : ''}`);
         const rm = btn('pu-remove', 'Remove', async () => {
-          if (!(await window.NiecUI.confirm(`Remove the agreement file ${a.name}?`, { danger: true }))) return;
+          if (!(await window.NiecUI.confirm(`Remove the agreement file ${a.name}?`, { title: 'Remove this file?', confirmText: 'Remove', danger: true }))) return;
           try { uni.agreements = (await api(`/api/direct/${uni.id}/files/${a.id}/delete`, {})).agreements; drawFiles(); loadList(); } catch (e) { say('editMsg', e.message, true); }
         });
         row.append(link, info, rm);

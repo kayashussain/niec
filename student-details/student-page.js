@@ -1185,7 +1185,7 @@
     if (tabEdit('payment')) {
       const acts = headActs(head);
       const all = INSTALLMENTS.every(instPaid);
-      const add = h('button', { class: 'nc-link', type: 'button', disabled: all, title: all ? 'All four installments are recorded: use Edit payment to correct one' : 'Record a payment the student made' }, 'Add Payment');
+      const add = h('button', { class: 'nc-link', type: 'button', disabled: all, title: all ? 'All four installments are recorded: use Edit payment to correct one' : 'Record a payment the student made' }, 'Add payment');
       add.addEventListener('click', addPayment);
       acts.append(add, h('button', { class: 'nc-link', type: 'button', onclick: editPayment }, 'Edit payment'));
     }
@@ -1227,7 +1227,7 @@
     const open = INSTALLMENTS.filter((i) => !instPaid(i));
     if (!open.length) { say('All four installments are recorded. Use Edit to correct one.', true); return; }
     const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
-    dialog('Add Payment', (body, close) => {
+    dialog('Add payment', (body, close) => {
       const form = el('form', 'lg-form');
       form.noValidate = true;
       const fieldOf = (label, input, wide) => { const w = el('div', `lg-form-field${wide ? ' is-wide' : ''}`); input.id = `ap-${label.replace(/\W+/g, '-').toLowerCase()}`; input.classList.add('lg-input'); const l = el('label', 'lg-form-label', label); l.htmlFor = input.id; w.append(l, input); form.append(w); return w; };
@@ -1687,7 +1687,7 @@
     // A course already given to the team is answered, not removed; only Admin may still take it off (as the server allows).
     if (mayHere() && o.id && !answered && (!o.sent || isAdminUser())) {
       tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
-        if (o.sent && !(await window.NiecUI.confirm(`Take ${o.university}${o.course ? ` (${o.course})` : ''} off? It was given to the Application Team on ${day(o.sent)}; tell them too.`, { danger: true, confirmText: 'Take it off' }))) return;
+        if (o.sent && !(await window.NiecUI.confirm(`Take ${o.university}${o.course ? ` (${o.course})` : ''} off? It was given to the Application Team on ${day(o.sent)}; tell them too.`, { title: 'Take this course off?', danger: true, confirmText: 'Take it off' }))) return;
         try { await save('options/' + o.id + '/delete', {}, 'Taken off the shortlist'); render(); } catch (e) { /* the message is shown */ }
       } }, 'Remove from shortlist'));
     }
@@ -1807,7 +1807,7 @@
     const name = `${o.university || 'This university'}${o.course ? ` (${o.course})` : ''}`;
     const days = [o.applied ? `submitted ${day(o.applied)}` : '', o.offer ? `offer ${day(o.offer)}` : ''].filter(Boolean).join(', ');
     const warn = o.sent && !o.applied ? ' It was given to the Application Team; tell them too.' : '';
-    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with Add application if it was a mistake.`, { danger: true, confirmText: 'Remove' });
+    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with Add application if it was a mistake.`, { title: 'Remove this application?', danger: true, confirmText: 'Remove' });
     if (!ok) return;
     try {
       if (o.fromSheet) {
