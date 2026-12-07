@@ -3,7 +3,7 @@
 // them up without the commission, and the Manager and the Mock Team look at them, with what partner-access.js allows. Kept in b2b-partners.json in the data folder, with the agreement files in b2b-files/
 // (never in git, never served as pages). The store itself is the one the Partner Universities use (direct.js).
 
-const { createDirect, applyRoute, endedNote, STATUSES, LIMITS } = require('./direct');
+const { createDirect, applyRoute, endedNote, cleanApplyEmail, STATUSES, LIMITS } = require('./direct');
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').slice(0, max) : '');
 
@@ -37,6 +37,27 @@ function cleanPartner(input, old = {}) {
   };
 }
 
+// What a save would have dropped without a word (the error-states review of 7 Dec 2026): cleanPartner keeps only a real web address or
+// email for how to apply, only https links for the commission lists, and the page then said "Saved, but the link was not kept" (half
+// saved) or nothing at all. Such a save is now refused whole, with the box named, and nothing is written.
+const ONE_EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+function partnerProblem(input) {
+  const route = typeof input.apply === 'string' ? applyRoute(input) : null;
+  if (route && input.apply.trim() && !route.applyPortal && !route.applyEmail) return 'The portal link or email does not look right: write a web address (https://…) or one or more email addresses. Nothing was saved.';
+  if (route && route.applyEmail && typeof input.applyCc === 'string' && input.applyCc.trim() && !cleanApplyEmail(input.applyCc)) return 'CC does not look right: write one or more email addresses, separated by commas. Nothing was saved.';
+  for (const c of (Array.isArray(input.contacts) ? input.contacts : [])) {
+    const email = String((c && c.email) || '').trim();
+    if (email && !ONE_EMAIL.test(email)) return `The contact email "${email.slice(0, 80)}" does not look right. Nothing was saved.`;
+    const phone = String((c && c.phone) || '').trim();
+    if (phone && (phone.match(/\d/g) || []).length < 6) return `The contact phone "${phone.slice(0, 80)}" is not a phone number. Nothing was saved.`;
+  }
+  for (const c of (Array.isArray(input.commissions) ? input.commissions : [])) {
+    const link = String((c && c.link) || '').trim();
+    if (link && !/^https?:\/\/[^\s<>"']+$/i.test(link)) return `The commission link of ${String((c && c.intake) || 'an intake').slice(0, 60)} does not look right: a link starts with https://. Nothing was saved.`;
+  }
+  return '';
+}
+
 const summary = (p) => ({
   id: p.id, name: p.name, status: p.status, city: p.city,
   agreementStart: p.agreementStart, agreementEnd: p.agreementEnd, agreementCount: p.agreements.length, updatedAt: p.updatedAt,
@@ -51,4 +72,4 @@ const createB2b = (dir, options = {}) => createDirect(dir, {
   starters: [], file: 'b2b-partners.json', filesFolder: 'b2b-files', clean: cleanPartner, summary, what: 'partner', ...options,
 });
 
-module.exports = { createB2b, cleanPartner };
+module.exports = { createB2b, cleanPartner, partnerProblem };

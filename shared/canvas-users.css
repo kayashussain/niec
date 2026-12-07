@@ -832,6 +832,13 @@
   border-color: var(--cv-green) !important;
   box-shadow: 0 0 0 3px rgba(22, 101, 52, .14) !important;
 }
+/* A box with a mistake (NiecUI.fieldError, also the browser's own check: ui.js): the red ring of DESIGN.md over the field's own line,
+   focused or not (the error-states review of 7 Dec 2026: the six ids above kept the grey line, so only the red words showed). */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .form input.ui-invalid[aria-invalid="true"],
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .form input.ui-invalid[aria-invalid="true"] {
+  border-color: #b42318 !important;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, .12) !important;
+}
 /* Access: one column of cards with a box each; a ticked one is green */
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #addCard .access,
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .access {
@@ -1033,6 +1040,10 @@
   margin: 14px 28px 0 !important;
   font: 400 12px/1.4 var(--cv-font) !important;
   color: var(--cv-muted) !important;
+}
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog #editNote.us-note-error {
+  color: var(--cv-red) !important;
+  font-weight: 500 !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #editDialog .dialog-actions {
   position: sticky !important;

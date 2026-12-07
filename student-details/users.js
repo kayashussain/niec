@@ -49,6 +49,20 @@
     el.className = 'msg' + (isError ? ' error' : '');
   }
 
+  // A refusal about one box (the name another person has, a username taken or not allowed, an email that is not one) is shown as a
+  // short red line under that box (DESIGN.md), not only at the foot of the window (the error-states review of 7 Dec 2026).
+  function onField(err, boxes) {
+    const m = String((err && err.message) || '');
+    const box = /^Usernames? |username/i.test(m) ? boxes.username : /email/i.test(m) ? boxes.email : /name/i.test(m) ? boxes.name : null;
+    if (box && window.NiecUI && NiecUI.fieldError) { NiecUI.fieldError(box, m); box.focus(); return true; }
+    return false;
+  }
+  // The edit window's note under the boxes: grey for the note about access, red for a refusal.
+  function editNote(text, isError) {
+    $('editNote').textContent = text || '';
+    $('editNote').classList.toggle('us-note-error', Boolean(isError));
+  }
+
   // ---- Access chooser (used when adding and when editing) ----
   // Tick any mix of the three teams and Manager. Admin is never offered.
   function accessFields(name) {
@@ -402,7 +416,7 @@
       $('addForm').reset();
       wireAccess($('addAccess'), 'add');
     } catch (err) {
-      message('addMsg', err.message, true);
+      if (!onField(err, { name: $('addName'), username: $('addUsername'), email: $('addEmail') })) message('addMsg', err.message, true);
     }
     refresh();
   });
@@ -416,7 +430,8 @@
     setAccess($('editAccess'), 'edit', person);
     $('editAccess').hidden = person.role === 'admin'; // the Admin's access never changes
     // The note only when there is access to change (the QA review of 6 Dec 2026: it showed under Admin's own name and email).
-    $('editNote').textContent = person.role === 'admin' ? '' : 'Changing access logs the person out.';
+    editNote(person.role === 'admin' ? '' : 'Changing access logs the person out.');
+    [$('editName'), $('editEmail')].forEach((b) => { if (window.NiecUI && NiecUI.clearFieldError) NiecUI.clearFieldError(b); });
     $('editDialog').showModal();
   }
   $('editCancel').addEventListener('click', () => $('editDialog').close());
@@ -424,7 +439,7 @@
   $('editForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!editing) return;
-    if (editing.role !== 'admin' && missingOwnTeam($('editAccess'), 'edit')) { $('editNote').textContent = 'Choose their own team: the team whose tasks they get.'; return; }
+    if (editing.role !== 'admin' && missingOwnTeam($('editAccess'), 'edit')) { editNote('Choose their own team: the team whose tasks they get.', true); return; }
     try {
       await api(`/api/users/${editing.id}`, {
         // The Admin's access never changes, so only their name and email are sent (the server refuses any access change).
@@ -433,7 +448,7 @@
       $('editDialog').close();
       message('usersMsg', `${editing.name} was updated.`);
     } catch (err) {
-      $('editNote').textContent = err.message;
+      if (!onField(err, { name: $('editName'), email: $('editEmail') })) editNote(err.message, true);
       return;
     }
     refresh();

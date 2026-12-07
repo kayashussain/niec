@@ -621,7 +621,17 @@
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
       ok.addEventListener('click', async () => {
         if (ok.disabled) return;
-        if (!channel) { msg.textContent = 'Choose where it ran.'; msg.className = 'p-msg error'; whereSel.focus(); return; }
+        // Every box to fix gets its own short red line, all at once (the error-states review of 7 Dec 2026: one line at the foot named
+        // one mistake at a time, and "needs a name and a start date" did not say which box).
+        const wrong = [];
+        const mark = (input, words) => { wrong.push(input); if (window.NiecUI && window.NiecUI.fieldError) window.NiecUI.fieldError(input, words); };
+        if (!f.name.input.value.trim()) mark(f.name.input, 'Write the name.');
+        if (!channel) mark(whereSel, 'Choose where it ran.');
+        if (!f.date.input.value) mark(f.date.input, 'Choose the day it started.');
+        if (f.date.input.value && f.endDate.input.value && f.endDate.input.value < f.date.input.value) mark(f.endDate.input, 'The end is before the start.');
+        const costTyped = f.cost.input.value.trim();
+        if (costTyped && !/^(rs\.?\s*|[£$]\s*)?\d[\d,\s]*(\.\d+)?$/i.test(costTyped)) mark(f.cost.input, 'Write the cost as a number, for example 25000.');
+        if (wrong.length) { msg.textContent = ''; msg.className = 'p-msg'; wrong[0].focus(); return; }
         ok.disabled = true;
         try {
           // The older "type" of an entry is sent back as it was, so nothing stored is lost.

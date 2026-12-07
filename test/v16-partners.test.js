@@ -72,7 +72,7 @@ test('Stop working with and Start again change only the status (and the note); e
 
 test('the pages: one compact list with a search, status chips, Past partners closed, and the side panel; no dash in an empty cell', () => {
   const list = read('student-details/partners-list.js');
-  for (const part of ["el('details', 'bp-past')", "'bp-search'", "'bp-chip", "'bp-sheet'", 'Past ${what}', "fetch(`${api}/${p.id}/end`", "fetch(`${api}/${p.id}/delete`"]) assert.ok(list.includes(part), part);
+  for (const part of ["el('details', 'bp-past')", "'bp-search'", "'bp-chip", "'bp-sheet'", 'Past ${what}', "ask(`${api}/${p.id}/end`", "ask(`${api}/${p.id}/delete`"]) assert.ok(list.includes(part), part);
   assert.ok(list.includes('if (!p.inUse) out.push('), 'Delete is offered only when nothing refers to the partner');
   for (const page of ['b2b.html', 'agents.html', 'direct.html']) {
     const html = read(`student-details/${page}`);

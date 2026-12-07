@@ -382,11 +382,20 @@
   // "Stop working with", "Start again" and "Delete" for Admin, the same on the three pages. `api` is the page's list address
   // ('/api/b2b' ...), `p` the partner, `done` what to do after (draw the list again).
   const pastOf = (word) => `Past ${word === 'university' ? 'universities' : `${word}s`}`;
+  // One question to the server for the three buttons below. When the server cannot be reached (session.js: "Could not reach Student
+  // Recruit 360 ... Nothing was saved") the words are shown; before, the press ended in a script error and nothing was said.
+  async function ask(url, body) {
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      return { res, j: await res.json().catch(() => ({})) };
+    } catch (e) {
+      return { res: { ok: false }, j: { error: e.message || 'Could not reach Student Recruit 360. Nothing was saved: try again.' } };
+    }
+  }
   async function stop(api, p, done, word = 'partner') {
     const ok = await window.NiecUI.confirm(`Stop working with ${p.name}? It leaves the working list and is kept under ${pastOf(word)} with everything it holds. The students who went through it keep it on their row and card, and earlier intakes do not change. You can start again at any time.`, { confirmText: 'Stop working with', danger: true });
     if (!ok) return false;
-    const res = await fetch(`${api}/${p.id}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const j = await res.json().catch(() => ({}));
+    const { res, j } = await ask(`${api}/${p.id}/end`, {});
     if (!res.ok) { window.NiecUI.toast(j.error || 'Could not change it. Try again.', { type: 'error' }); return false; }
     window.NiecUI.toast(`Stopped working with ${p.name}. It is under ${pastOf(word)}.`, { type: 'success' });
     if (done) await done(j);
@@ -395,8 +404,7 @@
   async function again(api, p, done) {
     const ok = await window.NiecUI.confirm(`Start working with ${p.name} again? It goes back to the working list as Active.`, { confirmText: 'Start again' });
     if (!ok) return false;
-    const res = await fetch(`${api}/${p.id}/end`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ again: true }) });
-    const j = await res.json().catch(() => ({}));
+    const { res, j } = await ask(`${api}/${p.id}/end`, { again: true });
     if (!res.ok) { window.NiecUI.toast(j.error || 'Could not change it. Try again.', { type: 'error' }); return false; }
     window.NiecUI.toast(`${p.name} is Active again.`, { type: 'success' });
     if (done) await done(j);
@@ -405,8 +413,7 @@
   async function remove(api, p, done) {
     const ok = await window.NiecUI.confirm(`Delete ${p.name}? Only for a partner added by mistake: it is removed for good.`, { danger: true, confirmText: 'Delete' });
     if (!ok) return false;
-    const res = await fetch(`${api}/${p.id}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const j = await res.json().catch(() => ({}));
+    const { res, j } = await ask(`${api}/${p.id}/delete`, {});
     if (!res.ok) { window.NiecUI.toast(j.error || 'Could not delete it.', { type: 'error' }); return false; }
     window.NiecUI.toast(`${p.name} deleted`, { type: 'success' });
     if (done) await done(j);

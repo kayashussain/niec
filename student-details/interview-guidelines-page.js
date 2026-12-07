@@ -306,7 +306,10 @@
     go.disabled = true; // Upload waits until a file is chosen
     file.addEventListener('change', () => {
       const f = file.files && file.files[0];
-      go.disabled = !f;
+      // A file that cannot be uploaded is said at once, when it is chosen, not only after Upload (the error-states review of 7 Dec 2026).
+      const wrong = !f ? '' : !/\.(pdf|docx?|png|jpe?g)$/i.test(f.name) ? 'Please choose a PDF, a Word document (.doc, .docx) or a picture (.png, .jpg).' : f.size > 10 * 1024 * 1024 ? 'That file is too large (the limit is 10 MB).' : !f.size ? 'That file is empty.' : '';
+      err.textContent = wrong;
+      go.disabled = !f || Boolean(wrong);
       chosenName.textContent = f ? f.name : 'No file chosen';
       pick.firstChild.textContent = f ? 'Choose another file' : 'Choose a file';
     });

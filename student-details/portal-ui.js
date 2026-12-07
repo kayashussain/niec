@@ -402,8 +402,9 @@
       const foot = el('div', 'p-dialog-foot');
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Reassign');
       ok.addEventListener('click', async () => {
-        if (!team.input.value) { msg.textContent = 'Choose the team.'; msg.className = 'p-msg error'; return; }
-        if (!why.input.value.trim()) { msg.textContent = 'Add the reason and next step.'; msg.className = 'p-msg error'; return; }
+        const onBox = (box, words) => { if (window.NiecUI && window.NiecUI.fieldError) { window.NiecUI.fieldError(box, words); box.focus(); } else { msg.textContent = words; msg.className = 'p-msg error'; } };
+        if (!team.input.value) { onBox(team.input, 'Choose the team.'); return; }
+        if (!why.input.value.trim()) { onBox(why.input, 'Add the reason and next step.'); return; }
         ok.disabled = true;
         try { await api(`/api/cards/${encodeURIComponent(rowId)}/tasks/${task.id}`, { handTo: team.input.value, reason: why.input.value.trim() }); close(true); } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; ok.disabled = false; }
       });
@@ -1189,7 +1190,8 @@
       const foot = el('div', 'p-dialog-foot');
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save changes');
       ok.addEventListener('click', async () => {
-        if (!words.input.value.trim()) { msg.textContent = 'Write what should be done.'; msg.className = 'p-msg error'; return; }
+        // The mistake under the box it is about (DESIGN.md; the error-states review of 7 Dec 2026).
+        if (!words.input.value.trim()) { if (window.NiecUI && window.NiecUI.fieldError) { window.NiecUI.fieldError(words.input, 'Write what should be done.'); words.input.focus(); } else { msg.textContent = 'Write what should be done.'; msg.className = 'p-msg error'; } return; }
         ok.disabled = true;
         try { await api(`/api/cards/${encodeURIComponent(rowId)}/tasks/${task.id}`, { text: words.input.value, tag: tg.value() }); close(true); } catch (err) { msg.textContent = err.message; msg.className = 'p-msg error'; ok.disabled = false; }
       });
@@ -1207,6 +1209,7 @@
     return dialog('Reschedule', (body, close) => {
       const date = field('Which day?', { kind: 'date', value: moved ? task.doOn : add(1) });
       date.input.min = add(1);
+      date.input.max = add(366); // the server takes a day within a year
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       const go = async (day) => {
@@ -1214,7 +1217,8 @@
       };
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Move');
       ok.addEventListener('click', () => {
-        if (!date.input.value || date.input.value <= today) { msg.textContent = 'Choose a day after today.'; msg.className = 'p-msg error'; return; }
+        if (date.input.value > add(366)) { if (window.NiecUI && window.NiecUI.fieldError) window.NiecUI.fieldError(date.input, 'Choose a day within a year.'); return; }
+        if (!date.input.value || date.input.value <= today) { if (window.NiecUI && window.NiecUI.fieldError) { window.NiecUI.fieldError(date.input, 'Choose a day after today.'); } else { msg.textContent = 'Choose a day after today.'; msg.className = 'p-msg error'; } return; }
         ok.disabled = true; go(date.input.value).then(() => { ok.disabled = false; });
       });
       if (moved) foot.append(h('button', { class: 'btn', type: 'button', onclick: () => go('') }, 'Back to today'));

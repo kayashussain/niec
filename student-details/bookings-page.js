@@ -336,6 +336,16 @@
     wrap.append(grid);
     ready = true;
     save.addEventListener('click', async () => {
+      // A slot with a time cleared, or that ends before it starts, is marked on its own boxes and nothing is saved (the error-states
+      // review of 7 Dec 2026: a slot with an empty time was dropped without a word when saved).
+      const mark = (input, words) => { if (window.NiecUI && window.NiecUI.fieldError) window.NiecUI.fieldError(input, words); };
+      const wrongSlots = [];
+      wrap.querySelectorAll('.mt-slot').forEach((slot) => {
+        const [a, z] = slot.querySelectorAll('input[type="time"]');
+        if (!a || !z) return;
+        if (!a.value || !z.value) { wrongSlots.push(a.value ? z : a); mark(a.value ? z : a, 'Choose a start and an end, or remove this slot.'); } else if (z.value <= a.value) { wrongSlots.push(z); mark(z, 'The end must be after the start.'); }
+      });
+      if (wrongSlots.length) { wrongSlots[0].focus(); toast(wrongSlots.length === 1 ? 'One slot needs a change. Nothing was saved.' : `${wrongSlots.length} slots need a change. Nothing was saved.`, 'error'); return; }
       const pack = (list) => list.filter((w) => w[0] && w[1]);
       const body = { minutes: state.minutes, ahead: state.ahead, notice: state.notice,
         weekly: Object.fromEntries(Object.entries(weekly).map(([k, v]) => [k, pack(v)])), dates: Object.fromEntries(Object.entries(dates).map(([k, v]) => [k, pack(v)])) };
@@ -435,10 +445,21 @@
     card.addEventListener('input', () => { save.disabled = false; });
     save.addEventListener('click', async () => {
       err.textContent = '';
-      if (!teams.value.trim()) { err.textContent = 'Paste your Teams meeting link.'; teams.focus(); return; }
+      // A mistake is shown under its own box (the error-states review of 7 Dec 2026: one red line under the Save button, far below the
+      // box it was about).
+      const onBox = (input, words) => { if (window.NiecUI && window.NiecUI.fieldError) { window.NiecUI.fieldError(input, words); input.focus(); } else err.textContent = words; };
+      const typo = [];
+      if (!teams.value.trim()) typo.push([teams, 'Paste your Teams meeting link.']);
+      if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug.value.trim().toLowerCase())) typo.push([slug, 'The link name can have small letters, numbers and hyphens, 3 to 40 of them.']);
+      if (email.value.trim() && email.validity && email.validity.typeMismatch) typo.push([email, 'That email address does not look right.']);
+      if (typo.length) { typo.slice().reverse().forEach(([box, words]) => onBox(box, words)); return; }
       save.disabled = true; save.textContent = 'Saving…';
       try { data = await api('/api/bookings/setup', { teams: teams.value, slug: slug.value, shown: shown.value, email: email.value }); save.textContent = 'Saved'; toast('Saved. Your booking link is live.'); setTimeout(() => draw(), 700); }
-      catch (e) { save.disabled = false; save.textContent = 'Save'; err.textContent = e.message; }
+      catch (e) {
+        save.disabled = false; save.textContent = 'Save';
+        const m = e.message || '';
+        if (/Teams/.test(m)) onBox(teams, m); else if (/link name/i.test(m)) onBox(slug, m); else if (/email/i.test(m)) onBox(email, m); else err.textContent = m;
+      }
     });
     card.append(err, h('div', { class: 'p-bar mt-setup-bar' }, save));
     return card;

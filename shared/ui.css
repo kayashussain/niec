@@ -113,5 +113,7 @@ dialog.ui-dialog::backdrop { background: rgba(15, 23, 42, .5); backdrop-filter: 
 /* 🔴 CSS CHANGED (2026-12-02): a field with a mistake | from: only a red line at the foot of the form | to: the field itself gets a red ring and a short red line right under it, and shakes once gently; both go as soon as the field is changed | why: the person sees at once which box to fix (DESIGN.md: a mistake shows a short red line and a gentle shake). The ring is !important because many field styles set their own ring with an id or !important (a window's fields among them), and an error must always show; the class is repeated only to outweigh them */
 html:root body .ui-invalid.ui-invalid.ui-invalid[aria-invalid="true"], html:root body .ui-invalid.ui-invalid.ui-invalid[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 2px #c5221f !important; border-color: #c5221f !important; outline-color: #c5221f !important; }
 .ui-field-error { margin: 6px 2px 0; color: #b3261e; font-size: 13px; font-weight: 600; line-height: 1.35; }
+/* In a row that wraps (Bookings' slots of one day) the line takes the row's whole width, under the slot it is about. */
+.mt-day-slots > .ui-field-error { flex-basis: 100%; margin: 0 2px 2px; }
 .ui-shake { animation: ui-shake .32s cubic-bezier(.4, 0, .6, 1) 1; }
 @keyframes ui-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

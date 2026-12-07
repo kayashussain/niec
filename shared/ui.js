@@ -206,7 +206,9 @@
     note.className = 'ui-field-error';
     note.id = `ui-field-error-${++errorIds}`;
     note.textContent = String(message || '');
-    (input.closest('.p-date') || input).insertAdjacentElement('afterend', note); // after a dressed date box, not inside it
+    // After a dressed date box, not inside it; after a box drawn in one row with its neighbours (a slot's two times, the booking link
+    // with its address in front, an amount with its currency, a password with Show), under the whole row, not squeezed into it.
+    (input.closest('.p-date, .mt-slot, .mt-prefix, .ev-money-row, .bp-pass') || input).insertAdjacentElement('afterend', note);
     input.dataset.uiErrorId = note.id;
     input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' '));
     input.setAttribute('aria-invalid', 'true');
@@ -218,7 +220,57 @@
     input.addEventListener('change', done);
   }
 
-  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, fieldError, clearFieldError, isOpen: () => openDialogs > 0 };
+  // The browser's own check of a form (a required box left empty, an email or web address that is not one, a number out of range)
+  // showed Chrome's yellow "Please fill out this field." bubble, not the canvas look, and on a date box it said nothing in words (the
+  // error-states review of 7 Dec 2026). The same check now marks every wrong box at once with a short red line under it, in plain words,
+  // and the first wrong box gets the cursor. Nothing is saved while one is wrong (the browser still stops the save itself).
+  function invalidWords(el) {
+    const v = el.validity || {};
+    const type = String(el.type || '').toLowerCase();
+    const tag = String(el.tagName || '').toLowerCase();
+    if (v.valueMissing) {
+      if (tag === 'select' || type === 'radio') return 'Please choose one.';
+      if (type === 'checkbox') return 'Please tick this box.';
+      if (type === 'file') return 'Please choose a file.';
+      if (type === 'date') return 'Please choose a date.';
+      if (type === 'time') return 'Please choose a time.';
+      return 'Please fill this in.';
+    }
+    if (v.badInput) {
+      if (type === 'number') return 'Please type a number only (no letters).';
+      if (type === 'date') return 'That date is not complete or not a real date.';
+      return 'This is not in the right form.';
+    }
+    if (v.typeMismatch) {
+      if (type === 'email') return 'That email address does not look right (for example sita@example.com).';
+      if (type === 'url') return 'That web address does not look right: it starts with https://';
+      return 'This is not in the right form.';
+    }
+    if (v.patternMismatch) return el.getAttribute('title') || 'This is not in the right form.';
+    if (v.tooShort) return `Please use at least ${el.minLength} characters.`;
+    if (v.tooLong) return `Please use ${el.maxLength} characters or fewer.`;
+    if (v.rangeUnderflow) return type === 'date' ? `The date cannot be before ${el.min}.` : `The smallest allowed is ${el.min}.`;
+    if (v.rangeOverflow) return type === 'date' ? `The date cannot be after ${el.max}.` : `The largest allowed is ${el.max}.`;
+    if (v.stepMismatch) return Number(el.step) === 1 || !el.step ? 'Please use a whole number.' : `Please use steps of ${el.step}.`;
+    if (v.customError) return el.validationMessage;
+    return el.validationMessage || 'Please check this.';
+  }
+  let firstWrong = null;
+  if (root.document && root.document.addEventListener) {
+    root.document.addEventListener('invalid', (e) => {
+      const el = e.target;
+      if (!el || !el.classList) return;
+      e.preventDefault();
+      fieldError(el, invalidWords(el));
+      // Every wrong box of the form fires this at once; the first one gets the cursor.
+      if (!firstWrong) {
+        firstWrong = el;
+        setTimeout(() => { try { firstWrong.focus({ preventScroll: false }); } catch (err) { /* hidden */ } firstWrong = null; }, 0);
+      }
+    }, true);
+  }
+
+  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, fieldError, clearFieldError, invalidWords, isOpen: () => openDialogs > 0 };
 })(this);
 
 // Version 1.4 (speed): marks on the page instead of style rules that ask the whole page a question. A rule written as body:has(.x)
