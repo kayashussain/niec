@@ -462,9 +462,10 @@ function brotliLater(data, params, done) { if (brotliStopped) return; brotliQueu
 function stopBackgroundWork() { brotliStopped = true; brotliQueue.length = 0; }
 const STATIC_FILES = new Map(); // absolute path -> entry
 const staticHash = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20);
-function staticEntry(raw, type, data = raw) {
+function staticEntry(raw, type, data = raw, ready = false) {
   // Version 1.5 (speed): with its rules written so the browser can file them (shared/css-buckets.js): the same look, styled faster.
-  if (/css/.test(type)) data = Buffer.from(fileableCss(stripCssComments(data.toString('utf8'))), 'utf8');
+  // (ready: a page's joined style sheets, made of files already written so; speed, 7 Dec 2026.)
+  if (/css/.test(type) && !ready) data = Buffer.from(fileableCss(stripCssComments(data.toString('utf8'))), 'utf8');
   const text = /text|javascript|svg/.test(type);
   const entry = { data, hash: staticHash(data), fingerprint: staticHash(raw).slice(0, 10), gz: text ? zlib.gzipSync(data, { level: 9 }) : null, br: null };
   if (text) {
@@ -488,8 +489,8 @@ function etagMatches(header, hash) {
 }
 
 // Speed (6 Dec 2026): a page that loads the menu (header.js) is given, in its head, the addresses of the files header.js adds only
-// once it runs: the Apple look and the Chrome look (apple.css, chrome.css), and the two fonts every such page draws its words in
-// (Roboto in the Chrome look, IBM Plex Sans in the menu). header.js writes those style sheets into the page only after every style
+// once it runs: the Apple look and the Chrome look (apple.css, chrome.css), and the font every such page draws its words in
+// (IBM Plex Sans; Roboto until 7 Dec 2026, below). header.js writes those style sheets into the page only after every style
 // sheet and script before it has arrived and run, so on a first visit chrome.css (105 KB, which the page waits for before its first
 // picture) was asked for two or three round trips late, and its fonts after that, the words showing in a stand-in font meanwhile.
 // "preload" only fetches a file early; the page uses it exactly as before, at the same place, from the same address (the browser
@@ -503,7 +504,10 @@ function earlyFetches(html) {
   const out = [];
   if (apple) out.push(`<link rel="preload" href="/apple.css?v=${apple}" as="style" />`);
   if (chrome) out.push(`<link rel="preload" href="/chrome.css?v=${chrome}" as="style" />`);
-  ['/fonts/roboto-latin.woff2', '/fonts/ibm-plex-sans-latin.woff2'].forEach((f) => {
+  // Roboto is no longer named (speed, 7 Dec 2026): since the canvas look (IBM Plex Sans) no page draws a word in it (checked on every
+  // menu page of Admin, the Application, Mock and Follow-up Teams and a branch), yet its 44 KB were fetched beside chrome.css on every
+  // first visit. A word that is still set in Roboto anywhere fetches it as before (its @font-face is unchanged).
+  ['/fonts/ibm-plex-sans-latin.woff2'].forEach((f) => {
     if (!html.includes(`href="${f}"`)) out.push(`<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin />`);
   });
   return out.join('\n') + '\n';
@@ -522,13 +526,29 @@ function earlyFetches(html) {
 // writes lands where it did. A script with anything more on its line (data-early, defer) stays on its own line, and so do pages
 // without the menu (the login page, the public booking page). The page's HTML on disk is unchanged; this is done as it is served.
 const JS_TYPE = 'text/javascript; charset=utf-8';
+const CSS_TYPE = 'text/css; charset=utf-8';
+// Whether a style sheet, as it is sent, ends with every block, string and comment it opens closed: only such a sheet is joined with the
+// next one, so no rule of one can run into the next (each sheet is read on its own by the browser otherwise).
+function closedCss(css) {
+  let depth = 0;
+  for (let i = 0; i < css.length; i += 1) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') { const end = css.indexOf('*/', i + 2); if (end === -1) return false; i = end + 1; }
+    else if (c === '"' || c === "'") { let j = i + 1; while (j < css.length && css[j] !== c) { if (css[j] === '\\') j += 1; else if (css[j] === '\n') return false; j += 1; } if (j >= css.length) return false; i = j; }
+    else if (c === '\\') i += 1;
+    else if (c === '{') depth += 1;
+    else if (c === '}') { depth -= 1; if (depth < 0) return false; }
+  }
+  return depth === 0;
+}
 function joinedSource(files) {
   return Buffer.from(files.map(([f, code]) => `/* ${f} */\ntry {\n${code}\n} catch (e) { setTimeout(function () { throw e; }); }\n`).join(''), 'utf8');
 }
 
-function createStaticServer(root, publicFiles) {
+function createStaticServer(root, publicFiles, options = {}) {
   const cache = new Map(); // name -> { data, gz, br, hash, fingerprint }
   const joined = new Map(); // '/b-<fingerprint>.js' -> entry (speed 3)
+  const joinedCss = new Map(); // '/c-<fingerprint>.css' -> entry (speed, 7 Dec 2026)
   // A script the page names: its text as it is served, or null when this server does not serve it.
   function scriptText(f) {
     try {
@@ -565,14 +585,63 @@ function createStaticServer(root, publicFiles) {
       return out;
     });
   }
+  // Speed (7 Dec 2026, night 3): the same for a page's style sheets. On live every file costs a whole trip over HTTP/1.1 (six at a
+  // time), and All Students named six sheets of its own before its scripts could run, the card seven. Style sheets the page links one
+  // after another (each a plain <link rel="stylesheet" href="x.css?v=...">, with only comments, a "render after" marker or a preload
+  // between them) are sent as one file, c-<fingerprint>.css, kept for a year: the files exactly as each was sent, in the same order,
+  // so every rule wins and loses as before (one sheet after another is read as one sheet in that order). data-css names the files in
+  // it (card-drawer.js looks for portal.css there). A sheet that does not close everything it opens is never joined.
+  function styleText(f) {
+    try {
+      if (publicFiles['/' + f] && /css/.test(publicFiles['/' + f])) return load('/' + f).data.toString('utf8');
+      if (SHARED_FILES['/' + f] && /css/.test(SHARED_FILES['/' + f])) return readStaticFile(path.join(__dirname, f), SHARED_FILES['/' + f]).data.toString('utf8');
+    } catch (e) { /* named as it was */ }
+    return null;
+  }
+  // Only where the server says so (options.joinStyles: the portal's own pages). The Incentive page is served behind its own password,
+  // and while it is locked only its page and the shared files reach the browser, so its sheets stay as they are.
+  function joinStyles(html) {
+    if (!options.joinStyles || !/\bsrc="header\.js\?v=/.test(html)) return html;
+    const LINK = /^<link rel="stylesheet" href="([\w.-]+\.css)\?v=[\w-]+" \/>$/;
+    const ASIDE = /^(?:<!--[\s\S]*?-->|<link rel="(?:expect|preload)" [^>]*>)$/;
+    return html.replace(/<link rel="stylesheet" href="[\w.-]+\.css\?v=[\w-]+" \/>(?:\s*(?:<!--[\s\S]*?-->|<link rel="(?:expect|preload|stylesheet)" [^>]*>))*/g, (run) => {
+      const parts = run.match(/<!--[\s\S]*?-->|<link [^>]*>/g);
+      let out = '';
+      let group = []; // [file, css, tag]
+      let aside = [];
+      const flush = () => {
+        if (group.length === 1) out += group[0][2];
+        else if (group.length > 1) {
+          const css = Buffer.from(group.map(([, text]) => text).join('\n'), 'utf8');
+          const entry = staticEntry(css, CSS_TYPE, css, true);
+          joinedCss.set('/c-' + entry.fingerprint + '.css', entry);
+          out += `<link rel="stylesheet" href="c-${entry.fingerprint}.css?v=${entry.fingerprint}" data-css="${group.map(([f]) => f).join(' ')}" />`;
+        }
+        if (group.length) out += '\n';
+        out += aside.join('\n') + (aside.length ? '\n' : '');
+        group = []; aside = [];
+      };
+      for (const part of parts) {
+        const m = LINK.exec(part);
+        if (!m) { if (ASIDE.test(part)) aside.push(part); else { flush(); out += part + '\n'; } continue; }
+        const css = styleText(m[1]);
+        if (css == null || !closedCss(css)) { flush(); out += part + '\n'; continue; }
+        group.push([m[1], css, part]);
+      }
+      flush();
+      return out.replace(/\n$/, '');
+    });
+  }
   // <link rel="prefetch" data-scripts-of="student.html" />: the scripts that page loads, as it loads them (joined or not), fetched
-  // early at the lowest priority; those this page loads itself are left out.
+  // early at the lowest priority; those this page loads itself are left out. Since 7 Dec 2026 its joined style sheets too.
   function prefetchScriptsOf(html) {
     return html.replace(/<link rel="prefetch" data-scripts-of="([\w.-]+\.html)" \/>/g, (whole, page) => {
       let other = '';
       try { other = publicFiles['/' + page] ? load('/' + page).data.toString('utf8') : ''; } catch (e) { other = ''; }
-      const mine = new Set([...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]));
-      return [...other.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((src) => !mine.has(src))
+      const mine = new Set([...html.matchAll(/<script src="([^"]+)"/g), ...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]));
+      const styles = [...other.matchAll(/<link rel="stylesheet" href="(c-[^"]+)"/g)].map((m) => m[1]).filter((href) => !mine.has(href))
+        .map((href) => `<link rel="prefetch" href="${href}" as="style" />`);
+      return styles.join('') + [...other.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((src) => !mine.has(src))
         .map((src) => `<link rel="prefetch" href="${src}" as="script" />`).join('');
     });
   }
@@ -595,7 +664,7 @@ function createStaticServer(root, publicFiles) {
       } catch (e) { /* left as it was */ }
       return whole;
     }).replace(/<\/head>/i, (end) => earlyFetches(raw.toString('utf8')) + end), 'utf8');
-    const entry = staticEntry(raw, type, Buffer.from(prefetchScriptsOf(joinScripts(data.toString('utf8'))), 'utf8'));
+    const entry = staticEntry(raw, type, Buffer.from(prefetchScriptsOf(joinScripts(joinStyles(data.toString('utf8')))), 'utf8'));
     cache.set(name, entry);
     return entry;
   }
@@ -605,8 +674,8 @@ function createStaticServer(root, publicFiles) {
   function serveStatic(req, res) {
     const [urlPath, query = ''] = req.url.split('?');
     const name = urlPath === '/' ? '/index.html' : urlPath;
-    const type = publicFiles[name] || (joined.has(name) ? JS_TYPE : undefined);
-    const file = publicFiles[name] ? cache.get(name) : joined.get(name) || null;
+    const type = publicFiles[name] || (joined.has(name) ? JS_TYPE : joinedCss.has(name) ? CSS_TYPE : undefined);
+    const file = publicFiles[name] ? cache.get(name) : joined.get(name) || joinedCss.get(name) || null;
     if (!file) return send(res, 404, 'Not found');
     // A font never changes under its name (a new font gets a new name), so it is kept for a year too: every page then draws its
     // text in the same font from the first moment, instead of a stand-in font that is swapped a moment later (the menu seemed to

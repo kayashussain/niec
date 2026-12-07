@@ -20,7 +20,8 @@ test('a page with the menu names apple.css, chrome.css and their fonts in its he
   const head = a.slice(0, a.indexOf('</head>'));
   assert.ok(head.includes(`<link rel="preload" href="/apple.css?v=${apple}" as="style" />`));
   assert.ok(head.includes(`<link rel="preload" href="/chrome.css?v=${chrome}" as="style" />`));
-  assert.ok(head.includes('href="/fonts/roboto-latin.woff2" as="font"') && head.includes('href="/fonts/ibm-plex-sans-latin.woff2" as="font"'));
+  assert.ok(head.includes('href="/fonts/ibm-plex-sans-latin.woff2" as="font"'));
+  assert.ok(!head.includes('roboto-latin.woff2'), 'Roboto is drawn on no page, so it is not fetched early (speed, 7 Dec 2026)');
   assert.ok(!serve.page('/b.html').includes('chrome.css'), 'a page without the menu is left as it is');
 });
 

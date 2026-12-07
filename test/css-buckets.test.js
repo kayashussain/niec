@@ -165,12 +165,14 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     const frozen = await page.evaluate(() => {
       const doc = document.documentElement.cloneNode(true);
       doc.querySelectorAll('script').forEach((x) => x.remove());
-      const links = [...doc.querySelectorAll('link[rel="stylesheet"]')].map((l, i) => { const href = l.href; l.replaceWith(Object.assign(document.createElement('style'), { textContent: `/*sheet ${i}*/` })); return href; });
-      return { html: '<!doctype html>' + doc.outerHTML, links };
+      const joined = [];
+      const links = [...doc.querySelectorAll('link[rel="stylesheet"]')].map((l, i) => { const href = l.href; joined.push(l.getAttribute('data-css') || ''); l.replaceWith(Object.assign(document.createElement('style'), { textContent: `/*sheet ${i}*/` })); return href; });
+      return { html: '<!doctype html>' + doc.outerHTML, links, joined };
     });
-    assert.ok(frozen.links.length >= 4, `${label}: the page's sheets (${frozen.links.length})`);
+    // A page's own sheets may come joined in one file (speed, 7 Dec 2026), which names them in data-css: counted and checked by name.
+    const names = frozen.links.flatMap((h, i) => (frozen.joined[i] ? frozen.joined[i].split(' ') : [new URL(h).pathname.replace(/^.*\//, '')]));
+    assert.ok(names.length >= 4, `${label}: the page's sheets (${names.length})`);
     // Each sheet once, the shared ones in the same order on every page (dark mode used to load apple.css twice on a first open).
-    const names = frozen.links.map((h) => new URL(h).pathname.replace(/^.*\//, ''));
     assert.deepStrictEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${label}: no sheet twice (${names.join(' ')})`);
     const ORDER = ['theme.css', 'dark.css', 'apple.css', 'chrome.css'];
     const shared = names.filter((n) => ORDER.includes(n));
@@ -180,7 +182,9 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     // runner); Playwright sends it again, as a browser does. An answer that comes back is checked as before.
     const getText = async (href) => (await ctx.request.get(href, { maxRetries: 2 })).text();
     const sent = await Promise.all(frozen.links.map(getText));
-    const asWritten = frozen.links.map((href, i) => sources[new URL(href).pathname.replace(/^.*\//, '/')] ?? sent[i]);
+    const asWritten = frozen.links.map((href, i) => (frozen.joined[i] && frozen.joined[i].split(' ').every((f) => sources['/' + f] != null)
+      ? frozen.joined[i].split(' ').map((f) => sources['/' + f]).join('\n')
+      : sources[new URL(href).pathname.replace(/^.*\//, '/')] ?? sent[i]));
     assert.ok(sent.some((css, i) => css !== asWritten[i]), `${label}: the server sends some sheet rewritten`);
     const drawWith = async (sheets) => {
       const p = await ctx.newPage();

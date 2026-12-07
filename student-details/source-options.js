@@ -84,10 +84,22 @@ function createSourceOptions(dir) {
 
 // The event a student's "where exactly" tag names. The full label (name and date) picks the exact event, so two events with the
 // same name on different days are not mixed up; a tag with the bare name (or an unknown date) falls to the first event of that name.
+// Speed (7 Dec 2026, night 3): the Follow-up list, the Dashboard and Insights ask this for every student, and each ask worked out the
+// label of every event again (a date check and a string each): about a fifth of the Follow-up list's time with 3,900 students. The
+// label of an event is now kept with the event and worked out again only when its name or date has changed; the answer is the same.
+const LABELS = new WeakMap(); // event -> { name, date, lower }
+function lowerLabel(e) {
+  if (!e || typeof e !== 'object') return eventLabel(e && e.name, e && e.date).toLowerCase();
+  const kept = LABELS.get(e);
+  if (kept && kept.name === e.name && kept.date === e.date) return kept.lower;
+  const lower = eventLabel(e.name, e.date).toLowerCase();
+  LABELS.set(e, { name: e.name, date: e.date, lower });
+  return lower;
+}
 function eventFor(events, detail) {
   const d = String(detail || '').trim().toLowerCase();
   if (!d) return null;
-  const exact = events.find((e) => eventLabel(e.name, e.date).toLowerCase() === d);
+  const exact = events.find((e) => lowerLabel(e) === d);
   if (exact) return exact;
   return events.find((e) => { const n = String(e.name).toLowerCase(); return d === n || d.startsWith(n + ','); }) || null;
 }
