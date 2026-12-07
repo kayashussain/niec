@@ -283,7 +283,8 @@
       const back = h('button', { class: 'btn' + (open === s.id && returning ? ' on' : ''), type: 'button', 'aria-expanded': String(open === s.id && returning) }, 'Bring back');
       back.addEventListener('click', () => { if (open === s.id && returning) close(); else openRow(s.id, true); draw(); focusStrip(); });
       act.append(noteButton(s), back);
-    } else act.append(el('span', 'fu-view', 'View only'));
+    } else if (s.canNote) act.append(noteButton(s)); // the Follow-up Team's own Hold and Withdrawn students: a note, to win them back (answer 41); Bring back stays Admin's
+    else act.append(el('span', 'fu-view', 'View only'));
     r.append(el('div', 'fu-num', String(s.shownNo || s.no)), whoOf(s), stageCell(s), why, by, act);
     item.append(r);
     if (open === s.id && s.canNote) item.append(returning ? returnStrip(s) : strip(s));

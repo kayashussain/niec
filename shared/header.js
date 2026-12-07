@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'fxOx7BSYJi' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'rJzzrZM3CP'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = '_VA1usHX-H'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
