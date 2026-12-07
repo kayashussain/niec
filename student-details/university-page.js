@@ -423,6 +423,13 @@
     sec.append(ul);
     return sec;
   }
+  // Read again after a shortlist is saved (start() below): only the "Your students here" box is drawn again, or its place kept.
+  async function readMineAgain() {
+    try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (!r.ok) return; mineHere = (await r.json()).universities[id] || null; } catch (e) { return; }
+    const old = document.querySelector('.up-doc .up-mine, .up-doc .up-mine-spot');
+    if (!old) return;
+    old.replaceWith(mineHere && mineHere.students.length ? mineSection() : Object.assign(el('span', 'up-mine-spot'), { hidden: true }));
+  }
   // "Partners differ" (version 1.6, D3): under a figure two partners give differently, each partner's value and the day it was read.
   // Closed by default; the figure shown stays the main partner's.
   const shortDay = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kathmandu' }); };
@@ -560,6 +567,7 @@
       doc.append(line);
     }
     if (mineHere && mineHere.students.length) doc.append(mineSection());
+    else doc.append(Object.assign(el('span', 'up-mine-spot'), { hidden: true })); // where "Your students here" goes when one is chosen here
 
     // video and pictures (the owner, 20 Nov 2026): the pictures fill one large frame edge to edge (no blurred bands) and fade one into
     // the next on their own, with a bar under each that fills while it is shown; a click on a bar goes to it, the mouse over the frame
@@ -1105,6 +1113,11 @@
       (async () => { if (!BACKUP) { try { const r = await fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || ''), { cache: 'no-store' }); if (r.ok) applyVia = (await r.json()).entry; } catch (e) { applyVia = null; } } })(),
     ]);
     if (team() && window.ShortlistFor) { await window.ShortlistFor.ready(); window.ShortlistFor.onChange(render); window.ShortlistFor.tray(); }
+    // A branch's "Your students here" follows the shortlist: a course shortlisted or taken off here shows there at once (it was read
+    // once, when the page opened, and kept "Chosen, not applied" for a course already taken off). Only that box is drawn again.
+    if (team() && window.ShortlistFor && window.ShortlistFor.onSaved && !BACKUP && window.TeamRules && window.TeamRules.ownTeamBranch(me)) {
+      window.ShortlistFor.onSaved(readMineAgain);
+    }
     // Version 1.6: the intake first (the address, else the one chosen in this tab, else the question), then the page of that intake.
     if (!BACKUP) {
       let code = IC.current();
