@@ -47,10 +47,19 @@
     inFlight.set(key, p);
     return p;
   }
+  // When the server sends no words of its own, say plainly what happened, never a vague message (the night review of 8 Dec 2026).
+  function plainFailure(status) {
+    if (status === 401) return 'Your login ended. Log in again, then try once more.';
+    if (status === 403) return 'Your account cannot do this.';
+    if (status === 404) return 'This was not found. It may have been removed; reload the page to see the latest.';
+    if (status === 413) return 'This is too large to send.';
+    if (!status || status >= 500) return `The server could not finish this${status ? ` (error ${status})` : ''}. Please try again in a moment.`;
+    return `The server did not accept this (error ${status}). Please try again.`;
+  }
   async function request(url, body) {
     const res = await fetch(url, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) { const e = new Error(json.error || 'Something went wrong. Please try again.'); e.status = res.status; e.body = json; throw e; }
+    if (!res.ok) { const e = new Error(json.error || plainFailure(res.status)); e.status = res.status; e.body = json; throw e; }
     return json;
   }
 
@@ -189,15 +198,43 @@
         d.classList.add('is-closing');
         setTimeout(() => { if (d.open) d.close(); }, 160);
       };
+      // Words typed in the window and not saved are never lost to a stray Escape, × or click beside the window (the night review of 8 Dec
+      // 2026, keyboard): those ask "Leave without saving?" first, in the words of the card over a page (card-drawer.js). Cancel stays a plain choice. Only what the person typed counts (a
+      // search box does not), and only while a box still holds words.
+      let typed = false;
+      const WORDS = 'textarea, input:not([type]), input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"]';
+      const isWordBox = (t) => t && t.matches && t.matches(WORDS) && !t.matches('[role="combobox"], [list], [class*="find"], [class*="search"]');
+      d.addEventListener('input', (e) => { if (e.isTrusted && isWordBox(e.target)) typed = true; });
+      const wordsLeft = () => typed && [...body.querySelectorAll(WORDS)].some((b) => isWordBox(b) && String(b.value || '').trim());
+      let asking = false;
+      const dismiss = () => {
+        if (d.dataset.busy || asking) return;
+        if (!wordsLeft() || !(root.NiecUI && root.NiecUI.confirm)) { close(); return; }
+        asking = true;
+        root.NiecUI.confirm('What you typed in this window is not saved yet.', { title: 'Leave without saving?', confirmText: 'Leave without saving', cancelText: 'Stay', danger: true })
+          .then((yes) => { asking = false; if (yes) close(); });
+      };
+      // Enter in a one-line box presses the window's main button, as a form does (the night review of 8 Dec 2026); Ctrl+Enter does it from
+      // a note too. A box with its own Enter (a finder, a list to choose from) keeps it, and a red (danger) button is never pressed this way.
+      d.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.shiftKey || e.altKey || d.dataset.busy) return;
+        const t = e.target;
+        const ctrl = e.ctrlKey || e.metaKey;
+        if (!body.contains(t) || !(ctrl ? t.matches('input, textarea, select') : isWordBox(t) && t.tagName === 'INPUT')) return;
+        const mains = [...body.querySelectorAll('.btn-primary')].filter((b) => !b.disabled && b.offsetParent !== null && !b.matches('.btn-danger, .danger'));
+        if (mains.length !== 1) return;
+        e.preventDefault();
+        mains[0].click();
+      });
       const head = el('div', 'p-dialog-head');
-      const x = h('button', { type: 'button', class: 'p-x', 'aria-label': 'Close', onclick: () => { if (!d.dataset.busy) close(); } }, '×');
+      const x = h('button', { type: 'button', class: 'p-x', 'aria-label': 'Close', onclick: () => dismiss() }, '×');
       head.append(el('h2', '', title), x);
       const body = el('div', 'p-dialog-body');
       d.append(head, body);
       d.addEventListener('close', () => { d.remove(); resolve(result); });
-      d.addEventListener('mousedown', (e) => { if (e.target === d && !d.dataset.busy) close(); });
+      d.addEventListener('mousedown', (e) => { if (e.target === d) dismiss(); });
       // Escape closes with the same short animation as the close button, not the browser's instant close.
-      d.addEventListener('cancel', (e) => { e.preventDefault(); if (!d.dataset.busy) close(); }); // a window marked busy (a save is on its way) cannot be dismissed
+      d.addEventListener('cancel', (e) => { e.preventDefault(); dismiss(); }); // a window marked busy (a save is on its way) cannot be dismissed
       document.body.append(d);
       build(body, close);
       // A message that a form cannot be saved yet ("Choose where it ran.") is brought into sight: in a long window it was written below
@@ -214,8 +251,28 @@
       d.showModal();
       // The cursor starts in the first box to fill (as on a Mac), not on the close button; a date box is skipped (it would open its
       // calendar), and a window with nothing to fill starts on its main button.
-      const first = body.querySelector('input:not([type="hidden"]):not([type="date"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])') || body.querySelector('.btn-primary:not([disabled])');
-      if (first && !body.contains(document.activeElement)) { try { first.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
+      // A first answer to choose (Mark as done's "What happened") counts as the first box.
+      const BOX = 'input:not([type="hidden"]):not([type="date"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]), .td-answer:not([disabled])';
+      const firstBox = () => [...body.querySelectorAll(BOX)].find((b) => b.offsetParent !== null) || body.querySelector('.btn-primary:not([disabled])');
+      const take = (b) => { try { b.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } };
+      const first = firstBox();
+      if (first && !body.contains(document.activeElement)) take(first);
+      // A window that fills itself in after it opens (Mark as done reads the student first) gets the same start once its boxes arrive,
+      // unless the person has already moved (the night review of 8 Dec 2026: the keyboard started on the close cross).
+      if (!first) {
+        let moved = false;
+        const stop = () => { moved = true; late.disconnect(); };
+        d.addEventListener('keydown', stop, { once: true });
+        d.addEventListener('pointerdown', stop, { once: true });
+        const late = new MutationObserver(() => {
+          if (moved || !d.open) { late.disconnect(); return; }
+          const b = firstBox();
+          if (!b) return;
+          late.disconnect();
+          if (!body.contains(document.activeElement)) take(b);
+        });
+        late.observe(body, { subtree: true, childList: true });
+      }
     });
   }
 
@@ -950,7 +1007,7 @@
     const lines = Object.entries(w.columns || {}).filter(([c]) => c !== 'REMARKS').map(([c, [from, to]]) => `${label(c)}: ${to ? day(to) : '(empty)'} (was ${from ? day(from) : 'empty'})`);
     if ((w.options || []).length) lines.push(`University options: ${w.options.length} line${w.options.length === 1 ? '' : 's'}`);
     if (w.remind) lines.push('The task it gave the team');
-    if (!lines.length) return root.NiecUI.confirm('Reopen this task? It goes back to the team as not done.', { confirmText: 'Reopen' }).then((ok) => (ok ? {} : null));
+    if (!lines.length) return root.NiecUI.confirm('It goes back to the team as not done.', { title: 'Reopen this task?', confirmText: 'Reopen' }).then((ok) => (ok ? {} : null));
     let out = null;
     return dialog('Reopen this task?', (body, close) => {
       body.append(el('p', '', 'When it was marked done, it recorded:'));

@@ -36,7 +36,7 @@
     const bar = el('div', 'p-bar'); bar.append(save);
     if (d.set) {
       bar.append(h('button', { class: 'btn', type: 'button', onclick: async () => {
-        if (!(await window.NiecUI.confirm('Remove your mailbox from Student Recruit 360? You will not be able to send emails until you set it up again.', { danger: true, confirmText: 'Remove' }))) return;
+        if (!(await window.NiecUI.confirm('Remove your mailbox from Student Recruit 360? You will not be able to send emails until you set it up again.', { title: 'Remove your mailbox?', danger: true, confirmText: 'Remove' }))) return;
         await api('/api/my-mail/delete', {}); say('Removed'); done();
       } }, 'Remove my mailbox'));
     }
@@ -81,7 +81,7 @@
       save.disabled = true;
       try { await api('/api/my-mail/phone', { phone: phone.input.value }); say(phone.input.value.trim() ? 'Your WhatsApp number is saved.' : 'Removed'); done(); } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; save.disabled = false; }
     });
-    phone.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save.click(); });
+    phone.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
     const g = el('div', 'p-form p-form-2'); g.append(phone.wrap);
     const bar = el('div', 'p-bar'); bar.append(save);
     const steps = el('ol', 'ss-steps');

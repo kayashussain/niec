@@ -511,7 +511,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
         return true;
       }
       const m = urlPath.match(/^\/api\/bookings\/([a-f0-9]{12})\/(answer|cancel|reopen)$/);
-      if (!m) { sendJSON(res, 404, { error: 'Not found' }); return true; }
+      if (!m) { sendJSON(res, 404, { error: 'This was not found. It may have been removed; reload the page.' }); return true; }
       const b = bookings.get(m[1]);
       if (!b || (access === 'own' && b.owner !== req.user.id)) { sendJSON(res, 404, { error: 'No such booking.' }); return true; }
       if (m[2] === 'reopen') {
@@ -571,7 +571,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
         return true;
       }
       const m = urlPath.match(/^\/api\/guidelines\/([a-f0-9]{12})(\/delete)?$/);
-      if (!m) { sendJSON(res, 404, { error: 'Not found' }); return true; }
+      if (!m) { sendJSON(res, 404, { error: 'This was not found. It may have been removed; reload the page.' }); return true; }
       if (req.method === 'GET' && !m[2]) {
         const f = guidelines.file(m[1]);
         if (!f) { sendJSON(res, 404, { error: 'No such file.' }); return true; }

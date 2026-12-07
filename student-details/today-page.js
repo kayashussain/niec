@@ -1440,5 +1440,30 @@
       const q = page.querySelector('.td-search-input');
       if (q) { e.preventDefault(); q.focus(); }
     });
+    // The rows by keyboard (the night review of 8 Dec 2026): ↓ and ↑ on a row go to the next or the one before; Escape inside an opened
+    // row closes it and the keyboard stays on its line. What is written in its update box is kept (the drafts, above).
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || busy()) return;
+      const t = e.target;
+      if (!(t instanceof Element) || !page.contains(t)) return;
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && t.matches('.tdx-head')) {
+        const heads = [...page.querySelectorAll('.tdx-head')].filter((x) => x.offsetParent !== null);
+        const to = heads[heads.indexOf(t) + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (to) { e.preventDefault(); to.focus(); to.scrollIntoView({ block: 'nearest' }); }
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      const row = t.closest('.tdx.is-open');
+      const head = row && row.querySelector(':scope > .tdx-head');
+      if (!head) return;
+      e.preventDefault();
+      if (t === head || !t.matches('input, textarea, select')) head.click();
+      else head.focus(); // Escape in a box leaves the box first; a second Escape closes the row
+      // The row is drawn again (at once, or with the page a moment later): the keyboard goes back to its line once it is there.
+      const find = () => (row.isConnected ? row.querySelector(':scope > .tdx-head') : (row.dataset.taskId ? page.querySelector(`.tdx[data-task-id="${row.dataset.taskId}"] > .tdx-head`) : ([...page.querySelectorAll('.tdy-missrow')].find((n) => n.dataset.missKey === row.dataset.missKey) || { querySelector: () => null }).querySelector('.tdx-head')));
+      const lost = () => { const a = document.activeElement; return !a || a === document.body || !a.isConnected; }; // never taken from where the person has gone since
+      const refocus = (tries) => { const again = find(); if (again && again.isConnected && lost()) again.focus({ preventScroll: true }); if (tries) setTimeout(() => refocus(tries - 1), 60); };
+      setTimeout(() => refocus(25), 0);
+    });
   }).catch((e) => view.replaceChildren(el('div', 'p-card', e.message)));
 })();

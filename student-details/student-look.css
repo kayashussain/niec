@@ -374,7 +374,7 @@ html:root body.p-student dl.lg-dl > dd a[href^="mailto:"] { font-size: 16px !imp
 html:root body.p-student .p-pick { display: flex; flex-direction: column; flex: 1 1 100%; width: 100%; box-sizing: border-box; max-height: 11rem; overflow-y: auto; margin-top: 8px; padding: 4px; border: 1px solid #e5e5ea; border-radius: 12px; background: #fff; }
 html:root body.p-student .p-pick-h { display: block; flex: none; text-align: left; padding: 8px 10px 4px; color: #636366; font-size: 12px; font-weight: 600; }
 html:root body.p-student .p-pick-i { display: block; flex: none; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: #1d1d1f; font: inherit; font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; }
-html:root body.p-student .p-pick-i:hover { background: #f5f5f7; }
+html:root body.p-student .p-pick-i:hover, html:root body.p-student .p-pick-i.is-key { background: #f5f5f7; } /* .is-key: the one marked by ↓ and ↑ (8 Dec 2026) */
 html:root body.p-student .p-pick-i.is-on { background: #0071e3; color: #fff; }
 
 /* 🔴 CSS CHANGED (2026-11-25): Application details on the student card list every detail | from: only the filled ones in a list, and under "Not added yet" a button with a plus for each empty one | to: every detail in the list (University, Course, University partner, Receiving partner, Language test, Student ID, NOC, NOC number, Medical report, Medical booking date); an empty one says Missing in orange (#b25000, medium weight), no buttons */

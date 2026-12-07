@@ -1185,7 +1185,7 @@
     if (tabEdit('payment')) {
       const acts = headActs(head);
       const all = INSTALLMENTS.every(instPaid);
-      const add = h('button', { class: 'nc-link', type: 'button', disabled: all, title: all ? 'All four installments are recorded: use Edit payment to correct one' : 'Record a payment the student made' }, 'Add Payment');
+      const add = h('button', { class: 'nc-link', type: 'button', disabled: all, title: all ? 'All four installments are recorded: use Edit payment to correct one' : 'Record a payment the student made' }, 'Add payment');
       add.addEventListener('click', addPayment);
       acts.append(add, h('button', { class: 'nc-link', type: 'button', onclick: editPayment }, 'Edit payment'));
     }
@@ -1227,7 +1227,7 @@
     const open = INSTALLMENTS.filter((i) => !instPaid(i));
     if (!open.length) { say('All four installments are recorded. Use Edit to correct one.', true); return; }
     const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
-    dialog('Add Payment', (body, close) => {
+    dialog('Add payment', (body, close) => {
       const form = el('form', 'lg-form');
       form.noValidate = true;
       const fieldOf = (label, input, wide) => { const w = el('div', `lg-form-field${wide ? ' is-wide' : ''}`); input.id = `ap-${label.replace(/\W+/g, '-').toLowerCase()}`; input.classList.add('lg-input'); const l = el('label', 'lg-form-label', label); l.htmlFor = input.id; w.append(l, input); form.append(w); return w; };
@@ -1687,7 +1687,7 @@
     // A course already given to the team is answered, not removed; only Admin may still take it off (as the server allows).
     if (mayHere() && o.id && !answered && (!o.sent || isAdminUser())) {
       tools.append(h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
-        if (o.sent && !(await window.NiecUI.confirm(`Take ${o.university}${o.course ? ` (${o.course})` : ''} off? It was given to the Application Team on ${day(o.sent)}; tell them too.`, { danger: true, confirmText: 'Take it off' }))) return;
+        if (o.sent && !(await window.NiecUI.confirm(`Take ${o.university}${o.course ? ` (${o.course})` : ''} off? It was given to the Application Team on ${day(o.sent)}; tell them too.`, { title: 'Take this course off?', danger: true, confirmText: 'Take it off' }))) return;
         try { await save('options/' + o.id + '/delete', {}, 'Taken off the shortlist'); render(); } catch (e) { /* the message is shown */ }
       } }, 'Remove from shortlist'));
     }
@@ -1807,7 +1807,7 @@
     const name = `${o.university || 'This university'}${o.course ? ` (${o.course})` : ''}`;
     const days = [o.applied ? `submitted ${day(o.applied)}` : '', o.offer ? `offer ${day(o.offer)}` : ''].filter(Boolean).join(', ');
     const warn = o.sent && !o.applied ? ' It was given to the Application Team; tell them too.' : '';
-    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with Add application if it was a mistake.`, { danger: true, confirmText: 'Remove' });
+    const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with Add application if it was a mistake.`, { title: 'Remove this application?', danger: true, confirmText: 'Remove' });
     if (!ok) return;
     try {
       if (o.fromSheet) {
@@ -1853,6 +1853,25 @@
       partnerF.input.addEventListener('focus', () => { drawPick(); pick.hidden = false; });
       partnerF.input.addEventListener('input', () => { drawPick(); pick.hidden = false; });
       partnerF.input.addEventListener('blur', () => { pick.hidden = true; });
+      // By keyboard (the night review of 8 Dec 2026): ↓ and ↑ go through the list, Enter takes the one marked (or the only match), Escape
+      // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
+      partnerF.input.setAttribute('role', 'combobox');
+      partnerF.input.setAttribute('aria-autocomplete', 'list');
+      partnerF.input.addEventListener('keydown', (e) => {
+        const opts = [...pick.querySelectorAll('.p-pick-i')];
+        const at = opts.findIndex((o) => o.classList.contains('is-key'));
+        const mark = (i) => { opts.forEach((o, k) => o.classList.toggle('is-key', k === i)); if (opts[i]) opts[i].scrollIntoView({ block: 'nearest' }); };
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (pick.hidden) { drawPick(); pick.hidden = false; return; }
+          if (opts.length) mark(at < 0 ? (e.key === 'ArrowDown' ? 0 : opts.length - 1) : (at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length);
+        } else if (e.key === 'Enter' && !pick.hidden) {
+          const take = opts[at] || (opts.length === 1 ? opts[0] : null);
+          if (take) { e.preventDefault(); take.click(); }
+        } else if (e.key === 'Escape' && !pick.hidden) {
+          e.preventDefault(); e.stopPropagation(); pick.hidden = true;
+        }
+      });
       partnerF.wrap.append(pick);
       const applied = field('Application submitted on', { kind: 'date', value: '' });
       const result = field('Update on the application', { kind: 'select', choices: answerChoices(''), value: '', wide: true });

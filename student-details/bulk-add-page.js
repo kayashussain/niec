@@ -80,7 +80,7 @@
       const checks = checkRows(rows);
       const sendRows = rows.filter((_, i) => !checks[i].skip).slice(0, 200); // 200 at a time; the page said so
       if (!sendRows.length) return;
-      if (!(await window.NiecUI.confirm(`Add ${sendRows.length} students with the source "${sourceText()}"?`, { confirmText: 'Add them' }))) return;
+      if (!(await window.NiecUI.confirm(`Add ${sendRows.length} students with the source "${sourceText()}"?`, { title: 'Add these students?', confirmText: 'Add them' }))) return;
       go.disabled = true;
       try {
         const r = await api('/api/students/bulk', { rows: sendRows, sheetId: intake.input.value, stage: stage.input.value, dept: dept ? dept.input.value : undefined, source: pickValue().source, sourceDetail: pickValue().detail, sourceRemarks: pickValue().remarks, sourcePlatform: pickValue().platform || '', sourceWay: pickValue().way || '' });

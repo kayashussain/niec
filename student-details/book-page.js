@@ -26,7 +26,7 @@
   async function call(url, body) {
     const res = await fetch(url, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || 'Something went wrong. Please try again.');
+    if (!res.ok) throw new Error(json.error || `The booking could not be sent (error ${res.status}). Please try again in a moment.`);
     return json;
   }
   // "Cancel your mock interview?" as the canvas's short question (Bookings' "Are you sure?": the title, one sentence, an outlined
