@@ -488,7 +488,9 @@
           const ql = el('span', 'p-label', label); ql.append(requiredMark()); // an answer is required
           w.append(ql);
           const p = picker(choices, '', (k) => `td-prio td-answer ans-${k}`, label);
-          p.node.addEventListener('click', () => setTimeout(() => onChange && onChange(p.value()), 0));
+          // An answer chosen takes away the message that asked for it (night review 4, 8 Dec 2026: "Choose Joined or Did not join." stayed
+          // under the Feedback box after Joined was pressed).
+          p.node.addEventListener('click', () => { if (msg.classList.contains('error')) { msg.textContent = ''; msg.className = 'p-msg'; msg.removeAttribute('role'); } setTimeout(() => onChange && onChange(p.value()), 0); });
           w.append(p.node);
           form.append(w);
           return p;

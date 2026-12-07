@@ -352,6 +352,7 @@
 
   // The upload of an event's inquiry list (the design of 6 Dec 2026): Upload the inquiry list at the top of the event chooses the file,
   // and a file dropped anywhere on the event does the same. Every line is then reviewed in its own window (review, below).
+  const MAX_LINES = 1000; // the lines one upload of an inquiry list takes
   function uploadTools(a) {
     // New inquiries go into the event's own intake unless another is chosen in the review window.
     const firstIntake = a.intake && (data.intakes || []).some((s) => s.id === a.intake) ? a.intake : '';
@@ -393,13 +394,16 @@
       button.disabled = true;
       const done = await (async () => {
         let lines;
-        try { lines = await window.StudentFile.readFile(f, 1000); } catch (e) { sayStatus(el('div', 'p-notice bad', 'Could not read the file: ' + e.message)); return null; }
+        try { lines = await window.StudentFile.readFile(f, MAX_LINES + 1); } catch (e) { sayStatus(el('div', 'p-notice bad', 'Could not read the file: ' + e.message)); return null; }
         if (!lines.length) { sayStatus(el('div', 'p-notice bad', 'No names were found in that file.')); return null; }
+        // More than the 1000 lines one upload takes: the review says so (the lines after the 1000th used to be left out without a word).
+        const over = lines.length > MAX_LINES;
+        if (over) lines = lines.slice(0, MAX_LINES);
         const rows = lines.map((r) => ({ first: r.first, last: r.last, email: r.email, phone: r.phone, level: r.level || '', intake: r.intake || '', inquiryDate: r.inquiryDate || '', inquiryTime: r.inquiryTime || '', place: r.place || '', extra: r.extra || '' }));
         let pre;
         try { pre = await api(`/api/activities/${a.id}/students`, { rows, sheetId: firstIntake, preview: true }); } catch (e) { sayStatus(el('div', 'p-notice bad', e.message)); return null; }
         sayStatus(null);
-        return review({ file: f.name, rows, pre, sheetId: firstIntake, preview: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId, preview: true }), save: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId }) });
+        return review({ file: f.name, rows, pre, over, sheetId: firstIntake, preview: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId, preview: true }), save: (sheetId) => api(`/api/activities/${a.id}/students`, { rows, sheetId }) });
       })();
       button.disabled = false;
       file.value = '';
@@ -439,10 +443,11 @@
   // the file, the counts, the intake for new inquiries (a change checks the list again), every line with what will happen to it, and
   // one button that says what it does. Nothing is saved until it is pressed. Resolves with the server's answer, 'again' for Choose
   // another file, or nothing when closed.
-  function review({ file, rows, pre, sheetId, preview, save }) {
+  function review({ file, rows, pre, over, sheetId, preview, save }) {
     return dialog('Review the inquiry list', (body, close) => {
       body.classList.add('ev-rv', 'ev-win');
-      const sub = el('p', 'ev-rv-sub', `${file} · ${rows.length} line${rows.length === 1 ? '' : 's'} · nothing is saved until you confirm`);
+      const sub = el('p', 'ev-rv-sub', `${file} · ${over ? `the first ${rows.length} lines` : `${rows.length} line${rows.length === 1 ? '' : 's'}`} · nothing is saved until you confirm`);
+      const tooMany = over ? el('div', 'p-notice warn ev-missing', `The file has more than ${MAX_LINES} lines. Only the first ${MAX_LINES} are read; upload the rest as a second file.`) : null;
       const counts = el('div', 'ev-rv-counts');
       const intake = h('select', { 'aria-label': 'Intake for new inquiries' });
       (data.intakes || []).forEach((s) => intake.append(h('option', { value: s.id, title: s.name }, intakeLong(s.name))));
@@ -483,10 +488,11 @@
           const res = el('span', `ev-rv-pill ${TONE[r.action] || 'quiet'}`, WHAT[r.action] || r.action);
           const intakeName = ['problem', 'joined'].includes(r.action) ? '-' : (r.intake || r.intakeName || '-');
           // One line a row, as board E4 draws it: a cut cell shows its whole text on hover.
-          [el('b', '', r.name || '(no name)'), r.phone || '-', r.email || '-', intakeName === '-' ? '-' : intakeShort(intakeName), res, el('span', 'why', r.note)].forEach((v, i) => {
+          // An empty cell is a long dash (\u2014), as board E4 draws it.
+          [el('b', '', r.name || '(no name)'), r.phone || '\u2014', r.email || '\u2014', intakeName === '-' ? '\u2014' : intakeShort(intakeName), res, el('span', 'why', r.note)].forEach((v, i) => {
             const td = h('td', {}); td.append(v);
             const full = i === 3 ? intakeName : (typeof v === 'string' ? v : v.textContent);
-            if (full && full !== '-') td.title = full;
+            if (full && full !== '-' && full !== '\u2014') td.title = full;
             tr.append(td);
           });
           tb.append(tr);
@@ -509,7 +515,7 @@
         try { const done = await save(intake.value); if (d) delete d.dataset.busy; close(done); } catch (e) { if (d) delete d.dataset.busy; say(e.message, true); draw(); }
       });
       draw();
-      body.append(sub, counts, pick, gone, table, foot);
+      body.append(sub, counts, pick, ...(tooMany ? [tooMany] : []), gone, table, foot);
     }, { wide: true });
   }
 
