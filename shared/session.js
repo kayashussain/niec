@@ -108,11 +108,39 @@
     return Promise.resolve(new Response(text, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }));
   }
 
+  // A window open on the page (a <dialog>: Edit profile, Payment, Assign a task ...) may hold what the person has typed. When the login
+  // ends while it is open (logged out in another tab, or run out), the page stays where it is: the window keeps what was typed, its save
+  // says "Please log in again." and a notice says what to do (the rights and error review of 7 Dec 2026: before, the page went to the
+  // login at once and the typed words were lost without a word). Once no window is open, the next refused question goes to the login.
+  const windowOpen = () => { try { return Boolean(root.document && root.document.querySelector('dialog[open]')); } catch (e) { return false; } };
+  let windowNoticeShown = false;
+  function windowNotice() {
+    if (windowNoticeShown) return;
+    windowNoticeShown = true;
+    setTimeout(() => { windowNoticeShown = false; }, 15000);
+    const words = 'Your login has ended (you logged out in another tab, or it ran out). What you typed is still in this window: log in again in another tab, then press Save again.';
+    if (root.NiecUI && root.NiecUI.toast) root.NiecUI.toast(words, { type: 'error', duration: 15000 });
+  }
+  // The server could not be reached at all (no connection, the server restarting): the browser's own words ("Failed to fetch",
+  // "Load failed", "NetworkError when attempting to fetch resource") said nothing to the person. A cancelled or timed-out question
+  // keeps its own error, so the code that waits for those still knows them.
+  const OFFLINE_WORDS = 'Could not reach Student Recruit 360 (no connection, or the server is restarting). Nothing was saved: wait a moment and try again.';
   root.fetch = async function (...args) {
-    const res = await (takeEarly(args) || realFetch(...args));
+    let res;
+    try {
+      res = await (takeEarly(args) || realFetch(...args));
+    } catch (e) {
+      if (e && (e.name === 'AbortError' || e.name === 'TimeoutError')) throw e;
+      const err = new Error(OFFLINE_WORDS);
+      err.offline = true;
+      err.cause = e;
+      throw err;
+    }
     if (res.status === 401 && !leaving) {
       if (holdIf && holdIf()) {
         if (holdNotice) holdNotice();
+      } else if (windowOpen()) {
+        windowNotice();
       } else {
         leaving = true;
         location.href = loginUrl();

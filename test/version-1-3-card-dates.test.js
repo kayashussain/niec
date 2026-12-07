@@ -233,7 +233,7 @@ test('the card page: the Payment, CAS and Visa tabs with Check before saving, an
   const page = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'student-page.js'), 'utf8');
   ["box('Fee', 'lg-payment'", "box('CAS', 'lg-cas'", "box('Visa', 'lg-visa'"].forEach((b) => assert.ok(page.includes(b), b));
   assert.ok(page.includes("h('button', { class: 'btn btn-primary', type: 'submit' }, 'Check before saving')"));
-  assert.ok(page.includes('await api(url, { fields, preview: true })') && page.includes('await api(url, { fields, confirmed: true })'), 'previewed, then saved only once confirmed');
+  assert.ok(page.includes('await api(url, { fields, seen, preview: true })') && page.includes('await api(url, { fields, seen, confirmed: true })'), 'previewed, then saved only once confirmed');
   const api = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'portal-api.js'), 'utf8');
   assert.ok(api.includes("const ADVISOR_COLUMNS = [...Object.keys(CARD_EDITABLE), 'STUDENT SOURCE'];"), 'the door is still built from CARD_EDITABLE only');
   const editable = api.slice(api.indexOf('const CARD_EDITABLE = {'), api.indexOf('const EVENT_DAYS'));

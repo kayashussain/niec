@@ -751,6 +751,15 @@ function createAccounts({
       return true;
     }
 
+    // A note and a task belong to whoever wrote or gave them by the name they were written with (portal-api.js: a note is removed, a task
+    // changed or removed, by whoever wrote or gave it). Two accounts with one name would each remove the other's (the rights review of
+    // 7 Dec 2026), and the name Student Recruit 360 writes its own lines with is nobody's. So a name is one person's only.
+    const nameKey = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const nameClash = (name, exceptId = '') => {
+      if (nameKey(name).startsWith('student recruit 360')) return 'That name is the one Student Recruit 360 writes its own notes with. Please use the person\'s own name.';
+      const other = users().find((u) => u.id !== exceptId && nameKey(u.name) === nameKey(name));
+      return other ? `${other.username} already has the name "${other.name}". Add something to tell them apart (for example a surname or the branch), so their notes and tasks stay their own.` : '';
+    };
     if (urlPath === '/api/users' && method === 'POST') {
       const username = cleanUsername(body.username);
       const name = String(body.name || '').trim().slice(0, 60);
@@ -761,6 +770,8 @@ function createAccounts({
       const access = parseAccess(body);
       if (access.error) { bad(res, 400, access.error); return true; }
       if (users().some((u) => u.username === username)) { bad(res, 409, 'That username is already taken.'); return true; }
+      const clash = nameClash(name);
+      if (clash) { bad(res, 409, clash); return true; }
       const temp = temporaryPassword();
       const user = {
         id: crypto.randomBytes(8).toString('hex'), username, name, email, role: access.role, departments: access.departments,
@@ -822,7 +833,11 @@ function createAccounts({
           if (typeof body.name !== 'string') { bad(res, 400, "Please enter the person's name."); return true; }
           const name = String(body.name || '').trim().slice(0, 60);
           if (!name) { bad(res, 400, "Please enter the person's name."); return true; }
-          if (name !== target.name) { change.name = name; notes.push(`name to ${name}`); }
+          if (name !== target.name) {
+            const clash = nameClash(name, target.id);
+            if (clash) { bad(res, 409, clash); return true; }
+            change.name = name; notes.push(`name to ${name}`);
+          }
         }
         if (body.email !== undefined) {
           const email = cleanEmail(body.email);
