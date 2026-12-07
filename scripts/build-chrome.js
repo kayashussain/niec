@@ -1575,6 +1575,16 @@ ${A} body.p-student #view .p-tabs.sc-tabs > button.sc-tab { padding: 0 8px; }
 // Search button at the top (the quick search of Ctrl K), small capital headings over Admin's pages, Fold menu and the account at the
 // bottom under one hairline, a green initials circle, the account menu a white panel with Log out under a line | why: the approved
 // menu design; the logo, its size and its motion are kept as they were (the owner: "don't delete our logo").
+// 🔴 CSS CHANGED (2026-12-07): every window the Mock Team and the Application Team open outside the student card (Today's Mark as
+// done?, Reschedule, Reassign, Edit the task, Change the tag, Reopen; Bookings' "has ended" Answer window; a short question) | from:
+// Chrome's window (Google Sans 22px titles, 28px corners, a blue Save pill, a grey #f8fafd foot) | to: the card's canvas window
+// (boards X1 and H3), taken line by line from student-details/simple-card.css so the two never differ | why: the owner, 7 Dec 2026:
+// "so many pop-ups still in the old Chrome look" on the Mock Team's view. Only on pages other than the card (the card keeps its own six
+// ids), one id above a plain hand rule (Chrome's outlined blue buttons carry four classes); Interview guidelines' upload window keeps its
+// own hand-drawn measures, and the Assign a task finder (one more id) its own.
+const CARD_WINDOWS = '\n' + fs.readFileSync(path.join(root, 'student-details', 'simple-card.css'), 'utf8').split('\n')
+  .filter((l) => /^html body\.nc-page dialog\.(?:p|ui)-dialog:not\(#nc0\)/.test(l))
+  .map((l) => l.replace(/^html body\.nc-page (dialog\.(?:p|ui)-dialog)(?::not\(#nc\d\))+/, `${A}.app-only body:where(:not(.nc-page)):not(#cw0) $1:where(:not(:has(.ig-win)))`)).join('\n') + '\n';
 const PLEX = `
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 100 700; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
@@ -3075,6 +3085,35 @@ ${A} body main#page.bkg-page .p-bar.mt-setup-bar .btn { padding: 0 18px; }
 ${A} body dialog.p-dialog:has(.mt-ask) { border-radius: 14px; }
 ${L} body dialog.p-dialog:has(.mt-ask) .mt-seg button[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: #166534; }
 ${L} body dialog.p-dialog:has(.mt-ask) :is(textarea, select).p-input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; }
+/* 🔴 CSS CHANGED (2026-12-07, the Mock Team's deep check): the inside of "Mock N with ... has ended" (Bookings' Answer, and Today's
+   Missing details) | from: Chrome's words (#1f1f1f 15px labels, #444746 grey), Chrome's joined pill switch outlined #747775, a grey
+   #f8fafd note and foot | to: the card's window (board H3): 13px labels in #3d434d, the day in grey, the answers as separate outlined
+   36px choices with 8px corners (pale green when chosen, as Mark as done?), the note grey on #f4f5f7, the foot white with a hairline
+   over the buttons | why: the owner, 7 Dec 2026: "so many pop-ups still in the old Chrome look". One id more than the shared window
+   (CARD_WINDOWS), so these win where both speak. */
+${A} body:not(#mw0) dialog.p-dialog > .p-dialog-body.mt-ask { gap: 16px; min-width: min(520px, 80vw); padding: 18px 20px 0; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask :is(.mt-ask-row, .mt-ask-more) { gap: 6px; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-ask-more { gap: 16px; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-ask-more > label.mt-ask-label { margin-bottom: -10px; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-ask-label { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .mt-ask-label { color: #3d434d; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask :is(p.mt-ask-when, p.mt-hint) { margin: 0; font-size: 13px; line-height: 18px; font-weight: 400; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask :is(p.mt-ask-when, p.mt-hint) { color: #69707c; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg { display: flex; flex-wrap: wrap; gap: 8px; width: auto; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg { background: transparent; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button { flex: none; height: 36px; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid #e7e9ee; border-radius: 8px; box-shadow: none; font-size: 13px; font-weight: 500; line-height: 1; letter-spacing: 0; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button::before, ${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button::after { content: none; display: none; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button { background: #fff; color: #16181d; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button:hover { background: #f4f5f7; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button[aria-checked="true"], ${L} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button[aria-checked="true"]:hover { border-color: #166534; background: #e6f2ea; color: #14532d; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .mt-seg > button:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask p.mt-ask-note { margin: 0; padding: 10px 12px; border: 0; border-radius: 10px; font-size: 13px; line-height: 1.5; font-weight: 400; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask p.mt-ask-note { background: #f4f5f7; color: #69707c; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .p-msg:empty { display: none; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .p-msg.error { margin: 0; font-size: 13px; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .p-msg.error { color: #b42318; }
+${A} body:not(#mw0) dialog.p-dialog .mt-ask .p-bar.mt-ask-bar { position: static; display: flex; justify-content: flex-end; gap: 8px; margin: 2px -20px 0; padding: 14px 20px 18px; border: 0; border-top: 1px solid #f0f2f5; border-radius: 0; box-shadow: none; }
+${L} body:not(#mw0) dialog.p-dialog .mt-ask .p-bar.mt-ask-bar { background: #fff; }
 ${A} body .mt-copy-menu { border-radius: 12px; box-shadow: 0 4px 20px rgba(16,24,40,.10); }
 ${L} body .mt-copy-menu { background: #fff; border: 1px solid #e7e9ee; }
 ${A} body .mt-copy-menu small { font-size: 12px; font-weight: 600; letter-spacing: .04em; }
@@ -3787,7 +3826,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES));
+  return withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(CARD_WINDOWS) + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES));
 }
 
 const fingerprint = (data) => crypto.createHash('sha1').update(data).digest('base64url').slice(0, 10);

@@ -452,6 +452,13 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.ck-was, .ck-quiet) { color: #69707c !important; font-weight: 400 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .ck-warn { border-radius: 10px !important; background: #fdf1dc !important; color: #7a4a00 !important; font-size: 13px !important; line-height: 1.5 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-msg:empty { display: none !important; }
+/* 🔴 CSS CHANGED (2026-12-07, the Mock Team's deep check): a window's grey sentence ("The task and its updates move to the new team.",
+   "It comes back to Today on that day.") in the canvas grey #69707c (Chrome's #444746 before); and where a window names the student
+   under its title (Mark as done? opened from Today), the name sits in the title bar as the board's second line, with no line of its own
+   (two hairlines one under the other before). These lines are also the windows of every other page the teams open
+   (scripts/build-chrome.js, CARD_WINDOWS). */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-muted { color: #69707c !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head .td-done-task { flex-basis: 100% !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; font-size: 14px !important; font-weight: 500 !important; line-height: 1.4 !important; color: #3d434d !important; }
 /* The card's short questions (leave without saving, remove a note, ...: NiecUI.confirm): the same canvas question as Activity's (board
    V2), not Chrome's (Google Sans, 28px corners, blue pill buttons). The words and the answers are unchanged. */
 html body.nc-page dialog.ui-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) { width: 420px !important; max-width: calc(100% - 32px) !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #ffffff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18) !important; }

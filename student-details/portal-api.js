@@ -2077,8 +2077,8 @@ function createPortalApi({
           // Bookings asks for it (mock-team-api.js pageFor), so the Answer button never leads to an empty page.
           const task = found && mt.feedbackTaskOf ? mt.feedbackTaskOf(b) : null;
           if (found && task) missOne(found.row, found.sheet, line, { taskId: task.id, taskLabel: 'Answer' });
-          else if (found) missOne(found.row, found.sheet, line, { action: { label: 'Answer', href: '/bookings#answer' } });
-          else missing.set(`booking:${b.id}`, { id: '', name: b.name, stage: 'Not matched to a student yet', intake: '', lines: [{ text: line, action: { label: 'Answer', href: '/bookings' } }] });
+          else if (found) missOne(found.row, found.sheet, line, { action: { label: 'Answer', href: `/bookings#answer-${b.id}` } });
+          else missing.set(`booking:${b.id}`, { id: '', name: b.name, stage: 'Not matched to a student yet', intake: '', lines: [{ text: line, action: { label: 'Answer', href: `/bookings#answer-${b.id}` } }] }); // opens this mock's window at once
         });
       }
     }
