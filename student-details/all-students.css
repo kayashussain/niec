@@ -22,6 +22,11 @@
   background: var(--as-panel) !important; color: var(--as-ink); font-family: var(--as-font) !important;
   border-left: 1px solid var(--as-line); padding-bottom: 20px; box-sizing: border-box;
 }
+/* The sheet's cell cursor, a picked row and a dragged range in the design's green, not Chrome's blue (#0b57d0 from chrome.css's
+   --focus colours; night review, 7 Dec 2026). Light only (answer 44). */
+html:not([data-theme="dark"]):not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main {
+  --focus: #166534; --focus-dim: #f1f8f3; --focus-strong: #e6f2ea; --range-tint: rgba(22, 101, 52, .10);
+}
 html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main {
   --as-ink: #e8eaed; --as-ink2: #c4c8ce; --as-mute: #9aa0a6; --as-faint: #7b828c;
   --as-line: #2e3238; --as-soft: #24282d; --as-head: #1c1f23; --as-panel: #16181b; --as-hover: #202328;
@@ -223,9 +228,10 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 }
 @media (prefers-reduced-motion: reduce) { :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-picker-arrow { transition: none; } }
 
-/* Who sees which button stays as before (style.css: Export Excel and the intakes' + and ⋮ for Admin and the Manager, Delete rows for
+/* Who sees which button stays as before (style.css: Export Excel (with #main, one id more than the .as-btn look above, which drew it
+   for every team although it exports only for Admin and the Manager: night review, 7 Dec 2026) and the intakes' + and ⋮ for Admin and the Manager, Delete rows for
    those who may delete, nothing to change for a view-only account); repeated here with this file's weight, as its buttons are drawn above. */
-:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role="admin"]):not([data-role="manager"]) #exportExcel,
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role="admin"]):not([data-role="manager"]) #main #exportExcel,
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role]) #addRow,
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body:not([data-role]) #colorRow,
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-viewonly] #colorRow,

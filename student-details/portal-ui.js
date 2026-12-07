@@ -1169,12 +1169,16 @@
       body.append(ask, sure);
     }).then(() => saved);
   }
+  const KINDS_OF_TEAM = { application: ['application', 'documents', 'noc', 'medical', 'other'], mock: ['mock', 'mock-feedback', 'mock-booking', 'mock-precas', 'other'] };
   function editTask(task, { rowId, stage }) {
     return dialog('Edit the task', (body, close) => {
       const words = field('What should they do?', { kind: 'area', max: 2000, wide: true, value: task.text });
       words.input.rows = 3;
       // The tag is chosen by hand here too (the owner, 15 Nov 2026); an older task with none shows the one it was shown with.
-      const tg = tagPicker(tagOf(task, stage));
+      // The kinds offered are those of the team the task is with, as in Assign a task (assign-task.js kindsFor): a task with the
+      // Application Team was offered Feedback, Date booking and Pre-CAS result, the Mock Team's kinds (night review, 7 Dec 2026).
+      const ids = KINDS_OF_TEAM[task.team] || null;
+      const tg = tagPicker(tagOf(task, stage), ids ? (F().TASK_TAGS_CHOOSABLE || TAGS()).filter(([k]) => ids.includes(k)).sort((a, b) => ids.indexOf(a[0]) - ids.indexOf(b[0])) : undefined);
       const field2 = (label, ...nodes) => { const w = el('div', 'p-field p-wide'); w.append(el('span', 'p-label', label), ...nodes); return w; };
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');

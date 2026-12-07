@@ -623,6 +623,8 @@
     // The Simple card: one line per mock, "Mock 1" on the left; on the right what happened ("Done 28 Jun 2026" in green, "Booked ...",
     // "Not yet" in grey) with the feedback written under it, then who took it.
     const list = el('div', 'nc-rows lg-mock-list');
+    // A booking's time as Today and Bookings write it ("3:30 PM", not "15:30"; night review, 7 Dec 2026).
+    const time12 = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); if (!m) return String(t || ''); const hh = Number(m[1]); return `${hh % 12 || 12}:${m[2]} ${hh < 12 ? 'AM' : 'PM'}`; };
     const mockLine = (n, chip, when, fb, bits) => {
       const row = el('div', `nc-row lg-mock-item ${chip[1]}`.trim());
       row.append(el('dt', 'nc-k', `Mock ${n}`));
@@ -648,7 +650,7 @@
         else if (a) { if (a.by || m.b.by) bits.push(`Taken by ${a.by || m.b.by}`); if (/^ready/i.test(a.result)) bits.push('Ready for the final interview'); else if (/^again/i.test(a.result)) bits.push('Needs another mock'); }
         else if (m.b.by) bits.push(`With ${m.b.by}`);
       }
-      mockLine(m.n, chip, m.d || m.raw ? `${m.d ? day(m.d) : m.raw}${m.b && m.b.time ? `, ${m.b.time}` : ''}` : '', m.fb, bits);
+      mockLine(m.n, chip, m.d || m.raw ? `${m.d ? day(m.d) : m.raw}${m.b && m.b.time ? `, ${time12(m.b.time)}` : ''}` : '', m.fb, bits);
     });
     // Mock 5, 6 and 7 (the owner, 26 Nov 2026): kept on the card, not on All Students; each shows its day and what was written.
     ((data.card && data.card.extraMocks) || []).forEach((m) => mockLine(m.n, ['Done', 'is-done'], m.day ? day(m.day) : '', m.feedback, m.by ? [`Taken by ${m.by}`] : []));

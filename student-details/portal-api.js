@@ -3906,9 +3906,11 @@ function createPortalApi({
       if (hit) out.push(b);
       if (out.length >= 400) break;
     }
-    // The newest intake first, then by name.
+    // A name that starts with what was typed first ("Ram" finds Ram Thapa before Pramila Tamang; night review, 7 Dec 2026), then the
+    // newest intake first, then by name.
     const order = new Map((getWorkbook() ? getWorkbook().sheets : []).map((s, i) => [s.id, i]));
-    out.sort((a, b) => (order.get(b.sheetId) - order.get(a.sheetId)) || a.name.localeCompare(b.name));
+    const byName = (x) => (words.length && words.every((w) => String(x.name || '').toLowerCase().split(/\s+/).some((n) => n.startsWith(w))) ? 0 : 1);
+    out.sort((a, b) => (byName(a) - byName(b)) || (order.get(b.sheetId) - order.get(a.sheetId)) || a.name.localeCompare(b.name));
     return out.slice(0, 30);
   }
 
