@@ -179,6 +179,35 @@
   // The Excel library (ExcelJS) cannot read some files Excel and Google Sheets save, for example a sheet formatted as a table (it fails
   // with "Cannot read properties of undefined (reading 'name')"; the owner's lead list from Meta, 14 Nov 2026). Student Recruit 360 reads the first sheet
   // itself: its cells as text, numbers kept as they are (a date column's Excel day numbers are turned into dates by fromGrid).
+  // A list file is refused calmly past these sizes (night review 7, 7 Dec 2026): a huge file, or a small one made to unpack without end,
+  // used to be read whole and froze the tab. A list of thousands of students is well under a megabyte.
+  const MAX_FILE_BYTES = 15 * 1024 * 1024;
+  const MAX_UNPACKED = 60 * 1024 * 1024; // one part of an .xlsx, unpacked
+  const tooBig = (what) => Object.assign(new Error(`${what} Save the list again with only the students' lines, or split it into smaller files.`), { tooBig: true });
+  async function inflateAtMost(raw, max) {
+    const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const parts = []; let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > max) { reader.cancel().catch(() => {}); throw tooBig('This Excel file unpacks to far more than a list of students.'); }
+      parts.push(value);
+    }
+    const out = new Uint8Array(size); let at = 0;
+    parts.forEach((p) => { out.set(p, at); at += p.length; });
+    return out;
+  }
+  // A CSV's text in the encoding it was saved in: Excel's "Unicode text" is UTF-16 (it was read as letters with a nothing between each),
+  // and an older Excel's "CSV" is Windows-1252 (José came out as Jos\ufffd); everything else is UTF-8.
+  function textOf(buffer) {
+    const b = new Uint8Array(buffer);
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b.subarray(2));
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b.subarray(2));
+    let zeros = 0; for (let i = 1; i < Math.min(b.length, 2000); i += 2) if (b[i] === 0 && b[i - 1] !== 0) zeros += 1;
+    if (b.length >= 4 && zeros * 2 >= Math.min(b.length, 2000) / 2 * 0.9) return new TextDecoder('utf-16le').decode(b);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('windows-1252').decode(b); }
+  }
   const u16 = (b, i) => b[i] | (b[i + 1] << 8);
   const u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
   async function unzip(buffer, wanted) {
@@ -202,7 +231,7 @@
         const raw = b.subarray(start, start + size);
         let bytes;
         if (method === 0) bytes = raw;
-        else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+        else if (method === 8) bytes = await inflateAtMost(raw, MAX_UNPACKED);
         else throw new Error('The Excel file is packed in a way Student Recruit 360 cannot read.');
         files[name] = new TextDecoder().decode(bytes);
       }
@@ -252,7 +281,8 @@
 
   // A file the person chose: .csv as text; .xlsx read by Student Recruit 360 itself (above), and only if that fails, by the Excel library.
   async function readFile(file, max = 100000) {
-    if (/\.csv$/i.test(file.name)) return fromGrid(csvRows(await file.text()), max);
+    if (file.size > MAX_FILE_BYTES) throw tooBig(`This file is ${Math.round(file.size / 1048576)} MB; a list of students is far smaller (the limit is 15 MB).`);
+    if (/\.csv$/i.test(file.name)) return fromGrid(csvRows(textOf(await file.arrayBuffer())), max);
     // Night review 4 (8 Dec 2026): a file of another kind (chosen with "All files" in the window, e.g. a .txt or .xls) or one named .xlsx
     // that is not an Excel file is said plainly; it used to be handed to the Excel library, which answered "Excel library failed to load"
     // or its own words.
@@ -262,7 +292,7 @@
     if (head.length < 4 || head[0] !== 0x50 || head[1] !== 0x4b) throw new Error('This is not an Excel (.xlsx) file. Save it again from Excel as .xlsx, or as CSV.');
     try {
       if (typeof DecompressionStream === 'function') return fromGrid(await readXlsx(buffer), max);
-    } catch (e) { /* tried with the Excel library below */ }
+    } catch (e) { if (e.tooBig) throw e; /* else tried with the Excel library below */ }
     const ExcelJS = await window.NiecSession.loadExcel();
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buffer);
@@ -273,5 +303,5 @@
     return fromGrid(grid, max);
   }
 
-  root.StudentFile = { csvRows, readFile, readXlsx, checkRows, parse, fromGrid };
+  root.StudentFile = { csvRows, readFile, readXlsx, checkRows, parse, fromGrid, textOf };
 })(this);

@@ -1049,7 +1049,7 @@
     const sub = el('div', 'doc-sub');
     // Version 1.4 (speed): each part carries a class, so the rule that puts a dot between them names it (see theme.css, .doc-sub).
     if (has(view.city)) sub.append(el('span', 'doc-sub-part', view.city));
-    if (has(view.website)) { const a = el('a', 'doc-sub-part', view.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')); a.href = view.website; a.target = '_blank'; a.rel = 'noopener'; sub.append(a); }
+    if (has(view.website)) { const a = el('a', 'doc-sub-part', view.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')); a.href = /^https?:\/\//i.test(view.website) ? view.website : 'https://' + view.website.replace(/^[a-z][a-z0-9+.-]*:\/*/i, ''); a.target = '_blank'; a.rel = 'noopener'; sub.append(a); }
     if (applyVia) sub.append(el('span', 'doc-sub-part', `Apply through: ${applyVia.partner}`));
     else if (uni && uni.noPartner) sub.append(el('span', 'doc-sub-part is-nopartner', 'No active partner'));
     if (sub.children.length) titles.append(sub);

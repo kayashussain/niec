@@ -5,11 +5,16 @@
 // the file itself).
 const zlib = require('zlib');
 
-const MAX_PART = 24 * 1024 * 1024; // one file inside the zip, unpacked
+const MAX_PART = 8 * 1024 * 1024; // one file inside the zip, unpacked (a long guideline's words are 1 to 2 MB; was 24 MB)
 const MAX_PICTURE = 4 * 1024 * 1024;
 const MAX_PICTURES = 8 * 1024 * 1024; // all pictures of one document together
 const MAX_BLOCKS = 4000;
 const MAX_DEPTH = 40;
+// One part read into at most this many elements and texts, nested at most this deep (night review 7, 7 Dec 2026): a 200 KB file made of
+// one element repeated or nested millions of times unpacked within MAX_PART, but its tree took 2 GB and five seconds of the server's
+// time on every opening, for everyone. A real guideline has a few tens of thousands; what is past the limits is left out.
+const MAX_NODES = 400000; // every part of one document together
+const MAX_NESTING = 120;
 
 // ---- the zip ---------------------------------------------------------------------------------------------------------------------
 function openZip(buf) {
@@ -30,14 +35,14 @@ function openZip(buf) {
     at += 46 + nameLen + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
   }
   return {
-    read(name) {
+    read(name, max = MAX_PART) {
       const f = files.get(name);
       if (!f || f.local + 30 > buf.length || buf.readUInt32LE(f.local) !== 0x04034b50) return null;
       const start = f.local + 30 + buf.readUInt16LE(f.local + 26) + buf.readUInt16LE(f.local + 28);
       const data = buf.subarray(start, start + f.size);
-      if (f.method === 0) return data.length <= MAX_PART ? data : null;
+      if (f.method === 0) return data.length <= max ? data : null;
       if (f.method !== 8) return null;
-      return zlib.inflateRawSync(data, { maxOutputLength: MAX_PART }); // a file made to unpack without end is refused here
+      return zlib.inflateRawSync(data, { maxOutputLength: max }); // a file made to unpack without end is refused here
     },
   };
 }
@@ -49,7 +54,7 @@ const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) => {
   const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
 });
-function parseXml(source) {
+function parseXml(source, budget = { left: MAX_NODES }) {
   const root = { name: '', attrs: {}, kids: [] };
   const stack = [root];
   const token = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<[?!][^>]*>|<\/([^\s>]+)\s*>|<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
@@ -57,8 +62,12 @@ function parseXml(source) {
   let m;
   while ((m = token.exec(source))) {
     const top = stack[stack.length - 1];
+    if (m[2] !== undefined) { if (stack.length > 1) stack.pop(); continue; }
+    if (m[1] === undefined && m[3] === undefined && m[6] === undefined) continue; // a comment or a declaration
+    // Past the limits the rest of the part is not read at all (`budget` is shared by every part of one document).
+    if ((m[3] !== undefined && stack.length > MAX_NESTING) || (budget.left -= 1) < 0) { root.cut = true; break; }
     if (m[1] !== undefined) top.kids.push(m[1]);
-    else if (m[2] !== undefined) { if (stack.length > 1) stack.pop(); } else if (m[3] !== undefined) {
+    else if (m[3] !== undefined) {
       const node = { name: m[3], attrs: {}, kids: [] };
       if (m[4]) { attr.lastIndex = 0; let a; while ((a = attr.exec(m[4]))) node.attrs[a[1]] = decode(a[2] !== undefined ? a[2] : a[3]); }
       top.kids.push(node);
@@ -127,7 +136,8 @@ const PICTURES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif:
 
 function docxPreview(buf) {
   const zip = openZip(buf);
-  const part = (name) => { const data = zip.read(name); return data ? parseXml(data.toString('utf8')) : null; };
+  const budget = { left: MAX_NODES };
+  const part = (name) => { const data = zip.read(name); return data ? parseXml(data.toString('utf8'), budget) : null; };
   const main = part('word/document.xml');
   const body = main && kid(kid(main, 'w:document'), 'w:body');
   if (!body) throw new Error('no document inside');
@@ -145,7 +155,8 @@ function docxPreview(buf) {
     const target = String(rel.Target || '').replace(/\\/g, '/');
     const name = target.startsWith('/') ? target.slice(1) : `word/${target}`;
     const type = PICTURES[(name.split('.').pop() || '').toLowerCase()];
-    const data = type ? zip.read(name) : null;
+    let data = null;
+    try { data = type ? zip.read(name, MAX_PICTURE + 1) : null; } catch (e) { data = null; } // a picture over the limit is not unpacked whole
     if (!data || data.length > MAX_PICTURE || pictureBytes + data.length > MAX_PICTURES) return { s: '[Picture: download the file to see it]', i: true };
     pictureBytes += data.length;
     return { img: `data:${type};base64,${data.toString('base64')}`, alt: String(alt || 'Picture').slice(0, 200) };
@@ -259,7 +270,7 @@ function docxPreview(buf) {
 
   const out = [];
   blocksOf(body, out, 0);
-  return { blocks: out, truncated };
+  return { blocks: out, truncated: truncated || Boolean(main.cut) };
 }
 
 module.exports = { docxPreview };

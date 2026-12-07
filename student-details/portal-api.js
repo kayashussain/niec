@@ -3312,7 +3312,9 @@ function createPortalApi({
     const chosen = tabs.find((sh) => sh.id === body.sheetId);
     for (const r of lines) {
       // Names as people write them in a form are tidied: stray symbols at the start or end go, and each word gets a capital.
-      const tidy = (v) => text(v).replace(/^[^\p{L}]+|[^\p{L}.']+$/gu, '').replace(/\s+/g, ' ').replace(/(^|[\s'-])(\p{Ll})/gu, (m0, sp, ch) => sp + ch.toUpperCase()).slice(0, 80);
+      // Cut to a name's length first (night review 7, 7 Dec 2026): the symbols at the end were looked for from every place in the cell, so
+      // one long cell of symbols ("a!!!!…!a") held the whole server for minutes.
+      const tidy = (v) => text(v).slice(0, 200).replace(/^[^\p{L}]+|[^\p{L}.']+$/gu, '').replace(/\s+/g, ' ').replace(/(^|[\s'-])(\p{Ll})/gu, (m0, sp, ch) => sp + ch.toUpperCase()).slice(0, 80);
       const first = tidy(r.first); const last = tidy(r.last);
       const email = text(r.email).toLowerCase().slice(0, 120);
       // A Nepal number is kept as people dial it here (98XXXXXXXX); a number from another country keeps its country code.
