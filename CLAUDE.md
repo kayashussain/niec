@@ -263,6 +263,13 @@ Read this before proposing or building any change. README.md explains the system
 - The authenticator (two-step login) and the Mock interview guides were removed on purpose; do not bring them back.
 - The rule of 16 Nov 2026 ("nothing is filled in by itself; every task answer is confirmed before it is written") is KEPT (answer 8).
 
+## The owner's answer (7 Dec 2026, the menu's size)
+
+58. **The side menu a little smaller, to balance the pages** ("the menu looks too big next to the content; just a little, not very
+    small"): drawn at 0.9 of the canvas size (209px open, 65px folded) while the pages stay at 80% (answer 14). This replaces answer
+    43's "at the canvas size (100%, 232px wide)"; everything else of the menu stays exactly the canvas. `--sr360-menu` in HAND9 of
+    scripts/build-chrome.js.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines

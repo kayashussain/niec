@@ -1682,11 +1682,13 @@ ${A} body .niec-header .niec-fold-ico svg { width: 18px; height: 18px; }
 ${A} body .niec-header .niec-account { order: 7; margin: auto 0 0; padding: 0; }
 /* The menu at the canvas size: the page is drawn at 80% (answer 14), the menu at 100%. Its width is set on the screen (232px open,
    72px folded); the room the page leaves for it (--side-w, in the page's own size) is that width over the page's zoom. */
-${A} { --side-w: calc(232px / var(--sr360-z, 1)); }
-${A}[data-nav="closed"] { --side-w: calc(72px / var(--sr360-z, 1)); }
+/* The menu's own scale (the owner, 7 Dec 2026: "the menu looks too big next to the pages; a little smaller, just to balance the sizes"):
+   0.9 of the canvas size, between the canvas (1) and the pages (0.82). The page beside it follows through --side-w. */
+${A} { --sr360-menu: 0.9; --side-w: calc(232px * var(--sr360-menu) / var(--sr360-z, 1)); }
+${A}[data-nav="closed"] { --side-w: calc(72px * var(--sr360-menu) / var(--sr360-z, 1)); }
 ${A} body .niec-header { width: 232px; }
 ${A}[data-nav="closed"] body .niec-header { width: 72px; }
-${A} body .niec-header { zoom: calc(1 / var(--sr360-z, 1)); }
+${A} body .niec-header { zoom: calc(var(--sr360-menu, 1) / var(--sr360-z, 1)); }
 ${A}[data-nav="closed"] body .niec-header { padding: 16px 12px 12px; align-items: center; gap: 4px; }
 ${A}[data-nav="closed"] body .niec-header .niec-brand { justify-content: center; padding: 4px 0 22px; }
 ${A}[data-nav="closed"] body .niec-header .niec-sr { flex-basis: 36px; width: 36px; height: 36px; border-radius: 9px; }
