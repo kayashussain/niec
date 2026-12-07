@@ -122,6 +122,21 @@
   // the page (app.js), the server and the other lists below read it, so they can no longer drift apart (the owner, 4 Dec 2026).
   // PCI Failed (the pre-CAS interview failed) sits after Mock Stage, where it happens.
   const ALL_STATUSES = ['Inquiry', 'Application Stage', 'Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
+  // The Application Team and the Mock Team also follow students up: a student at any stage they can see may say they will not go on
+  // (the owner, 7 Dec 2026: "from Inquiry to Withdrawn, from Application Stage to Withdrawn"). They move any such student to Withdrawn,
+  // and to nothing else they could not move before; the page asks why and what the student said and shows it before it is written
+  // (portal-api.js teamWithdraw). Afterwards the student is the Follow-up Team's own (answer 41), as for any Withdrawn student.
+  const WITHDRAW_DEPARTMENTS = ['application', 'mock'];
+  WITHDRAW_DEPARTMENTS.forEach((dept) => ALL_STATUSES.filter((from) => from !== 'Withdrawn').forEach((from) => {
+    if (!MOVES.some((m) => m.dept === dept && m.from === from && m.to === 'Withdrawn')) MOVES.push({ dept, from, to: 'Withdrawn' });
+  }));
+  // Whether this account moves students to Withdrawn from All Students and the card with the reason window (not Admin, a branch alone
+  // or the Follow-up Team, which keep their own ways). `row` (optional): a student already at Withdrawn cannot be moved there again.
+  function withdrawsAny(x, row = null) {
+    const team = teamOf(x);
+    if (!team || team.readOnly || !team.departments.some((d) => WITHDRAW_DEPARTMENTS.includes(d))) return false;
+    return !row || String(row[STATUS] || '').trim() !== 'Withdrawn';
+  }
   // The way through, in order (the Dashboard's pipeline, the card's journey).
   const LINE_STAGES = ['Inquiry', 'Application Stage', 'Mock Stage', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued'];
   // Off the way: the student left it, for good or for now (the Dashboard's "left" list; the card asks why).
@@ -827,6 +842,6 @@
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
-    statusChoices, checkMove, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
+    statusChoices, checkMove, withdrawsAny, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
   };
 });

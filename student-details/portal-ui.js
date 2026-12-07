@@ -1120,6 +1120,55 @@
   }
   // Edit a task after it was given (the owner, 15 Nov 2026): its words, how important it is and what it is about. The team to do it is
   // changed with Reassign. Resolves true once saved.
+  // Move to Withdrawn (the Application Team and the Mock Team, the owner, 7 Dec 2026), from All Students' Status and from the card: the
+  // Follow-up Team's Withdrawn asks (why, from the fixed list, and what the student said, both required), then "Check before saving"
+  // shows exactly what will be written (answer 8) and only "Yes, move to Withdrawn" sends it. Nothing else moves. Resolves true once
+  // the server has written it. o: { rowId, name, stage, reasons }.
+  function withdrawDialog(o) {
+    let saved = false;
+    return dialog('Move to Withdrawn', (body, close) => {
+      const dlg = body.closest('dialog'); if (dlg) dlg.classList.add('p-wd'); // the canvas window (build-chrome.js HAND10)
+      const ask = el('div', 'p-wd-step');
+      const sure = el('div', 'p-wd-step');
+      sure.hidden = true;
+      ask.append(el('p', 'p-muted p-small', `${niceName(o.name || 'The student')} is at ${o.stage || 'no stage'}. Withdrawn is for a student who will not go on; the Follow-up Team keeps them, and only Admin brings them back.`));
+      const reason = field('Why is the student not going on?', { kind: 'select', choices: o.reasons || [], required: true, wide: true });
+      const said = field('What did the student say?', { kind: 'area', max: 2000, wide: true, required: true, placeholder: 'Their answer, in a few words' });
+      said.input.rows = 3;
+      const g = el('div', 'p-form'); g.append(reason.wrap, said.wrap);
+      const msg = el('div', 'p-msg');
+      const stop = (t) => { msg.textContent = t; msg.className = 'p-msg error'; };
+      const foot = el('div', 'p-dialog-foot');
+      const next = h('button', { class: 'btn btn-primary', type: 'button' }, 'Next');
+      next.addEventListener('click', () => {
+        const why = reason.input.value; const words = said.input.value.trim();
+        if (!why && !words) return stop('Choose a reason and write what the student said.');
+        if (!why) return stop('Choose a reason.');
+        if (!words) return stop('Write what the student said.');
+        msg.textContent = ''; msg.className = 'p-msg';
+        sure.replaceChildren();
+        checkSummary(sure, [
+          { kind: 'changes', title: 'What will be saved', items: [{ label: 'Application Status', from: o.stage || '(empty)', to: 'Withdrawn' }, { label: 'Why the student did not go on', from: '', to: why }] },
+          { kind: 'list', title: 'Notes and history', items: [`Moved to Withdrawn · Why: ${why}`, `Note: ${words.length > 300 ? `${words.slice(0, 297)}...` : words}`] },
+        ]);
+        sure.append(el('p', 'ck-quiet', 'Written with your name and today\'s date. No task is given and no date is filled in.'));
+        const err = el('div', 'p-msg');
+        const f2 = el('div', 'p-dialog-foot');
+        const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, move to Withdrawn');
+        yes.addEventListener('click', async () => {
+          yes.disabled = true;
+          try { await api(`/api/students/${encodeURIComponent(o.rowId)}/withdraw`, { reason: why, text: words, from: o.stage || '' }); saved = true; close(true); } catch (e) { err.textContent = e.message; err.className = 'p-msg error'; yes.disabled = false; }
+        });
+        f2.append(h('button', { class: 'btn', type: 'button', onclick: () => { sure.hidden = true; ask.hidden = false; } }, 'Back'), yes);
+        sure.append(err, f2);
+        ask.hidden = true; sure.hidden = false;
+        yes.focus();
+      });
+      foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), next);
+      ask.append(g, msg, foot);
+      body.append(ask, sure);
+    }).then(() => saved);
+  }
   function editTask(task, { rowId, stage }) {
     return dialog('Edit the task', (body, close) => {
       const words = field('What should they do?', { kind: 'area', max: 2000, wide: true, value: task.text });
@@ -1231,5 +1280,5 @@
     if (root.PhoneLink) { root.PhoneLink.openChat({ id, number, name, text }); return; }
     window.open(`https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`, '_blank', 'noopener');
   }
-  root.Portal = { checkSummary, dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
+  root.Portal = { checkSummary, withdrawDialog, dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
 })(this);
