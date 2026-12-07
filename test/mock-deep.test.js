@@ -47,3 +47,10 @@ test('Today\'s Answer to a mock goes to that mock\'s own window, matched to a st
   assert.match(src, /askNext\(answerAt\(answerOf\(k\)\)\)/);
   assert.match(src, /const i = answerAt\(openAnswer\);/);
 });
+
+test('the Answer window after a mock: Later shows the next mock, but × and Escape close the window (live check, 8 Dec 2026)', () => {
+  const src = read('student-details/bookings-page.js');
+  assert.match(src, /later\.addEventListener\('click', \(\) => close\('later'\)\)/);
+  assert.match(src, /else if \(r === 'later' && data\.waiting\[i \+ 1\]\) askNext\(i \+ 1\);/);
+  assert.doesNotMatch(src, /else if \(data\.waiting\[i \+ 1\]\) askNext\(i \+ 1\);/, 'a plain close (× or Escape) must not open the next mock');
+});

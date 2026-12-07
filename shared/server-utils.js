@@ -200,7 +200,7 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
   function record(req, user, action, details = {}) {
     const entry = {
       time: new Date().toISOString(),
-      account: user ? user.label : 'Unknown',
+      account: (user && (user.label || user.name || user.username)) || 'Unknown',
       accountId: user ? user.id : null,
       device: describeDevice(req.headers['user-agent']),
       ip: clientIp(req),
@@ -241,6 +241,11 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
         parsed.push(e);
       } catch (e) { /* a damaged line is skipped */ }
     });
+    // Entries written without a name (the reading record of 5 to 7 Dec 2026 saved only the account id) show the name that
+    // id has in its other entries, so Activity never shows "?" or a "null" person. Nothing in the file changes.
+    const names = new Map();
+    parsed.forEach((e) => { if (e.accountId && e.account && e.account !== 'Unknown') names.set(e.accountId, e.account); });
+    parsed.forEach((e) => { if (!e.account) e.account = names.get(e.accountId) || 'Unknown'; });
     cache = { mtimeMs: stat.mtimeMs, size: stat.size, events: parsed };
     return parsed;
   }
@@ -283,7 +288,7 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
     return {
       total: matches.length,
       events: matches.slice(offset, offset + limit),
-      people: [...new Set(all.map((e) => e.account))].filter((a) => a !== 'Unknown').sort(), // not the failed logins by names nobody has
+      people: [...new Set(all.map((e) => e.account))].filter((a) => a && a !== 'Unknown').sort(), // not the failed logins by names nobody has
       summary: summarize(all),
     };
   }

@@ -636,3 +636,9 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-for { border: 1px solid #e6f2ea !important; border-radius: 12px !important; background: #f1f8f3 !important; color: #14532d !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-for-words { color: #16181d !important; font-size: 15px !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-for-bits { color: #5b616b !important; }
+/* A branch's "With your students" pill in the canvas look (live check, 8 Dec 2026: chosen, it was Chrome's blue #0b57d0 with white words).
+   Off: white with the hairline, as "Open for applications"; on: the pale green of a chosen pill. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open) { background: #fff !important; border: 1px solid var(--uv-line, #e7e9ee) !important; box-shadow: none !important; color: var(--uv-ink2, #3d434d) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open) .us-mine-n { background: #f4f5f7 !important; color: inherit !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open).is-on { background: var(--uv-green-s, #e6f2ea) !important; border-color: #b7d9c3 !important; color: var(--uv-green-d, #14532d) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open).is-on .us-mine-n { background: #fff !important; }
