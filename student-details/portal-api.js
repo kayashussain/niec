@@ -767,7 +767,7 @@ function createPortalApi({
   // Version 1.6, task J: the rest of the Payment and Visa tabs: the fee and its discounts (an amount, or a percentage where the fee maths
   // reads one), each installment's amount and how it was paid, the UKVI interview and its result. Like the days, saved only once the
   // person has seen what will change and confirmed it (STAGE_TAB_CONFIRM).
-  const amountOk = (v, pct) => { const t = text(v).slice(0, 40); if (!t) return ''; const C = require('./calc'); if (pct && /^\d+(\.\d+)?\s*%$/.test(t)) return t.replace(/\s+/g, ''); return C.readAmount(t).unclear || C.parseNum(t) < 0 || !/\d/.test(t) ? null : t; };
+  const amountOk = (v, pct) => { const t = text(v).slice(0, 40); if (!t) return ''; const C = require('./calc'); if (pct && /^\d+(\.\d+)?\s*%$/.test(t)) return t.replace(/\s+/g, ''); return C.readAmount(t).unclear || C.parseNum(t) < 0 || !/\d/.test(t) || /\d[A-Za-z]|[A-Za-z]\d/.test(t) ? null : t; }; // a letter typed into the number ("1400o" for 14000) is not read as 1400 (the review of 7 Dec 2026)
   const choiceOk = (col) => (v) => (['', ...Teams.CHOICES[col]].includes(text(v)) ? text(v) : null);
   const STAGE_TAB_EDITABLE = {
     'GROSS FEE': (v) => amountOk(v, false), SCHOLARSHIP: (v) => amountOk(v, true), 'EARLY BIRD DISCOUNT': (v) => amountOk(v, true), 'ADDITIONAL DISCOUNT': (v) => amountOk(v, true),
@@ -791,6 +791,14 @@ function createPortalApi({
     Object.entries(before).forEach(([col, value]) => { kept[col] = { value: text(value), at: now }; });
     replacedOn.set(rowId, kept);
     if (replacedOn.size > 2000) replacedOn.delete(replacedOn.keys().next().value);
+  };
+  // A detail of the card's profile someone else changed since a window showed it (`seen`), to another value than `next` holds: the
+  // answer that refuses the save, or null. A detail that is empty now is not a clash (a window shows Nepali for an empty nationality).
+  const profileClash = (card, seen, next) => {
+    const was = (card && card.profile) || {};
+    const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    const f = Fields.PROFILE_FIELDS.find((x) => own(seen, x.key) && own(next, x.key) && text(was[x.key]) !== '' && text(was[x.key]) !== text(seen[x.key]) && text(was[x.key]) !== text(next[x.key]));
+    return f ? { error: `${f.label} was changed to "${text(was[f.key]).slice(0, 80)}" by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`, changedMeanwhile: f.key } : null;
   };
   const wasReplaced = (rowId, col, value) => { const x = (replacedOn.get(rowId) || {})[col]; return Boolean(x) && Date.now() - x.at < 600000 && x.value === text(value); };
   // University partner is never typed on the card: it follows the university on the sheet, from that university's application on
@@ -2738,7 +2746,12 @@ function createPortalApi({
     } else if (part === 'profile') {
       // Edit profile (the student card, 21 Nov 2026) asks for "markSaved": the server then records who saved and when. Nobody types those.
       const input = { ...body };
-      delete input.savedAt; delete input.savedBy;
+      delete input.savedAt; delete input.savedBy; delete input.seen;
+      // As the sheet's details above: a detail of the profile someone else changed since the window opened is not overwritten silently.
+      if (body.seen && typeof body.seen === 'object' && body.undo !== true) {
+        const clash = profileClash(card, body.seen, body);
+        if (clash) { sendJSON(res, 409, clash); return true; }
+      }
       if (body.markSaved) { input.savedAt = new Date().toISOString(); input.savedBy = String(by(req) || '').slice(0, 80); }
       out = cards.setProfile(rowId, input, by(req));
       if (!out.error) {
@@ -2765,9 +2778,25 @@ function createPortalApi({
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
           // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
-          if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${col} is not a real date.` }); return true; }
+          if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${Fields.columnLabel(col)}: choose a real date.` }); return true; }
           if (v !== text(found.row[col])) changes[col] = v;
         }
+      }
+      // Two people on one student (the rights and error review of 7 Dec 2026): a window sends what each detail it changes said when it
+      // was opened (`seen`). A detail someone else changed since, to another value than this save's, is not overwritten without a word:
+      // the save is refused, nothing of it is written, and the window stays open with what was typed. A save without `seen` (Undo, a
+      // task's answers) is as before.
+      if (body.seen && typeof body.seen === 'object' && body.undo !== true) {
+        // The same detail written another way is the same ("3/12/2026" shown as 12 Mar 2026; a number with or without its commas).
+        const same = (a, b) => { const x = text(a); const y = text(b); if (x === y) return true; const dx = isoDate(x); return Boolean(dx) && dx === isoDate(y) || (/^[\d,.\s]+$/.test(x) && x.replace(/[,\s]/g, '') === y.replace(/[,\s]/g, '')); };
+        const clash = Object.keys(changes).find((col) => Object.prototype.hasOwnProperty.call(body.seen, col) && !same(found.row[col], body.seen[col]) && !same(found.row[col], changes[col]));
+        if (clash) { sendJSON(res, 409, { error: `${Fields.columnLabel(clash)} was changed to "${text(found.row[clash]).slice(0, 80) || '(empty)'}" by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`, changedMeanwhile: clash }); return true; }
+      }
+      // Edit profile saves the name, email and phone here first and the rest of the profile next: what it changes of the profile is
+      // checked here too (`seenProfile`: what it said, `profileNext`: what it will say), so a clash there leaves nothing half saved.
+      if (body.seenProfile && typeof body.seenProfile === 'object' && body.profileNext && typeof body.profileNext === 'object' && body.undo !== true) {
+        const clash = profileClash(card, body.seenProfile, body.profileNext);
+        if (clash) { sendJSON(res, 409, clash); return true; }
       }
       // What the name would be after this save: a student keeps at least one of the two names.
       if (('FIRST NAME' in changes || 'LAST NAME' in changes) && !text('FIRST NAME' in changes ? changes['FIRST NAME'] : found.row['FIRST NAME']) && !text('LAST NAME' in changes ? changes['LAST NAME'] : found.row['LAST NAME'])) { sendJSON(res, 400, { error: 'A student needs a name.' }); return true; }
@@ -2840,7 +2869,7 @@ function createPortalApi({
       let medNow = null;
       if (body.fields && Object.prototype.hasOwnProperty.call(body.fields, 'MEDICAL BOOKING DATE')) {
         const d = realDay(body.fields['MEDICAL BOOKING DATE']);
-        if (d === null) { sendJSON(res, 400, { error: 'MEDICAL BOOKING DATE is not a real date.' }); return true; }
+        if (d === null) { sendJSON(res, 400, { error: 'Medical booking date: choose a real date.' }); return true; }
         if (d !== medWas) {
           if (!Teams.canEdit(req.user, 'MEDICAL REPORT', found.row)) { sendJSON(res, 403, { error: 'The medical booking cannot be changed from your account.' }); return true; }
           medNow = d;
@@ -2956,8 +2985,15 @@ function createPortalApi({
       // Version 1.6, fix round 1: read for the option's own intake, so a course shortlisted from April/May has May's fee.
       const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
       { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
-      if (text(body.applied) || text(body.offer)) keepSheetDays(rowId, by(req)); // before this new option has a day
+      const keptSheet = text(body.applied) || text(body.offer) ? keepSheetDays(rowId, by(req)) : null; // before this new option has a day
       out = cards.addOption(rowId, { ...body, fee: text(body.fee) || auto.fee || '', scholarship: text(body.scholarship) || auto.scholarship || '', deposit: text(body.deposit) || auto.deposit || '', link: text(body.link) || auto.link || '' }, by(req));
+      // The application All Students names, kept in University options a moment ago by keepSheetDays: when that is the very course asked
+      // for (the card's Update or Record offer on an application "On All Students"), it is that option, not a second one (the review of
+      // 7 Dec 2026: every first Save of such an Update answered "That course is already in the list" and the offer was never saved).
+      if (out.error && out.duplicate && keptSheet && keptSheet.id && !keptSheet.before) {
+        const option = (cards.get(rowId).options || []).find((o) => o.id === keptSheet.id);
+        if (option) out = { card: cards.get(rowId), option };
+      }
       if (!out.error) note(req, [`${who}: added the option ${[out.option.university, out.option.course].filter(Boolean).join(', ')}`]);
       if (!out.error) { const line = applicationNote({}, out.option); if (line) cards.addNote(rowId, { kind: 'note', text: line }, by(req)); }
     } else {
@@ -3857,10 +3893,17 @@ function createPortalApi({
     const move = Teams.checkMove(user, found.row, 'Withdrawn');
     if (!move.ok) return { status: 403, json: { error: move.message || 'Your team cannot move this student to Withdrawn.' } };
     const who = by(req);
-    const n = cards.addNote(rowId, { kind: 'note', text: words }, who);
-    if (n.error) return { status: 400, json: { error: n.error } };
+    // The reason first (the stage line of Notes and history names it), then the stage, then the student's words: a stage save that fails
+    // puts the reason back and writes no note, so nothing says the student was withdrawn when they were not (half saved).
+    const reasonBefore = text((cards.get(rowId).profile || {}).lostReason);
     cards.setProfile(rowId, { lostReason: reason }, who);
-    try { writeColumnsFor(req, rowId, { [STATUS]: 'Withdrawn' }); } catch (e) { console.error('[team withdraw]', e); return { status: 500, json: { error: 'save failed' } }; }
+    try { writeColumnsFor(req, rowId, { [STATUS]: 'Withdrawn' }); } catch (e) {
+      console.error('[team withdraw]', e);
+      cards.setProfile(rowId, { lostReason: reasonBefore }, who);
+      return { status: 500, json: { error: 'The move could not be saved. Nothing was changed: try again.' } };
+    }
+    const n = cards.addNote(rowId, { kind: 'note', text: words }, who);
+    if (n.error) console.error('[team withdraw] note', n.error);
     note(req, [`${name}: moved from ${stage || 'no stage'} to Withdrawn. Why: ${reason}`]);
     return { status: 200, json: { ok: true, from: stage } };
   }

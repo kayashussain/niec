@@ -9985,6 +9985,11 @@ html.app-chrome body dialog.td-done-app .td-check-two .td-check-from {
 .app-chrome:not([data-theme="dark"]) .sr-only {
   border: 0;
 }
+.app-chrome:not([data-theme="dark"]) .ui-toasts {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
 .app-chrome:not([data-theme="dark"]) .ui-toast {
   background: var(--ui-panel);
   color: var(--ui-text);

@@ -217,7 +217,8 @@
           const was = { sheet: {}, prof: {} }; const now2 = { sheet: {}, prof: {} };
           c.forEach((k) => { const into = SHEET.includes(k) ? 'sheet' : 'prof'; was[into][k] = before[k]; now2[into][k] = v[k]; });
           // The name, email and phone first: they are the ones the server may refuse, so a refusal leaves nothing half saved.
-          if (Object.keys(sheet).length) tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: sheet }));
+          // What each changed detail said when the window opened goes with the save: one someone else changed meanwhile is not overwritten.
+          if (Object.keys(sheet).length) tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: sheet, seen: { ...was.sheet }, seenProfile: { ...was.prof }, profileNext: { ...now2.prof } }));
           if (srcC) {
             const sv = srcValue();
             const diff = srcDiff();
@@ -225,7 +226,7 @@
             // The whole source is saved together once any part of it changed (as the Source panel did), so its parts always agree.
             [['sourceDetail', 'detail'], ['sourceRemarks', 'remarks'], ['sourcePlatform', 'platform'], ['sourceWay', 'way']].forEach(([key, k]) => { if (sv[k] !== srcStart[k]) { prof[key] = sv[k]; was.prof[key] = srcStart[k]; now2.prof[key] = sv[k]; } });
           }
-          await api(`/api/cards/${id}/profile`, prof);
+          await api(`/api/cards/${id}/profile`, { ...prof, seen: { ...was.prof } });
           data = await api('/api/cards/' + encodeURIComponent(id));
           close(); render(); savedWithUndo('Profile saved', was, now2);
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
@@ -587,7 +588,7 @@
         try {
           const was = { sheet: {} }; const now2 = { sheet: {} };
           c.forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = v[k]; });
-          tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: now2.sheet }));
+          tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: now2.sheet, seen: was.sheet }));
           data = await api('/api/cards/' + encodeURIComponent(id));
           close(); render(); savedWithUndo('Application details saved', was, now2);
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
@@ -714,7 +715,7 @@
         try {
           const was = { sheet: {} }; const now2 = { sheet: {} };
           c.forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = v[k]; });
-          tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: now2.sheet }));
+          tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: now2.sheet, seen: was.sheet }));
           data = await api('/api/cards/' + encodeURIComponent(id));
           close(); render(); savedWithUndo('Mock interviews saved', was, now2);
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
@@ -1136,11 +1137,12 @@
         const fields = Object.fromEntries(c.map((k) => [k, v[k]]));
         next.disabled = true;
         try {
-          const res = await api(url, { fields, preview: true });
+          const seen = Object.fromEntries(Object.keys(fields).map((k) => [k, before[k]]));
+          const res = await api(url, { fields, seen, preview: true });
           reviewStep(sure, form, res.preview || {}, async () => {
             const was = { sheet: {} }; const now2 = { sheet: {} };
             Object.keys(fields).forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = fields[k]; });
-            tookOver(was, await api(url, { fields, confirmed: true }));
+            tookOver(was, await api(url, { fields, seen, confirmed: true }));
             data = await api('/api/cards/' + encodeURIComponent(id));
             close(true); render(); savedWithUndo(savedText || `${title} saved`, was, now2);
           });
@@ -1903,7 +1905,7 @@
       const row0 = data.student.row || {};
       const was = { sheet: { 'UNIVERSITY NAME': row0['UNIVERSITY NAME'] || '', 'COURSE NAME': row0['COURSE NAME'] || '' } };
       const now2 = { sheet: { 'UNIVERSITY NAME': o.university || '', 'COURSE NAME': o.course || '' } };
-      tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: now2.sheet }));
+      tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: now2.sheet, seen: was.sheet }));
       savedWithUndo(`Priority: ${o.university}. All Students is updated.`, was, now2);
       refreshCard();
     } catch (e) { say(e.message, true); }
@@ -2159,7 +2161,7 @@
         ok.disabled = true;
         try {
           const was = { sheet: { [step.col]: (data.student.row || {})[step.col] || '' } };
-          tookOver(was, await api(`/api/cards/${encodeURIComponent(id)}/sheet`, { fields: { [step.col]: input.value } }));
+          tookOver(was, await api(`/api/cards/${encodeURIComponent(id)}/sheet`, { fields: { [step.col]: input.value }, seen: { [step.col]: was.sheet[step.col] } }));
           data = await api('/api/cards/' + encodeURIComponent(id));
           render();
           savedWithUndo(`Saved: ${step.label.toLowerCase()} ${day(input.value)}`, was, { sheet: { [step.col]: input.value } });

@@ -35,7 +35,21 @@
       toastBox.className = 'ui-toasts';
       toastBox.setAttribute('role', 'status');
       toastBox.setAttribute('aria-live', 'polite');
+      // In the browser's top layer (a popover), so a message about a window is shown over that window and its shade, not under them
+      // (the rights and error review of 7 Dec 2026: "That email address does not look right" sat behind Edit profile, half hidden).
+      if (typeof toastBox.showPopover === 'function') toastBox.setAttribute('popover', 'manual');
       document.body.appendChild(toastBox);
+    }
+    // Over an open window the messages sit at the top of the screen, not on the window's buttons (Save, Cancel) at its foot.
+    const overWindow = Boolean(document.querySelector('dialog[open]'));
+    toastBox.classList.toggle('ui-toasts-over', overWindow);
+    // Shown again after a window opened since, so it is above that window (the last shown is on top).
+    if (typeof toastBox.showPopover === 'function' && toastBox.hasAttribute('popover')) {
+      try {
+        const open = toastBox.matches(':popover-open');
+        if (open && document.querySelector('dialog[open]')) toastBox.hidePopover();
+        if (!toastBox.matches(':popover-open')) toastBox.showPopover();
+      } catch (e) { /* an older browser: the messages stay where they were */ }
     }
     // The same message already showing is not shown twice (the owner, 21 Nov 2026: two "Shortlisted" messages stacked up).
     if ([...toastBox.querySelectorAll('.ui-toast:not(.leaving) .ui-toast-text')].some((x) => x.textContent === String(message))) return;

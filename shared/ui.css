@@ -40,10 +40,13 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible, [role="
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---- notices (toasts) ---- */
+/* 🔴 CSS CHANGED (2026-12-07): the messages box | from: a plain box under every open window | to: a popover in the top layer (ui.js), so a message about a window shows over it; the browser's own popover look (a frame, a white box in the middle) is taken off here | why: an error of a window's save sat behind the window */
 .ui-toasts {
+  margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; height: auto; top: auto; right: auto;
   position: fixed; z-index: 10050; left: 50%; bottom: 22px; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(92vw, 440px); pointer-events: none;
 }
+html body .ui-toasts.ui-toasts-over { top: 14px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); align-items: center; width: min(92vw, 440px); }
 .ui-toast {
   display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 11px 14px;
   background: var(--ui-panel); color: var(--ui-text); border: 1px solid var(--ui-border); border-left: 4px solid var(--ui-blue);
