@@ -278,6 +278,14 @@ Read this before proposing or building any change. README.md explains the system
     intake with its count) and **Open for applications** (on by default, remembered on each computer): a place whose apply-by dates
     for the intake have all passed is left out of the list and of course searches; one with no date known stays.
 
+## The owner's answer (7 Dec 2026, Withdrawn and the Mock Team's tasks)
+
+60. **The Application Team and the Mock Team may move a student to Withdrawn** (they sometimes do the follow-up and a student says they
+    will not go on): from any stage they see, with the reason and what the student said, checked before it is saved (answer 8); the server
+    refuses any other stage move for them (`Teams.withdrawsAny`, POST /api/students/:id/withdraw). After Withdrawn the student is the
+    Follow-up Team's (answer 41). **A task for the Mock Team can be "Other"** with the person's own words, beside Mock interview,
+    Feedback, Date booking and Pre-CAS result.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines

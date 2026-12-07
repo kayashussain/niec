@@ -337,12 +337,26 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const all = Number((/^(\d+) of \1 rows/.exec(shown) || [])[1]);
     assert.ok(all > 4, 'every student is listed, not only the 3 or 4 at Application Stage: ' + shown);
     // A dropdown cell is a light label (its "face") until it is pressed (version 1.4, speed): the press makes the real dropdown.
-    const LIVE = '#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .status-select:not([disabled]):not([aria-disabled="true"])';
-    const mine = () => page.locator(LIVE);
-    const open1 = await mine().count();
+    // Its own stage's students (Application Stage) move on; since 7 Dec 2026 another stage's offer Withdrawn only (the reason window).
+    const LIVE = '#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face:not([aria-disabled="true"])';
+    const OWN = () => [...document.querySelectorAll('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face:not([aria-disabled="true"])')].filter((f) => f.textContent.trim() === 'Application Stage').length;
+    const mine = () => page.locator(LIVE, { hasText: /^Application Stage$/ });
+    const open1 = await page.evaluate(OWN);
     assert.ok(open1 >= 1, 'its Application Stage students can be moved on');
-    assert.ok(await page.locator('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face[aria-disabled="true"]').count() >= 1, 'another stage\'s students are view only');
+    assert.ok(await page.locator('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face[aria-disabled="true"]').count() + await page.locator(LIVE).count() > open1, 'other stages are listed');
     assert.strictEqual(await page.locator('#body td:not(.lang-test) > select').count(), 0, 'no real dropdown is made before a cell is pressed');
+    { // another stage's student: Withdrawn and nothing else
+      const other = page.locator(LIVE).filter({ hasNotText: /^(Application Stage|Withdrawn)$/ }).first();
+      if (await other.count()) {
+        const stage = (await other.textContent()).trim();
+        await other.click();
+        const sel = page.locator('#body td[data-col="APPLICATION STATUS"] > select.status-select');
+        await sel.waitFor();
+        assert.deepStrictEqual(await sel.evaluate((s) => [...s.options].map((o) => o.value).filter(Boolean)), [stage, 'Withdrawn'], 'another stage offers Withdrawn only');
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+        await page.reload(); await page.waitForSelector('#body tr:not(.pad-row)');
+      }
+    }
     await mine().first().click();
     const select = page.locator('#body td[data-col="APPLICATION STATUS"] > select.status-select');
     await select.waitFor();
@@ -353,7 +367,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.waitForSelector('dialog.ui-dialog[open]');
     assert.match(await page.textContent('.ui-dialog h2'), /Move this student on/);
     await page.click('.ui-dialog .ui-ok');
-    await page.waitForFunction(([n, live]) => document.querySelectorAll(live).length === n - 1, [open1, LIVE], { timeout: 10000 });
+    await page.waitForFunction(([n, own]) => (0, eval)(own)() === n - 1, [open1, `(${OWN})`], { timeout: 10000 });
     assert.match(await page.textContent('#rowCount'), new RegExp(`^${all} of ${all} rows`), 'the moved student stays on the list, now view only');
     assert.deepStrictEqual(page.errors, []);
     await page.close();
@@ -387,7 +401,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     // a locked label lets the press through to the cell: the Application Team's press on another stage's student selects the cell, no dropdown
     const page2 = await open(team, '/students');
     await page2.waitForSelector('#body tr:not(.pad-row) .sel-face[aria-disabled="true"]');
-    await page2.locator('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face[aria-disabled="true"]').first().click({ force: true });
+    await page2.locator('#body tr:not(.pad-row) td > .sel-face[aria-disabled="true"]').first().click({ force: true }); // (another stage's Status offers Withdrawn since 7 Dec 2026: its other dropdowns stay locked)
     assert.strictEqual(await page2.locator('#body td:not(.lang-test) > select').count(), 0, 'a locked cell makes no dropdown');
     assert.deepStrictEqual(page2.errors, []);
     await page2.close();
