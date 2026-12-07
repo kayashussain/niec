@@ -58,7 +58,11 @@
 
   // Everything chosen. Lists can hold several choices; a place applies when Search (or Use) is pressed.
   const S = { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', eng: { test: '', overall: '', band: '' },
-    soon: false, onlyMine: false, eligible: false, noCourses: false, sort: 'deadline', sortPicked: false, pop: '', modal: false, tab: 'type', zoom: 1, uniFind: '', subjectFind: '' };
+    soon: false, onlyMine: false, eligible: false, noCourses: false, openOnly: true, sort: 'deadline', sortPicked: false, pop: '', modal: false, tab: 'type', zoom: 1, uniFind: '', subjectFind: '' };
+  // "Open for applications" (the owner, 7 Dec 2026: "only show the universities whose application is open, so I do not waste time"): on
+  // unless the person turned it off on this computer. A university whose every apply-by date for the intake chosen has passed (or whose
+  // CAS date has) is left out; one with an open date, or no date known, stays.
+  try { S.openOnly = localStorage.getItem('sr360UnisOpenOnly') !== '0'; } catch (e) { /* on by default */ }
   const blank = () => Object.assign(S, { place: '', here: null, radius: '', types: [], intakes: [], modes: [], levels: [], subjects: [], countries: [], regions: [], unis: [], closing: '', eng: { test: '', overall: '', band: '' }, sort: 'deadline', sortPicked: false, zoom: 1 });
 
   function el(tag, cls, text) {
@@ -168,6 +172,7 @@
     && (skip === 'uni' || anyOf(S.unis, (x) => x === u.name))
     && (skip === 'radius' || !S.here || !S.radius || (awayOf(u) !== null && awayOf(u) <= +S.radius))
     && (skip === 'closing' || !S.closing || (u.next && u.next.days <= +S.closing))
+    && (skip === 'open' || !S.openOnly || !u.closed)
     && (skip === 'page' || ((!S.soon || (u.next && u.next.days <= 14)) && (!S.onlyMine || (mine && mine[u.id])) && (!S.eligible || (elig && elig.status[u.id] === 'yes'))));
   // A search is shown best match first until the person picks another order; "Closing date" then really sorts by the deadline.
   const order = () => (S.sort === 'match' ? (query ? 'match' : 'deadline') : (query && !S.sortPicked && S.sort === 'deadline' ? 'match' : S.sort));
@@ -188,7 +193,7 @@
   }
   const OPTS = {
     type: () => options('types', ['Universities', 'Pathway colleges'], 'type', (u, x) => kindOf(u) === x),
-    intake: () => options('intakes', MONTHS, 'intake', (u, x) => (inSearch(u) ? hasChoice('intake', (v, co, y) => monthsOf(v, co).includes(y))(u, x) : (u.intakes || []).includes(x))).filter((o) => o.n || o.on || o.label === MONTHS[0]),
+    intake: () => options('intakes', MONTHS, 'intake', (u, x) => (inSearch(u) ? hasChoice('intake', (v, co, y) => monthsOf(v, co).includes(y))(u, x) : (u.intakes || []).includes(x))), // every month of the intake, also with 0 (the owner, 7 Dec 2026: no month missed)
     mode: () => options('modes', MODES, 'mode', (u, x) => (inSearch(u) ? hasChoice('mode', (v, co, y) => tagsOf(co).modes.includes(y))(u, x) : (u.modes || []).includes(x))),
     level: () => options('levels', LEVELS, 'level', (u, x) => (inSearch(u) ? hasChoice('level', (v, co, y) => tagsOf(co).levels.includes(y))(u, x) : (u.levels || []).includes(x))),
     subject: () => options('subjects', SUBJECTS.filter((x) => !S.subjectFind || x.toLowerCase().includes(S.subjectFind.toLowerCase())), 'subject', (u, x) => (inSearch(u) ? hasChoice('subject', (v, co, y) => tagsOf(co).subjects.includes(y))(u, x) : (u.subjects || []).includes(x))),
@@ -197,7 +202,7 @@
     uni: () => options('unis', [...new Set(list.map((u) => u.name))].sort((a, b) => a.localeCompare(b)).filter((x) => !S.uniFind || x.toLowerCase().includes(S.uniFind.toLowerCase())), 'uni', (u, x) => u.name === x,
       (x) => { const u = list.find((v) => v.name === x); return u ? (campusesOf(u)[0] || {}).name || u.city || '' : ''; })
   };
-  const picks = () => ({ type: S.types.length, mode: S.modes.length, level: S.levels.length, subject: S.subjects.length, where: S.countries.length + S.regions.length + (S.here ? 1 : 0), english: S.eng.test && Number(S.eng.overall) > 0 ? 1 : 0 });
+  const picks = () => ({ type: S.types.length, intake: S.intakes.length, mode: S.modes.length, level: S.levels.length, subject: S.subjects.length, where: S.countries.length + S.regions.length + (S.here ? 1 : 0), english: S.eng.test && Number(S.eng.overall) > 0 ? 1 : 0 });
   // The English test panel: the test, the overall score and the lowest band (in the quick list and in All filters).
   // The English test panel (the owner, 5 Dec 2026: clearer): 1. the test, as three cards with their score ranges; 2. the student's
   // overall score and lowest part, each with a hint; 3. one plain line saying how many places accept it, and a Clear.
@@ -286,8 +291,9 @@
   }
 
   // ---------- the quick lists under the search ----------
-  // The owner, 5 Dec 2026: no Start month (the intake is chosen at the top), no University or college (the main search finds it).
-  const QUICK = [['mode', 'Study mode']]; // English test only inside All filters (the owner, 5 Dec 2026)
+  // The owner, 5 Dec 2026: no University or college (the main search finds it). Start month is back (the owner, 7 Dec 2026): the months
+  // of the intake chosen at the top (January: January to March; April/May: April to August; September: September to December).
+  const QUICK = [['intake', 'Start month'], ['mode', 'Study mode']]; // English test only inside All filters (the owner, 5 Dec 2026)
   function drawQuick() {
     const box = $('usQuick');
     const p = picks();
@@ -331,7 +337,7 @@
     const foot = el('div', 'us-pop-foot');
     const clear = el('button', 'us-link', 'Clear');
     clear.type = 'button';
-    clear.addEventListener('click', () => { if (key === 'english') S.eng = { test: '', overall: '', band: '' }; else S[{ mode: 'modes', uni: 'unis' }[key]] = []; render(); });
+    clear.addEventListener('click', () => { if (key === 'english') S.eng = { test: '', overall: '', band: '' }; else S[{ mode: 'modes', uni: 'unis', intake: 'intakes' }[key]] = []; render(); });
     const done = el('button', 'us-done', 'Done');
     done.type = 'button';
     done.addEventListener('click', () => { S.pop = ''; drawQuick(); });
@@ -390,6 +396,14 @@
     bar.hidden = !loadedOnce || !list.length;
     if (bar.hidden) return;
     const items = [];
+    const openN = list.filter(passes('open')).filter((u) => !u.closed).length;
+    const open = el('button', 'us-mine us-open' + (S.openOnly ? ' is-on' : ''));
+    open.type = 'button';
+    open.setAttribute('aria-pressed', String(S.openOnly));
+    open.title = S.openOnly ? 'Showing only places still open for applications. Press to show the closed ones too.' : 'Press to show only places still open for applications.';
+    open.append(svg(ICON.tick), el('span', '', 'Open for applications'), el('span', 'us-mine-n', String(openN)));
+    open.addEventListener('click', () => { S.openOnly = !S.openOnly; try { localStorage.setItem('sr360UnisOpenOnly', S.openOnly ? '1' : '0'); } catch (e) { /* this visit only */ } render(); });
+    items.push(open);
     const soonN = list.filter(passes('page')).filter((u) => u.next && u.next.days <= 14).length;
     const soon = el('button', 'us-soon' + (S.soon ? ' is-on' : ''));
     soon.type = 'button';
@@ -674,6 +688,8 @@
       const empty = el('div', 'ui-empty us-empty');
       empty.append(el('strong', '', list.length ? 'No university matches' : query ? 'No university matches' : 'No universities yet'),
         el('span', '', season && list.length && !list.some(hasCourses) ? `No university has courses listed for ${season.title} yet. Change the intake at the top.` : list.length ? 'Remove a filter, choose a longer distance, or try another course.' : query ? 'Try a university name, a city or a course such as "data science".' : 'The universities appear here after the first automatic reading.'));
+      const closedHidden = S.openOnly ? list.filter(passes('open')).filter((u) => u.closed).length : 0;
+      if (closedHidden) { const c = el('button', 'us-done', `Show ${closedHidden} closed ${closedHidden === 1 ? 'place' : 'places'} too`); c.type = 'button'; c.addEventListener('click', () => { S.openOnly = false; try { localStorage.setItem('sr360UnisOpenOnly', '0'); } catch (e) { /* this visit only */ } render(); }); empty.append(c); }
       if (Object.values(picks()).some(Boolean) || S.soon || S.onlyMine || S.eligible) { const b = el('button', 'us-done', 'Clear all filters'); b.type = 'button'; b.addEventListener('click', () => { S.soon = false; S.onlyMine = false; S.eligible = false; clearAll(); }); empty.append(b); }
       box.replaceChildren(empty);
       return;
@@ -695,7 +711,7 @@
 
   // ---------- All filters ----------
   // The owner, 5 Dec 2026: no Start month, University or college or Application deadline; an English test filter instead.
-  const TABS = [['type', 'Type', 'Universities, pathway colleges, or both.'], ['mode', 'Study mode', 'Full-time study, as a student visa needs.'],
+  const TABS = [['type', 'Type', 'Universities, pathway colleges, or both.'], ['intake', 'Start month', 'Courses starting in the months chosen, within the intake at the top.'], ['mode', 'Study mode', 'Full-time study, as a student visa needs.'],
     ['level', 'Qualification', 'The level the student will study at.'], ['subject', 'Subject', 'Places that teach any of the subjects chosen.'],
     ['english', 'English test', ''],
     ['where', 'Location and distance', 'Country, region, and how far the student can travel.']];
