@@ -42,6 +42,15 @@ For the owner, to read in the morning. Everything below is live on https://stude
 7. **Follow-up Team and Manager** have no login in the cloud environment, so they were checked on the demo only (both look and work
    like the boards). Add `NIEC_FOLLOWUP_*` and `NIEC_MANAGER_*` to the environment to have them checked live too.
 
+## Ready but not uploaded (on purpose)
+- **Speed round 3**, branch `claude/speed-3` (5ea853c): the server joins each page's scripts into one cached file as it sends the page
+  (All Students 17 script requests to 6). Demo: All Students rows 4.2 s to 3.1 s, Today 3.4 s to 2.4 s; every style identical. Held back
+  because it changes when scripts run, the same kind of change that left the Dashboard blank tonight, and the last hour left no time for a
+  full live check after it. Upload it in the day with a live QA round straight after. Its other part (no Inter font preload on pages that
+  never use it) is safe.
+- Roboto stays preloaded: the hidden "Skip to content" link and the toasts are drawn in Roboto. Moving them to IBM Plex is a look change
+  for you to decide.
+
 ## Not a fault (checked)
 - A team's new student goes into the newest intake and the page switches there to show the row (the window says which intake).
 - "Delete rows" for the Application Team only deletes students at its own stages; the server refuses the rest.
