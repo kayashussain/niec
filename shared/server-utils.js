@@ -210,7 +210,7 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
     try {
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
       const before = cache ? fs.statSync(file, { throwIfNoEntry: false }) : null;
-      fs.appendFileSync(file, JSON.stringify(entry) + '\n', { mode: 0o600 });
+      appendLine(file, JSON.stringify(entry) + '\n');
       const after = fs.statSync(file);
       // The record kept in memory gets the new entry too, so the Activity page does not read and parse the whole file again.
       if (cache && before && cache.mtimeMs === before.mtimeMs && cache.size === before.size) {
@@ -695,6 +695,19 @@ function writeFileAtomic(file, text) {
   } catch (e) { /* not supported here (e.g. Windows): the rename has still happened */ }
 }
 
+// Adds one line to a record file (activity.jsonl, message-log.jsonl). A line cut short by a full disk is taken off again (7 Dec 2026):
+// left there, the next line would be written onto the end of it and be lost as well, as one damaged line.
+function appendLine(file, line) {
+  let before = 0;
+  try { before = fs.statSync(file).size; } catch (e) { before = 0; }
+  try {
+    fs.appendFileSync(file, line, { mode: 0o600 });
+  } catch (e) {
+    try { if (fs.statSync(file).size > before) fs.truncateSync(file, before); } catch (e2) { /* nothing written, or cannot be undone */ }
+    throw e;
+  }
+}
+
 // The same, without holding up the server while the data goes to the disk. `stillWanted()` is asked just before the swap: when a
 // newer copy was written meanwhile (a stop writes its own at once), this one is thrown away instead of replacing it. The check and
 // the swap run in one go, so nothing can be written between them. Resolves true when the file was replaced.
@@ -788,6 +801,7 @@ module.exports = {
   readJSONBody,
   writeFileAtomic,
   writeFileAtomicAsync,
+  appendLine,
   snapshotDaily,
   dailyCopies,
   readDailyCopy,

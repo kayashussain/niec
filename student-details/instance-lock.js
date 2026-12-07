@@ -17,7 +17,9 @@ const alive = (pid) => {
 function acquire(dir, { pid = process.pid, now = () => Date.now(), isAlive = alive, exit = (code) => process.exit(code) } = {}) {
   const file = path.join(dir, 'server.lock');
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const mine = () => JSON.stringify({ pid, at: now() });
+  // A copy that is stopping says so in the lock (7 Dec 2026), so another copy waiting at its door does not take it for one still starting.
+  let stopping = false;
+  const mine = () => JSON.stringify(stopping ? { pid, at: now(), stopping: true } : { pid, at: now() });
   // The heartbeat. After a long stall (a host that froze this process for over a minute) another copy may have found the lock stale
   // and taken it. Writing our number back then would leave two copies both saving over each other, so this copy stops instead,
   // without writing: the other one holds the students now.
@@ -34,7 +36,8 @@ function acquire(dir, { pid = process.pid, now = () => Date.now(), isAlive = ali
   for (let tries = 0; tries < 3; tries += 1) {
     try {
       fs.writeFileSync(file, mine(), { flag: 'wx', mode: 0o600 }); // only one process can create it
-      return { file, beat, release: () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.pid === pid) fs.unlinkSync(file); } catch (e) { /* gone */ } } };
+      const stop = () => { stopping = true; try { writeFileAtomic(file, mine()); } catch (e) { /* the next copy waits a little longer */ } };
+      return { file, beat, stop, release: () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.pid === pid) fs.unlinkSync(file); } catch (e) { /* gone */ } } };
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }

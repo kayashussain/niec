@@ -115,6 +115,10 @@ if (process.env.SR360_SKIP_VERSION_BACKUP !== '1') {
     process.exit(1);
   }
 }
+// The lock's heartbeat is renewed along a long start (7 Dec 2026): the start runs without a pause, so the timer above cannot beat, and
+// a start longer than a minute (a large copy on a slow host) looked like a copy that had stopped; another copy then took the lock and
+// both wrote. Each beat also stops this copy, before it serves anything, if another one has taken the lock meanwhile.
+instanceLock.beat();
 versionGuard.rememberDataFolder({ dataDir: DATA_DIR, markerFile: DATA_MARKER });
 // Half-written files a crash or a stop left behind (version-guard.js sweepLeftovers): only this app's own names, an hour old or more.
 try { const gone = versionGuard.sweepLeftovers({ dataDir: DATA_DIR, incentiveDir: INCENTIVE_DIR }); if (gone.length) console.log('[startup] leftovers removed:', gone.join(', ')); } catch (e) { console.error('[startup] leftovers not swept:', e.message); }
@@ -1627,7 +1631,7 @@ setInterval(() => {
     let last = '';
     try { last = fs.readFileSync(marker, 'utf8').trim(); } catch (e) { /* never sent */ }
     if (day !== 'Mon' || hour < 9 || last === week) return;
-    fs.writeFileSync(marker, week);
+    writeFileAtomic(marker, week);
     const top = readGuard.week().slice(0, 5);
     if (!top.length) return;
     readingsHealth.alert({ key: `weekly:${week}`, email: false, title: 'Who read the most this week', text: top.map((x) => `${x.name}: ${x.students} students, ${x.lists} lists`).join('; '), todo: 'Only a number far above the others needs a look (Activity shows the hours).' });
@@ -1675,11 +1679,13 @@ try {
 }
 
 
+instanceLock.beat();
 try {
   current = loadWorkbook();
   const kept = loadRecentRevisions(current);
   if (kept) console.log(`[startup] ${kept} recent revision${kept === 1 ? '' : 's'} read back, so pages a few saves behind still save`);
   history.remember(current);
+  instanceLock.beat();
 } catch (e) {
   console.error('[startup] could not read', DATA_FILE, '-', e.message);
   recordRecovery('Check the data: data.json could not be read and no backup copy reads, so the students are not loaded and nothing is saved over the file. Restore a backup (Restore), or ask for the server log.');
@@ -1775,12 +1781,69 @@ function startFresh(by) {
   // The data as it is now is saved first, as before a restore, so Start fresh can be undone. A backup that fails stops everything here.
   const safety = backups.create('before-restore');
   const p = freshStart.plan(current);
-  writeWorkbook(ensureRowIds({ revision: current.revision + 1, sheets: p.sheets, activeSheetId: current.activeSheetId }), by);
-  cards.restoreAll({});
-  mockBookings.restoreAll({ people: (mockBookings.all() || {}).people || {}, bookings: [] });
+  // All or nothing, as a restore (7 Dec 2026): if the cards or the bookings cannot be written, the students are put back too.
+  const changed = [];
+  try {
+    writeWorkbook(ensureRowIds({ revision: current.revision + 1, sheets: p.sheets, activeSheetId: current.activeSheetId }), by);
+    changed.push('students');
+    cards.restoreAll({});
+    changed.push('cards');
+    changed.push('records'); // the bookings are put back with the other records
+    mockBookings.restoreAll({ people: (mockBookings.all() || {}).people || {}, bookings: [] });
+  } catch (e) {
+    const back = undoPutBack(safety, changed, e);
+    throw Object.assign(new Error(back ? 'Start fresh could not be finished (the server could not write the data), so everything was put back as it was. Nothing was deleted.'
+      : `Start fresh stopped part-way and the data as it was could not be put back. Restore ${safety} (the copy made just before) once the server can write again.`), { shown: true, safety });
+  }
   // The sent-messages log is set aside, not emptied, so Start fresh never destroys it.
   try { const log = path.join(DATA_DIR, 'message-log.jsonl'); if (fs.existsSync(log)) fs.renameSync(log, path.join(DATA_DIR, `message-log.before-fresh-${Date.now()}.jsonl`)); } catch (e) { console.error('[start fresh] message log:', e.message); }
   return { ...p, safety };
+}
+
+// Puts the chosen parts of a backup back. `changed` gets each part's name once it is written, so a failure part-way can put back exactly
+// those (undoPutBack). Each part is one whole write (writeFileAtomic), so a part that fails is left as it was; only the B2B partners and
+// Dashboard records are several files, so they count as changed as soon as they are begun. Returns what was restored, in words.
+function putBack(snap, parts, changed) {
+  const done = [];
+  if (parts.includes('students')) {
+    const mine = migrateWorkbook({ sheets: snap.students.sheets, activeSheetId: snap.students.activeSheetId });
+    // Also when data.json could not be read: then this is exactly what the restore is for. The revision moves past both, so
+    // no open page mistakes the restored students for a version it already has.
+    const revision = Math.max(current ? current.revision : 0, Number(snap.students.revision) || 0) + 1;
+    writeWorkbook(ensureRowIds({ revision, sheets: mine.sheets, activeSheetId: mine.activeSheetId }));
+    changed.push('students'); done.push('the students');
+  }
+  if (parts.includes('facts')) { facts.restoreAll(snap.facts); changed.push('facts'); done.push('Universities'); }
+  if (parts.includes('partners')) { direct.restoreAll(snap.partners); changed.push('partners'); done.push('the Partner Universities'); }
+  if (parts.includes('cards')) { cards.restoreAll(snap.cards); changed.push('cards'); done.push('the student cards'); }
+  if (parts.includes('records')) {
+    changed.push('records');
+    if (Array.isArray(snap.b2b)) b2b.restoreAll(snap.b2b);
+    if (Array.isArray(snap.agents)) agents.restoreAll(snap.agents);
+    if (snap.planning) planning.restoreAll(snap.planning);
+    if (snap.templates) messages.restoreAll(snap.templates);
+    if (snap.sourceOptions) sourceOptions.restoreAll(snap.sourceOptions);
+    if (snap.mockBookings) mockBookings.restoreAll(snap.mockBookings);
+    if (snap.mockGuidelines) mockGuidelines.restoreAll(snap.mockGuidelines);
+    if (Array.isArray(snap.applyThrough)) applyThrough.restoreAll(snap.applyThrough);
+    done.push('the B2B partners, the Dashboard records, the email settings and the consultancy name, the Mock Team\'s bookings and guidelines list and the Apply through choices');
+  }
+  return done;
+}
+// After a restore or Start fresh failed part-way: the parts already changed are put back from the copy made just before. True when done.
+function undoPutBack(safety, changed, why) {
+  console.error('[restore] stopped part-way, putting back', changed.join(', ') || 'nothing', '-', why && why.message);
+  if (!changed.length) return true;
+  const before = backups.read(safety);
+  if (!before) { console.error('[restore] could not put back:', safety, 'could not be read'); return false; }
+  let back = true;
+  changed.forEach((part) => {
+    try {
+      if (part === 'students' && !isValidWorkbook(before.students)) throw new Error('the students in the copy could not be read');
+      putBack(before, [part], []);
+    } catch (e) { back = false; console.error(`[restore] could not put back ${part}:`, e.message); }
+  });
+  return back;
 }
 
 // Admin's restore: the backups on the server, a copy made right now, and putting one back (students, Universities and
@@ -1852,7 +1915,12 @@ async function handleRestore(req, res, urlPath) {
   if (urlPath === '/api/restore/fresh-start') {
     if (body.confirm !== 'START FRESH') return sendJSON(res, 400, { error: 'Type START FRESH to confirm. Nothing was changed.' });
     if (!current) return notLoaded(res);
-    const p = startFresh(req.user && req.user.id);
+    let p;
+    try { p = startFresh(req.user && req.user.id); } catch (e) {
+      if (!e.shown) throw e;
+      activity.record(req, req.user, 'Backup problem', { app: 'Student Details', changes: [e.message] });
+      return sendJSON(res, 500, { error: e.message, safety: e.safety });
+    }
     activity.record(req, req.user, 'Started fresh', { app: 'Student Details', changes: [`Kept ${p.kept} students with ${freshStart.KEEP.join(', ').toLowerCase()}; deleted ${p.removed.length} students, every other detail, all student cards and the Mock Team's bookings. The data as it was before is saved as ${p.safety}`] });
     return sendJSON(res, 200, { ok: true, kept: p.kept, removed: p.removed.length, safety: p.safety });
   }
@@ -1870,28 +1938,18 @@ async function handleRestore(req, res, urlPath) {
   if (parts.includes('cards') && (!snap.cards || typeof snap.cards !== 'object')) return sendJSON(res, 400, { error: 'That backup has no student cards, so nothing was restored.' });
   if (parts.includes('records') && !snap.planning && !Array.isArray(snap.b2b) && !snap.templates) return sendJSON(res, 400, { error: 'That backup has no B2B partners or Dashboard records, so nothing was restored.' });
   const safety = backups.create('before-restore');
-  const done = [];
-  if (parts.includes('students')) {
-    const mine = migrateWorkbook({ sheets: snap.students.sheets, activeSheetId: snap.students.activeSheetId });
-    // Also when data.json could not be read: then this is exactly what the restore is for. The revision moves past both, so
-    // no open page mistakes the restored students for a version it already has.
-    const revision = Math.max(current ? current.revision : 0, Number(snap.students.revision) || 0) + 1;
-    writeWorkbook(ensureRowIds({ revision, sheets: mine.sheets, activeSheetId: mine.activeSheetId }));
-    done.push('the students');
-  }
-  if (parts.includes('facts')) { facts.restoreAll(snap.facts); done.push('Universities'); }
-  if (parts.includes('partners')) { direct.restoreAll(snap.partners); done.push('the Partner Universities'); }
-  if (parts.includes('cards')) { cards.restoreAll(snap.cards); done.push('the student cards'); }
-  if (parts.includes('records')) {
-    if (Array.isArray(snap.b2b)) b2b.restoreAll(snap.b2b);
-    if (Array.isArray(snap.agents)) agents.restoreAll(snap.agents);
-    if (snap.planning) planning.restoreAll(snap.planning);
-    if (snap.templates) messages.restoreAll(snap.templates);
-    if (snap.sourceOptions) sourceOptions.restoreAll(snap.sourceOptions);
-    if (snap.mockBookings) mockBookings.restoreAll(snap.mockBookings);
-    if (snap.mockGuidelines) mockGuidelines.restoreAll(snap.mockGuidelines);
-    if (Array.isArray(snap.applyThrough)) applyThrough.restoreAll(snap.applyThrough);
-    done.push('the B2B partners, the Dashboard records, the email settings and the consultancy name, the Mock Team\'s bookings and guidelines list and the Apply through choices');
+  // All or nothing (7 Dec 2026): when a part cannot be written (a full disk), every part already changed is put back from the copy
+  // made just now, so the data is never left half from the backup and half as it was.
+  const changed = [];
+  let done;
+  try { done = putBack(snap, parts, changed); } catch (e) {
+    const back = undoPutBack(safety, changed, e);
+    activity.record(req, req.user, 'Backup problem', { app: 'Student Details', changes: [back
+      ? `The restore of ${id} could not be finished (${e.code || 'the data could not be written'}), so everything was put back as it was before. Nothing was restored.`
+      : `The restore of ${id} stopped part-way (${e.code || 'the data could not be written'}) and the data as it was could not be put back. Restore ${safety} (the copy made just before) once the server can write again.`] });
+    return sendJSON(res, 500, { error: back
+      ? 'The restore could not be finished (the server could not write the data), so everything was put back as it was. Nothing was restored. Free some disk space on the server, then try again.'
+      : `The restore stopped part-way and the data as it was could not be put back. Restore ${safety} (the copy made just before) once the server can write again.`, safety });
   }
   activity.record(req, req.user, 'Restored data', { app: 'Student Details', changes: [`Restored ${done.join(', ')} from the backup ${id}. The data as it was before is saved as ${safety}`] });
   return sendJSON(res, 200, { ok: true, restored: done, safety });
@@ -2389,7 +2447,8 @@ server.requestTimeout = 5 * 60 * 1000;
 
 // HOST=127.0.0.1 keeps a copy on the owner's own computer (scripts/start-local.js, scripts/local-live.js) closed to the office
 // network. Unset on the live server, which answers on every address as before.
-require('./one-writer').openDoor(DATA_DIR, server);
+instanceLock.beat(); // the last one before this copy opens its doors
+const door = require('./one-writer').openDoor(DATA_DIR, server);
 server.listen(PORT, process.env.HOST || undefined, () => {
   READY_MS = Math.round(process.uptime() * 1000);
   console.log(`Student Recruit 360 running at http://localhost:${PORT} (ready in ${READY_MS} ms)`);
@@ -2450,12 +2509,23 @@ if (process.env.COURSE_WATCH !== 'off') {
 
 // A restart (pm2, cPanel) lets requests in progress finish, closes the live streams and then exits. Saves are written whole
 // before they are answered, so nothing is half written. A forced exit follows after 5 seconds if something hangs on.
+// The requests passed on by another copy (through the private door) are waited for too (7 Dec 2026): the web server's own close()
+// does not count them, so a stop used to end the process in the middle of one and its save was lost (the other copy answered 502).
+let stopping = false;
 function shutDown() {
+  if (stopping) return;
+  stopping = true;
   stopBackgroundWork(); // no new brotli copy of a file: the stop does not wait for them
+  instanceLock.stop(); // a copy waiting at the door no longer takes this one for one still starting
   saveRecentRevisions();
+  const keptAt = current ? current.revision : null;
   streams.forEach(({ res }) => { try { res.end(); } catch (e) { /* already closed */ } });
   incentive.close(); // the open Incentive tabs' live streams too
-  server.close(() => process.exit(0));
+  let open = 2;
+  // A save answered after the revisions were kept: kept again, so a page a few saves behind still merges after the restart.
+  const closed = () => { open -= 1; if (open) return; if (current && current.revision !== keptAt) saveRecentRevisions(); process.exit(0); };
+  server.close(closed);
+  door.finish(closed);
   // A browser keeps its connection open between requests. Node 19 and later close the idle ones in close(); on Node 18 they held the
   // stop until the forced exit. The streams just ended become idle a moment later, so this runs once more then.
   if (typeof server.closeIdleConnections === 'function') {
@@ -2474,11 +2544,16 @@ process.on('SIGINT', shutDown);
 const COPY_STARTED_MS = Date.now();
 const RESTART_FILES = process.env.RESTART_FILE ? [process.env.RESTART_FILE] : [path.join(ROOT, '..', 'tmp', 'restart.txt'), path.join(ROOT, 'tmp', 'restart.txt')];
 let restartAsked = false;
+// The time each restart file had when this copy started. Only a touch after that counts (7 Dec 2026): a file whose time lies in the
+// future (a clock that was ahead, a copied file) would otherwise read as "touched after the start" by every fresh copy too, and each
+// would stop at once, round and round. A file that is made after the start counts as touched.
+const mtimeOf = (f) => { try { return fs.statSync(f).mtimeMs; } catch (e) { return null; } };
+const RESTART_SEEN = new Map(RESTART_FILES.map((f) => [f, mtimeOf(f)]));
 setInterval(() => {
   if (restartAsked) return;
   for (const f of RESTART_FILES) {
-    let t = 0;
-    try { t = fs.statSync(f).mtimeMs; } catch (e) { continue; }
+    const t = mtimeOf(f);
+    if (t === null || t === RESTART_SEEN.get(f)) continue;
     if (t > COPY_STARTED_MS + 1000) {
       restartAsked = true;
       console.log(`[restart] ${f} was touched after this copy started, so this copy stops and a fresh one takes over.`);

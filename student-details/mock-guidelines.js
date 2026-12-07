@@ -102,8 +102,9 @@ function createMockGuidelines(dir, { now = () => new Date() } = {}) {
       const data = load();
       const entry = data.files.find((f) => f.id === id);
       if (!entry) return { error: 'No such file.' };
-      try { fs.rmSync(path.join(folder, entry.id + entry.ext), { force: true }); } catch (e) { /* already gone */ }
+      // The list first, then the file (7 Dec 2026): a list that cannot be written (a full disk) keeps the file it still names.
       write({ files: data.files.filter((f) => f.id !== id) });
+      try { fs.rmSync(path.join(folder, entry.id + entry.ext), { force: true }); } catch (e) { /* already gone */ }
       return { removed: entry };
     },
   };

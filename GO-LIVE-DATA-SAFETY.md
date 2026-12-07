@@ -60,6 +60,17 @@ start after it. It does not protect changes typed during a restart, so **still d
   `version-backups/` holds the activity record and message log in use, not the closed ones (they never change; they stay in the data
   folder). At every start, `*.tmp` files left by a crash mid-write and half-made `.partial-*` copies in `version-backups/` are deleted,
   only when an hour old or more.
+- **Saves passed on by another copy (7 Dec 2026).** When the host stops the copy that holds the data (a restart, or retiring it while
+  idle), that copy now answers every request another copy has already passed to it before it ends (it used to end in the middle, the
+  other copy answered 502 and the save was not made). A passing copy waits once more for a holder that is still starting instead of
+  answering 503, and sends a request that changes nothing (a page, a list) once more if the holder went away before answering; a save
+  is never sent twice. A long start renews the lock, so a second copy never takes it while the first is still starting.
+- **Restart file.** Only a touch of `tmp/restart.txt` after a copy started stops it; a file dated in the future no longer stops every
+  fresh copy in turn.
+- **Restore and Start fresh are all or nothing (7 Dec 2026).** If a part cannot be written (a full disk), every part already changed is
+  put back from the "before restore" copy and the page says nothing was restored (or deleted). From the page, Restore offers the
+  students, Universities and Partner Universities; the student cards (notes, tasks) and the other records can be put back by the
+  server, but not yet from the page (see the night report of 7 Dec 2026).
 - **Starter university pages.** Added 28 November 2026. A starter page nobody has edited gets the usual application steps back
   (Application submitted, Offer letter received, ...) if it lost them. Nothing else on it changes.
 

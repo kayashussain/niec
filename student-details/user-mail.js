@@ -118,8 +118,10 @@ function createUserMail(dir) {
       const id = safeId(userId);
       if (!id) return { error: 'No such person.' };
       fs.mkdirSync(path.join(dir, 'user-signatures'), { recursive: true, mode: 0o700 });
-      ['png', 'jpg'].forEach((e) => { try { fs.rmSync(path.join(dir, 'user-signatures', `${id}.${e}`), { force: true }); } catch (err) { /* none */ } });
-      writeFileAtomic(path.join(dir, 'user-signatures', `${id}.${type === 'image/png' ? 'png' : 'jpg'}`), bytes);
+      // The new picture first, then the old one of the other kind (7 Dec 2026): a picture that cannot be written keeps the old one.
+      const kind = type === 'image/png' ? 'png' : 'jpg';
+      writeFileAtomic(path.join(dir, 'user-signatures', `${id}.${kind}`), bytes);
+      ['png', 'jpg'].filter((e) => e !== kind).forEach((e) => { try { fs.rmSync(path.join(dir, 'user-signatures', `${id}.${e}`), { force: true }); } catch (err) { /* none */ } });
       return { ok: true };
     },
     picture(userId) {

@@ -197,7 +197,10 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   });
 
   const spend = [];
-  const line = (month, intake, source, detail, campaign, amount, leads, note = '') => spend.push({ id: `a1${String(spend.length).padStart(10, '0')}`, month, intake, source, detail, campaign, amount, leads, note });
+  // A spend line keeps no campaign of its own (planning.js keeps month, intake, source, detail, amount, leads and note): the campaign's
+  // name goes in the note. A field the server does not keep was dropped at the demo's first save, and the version check at the start
+  // then reported it as "emptied or missing" (spend › a10000000000 › campaign, 7 Dec 2026).
+  const line = (month, intake, source, detail, campaign, amount, leads, note = '') => spend.push({ id: `a1${String(spend.length).padStart(10, '0')}`, month, intake, source, detail, amount, leads, note: note || campaign });
   ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07'].forEach((m, i) => line(m, INTAKES[1].id, 'Social Media', 'Facebook or Instagram advert (Meta Ads)', 'Scholarship advert, September 2026 intake', 38000 + i * 4000, 60 + i * 9));
   ['2026-08', '2026-09', '2026-10', '2026-11'].forEach((m, i) => line(m, INTAKES[2].id, 'Social Media', 'Facebook or Instagram advert (Meta Ads)', CAMPAIGNS[i % 3], 52000 + i * 6000, 85 + i * 12));
   ['2026-08', '2026-09', '2026-10'].forEach((m, i) => line(m, INTAKES[2].id, 'Social Media', 'TikTok', '', 18000 + i * 2000, 40 + i * 5, 'Boosted videos'));

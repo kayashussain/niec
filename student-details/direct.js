@@ -329,10 +329,11 @@ function createDirect(dir, {
       const i = data.universities.findIndex((u) => u.id === id);
       const entry = i !== -1 && agreementsOf(data.universities[i]).find((a) => a.id === fid);
       if (!entry) return { error: 'No such file.' };
-      try { fs.rmSync(path.join(filesDir(id), fid + entry.ext), { force: true }); } catch (e) { /* already gone */ }
       const universities = [...data.universities];
       universities[i] = { ...data.universities[i], agreements: agreementsOf(data.universities[i]).filter((a) => a.id !== fid), updatedAt: now().toISOString(), updatedBy: by };
+      // The list first, then the file (7 Dec 2026): a list that cannot be written (a full disk) keeps the file it still names.
       write({ ...data, universities });
+      try { fs.rmSync(path.join(filesDir(id), fid + entry.ext), { force: true }); } catch (e) { /* already gone */ }
       return { university: full(universities[i]), removed: entry };
     },
   };

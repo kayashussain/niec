@@ -14,7 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { writeFileAtomic, localDate } = require('../shared/server-utils');
+const { writeFileAtomic, appendLine, localDate } = require('../shared/server-utils');
 const { createFileStore } = require('./store');
 const Fields = require('./card-fields');
 const { dayWords } = require('../shared/teams'); // a day as the portal writes it ("1 Sep 2026"), the same words as the sheet's refusals
@@ -233,7 +233,7 @@ function createMessageLog(dir, { now = () => new Date(), maxBytes = MESSAGE_LOG_
   }
 
   function append(entry) {
-    fs.appendFileSync(current, JSON.stringify(entry) + '\n', { mode: 0o600 });
+    appendLine(current, JSON.stringify(entry) + '\n'); // a line cut short by a full disk is taken off again
     const st = fs.statSync(current);
     if (st.size <= maxBytes) return;
     const day = localDate(now());

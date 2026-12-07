@@ -34,7 +34,8 @@ test('brotli copies are made one at a time, and none is begun after stopBackgrou
 test('a restart stops the background copies first', () => {
   const server = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'server.js'), 'utf8');
   const stop = server.slice(server.indexOf('function shutDown() {'));
-  assert.ok(/^function shutDown\(\) \{\n  stopBackgroundWork\(\);/.test(stop), 'the first thing a restart does');
+  // After the guard that runs a stop once only (a SIGTERM and the restart file can both ask).
+  assert.ok(/^function shutDown\(\) \{\n  if \(stopping\) return;\n  stopping = true;\n  stopBackgroundWork\(\);/.test(stop), 'the first thing a restart does');
   const base = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'base-path.js'), 'utf8');
   assert.ok(!/zlib\.brotliCompress\(raw/.test(base), 'the folder copies go through the same queue');
 });
