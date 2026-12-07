@@ -17,7 +17,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
-.bk-body { min-height: 100vh; background: #f4f5f7; color: #16181d; font: 400 14px/1.4 "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.bk-body { min-height: 100vh; background: #f4f5f7; color: #16181d; font: 400 14px/normal "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 .bk-body button, .bk-body input { font-family: inherit; }
 .bk-body button { cursor: pointer; }
 .bk-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 32px 24px; }
@@ -36,7 +36,7 @@ html, body { margin: 0; }
 .bk-mark { width: 32px; height: 32px; flex: none; border-radius: 8px; background: #14532d; color: #fff; display: grid; place-items: center; font: 600 13px "IBM Plex Sans", system-ui, sans-serif; }
 .bk-brand { font: 600 15px "IBM Plex Sans", system-ui, sans-serif; color: #16181d; }
 .bk-dim { color: #69707c; font-size: 14px; font-weight: 400; line-height: 1.5; }
-.bk-about > p.bk-dim:first-of-type { line-height: 1.4; }
+.bk-about > p.bk-dim:first-of-type { line-height: normal; }
 .bk-about h1, .bk-done h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: #16181d; }
 .bk-about p.bk-meta { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #3d434d; }
 .bk-about > p.bk-dim:last-child { margin-top: 8px; }

@@ -797,6 +797,7 @@
     // its degrees ("IY1, then this degree") with the route's length, its starting fee and its scholarship; a degree is never shown as
     // direct entry. (pageData has already filed every course under the programme the student starts on.)
     const college = P0.type === 'college' || PATHWAY_RE.test(uni.name) || (data.levels.length > 0 && data.levels.every((l) => PATHWAY_LEVELS.includes(catOf(l))));
+    if (college) sec.classList.add('is-college');
     const programme = (g) => college && PATHWAY_LEVELS.includes(g);
     const progression = (g) => college && !PATHWAY_LEVELS.includes(g) && g !== 'Other courses';
     const levelName = (g) => (programme(g) ? Lv.ABBR[g] : progression(g) ? `${g} (progression)` : SHORT_LEVEL[g] || g);
@@ -883,8 +884,12 @@
     const closedBtn = el('button', 'up-cchip up-cclosed');
     closedBtn.type = 'button';
     closedBtn.addEventListener('click', () => { showClosed = !showClosed; apply(); });
-    line.append(find, chips, closedBtn);
-    tool.append(line, R.head());
+    line.append(chips, closedBtn);
+    // Board U5: the title and the search on one line, the levels under them, all in the toolbar that stays at the top.
+    const titleLine = el('div', 'up-ctool-title');
+    titleLine.append(top.firstChild, find);
+    top.remove();
+    tool.append(titleLine, line, R.head());
     sec.append(tool);
     const note = el('div', 'up-level-note no-print');
     note.hidden = true;

@@ -1849,6 +1849,8 @@ ${IG_DLG} .ig-win .ig-win-foot .btn-primary { border: 0; background: #166534; co
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary:hover { background: #14532d; }
 ${IG_DLG} .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec; color: #69707c; }
 ${IG_DLG} .p-dialog-body.ig-win { padding-bottom: 0; }
+/* Live QA round 3 (7 Dec 2026): an Apple-look rule wrote "Mock Team" above the title for the Mock Team only; board G1 has no such line. */
+${A}.app-mock body #page.mt-page .p-head > div:first-child:has(#igSub)::before { content: none; display: none; }
 `;
 
 // 🔴 STYLE CHANGED (2026-12-06, answer 55, see CSS-CHANGES.md): the Partners pages (Partner Universities, B2B Partners, Agents, Apply
@@ -3033,6 +3035,13 @@ ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-acti
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border: 0; background: #b42318; color: #fff; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger:hover { background: #912018; color: #fff; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+/* Mock QA of 7 Dec against boards K1 to K3, measured in CSS px: the words at the font's own line height (the boards set none), so a
+   table heading is 36px, a day heading 36px, a side list's person 50px; the counts 1px 8px; "3 more" 8px under the last person. */
+${A} body main#page.bkg-page :is(p, span, b, small, a, td, th, label, h2, h3):not(.bkg-ic, .mt-pill, button *, .btn *, .mt-slot *) { line-height: normal; }
+${A} body main#page.bkg-page .mt-count { padding: 1px 8px; line-height: normal; }
+${A} body main#page.bkg-page .mt-side .mt-list-head { padding: 0; }
+${A} body main#page.bkg-page button.mt-more { padding: 8px 0 0; line-height: normal; }
+${A} body main#page.bkg-page .p-head > div > h1 ~ p.bkg-sub, ${A} body main#page.bkg-page .p-card :is(p.mt-hint, .mt-hint) { line-height: normal; }
 `;
 
 function boost(css) {

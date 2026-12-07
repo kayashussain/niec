@@ -18217,6 +18217,55 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
   background: #c4eed0;
   color: #146c2e;
 }
+.app-chrome:not([data-theme="dark"]) .sl-pick-for {
+  color: var(--muted, #444746);
+}
+.app-chrome .sl-pick-for {
+  font-size: 13px;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage {
+  background: #eaf0f7;
+  color: #444746;
+}
+.app-chrome .sl-stage {
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage.is-blue {
+  background: #ecf3fe;
+  color: #0b57d0;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage.is-amber {
+  background: #feefc3;
+  color: #a04100;
+}
+.app-chrome:not([data-theme="dark"]) .sl-stage.is-red {
+  background: #fce8e6;
+  color: #b3261e;
+}
+.app-chrome:not([data-theme="dark"]) .p-pick > .sl-pick-go {
+  color: #146c2e;
+}
+.app-chrome .p-pick > .sl-pick-go {
+  font-size: 13px;
+  font-weight: 500;
+}
+.app-chrome:not([data-theme="dark"]) .sl-pick-hint {
+  color: var(--muted, #444746);
+}
+.app-chrome .sl-pick-hint {
+  font-size: 13px;
+}
+.app-chrome:not([data-theme="dark"]) .sl-share-note {
+  color: var(--muted, #444746);
+}
+.app-chrome .sl-share-note {
+  font-size: 13px;
+}
+.app-chrome:not([data-theme="dark"]) .sl-share-left {
+  color: inherit;
+}
 /* ---- student-details/student-card.css ---- */
 :root.app-chrome:not([data-theme="dark"]) {
   --sc-blue: #0b57d0;
@@ -22006,7 +22055,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block
   color: #1f1f1f;
 }
 .app-chrome .bk-body {
-  font: 400 14px/1.4 var(--cr-font);
+  font: 400 14px/normal var(--cr-font);
 }
 .app-chrome .bk-body button, .app-chrome .bk-body input {
   font-family: inherit;
@@ -22052,7 +22101,7 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block
   line-height: 1.5;
 }
 .app-chrome .bk-about > p.bk-dim:first-of-type {
-  line-height: 1.4;
+  line-height: normal;
 }
 .app-chrome:not([data-theme="dark"]) .bk-about h1, .app-chrome:not([data-theme="dark"]) .bk-done h1 {
   color: #1f1f1f;
@@ -27851,6 +27900,9 @@ html.app-chrome:where([data-theme="dark"]) .bp-row-link {
 html.app-chrome:where([data-theme="dark"]) .dup-name {
   color: #a8c7fa;
 }
+html.app-chrome:where([data-theme="dark"]) .sl-stage.is-blue {
+  color: #a8c7fa;
+}
 html.app-chrome[data-theme="dark"] #view :is(.sc-hero, .sc-side, .sc-main) .btn.btn-primary:hover:not(:disabled) {
   background: #b8d3fb;
   color: #062e6f;
@@ -30438,6 +30490,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ig-win 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ig-win .ig-win-foot .btn-primary:hover { background: #14532d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .ig-win .ig-win-foot .btn-primary:disabled { background: #e4e7ec !important; color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .p-dialog-body.ig-win { padding-bottom: 0 !important; }
+/* Live QA round 3 (7 Dec 2026): an Apple-look rule wrote "Mock Team" above the title for the Mock Team only; board G1 has no such line. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-mock body #page.mt-page .p-head > div:first-child:has(#igSub)::before { content: none !important; display: none !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .p-page:has(.dw-page) { max-width: none !important; padding: 0 40px 28px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager):has(.dw-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body:has(.dw-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .p-page:has(.dw-page) { background: #fff !important; }
@@ -31504,6 +31558,13 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger { border: 0 !important; background: #b42318 !important; color: #fff !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button.ui-ok.danger:hover { background: #912018 !important; color: #fff !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog .ui-actions button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+/* Mock QA of 7 Dec against boards K1 to K3, measured in CSS px: the words at the font's own line height (the boards set none), so a
+   table heading is 36px, a day heading 36px, a side list's person 50px; the counts 1px 8px; "3 more" 8px under the last person. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page :is(p, span, b, small, a, td, th, label, h2, h3):not(.bkg-ic, .mt-pill, button *, .btn *, .mt-slot *) { line-height: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-count { padding: 1px 8px !important; line-height: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .mt-side .mt-list-head { padding: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page button.mt-more { padding: 8px 0 0 !important; line-height: normal !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .p-head > div > h1 ~ p.bkg-sub, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body main#page.bkg-page .p-card :is(p.mt-hint, .mt-hint) { line-height: normal !important; }
 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) :is(h1, h2, h3, p, span, b, i, a, button, input, textarea, select, label, div),
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ns-form):not(#fw0):not(#fw1), html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog:has(.ns-form):not(#fw0):not(#fw1) :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div),
