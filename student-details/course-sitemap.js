@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('../shared/server-utils');
-const { parseCourses } = require('./course-index');
+const { parseCourses, bareCourse } = require('./course-index');
 const { hostsOf } = require('./university-websites');
 
 const UA = 'Mozilla/5.0 (compatible; StudentRecruit360-course-links/1.0; reads the public sitemap only)';
@@ -119,7 +119,7 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
         const known = courseLinks.all(facts.all());
         const add = []; const missing = []; let found = 0;
         courses.forEach((c) => {
-          const bare = c.replace(/\s*\([^)]*\)\s*$/, '').trim(); // "MBA (London)" is also looked up as "MBA"
+          const bare = bareCourse(c); // "MBA (London)" is also looked up as "MBA" (not a top-up as its degree)
           if (known[`${u.id}|${c.toLowerCase()}`] || known[`${u.id}|${bare.toLowerCase()}`]) return;
           const link = pages.length ? matchCourse(c, pages) : '';
           if (!link) { missing.push(c); return; }

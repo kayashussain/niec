@@ -592,10 +592,27 @@
     const c = s.shut ? { part: s.part, shut: s.shut } : (s.before && s.before.shut ? s.before : null);
     return c ? { season: c.part.label, when: c.shut.when, by: c.shut.by } : null;
   }
+  // A course's own apply-by date for the intake shown (night review 5, 7 Dec 2026). A partner keeps one date per course, the one of the
+  // first of its intakes it lists, so a course that starts in January and September can carry September's date ("31 Aug 2027") on the
+  // January page, open for 266 days when January had closed; or January's on the September page, "closed". A date more than 10 months
+  // before the course's first start of that intake, or more than 40 days after its last, is not that intake's: the row then shows the
+  // intake's own date, as a course with no date does. The stored course is not changed.
+  function deadlineFor(c, parts) {
+    const due = c && c.deadline ? parseDate(c.deadline) : null;
+    if (!due || !String(c.start || '').trim()) return (c && c.deadline) || '';
+    const starts = String(c.start).split(/,\s*/).filter((x) => (parts || []).some((p) => p && p.test(x)))
+      .map((x) => /^([a-z]+)\s+(\d{4})$/i.exec(x.trim())).filter((m) => m && MONTHS.includes(m[1].toLowerCase()))
+      .map((m) => Date.UTC(+m[2], MONTHS.indexOf(m[1].toLowerCase()), 1));
+    if (!starts.length) return c.deadline;
+    const t = due.date.getTime();
+    return t < Math.min(...starts) - 305 * 86400000 || t > Math.max(...starts) + 40 * 86400000 ? '' : c.deadline;
+  }
+  const withSeasonDeadline = (courses, parts) => courses.map((c) => { const d = deadlineFor(c, parts); return d === (c.deadline || '') ? c : { ...c, deadline: d }; });
   // Version 1.6: `season` is the intake chosen on Universities (intake-window.js); left out, the automatic window as before.
   // A pathway college's courses filed under the programme the student starts on, each degree marked as one the student progresses to
   // (version 1.6, D1; the stored courses are not changed, only how they are read).
-  const asPathway = (u, courses) => (L().isPathwayCollege(u) ? courses.map((c) => ({ ...c, level: L().pathwayLevel(c.level, c.name), ...(L().isProgramme(c.name) ? {} : { progression: true }) })) : courses);
+  const asPathway = (u, courses) => (L().isPathwayCollege(u) ? courses.map((c) => ({ ...c, level: L().pathwayLevel(c.level, c.name), ...(L().isProgramme(c.name) ? {} : { progression: true }) }))
+    : courses.map((c) => { const level = L().courseLevel(c.level, c.name, false, c.duration); return level === c.level ? c : { ...c, level }; }));
   function pageData(u, season = null) {
     const P = u.profile;
     const w = season || focus();
@@ -604,7 +621,7 @@
       // belongs to the first season read, as a date line with no intake before it does. Nothing of another season is shown instead.
       const live = liveSeason(u, new Date(), season);
       const first = Window().readParts()[0];
-      const courses = asPathway(u, (P.courses || []).filter((c) => (String(c.start || '').trim() ? season.test(c.start) : season.code === first.code)));
+      const courses = withSeasonDeadline(asPathway(u, (P.courses || []).filter((c) => (String(c.start || '').trim() ? season.test(c.start) : season.code === first.code))), [season]);
       const starts = courses.flatMap((c) => String(c.start || '').split(/,\s*/)).filter((x) => season.test(x));
       const shut = live.shut ? { season: season.label, when: live.shut.when, by: live.shut.by } : null;
       return { intake: intakeLabel(starts) || season.label, levels: P.levels || [], courses, deadlines: live.lines, season: season.label, chosen: season.code, ...(shut ? { casClosed: shut } : {}) };
@@ -622,7 +639,7 @@
       // stay beside the one shown while it is open; its dates are not shown until the first has closed.
       const shown = [live.part, ...(live.index === 0 && (w.parts || []).length > 1 ? [Window().readParts()[1]] : [])];
       const inSeason = all.filter((c) => !String(c.start || '').trim() || shown.some((p) => p.test(c.start)));
-      const courses = asPathway(u, inSeason.some((c) => String(c.start || '').trim()) ? inSeason : all);
+      const courses = withSeasonDeadline(asPathway(u, inSeason.some((c) => String(c.start || '').trim()) ? inSeason : all), shown);
       const starts = courses.flatMap((c) => String(c.start || '').split(/,\s*/)).filter((x) => live.part.test(x));
       return { intake: intakeLabel(starts) || (live.index === 0 && P.intake) || live.part.label || w.label, levels: P.levels || [], courses, deadlines: live.lines, season: live.part.label, ...(shut ? { casClosed: shut } : {}) };
     }
@@ -719,5 +736,5 @@
     ['Education', /education|teaching|tesol|\bpgce\b/i], ['Pharmacy', /pharm/i], ['Science', /biolog|chemi|physics|biotech|biomedical|environment|life science|natural science|forensic|zoolog|geolog|mathemat/i]];
   const subjectsOf = (text) => SUBJECT_RULES.filter(([, re]) => re.test(String(text || ''))).map(([name]) => name);
 
-  return { pounds, scholarshipAmount, sources, differences, CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
+  return { deadlineFor, pounds, scholarshipAmount, sources, differences, CARD_LEVELS, SHORT_LEVEL, courseYears, cleanCourseName, plainMoney, levelCard, ownApplyBy, shortMonths, rowIntake, seasonOf, present, pageData, subjectsOf, SUBJECT_RULES, casClosedOf, liveSeason, liveDeadlines, seasonClosedBy, campusesOf, levelOf, intakeLabel, focus, LEVEL_ORDER, tidyTerms, calmCaps, parseDate, dateLine, splitDates, daysLeft, nextApplyBy, isApplyLine, parseCourseText, levelGroup, compact };
 }));

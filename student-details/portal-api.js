@@ -26,7 +26,7 @@ const { eventLabel, eventFor } = require('./source-options');
 const { ROW_ID, optionProblem, cleanOption } = require('./cards');
 const { pointsInside } = require('./media-cache');
 const Messages = require('./messages');
-const { buildIndex, linkKey, parseCourses } = require('./course-index');
+const { buildIndex, linkKey, bareCourse, parseCourses } = require('./course-index');
 const { hostsOf, onHosts } = require('./university-websites');
 const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, MARKETING_CHANNELS, channelOf, DECISION_STATUS, MARKET_KINDS, LISTS: PLANNING_LISTS } = require('./planning');
 const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES } = require('./direct');
@@ -533,7 +533,7 @@ function createPortalApi({
     const firstOf = FactPresent.plainMoney;
     const first = (k) => firstOf(row && row[k]);
     const links = courseLinks.all(facts.all());
-    const linkOf = (name) => links[linkKey(uni.id, name)] || links[linkKey(uni.id, String(name || '').replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+    const linkOf = (name) => links[linkKey(uni.id, name)] || links[linkKey(uni.id, bareCourse(name))] || '';
     let link = linkOf(o.course);
     // Version 1.1: the fee and scholarship are what the university's page shows now (the course's own fee, else its level's), as the
     // team saw them when they shortlisted; the old table of the page is used only when the page shows none. Before, only the old table
@@ -4966,7 +4966,7 @@ function createPortalApi({
       const links = courseLinks.all(facts.all());
       // A course checked on the university's website and not found there carries a warning, for a person to add the link by hand.
       const miss = courseSitemaps ? courseSitemaps.missingFor(uid) : null;
-      const linkOf = (c) => links[linkKey(uid, c)] || links[linkKey(uid, c.replace(/\s*\([^)]*\)\s*$/, '').trim())] || '';
+      const linkOf = (c) => links[linkKey(uid, c)] || links[linkKey(uid, bareCourse(c))] || '';
       const one = (course, group) => { const link = linkOf(course); return { course, group, link, notFound: !link && Boolean(miss && miss.courses.has(course.toLowerCase())) }; };
       const shape = (block) => parseCourses(block).map((c) => one(c.course, c.group));
       // Version 1.6 (the owner, 4 Dec 2026, answer 28): a partner's courses too (the page's profile), so every course row of the live

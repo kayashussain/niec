@@ -336,7 +336,9 @@ test('levels in the owner order: Extended Masters and PhD are their own, "Resear
   assert.strictEqual(FP.levelOf('Doctor of Philosophy in Nursing'), 'PhD');
   assert.strictEqual(FP.levelOf('MRes Management'), 'Masters by Research');
   assert.strictEqual(FP.levelOf('MSc Applied Social Research Methods'), 'Postgraduate');
-  assert.strictEqual(FP.levelOf('Foundation Certificate for Business - Transfer to Master of Science'), 'Pre-Masters');
+  // Night review 5 (7 Dec 2026): a foundation that leads to a master's leads to an undergraduate integrated master's (MSci, MEng): the IFP.
+  assert.strictEqual(FP.levelOf('Foundation Certificate for Business - Transfer to Master of Science'), 'International Foundation Year');
+  assert.strictEqual(FP.levelOf('Pre-Masters Programme for Business - Transfer to Master of Science'), 'Pre-Masters');
 });
 
 test('the Universities list offers only January, February and March 2027, nearest deadline first', () => {
