@@ -471,3 +471,53 @@ To know: between two scripts inside one joined file the browser no longer finish
 between separate files; nothing in these scripts relies on that (all are self-contained modules, and the whole suite passes). The
 first visit to each kind of page fetches its own joined file, which repeats some shared code (portal-ui.js and others) that separate
 files would have shared; after that everything is kept. If the office's browsers reach the portal over HTTP/2, the gain is smaller.
+
+## Style sheets in one file, no Roboto fetched early, three answers with less repeated work (7 Dec 2026, night 3)
+
+Measured first (Chromium, the demo's 260 students and a copy of 3,900, every menu page of owner, asha, bikram, sunita and chitwan, cold
+and warm, two profiles: an office line of 10 Mbit/s and 150 ms with the processor slowed four times, and a live-like line of 6 Mbit/s
+and 600 ms). What was left after the earlier passes: on a first visit each page still named 4 to 7 style sheets of its own; over
+HTTP/1.1 (six files at a time, a whole trip each) those, the menu's sheets, the fonts and the scripts came in three rounds before the
+first answer could be asked. Roboto (44 KB) was fetched early on every page, yet no page draws a word in it any more (checked on every
+page and window of every team with the browser's own font record). The server answers were already quick; the Follow-up list, the
+Dashboard and the menu's badge did some work again for every student.
+
+| # | Change | Code |
+|---|---|---|
+| N1 | A page's own style sheets linked one after another are sent as one file, `c-<fingerprint>.css`, kept for a year: each sheet exactly as it was sent before, in the same order (comments, the "render after" marker and preloads between them are kept, after it). A sheet that leaves a block, string or comment open is never joined. Only the portal's pages (the Incentive page, behind its own password, is left as it was). `data-css` names the files in it; the card drawer looks there for portal.css. All Students prefetches the card's joined sheet instead of the card's three own files. | `shared/server-utils.js` joinStyles, closedCss, prefetchScriptsOf; `student-details/server.js`; `card-drawer.js`; `index.html` |
+| N2 | Roboto is no longer fetched early (IBM Plex Sans still is). A word set in Roboto anywhere would fetch it as before. | `shared/server-utils.js` earlyFetches |
+| N3 | An event's label is kept with the event until its name or date changes (the Follow-up list, the Dashboard, Insights and Events ask it for every student). The Follow-up list passes over a student who is not on it before making the card ready for the account, and asks "may change" once per student. The badge asks "sees every task" once, not once per student. Every answer is the same, byte for byte (91 addresses compared for seven accounts on 3,900 students). | `source-options.js` eventFor; `portal-api.js` followList, /api/tasks/unread |
+
+Requests on a first visit: the card 20 → 14, All Students 26 → 19, Today 16 → 13, the Dashboard 18 → 13. Time to the first useful
+content (the card's name, the list's rows, Today's tasks), the middle of the runs, before → after:
+
+| Page (cold, first visit) | Live-like line | Office line, CPU ÷4 |
+|---|---|---|
+| Admin: a student's card | 2.76 → 2.18 s | 1.33 → 1.15 s |
+| Admin: All Students | 2.95 → 2.32 s | 1.83 → 1.76 s |
+| Admin: Today | 2.34 → 2.19 s | 1.15 → 1.02 s |
+| Admin: Dashboard | 2.80 → 2.26 s | 1.81 → 1.45 s |
+| Admin: Universities | 2.88 → 2.23 s | 1.14 → 1.12 s |
+| Admin: Activity | 2.72 → 2.24 s | 1.33 → 1.26 s |
+
+A second visit was the same before and after (every file is already kept). Server, 3,900 students, the middle of 15: the Follow-up
+Team's All Students 130 → 99 ms, Admin's Dashboard 97 → 80 ms, the badge 5 to 7 → 3 ms.
+
+Nothing looks different: every computed value and box of every element compared, before and after, on 39 pages (Admin, the Manager,
+the Application, Mock and Follow-up Teams and a branch) and in the All Students side panel: the same, except two invisible prefetch
+tags. The screenshots at 1366 x 768 are the same pixel for pixel once each page is drawn afresh; without that, a few corner pixels of
+the menu differ by a shade between two openings, as the browser's partial redraw blends them, and they vary with the timing of the
+fonts. Guarded by `test/speed-night3.test.js` and `test/css-buckets.test.js` (a joined sheet drawn the same as its files as written).
+
+Tried and not kept: asking for the card's prefetched files only after All Students had drawn. Chrome already holds a prefetch back
+until the page's own files are in (seen in its own request log), so it gained nothing.
+
+Needs the owner (not built):
+- **chrome.css is 1.7 MB (112 KB sent) and every page reads all of it**: about 75 ms to read and 60 ms to file its rules on an office
+  PC on every first page of a visit (a page opened from a link reuses it). About a fifth of it is dark-mode rules and most of the rest
+  is for other pages. Splitting it per page, or leaving the dark rules out of the light look, would cut that, but changes how the look
+  is built (scripts/build-chrome.js) and every page would need checking again. Recommended: leave it until the look is settled.
+- **theme.css and apple.css under chrome.css**: chrome.css repeats most of their rules under html.app-chrome; whether the two can go
+  is a look question page by page, not a speed change.
+- **A first visit in a new browser draws Today in Google Sans for a moment** (and fetches it, 37 KB) until the account's kind is known;
+  the account comes inside the page, so it could be set before the first picture. A look change for one moment; left as it is.

@@ -130,8 +130,9 @@
   }
   window.addEventListener('beforeprint', beforePrint);
   window.addEventListener('afterprint', putBack);
-  // Loaded in its own stylesheet-less pages too (Universities): make sure the drawer's look is there.
-  if (!document.querySelector('link[href^="portal.css"]')) {
+  // Loaded in its own stylesheet-less pages too (Universities): make sure the drawer's look is there. A page's style sheets may come
+  // joined in one file (shared/server-utils.js, speed 7 Dec 2026), which names its files in data-css.
+  if (!document.querySelector('link[href^="portal.css"], link[data-css~="portal.css"]')) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = 'portal.css';

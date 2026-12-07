@@ -3748,12 +3748,15 @@ function createPortalApi({
       seen.add(row._id);
       const found = { sheet, row };
       const stage = text(row[STATUS]);
-      // The card as this account is sent it (version 1.6, task J: no note of payment, CAS or visa for the Follow-up Team).
-      const card = cardFor(user, found, all[row._id] || { notes: [], messages: [], options: [], profile: {}, follow: {} });
-      const fo = card.follow || {};
+      const raw = all[row._id] || { notes: [], messages: [], options: [], profile: {}, follow: {} };
       const ours = ['Inquiry', 'Defer'].includes(stage) && (Teams.hasAdminRights(user) || Teams.inView(user, wb, sheet.id, row));
       const stopped = STOPPED.includes(stage);
-      if (!ours && !fo.via && !stopped) return;
+      // A student who is not on the list is passed over before the card is made ready for this account (speed, 7 Dec 2026: most of
+      // the students are not the team's); cardFor sends the follow-up record as the card holds it, so the test is the same.
+      if (!ours && !(raw.follow || {}).via && !stopped) return;
+      // The card as this account is sent it (version 1.6, task J: no note of payment, CAS or visa for the Follow-up Team).
+      const card = cardFor(user, found, raw);
+      const fo = card.follow || {};
       const f = followOf(row, card, todayNo);
       let state;
       if (stopped) state = 'out';
@@ -3773,7 +3776,7 @@ function createPortalApi({
         tag: fo.tag || '', from: fo.from || '', state, tries: f.tries,
         last: f.last ? { at: f.last.at, by: text(f.last.by), what: f.last.what } : null, words: String(words).slice(0, 300),
         next: f.next ? { date: f.next.date, by: f.next.by } : null,
-        canNote: live ? canChange(user, found) : state === 'out' && followTeam(user), canTag: live && canChange(user, found),
+        ...(() => { const may = live && canChange(user, found); return { canNote: live ? may : state === 'out' && followTeam(user), canTag: may }; })(),
         ...(stop ? { stopped: stop, canReturn: Teams.hasAdminRights(user) } : {}),
         ...(['sent', 'applying'].includes(state) ? { progress: progressOf(row, card, stage, !Teams.seesStageTabs(user, row)) } : {}),
       });
@@ -4740,11 +4743,11 @@ function createPortalApi({
       const all = cards.all();
       const seen = cards.seenBy(req.user.username);
       let count = 0;
+      const everyoneU = seesAllTasks(req.user); // once, not once per student (speed, 7 Dec 2026)
       for (const { row } of rowIndex().values()) {
         const c = all[row._id];
         // The same tasks Today lists (a task handed on to another team has left this team's Today), so the red count in the menu can
         // always be cleared on Today (the owner, 21 Nov 2026: the count stayed after Mark all as read).
-        const everyoneU = seesAllTasks(req.user);
         (c && Array.isArray(c.tasks) ? c.tasks : []).forEach((t) => { if (everyoneU || forMe(req.user, t) || gaveIt(req.user, t)) count += unreadOf(req.user, t, seen); });
       }
       // Admin's Data readings notifications (version 1.6, D4) count too, so the menu's number is the bell's.

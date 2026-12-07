@@ -220,7 +220,7 @@ const STATIC_FILES = {
   '/favicon.png': 'image/png',
   '/apple-touch-icon.png': 'image/png',
 };
-const serveStatic = createStaticServer(ROOT, STATIC_FILES);
+const serveStatic = createStaticServer(ROOT, STATIC_FILES, { joinStyles: true }); // a page's style sheets in one file (speed, 7 Dec 2026)
 
 // Files shared with the other app (header, login page, logo, ...). This app answers /login for both,
 // as it sits at the site's root.
