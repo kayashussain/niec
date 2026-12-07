@@ -2273,6 +2273,8 @@ ${A} ${FU} .fu-thread :is(.tk-thread, .tk-body, .tk-inner) { margin: 0; padding:
 ${A} ${FU} .fu-thread .tk-compose { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; }
 ${A} ${FU} .fu-thread .tk-input { flex: 1; height: 40px; min-height: 40px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff; color: #16181d; font-size: 14px; line-height: 20px; box-shadow: none; resize: none; }
 ${A} ${FU} .fu-thread .tk-input::placeholder { color: #69707c; opacity: 1; }
+/* F2 and F3 (QA of 7 Dec 2026): what is typed in a note or an update is regular, as drawn (the Chrome look made it 500) */
+${A} ${FU} :is(.fu-strip textarea, .fu-thread .tk-input) { font-weight: 400; }
 ${A} ${FU} .fu-thread .tk-input:is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
 ${A} ${FU} .fu-thread .tk-send, ${A} ${FU} .fu-thread .tk-send:disabled { flex: none; height: 40px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #166534; color: #fff; font-size: 14px; font-weight: 500; box-shadow: none; opacity: 1; }
 ${A} ${FU} .fu-thread .tk-send:disabled { cursor: default; }
@@ -2311,7 +2313,8 @@ ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax
 ${A} ${FU} :is(.fu-panel, .fu-bar, .fu-tags) { line-height: normal; }
 ${A} ${FU} :is(.fu-panel, .fu-bar, .fu-tags) * { line-height: inherit; }
 ${A} ${FU} .fu-row.head { padding: 0; border-bottom: 1px solid #e7e9ee; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #69707c; }
-${A} ${FU} .fu-row.head > * { white-space: nowrap; }
+/* a heading wraps to a second line on a narrow window rather than running into the next one (QA of 7 Dec 2026: "Next follow-up" ran into "Interest level" at 910px) */
+${A} ${FU} .fu-row.head > * { white-space: normal; line-height: 1.3; }
 ${A} ${FU} #list > .fu-item, ${A} ${FU} #list > .fu-row:not(.head) { border-bottom: 1px solid #eef0f3; contain-intrinsic-size: auto 82px; }
 ${A} ${FU} #list > .fu-item:has(> .fu-strip) { border-bottom-color: #e7e9ee; background: #fbfcfd; }
 ${A} ${FU} #list > .fu-item:has(> .fu-strip) > .fu-row { border-bottom: 1px solid #eef0f3; }
@@ -2387,7 +2390,7 @@ ${A} ${FU} .fu-empty { padding: 34px 20px; border: 0; font-size: 14px; color: #6
 ${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {
-${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) auto; }
+${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) 118px; } /* the buttons' column a fixed width, so the headings line up with the rows (an auto column sized itself to the empty heading cell; QA of 7 Dec 2026) */
 /* Follow-up QA of 7 Dec 2026 at 910px: the interest level and the pill kept whole, the two buttons one above the other. */
 ${A} ${FU} .fu-tgv { width: auto; }
 ${A} ${FU} .fu-act { flex-direction: column; align-items: stretch; }
