@@ -2704,6 +2704,57 @@ ${A} body:not(#pt0) main.ev-page #eventView .ev-head-words { flex: 1 1 420px; }
 /* E3, New event or campaign: the title in ink, the Note box 64px tall. */
 ${L} body:not(#pt0) dialog.p-dialog:has(.ev-win) .p-dialog-head h2 { color: #16181d; }
 ${A} body:not(#pt0) dialog.p-dialog:has(.ev-win .p-form-2) textarea { height: 64px; min-height: 64px; padding: 10px 12px; resize: none; box-sizing: border-box; }
+/* Measured QA of 7 Dec 2026 against boards E1 to E4: every line at the font's normal height as drawn (the page and its windows read
+   1.5 from the portal's base, so chips were 26px for 24, and every card and row taller than the boards); the titles keep 1.2. */
+${A} body .ev-page :is(p, span, b, small, i, a, button, label, div, td, th, li), ${A} body dialog.p-dialog:has(.ev-win) :is(p, span, b, small, a, button, label, div, td, th, li) { line-height: normal; }
+${A} body .ev-page .p-head h1 { line-height: 1.2; }
+/* An opened event as board E2: the chips 24px; a figure's number 6px under its label; each box's heading a 52px bar; the follow-up
+   tiles 10px 12px with the number at 24px (20px, 1.2) and 12px words; the list's heading row 40px; a name 14px. */
+${A} body .ev-page .ev-tag { height: 24px; min-height: 24px; }
+${A} body .ev-page .ev-band-cell > b { margin-top: 6px; }
+${A} body .ev-page .ev-box > h3.ev-box-title { display: flex; align-items: center; min-height: 53px; box-sizing: border-box; padding: 0 12px 0 16px; }
+${A} body .ev-page .ev-box-head { display: flex; align-items: center; min-height: 53px; box-sizing: border-box; padding: 0 12px 0 16px; }
+${A} body .ev-page .ev-box-head > h3.ev-box-title { padding: 0; min-height: 0; }
+${A} body .ev-page .ev-tile { padding: 10px 12px; gap: 0; }
+${A} body .ev-page .ev-tile > b { font-size: 20px; line-height: 1.2; }
+${A} body .ev-page .ev-tile > span { font-size: 12px; }
+${A} body .ev-page .ev-person.head { min-height: 40px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; align-items: center; }
+${A} body .ev-page .ev-person .who { font-size: 14px; }
+/* The window titles at the font's normal height (18px words on a 23px line, boards E3 and E4). */
+${A} body dialog.p-dialog:has(.ev-win) .p-dialog-head h2 { line-height: normal; }
+/* The upload review as board E4 (no Line column, answer 52): the file line under the title in the window's head, then the counts, the
+   intake and the list in bands divided by hairlines, the list edge to edge with one line a row (a cut cell shows all on hover), the
+   result as a pill with its dot, and Choose another file, Cancel and the main button under a hairline. Same lines, counts, intake
+   and buttons; nothing is saved until the main button is pressed. */
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .p-dialog-head { padding: 20px 24px 0; border-bottom: 0; align-items: flex-start; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .p-dialog-head .p-x { margin: -6px -6px -13px 0; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .p-dialog-body.ev-rv { display: flex; flex-direction: column; gap: 0; padding: 0; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-sub { margin: 0; padding: 4px 24px 20px; border-bottom: 1px solid #e7e9ee; font-size: 13px; font-weight: 400; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 14px 24px; border-bottom: 1px solid #e7e9ee; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-count { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 10px; border-radius: 14px; font-size: 13px; font-weight: 500; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-count > b { font-weight: 600; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-intake { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 24px; border: 0; border-bottom: 1px solid #e7e9ee; border-radius: 0; font-size: 13px; font-weight: 400; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-intake label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-intake select { height: 36px; min-height: 36px; padding: 0 30px 0 10px; border-radius: 9px; font-size: 14px; font-weight: 500; }
+${L} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-intake select { border: 1px solid #d0d5dd; background-color: #fff; color: #16181d; }
+${L} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-intake > span { color: #69707c; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-missing { margin: 12px 24px; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table { max-height: 400px; overflow: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table th { box-sizing: border-box; height: 40px; padding: 0 12px; text-align: left; font-size: 13px; font-weight: 500; white-space: nowrap; border-bottom: 1px solid #e7e9ee; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table th:nth-child(1) { width: 18%; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table th:nth-child(2) { width: 13%; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table th:nth-child(3) { width: 21%; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table th:nth-child(4) { width: 10%; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table th:nth-child(5) { width: 14%; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table td { box-sizing: border-box; height: 48px; padding: 0 12px; font-size: 14px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; border-bottom: 1px solid #f0f2f5; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table td > :is(b, .why) { font-weight: 400; white-space: nowrap; }
+${L} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-table td .why { color: #16181d; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-pill::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-foot { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 24px; border-top: 1px solid #e7e9ee; }
+${A} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-again { padding: 0; border: 0; background: none; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+${L} body dialog.p-dialog:has(.ev-rv.ev-win) .ev-rv-again { color: #16181d; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the Mock Team's Bookings page (Upcoming, Available slots, Setup) in the canvas look | from: the Chrome
