@@ -298,6 +298,9 @@ Read this before proposing or building any change. README.md explains the system
     cross like every window; a long window (Edit profile, Payment, Mock) keeps its buttons fixed at its foot while its body scrolls; the
     browser's own Application Status list keeps its blue chosen line (it is the system's list); the Application Team keeps Share without
     Shortlist on Universities (21 Nov).
+63. **Kept as they are, against the boards** (the owner, 7 Dec 2026): Fold the menu stays the plain row of board M2 (not D1/D2's
+    outlined button); Incentive keeps its separate grid columns (keyboard and Excel export need them); the Partner side panel keeps its
+    clickable phone and email links; the Events list keeps the applied count beside the percentage. Do not "fix" these to the boards.
 
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
