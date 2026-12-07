@@ -862,7 +862,7 @@
         const words = field('What was done?', { kind: 'area', max: 2000, wide: true, placeholder: tag === 'application' ? 'e.g. Application ID 12345.' : tag === 'noc' ? 'e.g. Documents uploaded.' : tag === 'medical' ? 'e.g. The student will bring the report on Monday.'
           // Version 1.6, fix round 2: no document checklist (decisions 4 and 7); a suggestion for the task's own kind.
           : tag === 'payment' ? 'e.g. Paid at the bank, receipt sent by email.' : tag === 'visa' ? 'e.g. Decision letter received by email.' : 'e.g. Called the student; they will bring it on Monday.' });
-        if (asks) words.wrap.append(el('small', 'td-hint', 'Needed if you record nothing above.'));
+        // No "Needed if you record nothing above" hint: the choice above is always asked first, so it was never true (crash hunt, 7 Dec 2026).
         words.input.rows = 2; words.input.dataset.words = '1'; words.input.dataset.was = words.input.placeholder;
         form.append(words.wrap);
         if ((simple && (!oneStep || asks)) || notesOptional) { const l = words.wrap.querySelector('.p-label'); l.replaceChildren(!F5 && (tag === 'noc' || tag === 'medical') ? 'Comments (optional)' : 'Notes (optional)'); words.input.placeholder = 'Anything the next person should know.'; }
