@@ -48,7 +48,10 @@
   // The intake chosen (version 1.6, the owner, 4 Dec 2026, answer 26): intake-choice.js asks for it before the page is drawn.
   let season = null;
   const IC = window.IntakeChoice;
-  function say(text, error) { const m = $('msg'); m.textContent = text || ''; m.className = 'no-print msg' + (error ? ' error' : ''); }
+  function say(text, error) {
+    const m = $('msg'); m.textContent = text || ''; m.className = 'no-print msg' + (error ? ' error' : '');
+    if (error) { const skel = document.querySelector('#view > .uv-skel'); if (skel) skel.remove(); } // the loading outline goes with an error (speed, 6 Dec 2026)
+  }
 
   // Text with "## " headings and "- " bullets, as headings, lists and paragraphs.
   function richText(parent, text, { sub = false } = {}) {
