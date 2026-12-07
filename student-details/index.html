@@ -4,7 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>All Students · Student Recruit 360</title>
-<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" type="image/png" href="favicon.png" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -125,8 +124,9 @@
 <script src="app.js"></script>
 <span id="sr360-ready" hidden></span>
 <!-- Speed (6 Dec 2026): the files a student's card needs beyond this page's own, fetched at the lowest priority once the page is in, so the
-     first card opened in the side panel does not wait for them. Nothing runs from here; the card page loads them itself as before. -->
+     first card opened in the side panel does not wait for them. Nothing runs from here; the card page loads them itself as before.
+     data-scripts-of: the server names the card page's scripts as that page loads them (shared/server-utils.js, speed 3). -->
 <link rel="prefetch" href="student-card.css" as="style" /><link rel="prefetch" href="student-look.css" as="style" /><link rel="prefetch" href="simple-card.css" as="style" />
-<link rel="prefetch" href="intake-window.js" as="script" /><link rel="prefetch" href="fact-finder.js" as="script" /><link rel="prefetch" href="assign-task.js" as="script" /><link rel="prefetch" href="doc-shrink.js" as="script" /><link rel="prefetch" href="student-page.js" as="script" />
+<link rel="prefetch" data-scripts-of="student.html" />
 </body>
 </html>
