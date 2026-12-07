@@ -1,7 +1,7 @@
 // A branch's Dashboard in figures, and what each student has reached (the owner, 27 and 28 Nov 2026). It only reads: the students given to
 // it are the branch's own, and nothing is changed. recordOf reads one student; journeyOf serves the branch Today; branchInsights (below)
 // works out the Dashboard intake by intake; universityStudents serves the Universities pages.
-const { isoDate, PIPELINE, STEPS, deposits } = require('./dashboard-stats');
+const { isoDate, PIPELINE, STEPS, deposits, visaRefused } = require('./dashboard-stats');
 const { squash } = require('./sheet-sync');
 const UniNames = require('./uni-names');
 
@@ -45,7 +45,7 @@ function recordOf({ row, card = {}, apps = [] }, today) {
     applied: earliest(list.map((a) => a.applied)), offered: earliest(list.map((a) => a.offer)),
     hasApplied: list.some((a) => a.applied), hasOffer: list.some((a) => a.offer),
     paid: date('PAYMENT DATE'), cas, hasCas: Boolean(cas) || ['Visa Lodge'].includes(stage) || issued,
-    lodged: date('VISA LODGE DATE'), visa, issued, refusedVisa: stage === 'Visa Rejected',
+    lodged: date('VISA LODGE DATE'), visa, issued, refusedVisa: visaRefused(row, stage),
     // What the Dashboard also takes as proof (dashboard-stats.js progressOf), so a branch and the Dashboard count the same student the
     // same way: a deposit amount and a CAS requested day prove the payment, the stage proves the first steps.
     deposit: deposits(row) > 0, casRequested: date('CAS REQUESTED DATE'), rank: PIPELINE.indexOf(stage),

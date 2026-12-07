@@ -3856,7 +3856,8 @@ function createPortalApi({
       return n.error ? { status: 400, json: { error: n.error } } : { status: 200, json: { ok: true } };
     }
     if (action === 'note') {
-      if (item.state === 'out') return { status: 400, json: { error: 'A stopped student takes a note only. Only Admin can bring the student back.' } };
+      // Named with the stage (night review C, 7 Dec 2026): the student may have been moved to Hold or Withdrawn while the note was typed.
+      if (item.state === 'out') return { status: 400, json: { error: `${name} is now at ${item.stage}: a stopped student takes a note only, with no next follow-up date. Only Admin can bring the student back. Your words are still in the box.` } };
       const date = text(body.next);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) return { status: 400, json: { error: 'Choose the next follow-up date.', field: 'next' } };
       if (date <= cards.today()) return { status: 400, json: { error: 'The next follow-up date is after today.', field: 'next' } };

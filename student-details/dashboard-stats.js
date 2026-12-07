@@ -41,6 +41,10 @@ const STEPS = [
 const text = (v) => String(v ?? '').trim();
 const has = (row, col) => text(row[col]) !== '';
 const dated = (row, col) => isoDate(row[col]) !== ''; // version 1.2: an event counts only with a real day
+// A refused visa (night review C, 7 Dec 2026): the stage Visa Rejected, or a Visa Refused Date saved on the card's Visa tab while the
+// student still waits at Visa Lodge (decision 2: the saved day is the event, the stage is not moved by it). A Visa Received Date wins,
+// as on the card. The Dashboard's visa outcomes, its success rate and a branch's figures all count refusals this one way.
+const visaRefused = (row, status) => !dated(row, 'VISA RECEIVED DATE') && (String(status ?? '').trim() === 'Visa Rejected' || dated(row, 'VISA REFUSED DATE'));
 
 // "2026-03-05" or "3/5/2026" (month first, as the sheet shows it) -> "2026-03-05", else ''.
 // Version 1.4 (speed): the same few thousand dates are read again for every student on every Today, Dashboard and work list, so each
@@ -122,7 +126,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 // answer is remembered by exactly what it reads (the stage and these columns). An empty cell, null and a missing one read the same
 // everywhere below; a number is marked, as an amount reads it differently from its text. The answer is shared: nothing changes it.
 const PROGRESS_COLUMNS = ['MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE',
-  'PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', ...INSTALLMENTS, 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'CAS REQUESTED DATE'];
+  'PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', ...INSTALLMENTS, 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'CAS REQUESTED DATE', 'VISA REFUSED DATE'];
 const PROGRESS_SEEN = new Map();
 const progressKeyPart = (v) => (typeof v === 'number' ? `\u0002${v}` : String(v ?? ''));
 function progressOf(row, status) {
@@ -146,7 +150,7 @@ function progressWorkedOut(row, status) {
     // Version 1.6, task J: a later installment's day is a payment too.
     paid: dated(row, 'PAYMENT DATE') || ['2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE'].some((c) => dated(row, c)) || deposits(row) > 0,
     cas: dated(row, 'CAS RECEIVED DATE'),
-    lodged: dated(row, 'VISA LODGE DATE') || dated(row, 'VFS ATTENDED DATE') || status === 'Visa Rejected', // a refusal answers a lodged visa
+    lodged: dated(row, 'VISA LODGE DATE') || dated(row, 'VFS ATTENDED DATE') || status === 'Visa Rejected' || dated(row, 'VISA REFUSED DATE'), // a refusal answers a lodged visa
     visa: dated(row, 'VISA RECEIVED DATE'),
   };
   const reached = {};
@@ -290,7 +294,7 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
     Object.keys(nos).forEach((key) => { if (nos[key]) quality.atStageNoDate[key] += 1; });
 
     for (let n = 1; n <= 4; n += 1) if (has(row, `MOCK SCHEDULE ${n}`)) k.mockInterviews += 1;
-    if (status === 'Visa Rejected') k.rejected += 1;
+    if (visaRefused(row, status)) k.rejected += 1;
     if (s.left) k.left += 1;
     if (s.active) k.active += 1;
 
@@ -375,4 +379,4 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   };
 }
 
-module.exports = { buildDashboard, stageGaps, isoDate, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, progressWorkedOut, PROGRESS_COLUMNS, median, deposits, chaseRules, CHASE_LABELS };
+module.exports = { buildDashboard, stageGaps, isoDate, visaRefused, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, progressWorkedOut, PROGRESS_COLUMNS, median, deposits, chaseRules, CHASE_LABELS };

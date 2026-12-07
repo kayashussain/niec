@@ -120,6 +120,10 @@
   let editingField = '';
   // The day in Nepal (night review 8, 7 Dec 2026), whatever the computer's own time zone; only a stand-in until the server's day arrives.
   const today = () => window.Portal.dateText(new Date(), 'en-CA', { timeZone: 'Asia/Kathmandu' });
+  // The day a file was uploaded, as the reader's own day (the office's, in Nepal), the same in the Documents list and in the Upload
+  // window's "Replace file 1 (8 Dec 2026)" (night review C, 7 Dec 2026: the window read the UTC day off the stored time, so a file
+  // uploaded before 5:45 am in Nepal was "7 Dec" there and "8 Dec" in the list beside it).
+  const fileDay = (iso) => { const x = new Date(iso); return iso && !Number.isNaN(x.getTime()) ? window.Portal.dateText(x, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : day(String(iso || '').slice(0, 10)); };
   const FIELDS = [
     { key: 'EMAIL', on: 'sheet', label: 'Email', type: 'email', get: () => data.student.email, link: (v) => 'mailto:' + v, max: 120 },
     { key: 'CONTACT NUMBER', on: 'sheet', label: 'WhatsApp', type: 'tel', get: () => data.student.phone, wa: true, max: 40 },
@@ -889,7 +893,6 @@
       // of 6 Dec 2026). A Word (.docx) document opens in a window, read in the browser (mammoth.js, the owner, 6 Dec 2026).
       const all = docsOf(t.key);
       const shown = t.name.replace(/ Of /g, ' of '); // shown in sentence style; the stored type name stays as it is
-      const localDay = (iso) => { const x = new Date(iso); return isNaN(x) ? day(String(iso || '').slice(0, 10)) : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep'); };
       const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
       const fileLinks = (f, into) => {
         const url = fileUrl(f); const join = (f.slot || 1) > 1 ? '&' : '?';
@@ -902,10 +905,10 @@
       const ic = el('span', 'nc-doc-ico'); ic.append(icon('file'));
       const words = el('div', 'nc-doc-words');
       words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
-      if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${localDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
+      if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
       else if (all.length > 1) all.forEach((f) => {
         const line = el('div', 'nc-doc-meta nc-doc-file');
-        const w = el('span', '', `File ${f.slot || 1} · Added ${localDay(f.uploadedAt)}`); w.title = fileTitle(f);
+        const w = el('span', '', `File ${f.slot || 1} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
         line.append(w); fileLinks(f, line); words.append(line);
       });
       else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
@@ -989,7 +992,7 @@
         slotBox.hidden = !kept.length;
         if (!kept.length) { chosenSlot = 1; return; }
         slotBox.append(el('span', 'lg-form-label', kept.length < F.MAX_DOCUMENT_FILES ? 'Add or replace' : 'Replace which file?'));
-        const opts = [...(kept.length < F.MAX_DOCUMENT_FILES ? [[kept.length + 1, `Add as file ${kept.length + 1}`]] : []), ...kept.map((k) => [k.slot || 1, `Replace file ${k.slot || 1} (${day(String(k.uploadedAt || '').slice(0, 10))})`])];
+        const opts = [...(kept.length < F.MAX_DOCUMENT_FILES ? [[kept.length + 1, `Add as file ${kept.length + 1}`]] : []), ...kept.map((k) => [k.slot || 1, `Replace file ${k.slot || 1} (${fileDay(k.uploadedAt)})`])];
         opts.forEach(([n, label]) => {
           const r = h('input', { type: 'radio', name: 'doc-slot', value: String(n) });
           r.checked = n === chosenSlot;
@@ -1006,7 +1009,7 @@
         const ext = ready ? ready.ext : f ? window.DocShrink.extOf(f.name) : '';
         // The choice above already says which file is replaced: no second note (the owner, 5 Dec 2026: fewer words).
         warn.hidden = true;
-        if (d) warn.textContent = `Replaces file ${d.slot || 1}, uploaded ${day(String(d.uploadedAt || '').slice(0, 10))}.`;
+        if (d) warn.textContent = `Replaces file ${d.slot || 1}, uploaded ${fileDay(d.uploadedAt)}.`;
         ok.textContent = d ? 'Upload and replace' : 'Upload';
         ok.disabled = !ready || !chosenSlot;
       }
@@ -1325,7 +1328,8 @@
     // Board N6: the labels in sentence case ("Visa lodged", "UKVI interview"), the Visa received day in green; the window keeps the column names.
     const rows = [['Visa lodged', cell('VISA LODGE DATE')], ['VFS attended', cell('VFS ATTENDED DATE')], ['UKVI interview', ukvi, ukvi === 'Yes' ? 'is-booked' : ' ']];
     if (ukvi === 'Yes') rows.push(['Interview result', res, res === 'Pass' ? 'is-done' : res === 'Fail' ? 'is-fail' : ' ']);
-    if (!(ukvi === 'Yes' && res === 'Fail') || cell('VISA RECEIVED DATE')) rows.push(['Visa received', cell('VISA RECEIVED DATE'), '', 'is-good']);
+    // A refused visa (Fail, or a Visa Refused Date saved with No) shows no empty "Visa received" line above it (night review C).
+    if (!((ukvi === 'Yes' && res === 'Fail') || cell('VISA REFUSED DATE')) || cell('VISA RECEIVED DATE')) rows.push(['Visa received', cell('VISA RECEIVED DATE'), '', 'is-good']);
     if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa refused', cell('VISA REFUSED DATE'), '', 'is-bad']);
     // What All Students keeps about the visa besides (typed there): shown when there is something.
     if (cell('E-VISA')) rows.push(['E-Visa (All Students)', cell('E-VISA')]);

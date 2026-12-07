@@ -125,7 +125,7 @@
       table.append(h('thead', {}, head));
       const body = el('tbody');
       let lastDay = '';
-      const firstNext = data.upcoming[0] && data.upcoming[0].day === new Date().toLocaleDateString('en-CA') ? data.upcoming[0].id : ''; // the one blue button: the next mock, only on the day it is held
+      const firstNext = data.upcoming[0] && data.upcoming[0].day === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }) ? data.upcoming[0].id : ''; // the one blue button: the next mock, only on the day it is held
       data.upcoming.forEach((b) => {
         if (b.day !== lastDay) {
           lastDay = b.day;
@@ -318,7 +318,7 @@
       if (!Object.keys(dates).length) dateRows.append(el('p', 'mt-empty', 'No date of its own yet.'));
     };
     drawDates();
-    const pickDay = h('input', { type: 'date', class: 'p-input', 'aria-label': 'The date', min: new Date().toLocaleDateString('en-CA') });
+    const pickDay = h('input', { type: 'date', class: 'p-input', 'aria-label': 'The date', min: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }) }); // today in Nepal, as the server's days (night review C)
     const add = h('button', { type: 'button', class: 'btn mt-tonal' }, 'Add the date');
     // The date box (the portal writes "Choose a date" in it and opens its calendar) with the board's calendar icon at the right (K2).
     const dateBox = h('span', { class: 'mt-date' }, pickDay, icon(ICON.cal));

@@ -11,7 +11,7 @@
 //     step, so an old sheet without dates still reads right.
 //   - Every finding carries the numbers it rests on, why it matters, the decision it asks for and how to measure it.
 
-const { isoDate, progressOf, stageGaps, LEFT, median } = require('./dashboard-stats');
+const { isoDate, progressOf, stageGaps, LEFT, median, visaRefused } = require('./dashboard-stats');
 const { newestSheet } = require('../shared/teams');
 const { localDate } = require('../shared/server-utils');
 const { eventFor } = require('./source-options');
@@ -52,11 +52,12 @@ function readStudents(workbook, cards) {
       const card = (cards && cards[row._id]) || EMPTY_CARD;
       const prof = card.profile || {};
       const left = LEFT.includes(status);
+      const refused = visaRefused(row, status); // the stage, or a Visa Refused Date saved at Visa Lodge (dashboard-stats.js)
       const notes = card.notes || [];
       out.push({
         id: row._id, sheetId: sheet.id, intake: sheet.name, sheetIndex,
         name: `${text(row['FIRST NAME'])} ${text(row['LAST NAME'])}`.trim(),
-        status, p, left, refused: status === 'Visa Rejected', visa: Boolean(p.reached.visa), active: !left && !p.reached.visa && status !== 'Visa Issued',
+        status, p, left, refused, visa: Boolean(p.reached.visa), active: !left && !p.reached.visa && status !== 'Visa Issued',
         inquiry: status === 'Inquiry',
         source: text(row['STUDENT SOURCE']), detail: text(prof.sourceDetail),
         level: text(prof.studyLevel), subject: text(prof.subject), where: text(prof.location), budget: text(prof.budget),

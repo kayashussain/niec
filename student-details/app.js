@@ -428,7 +428,7 @@
       const value = input.value;
       if (value === original) return;
       // Said as a typed cell says it: "Sarita Shrestha: Mock schedule 1 from "empty" to "1 Dec 2027"." (the box's label names both).
-      const day = (v) => { const t = Date.parse(String(v || '') + 'T00:00:00Z'); return v && Number.isFinite(t) ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : v || 'empty'; };
+      const day = (v) => { const t = Date.parse(String(v || '') + 'T00:00:00Z'); return v && Number.isFinite(t) ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep') : v || 'empty'; };
       const m = /^(.+) for (.+)$/.exec(input.getAttribute('aria-label') || '');
       const detail = m ? `${m[2]}: ${m[1].charAt(0) + m[1].slice(1).toLowerCase()} from "${day(original)}" to "${day(value)}".` : undefined;
       confirmChange(() => apply(value), () => { input.value = original; markEmptyDate(input); }, detail);
