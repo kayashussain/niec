@@ -118,7 +118,8 @@
   // owner, 21 Nov 2026); what was kept for them stays in the student's file.
   let editingHero = false; // kept for the key handlers: the name is now changed in Edit profile
   let editingField = '';
-  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  // The day in Nepal (night review 8, 7 Dec 2026), whatever the computer's own time zone; only a stand-in until the server's day arrives.
+  const today = () => window.Portal.dateText(new Date(), 'en-CA', { timeZone: 'Asia/Kathmandu' });
   const FIELDS = [
     { key: 'EMAIL', on: 'sheet', label: 'Email', type: 'email', get: () => data.student.email, link: (v) => 'mailto:' + v, max: 120 },
     { key: 'CONTACT NUMBER', on: 'sheet', label: 'WhatsApp', type: 'tel', get: () => data.student.phone, wa: true, max: 40 },
@@ -604,7 +605,7 @@
     // As the system works (the owner, 24 Nov 2026), in the words of Today for the Mock Team: each mock says whether it is Done, held with
     // no feedback written yet, Booked for a day to come, Not booked (the next one, at Mock Stage) or Not yet; the feedback is plain text,
     // and the Pre-CAS result is Passed, Fail or No result yet. Only the display changes: what is edited and saved is the same.
-    const todayIso = (data && data.today) || new Date().toISOString().slice(0, 10);
+    const todayIso = (data && data.today) || today();
     const inMock = String((data.student && data.student.stage) || '') === 'Mock Stage';
     // The booking of each mock (its time, who takes it, the answer after it) comes from Bookings, read only.
     const info = Array.isArray(data.mockInfo) ? data.mockInfo : [];
@@ -1745,7 +1746,7 @@
     // 🔴 Version 1.6 (the owner, 4 Dec 2026, answer 24): an application only on All Students is kept in University options when Save is
     // pressed, never on opening the window; Cancel leaves everything as it was (it used to be saved on opening, with timeline notes).
     const sameUni = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const todayIso = data.today || new Date().toISOString().slice(0, 10);
+    const todayIso = data.today || today();
     const saved = await dialog(`${o.university}${o.course ? ': ' + o.course : ''}`, (body, close) => {
       const form = el('div', 'p-form');
       // The university and the course can be corrected here too (a wrong name, or a course changed), not only the answer.
@@ -1825,7 +1826,7 @@
   // university, the course and the partner it went through, the day it was submitted and, if it is known, the answer. It is kept in
   // University options like any other application, so Update, the Priority University and the timeline work on it the same way.
   async function addApplication() {
-    const todayIso = data.today || new Date().toISOString().slice(0, 10);
+    const todayIso = data.today || today();
     const pc = await partnerChoices().catch(() => null);
     const endedSet = new Set((pc && pc.endedPartners) || []);
     const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
@@ -2151,7 +2152,7 @@
     // The application and the offer are recorded per university, under Applications (the owner, 17 Nov 2026).
     else if (s.stage === 'Application Stage' && !applied && data.card.options.some((o) => o.sent && !o.applied && !o.skipped)) step = { title: 'Record the applications', why: 'The day each university was applied to', apps: true, act: 'Record submission', pick: () => { const w = data.card.options.filter((o) => o.sent && !o.applied && !o.skipped); return w.length === 1 ? w[0] : null; } };
     else if (applied && !iso(row['OFFER RECEIVED DATE']) && ['Application Stage', 'Mock Stage'].includes(s.stage)) {
-      const waited = Math.max(0, Math.round((Date.parse(data.today || new Date().toISOString().slice(0, 10)) - Date.parse(applied)) / 86400000));
+      const waited = Math.max(0, Math.round((Date.parse(data.today || today()) - Date.parse(applied)) / 86400000));
       step = { title: 'Record the offer', why: `Applied ${day(applied)}, ${waited} ${waited === 1 ? 'day' : 'days'} ago`, apps: true, act: 'Record offer', pick: () => { const w = data.card.options.filter((o) => o.id && o.applied && !o.offer && !o.refused && !o.withdrawn && !o.skipped); return w.length === 1 ? w[0] : null; } };
     } else if (s.stage && !['Inquiry', 'Visa Issued', ...F.LOST_STAGES].includes(s.stage) && (!pp.dob || !pp.passportNo || !pp.address)) {
       const gone = [['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address]].filter(([, v]) => !v).map(([k]) => k);

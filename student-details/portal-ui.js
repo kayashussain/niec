@@ -537,7 +537,7 @@
       function build(state) {
         const form = el('div', 'p-form td-done-form');
         ask.append(form);
-        const today = (state && state.today) || o.today || new Date().toISOString().slice(0, 10);
+        const today = (state && state.today) || o.today || dateText(new Date(), 'en-CA', { timeZone: 'Asia/Kathmandu' }); // the day in Nepal, never UTC's
         const sheet = (state && state.sheet) || {};
         // A short question answered with pills; nothing is chosen until the person chooses.
         const question = (label, choices, onChange) => {

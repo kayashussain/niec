@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { writeFileAtomic } = require('../shared/server-utils');
+const { writeFileAtomic, localDate } = require('../shared/server-utils');
 const { UWL_DETAILS } = require('./fact-seed-uwl');
 const { YSJU_DETAILS } = require('./fact-seed-ysju');
 const { BANGOR_DETAILS } = require('./fact-seed-bangor');
@@ -266,7 +266,7 @@ const PATHWAY = Levels.PATHWAY_NAME;
 // Version 1.6 (the owner, 4 Dec 2026, answer 26): with an intake chosen on Universities (`season`, intake-window.js) a card says what
 // the university has for that intake only: its courses, its nearest deadline, open or closed. Without one, the automatic window.
 function glance(u, season = null) {
-  const day = new Date(Date.now() + 345 * 60000).toISOString().slice(0, 10); // the day in Nepal
+  const day = localDate(); // the day in Nepal
   const key = season ? season.code : '';
   const hit = glanceMemo.get(u);
   if (hit && hit.day === day && hit.values.has(key)) return hit.values.get(key);
@@ -642,7 +642,7 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     list: (q = '', season = null) => {
       const universities = load().universities;
       if (String(q).trim()) return listIn(universities, q, season);
-      const day = now().toISOString().slice(0, 10);
+      const day = localDate(now()); // the day in Nepal: the days left change at Nepal's midnight, not 5:45 am (night review 8)
       if (!listMemo || listMemo.universities !== universities || listMemo.day !== day) listMemo = { universities, day, lists: new Map() };
       const key = season ? season.code : '';
       if (!listMemo.lists.has(key)) listMemo.lists.set(key, listIn(universities, '', season));

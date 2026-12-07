@@ -410,7 +410,7 @@
         const row = el('div', 'pu-file');
         const link = BACKUP ? el('span', '', a.name) : el('a', 'pu-link', a.name);
         if (!BACKUP) { link.href = `/api/direct/${uni.id}/files/${a.id}`; link.setAttribute('download', a.name); }
-        const info = el('span', 'pu-hint', `${size(a.size)} · uploaded ${new Date(a.uploadedAt).toLocaleDateString()}${a.uploadedBy ? ' by ' + a.uploadedBy : ''}`);
+        const info = el('span', 'pu-hint', `${size(a.size)} · uploaded ${new Date(a.uploadedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep')}${a.uploadedBy ? ' by ' + a.uploadedBy : ''}`);
         const rm = btn('pu-remove', 'Remove', async () => {
           if (!(await window.NiecUI.confirm(`Remove the agreement file ${a.name}?`, { title: 'Remove this file?', confirmText: 'Remove', danger: true }))) return;
           try { uni.agreements = (await api(`/api/direct/${uni.id}/files/${a.id}/delete`, {})).agreements; drawFiles(); loadList(); } catch (e) { say('editMsg', e.message, true); }

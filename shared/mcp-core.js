@@ -10,7 +10,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { writeFileAtomic } = require('./server-utils');
+const { writeFileAtomic, localDate } = require('./server-utils');
 
 const PROTOCOL = '2025-03-26';
 const SUPPORTED_PROTOCOLS = ['2025-03-26', '2024-11-05'];
@@ -118,7 +118,7 @@ function createMemory(dir, log) {
       if (looksPersonal(text) || looksPersonal(title)) return { error: 'Refused: the note looks like it contains an email or a phone/ID number. The notebook must not hold personal data. Rewrite it without names, emails or numbers.' };
       const m = load();
       const had = has(m, title) ? m.sections[title] : null;
-      const day = new Date().toISOString().slice(0, 10);
+      const day = localDate(); // the day in Nepal
       const next = mode === 'replace' || !had ? text : `${had.text}\n- ${day}: ${text}`;
       if (next.length > MEMORY_MAX_SECTION_CHARS) return { error: `That section would be over ${MEMORY_MAX_SECTION_CHARS} characters. Summarise it with mode "replace".` };
       if (!had && Object.keys(m.sections).length >= MEMORY_MAX_SECTIONS) return { error: `The notebook already has ${MEMORY_MAX_SECTIONS} sections. Merge some first.` };

@@ -505,10 +505,10 @@ function createAccounts({
   // The address this request came to, e.g. https://studentrecruit360.com/niec
   function detectedSiteUrl(req) {
     const host = /^[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.headers.host || '')) ? req.headers.host : 'localhost';
-    return `${isHttps(req) ? 'https' : 'http'}://${host}`;
+    return require('../student-details/base-path').siteWithBase(`${isHttps(req) ? 'https' : 'http'}://${host}`);
   }
   // The address people open to log in: set in the email settings, else the address this request came to.
-  const siteUrlFor = (req) => emailSettings().siteUrl || detectedSiteUrl(req);
+  const siteUrlFor = (req) => require('../student-details/base-path').siteWithBase(emailSettings().siteUrl) || detectedSiteUrl(req);
   // Emails a person their login details. status: sent | no-address | not-configured | failed.
   async function sendSetupEmail(req, user, temp, kind) {
     if (!user.email) return { status: 'no-address' };

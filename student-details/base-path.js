@@ -259,4 +259,15 @@ function wrap(handler, rawBase) {
     return handler(req, res);
   };
 }
-module.exports = { wrap, normalize, rewriteText, moveLocation, isAddress };
+// The site's address for a link in an email (night review 8, 7 Dec 2026): an address that is only the site ("https://example.com", read
+// from the request when no site address is set) gets the folder the portal runs under (NIEC_BASE_PATH, "/niec" on the live server), so
+// the link in a setup email or a mock booking email opens the portal, not the domain's root. An address that already names a folder is
+// left as it is (the address set in the email settings is used as written).
+function siteWithBase(url, rawBase = process.env.NIEC_BASE_PATH) {
+  const s = String(url || '').trim().replace(/\/+$/, '');
+  const base = normalize(rawBase);
+  if (!s || !base || !/^https?:\/\/[^/?#]+$/i.test(s)) return s;
+  return s + base;
+}
+
+module.exports = { wrap, normalize, rewriteText, moveLocation, isAddress, siteWithBase };

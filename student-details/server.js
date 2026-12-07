@@ -76,12 +76,13 @@ const Readings = require('./readings-health');
 const { studentFrom, checkLevel, rulesFromPage, ourLevel: eligLevel } = require('./eligibility');
 const FP = require('./fact-present'); // a university page's courses and requirements, as the page shows them
 const Levels = require('./levels'); // the course levels, one vocabulary (version 1.6, D1)
+const { siteWithBase } = require('./base-path'); // a link in an email names the folder the portal runs under (night review 8)
 // One page's courses and requirements, worked out once per version of the page and per day (Universities keeps the same page
 // object until the file changes), so the eligibility check does not rebuild every page on every request.
 const pageMemo = new WeakMap();
 // Version 1.6: one per intake chosen on Universities (`season`), and one for the automatic window.
 const pageDataOf = (u, season = null) => {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = localDate(); // the day in Nepal: a deadline closes at Nepal's midnight, not at 5:45 am (night review 8)
   const key = season ? season.code : '';
   let hit = pageMemo.get(u);
   if (!hit || hit.day !== day) { hit = { day, data: new Map() }; pageMemo.set(u, hit); }
@@ -308,7 +309,7 @@ function freeDiskMb() {
 let diskWarnedOn = '';
 setInterval(() => {
   const free = freeDiskMb();
-  const day = new Date().toISOString().slice(0, 10);
+  const day = localDate();
   if (free === null || free >= 500 || diskWarnedOn === day) return;
   diskWarnedOn = day;
   try { activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Disk nearly full', { app: 'Server', changes: [`Only ${free} MB free in the data folder. Free some space on the server soon: when the disk is full, nothing can be saved.`] }); } catch (e) { /* the record itself may not fit */ }
@@ -1609,7 +1610,7 @@ const readingsHealth = Readings.createReadingsHealth({
     return 'sent';
   },
   record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Data readings', { app: 'Data readings', changes }),
-  siteUrl: () => require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || '',
+  siteUrl: () => siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || ''),
 });
 // Security S1 and S2 (the owner, 5 Dec 2026): reading limits and the reading record (shared/read-guard.js).
 const readGuard = require('../shared/read-guard').createReadGuard({
@@ -1656,8 +1657,8 @@ const portal = createPortalApi({
 const mockTeam = createMockTeamApi({
   bookings: mockBookings, guidelines: mockGuidelines, portal, cards, facts, accounts, activity, mailer: require('../shared/mailer'),
   company: () => { try { return messages.signature().company || ''; } catch (e) { return ''; } },
-  configuredSite: () => require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || '',
-  siteUrlOf: (req) => { const set = require('../shared/mailer').loadConfig(DATA_DIR).siteUrl; if (set) return set; const host = /^[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.headers.host || '')) ? req.headers.host : 'localhost'; const https = (req.socket && req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'; return `${https ? 'https' : 'http'}://${host}`; },
+  configuredSite: () => siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || ''),
+  siteUrlOf: (req) => { const set = siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl); if (set) return set; const host = /^[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.headers.host || '')) ? req.headers.host : 'localhost'; const https = (req.socket && req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'; return siteWithBase(`${https ? 'https' : 'http'}://${host}`); },
 });
 portalBookings = mockTeam;
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.

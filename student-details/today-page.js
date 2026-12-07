@@ -13,7 +13,7 @@
     setTimeout(() => { if (window.NiecUI) window.NiecUI.toast('That page is for Admin only.', { type: 'error' }); }, 300);
   }
   const greeting = () => { const hr = new Date().getHours(); return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; };
-  const shortDay = (iso) => dateText(new Date(iso), 'en-GB', { day: 'numeric', month: 'short' });
+  const shortDay = (iso) => dateText(new Date(iso), 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kathmandu' }); // the day in Nepal, as the task's own day
   let me = '';
 
   // Calm by design (the owner, 15 Nov 2026): the tasks can be narrowed to one kind (Payment, Application, NOC ...); each list shows
@@ -1058,7 +1058,11 @@
     if (m < 1) return 'Just now';
     if (m < 60) return `${m} min ago`;
     if (m < 24 * 60) return `${Math.round(m / 60)} h ago`;
-    if (m < 48 * 60) return 'Yesterday';
+    // "Yesterday" is the day before today in Nepal, not any time 24 to 48 hours ago (night review 8, 7 Dec 2026: a notification of
+    // Sunday 11 pm read "Yesterday" on Tuesday morning).
+    const before = todayIso ? new Date(Date.parse(todayIso + 'T00:00:00Z') - DAY).toISOString().slice(0, 10) : '';
+    if (before && isoDay(iso) === before) return 'Yesterday';
+    if (!before && m < 48 * 60) return 'Yesterday';
     return shortDay(iso);
   };
   let inboxAll = false;

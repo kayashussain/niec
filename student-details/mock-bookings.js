@@ -188,7 +188,7 @@ function createMockBookings(dir, { now = () => new Date(), timeZone = TIME_ZONE 
       p.slug = slug;
       p.shown = text(input.shown, 80) || text(fallbackName, 80);
       p.email = email;
-      if (/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(String(input.site || ''))) p.site = String(input.site); // the address the person saved this from
+      if (/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9_.-]+)*$/.test(String(input.site || ''))) p.site = String(input.site); // the address the person saved this from, with the portal's folder ("/niec") when it has one
       p.updatedAt = now().toISOString();
       write({ ...data, people: { ...data.people, [ownerId]: p } });
       return { person: p };
@@ -355,7 +355,18 @@ function createMockBookings(dir, { now = () => new Date(), timeZone = TIME_ZONE 
 function calendarInvite({ booking, start, end, title, description, location, organizer }) {
   const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  const fold = (line) => { const out = []; let rest = line; while (rest.length > 74) { out.push(rest.slice(0, 74)); rest = ' ' + rest.slice(74); } out.push(rest); return out.join('\r\n'); };
+  // A line is folded at 75 octets (RFC 5545 3.1), counted in UTF-8 and never inside a letter: a Nepali or accented name took more
+  // octets than characters, and a cut in the middle of a letter spoilt the name in the calendar (night review 8, 7 Dec 2026).
+  const fold = (line) => {
+    const out = []; let cur = ''; let bytes = 0;
+    for (const ch of String(line)) {
+      const n = Buffer.byteLength(ch, 'utf8');
+      if (bytes + n > 75) { out.push(cur); cur = ' '; bytes = 1; }
+      cur += ch; bytes += n;
+    }
+    out.push(cur);
+    return out.join('\r\n');
+  };
   return [
     // A cancelled mock is sent as a cancel of the same event (a higher sequence), so the calendar takes it out.
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//StudentRecruit360//Mock interviews//EN', booking.status === 'cancelled' ? 'METHOD:CANCEL' : 'METHOD:PUBLISH', 'BEGIN:VEVENT',

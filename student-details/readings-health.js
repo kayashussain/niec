@@ -151,7 +151,13 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
   };
   const write = (d) => { cache = d; fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(file, JSON.stringify(d, null, 1)); };
   const isOn = (id) => enabled[id] === undefined || (typeof enabled[id] === 'function' ? Boolean(enabled[id]()) : Boolean(enabled[id]));
-  const when = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\bSept\b/, 'Sep'); } catch (e) { return String(iso || ''); } };
+  // "7 Dec 2026, 2:30 pm Nepal time": the server's clock is UTC, so the email and the notification say which time it is (night review 8,
+  // 7 Dec 2026); a moment that is not known gives '' (never "Invalid Date").
+  const when = (iso) => {
+    const d = new Date(iso);
+    if (!iso || Number.isNaN(d.getTime())) return '';
+    try { return `${d.toLocaleString('en-GB', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\bSept\b/, 'Sep').replace(/\b(am|pm)\b/i, (x) => x.toLowerCase())} Nepal time`; } catch (e) { return String(iso || ''); }
+  };
   const newId = () => require('crypto').randomBytes(6).toString('hex');
 
   // Tells Admin: the notification, the line in Activity and (for a problem) the email, at most one a day for this reading.
@@ -171,7 +177,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
       const site = String(siteUrl() || '').replace(/\/+$/, '');
       const body = [
         kind === 'more' ? `${r.name} has a new problem.` : `${r.name} stopped working.`, '',
-        `Since: ${when(news.since)}`,
+        ...(when(news.since) ? [`Since: ${when(news.since)}`] : []),
         `What happened: ${news.text}`,
         `What to do: ${news.todo}`, '',
         'Until it works again, Universities keeps what was read last; nothing is lost or changed. Student Recruit 360 tells you once when it works again.',

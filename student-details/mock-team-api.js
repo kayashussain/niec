@@ -17,6 +17,7 @@ const { docxPreview } = require('./docx-preview');
 const { calendarInvite, RESULTS } = require('./mock-bookings');
 const { MAX_FILE_BYTES } = require('./direct');
 const { isoDate } = require('./dashboard-stats');
+const { siteWithBase } = require('./base-path');
 
 const text = (v) => String(v ?? '').trim();
 const STATUS = 'APPLICATION STATUS';
@@ -80,7 +81,8 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
 
   // The address in the emails' links: the site's own address (SITE_URL, or the email settings), else the one the Mock Team person used
   // when they saved Setup (logged in), never the address an anonymous visitor's request names.
-  const siteOf = (ownerId) => configuredSite() || text(bookings.person(ownerId).site);
+  // An address kept before the portal's folder was added to it ("https://example.com") gets the folder (night review 8, 7 Dec 2026).
+  const siteOf = (ownerId) => siteWithBase(configuredSite() || text(bookings.person(ownerId).site));
 
   // ---- emails ----
   const office = () => accounts.emailConfig();
@@ -95,7 +97,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       return 'failed';
     }
   }
-  const linkOf = (b, site) => `${String(site || b.siteUrl || '').replace(/\/+$/, '')}/booking/${b.token}`;
+  const linkOf = (b, site) => `${siteWithBase(site || siteOf(b.owner) || b.siteUrl || '')}/booking/${b.token}`;
   function detailsBlock(b, p) {
     const rows = [
       ['When', `${bookings.niceDay(b.day)}, ${bookings.niceTime(b.time)} (${b.minutes} minutes, Nepal time)`],
@@ -117,8 +119,11 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     const p = bookings.person(b.owner);
     const d = detailsBlock(b, p);
     const first = text(b.name).split(/\s+/)[0] || 'there';
-    const heading = { booked: 'Your mock interview is booked.', dayBefore: 'A reminder: your mock interview is tomorrow.', hourBefore: 'A reminder: your mock interview starts in an hour.', cancelled: 'Your mock interview is cancelled.' }[kind];
-    const subject = { booked: 'Your mock interview', dayBefore: 'Tomorrow: your mock interview', hourBefore: 'In one hour: your mock interview', cancelled: 'Your mock interview is cancelled' }[kind] + `: ${bookings.niceDay(b.day)}, ${bookings.niceTime(b.time)}`;
+    // The reminder of the day before says "today" when it goes on the mock's own day in Nepal (night review 8, 7 Dec 2026): a server that
+    // was asleep at the 24-hour mark sends it on the next request, which can be the morning of the mock.
+    const sameDay = kind === 'dayBefore' && b.day === bookings.officeNow().day;
+    const heading = { booked: 'Your mock interview is booked.', dayBefore: sameDay ? 'A reminder: your mock interview is today.' : 'A reminder: your mock interview is tomorrow.', hourBefore: 'A reminder: your mock interview starts in an hour.', cancelled: 'Your mock interview is cancelled.' }[kind];
+    const subject = { booked: 'Your mock interview', dayBefore: sameDay ? 'Today: your mock interview' : 'Tomorrow: your mock interview', hourBefore: 'In one hour: your mock interview', cancelled: 'Your mock interview is cancelled' }[kind] + `: ${bookings.niceDay(b.day)}, ${bookings.niceTime(b.time)}`;
     const join = kind === 'cancelled' ? '' : `<p style="margin:18px 0"><a href="${htmlEsc(p.teams)}" style="display:inline-block;background:#0071e3;color:#fff;text-decoration:none;padding:12px 26px;border-radius:980px;font-weight:600">Join the mock in Teams</a></p>`;
     const tips = kind === 'cancelled' ? '<p>You can book another time from the same link whenever you are ready.</p>'
       : '<p>Please join 5 minutes early from a quiet room, with your camera on. Keep your passport, offer letter and finance papers near you. It is practice for your University\'s credibility interview, so please treat it like the real one.</p>';
@@ -138,8 +143,10 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     const ics = calendarInvite({ booking: { ...b, status: cancelled ? 'cancelled' : 'booked' }, start, end, title, description, location: p.teams, organizer: p.email });
     const d = detailsBlock(b, p);
     const head = cancelled ? `${b.name} cancelled the mock interview.` : `${b.name} booked a mock interview with you.`;
-    const html = `<div style="font-family:-apple-system,Segoe UI,Inter,Arial,sans-serif;font-size:16px;line-height:1.5;color:#000"><p>${htmlEsc(head)}</p>${d.html}<p>${cancelled ? 'The time is free again on your booking link.' : 'The calendar invite is attached: open it to add the mock to your calendar.'}</p></div>`;
-    return mail(p.email, `${cancelled ? 'Cancelled' : 'Booked'}: ${title}, ${bookings.niceDay(b.day)} ${bookings.niceTime(b.time)}`, html, `${head}\n\n${d.text}`, [{ name: 'mock-interview.ics', type: `text/calendar; charset=UTF-8; method=${cancelled ? 'CANCEL' : 'PUBLISH'}`, data: Buffer.from(ics, 'utf8') }]);
+    // The plain text says the same as the HTML, the closing line included (night review 8, 7 Dec 2026).
+    const close = cancelled ? 'The time is free again on your booking link.' : 'The calendar invite is attached: open it to add the mock to your calendar.';
+    const html = `<div style="font-family:-apple-system,Segoe UI,Inter,Arial,sans-serif;font-size:16px;line-height:1.5;color:#000"><p>${htmlEsc(head)}</p>${d.html}<p>${close}</p></div>`;
+    return mail(p.email, `${cancelled ? 'Cancelled' : 'Booked'}: ${title}, ${bookings.niceDay(b.day)} ${bookings.niceTime(b.time)}`, html, `${head}\n\n${d.text}\n\n${close}`, [{ name: 'mock-interview.ics', type: `text/calendar; charset=UTF-8; method=${cancelled ? 'CANCEL' : 'PUBLISH'}`, data: Buffer.from(ics, 'utf8') }]);
   }
   // The reminders, every few minutes (server.js).
   async function tick() {
