@@ -1507,6 +1507,7 @@
       tableWidth += width;
       if (col === sortCol) th.classList.add(sortDir === 1 ? 'sorted' : 'sorted-desc');
       if (isTeam() && !isBranchAccount() && !sheetLocked() && canEditCol(col)) th.classList.add('col-yours'); // the columns this team fills in
+      if (NUM_COLS.has(col) || CALC_COLS[col]) th.classList.add('th-num'); // an amount's heading sits right, over its right-aligned figures (the owner, 7 Dec: calmer)
 
       const label = document.createElement('span');
       label.className = 'th-label';

@@ -413,25 +413,26 @@
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page tr.is-disabled .who b {
   color: var(--cv-muted) !important;
 }
-/* People: Name, Team, Status, Last login, Devices (right), actions (right; room for "This is you" and "Edit name or email") */
+/* People: Name, Team, Status, Last login, Devices (right), actions (right; room for "This is you" and "Edit name or email").
+   Status 21% (live polish, 7 Dec 2026): "Temporary password expired" was cut at 1366 px in a 15% column. */
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(1) {
-  width: 28% !important;
+  width: 26% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(2) {
-  width: 16% !important;
-}
-#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(3) {
   width: 15% !important;
 }
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(3) {
+  width: 21% !important;
+}
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(4) {
-  width: 17% !important;
+  width: 15% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(5) {
   width: 8% !important;
   text-align: right !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table th:nth-child(6) {
-  width: 16% !important;
+  width: 15% !important;
 }
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers #panel-people table td:nth-child(5) {
   text-align: right !important;
