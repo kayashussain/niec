@@ -1472,7 +1472,9 @@
     const events = data.card.notes.map((n) => ({ kind: n.by === AUTO ? 'auto' : n.kind === 'stage' ? 'stage' : n.kind === 'try' ? 'try' : 'note', at: n.at, by: n.by, text: n.text, note: n }));
     (data.card.tasks || []).forEach((t) => {
       const tag = window.Portal.tagOf(t, data.student.stage);
-      events.push({ kind: 'task', at: t.at, by: t.by, label: 'Task given', lead: `Given to ${teamName(t.team)}`, ref: t.text, text: '', tag, tid: t.id, given: true });
+      // Given to the team it was given to: a task reassigned since is with another team now (its first hand-on says where it started).
+      const firstHand = (t.comments || []).find((c) => c && c.handoff && c.handoff.from);
+      events.push({ kind: 'task', at: t.at, by: t.by, label: 'Task given', lead: `Given to ${teamName(firstHand ? firstHand.handoff.from : t.team)}`, ref: t.text, text: '', tag, tid: t.id, given: true });
       (t.comments || []).forEach((c) => {
         if (c.handoff) events.push({ kind: 'task', at: c.at, by: c.by, label: 'Reassigned', lead: `${teamName(c.handoff.from)} to ${teamName(c.handoff.to)}`, ref: t.text, text: c.text || '', tid: t.id });
         else if (c.schedule) events.push({ kind: 'task', at: c.at, by: c.by, label: 'Moved', lead: c.schedule.to ? `Moved to ${window.Portal.dayLabel(c.schedule.to, data.today)}` : 'Moved back to today', ref: t.text, text: c.text || '', tid: t.id });

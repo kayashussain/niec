@@ -24,7 +24,7 @@
   const say = (t, e) => root.NiecUI.toast(t, { type: e ? 'error' : 'success' });
   const KEY = 'sr360ShortlistFor';
   const ORDER_KEY = 'sr360ShortlistOrder';
-  const state = { student: null, options: [], listeners: [], order: null, open: false, shareOnly: false };
+  const state = { student: null, options: [], listeners: [], saved: [], order: null, open: false, shareOnly: false };
   // The Application Team does not shortlist (it does not give itself applications): beside each course it has Share, and no tray
   // (the owner, 21 Nov 2026). The page tells this module who is looking (useMe) before it draws anything.
   // Share instead of Shortlist for the Application Team, and for the Mock Team's own people (the owner, 22 Nov 2026: Universities the same).
@@ -34,6 +34,9 @@
   // the page itself is redrawn only when the student changes (its "Shortlisting for ..." bars).
   const changed = () => { syncButtons(); drawTray(); };
   const studentChanged = () => { state.listeners.forEach((f) => f()); changed(); };
+  // A shortlist saved on the server (a course added or taken off): a page that shows what is chosen where (a branch's "Your students
+  // here" on a University's page) reads it again, so it never shows a course taken off or misses one just added.
+  const saved = () => { state.saved.forEach((f) => { try { f(); } catch (e) { /* the page carries on */ } }); };
   // The order chosen in the tray, kept for this student while the tab is open (a reload keeps it).
   const saveOrder = () => { try { if (state.student) sessionStorage.setItem(ORDER_KEY, JSON.stringify({ id: state.student.id, order: state.order || [] })); } catch (e) { /* this page only */ } };
   const savedOrder = () => { try { const o = JSON.parse(sessionStorage.getItem(ORDER_KEY) || 'null'); return o && state.student && o.id === state.student.id ? o.order : null; } catch (e) { return null; } };
@@ -176,6 +179,7 @@
       if (r && r.card && Array.isArray(r.card.options)) state.options = r.card.options;
       else await loadOptions();
       say(now ? `Taken off ${state.student.name}'s shortlist` : `Shortlisted for ${state.student.name}`);
+      saved();
     } catch (e) {
       state.options = before;
       say(e.message, true);
@@ -421,6 +425,7 @@
           await api(`/api/cards/${encodeURIComponent(student.id)}/options/send`, { ids: picks.map((p) => p.o.id), partners: Object.fromEntries(picks.map((p) => [p.o.id, p.sel.value])), note: note.input.value.trim() });
           say(`Assigned to the Application Team: ${options.length} course${options.length === 1 ? '' : 's'} for ${student.name}`);
           close(true);
+          saved();
         } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; ready(); }
       });
     }, { wide: true });
@@ -528,7 +533,7 @@
     });
   }
   // `details` is what Share shows for a course (also run by the tests, test/version-1-6-universities-fix2.test.js).
-  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), current: () => state.student, details: detailsOf };
+  root.ShortlistFor = { ready, button, tray, shortlisted, useMe, stop, onChange: (f) => state.listeners.push(f), onSaved: (f) => state.saved.push(f), current: () => state.student, details: detailsOf };
   root.OptionActions = { email: emailOptions, assign };
 
   // Looks the course page up on the university's website (the server does the search); resolves to a link or ''.
