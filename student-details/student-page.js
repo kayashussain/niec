@@ -1378,7 +1378,7 @@
           !t.done && !data.can.readOnly && (mine || t.by === me) && ['Reschedule', async () => { if (await window.Portal.scheduleTask(t, { rowId: id, today: data.today })) { say('Rescheduled. It waits under Later on Today.'); reload(); } }],
           (data.can.removeAnyTask || t.by === me) && ['Edit the task', async () => { if (await window.Portal.editTask(t, { rowId: id, stage: data.student.stage })) { say('Task updated. The team is told.'); reload(); } }],
           !data.can.readOnly && (mine || t.by === me) && ['Reassign to another team', async () => { if (await window.Portal.handOn(t, { rowId: id, teams: data.handTeams || [] })) { say('Reassigned'); reload(); } }],
-          (data.can.removeAnyTask || t.by === me) && ['Remove the task', async () => { if (await window.NiecUI.confirm('Remove this task and its updates?', { danger: true, confirmText: 'Remove' })) { await save(`tasks/${t.id}/delete`, {}, 'Task removed'); render(); } }, true],
+          (data.can.removeAnyTask || t.by === me) && ['Remove the task', async () => { if (await window.NiecUI.confirm('Its updates go with it. Notes and history keeps a line saying who removed it.', { title: 'Remove this task?', danger: true, confirmText: 'Remove' })) { await save(`tasks/${t.id}/delete`, {}, 'Task removed'); render(); } }, true],
         ],
         onTick: async (done, folded, finish) => { await save(`tasks/${t.id}`, { done, ...(finish ? { finish } : {}) }, done ? window.Portal.cheer() : 'Marked as not done'); await folded; data = await api('/api/cards/' + encodeURIComponent(id)); render(); },
         onChanged: reload,
@@ -1601,7 +1601,7 @@
         data = await api('/api/cards/' + encodeURIComponent(id)); render();
       }]);
       const n = e.note;
-      if (n && can() && (n.by === meName || data.can.removeAnyNote)) items.push(['Remove the note', async () => { if (await window.NiecUI.confirm('Remove this note?', { danger: true })) { await save('notes/' + n.id + '/delete', {}, 'Note removed'); render(); } }, true]);
+      if (n && !data.can.readOnly && (n.by === meName || data.can.removeAnyNote)) items.push(['Remove the note', async () => { if (await window.NiecUI.confirm('The note disappears from Notes and history.', { title: 'Remove this note?', danger: true, confirmText: 'Remove' })) { await save('notes/' + n.id + '/delete', {}, 'Note removed'); render(); } }, true]);
       if (items.length) { moreMenu(more, items); top.append(more); }
       const by = el('div', 'nc-tl-by', `${e.kind === 'auto' ? 'Student Recruit 360' : e.by || 'Someone'}, ${whenText(e.at)}`);
       by.title = when(e.at);

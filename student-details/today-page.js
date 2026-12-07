@@ -45,7 +45,7 @@
         !t.done && (t.forMe || t.by === me || canAssignAll) && ['Reschedule', async () => { if (await window.Portal.scheduleTask(t, { rowId: t.studentId, today: todayIso })) { window.NiecUI.toast('Rescheduled. It waits under Later.', { type: 'success' }); refresh(true); } }],
         (canAssignAll || t.by === me) && ['Edit the task', async () => { if (await window.Portal.editTask(t, { rowId: t.studentId, stage: t.stage })) { window.NiecUI.toast('Task updated. The team is told.', { type: 'success' }); refresh(true); } }],
         t.mayHand && ['Reassign to another team', async () => { if (await handOn(t, { rowId: t.studentId, teams: handTeams })) { window.NiecUI.toast('Reassigned. You can still follow it here.', { type: 'success' }); refresh(true); } }],
-        (canAssignAll || t.by === me) && ['Remove the task', async () => { if (await window.NiecUI.confirm('Remove this task and its updates?', { danger: true, confirmText: 'Remove' })) { try { await api(`/api/cards/${encodeURIComponent(t.studentId)}/tasks/${t.id}/delete`, {}); refresh(true); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } } }, true],
+        (canAssignAll || t.by === me) && ['Remove the task', async () => { if (await window.NiecUI.confirm('Its updates go with it. Notes and history keeps a line saying who removed it.', { title: 'Remove this task?', danger: true, confirmText: 'Remove' })) { try { await api(`/api/cards/${encodeURIComponent(t.studentId)}/tasks/${t.id}/delete`, {}); refresh(true); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } } }, true],
       ],
       onTick: async (done, folded, finish) => {
         try {
@@ -557,9 +557,11 @@
     acts.append(h('a', { class: 'btn tdx-profile', href: '/student?id=' + encodeURIComponent(x.studentId) }, 'View student profile'));
     const mayEdit = canAssignAll || (x.by === me && x.tag !== 'offer'); // an Offer request is Student Recruit 360's own: Admin may change it
     // The Application Team's task has no "..." (the owner, 24 Nov 2026: removed); a task is edited or removed on the student card.
-    const menu = info || mk ? null : window.Portal.taskMenu([ // the Mock Team's neither (the approved design, 23 Nov 2026)
+    // Whoever gave the task removes it, on every team's Today (the owner, 7 Dec 2026): the Application Team's and the Mock Team's rows show
+    // the menu only then.
+    const menu = (info || mk) && !mayEdit ? null : window.Portal.taskMenu([ // the Mock Team's neither (the approved design, 23 Nov 2026)
       mayEdit && ['Edit the task', async () => { if (await window.Portal.editTask(x, { rowId: x.studentId, stage: x.stage })) { window.NiecUI.toast('Task updated. The team is told.', { type: 'success' }); refresh(true); } }],
-      mayEdit && ['Remove the task', async () => { if (await window.NiecUI.confirm('Remove this task and its updates?', { danger: true, confirmText: 'Remove' })) { try { await api(`/api/cards/${encodeURIComponent(x.studentId)}/tasks/${x.id}/delete`, {}); refresh(true); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } } }, true],
+      mayEdit && ['Remove the task', async () => { if (await window.NiecUI.confirm('Its updates go with it. Notes and history keeps a line saying who removed it.', { title: 'Remove this task?', danger: true, confirmText: 'Remove' })) { try { await api(`/api/cards/${encodeURIComponent(x.studentId)}/tasks/${x.id}/delete`, {}); refresh(true); } catch (e) { window.NiecUI.toast(e.message, { type: 'error' }); } } }, true],
     ]);
     if (menu) acts.append(menu);
     body.append(acts);
