@@ -200,6 +200,19 @@ test('requests made from another website are refused', async () => {
   const res = { setHeader() {}, writeHead(s) { this.status = s; }, end() {} };
   assert.strictEqual(accounts.requireAuth(req, res), false);
   assert.strictEqual(res.status, 403);
+  // Security review, 7 Dec 2026: a sandboxed frame on another website sends "Origin: null" (and an older browser no Sec-Fetch-Site);
+  // that is refused too, while the portal's own page (its own origin, or none on a same-origin request) still saves.
+  const call = (headers) => {
+    const r = { method: 'POST', url: '/api/data', headers: { cookie: b.cookie, host: 'portal.example', ...headers }, socket: {} };
+    const out = { setHeader() {}, writeHead(s) { this.status = s; }, end() {} };
+    return { ok: accounts.requireAuth(r, out), status: out.status };
+  };
+  assert.deepStrictEqual(call({ origin: 'null' }), { ok: false, status: 403 });
+  assert.strictEqual(call({ origin: 'http://portal.example' }).ok, true);
+  assert.strictEqual(call({}).ok, true);
+  // A GET is never refused for its Origin (links and reloads).
+  const get = { method: 'GET', url: '/api/me', headers: { cookie: b.cookie, origin: 'null' }, socket: {} };
+  assert.strictEqual(accounts.requireAuth(get, { setHeader() {}, writeHead() {}, end() {} }), true);
 });
 
 test('the account files never hold a password or cookie in plain text', async () => {
