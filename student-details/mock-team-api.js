@@ -254,13 +254,14 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     const t = now().getTime();
     return bookings.all().bookings.filter((b) => b.owner === user.id && b.status === 'booked' && !b.answer && bookings.startOf(b) <= t);
   }
-  // Each student's next booked mock that is not over yet (the Mock Team's Today shows it on the task: the owner, 23 Nov 2026).
+  // Each student's first booked mock not answered yet (the Mock Team's Today shows it on the task: the owner, 23 Nov 2026). One that is
+  // over and still unanswered comes first, marked `over`: the task then says "not answered yet" instead of "Not booked" (7 Dec 2026).
   const nextBooked = () => {
     const t = now().getTime(); const out = new Map();
     const nums = renumber(bookings.all().bookings);
-    bookings.all().bookings.filter((b) => b.rowId && b.status === 'booked' && !b.answer && bookings.endOf(b) > t)
+    bookings.all().bookings.filter((b) => b.rowId && b.status === 'booked' && !b.answer)
       .sort((a, b) => `${a.day} ${a.time}`.localeCompare(`${b.day} ${b.time}`))
-      .forEach((b) => { if (!out.has(b.rowId)) out.set(b.rowId, { day: b.day, time: b.time, mock: Number(nums.get(b.id) || b.mock) || 0 }); });
+      .forEach((b) => { if (!out.has(b.rowId)) out.set(b.rowId, { day: b.day, time: b.time, mock: Number(nums.get(b.id) || b.mock) || 0, over: bookings.endOf(b) <= t }); });
     return out;
   };
   const comingRows = () => { const t = now().getTime(); return new Set(bookings.all().bookings.filter((b) => b.rowId && b.status === 'booked' && !b.answer && bookings.endOf(b) > t).map((b) => b.rowId)); };

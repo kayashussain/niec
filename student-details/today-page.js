@@ -360,6 +360,7 @@
     // The first thing that holds the student up, in the same words as Missing details where it has one.
     let hint = '';
     if (noFeedback) hint = `Feedback ${noFeedback.n} not written`;
+    else if (booked && booked.over) hint = `Mock ${booked.mock || ''} not answered`.replace('  ', ' ');
     return { m, mocks, done, next, booked, hint };
   }
   function mockDetails(x, mk) {
@@ -374,6 +375,7 @@
       else if (k.on && k.on <= todayIso) { v.classList.add('tdy-miss'); v.textContent = `Held on ${longDay(k.on)}, feedback not written`; }
       else if (k.on) v.textContent = `Booked for ${longDay(k.on)}`;
       else if (k.said) v.textContent = k.said;
+      else if (bookedHere && mk.booked.over) { v.classList.add('tdy-miss'); v.textContent = `Held on ${longDay(mk.booked.day)}, ${niceTime(mk.booked.time)}, not answered yet`; }
       else if (bookedHere) v.textContent = `Booked for ${longDay(mk.booked.day)}, ${niceTime(mk.booked.time)}`;
       else if (mk.next && mk.next.n === k.n && !mk.m.preCas && !mk.booked) { v.classList.add('tdy-miss'); v.textContent = 'Not booked'; }
       else { v.classList.add('tdy-quiet'); v.textContent = 'Not yet'; }

@@ -1037,7 +1037,7 @@ function createPortalApi({
     return {
       mocks: [1, 2, 3, 4].map((n) => ({ n, on: isoDate(row[`MOCK SCHEDULE ${n}`]) || '', said: text(row[`MOCK SCHEDULE ${n}`]).slice(0, 40), feedback: text(row[`FEEDBACK ${n}`]).slice(0, 400) })),
       preCas: text(row['PRE CAS INTERVIEW']).slice(0, 20), university: text(row['UNIVERSITY NAME']).slice(0, 160), course: text(row['COURSE NAME']).slice(0, 240),
-      booked: b ? { day: b.day, time: b.time, mock: b.mock } : null,
+      booked: b ? { day: b.day, time: b.time, mock: b.mock, over: Boolean(b.over) } : null,
     };
   }
   function detailsOf(row, card) {
