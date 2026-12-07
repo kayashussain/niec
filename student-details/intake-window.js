@@ -112,6 +112,10 @@
       const t = String(text == null ? '' : text).trim();
       const m = new RegExp(`^(${WORDS.join('|')})\\b`, 'i').exec(t);
       const i = m ? WORDS.findIndex((w) => new RegExp(`^${w}$`, 'i').test(m[1])) : -1;
+      // A text that names another year is not this season ("January 2027" in the window "September 2027 and January 2028" is not
+      // January 2028; the live check of answer 59, 7 Dec 2026). A month written with no year still counts.
+      const y = /\b(\d{4})\b/.exec(t);
+      if (y && Number(y[1]) !== year) return -1;
       return months.indexOf(i);
     };
     return {

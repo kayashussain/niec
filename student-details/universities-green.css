@@ -562,3 +562,10 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-open { background: #fff !important; border: 1px solid var(--uv-line, #e7e9ee) !important; color: var(--uv-ink2, #3d434d) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-open.is-on { background: var(--uv-green-s, #e6f2ea) !important; border-color: #b7d9c3 !important; color: var(--uv-green-d, #14532d) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-open .us-mine-n { background: #fff !important; color: inherit !important; }
+/* One university closed for the intake chosen (answer 59, 7 Dec 2026): a plain red note under the facts, with Change intake */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-closed-note { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 16px !important; margin: 16px 0 0 !important; padding: 12px 16px !important; border: 1px solid var(--uv-red-line) !important; border-radius: 12px !important; background: var(--uv-red-s) !important; color: var(--uv-red) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-closed-words { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-closed-words b { font-size: 15px !important; font-weight: 600 !important; color: var(--uv-red) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-closed-words span { font-size: 13px !important; font-weight: 400 !important; color: var(--uv-ink2) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-closed-note .up-closed-change { flex: none !important; height: 36px !important; min-height: 0 !important; padding: 0 14px !important; border: 1px solid var(--uv-red-line) !important; border-radius: 10px !important; background: var(--uv-card) !important; color: var(--uv-ink) !important; font-size: 14px !important; font-weight: 500 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-closed-note .up-closed-change:hover { background: var(--uv-soft) !important; }
