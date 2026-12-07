@@ -2466,3 +2466,24 @@ function shutDown() {
 }
 process.on('SIGTERM', shutDown);
 process.on('SIGINT', shutDown);
+
+// The old-process trap (3 and 7 Dec 2026): cPanel's restart is a newer tmp/restart.txt in the app folder. The host then starts fresh
+// copies, but they found this copy still holding the lock and only passed requests to it, so the old code kept serving. So this copy
+// looks at that file with every lock beat, and when it was touched after this copy started, it stops cleanly (shutDown): the fresh
+// copies then find no one at the door, stop, and the host's next copy takes the lock with the new code. RESTART_FILE overrides the path.
+const COPY_STARTED_MS = Date.now();
+const RESTART_FILES = process.env.RESTART_FILE ? [process.env.RESTART_FILE] : [path.join(ROOT, '..', 'tmp', 'restart.txt'), path.join(ROOT, 'tmp', 'restart.txt')];
+let restartAsked = false;
+setInterval(() => {
+  if (restartAsked) return;
+  for (const f of RESTART_FILES) {
+    let t = 0;
+    try { t = fs.statSync(f).mtimeMs; } catch (e) { continue; }
+    if (t > COPY_STARTED_MS + 1000) {
+      restartAsked = true;
+      console.log(`[restart] ${f} was touched after this copy started, so this copy stops and a fresh one takes over.`);
+      shutDown();
+      return;
+    }
+  }
+}, Number(process.env.RESTART_CHECK_MS) || 5000).unref();
