@@ -27,7 +27,7 @@ test('every dropdown list: the chosen item in the canvas green; All Students\' c
   assert.ok(rule(/body select option:checked \{ background: #e6f2ea !important; color: #14532d !important; \}/).length === 1);
   assert.ok(!rule(/^html\.app-chrome:not\(\[data-theme="dark"\]\).* body select option:checked \{ background: #d3e3fd/).length);
   const css = read('student-details/all-students.css');
-  assert.match(css, /--focus: #166534; --focus-dim: #f1f8f3; --range-tint: rgba\(22, 101, 52, \.08\);/);
+  assert.match(css, /--focus: #166534; --focus-dim: #f1f8f3; --focus-strong: #e6f2ea; --range-tint: rgba\(22, 101, 52, \.10\);/); // one light-only block (night A and C merged)
 });
 
 test('a message\'s action (Undo, Open) is the canvas green on every page, outweighing the old Chrome rule', () => {
