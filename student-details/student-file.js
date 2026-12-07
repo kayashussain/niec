@@ -253,7 +253,13 @@
   // A file the person chose: .csv as text; .xlsx read by Student Recruit 360 itself (above), and only if that fails, by the Excel library.
   async function readFile(file, max = 100000) {
     if (/\.csv$/i.test(file.name)) return fromGrid(csvRows(await file.text()), max);
+    // Night review 4 (8 Dec 2026): a file of another kind (chosen with "All files" in the window, e.g. a .txt or .xls) or one named .xlsx
+    // that is not an Excel file is said plainly; it used to be handed to the Excel library, which answered "Excel library failed to load"
+    // or its own words.
+    if (!/\.xlsx$/i.test(file.name)) throw new Error('Choose an Excel (.xlsx) or CSV file.');
     const buffer = await file.arrayBuffer();
+    const head = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
+    if (head.length < 4 || head[0] !== 0x50 || head[1] !== 0x4b) throw new Error('This is not an Excel (.xlsx) file. Save it again from Excel as .xlsx, or as CSV.');
     try {
       if (typeof DecompressionStream === 'function') return fromGrid(await readXlsx(buffer), max);
     } catch (e) { /* tried with the Excel library below */ }

@@ -2383,7 +2383,8 @@ ${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; bor
 ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
 /* The heading row and the student rows are separate grids: the last column is a fixed width in both, so every heading stands over its column (an "auto" last column was 24px in the heading and 201px in a row, which pushed the headings right). */
 ${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
-${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(220px, 1.3fr) minmax(170px, 1fr) 80px; }
+${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(270px, 1.3fr) minmax(170px, 1fr) 80px; }
+/* Night review 4 (8 Dec 2026): at 910 px the progress column was 220px and "Payment" was cut to "Paymen" against CAS; 270px holds the five steps whole (the list already scrolls sideways there). */
 ${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
 ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax(110px, .6fr) minmax(220px, 1.6fr) minmax(150px, auto); }
 /* Boards F1 to F3: the rows at the board's height (line-height normal, as drawn), the row numbers regular (Follow-up QA, 7 Dec). */
@@ -3224,6 +3225,14 @@ ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialo
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn.btn-danger { color: #b42318 !important; }
+/* Night review 4 (8 Dec 2026), board X3: in the Follow-up Team's Add email window the row buttons are drawn as on the /my-email page:
+   Upload (and Add) of a row not yet set up tonal green, Close of an open row outlined. The window's own green rule above made them
+   solid green. */
+${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .ss-row .btn.btn-primary[aria-expanded="false"] { border: 0 !important; background: #e6f2ea !important; color: #14532d !important; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .ss-row .btn.btn-primary[aria-expanded="false"]:hover:not(:disabled) { background: #d5eadb !important; color: #14532d !important; }
+${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .ss-row .btn[aria-expanded="true"], ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .ss-row .btn[aria-expanded="true"]:hover:not(:disabled) { border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; }
+/* The person's own avatar on a task update opened under a row (board F3): the canvas's pale green, not Chrome's blue. */
+${A} body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-thread .tk-av, ${A} body:not(.p-student) main.p-page.fu-page:not(#fw0):not(#fw1) .fu-thread .tk-av.mine { background: #e6f2ea; color: #14532d; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog form { margin: 0; padding: 20px 20px 18px; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog :is(form, h2, p, button, input, textarea, select, label, span, div) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page) dialog.ui-dialog h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; font-weight: 600; color: #16181d; }

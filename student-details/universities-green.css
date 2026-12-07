@@ -621,3 +621,14 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-share-win .sl-share-left { font-weight: 400 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req > p { grid-column: 2 !important; margin: 0 !important; padding: 0 !important; font: 400 14px/1.45 var(--uv-font) !important; color: var(--uv-ink) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-level .up-req > p.dim { color: var(--uv-muted) !important; }
+/* Night review 4 (8 Dec 2026): one university's Courses at browser zoom 150% (910 px). The eight columns did not fit the list's 625px:
+   the course name shrank to "Bache lor o..." and Scholarship to one letter a line. Below 1100px the fixed minimums give way so every
+   column shares the room (the course name keeps the most), the gaps are 8px and Share sits over Shortlist; the toolbar with the column
+   headings stays at the top (answer 28), so the list does not scroll sideways. */
+@media (max-width: 1100px) {
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-head, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-row { grid-template-columns: minmax(120px, 1.9fr) minmax(0, .5fr) minmax(0, .55fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .7fr) minmax(0, .9fr) 100px !important; column-gap: 8px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-head > *, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-row > * { min-width: 0 !important; overflow-wrap: anywhere !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-head > * { white-space: normal !important; overflow-wrap: normal !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-acts { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-pick { justify-content: center !important; }
+}

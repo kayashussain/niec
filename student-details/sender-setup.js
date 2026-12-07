@@ -76,6 +76,8 @@
     const save = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
     const msg = el('div', 'p-msg');
     save.addEventListener('click', async () => {
+      // An empty box with no number saved before: say what is missing (it used to save nothing and say "Removed").
+      if (!phone.input.value.trim() && !d.phone) { msg.textContent = 'Write your WhatsApp number.'; msg.className = 'p-msg error'; phone.input.focus(); return; }
       save.disabled = true;
       try { await api('/api/my-mail/phone', { phone: phone.input.value }); say(phone.input.value.trim() ? 'Your WhatsApp number is saved.' : 'Removed'); done(); } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; save.disabled = false; }
     });
