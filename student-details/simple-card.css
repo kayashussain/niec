@@ -188,6 +188,13 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-shortlist .p-chosen-facts div { display: flex !important; gap: 4px !important; }
 #view#view#view#view#view.nc .nc-shortlist .p-chosen-facts a { color: var(--nc-green2) !important; }
 #view#view#view#view#view.nc .nc-shortlist .p-chosen-item::before { content: none !important; }
+/* Night review (7 Dec 2026): a shortlisted course's Remove from shortlist was Chrome's blue pill (#0b57d0 words, 16px corners) and its
+   Tuition fee a bold label over the amount; now the card's outlined button and one quiet line, as the canvas draws every secondary word. */
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-tools .btn { display: inline-flex !important; align-items: center !important; height: 32px !important; min-height: 32px !important; padding: 0 12px !important; border: 1px solid var(--nc-line) !important; border-radius: 8px !important; background: var(--nc-paper) !important; color: var(--nc-ink) !important; font: 500 13px var(--nc-font) !important; box-shadow: none !important; text-transform: none !important; letter-spacing: 0 !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-tools .btn:hover:not(:disabled) { background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-facts > div { flex-direction: row !important; align-items: baseline !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-facts dt { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; text-transform: none !important; letter-spacing: 0 !important; }
+#view#view#view#view#view.nc .nc-shortlist .p-chosen-facts dd { margin: 0 !important; font: 500 13px var(--nc-font) !important; color: var(--nc-ink) !important; }
 
 /* Next step and Details to check, under the tabs: one soft grey line. */
 #view#view#view#view#view.nc .sc-next { display: flex !important; align-items: center !important; gap: 16px !important; padding: 14px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; border: 0 !important; box-shadow: none !important; margin: 0 !important; }
@@ -504,6 +511,13 @@ main#page.p-page:not(#nc0):not(#nc1):not(#nc2):not(#nc3):has(#view > .p-card > .
 #view#view#view#view#view.nc .nc-tasks :is(.td-route, .td-route-meta) :is(.td-from-who, .td-to-who, .td-when) { color: inherit !important; }
 #view#view#view#view#view.nc .nc-tasks .tk-toggle { border-radius: 6px !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.p-muted, .p-goes, .lg-form > p.p-small) { color: #69707c !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form > p.p-small { grid-column: 1 / -1 !important; margin: -6px 0 0 !important; font-size: 13px !important; line-height: 18px !important; } /* Edit profile's "Only Admin changes the source." under both source boxes, the size of the other notes (it sat alone in the right column at 15px) */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form > .lg-form-field:empty { display: none !important; } /* the source picker's empty third box took a row of its own */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.oa-assign, .oa-list) li { background: #f4f5f7 !important; border-radius: 10px !important; } /* Assign to the Application Team (and Share options): the canvas's grey rows and green numbers, not Chrome's #f8fafd and blue #0b57d0 */
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.oa-assign, .oa-list) li::before { background: #166534 !important; color: #ffffff !important; font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.oa-assign-text b) { color: #16181d !important; font-weight: 600 !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-body:has(> .oa-assign) > p.p-muted.p-small { font-size: 13px !important; line-height: 18px !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .oa-assign-text .p-muted.p-small { font-size: 13px !important; line-height: 18px !important; }
 /* Deep review of 7 Dec 2026: "+ Add a missing choice" / "+ Add an event that was held" under the source (Edit profile) was Chrome's blue
    link; the card's one green, as its other words for actions. */
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-link { color: #166534 !important; }

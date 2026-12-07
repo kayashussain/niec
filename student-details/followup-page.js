@@ -524,7 +524,7 @@
       window.SenderSetup.mount(box, { open: true, only: ['email', 'signature'] })
         .then(() => { const f = box.querySelector('.ss-form input[type=email], input[type=email]'); if (f) f.focus(); })
         .catch((e) => box.replaceChildren(el('div', 'p-notice bad', e.message)));
-      const foot = el('div', 'p-form-actions'); foot.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => done() }, 'Done'));
+      const foot = el('div', 'p-dialog-foot'); foot.append(h('button', { class: 'btn btn-primary', type: 'button', onclick: () => done() }, 'Done')); // the canvas foot: a line over it, Done on the right (night review, 7 Dec 2026)
       body.append(foot);
     }).then(() => { history.replaceState(null, '', '/students'); });
   }

@@ -623,8 +623,9 @@ ${K}${OFFICE} body .eg-overlay input { accent-color: #a8c7fa; }
 ${A} body :is(#intake, .tr-source select, .p-table select, #fPerson, #fType, #finderBox .fd-form select) { border-color: transparent; }
 ${A} body.sr360-admin :is(#fPerson, #fType) { font-size: 14px; }
 ${L} body.sr360-admin :is(#fPerson, #fType) { color: #1f1f1f; }
-/* A chosen item in a dropdown list: Chrome's chosen colours; group headings 500. */
-${L} body select option:checked { background: #d3e3fd; color: #041e49; }
+/* A chosen item in a dropdown list: the canvas's pale green and green words (night review, 7 Dec 2026: it was Chrome's blue #d3e3fd on
+   every list, All Students' Application Status too, though every team is in the canvas look, answer 56); group headings 500. */
+${L} body select option:checked { background: #e6f2ea; color: #14532d; }
 ${K} body select option:checked { background: #004a77; color: #c2e7ff; }
 ${A} body select optgroup { font-weight: 500; }
 ${L} body select optgroup { color: #444746; }
@@ -3179,6 +3180,9 @@ ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialo
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 3px solid #e6f2ea !important; outline-offset: 0 !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534 !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #fff !important; }
+/* Night review (7 Dec 2026): on these pages the line over a window's buttons stopped 20px short of each side (Mark as done?, whose foot
+   sits in a step box, and Add email); it runs the window's full width, as on every other canvas window. */
+${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .p-dialog-body .p-dialog-foot { margin-left: -20px !important; margin-right: -20px !important; padding-left: 20px !important; padding-right: 20px !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn:hover:not(:disabled) { background: #f4f5f7 !important; }
 ${A} body:has(main#page.bkg-page, main.p-page.fu-page):not(#fu0):not(#fu1) dialog.p-dialog .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
@@ -3765,9 +3769,9 @@ ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-a
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-body { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 18px 20px; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box) .p-dialog-body { overflow: visible; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find-ask { margin: 0 0 -8px; font-size: 13px; line-height: 18px; font-weight: 500; color: #3d434d; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box { font-weight: 400; width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
-${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) input.bt-find-box::placeholder { color: #69707c; }
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box) input.bt-find-box { font-weight: 400; width: 100%; height: 42px; min-height: 42px; box-sizing: border-box; margin: 0; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff ${SEARCH_ICO} no-repeat 12px center / 16px 16px; color: #16181d; font-size: 14px; box-shadow: none; }
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box) input.bt-find-box:focus { border-color: #166534; outline: 3px solid #e6f2ea; outline-offset: 0; }
+${A}${PT_TEAMS} body:not(#tt9):not(#tt8) dialog.p-dialog:has(.bt-find-box) input.bt-find-box::placeholder { color: #69707c; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(6 * 52px + 8px); margin: 0 -8px; padding: 0 0 8px; overflow-y: auto; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .bt-find-row { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; height: 52px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: none; text-align: left; color: #16181d; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) :is(.bt-find-row:is(:hover, :focus-visible), .bt-find-row:first-child) { background: #f4f5f7; }
