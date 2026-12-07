@@ -54,13 +54,13 @@
       // university (every university in Universities), the intake, the course level, the location (when it teaches in more than one
       // place) and the course, from the university's own list; then optional comments. Mock interview, Documents, NOC and Medical ask
       // for comments only (the owner, 20 Nov 2026); Other asks for them too, and needs them, since it says nothing by itself.
-      // The kinds follow the team the task goes to: the Application Team gets Application, Documents, NOC, Medical and Other; the Mock Team Mock interview, Feedback, Final interview booking and Pre-CAS interview result; a branch Documents, Student update and Payment update.
+      // The kinds follow the team the task goes to: the Application Team gets Application, Documents, NOC, Medical and Other; the Mock Team Mock interview, Feedback, Final interview booking, Pre-CAS interview result and Other (the owner, 7 Dec 2026: work that is none of the four, in the giver's own words, required); a branch Documents, Student update and Payment update.
       const KIND_LABEL = { application: 'Application', documents: 'Documents', noc: 'NOC', medical: 'Medical', other: 'Other', mock: 'Mock interview', 'mock-feedback': 'Feedback', 'mock-booking': 'Date booking', 'mock-precas': 'Pre-CAS result', 'branch-update': 'Student update', 'branch-payment': 'Payment update' };
       const KIND_SAVES = { 'branch-update': ['other', 'Student update'], 'branch-payment': ['payment', 'Payment update'] };
       const kindsFor = (teamId) => {
         const t = (data.assignTeams || data.taskTeams || []).find((x) => x.id === teamId) || {};
         const ids = teamId === 'application' ? ['application', 'documents', 'noc', 'medical', 'other']
-          : teamId === 'mock' ? ['mock', 'mock-feedback', 'mock-booking', 'mock-precas']
+          : teamId === 'mock' ? ['mock', 'mock-feedback', 'mock-booking', 'mock-precas', 'other']
           : /branch$/i.test(String(t.label || '')) ? ['documents', 'branch-update', 'branch-payment']
           : ['application', 'documents', 'mock', 'noc', 'medical', 'other'];
         return ids.map((k) => [k, KIND_LABEL[k]]);

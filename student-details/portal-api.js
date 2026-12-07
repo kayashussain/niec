@@ -2503,7 +2503,7 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -3813,6 +3813,36 @@ function createPortalApi({
     return { status: 400, json: { error: 'Unknown action.' } };
   }
 
+  // The Application Team and the Mock Team move a student they can see to Withdrawn (the owner, 7 Dec 2026: they follow students up
+  // too, and a student at any stage may say they will not go on). As the Follow-up Team's Withdrawn: a reason from the fixed list (the
+  // Dashboard counts them) and what the student said, both required; the page shows what will be written and asks before it sends this
+  // (answer 8). Written: the words as a note, the reason on the profile, then the stage, whose line on Notes and history ("Moved to
+  // Withdrawn · Why: ...") server.js stageTimeline writes with who and when. Only Withdrawn: every other move keeps its rules
+  // (Teams.checkMove). The student is then the Follow-up Team's own (answer 41); nothing else changes (no task, no day written).
+  function teamWithdraw(req, rowId, body) {
+    const user = req.user;
+    const found = rowIndex().get(rowId);
+    if (!found || !isStudent(found.row) || !canSee(user, found)) return { status: 404, json: { error: 'No such student.' } };
+    if (!Teams.withdrawsAny(user) || found.sheet.hidden) return { status: 403, json: { error: 'Your team cannot move this student to Withdrawn.' } };
+    const stage = text(found.row[STATUS]);
+    const name = nameOf(found.row) || 'The student';
+    if (body.from !== undefined && text(body.from) !== stage) return { status: 409, json: { error: `${name} is now at ${stage || 'no stage'}. Close this window and look again.` } };
+    if (stage === 'Withdrawn') return { status: 400, json: { error: `${name} is already at Withdrawn.` } };
+    const reason = text(body.reason);
+    if (!Fields.LOST_REASONS.includes(reason)) return { status: 400, json: { error: 'Choose a reason.', field: 'reason' } };
+    const words = text(body.text).replace(/\s+\n/g, '\n').slice(0, 2000);
+    if (!words) return { status: 400, json: { error: 'Write what the student said.', field: 'text' } };
+    const move = Teams.checkMove(user, found.row, 'Withdrawn');
+    if (!move.ok) return { status: 403, json: { error: move.message || 'Your team cannot move this student to Withdrawn.' } };
+    const who = by(req);
+    const n = cards.addNote(rowId, { kind: 'note', text: words }, who);
+    if (n.error) return { status: 400, json: { error: n.error } };
+    cards.setProfile(rowId, { lostReason: reason }, who);
+    try { writeColumnsFor(req, rowId, { [STATUS]: 'Withdrawn' }); } catch (e) { console.error('[team withdraw]', e); return { status: 500, json: { error: 'save failed' } }; }
+    note(req, [`${name}: moved from ${stage || 'no stage'} to Withdrawn. Why: ${reason}`]);
+    return { status: 200, json: { ok: true, from: stage } };
+  }
+
   function eventTags(user) {
     const plan = planning.all();
     const all = cards.all();
@@ -4634,6 +4664,16 @@ function createPortalApi({
         const body = await bodyOf(req, res, 16 * 1024);
         if (!body) return true;
         const out = followAction(req, fm[1], body);
+        sendJSON(res, out.status, out.json);
+        return true;
+      }
+    }
+    {
+      const wm = /^\/api\/students\/([\w-]{1,64})\/withdraw$/.exec(urlPath);
+      if (wm && req.method === 'POST') {
+        const body = await bodyOf(req, res, 16 * 1024);
+        if (!body) return true;
+        const out = teamWithdraw(req, wm[1], body);
         sendJSON(res, out.status, out.json);
         return true;
       }

@@ -2180,6 +2180,29 @@ ${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialo
 ${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
 ${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; }
 ${A} body:is(:has(main.bp-page), .sr360-apply-through):not(#pt0):not(#pt1) dialog.p-dialog .btn.btn-danger { color: #b42318 !important; }
+/* Move to Withdrawn (the Application Team and the Mock Team, the owner, 7 Dec 2026), from All Students and the student card: the canvas
+   window of board X1, as the windows above: IBM Plex Sans, a line under the title and over the buttons, green focus and a green main
+   button. Its second step is the "Check before saving" list every task window shows. */
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd { width: 520px !important; max-width: calc(100vw - 32px) !important; padding: 0 !important; border: 0 !important; border-radius: 14px !important; background: #fff !important; color: #16181d !important; box-shadow: 0 12px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08) !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd :is(h2, h3, p, span, b, a, button, input, select, textarea, label, div, li, dt, dd, small) { font-family: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; letter-spacing: 0 !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-dialog-head { margin: 0 !important; padding: 18px 20px 14px !important; border-bottom: 1px solid #f0f2f5 !important; background: #fff !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-dialog-head h2 { margin: 0 !important; font-size: 18px !important; line-height: 1.3 !important; font-weight: 600 !important; color: #16181d !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-x { border: 0 !important; border-radius: 10px !important; background: #f0f2f5 !important; color: #3d434d !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-x:hover { background: #e4e7ec !important; color: #16181d !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; text-transform: none !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-req { color: #b42318 !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd p.p-muted { font-size: 13px !important; line-height: 1.5 !important; color: #69707c !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd :is(select, textarea) { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background-color: #fff !important; color: #16181d !important; box-shadow: none !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd :is(select, textarea):is(:focus, :focus-visible) { border-color: #166534 !important; outline: 3px solid #e6f2ea !important; outline-offset: 0 !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #fff !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .btn { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .btn:hover:not(:disabled) { background: #f4f5f7 !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .btn:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .btn.btn-primary { border: 0 !important; background: #166534 !important; color: #fff !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .btn.btn-primary:hover:not(:disabled) { background: #14532d !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .ck-title { font-size: 15px !important; font-weight: 600 !important; color: #16181d !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .ck-rows { border: 1px solid #f0f2f5 !important; border-radius: 10px !important; background: #fff !important; }
+${A} body:not(#pt0):not(#pt1) dialog.p-dialog.p-wd .ck-new { color: #14532d !important; font-weight: 600 !important; }
 `;
 
 // 🔴 CSS CHANGED (2026-12-06): the side menu on a short window (browser zoom 125% to 150% on the owner's 1366 x 768 laptop) | from:
