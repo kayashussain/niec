@@ -28535,7 +28535,10 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body :is(#intake, .tr-source 
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#fPerson, #fType) { font-size: 14px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin :is(#fPerson, #fType) { color: #1f1f1f !important; }
 /* A chosen item in a dropdown list: Chrome's chosen colours; group headings 500. */
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body select option:checked { background: #d3e3fd !important; color: #041e49 !important; }
+/* Night review of 7 Dec 2026: the chosen item of every dropdown list in the canvas green (it was Chrome's blue #d3e3fd, as in the
+   stage list of All Students, on every page and for every team). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body select option:checked { background: #e6f2ea !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body select option:checked:focus-visible { outline: 0 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body select option:checked { background: #004a77 !important; color: #c2e7ff !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body select optgroup { font-weight: 500 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body select optgroup { color: #444746 !important; }
@@ -28937,28 +28940,29 @@ html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .msg.error { color: #f2b8b5 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-admin .tabs .count, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(.sr360-sheet) #tabs .tab .count { background: transparent !important; font-size: 14px !important; }
 
-/* The backup view's bar (Admin only; backup-bar.js writes its own style at run time): Chrome's type, filter chips and pills, on a
-   yellow tint that says "this is not the live data". */
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { font-family: var(--cr-font) !important; }
+/* The backup view's bar (Admin only; backup-bar.js writes its own style at run time) on a yellow tint that says "this is not the live
+   data". Night review of 7 Dec 2026: it was still Chrome's (Roboto, a blue chosen chip #d3e3fd, blue pill buttons); now the canvas's
+   IBM Plex, the chosen page pale green, 10px buttons (outlined; Restore these red). Dark rules unchanged. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { background: #fef7e0 !important; border-bottom-color: #f9ab00 !important; color: #3f2e00 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar { background: #3f2e00 !important; border-bottom-color: #7c5800 !important; color: #e8eaed !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .title { font-family: var(--cr-title) !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .title { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-weight: 600 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar .title { color: #fdd663 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar :is(b, .part .warn) { font-weight: 500 !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar :is(a.tab, button) { display: inline-flex !important; align-items: center !important; font-family: var(--cr-title) !important; font-size: 14px !important; font-weight: 500 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar :is(a.tab, button) { display: inline-flex !important; align-items: center !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { min-height: 32px !important; padding: 0 12px !important; border-radius: 8px !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { border: 1px solid #c4c7c5 !important; background: transparent !important; color: #444746 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab:not([aria-current="page"]):hover { background: rgba(68, 71, 70, .08) !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab[aria-current="page"] { border-color: #d3e3fd !important; background: #d3e3fd !important; color: #041e49 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { border: 1px solid #e7e9ee !important; background: #fff !important; color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab:not([aria-current="page"]):hover { background: #f4f5f7 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab[aria-current="page"] { border-color: transparent !important; background: #e6f2ea !important; color: #14532d !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab { border: 1px solid #8e918f !important; background: transparent !important; color: #c4c7c5 !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab:not([aria-current="page"]):hover { background: rgba(227, 227, 227, .08) !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar a.tab[aria-current="page"] { border-color: #004a77 !important; background: #004a77 !important; color: #c2e7ff !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button { min-height: 40px !important; padding: 0 24px !important; border: 0 !important; border-radius: 20px !important; opacity: 1 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled) { background: transparent !important; box-shadow: inset 0 0 0 1px #747775 !important; color: #0b57d0 !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled):hover { background: rgba(11, 87, 208, .08) !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled) { color: #b3261e !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled):hover { background: rgba(179, 38, 30, .08) !important; }
-html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:disabled { background: rgba(31, 31, 31, .12) !important; box-shadow: none !important; color: rgba(31, 31, 31, .38) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button { min-height: 40px !important; padding: 0 16px !important; border: 0 !important; border-radius: 10px !important; opacity: 1 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled) { background: #fff !important; box-shadow: inset 0 0 0 1px #e7e9ee !important; color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled):hover { background: #f4f5f7 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled) { box-shadow: none !important; background: #b42318 !important; color: #fff !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled):hover { background: #912018 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:disabled { background: #f0f2f5 !important; box-shadow: none !important; color: #8a919c !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled) { background: transparent !important; box-shadow: inset 0 0 0 1px #8e918f !important; color: #a8c7fa !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button:not(:disabled):hover { background: rgba(168, 199, 250, .08) !important; }
 html.app-chrome[data-theme="dark"]:root:not(#cr0):not(#cr1):not(#cr2) body .backup-bar button.go:not(:disabled) { color: #f2b8b5 !important; }
@@ -31144,6 +31148,8 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through main.p-page #tabs [role="tab"][aria-selected="true"] { background: #e6f2ea !important; border-color: #166534 !important; color: #14532d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through main.p-page #tabs .p-count { padding: 0 !important; background: none !important; font-size: 12px !important; opacity: .8 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through main.p-page #tabs .p-count { color: inherit !important; }
+/* Night review of 7 Dec 2026: Apply through's counts (Universities 99, International colleges 71) were still Google Sans. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through main.p-page #tabs .p-count { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body.sr360-apply-through main.p-page .p-msg:empty { display: none !important; }
 /* The side panel: white, a grey heading bar, outlined sections each under a grey heading strip. */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-scrim { background: rgba(22, 24, 29, .32) !important; }
@@ -31166,7 +31172,9 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-sub { margin: 4px 0 0 !important; font-size: 13px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-sub { color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-nums { gap: 20px !important; }
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-nums b { font-size: 22px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-nums b { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-size: 22px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+/* R2 Edit: a date field's words in IBM Plex like the panel (the office pages' #editor rule set Roboto on them). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .p-date .p-date-text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-nums span { font-size: 12px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-nums b { color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-hero-nums span { color: #69707c !important; }
@@ -32430,6 +32438,18 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog select:not([multiple]) { appearance: none !important; -webkit-appearance: none !important; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369707c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5 !important; background: #fff !important; }
+/* Night review of 7 Dec 2026: the line over the buttons ran from the body's padding (inset 16 to 20px each side, the buttons' block
+   floating over a 24px white shadow) on Today's windows, Partners' and every other window drawn here. The canvas (boards X1, H3) draws it
+   edge to edge: the footer reaches both sides and the bottom, 14px 20px 18px inside, as the student card's windows. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog:not(:has(.ev-win)) .p-dialog-body:has(> .p-dialog-foot) { padding-right: 20px !important; padding-bottom: 24px !important; padding-left: 20px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog:not(:has(.ev-win)) .p-dialog-body > .p-dialog-foot { margin: 12px -20px -24px !important; padding: 14px 20px 18px !important; box-shadow: none !important; }
+/* Night review of 7 Dec 2026: Today's "Edit the task" (Admin, the Manager, every team) still drew its "What is it about?" choices as
+   Chrome chips, the chosen one Chrome blue (#d3e3fd). The canvas's choices (board H3), as on the card's Assign a task. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .td-tag-pick { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .td-tag-pick .td-tag { display: inline-flex !important; align-items: center !important; height: 36px !important; min-height: 36px !important; margin: 0 !important; padding: 0 14px !important; border-radius: 8px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; box-shadow: none !important; font-size: 13px !important; line-height: 18px !important; font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .td-tag-pick .td-tag::before { content: none !important; display: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .td-tag-pick .td-tag:hover { background: #f8f9fb !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .td-tag-pick .td-tag[aria-checked="true"] { background: #e6f2ea !important; color: #14532d !important; border-color: transparent !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .btn.btn { min-height: 40px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid #e7e9ee !important; background: #fff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; outline-color: #166534 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .btn.btn:hover:not(:disabled) { background: #f4f5f7 !important; color: #16181d !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(.p-student):not(:has(main.bkg-page, main.ig-page)) dialog.p-dialog .btn.btn.btn-primary { border-color: #166534 !important; background: #166534 !important; color: #fff !important; }
@@ -32471,6 +32491,10 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast :is(.ui-toast-text, button) { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast .ui-toast-text { color: #fff !important; font-size: 13px !important; font-weight: 400 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast .ui-toast-action { border: 0 !important; background: transparent !important; color: #86d3a0 !important; box-shadow: none !important; font-weight: 500 !important; }
+/* Night review of 7 Dec 2026: the action of a message ("Undo", "Open") stayed Chrome's light blue #a8c7fa on every page: an older rule
+   (body:not(#qa10):not(#qa11)) outweighed the one above. The canvas green on the dark message, for every team. */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa10):not(#qa11):not(#qa12) .ui-toast .btn.ui-toast-action { color: #86d3a0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#qa10):not(#qa11):not(#qa12) .ui-toast .btn.ui-toast-action:hover { background: rgba(134, 211, 160, .14) !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast button:not(.ui-toast-action) { background: transparent !important; color: #b4b9c2 !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .ui-toast button:hover { background: rgba(255, 255, 255, .1) !important; color: #fff !important; }
 /* Small menus ("...", a task's menu) and a column's filter: the canvas's shadow, green focus; the file box without Chrome's grey ring. */

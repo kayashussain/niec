@@ -624,7 +624,10 @@ ${A} body :is(#intake, .tr-source select, .p-table select, #fPerson, #fType, #fi
 ${A} body.sr360-admin :is(#fPerson, #fType) { font-size: 14px; }
 ${L} body.sr360-admin :is(#fPerson, #fType) { color: #1f1f1f; }
 /* A chosen item in a dropdown list: Chrome's chosen colours; group headings 500. */
-${L} body select option:checked { background: #d3e3fd; color: #041e49; }
+/* Night review of 7 Dec 2026: the chosen item of every dropdown list in the canvas green (it was Chrome's blue #d3e3fd, as in the
+   stage list of All Students, on every page and for every team). */
+${L} body select option:checked { background: #e6f2ea; color: #14532d; }
+${L} body select option:checked:focus-visible { outline: 0; }
 ${K} body select option:checked { background: #004a77; color: #c2e7ff; }
 ${A} body select optgroup { font-weight: 500; }
 ${L} body select optgroup { color: #444746; }
@@ -1065,28 +1068,29 @@ ${K} body.sr360-admin .msg:not(.error) { color: #9aa0a6; }
 ${K} body.sr360-admin .msg.error { color: #f2b8b5; }
 ${A} body.sr360-admin .tabs .count, ${A} body:not(.sr360-sheet) #tabs .tab .count { background: transparent; font-size: 14px; }
 
-/* The backup view's bar (Admin only; backup-bar.js writes its own style at run time): Chrome's type, filter chips and pills, on a
-   yellow tint that says "this is not the live data". */
-${A} body .backup-bar { font-family: var(--cr-font); }
+/* The backup view's bar (Admin only; backup-bar.js writes its own style at run time) on a yellow tint that says "this is not the live
+   data". Night review of 7 Dec 2026: it was still Chrome's (Roboto, a blue chosen chip #d3e3fd, blue pill buttons); now the canvas's
+   IBM Plex, the chosen page pale green, 10px buttons (outlined; Restore these red). Dark rules unchanged. */
+${A} body .backup-bar { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 ${L} body .backup-bar { background: #fef7e0; border-bottom-color: #f9ab00; color: #3f2e00; }
 ${K} body .backup-bar { background: #3f2e00; border-bottom-color: #7c5800; color: #e8eaed; }
-${A} body .backup-bar .title { font-family: var(--cr-title); font-weight: 500; }
+${A} body .backup-bar .title { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-weight: 600; }
 ${K} body .backup-bar .title { color: #fdd663; }
 ${A} body .backup-bar :is(b, .part .warn) { font-weight: 500; }
-${A} body .backup-bar :is(a.tab, button) { display: inline-flex; align-items: center; font-family: var(--cr-title); font-size: 14px; font-weight: 500; }
+${A} body .backup-bar :is(a.tab, button) { display: inline-flex; align-items: center; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0; }
 ${A} body .backup-bar a.tab { min-height: 32px; padding: 0 12px; border-radius: 8px; }
-${L} body .backup-bar a.tab { border: 1px solid #c4c7c5; background: transparent; color: #444746; }
-${L} body .backup-bar a.tab:not([aria-current="page"]):hover { background: rgba(68, 71, 70, .08); }
-${L} body .backup-bar a.tab[aria-current="page"] { border-color: #d3e3fd; background: #d3e3fd; color: #041e49; }
+${L} body .backup-bar a.tab { border: 1px solid #e7e9ee; background: #fff; color: #3d434d; }
+${L} body .backup-bar a.tab:not([aria-current="page"]):hover { background: #f4f5f7; }
+${L} body .backup-bar a.tab[aria-current="page"] { border-color: transparent; background: #e6f2ea; color: #14532d; }
 ${K} body .backup-bar a.tab { border: 1px solid #8e918f; background: transparent; color: #c4c7c5; }
 ${K} body .backup-bar a.tab:not([aria-current="page"]):hover { background: rgba(227, 227, 227, .08); }
 ${K} body .backup-bar a.tab[aria-current="page"] { border-color: #004a77; background: #004a77; color: #c2e7ff; }
-${A} body .backup-bar button { min-height: 40px; padding: 0 24px; border: 0; border-radius: 20px; opacity: 1; }
-${L} body .backup-bar button:not(:disabled) { background: transparent; box-shadow: inset 0 0 0 1px #747775; color: #0b57d0; }
-${L} body .backup-bar button:not(:disabled):hover { background: rgba(11, 87, 208, .08); }
-${L} body .backup-bar button.go:not(:disabled) { color: #b3261e; }
-${L} body .backup-bar button.go:not(:disabled):hover { background: rgba(179, 38, 30, .08); }
-${L} body .backup-bar button:disabled { background: rgba(31, 31, 31, .12); box-shadow: none; color: rgba(31, 31, 31, .38); }
+${A} body .backup-bar button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; opacity: 1; }
+${L} body .backup-bar button:not(:disabled) { background: #fff; box-shadow: inset 0 0 0 1px #e7e9ee; color: #16181d; }
+${L} body .backup-bar button:not(:disabled):hover { background: #f4f5f7; }
+${L} body .backup-bar button.go:not(:disabled) { box-shadow: none; background: #b42318; color: #fff; }
+${L} body .backup-bar button.go:not(:disabled):hover { background: #912018; }
+${L} body .backup-bar button:disabled { background: #f0f2f5; box-shadow: none; color: #8a919c; }
 ${K} body .backup-bar button:not(:disabled) { background: transparent; box-shadow: inset 0 0 0 1px #8e918f; color: #a8c7fa; }
 ${K} body .backup-bar button:not(:disabled):hover { background: rgba(168, 199, 250, .08); }
 ${K} body .backup-bar button.go:not(:disabled) { color: #f2b8b5; }
@@ -2048,6 +2052,8 @@ ${L} body.sr360-apply-through main.p-page #tabs [role="tab"] { background: #fff;
 ${L} body.sr360-apply-through main.p-page #tabs [role="tab"][aria-selected="true"] { background: #e6f2ea; border-color: #166534; color: #14532d; }
 ${A} body.sr360-apply-through main.p-page #tabs .p-count { padding: 0; background: none; font-size: 12px; opacity: .8; }
 ${L} body.sr360-apply-through main.p-page #tabs .p-count { color: inherit; }
+/* Night review of 7 Dec 2026: Apply through's counts (Universities 99, International colleges 71) were still Google Sans. */
+${A} body.sr360-apply-through main.p-page #tabs .p-count { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
 ${A} body.sr360-apply-through main.p-page .p-msg:empty { display: none; }
 /* The side panel: white, a grey heading bar, outlined sections each under a grey heading strip. */
 ${L} body ${SH} .bp-scrim { background: rgba(22, 24, 29, .32); }
@@ -2070,7 +2076,9 @@ ${L} body ${SH} :is(.bp-hero-title h2, .bp-ed-head h2, .pu-ed-head h2) { color: 
 ${A} body ${SH} .bp-hero-sub { margin: 4px 0 0; font-size: 13px; }
 ${L} body ${SH} .bp-hero-sub { color: #69707c; }
 ${A} body ${SH} .bp-hero-nums { gap: 20px; }
-${A} body ${SH} .bp-hero-nums b { font-size: 22px; font-weight: 600; letter-spacing: 0; }
+${A} body ${SH} .bp-hero-nums b { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 0; }
+/* R2 Edit: a date field's words in IBM Plex like the panel (the office pages' #editor rule set Roboto on them). */
+${A} body:not(#pt0) ${SH} .p-date .p-date-text { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 ${A} body ${SH} .bp-hero-nums span { font-size: 12px; }
 ${L} body ${SH} .bp-hero-nums b { color: #16181d; }
 ${L} body ${SH} .bp-hero-nums span { color: #69707c; }
@@ -3839,6 +3847,18 @@ ${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]),
 ${L} ${WD} dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534; }
 ${L} ${WD} dialog.p-dialog select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
 ${L} ${WD} dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5; background: #fff; }
+/* Night review of 7 Dec 2026: the line over the buttons ran from the body's padding (inset 16 to 20px each side, the buttons' block
+   floating over a 24px white shadow) on Today's windows, Partners' and every other window drawn here. The canvas (boards X1, H3) draws it
+   edge to edge: the footer reaches both sides and the bottom, 14px 20px 18px inside, as the student card's windows. */
+${L} ${WD} dialog.p-dialog:not(:has(.ev-win)) .p-dialog-body:has(> .p-dialog-foot) { padding-right: 20px; padding-bottom: 24px; padding-left: 20px; }
+${L} ${WD} dialog.p-dialog:not(:has(.ev-win)) .p-dialog-body > .p-dialog-foot { margin: 12px -20px -24px; padding: 14px 20px 18px; box-shadow: none; }
+/* Night review of 7 Dec 2026: Today's "Edit the task" (Admin, the Manager, every team) still drew its "What is it about?" choices as
+   Chrome chips, the chosen one Chrome blue (#d3e3fd). The canvas's choices (board H3), as on the card's Assign a task. */
+${L} ${WD} dialog.p-dialog .td-tag-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+${L} ${WD} dialog.p-dialog .td-tag-pick .td-tag { display: inline-flex; align-items: center; height: 36px; min-height: 36px; margin: 0; padding: 0 14px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; box-shadow: none; font-size: 13px; line-height: 18px; font-weight: 500; }
+${L} ${WD} dialog.p-dialog .td-tag-pick .td-tag::before { content: none; display: none; }
+${L} ${WD} dialog.p-dialog .td-tag-pick .td-tag:hover { background: #f8f9fb; }
+${L} ${WD} dialog.p-dialog .td-tag-pick .td-tag[aria-checked="true"] { background: #e6f2ea; color: #14532d; border-color: transparent; }
 ${L} ${WD} dialog.p-dialog .btn.btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e7e9ee; background: #fff; color: #16181d; font-size: 14px; font-weight: 500; box-shadow: none; outline-color: #166534; }
 ${L} ${WD} dialog.p-dialog .btn.btn:hover:not(:disabled) { background: #f4f5f7; color: #16181d; }
 ${L} ${WD} dialog.p-dialog .btn.btn.btn-primary { border-color: #166534; background: #166534; color: #fff; }
@@ -3880,6 +3900,10 @@ ${L} body .ui-toast { border: 0; border-radius: 10px; background: #16181d; color
 ${L} body .ui-toast :is(.ui-toast-text, button) { font-family: ${PLEX_F}; letter-spacing: 0; }
 ${L} body .ui-toast .ui-toast-text { color: #fff; font-size: 13px; font-weight: 400; }
 ${L} body .ui-toast .ui-toast-action { border: 0; background: transparent; color: #86d3a0; box-shadow: none; font-weight: 500; }
+/* Night review of 7 Dec 2026: the action of a message ("Undo", "Open") stayed Chrome's light blue #a8c7fa on every page: an older rule
+   (body:not(#qa10):not(#qa11)) outweighed the one above. The canvas green on the dark message, for every team. */
+${L} body:not(#qa10):not(#qa11):not(#qa12) .ui-toast .btn.ui-toast-action { color: #86d3a0; }
+${L} body:not(#qa10):not(#qa11):not(#qa12) .ui-toast .btn.ui-toast-action:hover { background: rgba(134, 211, 160, .14); }
 ${L} body .ui-toast button:not(.ui-toast-action) { background: transparent; color: #b4b9c2; }
 ${L} body .ui-toast button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 /* Small menus ("...", a task's menu) and a column's filter: the canvas's shadow, green focus; the file box without Chrome's grey ring. */
