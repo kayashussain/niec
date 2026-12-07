@@ -476,8 +476,9 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-pick:hover { background: var(--uv-soft) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-pick.is-on:hover, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-pick[aria-pressed="true"]:hover { background: var(--uv-green-s) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-acts .sl-pick > .sl-mark { display: none !important; }
-/* U5: a long course name shows two lines, the whole name when the pointer rests on it (the board's rows are one line on a wider page) */
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-clist .cr-row .cr-name { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; }
+/* U5: a course name is shown whole (live check, 8 Dec 2026: cut at two lines, Royal Holloway's 55 "International Foundation Year in Law,
+   Social Sciences and Humanities (2…" rows looked the same; the degree each leads to was hidden; answer 50: names whole) */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-clist .cr-row .cr-name { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; overflow-wrap: anywhere !important; }
 /* U7, Share this course: 560px, label and value 14px, a hairline under each row, the note, Close and Copy details (with its icon) 40px */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .p-dialog:has(.sl-share-win) { width: 560px !important; max-width: calc(100vw - 48px) !important; padding: 0 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .p-dialog:has(.sl-share-win) .p-dialog-head, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .p-dialog:has(.sl-pick-win) .p-dialog-head { display: flex !important; align-items: center !important; justify-content: space-between !important; height: 60px !important; padding: 0 14px 0 24px !important; box-sizing: border-box !important; border-bottom: 1px solid var(--uv-line) !important; }
