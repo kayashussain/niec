@@ -2481,6 +2481,9 @@ ${A} ${FU} .fu-btns .btn.btn-primary:hover:not(:disabled) { background: #14532d;
 ${A} ${FU} .fu-err { font-size: 12px; font-weight: 500; color: #b42318; }
 ${A} ${FU} .fu-hint { font-size: 12px; font-weight: 400; color: #69707c; }
 ${A} ${FU} .fu-empty { padding: 34px 20px; border: 0; font-size: 14px; color: #69707c; }
+/* A search that finds nobody on this tab names the tab the student is on, with a green word to show it (fresh eyes, 8 Dec 2026). */
+${A} ${FU} .fu-empty .fu-empty-go { padding: 0; border: 0; background: none; color: #166534; font: inherit; font-weight: 500; cursor: pointer; }
+${A} ${FU} .fu-empty .fu-empty-go:hover { color: #14532d; text-decoration: underline; }
 ${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {

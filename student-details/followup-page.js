@@ -144,7 +144,11 @@
     const kind = view === 'all' ? 'all' : view === 'sent' || view === 'applying' ? 'moved' : view === 'out' ? 'stop' : 'live';
     tagsBox.hidden = !(kind === 'live' || kind === 'all');
     const useTag = tagsBox.hidden ? '' : tag; // a tag chosen on another tab never hides students where its chips are not shown
-    const shown = list.filter((s) => pick(s) && (!useTag || s.tag === useTag) && (!q || `${s.name} ${s.phone} ${s.words} ${s.remarks} ${s.intake || ''} ${s.progress ? `${s.progress.university} ${s.progress.course}` : ''}`.toLowerCase().includes(q)))
+    // A number typed as a phone shows it (+977, spaces, dashes) finds the student too (fresh eyes, 8 Dec 2026).
+    const phoneKey = (v) => String(v || '').replace(/\D/g, '').replace(/^977(?=\d{10}$)/, '');
+    const num = /^[\d\s+()-]+$/.test(q) ? phoneKey(q) : '';
+    const hits = (s) => !q || `${s.name} ${s.phone} ${s.words} ${s.remarks} ${s.intake || ''} ${s.progress ? `${s.progress.university} ${s.progress.course}` : ''}`.toLowerCase().includes(q) || (num.length >= 5 && phoneKey(s.phone).includes(num));
+    const shown = list.filter((s) => pick(s) && (!useTag || s.tag === useTag) && hits(s))
       .sort((a, b) => (kind === 'stop' ? String((b.stopped || {}).at || '').localeCompare(String((a.stopped || {}).at || '')) : 0) || ORDER[a.state] - ORDER[b.state] || String((a.next && a.next.date) || (a.last && a.last.at) || '').localeCompare(String((b.next && b.next.date) || (b.last && b.last.at) || '')) || a.no - b.no);
     // A note line stays open while its row is on the list; one the search or a filter hides is closed (so the minute's refresh
     // is not held up by a line nobody can see), with what was written kept for when it is opened again.
@@ -159,7 +163,20 @@
     const head = el('div', `fu-row head ${kind}`);
     COLS[kind].forEach((t) => head.append(el('div', '', t)));
     if (!shown.length) {
-      box.replaceChildren(head, el('div', 'fu-empty', q || useTag ? 'No student matches.' : view === 'wait' ? 'No students pending follow up.' : view === 'out' ? 'No stopped students.' : 'No students in this view.'));
+      const empty = el('div', 'fu-empty', q || useTag ? 'No student matches.' : view === 'wait' ? 'No students pending follow up.' : view === 'out' ? 'No stopped students.' : 'No students in this view.');
+      // A search that finds nobody on this tab says where the student is, with the tab one click away (fresh eyes, 8 Dec 2026: the
+      // student was on Followed Up and the search on Follow Up Pending said only "No student matches").
+      if (q && view !== 'all') {
+        const where = VIEWS.filter(([k, , ok]) => k !== 'all' && k !== view && list.some((s) => ok(s) && hits(s)));
+        if (where.length) {
+          empty.append(' ', `Found on ${where.map(([, label]) => label).join(', ')}.`, ' ');
+          const [k, label] = where.length === 1 ? where[0] : VIEWS.find(([x]) => x === 'all');
+          const go = h('button', { type: 'button', class: 'p-link fu-empty-go' }, `Show ${label}`);
+          go.addEventListener('click', () => { view = k; tag = ''; draw(); });
+          empty.append(go);
+        }
+      }
+      box.replaceChildren(head, empty);
       return;
     }
     const make = { live: liveRow, moved: movedRow, stop: stopRow, all: allRow }[kind];
@@ -182,6 +199,9 @@
       const wa = window.CardFields.whatsappNumber(s.phone);
       const call = h('a', { href: `tel:${String(s.phone).replace(/[^\d+]/g, '')}`, title: `Call ${s.name}` }, s.phone);
       if (!wa) { call.className = 'fu-phone'; who.append(call); } else {
+        // The number rings the student from the person's own phone, as Call on the student card does (fresh eyes, 8 Dec 2026: on a
+        // laptop the plain phone link opened nothing, and calling the inquiries is this team's first job).
+        call.addEventListener('click', (e) => { if (!window.PhoneLink) return; e.preventDefault(); window.PhoneLink.call({ id: s.id, number: wa, name: s.name }); });
         const chat = h('a', { href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', title: `WhatsApp ${s.name}` }, 'WhatsApp');
         chat.addEventListener('click', (e) => { e.preventDefault(); window.Portal.whatsapp(wa, s.name, '', s.id); });
         call.style.color = 'inherit'; chat.style.color = 'inherit'; // the line's own blue (and its dark-mode blue), not the site's link colour

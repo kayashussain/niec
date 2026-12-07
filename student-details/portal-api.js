@@ -3971,12 +3971,15 @@ function createPortalApi({
   }
   function searchStudents(user, q, { wide = false } = {}) {
     const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5);
-    const digits = String(q || '').replace(/\D/g, '');
+    // A number is found however it is typed: with Nepal's +977 in front, with spaces or dashes (fresh eyes, 8 Dec 2026: "+977 98..."
+    // from a phone's call list found nobody).
+    const phoneKey = (v) => String(v || '').replace(/\D/g, '').replace(/^977(?=\d{10}$)/, '');
+    const digits = phoneKey(q);
     const out = [];
     for (const { sheet, row } of (wide ? sheetStudents(user) : visibleStudents(user))) {
       const b = brief(sheet, row);
       const hay = `${b.name} ${b.email} ${b.university} ${b.course}`.toLowerCase();
-      const phone = b.phone.replace(/\D/g, '');
+      const phone = phoneKey(b.phone);
       const hit = words.length ? (words.every((w) => hay.includes(w)) || (digits.length >= 5 && phone.includes(digits))) : true;
       if (hit) out.push(b);
       if (out.length >= 400) break;
