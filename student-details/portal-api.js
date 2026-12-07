@@ -174,7 +174,11 @@ function createPortalApi({
     const comments = Array.isArray(t.comments) ? t.comments : [];
     const ownLast = comments.filter((c) => c.by === user.name).map((c) => c.at).sort().pop() || '';
     const since = [seen[t.id] || '', ownLast].sort().pop();
-    const out = comments.filter((c) => c.by !== user.name)
+    // A task given for a later day from the start (a booked mock's feedback, the medical or Pre-CAS reminder) carries a "moved" line
+    // made in the same moment by whoever gave it: it is not news of its own, so the bell said "gave your team a new task" and "moved a
+    // task to Tomorrow" for one task (journey review, 7 Dec 2026). The line stays in the task's updates and on Notes and history.
+    const atBirth = (c) => Boolean(c.schedule) && c.by === t.by && Math.abs(Date.parse(c.at) - Date.parse(t.at)) < 5000;
+    const out = comments.filter((c) => c.by !== user.name && !atBirth(c))
       .map((c) => ({ kind: c.handoff ? 'reassigned' : c.schedule ? 'scheduled' : 'update', by: c.by || 'Someone', at: c.at, text: String(c.text || '').slice(0, 160), ...(c.schedule ? { to: c.schedule.to || '' } : {}), isNew: String(c.at) > since }));
     if (forMe(user, t) && t.by !== user.name) out.push({ kind: 'task', by: t.by || 'Someone', at: t.at, text: '', isNew: !t.done && !seen[t.id] && Date.now() - Date.parse(t.at) < 3 * 86400000 });
     if (t.editedAt && t.editedBy !== user.name && forMe(user, t)) out.push({ kind: 'edited', by: t.editedBy || 'Someone', at: t.editedAt, text: '', isNew: Boolean(seen[t.id]) && String(t.editedAt) > since });
@@ -1048,10 +1052,12 @@ function createPortalApi({
       booked: b ? { day: b.day, time: b.time, mock: b.mock, over: Boolean(b.over) } : null,
     };
   }
+  // Nationality as the card shows it: Nepali until another is chosen (student-page.js FIELDS). Today listed it as Missing with an
+  // "Add" that led to a card already saying Nepali, so the Application Team could never clear it (journey review, 7 Dec 2026).
   function detailsOf(row, card) {
     const p = (card && card.profile) || {};
     return {
-      passport: text(p.passportNo).slice(0, 20), dob: text(p.dob).slice(0, 10), nationality: text(p.nationality), address: text(p.address).slice(0, 200),
+      passport: text(p.passportNo).slice(0, 20), dob: text(p.dob).slice(0, 10), nationality: text(p.nationality) || 'Nepali', address: text(p.address).slice(0, 200),
       university: text(row['UNIVERSITY NAME']).slice(0, 160), course: text(row['COURSE NAME']).slice(0, 240),
       language: text(row['LANGUAGE TEST DATE']).slice(0, 40), medicalReport: text(row['MEDICAL REPORT']).slice(0, 20), medicalDate: text(card && card.medical && card.medical.date).slice(0, 10),
     };

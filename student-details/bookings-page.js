@@ -154,8 +154,8 @@
     const side = el('div', 'mt-side');
     side.append(listCard('Ready for the final interview', 'Their last mock said "Ready". Next: the University\'s Pre-CAS interview.', data.ready,
       (s) => `${s.university || 'No University yet'}${s.course ? `${SEP}${s.course}` : ''}${SEP}${s.held} mock${s.held === 1 ? '' : 's'}`, 'Nobody yet.'));
-    side.append(listCard('Next mock to book', 'Their last mock said "Needs another mock", or they did not join, and nothing is booked yet. Copy your link and send it.', data.next,
-      (s) => [s.nextMock ? `Mock ${s.nextMock} next${s.nextMock === 4 ? ' (the last)' : ''}` : '', s.noShow ? 'did not join last time' : '', s.university || 'No University yet', s.course].filter(Boolean).join(SEP), 'Nobody is waiting.'));
+    side.append(listCard('Next mock to book', 'Their last mock said "Needs another mock", had no result written, or they did not join, and nothing is booked yet. Copy your link and send it.', data.next,
+      (s) => [s.nextMock ? `Mock ${s.nextMock} next${s.nextMock === 4 ? ' (the last)' : ''}` : '', s.noShow ? 'did not join last time' : '', s.noResult ? 'no result written last time' : '', s.university || 'No University yet', s.course].filter(Boolean).join(SEP), 'Nobody is waiting.'));
     // To look at only: Mock Stage students with no mock booked or held yet, the longest waiting first. As board K1: the University and
     // course under the name; since when the student is at Mock Stage shows on pointing at the row.
     side.append(listCard('No mock booked yet', 'At Mock Stage with no mock booked or held. Send them your booking link.', data.unbooked || [],

@@ -94,7 +94,7 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.match(await page.locator('.tda-gh').first().innerText(), /^(Late, do these first|Today) \u00b7 \d+$/, 'a heading over its panel');
   assert.strictEqual(await page.locator('.td-hello, .td-pulse, .td-tasks').count(), 0, 'no greeting, no progress card, no Tasks box');
   const closed = page.locator('.tdx', { hasText: 'Apply to Test University' });
-  assert.match(await closed.locator('.tdy-hint').innerText(), /3 details missing/, 'the closed task says what is missing');
+  assert.match(await closed.locator('.tdy-hint').innerText(), /2 details missing/, 'the closed task says what is missing (Nationality is Nepali, as the card shows it: journey review, 7 Dec 2026)');
   await closed.locator('.tdx-head').click();
   const body = closed.locator('.tdy-body');
   await body.waitFor();
@@ -102,10 +102,10 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   // Missing details sit inside their own list as Missing rows, not in a banner on top (the owner, 24 Nov 2026).
   assert.doesNotMatch(text, /before you submit/i, 'no banner on top');
   assert.strictEqual(await body.locator('.tdy-details .tdy-first').count(), 0);
-  assert.strictEqual(await body.locator('.tdy-dl.is-missing-row').count(), 3, 'three Missing rows');
+  assert.strictEqual(await body.locator('.tdy-dl.is-missing-row').count(), 2, 'two Missing rows');
   assert.match(await body.locator('.tdy-sec', { hasText: 'Student' }).innerText(), /Passport number[\s\S]*Missing/);
   assert.match(await body.locator('.tdy-sec', { hasText: 'Student' }).innerText(), /Address[\s\S]*Missing/);
-  assert.match(await body.locator('.tdy-sec', { hasText: 'Student' }).innerText(), /Nationality[\s\S]*Missing/, 'a student with no nationality saved has it listed as missing');
+  assert.match(await body.locator('.tdy-sec', { hasText: 'Student' }).innerText(), /Nationality\s*Nepali/, 'a student with no nationality saved reads Nepali, as on the card (it was a Missing line no one could clear)');
   assert.ok(await body.locator('.tdy-dl.is-missing-row .tdy-add', { hasText: 'Add' }).count(), 'each has an Add link');
   for (const l of ['University', 'Course', 'Level', 'Intake', 'Language test', 'Email', 'WhatsApp', 'Date of birth', 'Nationality']) assert.match(text, new RegExp(l), l + ' is shown');
   assert.match(text, /Test University/); assert.match(text, /Waiver/); assert.match(text, /12 Mar 2003/);

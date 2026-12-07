@@ -303,23 +303,46 @@
     const [g, d] = v.slice(2).split('\u0001');
     return `${sourceName(g)}: ${d}`;
   }
+  // The Source choice counts the students of the intake on screen (journey review, 7 Dec 2026): the counts were of every intake, so
+  // "Chitwan (14)" opened 6 students. The groups and details keep the server's order; one with no student in this intake is left out,
+  // unless it is the choice in use. Filled again when the intake changes (renderSheetTabs) or the sources arrive.
+  let sourceChoicesFor = '';
+  function fillSourceChoices() {
+    const sheet = getActiveSheet();
+    const rows = sheet ? sheet.rows || [] : [];
+    const key = `${sheet ? sheet.id : ''}|${rows.length}`;
+    if (!eventTags.groups || key === sourceChoicesFor) return;
+    sourceChoicesFor = key;
+    const counts = new Map();
+    rows.forEach((row) => {
+      const s = row && eventTags.sources && eventTags.sources[row._id];
+      if (!s) return;
+      counts.set('g:' + s[0], (counts.get('g:' + s[0]) || 0) + 1);
+      if (s[1]) counts.set(`d:${s[0]}\u0001${s[1]}`, (counts.get(`d:${s[0]}\u0001${s[1]}`) || 0) + 1);
+    });
+    const keep = cameFrom;
+    const opts = [new Option('Source: every source', '')];
+    (eventTags.groups || []).forEach((g) => {
+      const gv = 'g:' + g.group;
+      const n = counts.get(gv) || 0;
+      if (!n && keep !== gv && !g.details.some((d) => keep === `d:${g.group}\u0001${d.detail}`)) return;
+      const og = document.createElement('optgroup');
+      og.label = sourceName(g.group);
+      og.append(new Option(`All ${sourceName(g.group)} (${n})`, gv));
+      g.details.forEach((d) => { const dv = `d:${g.group}\u0001${d.detail}`; const k = counts.get(dv) || 0; if (k || keep === dv) og.append(new Option(`${d.detail} (${k})`, dv)); });
+      opts.push(og);
+    });
+    cameFromEl.replaceChildren(...opts);
+    if (keep && ![...cameFromEl.options].some((o) => o.value === keep)) cameFromEl.append(new Option(sourceText(keep), keep));
+    cameFromEl.value = keep;
+  }
   async function loadEventTags() {
     try {
       const r = await fetch('/api/event-tags', { cache: 'no-store' });
       if (!r.ok) return;
       eventTags = await r.json();
-      const keep = cameFrom;
-      const opts = [new Option('Source: every source', '')];
-      (eventTags.groups || []).forEach((g) => {
-        const og = document.createElement('optgroup');
-        og.label = sourceName(g.group);
-        og.append(new Option(`All ${sourceName(g.group)} (${g.count})`, 'g:' + g.group));
-        g.details.forEach((d) => og.append(new Option(`${d.detail} (${d.count})`, `d:${g.group}\u0001${d.detail}`)));
-        opts.push(og);
-      });
-      cameFromEl.replaceChildren(...opts);
-      if (keep && ![...cameFromEl.options].some((o) => o.value === keep)) cameFromEl.append(new Option(sourceText(keep), keep));
-      cameFromEl.value = keep;
+      sourceChoicesFor = '';
+      fillSourceChoices();
       sourceListReady = true;
       // No Source choice for the Application Team (the owner, 22 Nov 2026), nor for a branch, whose students all have its own
       // source (the owner, 27 Nov 2026); shown once it is known who is looking.
@@ -1254,6 +1277,7 @@
   }
   const TICK = '<svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   function renderSheetTabs() {
+    if (sourceListReady) fillSourceChoices();
     sheetTabsList.innerHTML = '';
     // Newest first: the intake added last is at the top of the list.
     [...shownSheets()].reverse().forEach((sheet) => {
