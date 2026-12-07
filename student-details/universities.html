@@ -82,7 +82,8 @@
 <!-- The approved green design of the Universities pages (the owner, 6 Dec 2026): linked last, after the Chrome look. -->
 <link rel="stylesheet" href="universities-green.css" />
 <span id="sr360-ready" hidden></span>
-<!-- Speed (6 Dec 2026): the one script a university's own page needs beyond this page's, fetched at the lowest priority once the page is in. -->
-<link rel="prefetch" href="university-page.js" as="script" />
+<!-- Speed (6 Dec 2026): the scripts a university's own page needs beyond this page's, fetched at the lowest priority once the page is in
+     (data-scripts-of: named by the server as that page loads them, shared/server-utils.js). -->
+<link rel="prefetch" data-scripts-of="university.html" />
 </body>
 </html>

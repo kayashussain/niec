@@ -173,7 +173,7 @@ test('in the browser: All Students opens at the same widths and with the same ro
     const fontLate = await opened(OWNER, ['*/fonts/*']);
     await drawn(fontLate.page);
     assert.ok(await holding(fontLate.hold), 'the sheet is drawn while the font file is still on its way');
-    const font = answered(fontLate.page, '/fonts/inter-latin.woff2');
+    const font = answered(fontLate.page, '/fonts/ibm-plex-sans-latin.woff2'); // the page's own font (Inter is no longer preloaded: no page used it, speed 3)
     fontLate.hold.release();
     await font;
     assert.deepStrictEqual(await atRest(fontLate.page), usual, 'the font arriving after the first drawing');

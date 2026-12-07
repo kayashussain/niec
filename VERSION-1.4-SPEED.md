@@ -441,3 +441,33 @@ link and marker). Guarded by `test/speed-card-unis.test.js`.
 Left: the content of one university still waits for all its scripts (11 files after the menu's). On a connection that fetches six
 files at a time that is about three rounds. Joining the page's own scripts into one file would save two of them; it changes how the
 files are served, so it is left for the owner to decide.
+
+## All Students and Today, first visit: fewer files (7 Dec 2026: speed 3)
+
+Live, read-only (Admin, a fresh browser each time): All Students names 31 files (8 style sheets, 3 fonts, 17 scripts, 3 answers).
+They are fetched over HTTP/1.1 (as seen from the cloud), six at a time, each taking a whole trip of about 0.85 s, so they came in five or
+six rounds: `app.js` at 6.5 s, the rows and the first picture at 6.4 to 7.0 s (median 6.4 s), warm 0.9 s. `/api/data` is asked for by
+`session.js` and waited for a free line from 4.1 to 5.3 s. Inter (47 KB) was fetched first on 16 pages and drawn on none.
+
+| # | Change | Code |
+|---|---|---|
+| E1 | Scripts a page names one after another (each a plain `<script src="x.js"></script>`) are sent as one file, `b-<fingerprint>.js`, kept for a year. The same files in the same order, each in its own `try`: an error in one is reported (as an uncaught error, a moment later) and the next still runs. A group ends after a script that uses `document.write` or `document.currentScript` (header.js writes the Chrome look in right after itself, so it lands where it did); a script with more on its line (`data-early`, `defer`), one with a name declared at its top level (activity.js), and pages without the menu (login, booking) are left as they are. Done as the page is served; the HTML on disk is unchanged. All Students: 17 scripts in 6 files; Today and the card the same way. | `shared/server-utils.js` (joinScripts) |
+| E2 | `<link rel="prefetch" data-scripts-of="student.html" />`: the server names that page's scripts as it loads them (joined), so All Students' and Universities' prefetches stay useful. | `server-utils.js` (prefetchScriptsOf), `index.html`, `universities.html` |
+| E3 | The Inter preload is gone from the 16 pages that never draw in it (checked with `document.fonts` on every page for Admin, the Manager, the Application, Mock and Follow-up Teams and a branch). Roboto stays: every page draws in it (the "Skip to content" link, laid out off screen, and the toasts), so its file is fetched anyway. The login page draws in Inter and keeps it. | 16 `student-details/*.html`; `test/all-students-same-open.test.js` now holds back the page's own font (IBM Plex) instead of Inter |
+
+Local demo under /niec (HTTP/1.1, six lines, 600 ms per trip, 6 Mbit/s, Admin, a fresh browser, median of 3):
+
+| | Before (master 8c8847f) | After |
+|---|---|---|
+| All Students: rows on screen | 4.19 s | 3.12 s |
+| All Students: DOMContentLoaded | 4.32 s | 2.91 s |
+| Today: tasks on screen | 3.38 s | 2.38 s |
+
+Nothing looks or works differently: every computed value and box of every visible element on Today, the Dashboard, All Students,
+the card, Universities and one university, for Admin, a branch and the Application Team, equals master's (only the script and link
+tags at the end differ); no script error. `settleSheet` and `test/all-students-same-open.test.js` pass. Guarded by `test/speed-3.test.js`.
+
+To know: between two scripts inside one joined file the browser no longer finishes pending promise steps (microtasks) as it does
+between separate files; nothing in these scripts relies on that (all are self-contained modules, and the whole suite passes). The
+first visit to each kind of page fetches its own joined file, which repeats some shared code (portal-ui.js and others) that separate
+files would have shared; after that everything is kept. If the office's browsers reach the portal over HTTP/2, the gain is smaller.

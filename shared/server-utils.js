@@ -513,8 +513,69 @@ function earlyFetches(html) {
 // name?v=<fingerprint of its content>: that address never changes until the file does, so the browser keeps it for a year and a
 // repeat visit makes no requests for it at all (a page used to ask the server about every file, every time, which is what made it
 // feel slow on a slow connection).
+// Speed 3 (7 Dec 2026): a page's scripts in fewer files. On live the portal is reached over HTTP/1.1: the browser fetches six files at a
+// time and each takes a whole trip to the server (0.3 to 0.9 s), so All Students' 31 files took five or six trips before its rows
+// could be drawn. Scripts the page names one after another, each a plain <script src="x.js"></script>, are now sent as one file
+// (b-<fingerprint>.js), kept by the browser for a year like any other: the same files, in the same order, each run on its own (an
+// error in one is reported and the next still runs, as with separate files). A group ends after a script that writes into the page
+// while it is read (document.write, document.currentScript: header.js writes the Chrome look in just after itself), so whatever it
+// writes lands where it did. A script with anything more on its line (data-early, defer) stays on its own line, and so do pages
+// without the menu (the login page, the public booking page). The page's HTML on disk is unchanged; this is done as it is served.
+const JS_TYPE = 'text/javascript; charset=utf-8';
+function joinedSource(files) {
+  return Buffer.from(files.map(([f, code]) => `/* ${f} */\ntry {\n${code}\n} catch (e) { setTimeout(function () { throw e; }); }\n`).join(''), 'utf8');
+}
+
 function createStaticServer(root, publicFiles) {
   const cache = new Map(); // name -> { data, gz, br, hash, fingerprint }
+  const joined = new Map(); // '/b-<fingerprint>.js' -> entry (speed 3)
+  // A script the page names: its text as it is served, or null when this server does not serve it.
+  function scriptText(f) {
+    try {
+      if (publicFiles['/' + f] && /javascript/.test(publicFiles['/' + f])) return load('/' + f).data.toString('utf8');
+      if (SHARED_FILES['/' + f] && /javascript/.test(SHARED_FILES['/' + f])) return readStaticFile(path.join(__dirname, f), SHARED_FILES['/' + f]).data.toString('utf8');
+    } catch (e) { /* named as it was */ }
+    return null;
+  }
+  function joinScripts(html) {
+    if (!/\bsrc="header\.js\?v=/.test(html)) return html;
+    return html.replace(/(?:<script src="[\w.-]+\.js\?v=[\w-]+"><\/script>[ \t]*\r?\n?)+/g, (run) => {
+      const tags = run.match(/<script src="[\w.-]+\.js\?v=[\w-]+"><\/script>[ \t]*\r?\n?/g);
+      let out = '';
+      let group = []; // [file, code, tag]
+      const flush = () => {
+        if (group.length === 1) out += group[0][2];
+        else if (group.length > 1) {
+          const entry = staticEntry(joinedSource(group), JS_TYPE);
+          joined.set('/b-' + entry.fingerprint + '.js', entry);
+          out += `<script src="b-${entry.fingerprint}.js?v=${entry.fingerprint}"></script>\n`;
+        }
+        group = [];
+      };
+      for (const tag of tags) {
+        const f = /src="([\w.-]+\.js)\?/.exec(tag)[1];
+        const code = scriptText(f);
+        // A script that declares a name at its top level (activity.js) stays a file of its own: wrapped, the name would not reach the
+        // scripts after it.
+        if (code == null || /^(?:const|let|class|var|function|async function)\s/m.test(code)) { flush(); out += tag; continue; }
+        group.push([f, code, tag]);
+        if (/document\.write|document\.currentScript/.test(code)) flush();
+      }
+      flush();
+      return out;
+    });
+  }
+  // <link rel="prefetch" data-scripts-of="student.html" />: the scripts that page loads, as it loads them (joined or not), fetched
+  // early at the lowest priority; those this page loads itself are left out.
+  function prefetchScriptsOf(html) {
+    return html.replace(/<link rel="prefetch" data-scripts-of="([\w.-]+\.html)" \/>/g, (whole, page) => {
+      let other = '';
+      try { other = publicFiles['/' + page] ? load('/' + page).data.toString('utf8') : ''; } catch (e) { other = ''; }
+      const mine = new Set([...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]));
+      return [...other.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((src) => !mine.has(src))
+        .map((src) => `<link rel="prefetch" href="${src}" as="script" />`).join('');
+    });
+  }
   function load(name) {
     if (cache.has(name)) return cache.get(name);
     const type = publicFiles[name];
@@ -534,7 +595,7 @@ function createStaticServer(root, publicFiles) {
       } catch (e) { /* left as it was */ }
       return whole;
     }).replace(/<\/head>/i, (end) => earlyFetches(raw.toString('utf8')) + end), 'utf8');
-    const entry = staticEntry(raw, type, data);
+    const entry = staticEntry(raw, type, Buffer.from(prefetchScriptsOf(joinScripts(data.toString('utf8'))), 'utf8'));
     cache.set(name, entry);
     return entry;
   }
@@ -544,8 +605,8 @@ function createStaticServer(root, publicFiles) {
   function serveStatic(req, res) {
     const [urlPath, query = ''] = req.url.split('?');
     const name = urlPath === '/' ? '/index.html' : urlPath;
-    const type = publicFiles[name];
-    const file = type ? cache.get(name) : null;
+    const type = publicFiles[name] || (joined.has(name) ? JS_TYPE : undefined);
+    const file = publicFiles[name] ? cache.get(name) : joined.get(name) || null;
     if (!file) return send(res, 404, 'Not found');
     // A font never changes under its name (a new font gets a new name), so it is kept for a year too: every page then draws its
     // text in the same font from the first moment, instead of a stand-in font that is swapped a moment later (the menu seemed to
