@@ -117,6 +117,13 @@ test('design F1: stopped students, Bring back, progress and tasks reach the Foll
   assert.strictEqual((await post(held, { action: 'withdraw', text: 'Joined another office', reason: 'Chose another consultancy' })).status, 200);
   s = await of(held);
   assert.match(s.stopped.why, /Chose another consultancy/);
+  // Deep review (7 Dec 2026): the Follow-up Team writes a note on its own Withdrawn student (answer 41; the list shows Add Note), and a
+  // note that only repeats the reason is not shown twice ("Why: Chose another consultancy. Chose another consultancy.").
+  assert.strictEqual(s.canNote, true, 'the Follow-up Team notes its own Withdrawn student');
+  assert.strictEqual(Boolean(s.canReturn), false, 'Bring back stays Admin\'s');
+  const extra = await add('Prakash', 'Inquiry');
+  assert.strictEqual((await post(extra, { action: 'withdraw', text: 'Chose another consultancy.', reason: 'Chose another consultancy' })).status, 200);
+  assert.strictEqual((await of(extra)).stopped.why, 'Why: Chose another consultancy', 'the reason once');
   assert.strictEqual((await post(held, { action: 'return', text: 'Came back to us', to: 'Defer' }, admin)).status, 200);
   assert.strictEqual((await rowOf(held))['APPLICATION STATUS'], 'Defer');
   assert.strictEqual((await admin('GET', `/api/cards/${held}`)).json.card.profile.lostReason || '', '');

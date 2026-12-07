@@ -3668,7 +3668,9 @@ function createPortalApi({
     // Only what the same person wrote within ten minutes of the move: never an older chat, a later call or a Bring back line.
     const at = move ? Date.parse(move.at) : NaN;
     const said = move ? notes.filter((n) => ['note', 'call'].includes(n.kind) && !n.changes && n.by === move.by && Math.abs(Date.parse(n.at) - at) <= 600000 && !/^(Changed on the student card|Undone on the student card|Brought back from|Checked and correct)/.test(n.text)).pop() : null;
-    const why = reason ? `Why: ${reason}${said ? `. ${text(said.text)}` : ''}` : said ? text(said.text) : 'No reason written';
+    // The note is not repeated when it only says the reason again ("Why: Chose another consultancy. Chose another consultancy.").
+    const same = (x, y) => text(x).replace(/[.\s]+$/, '').toLowerCase() === text(y).replace(/[.\s]+$/, '').toLowerCase();
+    const why = reason ? `Why: ${reason}${said && !same(said.text, reason) ? `. ${text(said.text)}` : ''}` : said ? text(said.text) : 'No reason written';
     return { by, team: team.replace(/\s*\(.*\)$/, ''), at: move ? move.at : '', why: why.slice(0, 300) };
   }
   function followList(user) {
