@@ -109,7 +109,7 @@ test('a damaged list file is set aside, not overwritten', () => {
   assert.strictEqual(fs.readdirSync(dir).filter((f) => f.startsWith('direct-universities.damaged-')).length, 1);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('Admin (and the Manager, version 1.6) changes the list; the Application Team looks; the Follow-up Team is sent away (real server)', { timeout: 120000 }, async (t) => {

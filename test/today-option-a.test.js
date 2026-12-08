@@ -12,7 +12,7 @@ const Fields = require('../student-details/card-fields');
 const { tempDir } = require('./helpers/temp-dir');
 const { importSheet, addAt } = require('./helpers/stage-proof');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('the Pre-CAS interview is guessed as a mock, not the visa', () => {

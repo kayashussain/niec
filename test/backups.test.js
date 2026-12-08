@@ -75,7 +75,7 @@ test('a backup cannot be read by a made-up id', () => {
   assert.strictEqual(b.read('daily-2026-11-04/../../x'), null);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('Admin can back up and restore; nobody else can; a restore saves the data as it was first', { timeout: 120000 }, async (t) => {

@@ -17,7 +17,7 @@ const { launchOffline } = require('./helpers/offline-browser');
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: skipped below */ }
 const PASSWORD = 'Made-Up-Password-2026';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('in the browser: the card\'s six tabs fit the side panel at browser zoom 125% to 150%, a phone keeps the scroller', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
@@ -39,7 +39,7 @@ test('in the browser: the card\'s six tabs fit the side panel at browser zoom 12
   });
   t.after(async () => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } await browser.close(); });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
 
   // The side panel's page at browser zoom 150% (814px) and a little wider; 1100px is the strip of the board (N1 to N6).
   for (const width of [814, 860, 900, 1100]) {

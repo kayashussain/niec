@@ -148,7 +148,7 @@ test('interview guidelines: only real files of the right kinds, kept under their
   assert.strictEqual(G.list().length, 0);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = 'APPLICATION STATUS';
 

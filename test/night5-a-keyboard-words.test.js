@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const PASSWORD = 'Made-Up-Password-2026';
 const S = 'APPLICATION STATUS';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -94,7 +94,7 @@ async function demoServer(t) {
   });
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 160; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
   const rows = demo.workbook.sheets[demo.workbook.sheets.length - 1].rows;
   return { base, rows };
 }

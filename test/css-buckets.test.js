@@ -100,7 +100,7 @@ test('the forms it splits and the forms it keeps as written', () => {
   assert.strictEqual(fileableCss(css), css);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('in the browser: every rule kept, every element matched by the same rules, every style the same', { timeout: 600000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
@@ -140,6 +140,10 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     const page = await ctx.newPage();
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => { /* the universities' photos */ });
+    // The menu (header.js) adds the team's look (chrome.css) once it knows the account: waited for, with every sheet loaded, up to
+    // 30 s on a busy machine. A fixed wait alone sometimes froze the page before it ("the page's sheets (3)", night review 8 Dec 2026);
+    // if it never comes, the checks below say so.
+    await page.waitForFunction(() => !!document.querySelector('link[data-chrome]') && [...document.querySelectorAll('link[rel="stylesheet"]')].every((l) => l.sheet), null, { timeout: 30000 }).catch(() => { /* reported by the checks below */ });
     await page.waitForTimeout(1500);
     const label = `${user} ${url} ${theme}`;
     // The browser keeps every rule of every sheet as sent (a selector it could not read would drop its whole rule).

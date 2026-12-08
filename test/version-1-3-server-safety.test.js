@@ -8,7 +8,7 @@ const { PassThrough } = require('node:stream');
 
 const tmpDir = () => tempDir('sr360-safety-');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const freePort = () => new Promise((resolve) => { const s = require('node:net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 
 // A real server on its own data folder, with the timers that reach outside switched off. Ready once it answers at all (/healthz
 // may well answer 503 here, which is what some tests look at).
@@ -22,7 +22,7 @@ async function startServer(t, dir, env = {}) {
   });
   t.after(() => { try { child.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 120; i += 1) { try { await fetch(base + '/healthz'); break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { await fetch(base + '/healthz'); break; } catch (e) { /* not up yet */ } await wait(250); }
   // A browser of its own (its own login cookie). A body given as a string is sent as it is.
   const client = () => {
     let jar = '';

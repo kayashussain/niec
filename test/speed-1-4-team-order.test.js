@@ -14,7 +14,7 @@ const { launchOffline } = require('./helpers/offline-browser');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: skipped below */ }
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A real server with eight students stored in an order that is NOT the grouped one (the partners alternate, and the sheet puts each

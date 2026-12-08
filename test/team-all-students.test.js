@@ -85,7 +85,7 @@ test('the sheet page lists those students and locks them', () => {
   assert.ok(server.includes('const baseView = fromSheet ? sheetViewFor(req.user, base) : viewFor(req.user, base);'), 'only the sheet\'s own saves use it; the card builds its saves on viewFor');
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('on the server: the teams get every student, and a save to another stage\'s student is not kept', { timeout: 120000 }, async (t) => {

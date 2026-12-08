@@ -41,7 +41,7 @@ test('whose own team is the Follow-up Team', () => {
   assert.strictEqual(Teams.ownTeamFollowup({ role: 'manager', departments: ['followup'] }), false);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 

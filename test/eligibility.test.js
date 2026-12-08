@@ -54,13 +54,13 @@ test('a student is checked with reasons: eligible, to check, or not eligible wit
 test('on the server: the finder answers the team (not a student), and courses are shortlisted', { timeout: 120000 }, async (t) => {
   const net = require('node:net');
   const { spawn } = require('node:child_process');
-  const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
   const dir = tempDir('sr360-elig-');
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore' });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)); }
   const person = () => { let cookie = ''; return async (method, url, body) => {
     const res = await fetch(base + url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, redirect: 'manual' });
     const set = res.headers.get('set-cookie'); if (set) cookie = set.split(';')[0];

@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { addAt, moveAs } = require('./helpers/stage-proof');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function start(t) {

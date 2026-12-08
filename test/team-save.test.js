@@ -11,7 +11,7 @@ const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { atStage } = require('./helpers/stage-proof');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = 'APPLICATION STATUS';
 
@@ -196,7 +196,7 @@ test('a damaged data.json is set aside and the students come back from the backu
     cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore',
   });
   t.after(() => server.kill());
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(`http://127.0.0.1:${port}/login`)).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(`http://127.0.0.1:${port}/login`)).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
   const now = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
   assert.strictEqual(now.sheets[0].rows[0]['FIRST NAME'], 'Kept');
   assert.ok(fs.readdirSync(dir).some((f) => /^data\.corrupt-\d+\.json$/.test(f)), 'the damaged file is kept to look at');

@@ -11,7 +11,7 @@ const { localDate } = require('../shared/server-utils');
 const Fields = require('../student-details/card-fields');
 const { tempDir } = require('./helpers/temp-dir');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('a damaged date never stops a page; a direct partner is counted as its university', () => {

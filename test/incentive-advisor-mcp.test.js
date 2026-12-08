@@ -128,7 +128,7 @@ test('the incentive tools do not change the workbook or the incentive figures', 
   assert.strictEqual(JSON.stringify([WORKBOOK, COMMISSIONS, ADVANCES]), before);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('on the real Student Details app the SAME address answers student and incentive questions, from the live files', { timeout: 120000 }, async (t) => {
@@ -150,7 +150,7 @@ test('on the real Student Details app the SAME address answers student and incen
   });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { await wait(250); } }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { await wait(250); } }
   const ask = async (name, args) => {
     const res = await fetch(`${base}/advisor-mcp/${TOKEN}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
     return (await res.json()).result;
@@ -183,7 +183,7 @@ test('when the Incentive data folder cannot be found, the incentive tools say so
   });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { await wait(250); } }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { await wait(250); } }
   const ask = async (name) => (await (await fetch(`${base}/advisor-mcp/${TOKEN}`, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } }) })).json()).result;
   const r = await ask('get_incentives');
   assert.strictEqual(r.isError, true);

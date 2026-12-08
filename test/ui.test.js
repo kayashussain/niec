@@ -18,7 +18,7 @@ try { playwright = require('playwright'); } catch (e) { /* not installed: skippe
 let axeSource = null; // the accessibility checker, if installed (npm i -D axe-core)
 try { axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { /* the accessibility check skips itself */ }
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('screens: log in, edit, delete, search, team rules, Universities', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {

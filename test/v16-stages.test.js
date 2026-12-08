@@ -216,7 +216,7 @@ test('a day in a refusal reads as the portal writes days ("1 Sep 2026")', () => 
 
 // ---- the server, with made-up students ----
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function boot(t) {
   const dir = tempDir('sr360-v16-');

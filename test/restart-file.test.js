@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('a newer restart file stops the copy holding the lock; an older one does not', { timeout: 120000 }, async (t) => {
@@ -31,7 +31,7 @@ test('a newer restart file stops the copy holding the lock; an older one does no
   assert.strictEqual(exited, null, 'a restart file older than the copy does not stop it');
   const later = new Date(Date.now() + 2000);
   fs.utimesSync(restartFile, later, later);
-  for (let i = 0; i < 60 && exited === null; i += 1) await wait(200);
+  for (let i = 0; i < 150 && exited === null; i += 1) await wait(200); // up to 30 s on a busy machine
   assert.strictEqual(exited, 0, 'the copy stopped cleanly after the restart file was touched');
   assert.ok(!fs.existsSync(path.join(dir, 'data', 'server.lock')), 'and gave the lock back');
 });

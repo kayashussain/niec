@@ -14,7 +14,7 @@ const { spawn } = require('node:child_process');
 const { allowedEndpoint } = require('../student-details/push');
 const { tempDir } = require('./helpers/temp-dir');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const b64u = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (s) => Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
@@ -183,7 +183,8 @@ test('a connected phone gets the student\'s chat, encrypted and signed; nobody e
   assert.deepStrictEqual([doneSt.state, doneSt.device.name], ['done', 'iPhone'], 'the computer sees the phone connected, by name');
   assert.deepStrictEqual((await fu('GET', '/api/push')).json.devices.map((x) => x.name), ['iPhone'], 'the phone belongs to the person who showed the code');
   assert.strictEqual((await pairPost({ token, subscription: sub2, name: 'Again' })).status, 400, 'a code works once');
-  await wait(300);
+  // The message to the new phone is sent after the answer: waited for (up to 30 s on a busy machine), not a fixed 300 ms.
+  for (const end = Date.now() + 30000; Date.now() < end && !got.some((x) => x.url === '/push/def');) await wait(50);
   assert.strictEqual(decrypt(got[got.length - 1].body, ua2, auth2).title, 'WhatsApp is on', 'the phone is told it worked');
   assert.strictEqual((await fu('POST', '/api/push/whatsapp', { id: sita, text: 'From the new phone' })).status, 200);
   assert.strictEqual(decrypt(got[got.length - 1].body, ua2, auth2).title, 'WhatsApp Sita Demo');

@@ -16,7 +16,7 @@ let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('the rules of Admin\'s review reach the Manager, the Follow-up Team and a person in more than one team, and no other team', () => {

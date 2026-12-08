@@ -66,7 +66,7 @@ test('a second real server writes nothing: it passes requests to the first, and 
   const net = require('node:net');
   // Ports the system says are free, and waits that end as soon as the server answers, so the test neither clashes with another
   // run nor depends on how fast this machine starts a server.
-  const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
   const until = async (what, ok, ms = 30000) => {
     const end = Date.now() + ms;
     for (;;) {

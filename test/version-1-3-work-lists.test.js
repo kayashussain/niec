@@ -52,7 +52,7 @@ const os = require('node:os');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { importSheet } = require('./helpers/stage-proof');
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Days in the office's own time (Nepal), as the server counts them: a UTC day was one behind between midnight and 5:45 AM Nepal time.
 const day = (n) => require('../shared/server-utils').localDate(new Date(Date.now() + n * 86400000));

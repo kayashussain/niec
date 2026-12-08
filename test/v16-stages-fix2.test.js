@@ -71,7 +71,7 @@ test('the page: Undo and Redo are checked, and a student the server refuses is p
 
 // ---- the server, with made-up students ----
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function boot(t) {
   const dir = tempDir('sr360-v16fix2-');
