@@ -160,3 +160,21 @@ test('Admin\'s Defer into the next intake, sent in one save, is written in Notes
   assert.ok(lines.some((l) => l === `Moved to ${to.name}, back at Inquiry (deferred from ${from.name})`), `the timeline says it: ${JSON.stringify(lines)}`);
   assert.strictEqual((card.card.follow || {}).from, from.name, 'the card says which intake the student came from');
 });
+
+// Edit profile showed the name, email and WhatsApp number as boxes to type in for every account that opens it; the server (rightly, by
+// Teams.canEdit) refuses them for an account without those columns, such as the Follow-up Team on an inquiry it did not add, so Save
+// ended in "Your team can't change Last name." The window now shows those details without offering them, as the other windows do.
+test('Edit profile offers the name, email and phone only to an account the server lets change them', { timeout: 120000 }, async (t) => {
+  const page = fs.readFileSync(path.join(ROOT, 'student-details', 'student-page.js'), 'utf8');
+  const box = page.slice(page.indexOf("dialog('Edit profile'"), page.indexOf("group('Name');"));
+  assert.ok(/if \(\/\^\[A-Z\]\/\.test\(key\) && !mayEdit\(key\)\) \{ input\.disabled = true;/.test(box), 'a sheet detail not in can.cols is not offered');
+  const { login } = await boot(t);
+  const sunita = await login('sunita');
+  const list = (await sunita('GET', '/api/data')).json;
+  const row = list.sheets.flatMap((s) => s.rows).find((r) => String(r[S]).trim() === 'Inquiry' && !r._addedByTeam);
+  const card = (await sunita('GET', `/api/cards/${row._id}`)).json;
+  assert.ok(card.can.edit && card.tabs.edit.profile, 'the Follow-up Team edits this inquiry\'s profile');
+  assert.ok(!card.can.cols.includes('LAST NAME'), 'but not the name');
+  const r = await sunita('POST', `/api/cards/${row._id}/sheet`, { fields: { 'LAST NAME': 'Typed' } });
+  assert.strictEqual(r.status, 403, 'which the server refuses, so the window must not offer it');
+});

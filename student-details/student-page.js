@@ -147,6 +147,9 @@
         const w = el('div', `lg-form-field${wide ? ' is-wide' : ''}`);
         const fid = 'ep-' + key.replace(/\W+/g, '-').toLowerCase();
         input.id = fid; input.classList.add('lg-input');
+        // A detail of All Students this account may not change here (the server's can.cols) is shown, not offered: the name, email and
+        // phone of a student the Follow-up Team did not add (deep review C, 8 Dec 2026: the window let them type, and Save was refused).
+        if (/^[A-Z]/.test(key) && !mayEdit(key)) { input.disabled = true; input.title = 'Your team cannot change this detail.'; }
         const l = el('label', 'lg-form-label', label); l.htmlFor = fid;
         w.append(l, input); form.append(w); inputs[key] = input;
       };
