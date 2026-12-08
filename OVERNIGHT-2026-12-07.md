@@ -1,3 +1,41 @@
+# Morning summary, 8 Dec 2026, 8 a.m. Nepal (read this first)
+
+**Live is on wave 43 (code 99f033ab), checked at 01:00 UTC:**
+- **Pages:** every page draws for Admin, the Application Team, the Mock Team and a branch, at 910, 1366 and 2040 px wide, with nothing spilling.
+- **Mock Team:** 30 of its controls pressed with saving blocked gave no 404 and no error.
+- **Students:** 383 in 3 intakes, the same as before the night. Nothing was lost.
+- **Backups:** made before each of the 19 uploads of the night (waves 25 to 43, in ~/backups), and the daily backup ran.
+
+**What the night did.** About 30 reviews, each with tests, then merged, uploaded and checked live:
+- every page and window against the approved canvas boards;
+- whole student journeys from inquiry to visa through every team;
+- every role's rights by real requests;
+- every number against the rows;
+- bad input in every window;
+- the keyboard;
+- the Universities data;
+- emails and Nepal time;
+- data safety and backups;
+- two security reviews;
+- speed;
+- the Incentive page;
+- fresh eyes on everyday jobs;
+- a full read-only check of live with the real data.
+
+The test suite grew from 869 to 995 tests.
+
+**The most important fixes:**
+1. **The Mock Team:** Missing details and Answer work (no 404), Move to Withdrawn from the card and from All Students, Mock "Other", and its windows in the canvas look.
+2. **Saves lost at a restart:** a save made while the host retired the copy holding the data was lost (wave 34); a normal restart now picks up new code (wave 24c).
+3. **Security:** a second account with the same name could remove another's notes (wave 27); one crafted upload file could freeze the server for everyone (wave 36).
+4. **Wrong figures fixed:** the Dashboard's refused visas (wave 40), the Mock Team's Show numbers (wave 30), and 787 foundation courses shown as Pre-Masters (wave 33).
+5. **Windows:** every pop-up has the canvas lines and keeps its buttons in sight, and typed words are never lost without "Leave without saving?".
+
+**For you:**
+- **52 questions** below, each with a recommended answer; nothing waiting on them was changed.
+- **DATA-TO-CHECK-2026-12-08.md:** the live data to correct by hand, students and universities, read only.
+- **Most urgent:** question 24, the host's idle restarts (one line in .htaccess), and questions 30 and 31 (what Restore and the backups do not cover yet).
+
 # Overnight report, 6 to 7 Dec 2026 (the overseer, "Admin View" session)
 
 **State at 01:10 UTC (6:55 a.m. Nepal):** live runs wave 16 (code 7f6ab584 on /healthz), the same as master on GitHub. 382 students in
@@ -100,6 +138,7 @@ For the owner, to read in the morning. Everything below is live on https://stude
 | 40 | 65af99b3 | (22:47 UTC) **The Dashboard counted a refused visa only from the stage, not from a saved Visa Refused Date** (January read 2 "waiting" who were refused; now 8 lodged / 5 issued / 3 refused); the success rate and a branch's figures follow. The Visa window saved all five ways (answers 37, 39: the stage never moves; both dates refused); a refusal without an interview no longer shows an empty "Visa received" line. The Follow-up Team's Note and Bring back lines ask "Leave without saving?" on Escape; a refusal names the new stage. Dates: the Upload window, Activity ("3 Dec 2026", was 2026-12-03) and Bookings use Nepal's day |
 | 41 | 3ab97d07 | (22:58 UTC) Fresh eyes on everyday work: a phone typed "+977 98..." is found in every search; All Students' search with nobody in this intake lists the matches in other intakes (a click opens that intake); the card's "Record the offer" opens the offer window directly; "Student saved" offers "Open card" for 8 seconds (nothing opens by itself); Joined puts the cursor in Feedback; the Follow-up list's phone rings through the connected phone and a search finds students on another tab ("Show Stopped"); "Finding courses for ..." in the canvas pale green |
 | 42 | e6825b21 | (23:58 UTC) A full read-only check of live with the real data (four logins, every page and window, 14 real cards, three widths, every save blocked) and fresh eyes on the Manager, Palpa, Universities to the Application Team, Users, Partners and Events. Fixed: Activity's hourly "Reading record" rows showed "?" and a "null" filter; the Mock Team's Answer window took 7 presses to close (x and Escape now close it); a branch's "With your students" pill and links inside guidelines were Chrome blue; course names were cut at two lines (55 Royal Holloway courses looked the same); Assign a task's buttons stay on the window's edge; a new partner opens in its editor and a new event opens with its list upload in view; the temporary password shows when the setup email did not go; Restore names a backup by its day in words; a long account name ends in ... |
+| 43 | 99f033ab | (00:52 UTC 8 Dec, the last upload) A measured sweep of every element's colour and font on every page and window for seven logins: no Chrome blue, Roboto or Google Sans left (the card's back link hover, the Universities intake tiles and the Partners editor's drop-down arrows fixed). The test suite made trustworthy: 75 test files used ports that other tests could take; now each takes its own (995 tests, every run since passing) |
 
 Note: between 03:58 and 04:09 UTC wave 19b's files were on the server before the restart (two screenshots in the repository stopped the
 upload script after the upload and before the restart). Pages could be drawn without their styles in those minutes. The upload script now
