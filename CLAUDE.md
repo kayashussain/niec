@@ -218,6 +218,11 @@ Read this before proposing or building any change. README.md explains the system
   every 5 s and, when it was touched after the copy started, stops cleanly (`test/restart-file.test.js`), so writing restart.txt is
   enough. If it ever fails again: with the owner's yes, write `server.lock` in the data folder as `{"pid":1,"at":<now - 55000 ms>}`;
   the old copy stops at its next beat and a fresh copy takes the lock (one 503, a few seconds).
+- **The host retires an idle copy** (night of 7-8 Dec): the web server can run two copies; the one holding the data gets requests only
+  through the private door and can look idle, so the host stops it now and then (18:29, 19:05, 00:57 UTC with no upload). Since wave 34
+  a stopping copy finishes every request passing through it first, so no save is lost; a read is retried once, a save never twice.
+  After an upload the host often restarts once more within a few minutes (it notices restart.txt after the app already handed over).
+- **up.sh takes a commit, not the code id** of /healthz: give it the commit that was last uploaded (its guard refuses anything else).
 - **Read files back with api2 `Fileman::viewfile` (html-unescape the contents), not UAPI `Fileman/get_file_content`:** the UAPI reader
   inserts `<meta charset="utf-8">` after anything starting with `<head` (even `<header` in a comment). The files on disk are clean; the
   "mass charset edit" seen on 6 Dec was this reader, not the server. Large files (chrome.css) are compared by size from `list_files`.
