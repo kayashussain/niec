@@ -25,7 +25,7 @@ const {
 const { advancesByName, setAdvance } = require('./advances');
 const { syncFromWorkbook, uniqueNames } = require('./incentive-data');
 const { isAdmin } = require('../shared/teams');
-const { BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey } = require('./calc');
+const { BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS } = require('./calc');
 
 const EXCHANGE_RATE_URL = 'https://api.exchangerate-api.com/v4/latest/GBP';
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -52,11 +52,23 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
   const ADVANCES_FILE = path.join(DATA_DIR, 'advances.json');
   const EXCHANGE_RATE_FILE = path.join(DATA_DIR, 'exchange-rate-cache.json');
 
-  // One line per field that changed, e.g. "Ram Thapa › Enrollment Commission: 100 → 150".
+  // An amount in rupees as the page writes it: "Rs 20,000.00" (a payment's line said "Rs 20000", the additional payments' "Rs 1,400.50").
+  const rs = (n) => 'Rs ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Each saved field by the name its column or box has on the Incentive page, so a line in Activity reads as the page does
+  // ("Commission %", not the stored name "uniCommissionRate"; 8 Dec 2026 review).
+  const FIELD_WORDS = {
+    uniCommissionRate: 'Commission %', [BASIS_KEY]: 'Commission on',
+    enrollmentCommission: 'Enrollment Incentive', enrollmentCommissionUni: 'Enrollment Incentive from University',
+    newPartnershipCommission: 'New Partnership Incentive', flywireFeePayment: 'Flywire Fee Payment (£)',
+    flywireCommission: 'Flywire Incentive (NPR)', loanCommission: 'Loan Incentive to Share (NPR)',
+    previousAdvance: 'Earlier advance', basicSalary: 'Basic Salary (per month, NPR)', salaryMonths: 'Total Months for this Intake',
+  };
+  // One line per field that changed, e.g. "Ram Thapa › Enrollment Incentive: 100 → 150".
   function recordChanges(req, what, before, after, fields) {
     // These are all amounts, and an amount never typed in is saved as 0, so blank and 0 count as the same.
     const show = (v) => (v === undefined || v === null || v === '' || v === 0 ? '0' : String(v));
-    const label = (f) => (f === BASIS_KEY ? 'Commission on' : f.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()));
+    const label = (f) => (f.endsWith('Unit') && FIELD_WORDS[f.slice(0, -4)] ? FIELD_WORDS[f.slice(0, -4)] + ' unit'
+      : FIELD_WORDS[f] || f.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()));
     // The unit of an incentive is saved as 0, 1 or 2; the record says it in words.
     const UNIT_WORDS = ['rupees', 'pounds', 'percent'];
     const shown = (f, v) => (f === BASIS_KEY ? (v === BASIS.GROSS ? 'Gross fee' : 'Net fee') : f.endsWith('Unit') ? UNIT_WORDS[Number(v) || 0] : show(v));
@@ -476,13 +488,15 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
           }
           const had = new Set((existing.payments || []).map((p) => p.id));
           const has = new Set(list.map((p) => p.id));
-          list.filter((p) => !had.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment received: ${p.date} · Rs ${p.amount}${p.note ? ' · ' + p.note : ''}`));
-          (existing.payments || []).filter((p) => !has.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment removed: ${p.date} · Rs ${p.amount}`));
+          list.filter((p) => !had.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment received: ${p.date} · ${rs(p.amount)}${p.note ? ' · ' + p.note : ''}`));
+          (existing.payments || []).filter((p) => !has.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment removed: ${p.date} · ${rs(p.amount)}`));
         }
         entry.updatedAt = new Date().toISOString();
         const all = setAdvance(stored, sheets, intake, entry);
         writeWithBackup(ADVANCES_FILE, 'advances.backup.json', all);
-        recordChanges(req, `${intake} advances`, existing, entry, ['previousAdvance', 'basicSalary', 'salaryMonths']);
+        // A salary never set is the page's default (70,000 a month, 4 months), so the record says "70000 → 75000", not "0 → 75000".
+        const salaryShown = { basicSalary: DEFAULT_BASIC_SALARY, salaryMonths: DEFAULT_SALARY_MONTHS };
+        recordChanges(req, `${intake} advances`, { ...salaryShown, ...existing }, { ...salaryShown, ...entry }, ['previousAdvance', 'basicSalary', 'salaryMonths']);
         if (paymentLines.length || manualLines.length) activity.record(req, req.user, 'Changed', { app: 'Incentive', changes: manualLines.concat(paymentLines) });
         notifyLive();
         return sendJSON(res, 200, entry);
@@ -518,7 +532,6 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
         const list = Array.isArray(existing.additionalPayments) ? existing.additionalPayments.slice() : [];
         const who = (req.user && (req.user.name || req.user.username)) || '';
         const now = new Date().toISOString();
-        const rs = (n) => 'Rs ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         let line;
         let change;
         if (req.method === 'POST') {

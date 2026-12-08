@@ -15,16 +15,22 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
   }[c]));
   // "14 Nov 2026, 2:19:40 pm", as every date in Student Recruit 360 (the day first).
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const when = (iso) => { const d = new Date(iso); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}`; };
+  // Every time and day here is Nepal's (UTC+5:45, no summer time), whatever the computer's own clock is set to (8 Dec 2026 review:
+  // a laptop set to UK time showed every line, its day heading and the date filters 5 h 45 min out). The record keeps UTC.
+  const NPT_MS = 345 * 60000;
+  const npt = (t) => new Date((typeof t === 'number' ? t : Date.parse(t)) + NPT_MS); // read with getUTC*: the Nepal clock
+  const clockOf = (d, sec) => `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}${sec ? ':' + String(d.getUTCSeconds()).padStart(2, '0') : ''} ${d.getUTCHours() < 12 ? 'am' : 'pm'}`;
+  const when = (iso) => { const d = npt(iso); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${clockOf(d, true)}`; };
   let events = []; // what is on screen
   let total = 0;
   let loading = 0; // newest request wins
   let timer = null;
 
-  // The local start of a date and the local end of a date, as the ISO times the server compares.
-  const startOf = (d) => (d ? new Date(d + 'T00:00:00').toISOString() : '');
-  const endOf = (d) => (d ? new Date(d + 'T23:59:59.999').toISOString() : '');
-  const dateInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  // The start and the end of a day in Nepal, as the ISO times the server compares.
+  const startOf = (d) => (d ? new Date(d + 'T00:00:00+05:45').toISOString() : '');
+  const endOf = (d) => (d ? new Date(d + 'T23:59:59.999+05:45').toISOString() : '');
+  // The day in Nepal n days ago, as a date box holds it (2026-12-08).
+  const nepalDay = (n = 0) => { const d = npt(Date.now() - n * 86400000); const p = (x) => String(x).padStart(2, '0'); return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`; };
 
   function params(offset) {
     const p = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
@@ -37,17 +43,17 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
   }
 
   // The day of a moment, as a heading: Today, Yesterday, else the date.
-  const dayKey = (d) => `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dayKey = (t) => { const d = npt(t); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function dayHead(iso) {
-    const d = new Date(iso);
-    const now = new Date();
-    const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const d = npt(iso);
+    const now = Date.now();
     // Board V1: "Today · Sun 6 Dec", "Yesterday · Sat 5 Dec", then "Fri 4 Dec" (another year adds it).
-    const word = dayKey(d) === dayKey(now) ? 'Today' : dayKey(d) === dayKey(before) ? 'Yesterday' : '';
-    const day = `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear()}`;
+    const word = dayKey(iso) === dayKey(now) ? 'Today' : dayKey(iso) === dayKey(now - 86400000) ? 'Yesterday' : '';
+    const day = `${WEEKDAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${d.getUTCFullYear() === npt(now).getUTCFullYear() ? '' : ' ' + d.getUTCFullYear()}`;
     return `<h3 class="ac-day">${word ? `<b>${word}</b><span class="ac-after">${day}</span>` : `<span>${day}</span>`}</h3>`;
   }
-  const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+  const clock = (iso) => clockOf(npt(iso), false);
   const mark = (name) => String(name || '?').replace(/\(.*?\)/g, ' ').split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
   function entryHtml(e) {
@@ -71,7 +77,7 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
   function render() {
     let day = '';
     $('list').innerHTML = events.map((e) => {
-      const key = dayKey(new Date(e.time));
+      const key = dayKey(e.time);
       const head = key === day ? '' : dayHead(e.time);
       day = key;
       return head + entryHtml(e);
@@ -105,10 +111,9 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
 
   // The quick range that matches the dates shown is selected (board V1: "Today" when the list shows today).
   function markRange() {
-    const today = new Date();
-    const back = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return dateInput(d); };
+    const back = nepalDay;
     const from = $('fFrom').value; const to = $('fTo').value;
-    const on = !from && !to ? 'all' : to !== dateInput(today) ? '' : from === back(0) ? 'today' : from === back(6) ? '7' : from === back(29) ? '30' : '';
+    const on = !from && !to ? 'all' : to !== nepalDay(0) ? '' : from === back(0) ? 'today' : from === back(6) ? '7' : from === back(29) ? '30' : '';
     document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === on)));
   }
 
@@ -141,12 +146,9 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
 
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => {
     const r = b.dataset.range;
-    const today = new Date();
     if (r === 'all') { $('fFrom').value = ''; $('fTo').value = ''; } else {
-      const from = new Date(today);
-      from.setDate(from.getDate() - (r === 'today' ? 0 : Number(r) - 1));
-      $('fFrom').value = dateInput(from);
-      $('fTo').value = dateInput(today);
+      $('fFrom').value = nepalDay(r === 'today' ? 0 : Number(r) - 1);
+      $('fTo').value = nepalDay(0);
     }
     load(false);
   }));
@@ -250,8 +252,8 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
         const tr = el('tr');
         // Board V2: the day in words, with what kind of backup it is and its time under it; then what it holds, its size, View and Restore.
         const d = new Date(b.createdAt);
-        const dayWords = Number.isNaN(d.getTime()) ? b.id.replace(/^[a-z-]+?-(\d{4})/, '$1') : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep').replace(/^(\w+) /, '$1, ');
-        const time = Number.isNaN(d.getTime()) ? '' : `, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+        const dayWords = Number.isNaN(d.getTime()) ? b.id.replace(/^[a-z-]+?-(\d{4})/, '$1') : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kathmandu' }).replace(/\bSept\b/, 'Sep').replace(/^(\w+) /, '$1, ');
+        const time = Number.isNaN(d.getTime()) ? '' : `, ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kathmandu' })}`;
         const name = el('td'); name.append(el('b', '', dayWords), el('div', 'muted', `${KIND[b.kind] || b.kind}${time}`));
         name.title = b.id;
         b.label = `${dayWords}${time ? `, ${(KIND[b.kind] || b.kind).toLowerCase()}${time.replace(/^,/, '')}` : ''}`;
@@ -273,7 +275,7 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
 
   // The off-site copy (OFFSITE-BACKUP.md): whether it is on, when a copy last left the server, and a test (the owner, 28 Nov 2026).
   const offsiteSay = (text, error) => { $('offsiteMsg').textContent = text || ''; $('offsiteMsg').className = 'msg' + (error ? ' error' : ''); };
-  const offsiteWhen = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep')} at ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`; };
+  const offsiteWhen = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kathmandu' }).replace(/\bSept\b/, 'Sep')} at ${d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kathmandu' })}`; };
   function showOffsite(st) {
     const p = $('offsiteState');
     if (!st || !st.enabled) {

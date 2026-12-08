@@ -375,7 +375,7 @@
   <p class="summary-title earnings-title" id="earningsTitle">Company Earnings</p>
   <div class="summary-card">
     <div class="summary-row">
-      <span class="label">Students Enrolled <span class="info" title="Students in this intake with a Visa Received Date.">ⓘ</span></span>
+      <span class="label">Students Enrolled <span class="info" title="Students in this intake with a Visa Received Date, leaving out any now at Withdrawn or Visa Rejected (as the list above).">ⓘ</span></span>
       <span class="value" id="earnStudents">0</span>
     </div>
     <div class="summary-row">
@@ -594,7 +594,19 @@ function parseMoney(text, key) {
   s = s.replace(/,(?=\d{3}(?:\D|$)|\d{2},)/g, '');
   if (!s) return 0;
   // No minus: an incentive, a commission or a loan is never below 0 (the server refuses it too).
-  return /^(?:\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : null;
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const n = Number(s);
+  // What the server would refuse is refused here, with the reason, instead of "save failed, retrying…" for ever (8 Dec 2026 review):
+  // a Commission % above 100, or an amount of a million crore or more.
+  if ((col.percent && n > 100) || n >= 1e12) return null;
+  return n;
+}
+// Why a typed number cannot go in a cell (said under the table).
+function moneyRefusal(text, key) {
+  const n = Number(String(text ?? '').trim().replace(/\s*%$/, '').replace(/,(?=\d{3}(?:\D|$)|\d{2},)/g, ''));
+  if (Number.isFinite(n) && isPercent(key) && n > 100) return 'A Commission % can be at most 100.';
+  if (Number.isFinite(n) && n >= 1e12) return 'That amount is too large.';
+  return 'Only numbers can go in incentive cells.';
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -619,7 +631,8 @@ function noteEdit(id, field) {
   if (isFlex(base)) { unsavedFields[id][base] = n; unsavedFields[id][unitField(base)] = n; }
 }
 
-function createSaver(pending, request) {
+// `refused(key)`: what to forget when the server refuses a save outright (400): it would refuse it again, so it is not retried.
+function createSaver(pending, request, refused) {
   const timers = {};
   const versions = {};
   const inFlight = new Set();
@@ -632,6 +645,18 @@ function createSaver(pending, request) {
     const version = versions[key];
     try {
       const res = await request(key, leaving);
+      // A save the server refuses (a rate above 100%, an amount it cannot take) is never retried: the page said "save failed,
+      // retrying…" for ever and kept showing a figure that was not saved (8 Dec 2026 review). The reason is shown, and the
+      // saved value comes back.
+      if (res.status === 400 && refused) {
+        const why = ((await res.json().catch(() => ({}))) || {}).error;
+        if (versions[key] === version) pending.delete(key);
+        refused(key);
+        if (window.NiecUI) NiecUI.toast(`Not saved: ${why || 'the server could not take this value.'}`, { type: 'error' });
+        lastSnapshot = '';
+        loadAll();
+        return;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       if (versions[key] === version) pending.delete(key);
     } catch (e) {
@@ -675,7 +700,7 @@ const scheduleSaveCommission = createSaver(pendingCommissions, async (id, leavin
     if (!Object.keys(left).length) delete unsavedFields[id];
   }
   return res;
-});
+}, (id) => { delete unsavedFields[id]; });
 
 // Intake settings edited here but not yet confirmed saved: intake -> { field: edit number }. Only these are sent, so a page
 // that was left open does not put back its old rate, salary or earlier advance over what someone else saved meanwhile.
@@ -698,7 +723,7 @@ const scheduleSaveAdvance = createSaver(pendingAdvances, async (intake, leaving)
     if (!Object.keys(left).length) delete unsavedAdvanceFields[intake];
   }
   return res;
-});
+}, (intake) => { delete unsavedAdvanceFields[intake]; });
 // When the page locks (20 minutes unused, or the password changed), anything typed and not saved yet is kept in this tab and
 // sent again once the password is typed, so a lock never throws an edit away (the review of 21 Nov 2026 lost one this way).
 const KEEP_KEY = 'sr360IncentiveUnsaved';
@@ -877,7 +902,8 @@ function studentById(id) {
   for (const list of Object.values(state.byIntake || {})) { const s = (list || []).find((x) => x.id === id); if (s) return s; }
   return null;
 }
-function poundsText(n) { return '£' + (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+// "£15,000" for whole pounds, "£14,237.50" (never "£14,237.5") when there are pence.
+function poundsText(n) { const v = round2(Number(n) || 0); return '£' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 // The answer offered first: the student's own (once chosen), else the university's last answer, else the Net fee.
 function preferredBasis(s) {
   const own = (state.commissions[s.id] || {})[BASIS_KEY];
@@ -1705,7 +1731,7 @@ function commitEdit({ move = null, refocus = true } = {}) {
     const value = parseMoney(rawText, key);
     if (value === null) {
       el.textContent = cellText(key, original);
-      showHint('Only numbers can go in incentive cells.');
+      showHint(moneyRefusal(rawText, key));
       finishEditing();
     } else {
       el.textContent = cellText(key, value);
@@ -2097,7 +2123,7 @@ $('#additionalList').addEventListener('click', async (ev) => {
   if (!rm) return;
   const line = additionalOf().find((p) => p.id === rm.dataset.removeAdditional);
   if (!line) return;
-  const yes = await NiecUI.confirm(`${fmt(line.amount)} for "${line.notes}" will no longer be added to Net Payable.`, { title: 'Remove this payment still to receive?', confirmText: 'Remove', danger: true });
+  const yes = await NiecUI.confirm(`Rs ${fmt(line.amount)} for "${line.notes}" will no longer be added to Net Payable.`, { title: 'Remove this payment still to receive?', confirmText: 'Remove', danger: true });
   if (!yes) return;
   try {
     const r = await sendAdditional('DELETE', line.id);

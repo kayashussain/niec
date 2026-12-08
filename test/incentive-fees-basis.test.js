@@ -199,6 +199,10 @@ test('on the server: the basis is saved per student, the university remembers it
   await wait(300);
   const log = fs.readdirSync(dir).filter((f) => /activity/i.test(f)).map((f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return ''; } }).join('\n');
   assert.match(log, /Commission on: Net fee → Gross fee/);
+  // Each field by the page's own words (8 Dec 2026 review): "Commission %" and "Loan Incentive to Share (NPR)", never the stored names.
+  assert.match(log, /› Commission %: 0 → 10/);
+  assert.match(log, /› Loan Incentive to Share \(NPR\): 0 → 100/);
+  assert.doesNotMatch(log, /Uni Commission Rate|Loan Commission/);
 });
 
 test('in the browser: typing a % asks Net or Gross, the university\'s answer is offered next, the hint changes it, the Excel export has it', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
@@ -347,4 +351,53 @@ test('in the browser: typing a % asks Net or Gross, the university\'s answer is 
 test('the fee columns show 0.00 for a scholarship or discount of 0 or left empty, never a blank (the owner, 8 Dec 2026)', () => {
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
   assert.ok(html.includes("td.textContent = value ? fmt(value) : (col.fee ? fmt(0) : '');"));
+});
+
+test('the Net or Gross question names the fee with its pence: £14,237.50, never £14,237.5 (8 Dec 2026 review)', () => {
+  const src = html.match(/function poundsText\(n\) \{[^\n]*\}/);
+  assert.ok(src, 'poundsText is on the page');
+  const poundsText = new Function('round2', `${src[0]}; return poundsText;`)(calc.round2);
+  assert.strictEqual(poundsText(14237.5), '£14,237.50');
+  assert.strictEqual(poundsText(15000), '£15,000');
+  assert.strictEqual(poundsText(12500.456), '£12,500.46');
+  assert.strictEqual(poundsText(0), '£0');
+});
+
+test('in the browser: a Commission % above 100 is refused with its reason, and a save the server refuses is not retried for ever (8 Dec 2026 review)', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const { base, visa } = await demoServer(t);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  assert.ok((await ctx.request.post('/incentive/api/unlock', { data: { password: GATE } })).ok());
+  const page = await ctx.newPage();
+  const refused = [];
+  page.on('response', (r) => { if (r.status() === 400 && /\/api\/commissions\//.test(r.url())) refused.push(r.url()); });
+  await page.goto('/incentive/');
+  await page.waitForSelector('#rows tr');
+  const heads = (await page.locator('#headRow th').allTextContents()).map((h) => h.replace(/\s*ⓘ\s*$/, '').trim());
+  const cell = (st, label) => page.locator(`#rows tr[data-id="${st._id}"] td[data-ci="${heads.indexOf(label) - 1}"]`);
+  const st = visa[0];
+  // 150%: refused on the page, with the reason; no question is asked and nothing is sent.
+  await cell(st, 'Commission %').click();
+  await page.keyboard.type('150');
+  await page.keyboard.press('Enter');
+  assert.strictEqual(await page.locator('#gridHint').textContent(), 'A Commission % can be at most 100.');
+  assert.strictEqual(await page.locator('dialog.ui-choose[open]').count(), 0, 'no Net or Gross question for a rate that cannot be');
+  assert.strictEqual((await cell(st, 'Commission %').textContent()).trim(), '');
+  // An amount the server refuses (a million crore): one request, the reason shown, the saved value back, never "retrying" for ever.
+  await cell(st, 'Loan Incentive to Share (NPR)').click();
+  await page.keyboard.type('5000000000000');
+  await page.keyboard.press('Enter');
+  assert.strictEqual(await page.locator('#gridHint').textContent(), 'That amount is too large.', 'refused on the page too');
+  await cell(st, 'Enrollment Incentive').click();
+  await page.keyboard.type('5000000000000');
+  await page.keyboard.press('Enter');
+  if (await page.locator('.eg-overlay').count()) await page.click('.eg-ok');
+  await page.waitForFunction(() => /Not saved: That amount is too large\./.test(document.body.textContent), null, { timeout: 10000 });
+  await wait(4500); // longer than the 3-second retry
+  assert.strictEqual(refused.length, 1, 'the refused save was sent once, not retried');
+  assert.doesNotMatch(await page.locator('#liveText').textContent(), /retrying/);
+  assert.doesNotMatch(await cell(st, 'Enrollment Incentive').textContent(), /5,000,000,000,000/, 'the saved value is back');
 });

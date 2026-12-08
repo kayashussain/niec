@@ -188,6 +188,16 @@ test('on the server: Admin adds, edits and removes; the checks; Activity; the ba
   await t.test('a save of the intake\'s other settings keeps the additional payments', async () => {
     assert.ok((await owner.put(`/incentive/api/advances/${I}`, { basicSalary: 80000 })).ok);
     assert.strictEqual((await (await owner.call(url)).json()).additionalPayments.length, 2);
+    // The salary never set was the page's default of 70,000: Activity says so, not "0 → 80000" (8 Dec 2026 review).
+    await new Promise((r) => setTimeout(r, 300));
+    const log = fs.readdirSync(dir).filter((f) => /activity/i.test(f)).map((f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return ''; } }).join('\n');
+    assert.match(log, /advances › Basic Salary \(per month, NPR\): 70000 → 80000/);
+    // A payment received is written in rupees as the page writes it (Rs 20,000.00), like the additional payments' lines.
+    assert.ok((await owner.put(`/incentive/api/advances/${I}`, { payments: [{ id: 'p1', date: '2026-11-01', amount: 50, note: '' }, { id: 'p2', date: '2026-11-20', amount: 20000, note: 'second' }], removedPaymentIds: [], lockedRate: { rate: 170, date: '2026-11-20' } })).ok);
+    await new Promise((r) => setTimeout(r, 300));
+    const log2 = fs.readdirSync(dir).filter((f) => /activity/i.test(f)).map((f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return ''; } }).join('\n');
+    assert.match(log2, /Payment received: 2026-11-20 · Rs 20,000\.00 · second/);
+    assert.strictEqual((await (await owner.call(url)).json()).additionalPayments.length, 2, 'a payments save keeps the additional payments too');
   });
 
   await t.test('Admin edits and removes; a line that is gone is a 404', async () => {
@@ -351,4 +361,17 @@ test('in the browser: Admin adds, edits and removes in the window; the Manager h
   await ownerToday.waitForTimeout(800);
   assert.ok(await ownerToday.locator('a[href$="/incentive/"]').count() >= 1, 'Admin keeps the Incentive link');
   assert.deepStrictEqual(errors, []);
+});
+
+test('the Remove question names the amount in rupees ("Rs 100.00 for …"), as the rest of the page does (8 Dec 2026 review)', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
+  assert.match(page, /NiecUI\.confirm\(`Rs \$\{fmt\(line\.amount\)\} for "/);
+});
+
+test('Students Enrolled says which students it counts: a Visa Received Date, not at Withdrawn or Visa Rejected (8 Dec 2026 review)', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
+  assert.match(page, /Students Enrolled <span class="info" title="Students in this intake with a Visa Received Date, leaving out any now at Withdrawn or Visa Rejected/);
+  const { visaReceived } = require('../counselor-incentive/incentive-data');
+  assert.strictEqual(visaReceived({ 'VISA RECEIVED DATE': '2026-11-02', 'APPLICATION STATUS': 'Withdrawn' }), false);
+  assert.strictEqual(visaReceived({ 'VISA RECEIVED DATE': '2026-11-02', 'APPLICATION STATUS': 'Visa Issued' }), true);
 });
