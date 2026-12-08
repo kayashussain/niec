@@ -723,12 +723,10 @@ function createPortalApi({
     cards.addNote(rowId, { kind: 'note', text: `${undo ? 'Undone on the student card' : 'Changed on the student card'}: ${lines.join('; ')}.`, changes, undo }, by(req));
   }
 
-  // The Student Source is a column of the sheet (hidden there: it is chosen on the card). Changed with the same rules as on the
-  // sheet: Admin any time; a team only while it is blank on a student its own team added (shared/teams.js).
+  // The Student Source is a column of the sheet (hidden there: it is chosen on the card). Every team sets or changes it on a student
+  // whose profile it may change on the card, a branch as the source too (the owner, 8 Dec 2026, CLAUDE.md answer 64; shared/teams.js).
   function setSource(req, found, value) {
     if (value && !Fields.STORED_SOURCES.includes(value) && !Fields.isBranchValue(value)) return { error: 'That is not one of the sources.', status: 400 };
-    // The Application Team never moves a student to a branch (Admin does; the branch would then find the student by it).
-    if (value && Fields.isBranchValue(value) && !Teams.hasAdminRights(req.user) && Teams.ownTeamApplication(req.user)) return { error: 'Only Admin sets a branch as the source.', status: 403 };
     const done = setColumns(req, found, { 'STUDENT SOURCE': value });
     return done.error ? done : { source: value };
   }
@@ -2524,12 +2522,12 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
           taskUnread: Object.fromEntries((card.tasks || []).map((t) => [t.id, unreadOf(req.user, t, cards.seenBy(req.user.username))]).filter(([, n]) => n > 0)),
-          me: { name: req.user.name, role: req.user.role },
+          me: { name: req.user.name, role: req.user.role, branches: (() => { const tm = Teams.teamOf(req.user); return tm && tm.sources ? [...tm.sources] : []; })() }, // the branch sources that are this person's (answer 64: "your branch's list")
           event: (() => { const e = eventOf(card.profile.sourceDetail); return e ? { name: e.name, kind: e.kind || 'Event', type: e.type, place: e.place, date: e.date, endDate: e.endDate } : null; })(),
           mail: mailInfo(req.user),
           today: cards.today(),
@@ -2907,11 +2905,37 @@ function createPortalApi({
       sendJSON(res, 200, { ok: true, changed: changesOut, replaced });
       return true;
     } else if (part === 'source') {
-      const was = text(found.row['STUDENT SOURCE']);
-      const done = setSource(req, found, text(body.source).slice(0, 60));
-      if (done.error) { sendJSON(res, done.status, { error: done.error }); return true; }
-      noteCardChanges(req, rowId, [['Student Source', was, done.source]], body.undo === true);
-      sendJSON(res, 200, { ok: true, source: done.source, card });
+      // Where the student came from, with its details (the platform, the event, the agent, how they reached us ...), saved together and
+      // written once in the student's Notes and history and in Activity: "Student source changed from A to B by Name" (the owner,
+      // 8 Dec 2026, CLAUDE.md answer 64). The same rights as the card offers (can.source): whoever may change the student's profile.
+      if (!cardTabsOf(req.user, found).edit.profile || !Teams.canEdit(req.user, 'STUDENT SOURCE', found.row)) { sendJSON(res, 403, { error: "This student's source cannot be changed from your account." }); return true; }
+      const p0 = card.profile || {};
+      const PARTS = [['detail', 'sourceDetail'], ['remarks', 'sourceRemarks'], ['platform', 'sourcePlatform'], ['way', 'sourceWay']];
+      const before = { source: text(found.row['STUDENT SOURCE']), ...Object.fromEntries(PARTS.map(([k, key]) => [k, text(p0[key])])) };
+      const value = text(body.source).slice(0, 60);
+      if (value !== before.source) {
+        const done = setSource(req, found, value);
+        if (done.error) { sendJSON(res, done.status, { error: done.error }); return true; }
+      }
+      const prof = {};
+      PARTS.forEach(([k, key]) => { if (body[k] !== undefined && text(body[k]) !== before[k]) prof[key] = text(body[k]); });
+      let saved = { card: cards.get(rowId) };
+      if (Object.keys(prof).length) {
+        saved = cards.setProfile(rowId, prof, by(req));
+        if (saved.error) { sendJSON(res, 400, { error: saved.error }); return true; }
+      }
+      const p1 = (saved.card && saved.card.profile) || {};
+      const after = { source: value, ...Object.fromEntries(PARTS.map(([k, key]) => [k, text(p1[key])])) };
+      const from = Fields.sourceWords(before) || 'no source';
+      const to = Fields.sourceWords(after) || 'no source';
+      if (from !== to || PARTS.some(([k]) => before[k] !== after[k])) {
+        const line = `Student source ${body.undo === true ? 'put back' : 'changed'} from ${from} to ${to} by ${by(req)}.`;
+        cards.addNote(rowId, { kind: 'note', text: line }, by(req)); // as written (a note with `changes` would show "Details changed" instead)
+        note(req, [`${nameOf(found.row) || 'a student'}: ${line}`]);
+      }
+      // A branch that moved its own student to another source no longer sees the student: the page is told, and closes the card.
+      const still = canSee(req.user, rowIndex().get(rowId));
+      sendJSON(res, 200, { ok: true, source: value, ...(still ? { card: cards.get(rowId) } : { gone: true }) });
       return true;
     } else if (part === 'options' && sub === 'send') {
       // The shortlist to the Application Team in one go (the owner, 17 Nov 2026): the courses chosen, in the order given (1, 2, 3 ...),

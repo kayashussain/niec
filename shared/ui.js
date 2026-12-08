@@ -94,9 +94,12 @@
   }
 
   // One box: a title, a message and one or two buttons. Resolves true for the main button.
-  function ask({ title, message, confirmText, cancelText, danger }) {
+  // `message`: words, or a node (words with a few of them in bold). `focusCancel`: Cancel takes the focus first, as a dangerous question's
+  // does, while the main button keeps its own colour (the owner, 8 Dec 2026: changing a student's source, answer 64).
+  function ask({ title, message, confirmText, cancelText, danger, focusCancel }) {
     if (!root.HTMLDialogElement) { // very old browser: the plain pop-up still works
-      return Promise.resolve(cancelText === null ? (root.alert(message), true) : root.confirm(message));
+      const words = message && typeof message === 'object' ? message.textContent : message;
+      return Promise.resolve(cancelText === null ? (root.alert(words), true) : root.confirm(words));
     }
     return new Promise((resolve) => {
       const dialog = document.createElement('dialog');
@@ -110,7 +113,7 @@
       h.textContent = title;
       const p = document.createElement('p');
       p.id = 'ui-dialog-text';
-      p.textContent = message;
+      if (message && typeof message === 'object' && message.nodeType) p.append(message); else p.textContent = message;
       const actions = document.createElement('div');
       actions.className = 'ui-actions';
       let cancel = null;
@@ -152,12 +155,12 @@
       openDialogs += 1;
       dialog.showModal();
       // A dangerous question starts on Cancel, so a stray Enter doesn't delete anything.
-      (danger && cancel ? cancel : ok).focus();
+      ((danger || focusCancel) && cancel ? cancel : ok).focus();
     });
   }
 
   const confirmBox = (message, o = {}) => ask({
-    title: o.title || 'Are you sure?', message, confirmText: o.confirmText || 'OK', cancelText: o.cancelText || 'Cancel', danger: Boolean(o.danger),
+    title: o.title || 'Are you sure?', message, confirmText: o.confirmText || 'OK', cancelText: o.cancelText || 'Cancel', danger: Boolean(o.danger), focusCancel: Boolean(o.focusCancel),
   });
   const alertBox = (message, o = {}) => ask({
     title: o.title || 'Please note', message, confirmText: o.confirmText || 'OK', cancelText: null, danger: false,

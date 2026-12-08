@@ -33,7 +33,7 @@
     stepToast = window.NiecUI.toast(message, { type: 'success', duration: UNDO_MS, action: { label, onClick } }) || null;
   };
   async function putState(state, undo) {
-    if (state.source !== undefined) await api(`/api/cards/${encodeURIComponent(id)}/source`, { source: state.source, undo });
+    if (state.source !== undefined) await api(`/api/cards/${encodeURIComponent(id)}/source`, { ...(typeof state.source === 'object' ? state.source : { source: state.source }), undo });
     // Redo puts back exactly what was checked and confirmed a moment ago (a payment, CAS or visa day is only saved once confirmed).
     if (Object.keys(state.sheet || {}).length) await api(`/api/cards/${encodeURIComponent(id)}/sheet`, { fields: state.sheet, undo, ...(undo ? {} : { confirmed: true }) });
     if (Object.keys(state.prof || {}).length) await api(`/api/cards/${encodeURIComponent(id)}/profile`, { ...state.prof, markSaved: true, undo });
@@ -171,8 +171,8 @@
       const srcStart = { source: data.student.source || '', detail: sp.sourceDetail || '', remarks: sp.sourceRemarks || '', platform: sp.sourcePlatform || '', way: sp.sourceWay || '' };
       const picker = window.SourcePicker.create({ lists, initial: srcStart, disabled: !data.can.source });
       picker.nodes.forEach((n) => { n.classList.add('lg-form-field'); form.append(n); });
-      // The heading above already says Student source (the owner, 25 Nov 2026): the box under it does not say it again.
-      if (!data.can.source && data.student.source) form.append(el('p', 'p-muted p-small', 'Only Admin changes the source.'));
+      // The heading above already says Student source (the owner, 25 Nov 2026): the box under it does not say it again. Every team
+      // changes the source of a student it may change here (the owner, 8 Dec 2026, answer 64): no "Only Admin changes the source." line.
       const srcValue = () => { const v = picker.value(); return { source: v.source || '', detail: v.detail || '', remarks: v.remarks || '', platform: v.platform || '', way: v.way || '' }; };
       // Compared with the picker's own first reading (taken once it has drawn), not the stored words: an older Social Media or branch
       // student is shown in today's form, and only opening the window must never count as a change. Undo puts the stored words back.
@@ -204,17 +204,12 @@
         const srcC = srcChanged();
         if (!c.length && !srcC) { close(); return; }
         if (srcC) { const missing = picker.check(); if (missing) return bad(missing); }
-        if (srcC && !isAdminUser()) {
-          const sv0 = srcValue(); const rp0 = String(rowOf()['RECEIVING PARTNER'] || '').trim(); const exp0 = expectedPartner(sv0.source, sv0.detail);
-          if (rp0 && exp0 && rp0 !== exp0) {
-            ok.disabled = true;
-            tenSecondWarning(form, 'The receiving partner is ' + rp0 + ', so this student came from a different place than ' + sourceInWords(sv0.source, sv0.detail) + '. Are you sure the student source is this? Please ask your Head of Recruitment to update it by themselves.', { onEnd: () => { ok.disabled = false; } });
-            return;
-          }
-        }
         if (!v['FIRST NAME'] && !v['LAST NAME']) return bad('A student needs a name.', 'FIRST NAME');
         if (v.EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.EMAIL)) return bad('That email does not look right.', 'EMAIL');
         if (v.dob && v.dob > today()) return bad('A date of birth cannot be in the future.', 'dob');
+        // A source already there changed to another is asked about first (the owner, 8 Dec 2026, answer 64); an empty one filled in is not.
+        // (It replaces the ten-second "ask your Head of Recruitment" warning: every team may now change the source.)
+        if (srcC && !(await askSourceChange(srcBase, srcValue(), srcStart))) return;
         ok.disabled = true; ok.textContent = 'Saving...';
         try {
           const sheet = {}; const prof = { markSaved: true };
@@ -224,14 +219,16 @@
           // The name, email and phone first: they are the ones the server may refuse, so a refusal leaves nothing half saved.
           // What each changed detail said when the window opened goes with the save: one someone else changed meanwhile is not overwritten.
           if (Object.keys(sheet).length) tookOver(was, await api(`/api/cards/${id}/sheet`, { fields: sheet, seen: { ...was.sheet }, seenProfile: { ...was.prof }, profileNext: { ...now2.prof } }));
+          // The profile first, then the source with all its parts in one save (the server writes "Student source changed from A to B
+          // by Name" in Notes and history once), so its parts always agree.
+          await api(`/api/cards/${id}/profile`, { ...prof, seen: { ...was.prof } });
           if (srcC) {
             const sv = srcValue();
-            const diff = srcDiff();
-            if (data.can.source && diff.includes('source')) { await api(`/api/cards/${id}/source`, { source: sv.source }); was.source = srcStart.source; now2.source = sv.source; }
-            // The whole source is saved together once any part of it changed (as the Source panel did), so its parts always agree.
-            [['sourceDetail', 'detail'], ['sourceRemarks', 'remarks'], ['sourcePlatform', 'platform'], ['sourceWay', 'way']].forEach(([key, k]) => { if (sv[k] !== srcStart[k]) { prof[key] = sv[k]; was.prof[key] = srcStart[k]; now2.prof[key] = sv[k]; } });
+            const r = await api(`/api/cards/${id}/source`, { ...sv });
+            was.source = { ...srcStart }; now2.source = { ...sv };
+            // A branch that moved its own student to another source no longer has the student (answer 64): the card closes.
+            if (r && r.gone) { close(); say('Saved. The student is no longer in your list.'); setTimeout(closeCard, 1500); return; }
           }
-          await api(`/api/cards/${id}/profile`, { ...prof, seen: { ...was.prof } });
           data = await api('/api/cards/' + encodeURIComponent(id));
           close(); render(); savedWithUndo('Profile saved', was, now2);
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
@@ -460,6 +457,21 @@
     return g === 'Agent' ? 'an agent' + (agent ? ' (' + agent + ')' : '') : g === 'Branch' ? 'the ' + String(source).trim() : g ? g + ', a Head Office student' : 'no source';
   };
   const isAdminUser = () => ['admin', 'manager'].includes(((data && data.me) || {}).role); // Admin's rights: Admin and the Manager (version 1.6)
+  // "Change the source?" (the owner, 8 Dec 2026, CLAUDE.md answer 64): asked before a source that is already there is changed to another,
+  // in the look of every other question, Cancel first. Resolves true when nothing needs asking. `before`, `after`: { source, detail,
+  // platform } as the picker reads them. A change into or out of a branch says whose list the student then shows in.
+  function askSourceChange(before, after, stored) {
+    const mine = ((data && data.me) || {}).branches || [];
+    const c = F.sourceChange(before, after, mine);
+    if (!c) return Promise.resolve(true);
+    // In the words the student's Notes and history will use: the source as it is kept now (an older Social Media student's own words).
+    if (stored && F.sourceWords(stored)) c.from = F.sourceWords(stored);
+    const words = el('span', 'sc-source-ask');
+    words.append("This student's source is now ", h('strong', {}, c.from), '. You are changing it to ', h('strong', {}, c.to), '. ',
+      c.to === 'no source' ? 'Are you sure the source should be left empty?' : `Are you sure the student really came from ${c.to}?`);
+    if (c.branch) { const more = el('span', 'sc-source-branch', c.branch); more.style.display = 'block'; more.style.marginTop = '10px'; words.append(more); }
+    return window.NiecUI.confirm(words, { title: 'Change the source?', confirmText: 'Yes, change the source', cancelText: 'Cancel', focusCancel: true });
+  }
   // A warning card that stays for ten seconds with a thin timer, then closes by itself (the owner, 25 Nov 2026). While it shows, saving is held.
   function tenSecondWarning(host, text, { seconds = 10, onEnd } = {}) {
     host.querySelectorAll('.lg-warn').forEach((n) => { if (n.stop) n.stop(); });

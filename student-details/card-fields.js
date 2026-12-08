@@ -23,6 +23,44 @@
   const sourceGroup = (stored) => (isBranchValue(stored) ? 'Branch' : String(stored || '').trim());
   const branchName = (stored) => String(stored || '').trim().replace(/\s+branch$/i, '');
   const storedSource = (group, detail) => (group === 'Branch' ? (detail ? branchValue(detail) : '') : group);
+  // Where the student came from, with its details, in a few words: "Chitwan Branch", "Social Media (Facebook)", "Agent (Global Reach)",
+  // "Visitor (Walked in)"; '' for no source. `s`: { source, detail, platform } as the card keeps them (the owner, 8 Dec 2026, answer 64).
+  function sourceWords(s) {
+    const src = String((s && s.source) || '').trim();
+    const g = sourceGroup(src);
+    if (!g) return '';
+    if (g === 'Branch') return src;
+    const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').trim();
+    const platform = String((s && s.platform) || '').trim();
+    const detail = plain(s && s.detail);
+    const parts = g === 'Social Media' ? [platform, detail && detail !== platform ? detail : ''] : [detail];
+    const more = parts.filter(Boolean).join(', ');
+    return more ? `${g} (${more})` : g;
+  }
+  // Whether saving `after` over `before` changes a source that is already there (the owner, 8 Dec 2026, answer 64): an empty source or
+  // an empty detail being filled in is not asked about; a source, or a detail, already filled in and changed to another is. Returns null
+  // when nothing needs asking, else { from, to, branch } in words; `branch` is the line about the branches' lists when the change moves
+  // the student into or out of a branch (a branch finds its students by its source). `mine`: the branch sources of the person asking.
+  function sourceChange(before, after, mine = []) {
+    const b = before || {}; const a = after || {};
+    const v = (o, k) => String((o && o[k]) || '').trim();
+    const changed = v(b, 'source') && (v(a, 'source') !== v(b, 'source')
+      || ['detail', 'platform'].some((k) => v(b, k) && v(a, k) !== v(b, k)));
+    if (!changed) return null;
+    const from = sourceWords(b) || 'no source';
+    const to = sourceWords(a) || 'no source';
+    const bFrom = isBranchValue(v(b, 'source')) ? v(b, 'source') : '';
+    const bTo = isBranchValue(v(a, 'source')) ? v(a, 'source') : '';
+    const own = (x) => (mine || []).includes(x);
+    const whose = (x) => (own(x) ? "your branch's" : `${x}'s`);
+    let branch = '';
+    if (bFrom !== bTo) {
+      if (bTo && bFrom) branch = `The student will then show in ${whose(bTo)} list, and no longer in ${whose(bFrom)}.`;
+      else if (bTo) branch = `The student will then show in ${whose(bTo)} list.`;
+      else branch = `The student will no longer show in ${whose(bFrom)} list.`;
+    }
+    return { from, to, branch };
+  }
   const SOURCE_DETAILS = {
     // The platforms students really come from (the owner, 14 Nov 2026: Messenger is Facebook; no leads from YouTube, LinkedIn or Viber).
     // Then the form asks whether it was organic or an advert, and an advert is one of the campaigns on Events and marketing.
@@ -294,7 +332,7 @@
   }
 
   return {
-    pounds, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource,
+    pounds, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource, sourceWords, sourceChange,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
     DOCUMENT_TYPES, documentType, documentName, MAX_DOCUMENT_FILES,
     OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,

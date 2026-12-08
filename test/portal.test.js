@@ -448,14 +448,14 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.deepStrictEqual((await follow('GET', '/api/students/search?wide=1&q=sita')).json.students, [], 'the Follow-up Team still finds only its own students');
 
   // The Student Source is chosen on the card (it is no longer a column of the sheet), with the rules of the sheet.
-  // The Application Team changes the Source on the card (the owner, 22 Nov 2026), but never to a branch: Admin does that.
-  assert.strictEqual((await app('POST', `/api/cards/${sitaId}/source`, { source: 'Chitwan Branch' })).status, 403, 'only Admin sets a branch as the source');
+  // The Application Team changes the Source on the card (the owner, 22 Nov 2026), to a branch too (the owner, 8 Dec 2026, answer 64).
+  assert.strictEqual((await app('POST', `/api/cards/${sitaId}/source`, { source: 'Chitwan Branch' })).status, 200, 'a team sets a branch as the source (answer 64)');
   assert.strictEqual((await app('POST', `/api/cards/${sitaId}/source`, { source: 'Visitor' })).status, 200, 'the Application Team changes the source on the card');
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/source`, { source: 'Made up' })).status, 400);
   assert.strictEqual((await admin('POST', `/api/cards/${sitaId}/source`, { source: 'Events' })).status, 200);
   assert.strictEqual((await admin('GET', `/api/cards/${sitaId}`)).json.student.source, 'Events');
   assert.strictEqual((await follow('POST', `/api/cards/${hari.json.id}/source`, { source: 'Visitor' })).status, 200, 'a team sets the source of a student it added, while it is blank');
-  assert.strictEqual((await follow('POST', `/api/cards/${hari.json.id}/source`, { source: 'Events' })).status, 403, 'and only once');
+  assert.strictEqual((await follow('POST', `/api/cards/${hari.json.id}/source`, { source: 'Events' })).status, 200, 'and changes it again (the owner, 8 Dec 2026, answer 64)');
   await admin('POST', `/api/cards/${sitaId}/source`, { source: 'Social Media' });
 
   // Notes.

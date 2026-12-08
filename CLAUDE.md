@@ -307,6 +307,29 @@ Read this before proposing or building any change. README.md explains the system
     outlined button); Incentive keeps its separate grid columns (keyboard and Excel export need them); the Partner side panel keeps its
     clickable phone and email links; the Events list keeps the applied count beside the percentage. Do not "fix" these to the boards.
 
+## The owner's decision (8 Dec 2026, the Student Source)
+
+64. **Every team may input or change a student's Student Source, with a warning when an existing source is changed:** the Application
+    Team, the Mock Team, the Follow-up Team and the branches, and the source details too (Head Office / Branch / Agent, then the
+    platform, the event, the agent's name and so on, `student-details/source-picker.js`).
+    1. **Who may change it:** a team sets or changes the Student Source on every student whose profile it may already edit on its card
+       (Edit profile). Every other right is unchanged; view-only accounts never change it; the server allows exactly what the page offers
+       (`can.source`, `Teams.canEdit`, POST /api/cards/:id/source). All Students has no source cell, so its saves never change one.
+    2. **Empty to filled: no warning.** A source (or a detail) that is empty and is filled in saves as before.
+    3. **Filled to different: a warning before saving,** in the canvas window look: "This student's source is now **{current, with
+       details}**. You are changing it to **{new, with details}**. Are you sure the student really came from {new}?", with "Cancel"
+       (focused first) and "Yes, change the source". On the card's Edit profile (Add student and Add many students only fill in an empty
+       source, so they never ask).
+    4. **Branches:** a branch finds its students by "X Branch". A change into or out of a branch adds one line: "The student will then
+       show in {Branch}'s list, and no longer in {other}'s." (or "…will no longer show in your branch's list" for the person's own
+       branch). It is allowed, with that line; every team may give a branch as the source, in Add student too. A branch that moves its
+       own student out sees the card close ("Saved. The student is no longer in your list.").
+    5. **The record:** every source change is written in the student's Notes and history ("Student source changed from A to B by Name")
+       and in Activity.
+    6. The card's "Only Admin changes the source." line is removed, and so is the ten-second "ask your Head of Recruitment" warning that
+       stopped a team's source change when the receiving partner differed (the receiving partner's own warning in Application details
+       stays). See `test/source-change.test.js`.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines

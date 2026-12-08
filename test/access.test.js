@@ -517,7 +517,8 @@ test('a branch person sees and changes everything about their own branch student
   assert.deepStrictEqual(ids(Teams.viewFor(ch, wb())), ['o', 'c1', 'c2']);
   assert.strictEqual(Teams.teamOf(ch).readOnly, false);
   assert.ok(Teams.canEdit(ch, 'GROSS FEE', { [src]: 'Chitwan Branch' }) && Teams.canEdit(ch, 'MOCK SCHEDULE 1', { [src]: 'Chitwan Branch' }));
-  assert.ok(!Teams.canEdit(ch, src, { [src]: 'Chitwan Branch' }), 'the source is what makes the student theirs');
+  // The owner, 8 Dec 2026 (answer 64): a branch changes its own student's source too; the card asks first and says the student leaves its list.
+  assert.ok(Teams.canEdit(ch, src, { [src]: 'Chitwan Branch' }), 'a branch changes its own student\'s source (answer 64)');
   assert.ok(!Teams.canEdit(ch, 'GROSS FEE', { [src]: 'Pokhara Branch' }));
 
   const base = Teams.viewFor(ch, wb());
@@ -528,7 +529,9 @@ test('a branch person sees and changes everything about their own branch student
   // ... but never past what proves a step: from Mock Stage straight to Visa Issued with no CAS or visa day is refused.
   assert.ok(edit('c2', S, 'Visa Issued').errors.length, 'a jump to Visa Issued needs the CAS and visa days');
   assert.deepStrictEqual(edit('c1', S, 'Inquiry').errors, []);
-  assert.ok(edit('c1', src, 'Pokhara Branch').errors.length, 'cannot hand a student to another branch');
+  // The owner, 8 Dec 2026 (answer 64): a branch may hand its student to another branch (on the card, which asks first and says so).
+  // All Students has no source cell: its saves refuse a source change (server.js teamSave, test/source-change.test.js).
+  assert.deepStrictEqual(edit('c1', src, 'Pokhara Branch').errors, [], 'a branch moves its student to another branch on the card');
 
   const added = copy();
   added.sheets[0].rows.push({ _id: 'n1', [S]: 'Inquiry', _addedByTeam: 'chitwan', 'FIRST NAME': 'Nabin', [src]: 'Pokhara Branch' });
@@ -583,19 +586,21 @@ test('too many wrong passwords lock the account', async () => {
   assert.strictEqual((await other.call('POST', '/api/login', { username: 'kayas', password: 'a long admin password' })).status, 429);
 });
 
-test('only Admin (and the Manager, with Admin\'s rights since version 1.6) can change an existing student source', () => {
+test('every team sets or changes a student source (the owner, 8 Dec 2026, answer 64); a view-only account never', () => {
   const src = 'STUDENT SOURCE';
   const row = { _id: 'a', [src]: 'Chitwan Branch', [S]: 'Application Stage', _addedByTeam: 'application' };
   assert.ok(Teams.canEdit({ role: 'admin', departments: [] }, src, row));
-  ['application', 'mock', 'followup', 'chitwan', 'pokhara'].forEach((d) => {
-    assert.ok(!Teams.canEdit({ role: 'staff', departments: [d] }, src, row), d);
-  });
   assert.ok(Teams.canEdit({ role: 'manager', departments: ['application'] }, src, row));
-  // the Application Team changes a Source that is not a branch (the owner, 22 Nov 2026); a branch student's Source stays Admin's (above)
-  assert.ok(Teams.canEdit({ role: 'staff', departments: ['application'] }, src, { ...row, [src]: 'Social Media' }));
-  assert.ok(!Teams.canEdit({ role: 'staff', departments: ['mock'] }, src, { ...row, [src]: 'Social Media' }));
-  // a blank source on a student the department just added can still be set once
-  assert.ok(Teams.canEdit({ role: 'staff', departments: ['application'] }, src, { ...row, [src]: '' }));
+  ['application', 'mock', 'followup', 'chitwan', 'pokhara', 'palpa'].forEach((d) => {
+    assert.ok(Teams.canEdit({ role: 'staff', departments: [d] }, src, row), `${d}: a branch student`);
+    assert.ok(Teams.canEdit({ role: 'staff', departments: [d] }, src, { ...row, [src]: 'Social Media' }), `${d}: a Head Office student`);
+    assert.ok(Teams.canEdit({ role: 'staff', departments: [d] }, src, { ...row, [src]: '' }), `${d}: a blank source`);
+  });
+  // A view-only login never changes it.
+  assert.ok(!Teams.canEdit({ role: 'student', departments: [] }, src, { ...row, [src]: '' }));
+  // Every other right is as it was: the Mock Team still changes no Application column, the Follow-up Team no university.
+  assert.ok(!Teams.canEdit({ role: 'staff', departments: ['mock'] }, 'UNIVERSITY NAME', row));
+  assert.ok(!Teams.canEdit({ role: 'staff', departments: ['followup'] }, 'UNIVERSITY NAME', row));
 });
 
 test('application and mock staff delete one student at a time and can send Mock Stage back to Application Stage', () => {
