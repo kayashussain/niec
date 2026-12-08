@@ -1181,7 +1181,7 @@
   }
   // Edit a task after it was given (the owner, 15 Nov 2026): its words, how important it is and what it is about. The team to do it is
   // changed with Reassign. Resolves true once saved.
-  // Move to Withdrawn (the Application Team and the Mock Team, the owner, 7 Dec 2026), from All Students' Status and from the card: the
+  // Move to Withdrawn (the Application Team and the Mock Team, the owner, 7 Dec 2026), from All Students' Status (since 8 Dec 2026 not from a card button, answer 66): the
   // Follow-up Team's Withdrawn asks (why, from the fixed list, and what the student said, both required), then "Check before saving"
   // shows exactly what will be written (answer 8) and only "Yes, move to Withdrawn" sends it. Nothing else moves. Resolves true once
   // the server has written it. o: { rowId, name, stage, reasons }.

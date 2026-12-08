@@ -169,7 +169,7 @@ test('on the server: patches after many saves, from one save behind and from sev
   for (let n = 0; n < 6; n += 1) {
     const edited = JSON.parse(JSON.stringify(mine));
     const sh = edited.sheets[0];
-    sh.rows[n].REMARKS = `edit ${n}`;
+    sh.rows[n]._color = ['green', 'yellow', 'orange', 'red', 'blue', 'purple'][n]; // the sheet changes only the stage and colours (answer 66)
     if (n === 2) sh.rows.push({ _id: 'new1', 'FIRST NAME': 'Added', 'CONTACT NUMBER': '982-111-6435', [S]: 'Inquiry' }); // tidied by the server
     if (n === 4) sh.rows.splice(7, 1);
     if (n === 5) sh.rows.reverse();

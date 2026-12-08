@@ -162,7 +162,8 @@ test('finding 12: the Interview Result and the visa decision must agree, on All 
   const old = { ...yes, 'UKVI INTERVIEW RESULT': 'Pass', 'VISA REFUSED DATE': '2025-11-20' };
   assert.strictEqual(Teams.rowProblem(old, { ...old, 'VFS ATTENDED DATE': '2025-10-28' }), '');
 
-  // Admin's save of All Students: refused with plain words, nothing written, no stage moved, no day filled in.
+  // Admin's save of All Students: refused with plain words, nothing written, no stage moved, no day filled in (since answer 66, 8 Dec
+  // 2026, any cell but the stage is refused there, named).
   const { client, rowOf } = await startServer(t);
   const owner = await client('owner');
   const book = (await owner('GET', '/api/data')).json;
@@ -170,7 +171,11 @@ test('finding 12: the Interview Result and the visa decision must agree, on All 
   Object.assign(row, { 'UKVI INTERVIEW': 'Yes', 'UKVI INTERVIEW RESULT': 'Pass', 'VISA REFUSED DATE': '2025-11-20', [S]: 'Visa Rejected' });
   const saved = await owner('POST', '/api/data', { sheets: book.sheets, activeSheetId: book.activeSheetId, baseRevision: book.revision });
   assert.strictEqual(saved.status, 400, JSON.stringify(saved.json));
-  assert.match(saved.json.error, /Rina Testthree: The UKVI Interview Result is Pass/);
+  assert.match(saved.json.error, /^Rina Testthree, UKVI interview: Only Application Status is changed on All Students\. Change this on the student card\.$/);
+  // On the card, the contradiction is refused with the same plain words as before.
+  const onCard = await owner('POST', '/api/cards/vis1/sheet', { fields: { 'UKVI INTERVIEW': 'Yes', 'UKVI INTERVIEW RESULT': 'Pass', 'VISA REFUSED DATE': '2025-11-20' }, confirmed: true });
+  assert.strictEqual(onCard.status, 400);
+  assert.match(onCard.json.error, /The UKVI Interview Result is Pass/);
   const now = rowOf('vis1');
   assert.strictEqual(now[S], 'Visa Lodge');
   assert.strictEqual(now['VISA REFUSED DATE'], '');

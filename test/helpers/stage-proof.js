@@ -23,11 +23,22 @@ const atStage = (stage, row = {}) => ({ ...row, ...proofFor(stage, row), 'APPLIC
 
 // Moves a student to `stage` as Admin does on All Students (one save of the sheet), with the proof the stage needs and `extra`.
 // `admin` is a test client: (method, url, body) => { status, json }.
+// Since the owner's decision of 8 Dec 2026 (CLAUDE.md answer 66) All Students changes only the stage, for Admin too: the proof and `extra`
+// are written first with the card's own save (POST /api/cards/:id/sheet, confirmed as a person confirms it), then the stage alone is
+// moved on the sheet.
 async function moveAs(admin, id, stage, extra = {}) {
+  const before = (await admin('GET', '/api/data')).json;
+  const was = before.sheets.flatMap((sh) => sh.rows).find((r) => r._id === id);
+  if (!was) throw new Error(`no student ${id}`);
+  const fields = { ...extra, ...proofFor(stage, { ...was, ...extra }) };
+  delete fields['APPLICATION STATUS'];
+  Object.keys(fields).forEach((c) => { if (String(was[c] ?? '') === String(fields[c] ?? '')) delete fields[c]; });
+  if (Object.keys(fields).length) {
+    const card = await admin('POST', `/api/cards/${encodeURIComponent(id)}/sheet`, { fields, confirmed: true });
+    if (card.status !== 200) throw new Error(`filling in ${id} for ${stage}: ${card.status} ${JSON.stringify(card.json)}`);
+  }
   const wb = (await admin('GET', '/api/data')).json;
-  let found = false;
-  wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { Object.assign(r, extra); Object.assign(r, proofFor(stage, r), { 'APPLICATION STATUS': stage }); found = true; } }));
-  if (!found) throw new Error(`no student ${id}`);
+  wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r['APPLICATION STATUS'] = stage; }));
   const out = await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision });
   if (out.status !== 200) throw new Error(`moving ${id} to ${stage}: ${out.status} ${JSON.stringify(out.json)}`);
   return out;

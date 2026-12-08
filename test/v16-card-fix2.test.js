@@ -6,6 +6,7 @@
 //   a removed payment, CAS or visa task's note (its updates).
 // Then a walk of every /api route the server and its pages name, as the Application, Mock and Follow-up Teams and a branch, searching
 // every answer for the seeded values, so a new route cannot send them again unnoticed. Made-up students and accounts only.
+const { adminSheet } = require('./helpers/card-set'); // answer 66: details on the card, the stage on the sheet
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -241,9 +242,7 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
 
   // ---- 4. The Follow-up list: the steps of answer 38 ----
   for (const [id, stage, extra] of [['inq2', 'CAS Stage', { ...SEEN_TOO, 'PAYMENT DATE': '2025-10-11', 'TUITION FEE DEPOSIT(1st Installment)': '2500', 'CAS REQUESTED DATE': '2025-10-12', 'CAS RECEIVED DATE': '2025-10-14' }]]) {
-    const wb = (await owner('GET', '/api/data')).json;
-    wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === id) Object.assign(x, extra, proofFor(stage, { ...x, ...extra }), { [S]: stage }); }));
-    ok(await owner('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId }), `move ${id}`);
+    ok(await adminSheet(owner, (wb) => { wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === id) Object.assign(x, extra, proofFor(stage, { ...x, ...extra }), { [S]: stage }); })); }), `move ${id}`);
   }
   const fu = (await sunita('GET', '/api/followup')).json.students.find((x) => x.id === 'inq2');
   assert.deepStrictEqual([fu.progress.latest.text, fu.progress.latest.sub], ['CAS issued', '']);

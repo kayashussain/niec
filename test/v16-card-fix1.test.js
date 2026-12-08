@@ -3,6 +3,7 @@
 // sheet, the card's row, its notes, its tasks and what they wrote, Remarks, the checks, the finish window, the Follow-up list. The
 // Follow-up Team shortlists only on the students it works on; a payment task records one installment with its day and Paid Through; the
 // amount words; pdf.js 4. Made-up students and accounts only.
+const { adminSheet } = require('./helpers/card-set'); // answer 66: details on the card, the stage on the sheet
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -201,9 +202,7 @@ test('the Follow-up list says what happened, without its day; the Follow-up Team
   assert.strictEqual(held.tabs.shortlist, true);
   assert.strictEqual(held.tabs.edit.profile, true);
   // The student goes on to Payment Stage with the payment made (Admin, on All Students).
-  const wb = (await owner('GET', '/api/data')).json;
-  wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === 'inq1') Object.assign(x, SEEN_TOO, { 'PAYMENT DATE': '2026-11-22', 'TUITION FEE DEPOSIT(1st Installment)': '2500' }, proofFor('Payment Stage', { ...x, ...SEEN_TOO }), { [S]: 'Payment Stage' }); }));
-  r = await owner('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId });
+  r = await adminSheet(owner, (wb) => { wb.sheets.forEach((sh) => sh.rows.forEach((x) => { if (x._id === 'inq1') Object.assign(x, SEEN_TOO, { 'PAYMENT DATE': '2026-11-22', 'TUITION FEE DEPOSIT(1st Installment)': '2500' }, proofFor('Payment Stage', { ...x, ...SEEN_TOO }), { [S]: 'Payment Stage' }); })); });
   assert.strictEqual(r.status, 200, r.text);
   const mine = (await sunita('GET', '/api/followup'));
   const s = mine.json.students.find((x) => x.id === 'inq1');

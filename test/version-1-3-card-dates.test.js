@@ -184,13 +184,13 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
   const save = (wb) => admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision });
   const edit = (wb, id, col, value) => { wb.sheets[0].rows.find((r) => r._id === id)[col] = value; return wb; };
 
-  // The three values found on 2 Dec: each refused with the student and the column named, nothing written.
-  const cases = [['PAYMENT DATE', 'paid yes', /^Hari Testseven, Payment date \(1st installment\): Payment date \(1st installment\) must be a real date/], ['REMARKS', { note: 'x' }, /^Hari Testseven, Remarks: A cell can only hold text/],
-    ['LAST NAME', 'x'.repeat(100000), /^Hari x+, Last name: A cell can hold up to 5000 characters/]];
-  for (const [col, value, words] of cases) {
+  // The three values found on 2 Dec: each refused with the student and the column named, nothing written. Since answer 66 (8 Dec 2026)
+  // any cell but the stage is refused on All Students, good value or not: the card is where a detail is changed (and checked).
+  const cases = [['PAYMENT DATE', 'paid yes'], ['REMARKS', { note: 'x' }], ['LAST NAME', 'x'.repeat(100000)], ['PAYMENT DATE', '2025-11-20']];
+  for (const [col, value] of cases) {
     const r = await save(edit(await get(), 'new1', col, value));
     assert.strictEqual(r.status, 400, col);
-    assert.match(r.json.error, words);
+    assert.match(r.json.error, /: Only Application Status is changed on All Students\. Change this on the student card\.$/);
     assert.strictEqual(r.json.rowId, 'new1');
     assert.strictEqual(r.json.col, col);
   }
@@ -198,24 +198,24 @@ test('Q2: Admin\'s whole-sheet save checks each cell it changes, never the ones 
   assert.strictEqual(rowOf('new1').REMARKS, '');
   assert.strictEqual(rowOf('new1')['LAST NAME'], 'Testseven');
 
-  // A good change is saved, and the older "paid" on another student (and on the same one) never blocks it.
-  let wb = edit(await get(), 'new1', 'PAYMENT DATE', '2025-11-20');
-  edit(wb, 'old1', 'REMARKS', 'Called today');
+  // A good change (the stage) is saved, and the older "paid" on another student (and on the same one) never blocks it.
+  let wb = edit(await get(), 'new1', S, 'Hold');
+  edit(wb, 'old1', '_color', 'green');
   assert.strictEqual((await save(wb)).status, 200);
-  assert.strictEqual(rowOf('new1')['PAYMENT DATE'], '2025-11-20');
-  assert.strictEqual(rowOf('old1').REMARKS, 'Called today');
+  assert.strictEqual(rowOf('new1')[S], 'Hold');
+  assert.strictEqual(rowOf('old1')._color, 'green');
   assert.strictEqual(rowOf('old1')['PAYMENT DATE'], 'paid', 'the older value is kept as it was');
 
-  // A page a save behind is merged, and its changed cells are checked the same way.
+  // A page a save behind is merged, and what it changed is checked the same way.
   const stale = await get();
-  assert.strictEqual((await save(edit(await get(), 'old1', 'REMARKS', 'Second call'))).status, 200);
-  const r = await save(edit(JSON.parse(JSON.stringify(stale)), 'new1', 'VISA LODGE DATE', 'lodged'));
+  assert.strictEqual((await save(edit(await get(), 'old1', '_color', 'blue'))).status, 200);
+  const r = await save(edit(JSON.parse(JSON.stringify(stale)), 'new1', 'VISA LODGE DATE', '2025-11-25'));
   assert.strictEqual(r.status, 400);
-  assert.match(r.json.error, /^Hari Testseven, Visa lodge date: Visa lodge date must be a real date/);
-  const merged = await save(edit(JSON.parse(JSON.stringify(stale)), 'new1', 'VISA LODGE DATE', '2025-11-25'));
+  assert.match(r.json.error, /^Hari Testseven, Visa lodge date: Only Application Status is changed on All Students/);
+  const merged = await save(edit(JSON.parse(JSON.stringify(stale)), 'new1', S, 'Defer'));
   assert.strictEqual(merged.status, 200, JSON.stringify(merged.json));
-  assert.strictEqual(rowOf('new1')['VISA LODGE DATE'], '2025-11-25');
-  assert.strictEqual(rowOf('old1').REMARKS, 'Second call');
+  assert.strictEqual(rowOf('new1')[S], 'Defer');
+  assert.strictEqual(rowOf('old1')._color, 'blue');
 
   // A new student added on the sheet is checked whole; a correct one goes in.
   wb = await get();

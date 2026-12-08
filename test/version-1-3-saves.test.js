@@ -59,9 +59,10 @@ test('the recent revisions are written a second after a quiet save, then at most
   assert.strictEqual(parsed.list[parsed.list.length - 1].text, fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
   const mtime = fs.statSync(file).mtimeMs;
 
-  for (const remark of ['one', 'two']) {
+  // (Since answer 66, 8 Dec 2026, All Students changes only Application Status, so the saves move a stage.)
+  for (const stage of ['Hold', 'Inquiry']) {
     wb = (await call('GET', '/api/data')).json;
-    wb.sheets[0].rows[0].REMARKS = remark;
+    wb.sheets[0].rows[0][S] = stage;
     assert.strictEqual((await save(wb)).status, 200);
   }
   await wait(2500);
@@ -83,21 +84,21 @@ test('the rolling backup is the version before each save, also when data.json wa
   const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
   wb.sheets[0].rows = [{ ...blank, _id: 'r1', 'FIRST NAME': 'Asha', [S]: 'Inquiry' }];
   assert.strictEqual((await save(wb)).status, 200);
-  for (const remark of ['one', 'two']) {
+  for (const stage of ['Hold', 'Inquiry']) { // (answer 66: the sheet's saves move a stage)
     const before = fs.readFileSync(dataFile, 'utf8');
     wb = (await call('GET', '/api/data')).json;
-    wb.sheets[0].rows[0].REMARKS = remark;
+    wb.sheets[0].rows[0][S] = stage;
     assert.strictEqual((await save(wb)).status, 200);
     assert.strictEqual(fs.readFileSync(backupFile, 'utf8'), before, 'the backup is data.json as it was before the save');
   }
   // Someone puts another copy in place by hand: the backup is what is on the disk, not what the server wrote last.
   const byHand = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
-  byHand.sheets[0].rows[0].REMARKS = 'put back by hand';
+  byHand.sheets[0].rows[0][S] = 'Defer';
   fs.writeFileSync(dataFile, JSON.stringify(byHand));
   wb = (await call('GET', '/api/data')).json;
-  wb.sheets[0].rows[0].REMARKS = 'three';
+  wb.sheets[0].rows[0][S] = 'Application Stage';
   assert.strictEqual((await save(wb)).status, 200);
-  assert.strictEqual(JSON.parse(fs.readFileSync(backupFile, 'utf8')).sheets[0].rows[0].REMARKS, 'put back by hand');
+  assert.strictEqual(JSON.parse(fs.readFileSync(backupFile, 'utf8')).sheets[0].rows[0][S], 'Defer');
 });
 
 // Each cell changed both on an old page and meanwhile is checked against every revision in between. That check used to read a whole
@@ -109,27 +110,27 @@ test('a page a few saves behind, with hundreds of cells changed meanwhile, is me
   wb.sheets[0].rows = Array.from({ length: 3000 }, (_, i) => ({ ...blank, _id: `r${i}`, 'FIRST NAME': `Student ${i}`, 'COURSE NAME': 'MSc Data Science', [S]: 'Inquiry' }));
   assert.strictEqual((await save(wb)).status, 200);
   const oldPage = (await call('GET', '/api/data')).json;
-  // Three saves from another tab of the same person: 500 remarks, then two other details.
+  // Three saves from another tab of the same person: 500 stages, then two row colours (answer 66: the sheet changes only those).
   wb = JSON.parse(JSON.stringify(oldPage));
-  for (let i = 0; i < 500; i += 1) wb.sheets[0].rows[i].REMARKS = 'other tab';
+  for (let i = 0; i < 500; i += 1) wb.sheets[0].rows[i][S] = 'Hold';
   assert.strictEqual((await save(wb)).status, 200);
-  for (const name of ['Asha', 'Bina']) {
+  for (const colour of ['green', 'blue']) {
     wb = (await call('GET', '/api/data')).json;
-    wb.sheets[0].rows[2999]['FIRST NAME'] = name;
+    wb.sheets[0].rows[2999]._color = colour;
     assert.strictEqual((await save(wb)).status, 200);
   }
-  // The old page types the same 500 remarks again, and one detail nobody else touched.
+  // The old page changes the same 500 stages again, and one stage nobody else touched.
   const mine = JSON.parse(JSON.stringify(oldPage));
-  for (let i = 0; i < 500; i += 1) mine.sheets[0].rows[i].REMARKS = 'old page';
-  mine.sheets[0].rows[1000]['COURSE NAME'] = 'MBA';
+  for (let i = 0; i < 500; i += 1) mine.sheets[0].rows[i][S] = 'Defer';
+  mine.sheets[0].rows[1000][S] = 'Application Stage';
   const started = Date.now();
   const r = await save(mine);
   const took = Date.now() - started;
   assert.strictEqual(r.status, 200, JSON.stringify(r.json));
   const now = (await call('GET', '/api/data')).json.sheets[0].rows;
-  assert.strictEqual(now[0].REMARKS, 'old page', 'the person\'s own earlier edit is no clash: the newer typing is kept');
-  assert.strictEqual(now[499].REMARKS, 'old page');
-  assert.strictEqual(now[1000]['COURSE NAME'], 'MBA');
-  assert.strictEqual(now[2999]['FIRST NAME'], 'Bina', 'the other tab\'s later save stays');
+  assert.strictEqual(now[0][S], 'Defer', 'the person\'s own earlier edit is no clash: the newer change is kept');
+  assert.strictEqual(now[499][S], 'Defer');
+  assert.strictEqual(now[1000][S], 'Application Stage');
+  assert.strictEqual(now[2999]._color, 'blue', 'the other tab\'s later save stays');
   assert.ok(took < 3000, `merged in ${took} ms`);
 });

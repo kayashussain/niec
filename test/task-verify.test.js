@@ -11,6 +11,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { addAt } = require('./helpers/stage-proof');
+const { cardSet } = require('./helpers/card-set');
 
 const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -80,9 +81,7 @@ test('answers are checked and confirmed before they are written, and can be put 
   assert.match((await a.card()).card.notes.map((n) => n.text).join('\n'), /reopened and what it recorded was put back/);
   // A column changed by hand since is left as it is.
   assert.strictEqual((await a.call(t1, { done: true, finish: { ...offer, confirmed: true } })).status, 200);
-  const wb = (await admin('GET', '/api/data')).json;
-  wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === a.sid) r['OFFER RECEIVED DATE'] = add(-1); }));
-  await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId });
+  assert.strictEqual((await cardSet(admin, a.sid, { 'OFFER RECEIVED DATE': add(-1) })).status, 200); // on the card (answer 66)
   const back2 = await a.call(t1, { done: false, finish: { revert: true } });
   assert.match(back2.json.undone.concat(back2.json.left).join('\n'), /Offer received was changed since/);
   assert.strictEqual((await a.row())['OFFER RECEIVED DATE'], add(-1));
@@ -124,9 +123,7 @@ test('answers are checked and confirmed before they are written, and can be put 
   const pv4 = (await callA(p1, { done: true, finish: { paid: true, date: today, amount: '5000', through: 'Flywire' }, preview: true })).json.preview;
   assert.match(pv4.warnings.join('\n'), /The offer on All Students is from .*, after this payment/);
   const m1 = await c.give('Feedback of mock interview 1', 'mock');
-  const wbm = (await admin('GET', '/api/data')).json;
-  wbm.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === c.sid) r['MOCK SCHEDULE 1'] = add(3); }));
-  await admin('POST', '/api/data', { baseRevision: wbm.revision, sheets: wbm.sheets, activeSheetId: wbm.activeSheetId });
+  { const set = await cardSet(admin, c.sid, { 'MOCK SCHEDULE 1': add(3) }); assert.strictEqual(set.status, 200, JSON.stringify(set.json)); } // on the card (answer 66)
   assert.strictEqual((await c.call(m1, { done: true, finish: { mock: 'feedback', slot: 1, feedback: 'Good', confirmed: true } })).status, 400, 'no feedback before the mock is held');
 
   // 5. Details to check: an offer with no application is listed (on the card and Today), until it is corrected or confirmed.

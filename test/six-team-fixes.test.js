@@ -64,7 +64,7 @@ test('a data.json that is valid JSON but not a workbook is set aside, never save
   const { dir, ref, admin } = await setup(t);
   // a second save, so data.backup.json holds the student too
   const wb = (await admin('GET', '/api/data')).json;
-  wb.sheets[0].rows[0]['LAST NAME'] = 'Safe';
+  wb.sheets[0].rows[0]._color = 'green'; // a row's colour: All Students changes only the stage and the colours (answer 66)
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   await ref.stop();
   fs.writeFileSync(path.join(dir, 'data.json'), '{"universities":[]}');
@@ -108,7 +108,7 @@ test('a malformed team save is refused with 400, and a live stream closes when t
   const asha = (users.users || users).find((u) => u.username === 'asha');
   assert.strictEqual((await admin('POST', '/api/users/' + asha.id, { action: 'logout-everywhere' })).status, 200);
   const wb = (await admin('GET', '/api/data')).json;
-  wb.sheets[0].rows[0]['LAST NAME'] = 'Again';
+  wb.sheets[0].rows[0]._color = 'yellow'; // any save (answer 66: the sheet changes only the stage and the colours)
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   const ended = await Promise.race([
     (async () => { for (;;) { const { done } = await reader.read(); if (done) return true; } })(),

@@ -347,16 +347,10 @@
     const reach = contactBar();
     if (reach) act.append(reach);
     if (data.can.assign) { const b = h('button', { class: 'nc-btn is-primary', type: 'button', onclick: assignTask }); b.append(icon('plus'), 'Assign a task'); act.append(b); }
-    // The Application Team and the Mock Team move a student who will not go on to Withdrawn (the owner, 7 Dec 2026): the reason, what the
-    // student said, then "Check before saving" (Portal.withdrawDialog, the same window as All Students' Status).
-    if (data.can.withdraw) {
-      act.append(h('button', { class: 'nc-btn nc-withdraw', type: 'button', onclick: async () => {
-        if (await window.Portal.withdrawDialog({ rowId: id, name: s.name, stage: s.stage, reasons: data.can.reasons || F.LOST_REASONS })) {
-          say(`${s.name} moved to Withdrawn`);
-          data = await api('/api/cards/' + encodeURIComponent(id)); render();
-        }
-      } }, 'Move to Withdrawn'));
-    }
+    // The card's header is the same for every team: Call, WhatsApp, Email and Assign a task, by each account's rights (the owner, 8 Dec
+    // 2026, CLAUDE.md answer 66). The Application Team and the Mock Team move a student to Withdrawn by choosing Withdrawn in All Students'
+    // Application Status, which asks the reason and checks before saving (Portal.withdrawDialog, POST /api/students/:id/withdraw); the
+    // card's own "Move to Withdrawn" button of 7 Dec 2026 is gone.
     head.append(left, act);
     c.append(bar, head);
     return c;

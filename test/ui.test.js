@@ -144,8 +144,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
 
   await t.test('the sheet starts at Application Status: Remarks and Student Source are on the student card, and the Dashboard still counts the source', async () => {
     const fresh = await (await admin.request.get('/api/data')).json();
-    fresh.sheets[0].rows[1]['STUDENT SOURCE'] = 'Language Classes';
-    assert.ok((await admin.request.post('/api/data', { data: { sheets: fresh.sheets, activeSheetId: fresh.activeSheetId, baseRevision: fresh.revision } })).ok());
+    // The source is changed on the card (answers 64 and 66).
+    assert.ok((await admin.request.post(`/api/cards/${fresh.sheets[0].rows[1]._id}/source`, { data: { source: 'Language Classes' } })).ok());
     const page = await open(admin, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
     const heads = await page.$$eval('#headerRow th', (ths) => ths.map((th) => th.dataset.col || ''));
@@ -222,8 +222,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
 
   await t.test('columns fit what is in them: a very long email is shown in full, and nothing else in the first rows is cut off', async () => {
     const fresh = await (await admin.request.get('/api/data')).json();
-    fresh.sheets[0].rows[0].EMAIL = 'a.very.long.student.email.address.for.testing@gmail.com';
-    assert.ok((await admin.request.post('/api/data', { data: { sheets: fresh.sheets, activeSheetId: fresh.activeSheetId, baseRevision: fresh.revision } })).ok());
+    // The email is changed on the card (answer 66).
+    assert.ok((await admin.request.post(`/api/cards/${fresh.sheets[0].rows[0]._id}/sheet`, { data: { fields: { EMAIL: 'a.very.long.student.email.address.for.testing@gmail.com' }, confirmed: true } })).ok());
     const page = await open(admin, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
     const cut = await page.$$eval('#body tr:not(.pad-row) td.text', (cells) => cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent));
@@ -264,19 +264,26 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.close();
   });
 
+  // Since answer 66 (8 Dec 2026) the stage is the one cell All Students changes: Admin's edits below move a Mock Stage student to Hold.
+  const stageOf = (page, first) => page.locator('#body tr:not(.pad-row)', { has: page.locator(`td[data-col="FIRST NAME"]:text-is("${first}")`) }).locator('td[data-col="APPLICATION STATUS"]');
+  const moveTo = async (page, first, value) => {
+    const cell = stageOf(page, first);
+    await cell.scrollIntoViewIfNeeded();
+    await cell.locator('.sel-face, select').first().click();
+    if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) await cell.locator(`select option[value="${value}"]`).click();
+    else await cell.locator('select').selectOption(value);
+    await page.waitForSelector('.eg-box');
+    await page.click('.eg-ok');
+  };
+  const stageSaved = async (first) => (await (await admin.request.get('/api/data')).json()).sheets[0].rows.find((r) => r['FIRST NAME'] === first)['APPLICATION STATUS'];
   await t.test('an edit is confirmed, saved and still there after a reload', async () => {
     const page = await open(admin, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
-    const nameCol = await page.$$eval('#headerRow th', (ths) => ths.findIndex((th) => th.dataset.col === 'LAST NAME'));
-    await page.locator('#body tr:not(.pad-row)').nth(1).locator('td').nth(nameCol).click();
-    await page.keyboard.type('Bank statement is missing');
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('.eg-box');
-    await page.click('.eg-ok');
+    await moveTo(page, 'Student5', 'Hold');
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 10000 });
     await page.reload();
     await page.waitForSelector('#body tr:not(.pad-row)');
-    assert.strictEqual(await page.locator('#body tr:not(.pad-row)').nth(1).locator('td').nth(nameCol).textContent(), 'Bank statement is missing');
+    assert.strictEqual((await stageOf(page, 'Student5').textContent()).trim(), 'Hold');
     await page.close();
   });
 
@@ -287,19 +294,13 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     await page.route('**/api/data', (route) => (route.request().method() === 'POST' && loginEnded
       ? route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Please log in again.' }) })
       : route.continue()));
-    const nameCol = await page.$$eval('#headerRow th', (ths) => ths.findIndex((th) => th.dataset.col === 'FIRST NAME'));
-    await page.locator('#body tr:not(.pad-row)').nth(3).locator('td').nth(nameCol).click();
-    await page.keyboard.type('Typed while the login had ended');
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('.eg-box');
-    await page.click('.eg-ok');
+    await moveTo(page, 'Student6', 'Hold');
     await page.waitForFunction(() => /login ended/i.test(document.querySelector('#status').textContent), null, { timeout: 10000 });
     assert.match(new URL(page.url()).pathname, /\/students/, 'not sent to the login page');
     assert.ok(await page.isVisible('.ui-toast.error'), 'the person is told what to do');
     loginEnded = false; // logged in again in another tab
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 15000 });
-    const saved = await (await admin.request.get('/api/data')).json();
-    assert.ok(saved.sheets[0].rows.some((r) => r['FIRST NAME'] === 'Typed while the login had ended'), 'the change was kept and saved');
+    assert.strictEqual(await stageSaved('Student6'), 'Hold', 'the change was kept and saved');
     await page.close();
   });
 
@@ -315,17 +316,11 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
       }
       return route.continue();
     });
-    const nameCol = await page.$$eval('#headerRow th', (ths) => ths.findIndex((th) => th.dataset.col === 'FIRST NAME'));
-    await page.locator('#body tr:not(.pad-row)').nth(4).locator('td').nth(nameCol).click();
-    await page.keyboard.type('Typed before a restart');
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('.eg-box');
-    await page.click('.eg-ok');
+    await moveTo(page, 'Student7', 'Hold');
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 15000 });
     assert.ok(!refuseOnce, 'the first save was refused');
     assert.ok(await page.isHidden('#conflictBanner'), 'no "Not saved" banner');
-    const saved = await (await admin.request.get('/api/data')).json();
-    assert.ok(saved.sheets[0].rows.some((r) => r['FIRST NAME'] === 'Typed before a restart'), 'the change was put back and saved');
+    assert.strictEqual(await stageSaved('Student7'), 'Hold', 'the change was put back and saved');
     await page.close();
   });
 
@@ -384,7 +379,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.ok(said.length >= 1 && said.every(([text, empty]) => (empty ? text === 'Select' : text.length > 0)));
     // keyboard: the cell cursor on a dropdown cell, then Enter
     const first = page.locator('#body tr:not(.pad-row) td[data-col="FIRST NAME"]').first();
-    await first.click();
+    await first.click({ modifiers: ['Control'] }); // the cursor only (a plain click opens the student card, answer 66)
     const at = await page.$$eval('#headerRow th[data-col]', (ths) => [ths.findIndex((th) => th.dataset.col === 'FIRST NAME'), ths.findIndex((th) => th.dataset.col === 'APPLICATION STATUS')]);
     for (let i = 0; i < Math.abs(at[0] - at[1]); i += 1) await page.keyboard.press(at[1] < at[0] ? 'ArrowLeft' : 'ArrowRight');
     assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.col), 'APPLICATION STATUS', 'the cell cursor is on the dropdown cell');
@@ -585,8 +580,8 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     // ... and a student who came through a branch leaves the head office 30%.
     const fresh = await (await admin.request.get('/api/data')).json();
     const visa = fresh.sheets[0].rows.find((r) => r['APPLICATION STATUS'] === 'Visa Issued');
-    visa['STUDENT SOURCE'] = 'Pokhara Branch';
-    assert.ok((await admin.request.post('/api/data', { data: { sheets: fresh.sheets, activeSheetId: fresh.activeSheetId, baseRevision: fresh.revision } })).ok());
+    // The source is changed on the card (answers 64 and 66).
+    assert.ok((await admin.request.post(`/api/cards/${visa._id}/source`, { data: { source: 'Pokhara Branch' } })).ok());
     await unlockAfterClose();
     const again = await open(admin, incentiveBase + '/');
     await again.waitForSelector('#rows tr');
@@ -865,15 +860,14 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     const colIndex = (name) => page.$$eval('#headerRow th', (ths, n) => ths.findIndex((th) => th.dataset.col === n), name);
     const rowsShown = () => page.locator('#body tr:not(.pad-row)').count();
 
-    // A date picked from the calendar is on the cell as soon as it is confirmed (it used to stay blank until a refresh).
-    // (Application submitted and Offer received are not on the sheet any more: they are kept per university on the card.)
+    // A date cell opens no calendar on All Students since answer 66 (8 Dec 2026): a click opens the student card, where it is changed.
     const dateIdx = await colIndex('MOCK SCHEDULE 1');
     const cell = page.locator('#body tr:not(.pad-row)').first().locator('td').nth(dateIdx);
     await cell.click({ position: { x: 20, y: 12 } });
-    await cell.locator('input').evaluate((el) => { el.value = '2026-11-12'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-    await page.waitForSelector('.eg-box');
-    await page.locator('.eg-ok').evaluate((b) => b.click()); // the column sits further right: the box can be out of view
-    await page.waitForFunction(() => /12 Nov 2026/.test(document.querySelector('#body tr:not(.pad-row) td.date').textContent === '' ? '' : [...document.querySelectorAll('#body tr:not(.pad-row)')][0].innerText), null, { timeout: 5000 });
+    await page.waitForSelector('.p-drawer iframe');
+    assert.strictEqual(await cell.locator('input').count(), 0, 'no date box on the sheet');
+    await page.locator('.p-drawer-back').dispatchEvent('mousedown');
+    await page.waitForSelector('.p-drawer', { state: 'detached' });
 
     // Filter on Application Stage, then refresh: the filter is still on.
     const statusTh = page.locator('#headerRow th[data-col="APPLICATION STATUS"]');

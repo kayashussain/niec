@@ -59,9 +59,11 @@ test('review fixes on the real server', { timeout: 120000 }, async (t) => {
   // Two courses of one university that differ only in brackets are two courses: the partner follows the one chosen.
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Mira', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000091', 'STUDENT SOURCE': 'Visitor', 'UNIVERSITY NAME': 'Old University', 'COURSE NAME': 'BA Old' } })).json.id;
   {
-    const w = (await admin('GET', '/api/data')).json;
-    w.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) Object.assign(r, { 'UNIVERSITY NAME': 'Old University', 'COURSE NAME': 'BA Old', 'UNIVERSITY PARTNER': 'SI-UK' }); }));
-    assert.strictEqual((await admin('POST', '/api/data', { baseRevision: w.revision, sheets: w.sheets, activeSheetId: w.activeSheetId })).status, 200);
+    // (Since answer 66, 8 Dec 2026, a detail is changed on the card: the partner comes with the university's option.)
+    assert.strictEqual((await admin('POST', `/api/cards/${id}/options`, { university: 'Old University', course: 'BA Old', partner: 'SI-UK' })).status, 200);
+    const set = await admin('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Old University', 'COURSE NAME': 'BA Old' }, confirmed: true });
+    assert.strictEqual(set.status, 200, JSON.stringify(set.json));
+    assert.strictEqual((await rowOf(id))['UNIVERSITY PARTNER'], 'SI-UK');
   }
   assert.strictEqual((await admin('POST', `/api/cards/${id}/options`, { university: 'Kent University', course: 'BSc Nursing (Adult)', partner: 'Partner One' })).status, 200);
   assert.strictEqual((await admin('POST', `/api/cards/${id}/options`, { university: 'Kent University', course: 'BSc Nursing (Child)', partner: 'Partner Two' })).status, 200);
@@ -73,12 +75,14 @@ test('review fixes on the real server', { timeout: 120000 }, async (t) => {
   assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Old University', 'COURSE NAME': 'BA Old' }, undo: true })).status, 200);
   assert.strictEqual((await rowOf(id))['UNIVERSITY PARTNER'], 'SI-UK');
 
-  // A cell the Application Team types on the sheet is left out, and the page is told to reload (never shown as saved).
+  // A cell the Application Team types on the sheet is refused, named, and never saved (answer 66, 8 Dec 2026: before, it was left out
+  // quietly and the page reloaded).
   const w2 = (await app('GET', '/api/data')).json;
   w2.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r['STUDENT ID'] = 'typed'; }));
   const dropped = await app('POST', '/api/data', { baseRevision: w2.revision, sheets: w2.sheets, activeSheetId: w2.activeSheetId });
-  assert.strictEqual(dropped.status, 200);
-  assert.strictEqual(dropped.json.reload, true);
+  assert.strictEqual(dropped.status, 400);
+  assert.strictEqual(dropped.json.rowId, id);
+  assert.match(dropped.json.error, /Change this on the student card\./);
   assert.notStrictEqual((await rowOf(id))['STUDENT ID'], 'typed');
 
   // Every application gets its own Offer request, also two courses at one university (the owner, 22 Nov 2026).

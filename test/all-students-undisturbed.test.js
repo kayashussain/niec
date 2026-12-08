@@ -186,7 +186,10 @@ test('in the browser: an open list stays open while another desk saves, and the 
     assert.strictEqual(got, want, what);
   };
 
-  const COL = 'MEDICAL REPORT'; // its choices: Pending, Booked, Received. Every student starts at Pending.
+  // Since answer 66 (8 Dec 2026) the only list in use on All Students is Application Status. Every student starts at Application Stage;
+  // the moves used here (to Hold and to Inquiry) need nothing filled in.
+  const COL = 'APPLICATION STATUS';
+  const START = 'Application Stage';
   await t.test('a list that is open stays open while another desk saves; the change shows once a choice is made or the list is closed', async () => {
     const a = await opened(OWNER);
     const b = await opened(OWNER);
@@ -195,45 +198,45 @@ test('in the browser: an open list stays open while another desk saves, and the 
     const s = await drawnStudents(a.page);
     assert.deepStrictEqual((await drawnStudents(b.page)).slice(0, 12), s.slice(0, 12), 'both desks show the same students');
 
-    // Desk A opens the NOC list of one student. Desk B changes another student and its page saves.
+    // Desk A opens the Application Status list of one student. Desk B changes another student and its page saves.
     await press(a.page, s[3], COL);
     await mark(a.page, s[3], COL);
     assert.deepStrictEqual(await mine(a.page), { there: true, listOpen: true, focusInside: true }, 'the list is open at desk A');
-    await choose(b.page, s[8], COL, 'Booked');
-    await until('desk B saved', () => onServer(s[8], COL), 'Booked');
+    await choose(b.page, s[8], COL, 'Hold');
+    await until('desk B saved', () => onServer(s[8], COL), 'Hold');
     await a.page.waitForTimeout(2500); // the server tells every desk within a moment; before, the list was gone within a second
     assert.deepStrictEqual(await mine(a.page), { there: true, listOpen: true, focusInside: true }, 'the same list is still open at desk A');
-    assert.strictEqual(await shows(a.page, s[8], COL), 'Pending', "desk B's change waits while the list is open");
+    assert.strictEqual(await shows(a.page, s[8], COL), START, "desk B's change waits while the list is open");
     // The cell desk A is on cannot be opened at desk B meanwhile (the rule the sheet has always had): no two choices for one cell.
     await press(b.page, s[3], COL);
     await b.page.waitForFunction(() => /is on this cell right now/.test(document.getElementById('status').textContent));
     assert.strictEqual(await cell(b.page, s[3], COL).locator('select').count(), 0, 'no dropdown is made at desk B for that cell');
     // Desk A makes its choice in that same list: both changes are kept, and desk A now shows desk B's too.
-    await pick(a.page, s[3], COL, 'Received');
-    await until('desk A saved', () => onServer(s[3], COL), 'Received');
-    assert.strictEqual(await onServer(s[8], COL), 'Booked', "desk B's change is kept");
-    await until("desk A shows desk B's change", () => shows(a.page, s[8], COL), 'Booked');
-    assert.strictEqual(await shows(a.page, s[3], COL), 'Received');
+    await pick(a.page, s[3], COL, 'Inquiry');
+    await until('desk A saved', () => onServer(s[3], COL), 'Inquiry');
+    assert.strictEqual(await onServer(s[8], COL), 'Hold', "desk B's change is kept");
+    await until("desk A shows desk B's change", () => shows(a.page, s[8], COL), 'Hold');
+    assert.strictEqual(await shows(a.page, s[3], COL), 'Inquiry');
 
     // A list closed without a choice (Escape): what waited is shown within a few seconds.
     await press(a.page, s[4], COL);
     await mark(a.page, s[4], COL);
-    await choose(b.page, s[9], COL, 'Received');
-    await until('desk B saved again', () => onServer(s[9], COL), 'Received');
+    await choose(b.page, s[9], COL, 'Inquiry');
+    await until('desk B saved again', () => onServer(s[9], COL), 'Inquiry');
     await a.page.waitForTimeout(1500);
     assert.strictEqual((await mine(a.page)).listOpen, true, 'still open');
-    assert.strictEqual(await shows(a.page, s[9], COL), 'Pending');
+    assert.strictEqual(await shows(a.page, s[9], COL), START);
     await a.page.keyboard.press('Escape');
-    await until('shown once the list is closed', () => shows(a.page, s[9], COL), 'Received', 12000);
-    assert.strictEqual(await shows(a.page, s[4], COL), 'Pending', 'nothing was chosen, so nothing changed');
+    await until('shown once the list is closed', () => shows(a.page, s[9], COL), 'Inquiry', 12000);
+    assert.strictEqual(await shows(a.page, s[4], COL), START, 'nothing was chosen, so nothing changed');
 
     // A dropdown that only has the focus, its list closed, holds nothing back: another desk's change is shown at once.
     await press(a.page, s[5], COL);
     await a.page.keyboard.press('Escape');
     assert.strictEqual(await a.page.evaluate(() => { const ae = document.activeElement; let open = false; try { open = ae.matches(':open'); } catch (e) { /* cannot say */ } return ae.tagName === 'SELECT' && !open; }), true, 'the focus is on the dropdown, its list closed');
-    await choose(b.page, s[10], COL, 'Booked');
-    await until('desk B saved a third time', () => onServer(s[10], COL), 'Booked');
-    await until('shown at once', () => shows(a.page, s[10], COL), 'Booked', 4000);
+    await choose(b.page, s[10], COL, 'Hold');
+    await until('desk B saved a third time', () => onServer(s[10], COL), 'Hold');
+    await until('shown at once', () => shows(a.page, s[10], COL), 'Hold', 4000);
     assert.strictEqual(await a.page.locator('.eg-overlay').count(), 0, 'desk A changed nothing, so nothing is asked');
     await a.close();
     await b.close();
@@ -249,20 +252,20 @@ test('in the browser: an open list stays open while another desk saves, and the 
     await press(a.page, s[7], COL);
     await mark(a.page, s[7], COL);
     assert.strictEqual((await mine(a.page)).listOpen, null, 'this browser cannot say');
-    await choose(b.page, s[11], COL, 'Booked');
-    await until('desk B saved', () => onServer(s[11], COL), 'Booked');
+    await choose(b.page, s[11], COL, 'Hold');
+    await until('desk B saved', () => onServer(s[11], COL), 'Hold');
     await a.page.waitForTimeout(2500);
     assert.strictEqual((await mine(a.page)).there, true, 'the dropdown pressed a moment ago is still there');
-    assert.strictEqual(await shows(a.page, s[11], COL), 'Pending');
+    assert.strictEqual(await shows(a.page, s[11], COL), START);
     // 21 seconds later (the page's clock is moved on): the dropdown is no longer believed to be open.
     await a.page.evaluate(() => { const real = Date.now; Date.now = () => real() + 21000; });
-    await until('shown after the 20 seconds', () => shows(a.page, s[11], COL), 'Booked', 12000);
+    await until('shown after the 20 seconds', () => shows(a.page, s[11], COL), 'Hold', 12000);
     // Escape ends it at once.
     await press(a.page, s[12], COL);
     await a.page.keyboard.press('Escape');
-    await choose(b.page, s[13], COL, 'Received');
-    await until('desk B saved again', () => onServer(s[13], COL), 'Received');
-    await until('shown at once after Escape', () => shows(a.page, s[13], COL), 'Received', 4000);
+    await choose(b.page, s[13], COL, 'Inquiry');
+    await until('desk B saved again', () => onServer(s[13], COL), 'Inquiry');
+    await until('shown at once after Escape', () => shows(a.page, s[13], COL), 'Inquiry', 4000);
     await a.close();
     await b.close();
   });
@@ -278,27 +281,16 @@ test('in the browser: an open list stays open while another desk saves, and the 
     await drawn(page);
     const narrow = await atRest(page);
     assert.notDeepStrictEqual(narrow, usual, 'without the list of partners the two partner columns are narrower');
-    // A dropdown made before the list arrived, and left again.
+    // (Since answer 66, 8 Dec 2026, the partner columns are not changed on All Students: no partner dropdown is made there.)
     const s = await drawnStudents(page);
-    await press(page, s[2], 'RECEIVING PARTNER');
-    await mark(page, s[2], 'RECEIVING PARTNER');
-    const offered = () => page.locator('select[data-mine] option').allTextContents();
-    assert.ok(!(await offered()).includes('Chitwan Branch'), 'the list of partners is not here yet');
-    await page.keyboard.press('Escape');
-    await cell(page, s[6], 'FIRST NAME').click();
+    await cell(page, s[6], 'FIRST NAME').click({ modifiers: ['Control'] });
     await countRowsBuilt(page);
     const list = answered(page, '/api/partner-choices');
     late.hold.release();
     await list;
     assert.deepStrictEqual(await atRest(page), usual, 'measured again: the same widths as an opening with the list in time');
     assert.strictEqual(await rowsBuilt(page), 0, 'no row was built a second time');
-    // The dropdown made before the list arrived went back to being a label (it offered only its own value). Pressed again, it is
-    // made anew and offers the list that arrived.
-    assert.strictEqual((await mine(page)).there, false, 'the dropdown made before the list arrived is given up');
-    assert.strictEqual(await cell(page, s[2], 'RECEIVING PARTNER').locator('.sel-face').count(), 1, 'its cell shows the label again');
-    await press(page, s[2], 'RECEIVING PARTNER');
-    assert.ok((await cell(page, s[2], 'RECEIVING PARTNER').locator('select option').allTextContents()).includes('Chitwan Branch'), 'it offers the list that arrived');
-    await page.keyboard.press('Escape');
+    assert.strictEqual(await cell(page, s[2], 'RECEIVING PARTNER').locator('.sel-face[aria-disabled="true"]').count(), 1, 'the partner is shown, not offered as a list');
     assert.strictEqual(await page.locator('.eg-overlay').count(), 0, 'nothing was changed, so nothing is asked');
     await late.close();
   });

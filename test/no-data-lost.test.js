@@ -1,6 +1,7 @@
 // No student data may be lost (the night review of 7 Dec 2026): a stop while another copy passes a save on, a passing copy that meets
 // a first copy still starting, the restart file that could stop every fresh copy, a restore or Start fresh that fails part-way, a line
 // cut short by a full disk, and files removed only after the list that names them is saved.
+const { cardSet } = require('./helpers/card-set'); // answer 66: a detail is changed on the card
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -206,7 +207,8 @@ test('a restore that cannot be finished puts back what it had changed: never hal
   const saveName = async (name) => {
     const wb = (await admin('GET', '/api/data')).json;
     const row = wb.sheets[0].rows.find((r) => r._id === 'kept-one');
-    if (row) row['FIRST NAME'] = name; else wb.sheets[0].rows.push({ _id: 'kept-one', 'FIRST NAME': name, 'LAST NAME': 'Thapa', 'CONTACT NUMBER': '9800000000' });
+    if (row) { assert.strictEqual((await cardSet(admin, 'kept-one', { 'FIRST NAME': name })).status, 200); return; } // on the card (answer 66)
+    wb.sheets[0].rows.push({ _id: 'kept-one', 'FIRST NAME': name, 'LAST NAME': 'Thapa', 'CONTACT NUMBER': '9800000000' });
     assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   };
   await saveName('Before');

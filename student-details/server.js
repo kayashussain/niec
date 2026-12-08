@@ -878,6 +878,34 @@ function adminCellError(stored, mine) {
 }
 const studentName = (row) => [row['FIRST NAME'], row['LAST NAME']].filter((v) => typeof v === 'string' && v.trim()).join(' ').slice(0, 80) || 'A student';
 
+// All Students changes only Application Status, for every account, Admin and the Manager included (the owner, 8 Dec 2026, CLAUDE.md
+// answer 66: "all the front end should be the same throughout the whole team"). Every other detail is changed on the student card,
+// whose own saves (portal-api.js) do not come here. A sheet save that changes any other cell of a student the server holds is refused
+// with the student and the column named; the row colour (Colour rows), students added and deleted, and the intakes themselves are the
+// sheet's tools and stay as they were. The worked-out fee columns are never typed by anyone, so they are not a change.
+const SHEET_ONLY_STATUS = 'Only Application Status is changed on All Students. Change this on the student card.';
+function sheetCellRefusal(stored, mine, { checkFormer = true } = {}) {
+  if (!stored || !mine) return null;
+  const held = new Map();
+  const heldSheets = new Set((stored.sheets || []).map((s) => s.id));
+  (stored.sheets || []).forEach((s) => (s.rows || []).forEach((r) => { if (r && r._id) held.set(r._id, r); }));
+  for (const sheet of mine.sheets || []) {
+    for (const row of sheet.rows || []) {
+      let was = row && row._id ? held.get(row._id) : null;
+      // A student the server no longer holds but did a moment ago (Admin's Undo of Delete rows) comes back exactly as they were.
+      // (Only on an intake the server holds: a new intake, an import, brings students as they were and is never looked up.)
+      if (!was && row && row._id && checkFormer && heldSheets.has(sheet.id)) was = formerRow(row._id);
+      if (!was || was === row) continue; // a new student, or the very row the server holds
+      for (const col of new Set([...Object.keys(was), ...Object.keys(row)])) {
+        if (col.startsWith('_') || col === STATUS || CALCULATED_COLUMNS.includes(col)) continue;
+        if (String(was[col] ?? '') === String(row[col] ?? '')) continue;
+        return { error: `${studentName(row)}, ${CardFields.columnLabel(col.slice(0, 60))}: ${SHEET_ONLY_STATUS}`, rowId: String(row._id || ''), col: col.slice(0, 60), rule: true, sheetOnlyStatus: true };
+      }
+    }
+  }
+  return null;
+}
+
 // Version 1.6 (strict data, for Admin too): the stage's needs, the lists' choices and the order of the days (teams.js rowProblem), on
 // the cells Admin's save changes only. Checked on what will really be written (`next`: Admin's copy, or the merge of it with what
 // others saved meanwhile) against the students as the server holds them now (`now`), so a page that is behind is held to the
@@ -939,19 +967,22 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   if (!mineView || !Array.isArray(mineView.sheets)
     || !mineView.sheets.every((s) => s && typeof s.id === 'string' && Array.isArray(s.rows)
       && s.rows.every((r) => r && typeof r === 'object' && !Array.isArray(r)))) return { status: 400, body: { error: 'The sheet that was sent could not be read. Reload the page and try again.' } };
+  // All Students changes only Application Status, for every team (the owner, 8 Dec 2026, CLAUDE.md answer 66; before, the Application and
+  // Mock Teams' other cells were left out quietly and the other teams typed in their columns): any other cell of a student refuses the
+  // save, with the student and the column named (sheetCellRefusal), before the team's own column rules are asked. A row's colour, the
+  // students a team adds and deletes keep their own rules (teams.js canColor, canDelete). The Student Source is one of those cells (answer
+  // 64: it is changed on the card, with its warning). The card's own saves (portal-api setColumns) come here too, with `fromSheet` false,
+  // and are not touched.
+  if (fromSheet) {
+    const onlyStatus = sheetCellRefusal(baseView, mineView, { checkFormer: false }); // a team's Undo never brings a deleted student back
+    if (onlyStatus) {
+      activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: [onlyStatus.error] });
+      return { status: 400, body: onlyStatus };
+    }
+  }
   const worked = teamChanges(req.user, baseView, mineView, CALCULATED_COLUMNS);
   const { errors, adds, deletes } = worked;
-  // The Student Source is chosen on the student card, where a change is asked about first and written in the student's Notes and history
-  // (the owner, 8 Dec 2026, CLAUDE.md answer 64). All Students has no source cell, so its saves never change one.
-  if (fromSheet && worked.changes.some((c) => c.col === 'STUDENT SOURCE')) errors.push("Change the student's source on the student card.");
-  // The Application Team changes a student only on the student card (the owner, 22 Nov 2026): from the sheet only a row's colour and its
-  // Status (to move a student on) are kept (with rows added and deleted); any other cell, such as a value the page tidied by itself, is left as it is, never refused.
-  // The Mock Team's sheet works the same way (the owner, 3 Dec 2026: "if there are buttons, make sure they work for the Mock Team"): Colour
-  // rows and Delete rows are kept, by the same team rules (teams.js canColor, canDelete: a student at Mock Stage, one at a time); the mocks
-  // are still written in the window after a mock on Bookings and corrected on the student card.
-  // The card's own saves (portal-api setColumns) come here too and are not touched (`fromSheet` is false for them).
-  const sheetLimited = fromSheet && (ownTeamApplication(req.user) || ownTeamMock(req.user));
-  const changes = sheetLimited ? worked.changes.filter((c) => c.col === '_color' || c.col === 'APPLICATION STATUS') : worked.changes;
+  const changes = worked.changes;
   if (errors.length) {
     activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: errors });
     return { status: 403, body: { error: errors.join(' ') } };
@@ -1181,6 +1212,8 @@ async function handleSave(req, res) {
     if (!current || parsed.baseRevision === current.revision) {
       keepStoredCalculated(current, mine);
       if (current && sameStudents(current, mine)) return sendJSON(res, 200, { ok: true, revision: current.revision });
+      const onlyStatus = sheetCellRefusal(current, mine);
+      if (onlyStatus) { activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: [onlyStatus.error] }); return sendJSON(res, 400, onlyStatus); }
       const bad = adminCellError([current], mine) || adminRuleError(current, mine);
       if (bad) return sendJSON(res, 400, bad);
       const before = current;
@@ -1193,6 +1226,9 @@ async function handleSave(req, res) {
     const base = history.get(parsed.baseRevision);
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
     keepStoredCalculated(base, mine);
+    // What this page changed is what differs from the copy it started from (others' saves since then are merged below).
+    const onlyStatus = sheetCellRefusal(base, mine);
+    if (onlyStatus) { activity.record(req, req.user, 'Change refused', { app: 'Student Details', changes: [onlyStatus.error] }); return sendJSON(res, 400, onlyStatus); }
     const bad = adminCellError([base, current], mine);
     if (bad) return sendJSON(res, 400, bad);
     // A cell someone else changed meanwhile to another value is never overwritten without a word: the page says so and reloads.
