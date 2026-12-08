@@ -178,3 +178,16 @@ test('Edit profile offers the name, email and phone only to an account the serve
   const r = await sunita('POST', `/api/cards/${row._id}/sheet`, { fields: { 'LAST NAME': 'Typed' } });
   assert.strictEqual(r.status, 403, 'which the server refuses, so the window must not offer it');
 });
+
+// A save whose words are not words (an object whose toString is not a function, as only a hand-made request sends) was answered
+// "The server could not finish this" (500) by the card's sheet, source, notes and options saves; it is refused as any wrong value is.
+test('the card\'s saves answer a value that is not text with a refusal, never a server error', { timeout: 120000 }, async (t) => {
+  const { login } = await boot(t);
+  const owner = await login('owner');
+  const id = (await owner('GET', '/api/data')).json.sheets.flatMap((s) => s.rows)[5]._id;
+  const odd = { toString: 1 };
+  for (const [part, body] of [['sheet', { fields: { REMARKS: odd } }], ['sheet', { addPayment: odd, fields: { 'PAYMENT DATE': odd } }], ['source', { source: odd }], ['notes', { text: odd, next: odd }], ['options', { university: odd, course: odd }]]) {
+    const r = await owner('POST', `/api/cards/${id}/${part}`, body);
+    assert.ok(r.status < 500, `${part}: ${r.status} ${JSON.stringify(r.json)}`);
+  }
+});

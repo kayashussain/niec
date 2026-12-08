@@ -32,7 +32,9 @@ const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, MARKETING_CHANNELS, channelOf, D
 const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES } = require('./direct');
 const { partnerAccess, shapePartner, seesLogins } = require('./partner-access');
 
-const text = (v) => String(v ?? '').trim();
+// Never throws: a value whose toString is not a function (only a hand-made request sends one) reads as nothing, and is refused as any
+// wrong value is, never answered with a server error (deep review C, 8 Dec 2026).
+const text = (v) => { try { return String(v ?? '').trim(); } catch (e) { return ''; } };
 const STATUS = Teams.STATUS;
 const MAX_CELL_CHARS = 5000;
 // The columns the Add student form may fill in (for Admin; a team is further held to what its own rules allow).
@@ -788,7 +790,7 @@ function createPortalApi({
   // University partner typed by hand in the application's window. Kept apart from CARD_EDITABLE so the admin door never gains them.
   const SHEET_KEPT = {
     'UK CONTACT NUMBER': (v) => text(v).slice(0, 40),
-    REMARKS: (v) => String(v ?? '').trim().slice(0, MAX_CELL_CHARS),
+    REMARKS: (v) => text(v).slice(0, MAX_CELL_CHARS),
     'UNIVERSITY PARTNER': (v) => text(v).slice(0, 120),
   };
   // Who may change these on the card: exactly who could change them on All Students before answer 66 (Teams.canEdit, which every card save
@@ -2845,7 +2847,7 @@ function createPortalApi({
       // task's answers, what will be saved is seen before it is saved. Undo puts back what this server replaced a moment ago unchecked.
       // Version 1.6, task J: Add Payment (the Payment tab): one installment that is not paid yet, with its day, how it was paid and the
       // amount, all three typed by the person; nothing else is written and the stage stays.
-      const payN = Number(body.addPayment);
+      const payN = ['number', 'string'].includes(typeof body.addPayment) ? Number(body.addPayment) : NaN; // (an object would throw in Number())
       if (body.addPayment !== undefined) {
         if (!Teams.INSTALLMENTS.includes(payN)) { sendJSON(res, 400, { error: 'Choose the installment.' }); return true; }
         const own = [Teams.INSTALLMENT_DATE(payN), Teams.PAID_THROUGH(payN), Teams.INSTALLMENT_AMOUNT(payN)];
