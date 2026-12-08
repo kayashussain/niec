@@ -367,3 +367,11 @@ test('the Remove question names the amount in rupees ("Rs 100.00 for …"), as t
   const page = fs.readFileSync(path.join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
   assert.match(page, /NiecUI\.confirm\(`Rs \$\{fmt\(line\.amount\)\} for "/);
 });
+
+test('Students Enrolled says which students it counts: a Visa Received Date, not at Withdrawn or Visa Rejected (8 Dec 2026 review)', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
+  assert.match(page, /Students Enrolled <span class="info" title="Students in this intake with a Visa Received Date, leaving out any now at Withdrawn or Visa Rejected/);
+  const { visaReceived } = require('../counselor-incentive/incentive-data');
+  assert.strictEqual(visaReceived({ 'VISA RECEIVED DATE': '2026-11-02', 'APPLICATION STATUS': 'Withdrawn' }), false);
+  assert.strictEqual(visaReceived({ 'VISA RECEIVED DATE': '2026-11-02', 'APPLICATION STATUS': 'Visa Issued' }), true);
+});
