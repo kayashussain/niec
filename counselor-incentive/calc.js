@@ -80,6 +80,13 @@
     return round2((Array.isArray(payments) ? payments : []).reduce((a, p) => a + Math.max(0, num((p || {}).amount)), 0));
   }
 
+  // Additional payments still to receive (answer 65, the owner, 8 Dec 2026): money the counselor is still owed beyond the
+  // incentives, [{ id, amount, notes, addedAt, addedBy }]. Added to Net Payable, after TDS (no TDS is taken on it). Never a
+  // payment received. An intake saved before these existed has none, so it reads 0.
+  function additionalTotal(list) {
+    return round2((Array.isArray(list) ? list : []).reduce((a, p) => a + Math.max(0, num((p || {}).amount)), 0));
+  }
+
   // records: each student's saved incentive values; previousAdvance: the intake's advance already paid.
   // context (only needed once a pound or percent incentive exists): gbpToNpr is today's rate, commissionsGbp[i] is the
   // Commission Amount of records[i]'s student, payments are the part payments received (each { date, amount }, in rupees).
@@ -121,9 +128,11 @@
     const tds = round2(Math.max(0, netCommissions) * TDS_RATE); // no TDS (and no negative TDS) when nothing is owed
     const advance = round2(num(previousAdvance));
     const received = paymentsTotal(ctx.payments);
-    const netPayable = round2(netCommissions - tds - advance - received);
+    const additional = additionalTotal(ctx.additional);
+    // Net Payable = Net Incentives − TDS (15% of Net Incentives only) + additional payments still to receive − previous advance − payments received.
+    const netPayable = round2(netCommissions - tds + additional - advance - received);
     return { nprEntered, gbpEntered, gbpConverted, gbpToNpr: rate, totalCommissions, loanPayable, netCommissions, tds,
-      previousAdvance: advance, paymentsReceived: received, netPayable, needsRate };
+      additionalPayments: additional, previousAdvance: advance, paymentsReceived: received, netPayable, needsRate };
   }
 
   // Commission the company gets from the university: the given % of the student's tuition fee (GBP).
@@ -178,7 +187,7 @@
   }
 
   const api = { TDS_RATE, FLYWIRE_INCENTIVE_RATE, UNIT, FLEX_FIELDS, unitField, flexNpr, parseIncentiveInput, incentiveLabel, incentiveTyped,
-    BRANCH_SHARE_PERCENT, isBranchSource, num, round2, flywireIncentive, computeSummary, paymentsTotal,
+    BRANCH_SHARE_PERCENT, isBranchSource, num, round2, flywireIncentive, computeSummary, paymentsTotal, additionalTotal,
     universityCommission, groupByUniversity, displayDate, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS, computeEarnings };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IncentiveCalc = api;

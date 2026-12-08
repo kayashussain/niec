@@ -24,6 +24,7 @@ const {
 } = require('../shared/server-utils');
 const { advancesByName, setAdvance } = require('./advances');
 const { syncFromWorkbook, uniqueNames } = require('./incentive-data');
+const { isAdmin } = require('../shared/teams');
 
 const EXCHANGE_RATE_URL = 'https://api.exchangerate-api.com/v4/latest/GBP';
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -85,6 +86,24 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
       out.push({ id, date, amount, note: String(p.note || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 80) });
     }
     return out;
+  }
+
+  // An additional payment's amount and notes as typed, checked: { amount, notes } or { error, field }. The amount is rupees above 0
+  // with at most two decimals, in plain digits (thousands commas allowed); "1400o", "-5" or "1e3" are refused. The notes are required,
+  // up to 500 characters on one line.
+  function additionalFields(body) {
+    const b = body && typeof body === 'object' ? body : {};
+    const raw = typeof b.amount === 'number' ? String(b.amount) : String(b.amount ?? '').trim();
+    if (!raw) return { error: 'Type the amount in rupees.', field: 'amount' };
+    const plain = raw.replace(/,(?=\d{2,3}(?:\D|$)|\d{2},)/g, '');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(plain)) return { error: 'Type the amount in digits only, with at most 2 decimals (for example 1400 or 1400.50).', field: 'amount' };
+    const amount = Number(plain);
+    if (!(amount > 0)) return { error: 'The amount must be more than 0.', field: 'amount' };
+    if (amount >= 1e12) return { error: 'That amount is too large.', field: 'amount' };
+    const notes = String(b.notes ?? '').replace(/[\r\n\t]+/g, ' ').trim();
+    if (!notes) return { error: 'Say what this payment is for.', field: 'notes' };
+    if (notes.length > 500) return { error: 'The notes can be at most 500 characters.', field: 'notes' };
+    return { amount: Math.round(amount * 100) / 100, notes };
   }
 
   // The Student Details workbook, parsed once per change of the file instead of once per request: every open
@@ -441,6 +460,67 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
         if (paymentLines.length || manualLines.length) activity.record(req, req.user, 'Changed', { app: 'Incentive', changes: manualLines.concat(paymentLines) });
         notifyLive();
         return sendJSON(res, 200, entry);
+      }
+
+      // Additional payments still to receive (answer 65, the owner, 8 Dec 2026): money the counselor is still owed beyond the
+      // incentives, one list per intake, kept in the intake's entry of advances.json next to its payments received (so the same
+      // backups and Restore cover it). Each line is { id, amount, notes, addedAt, addedBy } (plus editedAt and editedBy once
+      // edited); the date and the name are the server's, never the page's. Added to Net Payable after TDS (no TDS on it).
+      const addMatch = urlPath.match(/^\/api\/advances\/([^/]+)\/additional(?:\/([^/]+))?$/);
+      if (addMatch) {
+        if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method)) return sendJSON(res, 405, { error: 'Not allowed' });
+        const intake = decodeURIComponent(addMatch[1]);
+        const lineId = addMatch[2] ? decodeURIComponent(addMatch[2]) : '';
+        // Only Admin has Incentive (answer 65; the gate in student-details/server.js), asked again here so these lines never leak.
+        if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin may see or change the additional payments still to receive.' });
+        if (RESERVED_KEYS.has(intake)) return sendJSON(res, 400, { error: 'invalid intake' });
+        if (req.method === 'GET' && !lineId) {
+          const entry = advancesByName(readJSON(ADVANCES_FILE, {}), readSheetList())[intake] || {};
+          return sendJSON(res, 200, { additionalPayments: Array.isArray(entry.additionalPayments) ? entry.additionalPayments : [] });
+        }
+        if (req.method === 'GET' || (req.method === 'POST') === Boolean(lineId)) return sendJSON(res, 404, { error: 'Not found' });
+        let fields = null;
+        if (req.method !== 'DELETE') {
+          const body = await readJSONBody(req, MAX_BODY_BYTES);
+          fields = additionalFields(body);
+          if (fields.error) return sendJSON(res, 400, { error: fields.error, field: fields.field });
+        }
+        const stored = readJSONStrict(ADVANCES_FILE, {});
+        const sheets = readSheetList();
+        if (!sheets.some((x) => x.name === intake)) return sendJSON(res, 404, { error: 'There is no intake called ' + intake + '.' });
+        const existing = advancesByName(stored, sheets)[intake] || {};
+        const list = Array.isArray(existing.additionalPayments) ? existing.additionalPayments.slice() : [];
+        const who = (req.user && (req.user.name || req.user.username)) || '';
+        const now = new Date().toISOString();
+        const rs = (n) => 'Rs ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        let line;
+        let change;
+        if (req.method === 'POST') {
+          line = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), amount: fields.amount, notes: fields.notes, addedAt: now, addedBy: who };
+          list.push(line);
+          change = `${intake} › Additional payment still to receive added: ${rs(line.amount)} · ${line.notes}`;
+        } else {
+          const i = list.findIndex((p) => p && p.id === lineId);
+          if (i < 0) return sendJSON(res, 404, { error: 'That additional payment is no longer there. Someone may have removed it; the page is up to date now.' });
+          const before = list[i];
+          if (req.method === 'PUT') {
+            line = { ...before, amount: fields.amount, notes: fields.notes, editedAt: now, editedBy: who };
+            list[i] = line;
+            const parts = [];
+            if (before.amount !== line.amount) parts.push(`amount ${rs(before.amount)} → ${rs(line.amount)}`);
+            if (before.notes !== line.notes) parts.push(`notes "${before.notes}" → "${line.notes}"`);
+            if (!parts.length) return sendJSON(res, 200, { ok: true, line: before, additionalPayments: list });
+            change = `${intake} › Additional payment still to receive changed: ${parts.join(', ')}`;
+          } else {
+            list.splice(i, 1);
+            change = `${intake} › Additional payment still to receive removed: ${rs(before.amount)} · ${before.notes}`;
+          }
+        }
+        const entry = { ...existing, additionalPayments: list, updatedAt: now };
+        writeWithBackup(ADVANCES_FILE, 'advances.backup.json', setAdvance(stored, sheets, intake, entry));
+        activity.record(req, req.user, 'Changed', { app: 'Incentive', changes: [change] });
+        notifyLive();
+        return sendJSON(res, 200, { ok: true, line: line || null, additionalPayments: list });
       }
 
       if (urlPath === '/api/exchange-rate' && req.method === 'GET') {

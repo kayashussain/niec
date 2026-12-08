@@ -198,7 +198,8 @@ test('the page code of the other fixes', () => {
   // admin 2, 3: the Manager's intake buttons and Export Excel.
   assert.match(read('student-details/style.css'), /body:not\(\[data-role="admin"\]\):not\(\[data-role="manager"\]\) #addSheet/);
   assert.match(read('shared/chrome.css'), /body:is\(\[data-role="admin"\], \[data-role="manager"\]\) \.sheet-tabs \.sheet-tab-menu-btn/);
-  assert.match(read('counselor-incentive/index.html'), /me\.role === 'admin' \|\| me\.role === 'manager'\)\) document\.getElementById\('exportExcelBtn'\)\.hidden = false/);
+  // Answer 65 (8 Dec 2026): Incentive is Admin's only, so its export is too.
+  assert.match(read('counselor-incentive/index.html'), /me && me\.role === 'admin'\) document\.getElementById\('exportExcelBtn'\)\.hidden = false/);
   // admin 4, 5, 16, 17: the phone rules.
   assert.match(read('shared/apple.css'), /@media \(max-width: 900px\) \{ html:root body:is\(\.sr360-sheet, #sheet\) \.status-summary\.stat-grouped \.stat-group \{ flex: 0 0 auto; min-width: max-content; \} \}/);
   assert.match(read('shared/theme.css'), /body:not\(\.sr360-sheet, #sheet\) \{ overflow-x: clip; \}/);

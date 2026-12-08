@@ -385,7 +385,7 @@ const advisorWrite = createAdvisorWrite({
   } : null,
 });
 
-// The Incentive page lives here, at /incentive: Admin only, and behind its own password (INCENTIVE_PASSWORD) on top of the
+// The Incentive page lives here, at /incentive: Admin only (not the Manager, answer 65), and behind its own password (INCENTIVE_PASSWORD) on top of the
 // login. The Claude connector above does not go through any of this: it reads the same data folder with its own secret address.
 const incentiveLock = createIncentiveLock();
 const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/universities', '/admin',
@@ -399,13 +399,15 @@ async function handleIncentive(req, res, urlPath) {
   req.url = inner + query;
   if (SHARED_FILES[inner]) return serveShared(req, res); // header, styles, logo: nothing private in them
   const api = inner.startsWith('/api/');
+  // Only Admin has the Incentive page, the additional payments included; the Manager does not (the owner, 8 Dec 2026, answer 65:
+  // an exception to answer 35). Every route below, the password and the lock too, refuses everyone else.
+  if (!isAdmin(req.user)) {
+    if (api) return sendJSON(res, 403, { error: 'Only Admin can see the Incentive page.' });
+    return send(res, 302, '', { Location: '/' });
+  }
   if (inner === '/api/lock' && req.method === 'POST') { // sent by the Incentive page as it is closed, reloaded or left
     incentiveLock.lock(req.sessionId);
     return sendJSON(res, 200, { ok: true });
-  }
-  if (!hasAdminRights(req.user)) {
-    if (api) return sendJSON(res, 403, { error: 'Only Admin can see the Incentive page.' });
-    return send(res, 302, '', { Location: '/' });
   }
   if (inner === '/api/unlock' && req.method === 'POST') {
     let body;

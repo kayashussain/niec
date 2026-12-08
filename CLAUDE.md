@@ -330,6 +330,26 @@ Read this before proposing or building any change. README.md explains the system
        stopped a team's source change when the receiving partner differed (the receiving partner's own warning in Application details
        stays). See `test/source-change.test.js`.
 
+## The owner's decision (8 Dec 2026, Incentive: additional payments still to receive, and Admin only)
+
+65. **"Additional payments still to receive" on the Incentive page, and only Admin has the Incentive page.**
+    1. **Only Admin has the Incentive page, including the additional payments; the Manager does not** (the owner, 8 Dec 2026; an
+       exception to answer 35). The Manager has no Incentive link (account menu, Ctrl K) and the server refuses the Manager, like every
+       other non-Admin account, on every Incentive route (the page is sent away, every `/incentive/api/...`, the password and the lock
+       included). Admin's access is as before (`isAdmin` in `handleIncentive`, student-details/server.js).
+    2. **What it is:** money the owner is STILL TO RECEIVE (owed beyond the incentives, not yet paid). It is never a payment received
+       and never counted in "Payments received". **No TDS on it.** Net Payable (the last, final line) = Net Incentives − TDS (15% of Net
+       Incentives only) + Additional payments still to receive − Previous advance − Payments received. The owner's example: 200 − 30
+       + 100 = 270.
+    3. **Per intake, many lines,** each with the amount (rupees, above 0, at most 2 decimals; "1400o" refused), notes (required, up to
+       500 characters), the date added and who added it (both saved by the server), Edit and Remove (Remove asks first, in the canvas
+       question look). Shown as the Payment Summary row "Additional payments still to receive" (+) after TDS, the section "Additional
+       Payments Still to Receive" below Payments Received, the window "Add a payment still to receive", the Excel export and the advisor
+       tools. Each add, edit and remove is written to Activity.
+    4. **Stored data (approved):** a list `additionalPayments` in the intake's entry of `advances.json` (beside `payments`), so the same
+       rolling backup, daily copies and backups cover it; old data without it reads 0, no migration. Routes:
+       `GET|POST /incentive/api/advances/:intake/additional`, `PUT|DELETE .../additional/:id`. See `test/incentive-additional.test.js`.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines

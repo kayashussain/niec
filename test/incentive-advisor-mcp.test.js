@@ -86,9 +86,9 @@ test('the payment summary and company earnings are worked out like the Incentive
   const sep = intakes[0];
   // incentives: a = 10,000 + 500, b = 5,000 -> 15,500; loan 1,000 -> net 14,500; TDS 15% = 2,175; advance 2,000
   // a payment of 3,000 was received on 2026-10-20, so what is still to pay is 14,500 - 2,175 - 2,000 - 3,000
-  assert.deepStrictEqual(sep.paymentSummaryNpr, { totalIncentives: 15500, loanIncentiveToShare: 1000, netIncentives: 14500, tds15Percent: 2175, previousAdvance: 2000, paymentsReceived: 3000, netPayable: 7325,
+  assert.deepStrictEqual(sep.paymentSummaryNpr, { totalIncentives: 15500, loanIncentiveToShare: 1000, netIncentives: 14500, tds15Percent: 2175, additionalPaymentsStillToReceive: 0, previousAdvance: 2000, paymentsReceived: 3000, netPayable: 7325,
     working: { incentivesEnteredInRupeesNpr: 15500, incentivesInPoundsGbp: 0, exchangeRateGbpToNpr: 180, exchangeRateFetchedAt: '2026-11-04T10:30:00.000Z', rateFixedFromFirstPayment: false, rateSource: 'live rate', poundIncentivesConvertedNpr: 0 },
-    paymentHistory: [{ date: '2026-10-20', amountNpr: 3000, note: 'first' }] });
+    paymentHistory: [{ date: '2026-10-20', amountNpr: 3000, note: 'first' }], additionalPaymentsStillToReceiveList: [] });
   assert.strictEqual(call(make(), 'get_payment_summary', {}).exchangeRate.fetchedAt, '2026-11-04T10:30:00.000Z', 'the time the rate was fetched is given');
   // commission: 1,500 + 1,200 + 0 = 2,700 GBP, x 180 = 486,000 NPR; salary 70,000 x 4 = 280,000; counselor total 280,000 + 14,500
   assert.strictEqual(sep.companyEarnings.universityCommissionGbp, 2700);

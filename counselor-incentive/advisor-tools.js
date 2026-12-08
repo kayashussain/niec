@@ -37,7 +37,7 @@ const INCENTIVE_TOOLS = [
   },
   {
     name: 'get_payment_summary',
-    description: 'The Payment Summary and Company Earnings of an intake, as the Incentive page shows them: total incentives, loan incentive to share, net incentives, TDS (15%), previous advance, part payments received (with their dates), net payable (all NPR), and the working behind the total (rupee incentives, pound incentives, the rate); the university commission (GBP, and NPR at the exchange rate), the branch share (70% of the commission of students who came through a branch) and the head office commission that Company Earnings are worked out from, the counselor salary for the intake period, and the share of the company earnings that is paid out. Omit "intake" for every intake.',
+    description: 'The Payment Summary and Company Earnings of an intake, as the Incentive page shows them: total incentives, loan incentive to share, net incentives, TDS (15%), additional payments still to receive (owed beyond the incentives, added after TDS, with their notes), previous advance, part payments received (with their dates), net payable (all NPR), and the working behind the total (rupee incentives, pound incentives, the rate); the university commission (GBP, and NPR at the exchange rate), the branch share (70% of the commission of students who came through a branch) and the head office commission that Company Earnings are worked out from, the counselor salary for the intake period, and the share of the company earnings that is paid out. Omit "intake" for every intake.',
     inputSchema: { type: 'object', properties: { intake: { type: 'string' } }, additionalProperties: false },
   },
   {
@@ -142,7 +142,7 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
     const rate = intake.rate;
     const gbpToNpr = rate ? rate.rate : null;
     const s = calc.computeSummary(intake.students.map((st) => st._record), intake.advance.previousAdvance,
-      { gbpToNpr, commissionsGbp: intake.students.map((st) => st.uniCommissionAmountGbp), payments: intake.advance.payments });
+      { gbpToNpr, commissionsGbp: intake.students.map((st) => st.uniCommissionAmountGbp), payments: intake.advance.payments, additional: intake.advance.additionalPayments });
     const salary = intake.advance.basicSalary === undefined ? calc.DEFAULT_BASIC_SALARY : intake.advance.basicSalary;
     const months = intake.advance.salaryMonths === undefined ? calc.DEFAULT_SALARY_MONTHS : intake.advance.salaryMonths;
     const e = calc.computeEarnings({
@@ -159,7 +159,7 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
       students: intake.students.length,
       paymentSummaryNpr: {
         totalIncentives: round2(s.totalCommissions), loanIncentiveToShare: round2(s.loanPayable), netIncentives: round2(s.netCommissions),
-        tds15Percent: round2(s.tds), previousAdvance: round2(s.previousAdvance), paymentsReceived: round2(s.paymentsReceived), netPayable: round2(s.netPayable),
+        tds15Percent: round2(s.tds), additionalPaymentsStillToReceive: round2(s.additionalPayments), previousAdvance: round2(s.previousAdvance), paymentsReceived: round2(s.paymentsReceived), netPayable: round2(s.netPayable),
         // The working, so the figures can be checked: total = rupee incentives + (pound and percent incentives, in pounds) x the rate.
         working: {
           incentivesEnteredInRupeesNpr: round2(s.nprEntered), incentivesInPoundsGbp: s.gbpEntered,
@@ -167,6 +167,8 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
           rateFixedFromFirstPayment: Boolean(intake.rateFixed), rateSource: intake.rateSource, poundIncentivesConvertedNpr: round2(s.gbpConverted),
         },
         paymentHistory: (intake.advance.payments || []).map((p) => ({ date: p.date, amountNpr: p.amount, ...(p.note ? { note: p.note } : {}) })),
+        // Money still owed beyond the incentives (added to Net Payable, no TDS on it); never a payment received.
+        additionalPaymentsStillToReceiveList: (intake.advance.additionalPayments || []).map((p) => ({ amountNpr: p.amount, notes: p.notes, addedOn: String(p.addedAt || '').slice(0, 10), addedBy: p.addedBy || '' })),
         ...(s.needsRate ? { warning: 'Some incentives are in pounds or percent and there is no exchange rate, so they are not counted.' } : {}),
       },
       companyEarnings: {

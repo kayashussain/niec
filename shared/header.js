@@ -313,7 +313,7 @@
   };
   const ACCOUNT_LINKS = {
     admin: [['incentive', '/incentive/', 'Incentive']],
-    manager: [['incentive', '/incentive/', 'Incentive']], // still behind its own password
+    manager: [], // no Incentive for the Manager (the owner, 8 Dec 2026, answer 65: Admin only, an exception to answer 35)
   };
 
   // The partner pages a person may open besides their own (the same rules as student-details/partner-access.js): Admin and the Manager

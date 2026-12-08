@@ -186,6 +186,7 @@
   .summary-row .label { color: var(--text-dim); }
   .summary-row .value { font-weight: 600; font-variant-numeric: tabular-nums; }
   .summary-row.subtract .label::after { content: " (-)"; color: var(--danger); }
+  .summary-row.add .label::after { content: " (+)"; color: var(--green-fg); }
   .summary-row .hint { font-size: 10.5px; color: var(--text-dim); font-weight: 400; margin-left: 6px; }
   .summary-row.final { background: var(--accent-dim); }
   .summary-row.final .label, .summary-row.final .value { color: #b54008; font-weight: 700; }
@@ -304,12 +305,16 @@
       <span class="label">TDS<span class="hint">15% of Net Incentives</span></span>
       <span class="value" id="sumTds">0.00</span>
     </div>
+    <div class="summary-row add" id="sumAdditionalRow">
+      <span class="label">Additional payments still to receive <span class="info" title="Money you are still owed beyond the incentives (not a payment you have received), listed below. Added to Net Payable; no TDS is taken on it.">ⓘ</span><span class="hint" id="sumAdditionalCount"></span></span>
+      <span class="value" id="sumAdditional">0.00</span>
+    </div>
     <div class="summary-row subtract">
       <span class="label">Payments received<span class="hint" id="sumPaymentsCount"></span></span>
       <span class="value" id="sumPayments">0.00</span>
     </div>
     <div class="summary-row final">
-      <span class="label">Net Payable <span class="info" title="What is still to be paid to you: Net Incentives − TDS − Payments received.">ⓘ</span></span>
+      <span class="label">Net Payable <span class="info" title="What is still to be paid to you: Net Incentives − TDS (15% of Net Incentives only) + Additional payments still to receive − Previous advance − Payments received.">ⓘ</span></span>
       <span class="value" id="sumNetPayable">0.00</span>
     </div>
   </div>
@@ -329,6 +334,40 @@
     </form>
     <div id="payList"></div>
   </div>
+
+  <!-- Additional payments still to receive (answer 65, the owner, 8 Dec 2026): money still owed beyond the incentives, per intake.
+       Admin only, like the whole page. Never a payment received. -->
+  <p class="summary-title earnings-title" id="additionalTitle">Additional Payments Still to Receive</p>
+  <div class="summary-card" id="additionalCard">
+    <div class="summary-row add-head">
+      <span class="label">Money you are still owed beyond the incentives (not a payment you have received). It is added to Net Payable, with no TDS on it.</span>
+      <button type="button" class="pay-add" id="additionalAdd">Add payment</button>
+    </div>
+    <div id="additionalList"></div>
+  </div>
+
+  <dialog class="add-pay-dialog" id="additionalDialog" aria-labelledby="additionalDialogTitle" aria-describedby="additionalDialogHint">
+    <form id="additionalForm" novalidate>
+      <div class="apd-head">
+        <h2 id="additionalDialogTitle">Add a payment still to receive</h2>
+        <button type="button" class="apd-close" id="additionalClose" aria-label="Close">×</button>
+      </div>
+      <div class="apd-body">
+        <p class="apd-hint" id="additionalDialogHint">Money you are still owed beyond the incentives (not a payment you have received).</p>
+        <label class="apd-field" for="additionalAmount"><span>Amount (Rs)</span>
+          <input id="additionalAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 1400 or 1400.50" required>
+        </label>
+        <label class="apd-field" for="additionalNotes"><span>Notes <span class="apd-count" id="additionalNotesCount">0 / 500</span></span>
+          <textarea id="additionalNotes" rows="3" maxlength="500" placeholder="e.g. Bonus from Kaplan for 5 Jan students" required></textarea>
+        </label>
+        <p class="apd-auto">The date and your name are saved with it.</p>
+      </div>
+      <div class="apd-foot">
+        <button type="button" class="apd-cancel" id="additionalCancel">Cancel</button>
+        <button type="submit" class="apd-save" id="additionalSave">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <p class="summary-title earnings-title" id="earningsTitle">Company Earnings</p>
   <div class="summary-card">
@@ -385,10 +424,10 @@
 <script src="header.js"></script>
 <script src="ui.js"></script>
 <script>
-// Exporting everything is for Admin and the Manager (answer 35: the Manager has Admin's rights everywhere). /api/me is answered by
-// Student Details (at the site's root).
+// Exporting is for Admin, who alone has this page (answer 65, the owner, 8 Dec 2026: not the Manager, an exception to answer 35).
+// /api/me is answered by Student Details (at the site's root).
 fetch('/api/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((me) => {
-  if (me && (me.role === 'admin' || me.role === 'manager')) document.getElementById('exportExcelBtn').hidden = false;
+  if (me && me.role === 'admin') document.getElementById('exportExcelBtn').hidden = false;
 }).catch(() => {});
 </script>
 <script>
@@ -1043,11 +1082,13 @@ function computeSummary(students) {
   return window.IncentiveCalc.computeSummary(
     students.map((s) => state.commissions[s.id] || {}),
     (state.advances[state.activeIntake] || {}).previousAdvance,
-    { gbpToNpr: earningsRate ? earningsRate.rate : null, commissionsGbp: students.map(commissionAmountOf), payments: paymentsOf() },
+    { gbpToNpr: earningsRate ? earningsRate.rate : null, commissionsGbp: students.map(commissionAmountOf), payments: paymentsOf(), additional: additionalOf() },
   );
 }
 
 function paymentsOf() { return (state.advances[state.activeIntake] || {}).payments || []; }
+// Additional payments still to receive (answer 65): money still owed beyond the incentives, added to Net Payable after TDS.
+function additionalOf() { const l = (state.advances[state.activeIntake] || {}).additionalPayments; return Array.isArray(l) ? l : []; }
 
 // "4 Nov 2026" from 2026-11-04 (read as a plain date, so no time zone can shift it by a day).
 function niceDate(iso) {
@@ -1120,6 +1161,10 @@ function recalc(students) {
   $('#sumPayments').textContent = fmt(s.paymentsReceived + s.previousAdvance);
   $('#sumPaymentsCount').textContent = paidCount ? `${paidCount} payment${paidCount === 1 ? '' : 's'}, listed below` : 'none yet';
   renderPayments();
+  const addCount = additionalOf().length;
+  $('#sumAdditional').textContent = fmt(s.additionalPayments);
+  $('#sumAdditionalCount').textContent = addCount ? `${addCount} payment${addCount === 1 ? '' : 's'}, listed below` : 'none';
+  renderAdditional();
   $('#sumTotalCommissions').textContent = fmt(s.totalCommissions);
   $('#sumLoanPayable').textContent = fmt(s.loanPayable);
   $('#sumNetCommissions').textContent = fmt(s.netCommissions);
@@ -1824,6 +1869,133 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// Additional payments still to receive (answer 65, the owner, 8 Dec 2026): money still owed beyond the incentives, for the intake
+// open on the page. Never a payment received. Each line is saved at once by the server, which writes the date and the person's name
+// itself; Edit opens the same window, Remove asks first. No TDS on it: it is added to Net Payable after TDS.
+// ---------------------------------------------------------------------------------------------
+function addedText(p) {
+  const day = niceDate(String(p.addedAt || '').slice(0, 10));
+  return `Added ${day}${p.addedBy ? ' by ' + p.addedBy : ''}${p.editedAt ? ` · edited ${niceDate(String(p.editedAt).slice(0, 10))}${p.editedBy ? ' by ' + p.editedBy : ''}` : ''}`;
+}
+function renderAdditional() {
+  const list = additionalOf();
+  $('#additionalTitle').textContent = state.activeIntake ? `Additional Payments Still to Receive · ${state.activeIntake}` : 'Additional Payments Still to Receive';
+  $('#additionalAdd').disabled = !state.activeIntake;
+  const host = $('#additionalList');
+  if (!list.length) {
+    host.innerHTML = '<div class="empty-state pay-empty">No additional payments. Add one when you are owed more than the incentives, with what it is for.</div>';
+    return;
+  }
+  host.innerHTML = list.map((p) => `<div class="summary-row pay-item add-item" data-additional="${esc(p.id)}">
+      <span class="label"><span class="add-notes">${esc(p.notes)}</span><span class="hint add-by">${esc(addedText(p))}</span></span>
+      <span class="pay-right"><span class="value">${esc(fmt(p.amount))}</span><button type="button" class="pay-remove add-edit" data-edit-additional="${esc(p.id)}" aria-label="Edit the additional payment of ${esc(fmt(p.amount))}">Edit</button><button type="button" class="pay-remove" data-remove-additional="${esc(p.id)}" aria-label="Remove the additional payment of ${esc(fmt(p.amount))}">Remove</button></span>
+    </div>`).join('')
+    + `<div class="summary-row final"><span class="label">Total still to receive (${list.length} payment${list.length === 1 ? '' : 's'})</span><span class="value">${esc(fmt(IncentiveCalc.additionalTotal(list)))}</span></div>`;
+}
+
+// The amount as typed: rupees above 0, digits only with at most 2 decimals (thousands commas allowed). '' when fine, else why not.
+function additionalAmountProblem(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return 'Type the amount in rupees.';
+  const plain = raw.replace(/,(?=\d{2,3}(?:\D|$)|\d{2},)/g, '');
+  if (!/^\d+(?:\.\d{1,2})?$/.test(plain)) return 'Type the amount in digits only, with at most 2 decimals (for example 1400 or 1400.50).';
+  if (!(Number(plain) > 0)) return 'The amount must be more than 0.';
+  if (Number(plain) >= 1e12) return 'That amount is too large.';
+  return '';
+}
+const additionalDialog = $('#additionalDialog');
+const additionalAmount = $('#additionalAmount');
+const additionalNotes = $('#additionalNotes');
+let additionalEditing = null; // the line being edited, or null when adding
+let additionalBusy = false;
+function countNotes() { $('#additionalNotesCount').textContent = `${additionalNotes.value.length} / 500`; }
+function openAdditional(line) {
+  if (!state.activeIntake) return;
+  additionalEditing = line || null;
+  $('#additionalDialogTitle').textContent = line ? 'Edit a payment still to receive' : 'Add a payment still to receive';
+  $('#additionalSave').textContent = line ? 'Save changes' : 'Save';
+  additionalAmount.value = line ? String(line.amount) : '';
+  additionalNotes.value = line ? line.notes : '';
+  [additionalAmount, additionalNotes].forEach((el) => NiecUI.clearFieldError(el));
+  countNotes();
+  additionalDialog.showModal();
+  additionalAmount.focus();
+}
+function closeAdditional() { if (additionalDialog.open) additionalDialog.close(); additionalEditing = null; }
+async function sendAdditional(method, id, body) {
+  const intake = state.activeIntake;
+  const res = await fetch(`${BASE}/api/advances/${encodeURIComponent(intake)}/additional${id ? '/' + encodeURIComponent(id) : ''}`, {
+    method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403 && data.locked) { keepUnsaved(); location.reload(); throw new Error('locked'); }
+  if (res.ok && Array.isArray(data.additionalPayments)) {
+    if (!state.advances[intake]) state.advances[intake] = {};
+    state.advances[intake].additionalPayments = data.additionalPayments;
+    lastSnapshot = ''; // the next refresh redraws from the server's copy
+    recalc(intakeStudents());
+  } else if (res.status === 404) {
+    loadAll();
+  }
+  return { ok: res.ok, status: res.status, data };
+}
+$('#additionalAdd').addEventListener('click', () => openAdditional(null));
+$('#additionalClose').addEventListener('click', closeAdditional);
+$('#additionalCancel').addEventListener('click', closeAdditional);
+additionalDialog.addEventListener('cancel', (e) => { e.preventDefault(); closeAdditional(); });
+additionalDialog.addEventListener('mousedown', (e) => { if (e.target === additionalDialog) closeAdditional(); });
+additionalNotes.addEventListener('input', countNotes);
+[additionalAmount, additionalNotes].forEach((el) => el.addEventListener('input', () => NiecUI.clearFieldError(el)));
+$('#additionalForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (additionalBusy) return;
+  const amountBad = additionalAmountProblem(additionalAmount.value);
+  const notes = additionalNotes.value.replace(/\s+/g, ' ').trim();
+  const notesBad = !notes ? 'Say what this payment is for.' : notes.length > 500 ? 'The notes can be at most 500 characters.' : '';
+  if (amountBad) NiecUI.fieldError(additionalAmount, amountBad);
+  if (notesBad) NiecUI.fieldError(additionalNotes, notesBad);
+  if (amountBad || notesBad) { (amountBad ? additionalAmount : additionalNotes).focus(); return; }
+  additionalBusy = true;
+  $('#additionalSave').disabled = true;
+  try {
+    const line = additionalEditing;
+    const r = await sendAdditional(line ? 'PUT' : 'POST', line ? line.id : '', { amount: additionalAmount.value.trim(), notes });
+    if (r.ok) {
+      closeAdditional();
+      NiecUI.toast(line ? 'Additional payment changed.' : 'Additional payment added.', { type: 'success' });
+    } else if (r.data && r.data.field === 'notes') {
+      NiecUI.fieldError(additionalNotes, r.data.error);
+    } else if (r.data && r.data.field === 'amount') {
+      NiecUI.fieldError(additionalAmount, r.data.error);
+    } else {
+      closeAdditional();
+      NiecUI.toast((r.data && r.data.error) || 'It could not be saved. Try again.', { type: 'error' });
+    }
+  } catch (e) {
+    if (e.message !== 'locked') NiecUI.toast('It could not be saved: the server did not answer. Try again.', { type: 'error' });
+  } finally {
+    additionalBusy = false;
+    $('#additionalSave').disabled = false;
+  }
+});
+$('#additionalList').addEventListener('click', async (ev) => {
+  const edit = ev.target.closest('[data-edit-additional]');
+  if (edit) { const line = additionalOf().find((p) => p.id === edit.dataset.editAdditional); if (line) openAdditional(line); return; }
+  const rm = ev.target.closest('[data-remove-additional]');
+  if (!rm) return;
+  const line = additionalOf().find((p) => p.id === rm.dataset.removeAdditional);
+  if (!line) return;
+  const yes = await NiecUI.confirm(`${fmt(line.amount)} for "${line.notes}" will no longer be added to Net Payable.`, { title: 'Remove this payment still to receive?', confirmText: 'Remove', danger: true });
+  if (!yes) return;
+  try {
+    const r = await sendAdditional('DELETE', line.id);
+    NiecUI.toast(r.ok ? 'Additional payment removed.' : ((r.data && r.data.error) || 'It could not be removed. Try again.'), { type: r.ok ? 'success' : 'error' });
+  } catch (e) {
+    if (e.message !== 'locked') NiecUI.toast('It could not be removed: the server did not answer. Try again.', { type: 'error' });
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
 // Excel export: bold headers, sized columns and a payment summary block, ready to forward.
 // ---------------------------------------------------------------------------------------------
 const EXCEL_COLUMNS = [{ header: 'S.N', width: 6 }, ...COLUMNS.map((c) => ({ header: c.label, width: c.width, num: Boolean((c.money && !c.flex) || c.amount) }))];
@@ -1911,10 +2083,24 @@ $('#exportExcelBtn').addEventListener('click', async () => {
   addExcelSummaryRow(ws, 'Loan Incentive to Share (-)', s.loanPayable, { color: 'FFDC2626' });
   addExcelSummaryRow(ws, 'Net Incentives', s.netCommissions);
   addExcelSummaryRow(ws, 'TDS 15% (-)', s.tds, { color: 'FFDC2626' });
+  addExcelSummaryRow(ws, 'Additional payments still to receive (+)', s.additionalPayments, { color: 'FF166534' });
   if (s.previousAdvance) addExcelSummaryRow(ws, 'Earlier advance (-)', s.previousAdvance, { color: 'FFDC2626' });
   paymentsOf().slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((p) => addExcelSummaryRow(ws, `Payment received ${niceDate(p.date)}${p.note ? ' (' + p.note + ')' : ''} (-)`, p.amount, { color: 'FFDC2626' }));
   addExcelSummaryRow(ws, 'Payments received (-)', s.paymentsReceived + s.previousAdvance, { color: 'FFDC2626' });
   addExcelSummaryRow(ws, 'Net Payable', s.netPayable, { bold: true, color: 'FF1D4ED8', fill: 'FFEAF1FF' });
+
+  // The additional payments still to receive, line by line (answer 65): amount, notes, date added and who.
+  const extra = additionalOf();
+  ws.addRow([]);
+  const addTitleNum = ws.lastRow.number + 1;
+  ws.mergeCells(addTitleNum, 2, addTitleNum, 5);
+  const addTitle = ws.getRow(addTitleNum);
+  addTitle.height = 26;
+  addTitle.getCell(2).value = `Additional Payments Still to Receive · ${state.activeIntake || ''}`;
+  addTitle.getCell(2).font = { bold: true, size: 13 };
+  addTitle.getCell(2).alignment = { vertical: 'middle' };
+  extra.forEach((p) => addExcelSummaryRow(ws, `${p.notes} (added ${niceDate(String(p.addedAt || '').slice(0, 10))}${p.addedBy ? ' by ' + p.addedBy : ''})`, p.amount));
+  addExcelSummaryRow(ws, `Total still to receive (${extra.length} payment${extra.length === 1 ? '' : 's'})`, s.additionalPayments, { bold: true });
 
   const e = computeEarnings(students, s);
   ws.addRow([]);
