@@ -219,6 +219,7 @@ function createPortalApi({
   // The labels are the card's own (Fields.columnLabel), the column names themselves, and the plain labels used before version 1.6.
   const STAGE_LABELS = new Set(Teams.STAGE_TAB_COLUMNS.flatMap((c) => [Fields.columnLabel(c), c, c.charAt(0) + c.slice(1).toLowerCase()]));
   const STAGE_TASK_TAGS = ['payment', 'visa']; // Payment; Visa and CAS
+  const REMARKS_LABEL = Fields.columnLabel('REMARKS');
   const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const STAGE_VALUE = new RegExp(`(^|[\\s(;:."])(${[...STAGE_LABELS].sort((a, b) => b.length - a.length).map(escapeRe).join('|')})(: | was changed since| stays| is \\d)`);
   const stageTask = (t, stage) => STAGE_TASK_TAGS.includes(Fields.taskTag(t, stage));
@@ -235,8 +236,12 @@ function createPortalApi({
       if (!n || typeof n !== 'object') return [n];
       if (fromStageTask.has(n.id) || Teams.STAGE_NOTE.test(String(n.text || ''))) return [];
       if (Array.isArray(n.changes) && n.changes.length) {
-        const kept = n.changes.filter((c) => !STAGE_LABELS.has(String((c && c.label) || '')));
-        if (kept.length === n.changes.length) return [n];
+        // A change of the Remarks shows them as the account sees them everywhere (Teams.maskRemark): Remarks are changed on the card since
+        // answer 66, and a payment line in them was shown whole here (deep review C, 8 Dec 2026).
+        const kept = n.changes.filter((c) => !STAGE_LABELS.has(String((c && c.label) || '')))
+          .map((c) => (c && String(c.label || '') === REMARKS_LABEL ? { ...c, from: Teams.maskRemark(text(c.from)), to: Teams.maskRemark(text(c.to)) } : c));
+        const masked = kept.some((c) => c && String(c.label || '') === REMARKS_LABEL && n.changes.some((o) => o && o.label === c.label && (text(o.from) !== c.from || text(o.to) !== c.to)));
+        if (kept.length === n.changes.length && !masked) return [n];
         if (!kept.length) return [];
         const said = (v) => { const t = text(v); return t ? `"${t.length > 160 ? t.slice(0, 157) + '...' : t}"` : '(empty)'; };
         return [{ ...n, changes: kept, text: `${n.undo ? 'Undone on the student card' : 'Changed on the student card'}: ${kept.map((c) => `${c.label}: ${said(c.from)} \u2192 ${said(c.to)}`).join('; ')}.` }];

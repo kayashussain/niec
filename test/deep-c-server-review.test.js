@@ -122,3 +122,20 @@ test('Incentive: an additional payment added early in the Nepal morning is dated
   assert.ok(!/String\(p\.(?:addedAt|editedAt)[^)]*\)\.slice\(0, 10\)/.test(page), 'the page never cuts the UTC day out of the moment');
   assert.strictEqual((page.match(/IncentiveCalc\.nepalDay\(p\.(?:addedAt|editedAt)\)/g) || []).length, 3, 'the line, its edit and the Excel row');
 });
+
+// Remarks are changed on the card since answer 66 (8 Dec 2026), and every card change is written in Notes and history with its values.
+// A team without the Payment, CAS and Visa tabs sees a payment remark shortened everywhere; the note of Admin's change showed it whole.
+test('Notes and history: Admin\'s change of a payment remark is shown to the Follow-up Team shortened, as the remark itself', { timeout: 120000 }, async (t) => {
+  const { login, marked } = await boot(t, withdrawnAfterPayment);
+  const owner = await login('owner');
+  const sunita = await login('sunita');
+  const id = marked.id;
+  const own = await owner('POST', `/api/cards/${id}/sheet`, { fields: { REMARKS: `${PAID_REMARK} Called on 2 Dec.` }, seen: { REMARKS: PAID_REMARK } });
+  assert.strictEqual(own.status, 200, JSON.stringify(own.json));
+  const adminNotes = JSON.stringify((await owner('GET', `/api/cards/${id}`)).json.card.notes);
+  assert.ok(adminNotes.includes('5,000'), 'Admin sees the whole remark in the note');
+  const card = (await sunita('GET', `/api/cards/${id}`)).json;
+  const notes = JSON.stringify(card.card.notes);
+  assert.ok(!notes.includes('5,000') && !notes.includes('Flywire'), `the Follow-up Team's notes never show the payment: ${notes.slice(-400)}`);
+  assert.ok(/Remarks: \\"1 Dec 2026: Payment made\.\\"/.test(notes), 'the change is still there, shortened as the remark is');
+});
