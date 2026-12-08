@@ -4058,8 +4058,8 @@
     const c = columns[Number(td.dataset.colIndex)];
     if (c === undefined || c === 'APPLICATION STATUS' || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
-    openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed)
-    if (!cardClosed(rows[rowIdx]) && !isViewOnly() && window.NiecUI && NiecUI.toast) NiecUI.toast('You can edit this on the student card.');
+    openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed). No "You can edit this on the student card." note: the card
+    // opening in the side panel says it already (the overseer, 8 Dec 2026).
   });
 
   body.addEventListener('dblclick', (e) => {

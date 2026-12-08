@@ -183,8 +183,9 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     // The Mock interviews card is the Mock Team's: the Application Team only looks.
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'FEEDBACK 1': 'x' } })).status, 403);
     assert.ok(!(await app('GET', `/api/cards/${id}`)).json.can.cols.includes('FEEDBACK 1'));
-    // University partner follows the Priority university by itself: a direct application says "Direct (<university>)".
-    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 200);
+    // University partner follows the Priority university by itself: a direct application says "Direct (<university>)". The Application
+    // Team never typed it (its sheet cells were never kept), so the card refuses it from this team (answer 66).
+    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 403);
     assert.notStrictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner is never typed');
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MSc Data Science and Computational Intelligence' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');

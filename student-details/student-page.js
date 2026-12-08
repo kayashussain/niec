@@ -158,6 +158,9 @@
       group('Contact');
       fieldBox('EMAIL', 'Email', h('input', { type: 'email', value: data.student.email || '', maxlength: '120' }));
       fieldBox('CONTACT NUMBER', 'WhatsApp number', h('input', { type: 'tel', value: data.student.phone || '', maxlength: '40' }));
+      // The UK contact number and the Remarks were changed only on All Students until answer 66 (the owner, 8 Dec 2026): here now, for
+      // whoever could change them there (the server's can.cols), saved with the window's other details and written in Notes and history.
+      if (mayEdit('UK CONTACT NUMBER')) fieldBox('UK CONTACT NUMBER', 'UK contact number', h('input', { type: 'tel', value: row['UK CONTACT NUMBER'] || '', maxlength: '40' }));
       group('Passport');
       fieldBox('passportNo', 'Passport number', text(profile().passportNo, 20));
       const dob = h('input', { type: 'date', value: profile().dob || '' }); dob.max = today();
@@ -165,6 +168,7 @@
       fieldBox('nationality', 'Nationality', pick(profile().nationality || 'Nepali', F.NATIONALITIES));
       fieldBox('gender', 'Gender', pick(profile().gender, F.GENDERS, true));
       fieldBox('address', 'Address (as in the passport)', text(profile().address, 200), true);
+      if (mayEdit('REMARKS')) { group('Remarks'); const rm = document.createElement('textarea'); rm.rows = 3; rm.maxLength = 5000; rm.value = row.REMARKS || ''; fieldBox('REMARKS', 'Remarks', rm, true); }
       // The Student source is part of the Profile, changed here with the rest (the owner, 22 Nov 2026).
       group('Source');
       const sp = profile();
@@ -180,9 +184,9 @@
       setTimeout(() => { srcBase = srcValue(); showChanges(); }, 0);
       const srcDiff = () => { if (!srcBase) return []; const v = srcValue(); return Object.keys(srcStart).filter((k) => (k !== 'source' || data.can.source) && v[k] !== srcBase[k]); };
       const srcChanged = () => srcDiff().length > 0;
-      const SHEET = ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER'];
-      const LABEL = { 'FIRST NAME': 'First name', 'LAST NAME': 'Last name', EMAIL: 'Email', 'CONTACT NUMBER': 'WhatsApp number', passportNo: 'Passport number', dob: 'Date of birth', nationality: 'Nationality', gender: 'Gender', address: 'Address' };
-      const before = { 'FIRST NAME': row['FIRST NAME'] || '', 'LAST NAME': row['LAST NAME'] || '', EMAIL: data.student.email || '', 'CONTACT NUMBER': data.student.phone || '', passportNo: profile().passportNo || '', dob: profile().dob || '', nationality: profile().nationality || 'Nepali', gender: profile().gender || '', address: profile().address || '' };
+      const SHEET = ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UK CONTACT NUMBER', 'REMARKS'];
+      const LABEL = { 'FIRST NAME': 'First name', 'LAST NAME': 'Last name', EMAIL: 'Email', 'CONTACT NUMBER': 'WhatsApp number', 'UK CONTACT NUMBER': 'UK contact number', REMARKS: 'Remarks', passportNo: 'Passport number', dob: 'Date of birth', nationality: 'Nationality', gender: 'Gender', address: 'Address' };
+      const before = { 'FIRST NAME': row['FIRST NAME'] || '', 'LAST NAME': row['LAST NAME'] || '', EMAIL: data.student.email || '', 'CONTACT NUMBER': data.student.phone || '', 'UK CONTACT NUMBER': String(row['UK CONTACT NUMBER'] || '').trim(), REMARKS: String(row.REMARKS || '').trim(), passportNo: profile().passportNo || '', dob: profile().dob || '', nationality: profile().nationality || 'Nepali', gender: profile().gender || '', address: profile().address || '' };
       const now = () => { const v = {}; Object.keys(inputs).forEach((k) => { v[k] = String(inputs[k].value || '').trim(); }); v.passportNo = v.passportNo.toUpperCase(); return v; };
       const changedKeys = () => { const v = now(); return Object.keys(v).filter((k) => v[k] !== before[k] && k in LABEL); };
       // What will change, said plainly before saving (the owner, 21 Nov 2026: so the team trusts that the details are right).
@@ -1111,7 +1115,8 @@
           input = document.createElement('select');
           [['', 'Not set'], ...s.choices.map((v) => [v, v]), ...(kept && !s.choices.includes(kept) ? [[kept, kept]] : [])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; input.append(o); });
           input.value = kept;
-        } else input = h('input', { type: 'text', value: kept, maxlength: '40', inputmode: 'decimal', placeholder: s.hint || '' });
+        } else if (s.kind === 'text') input = h('input', { type: 'text', value: kept, maxlength: String(s.max || 120) }); // words (the E-Visa)
+        else input = h('input', { type: 'text', value: kept, maxlength: '40', inputmode: 'decimal', placeholder: s.hint || '' });
         input.id = 'te-' + s.col.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
         if (!mayEdit(s.col)) input.disabled = true;
         const w = el('div', 'lg-form-field');
@@ -1325,6 +1330,8 @@
     { col: 'UKVI INTERVIEW RESULT', label: 'Interview Result', kind: 'select', choices: ['Pass', 'Fail'], when: (v) => v['UKVI INTERVIEW'] === 'Yes' },
     { col: 'VISA RECEIVED DATE', label: 'Visa Received Date', kind: 'date', when: (v) => !(v['UKVI INTERVIEW'] === 'Yes' && v['UKVI INTERVIEW RESULT'] !== 'Pass') },
     { col: 'VISA REFUSED DATE', label: 'Visa Refused Date', kind: 'date', when: (v) => !(v['UKVI INTERVIEW'] === 'Yes' && v['UKVI INTERVIEW RESULT'] !== 'Fail') },
+    // Typed on All Students until answer 66 (the owner, 8 Dec 2026): changed here now, with the window's Check before saving.
+    { col: 'E-VISA', label: 'E-Visa', kind: 'text', max: 120 },
   ];
   const editVisa = () => checkedEdit('Visa', VISA_FIELDS(), { savedText: 'Visa saved', help: 'UKVI Interview Yes asks the Interview Result: Pass, then the Visa Received Date; Fail, then the Visa Refused Date. No: the Visa Received Date (or the Visa Refused Date, for a visa refused without an interview). Saving never moves the stage.' });
   function visaBox() {
@@ -1337,8 +1344,8 @@
     // A refused visa (Fail, or a Visa Refused Date saved with No) shows no empty "Visa received" line above it (night review C).
     if (!((ukvi === 'Yes' && res === 'Fail') || cell('VISA REFUSED DATE')) || cell('VISA RECEIVED DATE')) rows.push(['Visa received', cell('VISA RECEIVED DATE'), '', 'is-good']);
     if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa refused', cell('VISA REFUSED DATE'), '', 'is-bad']);
-    // What All Students keeps about the visa besides (typed there): shown when there is something.
-    if (cell('E-VISA')) rows.push(['E-Visa (All Students)', cell('E-VISA')]);
+    // The E-Visa (changed in this window since answer 66) and the UK contact number (changed in Edit profile): shown when there is something.
+    if (cell('E-VISA')) rows.push(['E-Visa', cell('E-VISA')]);
     if (cell('UK CONTACT NUMBER')) rows.push(['UK contact number', cell('UK CONTACT NUMBER')]);
     sec.append(DATE_LIST(rows));
     return sec;
@@ -1757,6 +1764,11 @@
     // pressed, never on opening the window; Cancel leaves everything as it was (it used to be saved on opening, with timeline notes).
     const sameUni = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const todayIso = data.today || today();
+    // The University partner All Students shows for this application, typed by hand as All Students took it before answer 66 (the owner,
+    // 8 Dec 2026): only on the application All Students names, for whoever could type it there (can.cols).
+    const partnerHere = mayEdit('UNIVERSITY PARTNER') && (wasSheet || isGoingAhead(o));
+    const partnerWas = String((data.student.row || {})['UNIVERSITY PARTNER'] || '').trim();
+    const pc = partnerHere ? await partnerChoices().catch(() => null) : null;
     const saved = await dialog(`${o.university}${o.course ? ': ' + o.course : ''}`, (body, close) => {
       const form = el('div', 'p-form');
       // The university and the course can be corrected here too (a wrong name, or a course changed), not only the answer.
@@ -1774,7 +1786,8 @@
       result.input.addEventListener('change', show);
       show();
       // The same fields in the same order as Add application (the overseer, 7 Dec 2026): the day it was submitted, then the update.
-      form.append(uniF.wrap, courseF.wrap, applied.wrap, result.wrap, when2.wrap, reason.wrap);
+      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;
+      form.append(uniF.wrap, courseF.wrap, ...(partnerF ? [partnerF.wrap] : []), applied.wrap, result.wrap, when2.wrap, reason.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
@@ -1801,6 +1814,8 @@
           if (wasSheet && data.can.edit && (uniF.input.value.trim() !== sheetItem.university || courseF.input.value.trim() !== (sheetItem.course || ''))) {
             try { await save('sheet', { fields: { 'UNIVERSITY NAME': uniF.input.value.trim(), 'COURSE NAME': courseF.input.value.trim() } }); } catch (e) { /* shown by save */ }
           }
+          // A University partner typed or chosen here goes on All Students as typed (after the university, which may bring its own).
+          if (partnerF && partnerF.input.value.trim() !== partnerWas) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });
           close({ a, offer: offer ? d : '' });
         } catch (e) { fail(e.message); ok.disabled = false; }
       });
@@ -1832,58 +1847,67 @@
     } catch (e) { /* the message is shown */ }
   }
 
+  // The University partner box with its list (Partner universities and B2B partners, each named for what it is), shared by Add application
+  // and the application's own window. `typed`: a name not on the list may be kept, as All Students took it before answer 66 (for whoever
+  // could type it there: the server's can.cols).
+  function partnerField(pc, value, { required = false, typed = false } = {}) {
+    const endedSet = new Set((pc && pc.endedPartners) || []);
+    const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
+    const partnerF = field('University partner', { value, max: 120, wide: true, required, placeholder: typed ? 'Search, choose or type the university partner' : 'Search or choose the university partner' });
+    // A list inside the window that scrolls by itself, shown only while the box is used (a click in it or typing): Partner universities and B2B partners, each named for what it is.
+    const universityNames = new Set((pc && pc.universities) || []);
+    const pick = el('div', 'p-pick'); pick.setAttribute('role', 'listbox'); pick.setAttribute('aria-label', 'University partner'); pick.hidden = true;
+    const drawPick = () => {
+      const q = partnerF.input.value.trim().toLowerCase();
+      pick.replaceChildren();
+      partnerNames.filter((n) => !q || n.toLowerCase().includes(q)).forEach((n) => {
+        const kind = universityNames.has(n) ? 'Partner university' : endedSet.has(n) ? 'B2B partner, ended' : 'B2B partner';
+        const b = h('button', { type: 'button', class: 'p-pick-i' + (n === partnerF.input.value.trim() ? ' is-on' : ''), role: 'option', 'aria-selected': String(n === partnerF.input.value.trim()) }, n, el('span', 'p-pick-s', ' (' + kind + ')'));
+        b.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps the cursor, so the list does not close before the click lands
+        b.addEventListener('click', () => { partnerF.input.value = n; pick.hidden = true; });
+        pick.append(b);
+      });
+      if (!pick.children.length) pick.append(el('div', 'p-pick-h', typed ? 'No partner matches: the name as typed is kept.' : 'No partner matches. Add it under Partners first.'));
+    };
+    partnerF.input.addEventListener('focus', () => { drawPick(); pick.hidden = false; });
+    partnerF.input.addEventListener('input', () => { drawPick(); pick.hidden = false; });
+    partnerF.input.addEventListener('blur', () => { pick.hidden = true; });
+    // By keyboard (the night review of 8 Dec 2026): ↓ and ↑ go through the list, Enter takes the one marked (or the only match), Escape
+    // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
+    partnerF.input.setAttribute('role', 'combobox');
+    partnerF.input.setAttribute('aria-autocomplete', 'list');
+    partnerF.input.addEventListener('keydown', (e) => {
+      const opts = [...pick.querySelectorAll('.p-pick-i')];
+      const at = opts.findIndex((o) => o.classList.contains('is-key'));
+      const mark = (i) => { opts.forEach((o, k) => o.classList.toggle('is-key', k === i)); if (opts[i]) opts[i].scrollIntoView({ block: 'nearest' }); };
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (pick.hidden) { drawPick(); pick.hidden = false; return; }
+        if (opts.length) mark(at < 0 ? (e.key === 'ArrowDown' ? 0 : opts.length - 1) : (at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length);
+      } else if (e.key === 'Enter' && !pick.hidden) {
+        const take = opts[at] || (opts.length === 1 ? opts[0] : null);
+        if (take) { e.preventDefault(); take.click(); }
+      } else if (e.key === 'Escape' && !pick.hidden) {
+        e.preventDefault(); e.stopPropagation(); pick.hidden = true;
+      }
+    });
+    partnerF.wrap.append(pick);
+    partnerF.names = partnerNames;
+    return partnerF;
+  }
+
   // Add an application that was made outside the portal (the owner, 17 and 24 Nov 2026: the + beside "Universities applied to"): the
   // university, the course and the partner it went through, the day it was submitted and, if it is known, the answer. It is kept in
   // University options like any other application, so Update, the Priority University and the timeline work on it the same way.
   async function addApplication() {
     const todayIso = data.today || today();
     const pc = await partnerChoices().catch(() => null);
-    const endedSet = new Set((pc && pc.endedPartners) || []);
-    const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
     const saved = await dialog('Add an application', (body, close) => {
       const form = el('div', 'p-form');
       const uniF = field('University', { value: '', max: 160, required: true, wide: true, placeholder: 'The university the student applied to' });
       const courseF = field('Course', { value: '', max: 240, wide: true, required: true, placeholder: 'The course applied for' });
       // The university partner is whom the application was submitted to (not the sub agent): our direct universities (Partner Universities) and the B2B partners. Receiving partner, on the student's details, is a different thing: who sent us the student.
-      const partnerF = field('University partner', { value: '', max: 120, wide: true, required: true, placeholder: 'Search or choose the university partner' });
-      // A list inside the window that scrolls by itself, shown only while the box is used (a click in it or typing): Partner universities and B2B partners, each named for what it is.
-      const universityNames = new Set((pc && pc.universities) || []);
-      const pick = el('div', 'p-pick'); pick.setAttribute('role', 'listbox'); pick.setAttribute('aria-label', 'University partner'); pick.hidden = true;
-      const drawPick = () => {
-        const q = partnerF.input.value.trim().toLowerCase();
-        pick.replaceChildren();
-        partnerNames.filter((n) => !q || n.toLowerCase().includes(q)).forEach((n) => {
-          const kind = universityNames.has(n) ? 'Partner university' : endedSet.has(n) ? 'B2B partner, ended' : 'B2B partner';
-          const b = h('button', { type: 'button', class: 'p-pick-i' + (n === partnerF.input.value.trim() ? ' is-on' : ''), role: 'option', 'aria-selected': String(n === partnerF.input.value.trim()) }, n, el('span', 'p-pick-s', ' (' + kind + ')'));
-          b.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps the cursor, so the list does not close before the click lands
-          b.addEventListener('click', () => { partnerF.input.value = n; pick.hidden = true; });
-          pick.append(b);
-        });
-        if (!pick.children.length) pick.append(el('div', 'p-pick-h', 'No partner matches. Add it under Partners first.'));
-      };
-      partnerF.input.addEventListener('focus', () => { drawPick(); pick.hidden = false; });
-      partnerF.input.addEventListener('input', () => { drawPick(); pick.hidden = false; });
-      partnerF.input.addEventListener('blur', () => { pick.hidden = true; });
-      // By keyboard (the night review of 8 Dec 2026): ↓ and ↑ go through the list, Enter takes the one marked (or the only match), Escape
-      // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
-      partnerF.input.setAttribute('role', 'combobox');
-      partnerF.input.setAttribute('aria-autocomplete', 'list');
-      partnerF.input.addEventListener('keydown', (e) => {
-        const opts = [...pick.querySelectorAll('.p-pick-i')];
-        const at = opts.findIndex((o) => o.classList.contains('is-key'));
-        const mark = (i) => { opts.forEach((o, k) => o.classList.toggle('is-key', k === i)); if (opts[i]) opts[i].scrollIntoView({ block: 'nearest' }); };
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (pick.hidden) { drawPick(); pick.hidden = false; return; }
-          if (opts.length) mark(at < 0 ? (e.key === 'ArrowDown' ? 0 : opts.length - 1) : (at + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length);
-        } else if (e.key === 'Enter' && !pick.hidden) {
-          const take = opts[at] || (opts.length === 1 ? opts[0] : null);
-          if (take) { e.preventDefault(); take.click(); }
-        } else if (e.key === 'Escape' && !pick.hidden) {
-          e.preventDefault(); e.stopPropagation(); pick.hidden = true;
-        }
-      });
-      partnerF.wrap.append(pick);
+      const partnerF = partnerField(pc, '', { required: true, typed: mayEdit('UNIVERSITY PARTNER') });
       const applied = field('Application submitted on', { kind: 'date', value: '' });
       const result = field('Update on the application', { kind: 'select', choices: answerChoices(''), value: '', wide: true });
       const when2 = field('Date', { kind: 'date', value: '' });
@@ -1901,7 +1925,8 @@
         const fail = (t) => { msg.textContent = t; msg.className = 'p-msg error'; };
         if (!uniF.input.value.trim()) return fail('Write the university.');
         if (!courseF.input.value.trim()) return fail('Write the course.');
-        if (!partnerNames.includes(partnerF.input.value.trim())) return fail('Choose the university partner from the list.');
+        if (!partnerF.input.value.trim()) return fail('Choose the university partner from the list.');
+        if (!mayEdit('UNIVERSITY PARTNER') && !partnerF.names.includes(partnerF.input.value.trim())) return fail('Choose the university partner from the list.');
         if (r !== 'skipped' && !a) return fail('Fill in the day the application was submitted.');
         if (r && !d) return fail(r === 'Conditional' || r === 'Unconditional' || r === 'offer' ? 'Fill in the day the offer was received.' : 'Fill in the date.');
         if (a && d && d < a) return fail('The answer cannot come before the application was submitted.');

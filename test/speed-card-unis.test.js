@@ -62,6 +62,6 @@ test("one university's page: the menu and its outline are drawn before the page'
 test('Add application and the Edit of the application details share one early answer of the partner list', () => {
   const card = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'student-page.js'), 'utf8');
   assert.strictEqual(card.split("api('/api/partner-choices')").length - 1, 1, 'asked only inside partnerChoices()');
-  assert.strictEqual((card.match(/await partnerChoices\(\)/g) || []).length, 2);
+  assert.strictEqual((card.match(/await partnerChoices\(\)/g) || []).length, 3); // Add application, the details' Edit, the application's window (answer 66)
   assert.ok(/if \(canApp\(\)\) warmPartnerChoices\(\)/.test(card), 'asked when the card is drawn for an account that may add an application');
 });

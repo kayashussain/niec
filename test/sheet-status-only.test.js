@@ -177,6 +177,85 @@ test('the server: a sheet save of any other cell is refused for every account; t
   assert.strictEqual((await rowNow(id))['LAST NAME'], 'Changed On Card');
 });
 
+// ---- every column All Students changed before has a place on the card (the overseer, 8 Dec 2026) ----
+
+test('the card: E-Visa, UK contact number, Remarks and a typed University partner have their windows; no "edit on the card" note', () => {
+  const card = read('student-details/student-page.js');
+  assert.ok(card.includes("{ col: 'E-VISA', label: 'E-Visa', kind: 'text', max: 120 },"), 'E-Visa in the Visa window (Check before saving)');
+  assert.ok(card.includes("if (mayEdit('UK CONTACT NUMBER')) fieldBox('UK CONTACT NUMBER', 'UK contact number'"), 'UK contact number in Edit profile, Contact');
+  assert.ok(card.includes("if (mayEdit('REMARKS')) { group('Remarks');"), 'Remarks in Edit profile');
+  assert.ok(card.includes("const SHEET = ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UK CONTACT NUMBER', 'REMARKS'];"), 'saved with the profile\'s other details');
+  assert.ok(card.includes("const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;"), 'University partner in the application window');
+  assert.ok(card.includes("await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });"));
+  assert.ok(card.includes("if (!mayEdit('UNIVERSITY PARTNER') && !partnerF.names.includes(partnerF.input.value.trim())) return fail('Choose the university partner from the list.');"), 'Add application takes a typed name where it was allowed');
+  assert.ok(!read('student-details/app.js').includes("NiecUI.toast('You can edit this on the student card.')"), 'no note on a cell click');
+});
+
+test('the server: every column All Students changed has a card editor, with the same rights; the four new fields save from the card', { timeout: 240000 }, async (t) => {
+  const { login } = await boot(t);
+  const owner = await login('owner');
+  const wb = (await owner('GET', '/api/data')).json;
+  const rows = wb.sheets.flatMap((sh) => sh.rows);
+  const columns = [...new Set(wb.sheets.flatMap((sh) => sh.columns))];
+  const any = rows.find((r) => r[S] === 'Visa Lodge') || rows[0];
+  // Admin could change every column on All Students: each one now has a card editor (can.cols), the source its own window (can.source).
+  const NOT_TYPED = new Set([S, 'FEE AFTER SCHOLARSHIP', 'REMAINING TUITION FEE', 'STUDENT SOURCE']);
+  const adminCard = (await owner('GET', `/api/cards/${any._id}`)).json;
+  const missing = columns.filter((c) => !NOT_TYPED.has(c) && !adminCard.can.cols.includes(c));
+  assert.deepStrictEqual(missing, [], 'every column has a card editor for Admin');
+  assert.strictEqual(adminCard.can.source, true, 'the Student Source has its own window');
+  // ... and a window on the card page holds each of them: named there, or one of the four mocks (the Mock window) or the four installments
+  // (the Payment window), which the page names by their number.
+  const page = read('student-details/student-page.js');
+  assert.ok(page.includes("[1, 2, 3, 4].flatMap((n) => [`MOCK SCHEDULE ${n}`, `FEEDBACK ${n}`])") && page.includes('{ col: i.date, label: \'Payment Date\', kind: \'date\' }, { col: i.via,'), 'the mock and installment windows');
+  const byNumber = (c) => /^(MOCK SCHEDULE|FEEDBACK) [1-4]$/.test(c) || /INSTALLMENT|^PAYMENT DATE$/i.test(c);
+  assert.deepStrictEqual(columns.filter((c) => !NOT_TYPED.has(c) && !byNumber(c) && !page.includes(`'${c}'`)), [], 'every other column is named in a card window');
+  const chief = await login('chief');
+  const chiefCols = (await chief('GET', `/api/cards/${any._id}`)).json.can.cols || [];
+  assert.deepStrictEqual(columns.filter((c) => !NOT_TYPED.has(c) && !chiefCols.includes(c)), [], 'and for the Manager');
+  // A branch could change every column of its own students: the same on the card.
+  const chitwan = await login('chitwan');
+  const own = rows.find((r) => r['STUDENT SOURCE'] === 'Chitwan Branch');
+  assert.ok(own, 'a Chitwan Branch student');
+  const ownCols = (await chitwan('GET', `/api/cards/${own._id}`)).json.can.cols;
+  assert.deepStrictEqual(columns.filter((c) => !NOT_TYPED.has(c) && !ownCols.includes(c)), [], 'every column of its own student');
+
+  const rowNow = async (id) => (await owner('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === id);
+  const set = (who, id, fields, confirmed) => who('POST', `/api/cards/${id}/sheet`, { fields, ...(confirmed ? { confirmed: true } : {}) });
+  const FOUR = { 'UK CONTACT NUMBER': '+44 7700 900123', REMARKS: 'Called on the card', 'UNIVERSITY PARTNER': 'Typed Partner Ltd', 'E-VISA': 'Shared code W1234' };
+  for (const [who, name, id] of [[owner, 'owner', any._id], [chief, 'chief', any._id], [chitwan, 'chitwan', own._id]]) {
+    for (const [col, value] of Object.entries(FOUR)) {
+      const v = `${value} (${name})`;
+      // The E-Visa is in the Visa window, saved only once confirmed (Check before saving), as before for its window's other details.
+      if (col === 'E-VISA') assert.strictEqual((await set(who, id, { [col]: v })).status, 400, `${name}: ${col} asks to be checked first`);
+      const out = await set(who, id, { [col]: v }, col === 'E-VISA');
+      assert.strictEqual(out.status, 200, `${name}: ${col} saves from the card (${JSON.stringify(out.json)})`);
+      assert.strictEqual((await rowNow(id))[col], v, `${name}: ${col} written`);
+    }
+  }
+  // The history line, as for the profile's other details.
+  const notes = (await owner('GET', `/api/cards/${any._id}`)).json.card.notes.map((n) => n.text).join('\n');
+  assert.match(notes, /Remarks/);
+  // The Application Team and the Mock Team never kept a cell typed on All Students: none of the four on the card either.
+  for (const name of ['asha', 'bikram']) {
+    const who = await login(name);
+    const view = (await who('GET', '/api/data')).json;
+    const mineRow = view.sheets.flatMap((sh) => sh.rows).find((r) => Teams.worksOn(WHO[name], r)) || view.sheets[0].rows[0];
+    const can = (await who('GET', `/api/cards/${mineRow._id}`)).json.can || {};
+    for (const col of Object.keys(FOUR)) {
+      assert.ok(!(can.cols || []).includes(col), `${name}: no ${col} editor`);
+      assert.strictEqual((await set(who, mineRow._id, { [col]: 'x' }, true)).status, 403, `${name}: ${col} refused`);
+    }
+  }
+  // The Follow-up Team kept Remarks on its own students (its column); the visa's E-Visa is not its.
+  const sunita = await login('sunita');
+  const fu = (await sunita('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => Teams.worksOn(WHO.sunita, r));
+  if (fu) {
+    assert.strictEqual((await set(sunita, fu._id, { REMARKS: 'Follow-up remark' })).status, 200);
+    assert.ok([403, 400].includes((await set(sunita, fu._id, { 'E-VISA': 'x' }, true)).status));
+  }
+});
+
 // ---- in the browser ----
 
 test('in the browser: a cell opens the card in the side panel, typing and pasting change nothing, the status cell works, no Move to Withdrawn',
@@ -207,7 +286,16 @@ test('in the browser: a cell opens the card in the side panel, typing and pastin
         const frame = page.frameLocator('.p-drawer iframe');
         await frame.locator('.nc-actions').first().waitFor({ timeout: 15000 });
         assert.strictEqual(await frame.locator('button', { hasText: 'Move to Withdrawn' }).count(), 0, `${name}: no Move to Withdrawn on the card`);
-        await page.keyboard.press('Escape');
+        assert.strictEqual(await page.locator('.ui-toast', { hasText: 'You can edit this on the student card.' }).count(), 0, `${name}: no note on the click`);
+        // Edit profile: the UK contact number and the Remarks for whoever could change them on All Students (not the Application or Mock Team).
+        await frame.locator('button[aria-label="Edit profile"]').first().dispatchEvent('click');
+        await frame.locator('dialog[open] form').first().waitFor({ timeout: 10000 });
+        const sheetKept = !['asha', 'bikram'].includes(name);
+        assert.strictEqual(await frame.locator('#ep-uk-contact-number').count(), sheetKept ? 1 : 0, `${name}: UK contact number in Edit profile`);
+        assert.strictEqual(await frame.locator('#ep-remarks').count(), sheetKept ? 1 : 0, `${name}: Remarks in Edit profile`);
+        await frame.locator('dialog[open] .p-dialog-foot button', { hasText: 'Cancel' }).first().dispatchEvent('click');
+        await frame.locator('dialog[open]').first().waitFor({ state: 'detached', timeout: 10000 });
+        await page.locator('.p-drawer-back').dispatchEvent('mousedown'); // a press beside the card closes it (card-drawer.js)
         await page.waitForSelector('.p-drawer', { state: 'detached', timeout: 10000 });
 
         // Typing over the cell changes nothing; Enter opens the card.
@@ -219,7 +307,7 @@ test('in the browser: a cell opens the card in the side panel, typing and pastin
         await page.keyboard.press('Escape');
         await page.keyboard.press('Enter');
         await page.waitForSelector('.p-drawer iframe', { timeout: 10000 });
-        await page.keyboard.press('Escape');
+        await page.locator('.p-drawer-back').dispatchEvent('mousedown');
         await page.waitForSelector('.p-drawer', { state: 'detached', timeout: 10000 });
 
         // A paste outside Application Status is refused with the words; Delete there too.

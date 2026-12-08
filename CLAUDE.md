@@ -352,6 +352,10 @@ Read this before proposing or building any change. README.md explains the system
        built); the Application Team's and the Mock Team's "Move to Withdrawn" button is gone (answer 60: Withdrawn is chosen in
        Application Status; the route /api/students/:id/withdraw stays for that window). The tabs per team are unchanged.
     5. **Nothing else changes:** restricted pages, Bookings, the Follow-up Team's own list (its page is not the sheet), answers 61 and 64.
+    6. **No column is left without an editor** (the overseer, 8 Dec 2026): what only All Students changed is on the card now, for exactly
+       who could change it there (Teams.canEdit, less the Application and Mock Teams, whose typed cells were never kept): E-Visa in the
+       Visa tab's window (Check before saving), UK contact number and Remarks in Edit profile (saved directly, with a history line), and a
+       University partner typed by hand in the application's window (Add application / Update / Record offer). No note on a cell click.
     See `test/sheet-status-only.test.js`.
 
 ## The owner's answer (6 Dec 2026, Interview guidelines)
