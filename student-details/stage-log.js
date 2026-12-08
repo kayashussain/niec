@@ -21,7 +21,7 @@ const intakeWords = (name) => (/intake/i.test(name) ? name : `${name} intake`);
 function index(wb) {
   const map = new Map();
   ((wb && wb.sheets) || []).forEach((sheet) => (sheet.rows || []).forEach((row) => {
-    if (row && row._id && !map.has(row._id)) map.set(row._id, { stage: text(row[STATUS]), intake: text(sheet.name) });
+    if (row && row._id && !map.has(row._id)) map.set(row._id, { stage: text(row[STATUS]), intake: text(sheet.name), deferredHere: Boolean(row._deferredInto) && row._deferredInto === sheet.id });
   }));
   return map;
 }
@@ -49,10 +49,16 @@ function changes(before, after, whyOf = () => '') {
   const out = [];
   index(after).forEach((now, rowId) => {
     const was = old.get(rowId);
-    if (!was || was.stage === now.stage) return;
-    const words = lineFor(was.stage, now.stage, was.intake, now.intake, now.stage === 'Withdrawn' ? whyOf(rowId) : '');
+    if (!was) return;
+    // Admin's Defer when a later intake exists: All Students moves the student at once into the next intake, back at Inquiry (app.js
+    // tryMoveRowToDeferSheet marks the row _deferredInto that intake), so one save brings the whole move and "Defer" is never stored.
+    // It is written as the deferred student's return it is (deep review C, 8 Dec 2026: no line was written at all).
+    const deferred = now.deferredHere && now.stage === 'Inquiry' && was.intake !== now.intake && was.stage !== 'Defer';
+    const from = deferred ? 'Defer' : was.stage;
+    if (from === now.stage) return;
+    const words = lineFor(from, now.stage, was.intake, now.intake, now.stage === 'Withdrawn' ? whyOf(rowId) : '');
     if (!words) return;
-    out.push({ rowId, from: was.stage, to: now.stage, fromIntake: was.intake, toIntake: now.intake, text: words, back: was.stage === 'Defer' && now.stage === 'Inquiry' && was.intake !== now.intake });
+    out.push({ rowId, from: was.stage, to: now.stage, fromIntake: was.intake, toIntake: now.intake, text: words, back: from === 'Defer' && now.stage === 'Inquiry' && was.intake !== now.intake });
   });
   return out;
 }

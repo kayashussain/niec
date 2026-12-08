@@ -139,3 +139,24 @@ test('Notes and history: Admin\'s change of a payment remark is shown to the Fol
   assert.ok(!notes.includes('5,000') && !notes.includes('Flywire'), `the Follow-up Team's notes never show the payment: ${notes.slice(-400)}`);
   assert.ok(/Remarks: \\"1 Dec 2026: Payment made\.\\"/.test(notes), 'the change is still there, shortened as the remark is');
 });
+
+// Admin sets a student to Defer on All Students while a later intake exists: the page moves the student at once into the next intake,
+// back at Inquiry (app.js tryMoveRowToDeferSheet, marked _deferredInto), and that is what one save sends. The server never saw "Defer",
+// so Notes and history had no line at all, and the card did not say which intake the student was deferred from.
+test('Admin\'s Defer into the next intake, sent in one save, is written in Notes and history with where the student came from', { timeout: 120000 }, async (t) => {
+  const { login } = await boot(t);
+  const owner = await login('owner');
+  const wb = (await owner('GET', '/api/data')).json;
+  const [from, to] = wb.sheets;
+  const i = from.rows.findIndex((r) => r._id && String(r[S]).trim() === 'Inquiry');
+  const row = from.rows[i];
+  // As the page does it: out of this intake, into the next, at Inquiry, every cell and mark kept.
+  from.rows.splice(i, 1);
+  to.rows.push({ ...row, _deferredInto: to.id, [S]: 'Inquiry' });
+  const r = await owner('POST', '/api/data', { sheets: wb.sheets, activeSheetId: from.id, baseRevision: wb.revision });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+  const card = (await owner('GET', `/api/cards/${row._id}`)).json;
+  const lines = (card.card.notes || []).filter((n) => n.kind === 'stage').map((n) => n.text);
+  assert.ok(lines.some((l) => l === `Moved to ${to.name}, back at Inquiry (deferred from ${from.name})`), `the timeline says it: ${JSON.stringify(lines)}`);
+  assert.strictEqual((card.card.follow || {}).from, from.name, 'the card says which intake the student came from');
+});
