@@ -1135,7 +1135,8 @@ function render() {
         const value = infoValue(s, col);
         td.title = col.calc || col.fee ? col.title : INFO_HINT;
         td.className = 'num' + (col.calc ? ' auto' : '') + (col.fee ? ' fee' : '');
-        td.textContent = value ? fmt(value) : '';
+        // The five fee columns show 0.00 for nothing (a scholarship of 0 or left empty), never a blank (the owner, 8 Dec 2026).
+        td.textContent = value ? fmt(value) : (col.fee ? fmt(0) : '');
         // A discount entered in All Students as a percentage: its pound value, with the % in grey beside it ("1,500.00 (10%)").
         if (col.pct && value && s[col.pct] !== null && s[col.pct] !== undefined) {
           td.insertAdjacentHTML('beforeend', ` <span class="pct-hint">(${esc(Number(s[col.pct]).toLocaleString('en-US', { maximumFractionDigits: 2 }))}%)</span>`);

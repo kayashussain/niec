@@ -343,3 +343,8 @@ test('in the browser: typing a % asks Net or Gross, the university\'s answer is 
   }
   assert.deepStrictEqual(errors, []);
 });
+
+test('the fee columns show 0.00 for a scholarship or discount of 0 or left empty, never a blank (the owner, 8 Dec 2026)', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
+  assert.ok(html.includes("td.textContent = value ? fmt(value) : (col.fee ? fmt(0) : '');"));
+});
