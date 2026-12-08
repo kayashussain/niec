@@ -32,7 +32,9 @@ const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, MARKETING_CHANNELS, channelOf, D
 const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES } = require('./direct');
 const { partnerAccess, shapePartner, seesLogins } = require('./partner-access');
 
-const text = (v) => String(v ?? '').trim();
+// Never throws: a value whose toString is not a function (only a hand-made request sends one) reads as nothing, and is refused as any
+// wrong value is, never answered with a server error (deep review C, 8 Dec 2026).
+const text = (v) => { try { return String(v ?? '').trim(); } catch (e) { return ''; } };
 const STATUS = Teams.STATUS;
 const MAX_CELL_CHARS = 5000;
 // The columns the Add student form may fill in (for Admin; a team is further held to what its own rules allow).
@@ -219,6 +221,7 @@ function createPortalApi({
   // The labels are the card's own (Fields.columnLabel), the column names themselves, and the plain labels used before version 1.6.
   const STAGE_LABELS = new Set(Teams.STAGE_TAB_COLUMNS.flatMap((c) => [Fields.columnLabel(c), c, c.charAt(0) + c.slice(1).toLowerCase()]));
   const STAGE_TASK_TAGS = ['payment', 'visa']; // Payment; Visa and CAS
+  const REMARKS_LABEL = Fields.columnLabel('REMARKS');
   const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const STAGE_VALUE = new RegExp(`(^|[\\s(;:."])(${[...STAGE_LABELS].sort((a, b) => b.length - a.length).map(escapeRe).join('|')})(: | was changed since| stays| is \\d)`);
   const stageTask = (t, stage) => STAGE_TASK_TAGS.includes(Fields.taskTag(t, stage));
@@ -235,8 +238,12 @@ function createPortalApi({
       if (!n || typeof n !== 'object') return [n];
       if (fromStageTask.has(n.id) || Teams.STAGE_NOTE.test(String(n.text || ''))) return [];
       if (Array.isArray(n.changes) && n.changes.length) {
-        const kept = n.changes.filter((c) => !STAGE_LABELS.has(String((c && c.label) || '')));
-        if (kept.length === n.changes.length) return [n];
+        // A change of the Remarks shows them as the account sees them everywhere (Teams.maskRemark): Remarks are changed on the card since
+        // answer 66, and a payment line in them was shown whole here (deep review C, 8 Dec 2026).
+        const kept = n.changes.filter((c) => !STAGE_LABELS.has(String((c && c.label) || '')))
+          .map((c) => (c && String(c.label || '') === REMARKS_LABEL ? { ...c, from: Teams.maskRemark(text(c.from)), to: Teams.maskRemark(text(c.to)) } : c));
+        const masked = kept.some((c) => c && String(c.label || '') === REMARKS_LABEL && n.changes.some((o) => o && o.label === c.label && (text(o.from) !== c.from || text(o.to) !== c.to)));
+        if (kept.length === n.changes.length && !masked) return [n];
         if (!kept.length) return [];
         const said = (v) => { const t = text(v); return t ? `"${t.length > 160 ? t.slice(0, 157) + '...' : t}"` : '(empty)'; };
         return [{ ...n, changes: kept, text: `${n.undo ? 'Undone on the student card' : 'Changed on the student card'}: ${kept.map((c) => `${c.label}: ${said(c.from)} \u2192 ${said(c.to)}`).join('; ')}.` }];
@@ -783,7 +790,7 @@ function createPortalApi({
   // University partner typed by hand in the application's window. Kept apart from CARD_EDITABLE so the admin door never gains them.
   const SHEET_KEPT = {
     'UK CONTACT NUMBER': (v) => text(v).slice(0, 40),
-    REMARKS: (v) => String(v ?? '').trim().slice(0, MAX_CELL_CHARS),
+    REMARKS: (v) => text(v).slice(0, MAX_CELL_CHARS),
     'UNIVERSITY PARTNER': (v) => text(v).slice(0, 120),
   };
   // Who may change these on the card: exactly who could change them on All Students before answer 66 (Teams.canEdit, which every card save
@@ -791,6 +798,14 @@ function createPortalApi({
   // 3 Dec 2026). Their own work that writes Remarks (a task's answer) is not a card save and is not changed.
   const SHEET_KEPT_COLS = new Set([...Object.keys(SHEET_KEPT), 'E-VISA']);
   const sheetKeptRight = (user, col) => !SHEET_KEPT_COLS.has(col) || !(Teams.ownTeamApplication(user) || Teams.ownTeamMock(user));
+  // Remarks the account sees shortened (a payment, CAS or visa line Student Recruit 360 wrote, shown as "1 Dec 2026: Payment made." to a
+  // team without the Payment, CAS and Visa tabs: Teams.stageRowFor). Such Remarks are not changed from that account (deep review C,
+  // 8 Dec 2026): its window held only the short words, so a save wrote them over the whole remark (the payment's day, amount and way
+  // lost), and the check "changed meanwhile" compared the short words with the whole remark, refused every save and showed the whole
+  // remark in its message. The team adds a note instead; Admin, the Manager and the student's branch see and change the whole remark.
+  const remarkHidden = (user, row) => text(Teams.stageRowFor(user, row).REMARKS) !== text(row.REMARKS);
+  // What the card offers this account to change on this student, and exactly what its save accepts (can.cols and the sheet route).
+  const cardColOk = (user, col, row) => Teams.canEdit(user, col, row) && sheetKeptRight(user, col) && !(col === 'REMARKS' && remarkHidden(user, row));
   // What is said when an amount is not one (fix round 1: it said "... is not a real date"): a percentage only where the fee maths reads one.
   const PERCENT_OK = ['SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT'];
   const AMOUNT_NAMES = { 'GROSS FEE': 'Tuition Fee', SCHOLARSHIP: 'Scholarship', 'EARLY BIRD DISCOUNT': 'Early Bird Discount', 'ADDITIONAL DISCOUNT': 'Additional Discount',
@@ -2537,7 +2552,7 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && sheetKeptRight(req.user, c) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -2793,6 +2808,10 @@ function createPortalApi({
       for (const [col, clean] of Object.entries(CARD_COLUMNS)) {
         if (body.fields && Object.prototype.hasOwnProperty.call(body.fields, col)) {
           if (!sheetKeptRight(req.user, col)) { sendJSON(res, 403, { error: `${Fields.columnLabel(col)} cannot be changed from your account.` }); return true; }
+          // Asked here, before anything is compared (deep review C, 8 Dec 2026): the check "changed meanwhile" below names what the server
+          // holds, so a detail this account may not change (a payment or visa day the team does not see) was shown to anyone who sent it.
+          if (col === 'REMARKS' && remarkHidden(req.user, found.row)) { sendJSON(res, 403, { error: 'These Remarks hold payment, CAS or visa details your team does not see, so they are not changed from your account. Add a note instead.' }); return true; }
+          if (!Teams.canEdit(req.user, col, found.row)) { sendJSON(res, 403, { error: `Your team can't change ${Fields.columnLabel(col)}.` }); return true; }
           let v = clean(body.fields[col]);
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
@@ -2828,7 +2847,7 @@ function createPortalApi({
       // task's answers, what will be saved is seen before it is saved. Undo puts back what this server replaced a moment ago unchecked.
       // Version 1.6, task J: Add Payment (the Payment tab): one installment that is not paid yet, with its day, how it was paid and the
       // amount, all three typed by the person; nothing else is written and the stage stays.
-      const payN = Number(body.addPayment);
+      const payN = ['number', 'string'].includes(typeof body.addPayment) ? Number(body.addPayment) : NaN; // (an object would throw in Number())
       if (body.addPayment !== undefined) {
         if (!Teams.INSTALLMENTS.includes(payN)) { sendJSON(res, 400, { error: 'Choose the installment.' }); return true; }
         const own = [Teams.INSTALLMENT_DATE(payN), Teams.PAID_THROUGH(payN), Teams.INSTALLMENT_AMOUNT(payN)];

@@ -175,7 +175,7 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
         },
         paymentHistory: (intake.advance.payments || []).map((p) => ({ date: p.date, amountNpr: p.amount, ...(p.note ? { note: p.note } : {}) })),
         // Money still owed beyond the incentives (added to Net Payable, no TDS on it); never a payment received.
-        additionalPaymentsStillToReceiveList: (intake.advance.additionalPayments || []).map((p) => ({ amountNpr: p.amount, notes: p.notes, addedOn: String(p.addedAt || '').slice(0, 10), addedBy: p.addedBy || '' })),
+        additionalPaymentsStillToReceiveList: (intake.advance.additionalPayments || []).map((p) => ({ amountNpr: p.amount, notes: p.notes, addedOn: calc.nepalDay(p.addedAt), addedBy: p.addedBy || '' })),
         ...(s.needsRate ? { warning: 'Some incentives are in pounds or percent and there is no exchange rate, so they are not counted.' } : {}),
       },
       companyEarnings: {

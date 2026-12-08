@@ -2012,8 +2012,8 @@ document.addEventListener('keydown', (e) => {
 // itself; Edit opens the same window, Remove asks first. No TDS on it: it is added to Net Payable after TDS.
 // ---------------------------------------------------------------------------------------------
 function addedText(p) {
-  const day = niceDate(String(p.addedAt || '').slice(0, 10));
-  return `Added ${day}${p.addedBy ? ' by ' + p.addedBy : ''}${p.editedAt ? ` · edited ${niceDate(String(p.editedAt).slice(0, 10))}${p.editedBy ? ' by ' + p.editedBy : ''}` : ''}`;
+  const day = niceDate(IncentiveCalc.nepalDay(p.addedAt));
+  return `Added ${day}${p.addedBy ? ' by ' + p.addedBy : ''}${p.editedAt ? ` · edited ${niceDate(IncentiveCalc.nepalDay(p.editedAt))}${p.editedBy ? ' by ' + p.editedBy : ''}` : ''}`;
 }
 function renderAdditional() {
   const list = additionalOf();
@@ -2243,7 +2243,7 @@ $('#exportExcelBtn').addEventListener('click', async () => {
   addTitle.getCell(2).value = `Additional Payments Still to Receive · ${state.activeIntake || ''}`;
   addTitle.getCell(2).font = { bold: true, size: 13 };
   addTitle.getCell(2).alignment = { vertical: 'middle' };
-  extra.forEach((p) => addExcelSummaryRow(ws, `${p.notes} (added ${niceDate(String(p.addedAt || '').slice(0, 10))}${p.addedBy ? ' by ' + p.addedBy : ''})`, p.amount));
+  extra.forEach((p) => addExcelSummaryRow(ws, `${p.notes} (added ${niceDate(IncentiveCalc.nepalDay(p.addedAt))}${p.addedBy ? ' by ' + p.addedBy : ''})`, p.amount));
   addExcelSummaryRow(ws, `Total still to receive (${extra.length} payment${extra.length === 1 ? '' : 's'})`, s.additionalPayments, { bold: true });
 
   const e = computeEarnings(students, s);

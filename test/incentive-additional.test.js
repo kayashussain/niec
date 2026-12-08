@@ -81,7 +81,7 @@ test('the page: the row, the section, its empty state, the window and the Excel 
   // Excel: the summary row (an addition) and the list with amount, notes, date added and who.
   assert.match(html, /addExcelSummaryRow\(ws, 'Additional payments still to receive \(\+\)', s\.additionalPayments/);
   assert.match(html, /`Additional Payments Still to Receive · \$\{state\.activeIntake \|\| ''\}`/);
-  assert.match(html, /extra\.forEach\(\(p\) => addExcelSummaryRow\(ws, `\$\{p\.notes\} \(added \$\{niceDate\(String\(p\.addedAt \|\| ''\)\.slice\(0, 10\)\)\}\$\{p\.addedBy \? ' by ' \+ p\.addedBy : ''\}\)`, p\.amount\)\)/);
+  assert.match(html, /extra\.forEach\(\(p\) => addExcelSummaryRow\(ws, `\$\{p\.notes\} \(added \$\{niceDate\(IncentiveCalc\.nepalDay\(p\.addedAt\)\)\}\$\{p\.addedBy \? ' by ' \+ p\.addedBy : ''\}\)`, p\.amount\)\)/);
   const tdsRow = html.indexOf("'TDS 15% (-)'"); const addRow = html.indexOf("'Additional payments still to receive (+)'"); const paidRow = html.indexOf("'Payments received (-)'");
   assert.ok(tdsRow < addRow && addRow < paidRow);
   // Remove asks first, in the shared question window (red Remove, Cancel focused first).
