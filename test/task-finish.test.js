@@ -3,6 +3,7 @@
 // stays in University options and the notes), a NOC task writes NOC (Pending or Submitted) and NOC Number, a Mock task writes the next
 // Mock Schedule and gives the team "Write the feedback" on that day, a Medical task books the test (Booked, and on that day the team is
 // asked whether the report is received). Every answer is also a note on the student. All students are made up.
+const { adminSheet } = require('./helpers/card-set'); // answer 66: details on the card, the stage on the sheet
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -121,9 +122,9 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   // those tabs gives one (Admin, the Manager, the student's own branch). The Application Team is refused and closes such a task with words;
   // the branch (a team account, so the checks are strict) records them on its own student.
   {
-    const wbS = (await admin('GET', '/api/data')).json;
-    wbS.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r['STUDENT SOURCE'] = 'Chitwan Branch'; }));
-    assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wbS.revision, sheets: wbS.sheets, activeSheetId: wbS.activeSheetId })).status, 200);
+    // The source is changed on the card (answers 64 and 66).
+    const moved = await admin('POST', `/api/cards/${id}/source`, { source: 'Chitwan Branch' });
+    assert.strictEqual(moved.status, 200, JSON.stringify(moved.json));
   }
   const madeB = (await admin('POST', '/api/users', { username: 'chitwanx', name: 'Chitwan Test', email: '', departments: ['chitwan'] })).json;
   const branch = person();
@@ -142,10 +143,9 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   const vEarly = await giveB('Get the CAS too early', 'visa');
   assert.strictEqual((await finishB(vEarly, { step: 'casReceived', date: today })).status, 400, 'visa steps start at Payment Stage');
   {
-    const wbP = (await admin('GET', '/api/data')).json;
-    // (Version 1.6: with the rest of what Payment Stage needs, made up: stage-proof.js.)
-    wbP.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { Object.assign(r, { 'OFFER RECEIVED DATE': add(-1), 'APPLICATION SUBMISSION DATE': r['APPLICATION SUBMISSION DATE'] || add(-20) }); /* the offer on or after the application (version 1.6) */ Object.assign(r, proofFor('Payment Stage', r), { 'APPLICATION STATUS': 'Payment Stage' }); ['PAYMENT DATE', 'TUITION FEE DEPOSIT(1st Installment)', 'PAID THROUGH (1ST INSTALLMENT)'].forEach((c) => { r[c] = ''; }); } }));
-    { const out = await admin('POST', '/api/data', { baseRevision: wbP.revision, sheets: wbP.sheets, activeSheetId: wbP.activeSheetId }); assert.strictEqual(out.status, 200, JSON.stringify(out.json)); }
+    // (Version 1.6: with the rest of what Payment Stage needs, made up: stage-proof.js. Answer 66: the details on the card first.)
+    const out = await adminSheet(admin, (wbP) => wbP.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { Object.assign(r, { 'OFFER RECEIVED DATE': add(-1), 'APPLICATION SUBMISSION DATE': r['APPLICATION SUBMISSION DATE'] || add(-20) }); /* the offer on or after the application (version 1.6) */ Object.assign(r, proofFor('Payment Stage', r), { 'APPLICATION STATUS': 'Payment Stage' }); ['PAYMENT DATE', 'TUITION FEE DEPOSIT(1st Installment)', 'PAID THROUGH (1ST INSTALLMENT)'].forEach((c) => { r[c] = ''; }); } })));
+    assert.strictEqual(out.status, 200, JSON.stringify(out.json));
   }
   const p1 = await giveB('Collect the deposit', 'payment');
   assert.strictEqual((await finishB(p1, { paid: true, date: today, amount: '5,000' })).status, 400, 'how it was paid is needed');
@@ -179,27 +179,20 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   assert.strictEqual((await finish(n3, { noc: 'Pending' })).status, 200);
   assert.strictEqual((await row()).NOC, 'Received', 'never back to Pending');
   assert.match((await row()).REMARKS, /NOC received/, 'Remarks shows the latest progress');
-  const wb = (await admin('GET', '/api/data')).json;
-  wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r.REMARKS = 'Typed by the counsellor'; }));
-  assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId })).status, 200);
+  // (A remark typed on the sheet by hand is no longer possible: All Students changes only the stage, answer 66.)
   const o2 = await give('Send the checklist', 'documents');
   assert.strictEqual((await finish(o2, { note: 'Checklist sent on WhatsApp' })).status, 200);
-  assert.strictEqual((await row()).REMARKS, 'Typed by the counsellor', 'a typed remark stays');
   assert.match((await notes()).join('\n'), /Checklist sent on WhatsApp/);
   // An application cannot be submitted after the offer on the sheet.
   const id2 = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Hari', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000072' } })).json.id;
-  const wb2 = (await admin('GET', '/api/data')).json;
-  wb2.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id2) r['OFFER RECEIVED DATE'] = add(-5); }));
-  await admin('POST', '/api/data', { baseRevision: wb2.revision, sheets: wb2.sheets, activeSheetId: wb2.activeSheetId });
+  await adminSheet(admin, (wb2) => { wb2.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id2) r['OFFER RECEIVED DATE'] = add(-5); })); });
   const late = (await admin('POST', `/api/cards/${id2}/tasks`, { team: 'application', text: 'Submit late', tag: 'application' })).json.card.tasks[0].id;
   assert.strictEqual((await app('POST', `/api/cards/${id2}/tasks/${late}`, { done: true, finish: { submitted: true, date: today, confirmed: true } })).status, 400, 'not after the offer');
 
   // The owner's case (15 Nov 2026): a student applied to one university, with an offer, now applies to three more at once.
   // (Version 1.6: added at Application Stage and moved to Mock Stage with the application details in the same save.)
   const tId = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Tara', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000073' } })).json.id;
-  const wbT = (await admin('GET', '/api/data')).json;
-  wbT.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === tId) Object.assign(r, { 'UNIVERSITY NAME': 'First University', 'COURSE NAME': 'BSc Adult Nursing', 'APPLICATION SUBMISSION DATE': add(-30), 'OFFER RECEIVED DATE': add(-5), 'APPLICATION STATUS': 'Mock Stage' }); }));
-  await admin('POST', '/api/data', { baseRevision: wbT.revision, sheets: wbT.sheets, activeSheetId: wbT.activeSheetId });
+  await adminSheet(admin, (wbT) => { wbT.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === tId) Object.assign(r, { 'UNIVERSITY NAME': 'First University', 'COURSE NAME': 'BSc Adult Nursing', 'APPLICATION SUBMISSION DATE': add(-30), 'OFFER RECEIVED DATE': add(-5), 'APPLICATION STATUS': 'Mock Stage' }); })); });
   const giveT = async (text, tag) => (await admin('POST', `/api/cards/${tId}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === text).id;
   const finishT = (tid, f) => app('POST', `/api/cards/${tId}/tasks/${tid}`, { done: true, finish: { next: 'none', ...f, confirmed: true } });
   const rowT = async () => (await admin('GET', `/api/cards/${tId}`)).json.student.row;
@@ -409,9 +402,7 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   }
   // Visa refused: the stage goes to Visa Rejected.
   {
-    const wbV = (await admin('GET', '/api/data')).json;
-    wbV.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === tId) Object.assign(r, proofFor('Visa Lodge', r), { 'APPLICATION STATUS': 'Visa Lodge' }); }));
-    assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wbV.revision, sheets: wbV.sheets, activeSheetId: wbV.activeSheetId })).status, 200);
+    assert.strictEqual((await adminSheet(admin, (wbV) => { wbV.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === tId) Object.assign(r, proofFor('Visa Lodge', r), { 'APPLICATION STATUS': 'Visa Lodge' }); })); })).status, 200);
   }
   const v3 = await giveT('Visa decision', 'visa');
   assert.strictEqual((await finishT(v3, { step: 'refused', date: today, note: 'Refused: funds not shown for 28 days.' })).status, 400, 'the Application Team does not record a visa decision');

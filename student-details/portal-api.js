@@ -775,14 +775,29 @@ function createPortalApi({
     'GROSS FEE': (v) => amountOk(v, false), SCHOLARSHIP: (v) => amountOk(v, true), 'EARLY BIRD DISCOUNT': (v) => amountOk(v, true), 'ADDITIONAL DISCOUNT': (v) => amountOk(v, true),
     ...Object.fromEntries(Teams.INSTALLMENTS.flatMap((n) => [[Teams.INSTALLMENT_AMOUNT(n), (v) => amountOk(v, false)], [Teams.PAID_THROUGH(n), choiceOk(Teams.PAID_THROUGH(n))]])),
     'UKVI INTERVIEW': choiceOk('UKVI INTERVIEW'), 'UKVI INTERVIEW RESULT': choiceOk('UKVI INTERVIEW RESULT'),
+    // The E-Visa, typed on All Students until answer 66 (8 Dec 2026): now in the Visa tab's window, with its Check before saving.
+    'E-VISA': (v) => text(v).slice(0, 120),
   };
+  // The details that were changed only on All Students until answer 66 (the owner, 8 Dec 2026): All Students now changes only the stage, so
+  // each has a place on the card. The UK contact number and the Remarks in Edit profile (saved directly, as its other details), the
+  // University partner typed by hand in the application's window. Kept apart from CARD_EDITABLE so the admin door never gains them.
+  const SHEET_KEPT = {
+    'UK CONTACT NUMBER': (v) => text(v).slice(0, 40),
+    REMARKS: (v) => String(v ?? '').trim().slice(0, MAX_CELL_CHARS),
+    'UNIVERSITY PARTNER': (v) => text(v).slice(0, 120),
+  };
+  // Who may change these on the card: exactly who could change them on All Students before answer 66 (Teams.canEdit, which every card save
+  // checks), less the Application Team and the Mock Team, whose cells typed on the sheet were never kept (server.js teamSave, 22 Nov and
+  // 3 Dec 2026). Their own work that writes Remarks (a task's answer) is not a card save and is not changed.
+  const SHEET_KEPT_COLS = new Set([...Object.keys(SHEET_KEPT), 'E-VISA']);
+  const sheetKeptRight = (user, col) => !SHEET_KEPT_COLS.has(col) || !(Teams.ownTeamApplication(user) || Teams.ownTeamMock(user));
   // What is said when an amount is not one (fix round 1: it said "... is not a real date"): a percentage only where the fee maths reads one.
   const PERCENT_OK = ['SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT'];
   const AMOUNT_NAMES = { 'GROSS FEE': 'Tuition Fee', SCHOLARSHIP: 'Scholarship', 'EARLY BIRD DISCOUNT': 'Early Bird Discount', 'ADDITIONAL DISCOUNT': 'Additional Discount',
     ...Object.fromEntries(Teams.INSTALLMENTS.map((n) => [Teams.INSTALLMENT_AMOUNT(n), `${Teams.ORDINALS[n - 1]} Installment amount`])) };
   const amountWords = (col) => (FEE_INPUTS.includes(col) ? `${AMOUNT_NAMES[col]}: type an amount in numbers${PERCENT_OK.includes(col) ? ' (or a percentage, for example 10%)' : ''}.` : '');
   // Everything the card itself may change.
-  const CARD_COLUMNS = { ...CARD_EDITABLE, ...EVENT_DAYS, ...STAGE_TAB_EDITABLE };
+  const CARD_COLUMNS = { ...CARD_EDITABLE, ...EVENT_DAYS, ...STAGE_TAB_EDITABLE, ...SHEET_KEPT };
   // What a card save shows first and writes only once confirmed: every day of payment, CAS and visa, and every other Payment and Visa detail.
   const STAGE_TAB_CONFIRM = new Set([...Object.keys(EVENT_DAYS), ...Object.keys(STAGE_TAB_EDITABLE)]);
   // What each card save replaced, kept for 10 minutes in memory only, so Undo can put back an older value the checks would refuse.
@@ -2522,7 +2537,7 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && sheetKeptRight(req.user, c) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -2777,6 +2792,7 @@ function createPortalApi({
       const changes = {};
       for (const [col, clean] of Object.entries(CARD_COLUMNS)) {
         if (body.fields && Object.prototype.hasOwnProperty.call(body.fields, col)) {
+          if (!sheetKeptRight(req.user, col)) { sendJSON(res, 403, { error: `${Fields.columnLabel(col)} cannot be changed from your account.` }); return true; }
           let v = clean(body.fields[col]);
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.

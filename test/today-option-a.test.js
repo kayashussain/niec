@@ -1,6 +1,7 @@
 // Today for the Application Team, "Option A" (the owner, 21 Nov 2026): every task carries the course it was made for and how to reach
 // the student, a course is never given to the team twice, an Offer request keeps the application it chases, the done window lists the
 // student's other applications only for Admin, and Missing details lists what the team can fix. All students are made up.
+const { adminSheet } = require('./helpers/card-set'); // answer 66: details on the card, the stage on the sheet
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -122,9 +123,7 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   assert.strictEqual((await app('POST', `/api/cards/${mockId}/sheet`, { fields: { 'LANGUAGE TEST DATE': '2026-12-01' } })).status, 200);
   // Pre-CAS passed: the medical report is asked for; Booked: its day too.
   {
-    const w = (await admin('GET', '/api/data')).json;
-    w.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === mockId) r['PRE CAS INTERVIEW'] = 'Passed'; }));
-    assert.strictEqual((await admin('POST', '/api/data', { baseRevision: w.revision, sheets: w.sheets, activeSheetId: w.activeSheetId })).status, 200);
+    assert.strictEqual((await adminSheet(admin, (w) => { w.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === mockId) r['PRE CAS INTERVIEW'] = 'Passed'; })); })).status, 200);
   }
   assert.match((await app('GET', '/api/today')).json.missing.find((m) => m.id === mockId).lines[0].text, /^No medical report\.$/);
   assert.strictEqual((await app('POST', `/api/cards/${mockId}/sheet`, { fields: { 'MEDICAL REPORT': 'Booked' } })).status, 200);
@@ -152,10 +151,15 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   assert.strictEqual((await app('POST', `/api/cards/${id}/profile`, { address: 'Bharatpur-11, Chitwan' })).status, 200);
   assert.match(await notesOf(id), /Address \(as in the passport\): "Bharatpur-10, Chitwan" \u2192 "Bharatpur-11, Chitwan"/);
 
-  // The sheet: the Application Team's typing is not kept (it changes a student on the card), its row colour is (the owner, 22 Nov 2026).
+  // The sheet: the Application Team's typing is refused, named (it changes a student on the card; answer 66, 8 Dec 2026), its row colour
+  // is kept (the owner, 22 Nov 2026).
   const sheetNow = (await app('GET', '/api/data')).json;
   sheetNow.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) { r.EMAIL = 'typed.on.sheet@example.com'; r._color = 'yellow'; } }));
-  const saved = await app('POST', '/api/data', { baseRevision: sheetNow.revision, sheets: sheetNow.sheets, activeSheetId: sheetNow.activeSheetId });
+  const typed = await app('POST', '/api/data', { baseRevision: sheetNow.revision, sheets: sheetNow.sheets, activeSheetId: sheetNow.activeSheetId });
+  assert.strictEqual(typed.status, 400, JSON.stringify(typed.json));
+  const colourOnly = (await app('GET', '/api/data')).json;
+  colourOnly.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r._color = 'yellow'; }));
+  const saved = await app('POST', '/api/data', { baseRevision: colourOnly.revision, sheets: colourOnly.sheets, activeSheetId: colourOnly.activeSheetId });
   assert.strictEqual(saved.status, 200, JSON.stringify(saved.json));
   const rowAfter = (await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === id);
   assert.strictEqual(rowAfter.EMAIL, 'sarita.demo@example.com', 'a value typed on the sheet by the Application Team is not kept');
@@ -165,7 +169,7 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     const rowNow = async () => (await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === id);
     const s3 = (await app('GET', '/api/data')).json;
     s3.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) Object.assign(r, { 'RECEIVING PARTNER': 'Head Office', 'NOC NUMBER': 'NOC-123', 'STUDENT ID': 'typed' }); }));
-    assert.strictEqual((await app('POST', '/api/data', { baseRevision: s3.revision, sheets: s3.sheets, activeSheetId: s3.activeSheetId })).status, 200);
+    assert.strictEqual((await app('POST', '/api/data', { baseRevision: s3.revision, sheets: s3.sheets, activeSheetId: s3.activeSheetId })).status, 400);
     const row3 = await rowNow();
     assert.deepStrictEqual([row3['RECEIVING PARTNER'], row3['NOC NUMBER'], row3['STUDENT ID']].map((v) => v || ''), ['', '', ''], 'typing on the sheet is not kept');
     // The Application details card: one save, one note, the medical booking date with it.
@@ -179,8 +183,9 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     // The Mock interviews card is the Mock Team's: the Application Team only looks.
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'FEEDBACK 1': 'x' } })).status, 403);
     assert.ok(!(await app('GET', `/api/cards/${id}`)).json.can.cols.includes('FEEDBACK 1'));
-    // University partner follows the Priority university by itself: a direct application says "Direct (<university>)".
-    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 200);
+    // University partner follows the Priority university by itself: a direct application says "Direct (<university>)". The Application
+    // Team never typed it (its sheet cells were never kept), so the card refuses it from this team (answer 66).
+    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 403);
     assert.notStrictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner is never typed');
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MSc Data Science and Computational Intelligence' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');

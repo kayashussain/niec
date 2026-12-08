@@ -4,6 +4,7 @@
 //     or Defer; it is written on the card
 //   - a student who moved on shows the university, the step reached and the latest news
 //   - a task another team gives to the Follow-up Team reaches the team's task list, wherever the student is
+const { cardSet } = require('./helpers/card-set'); // answer 66: a detail is changed on the card
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -106,8 +107,9 @@ test('design F1: stopped students, Bring back, progress and tasks reach the Foll
 
   // A student who had applied before the Hold keeps the old application day on the sheet, and is still listed after Bring back.
   const applied = await add('Prakash', 'Application Stage');
+  assert.strictEqual((await cardSet(admin, applied, { 'APPLICATION SUBMISSION DATE': day(-10) })).status, 200);
   const now = (await admin('GET', '/api/data')).json;
-  const withDay = { ...now.sheets[0], rows: now.sheets[0].rows.map((r) => (r._id === applied ? { ...r, 'APPLICATION SUBMISSION DATE': day(-10), 'APPLICATION STATUS': 'Hold' } : r)) };
+  const withDay = { ...now.sheets[0], rows: now.sheets[0].rows.map((r) => (r._id === applied ? { ...r, 'APPLICATION STATUS': 'Hold' } : r)) };
   assert.strictEqual((await admin('POST', '/api/data', { sheets: [withDay, ...now.sheets.slice(1)], activeSheetId: now.activeSheetId, baseRevision: now.revision })).status, 200);
   assert.strictEqual((await of(applied)).state, 'out');
   assert.strictEqual((await post(applied, { action: 'return', text: 'Ready again', to: 'Inquiry', next: day(2) }, admin)).status, 200);

@@ -170,7 +170,7 @@ test('the server: each team both ways, the card says the same, the history line,
   const target = view.sheets.flatMap((sh) => sh.rows).find((r) => r._id === app1._id) || view.sheets.flatMap((sh) => sh.rows).find((r) => r[S] === 'Application Stage');
   const sheets = view.sheets.map((sh) => ({ ...sh, rows: sh.rows.map((r) => (r._id === target._id ? { ...r, [SRC]: 'Visitor' } : r)) }));
   const saved = await asha('POST', '/api/data', { baseRevision: view.revision, sheets });
-  assert.strictEqual(saved.status, 403, saved.text);
+  assert.strictEqual(saved.status, 400, saved.text); // answer 66: any cell but the stage is refused from the sheet, named
   assert.match(saved.json.error, /on the student card/);
   assert.notStrictEqual((await owner('GET', `/api/cards/${target._id}`)).json.student.source, 'Visitor');
 });

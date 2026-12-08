@@ -50,14 +50,15 @@ test('the Application Team and the Mock Team may move a student at any stage to 
   assert.strictEqual(both.length, new Set(both.map((m) => `${m.dept}|${m.from}`)).size, 'no move twice');
 });
 
-test('the page: Withdrawn on All Students and the card goes through the reason window; Other for the Mock Team', () => {
+test('the page: Withdrawn on All Students goes through the reason window (no card button since answer 66); Other for the Mock Team', () => {
   const app = read('student-details/app.js');
   assert.ok(app.includes("if (isStatus && newVal === 'Withdrawn' && withdrawsHere(student))"), 'the Status drop-down opens the window');
-  assert.ok(app.includes('window.Portal.withdrawDialog('), 'the same window as the card');
+  assert.ok(app.includes('window.Portal.withdrawDialog('), 'the reason window');
   assert.ok(app.includes("val === 'Withdrawn' && withdrawsHere(rows[rowIdx])) continue;"), 'never pasted without a reason');
   assert.ok(/lookOnly\(row\) \? \(withdrawsHere\(row\) \? \[\.\.\.new Set\(\[val, 'Withdrawn'\]\)\]/.test(app), 'a student the team only looks at offers Withdrawn alone');
   const card = read('student-details/student-page.js');
-  assert.ok(card.includes('if (data.can.withdraw) {') && card.includes("'Move to Withdrawn'"), 'the card shows it only where the server allows it');
+  // The owner, 8 Dec 2026 (answer 66): the card is the same for every team; Withdrawn is chosen in All Students' Application Status.
+  assert.ok(!card.includes("'Move to Withdrawn'") && !card.includes('nc-withdraw'), 'no Move to Withdrawn button on the card');
   const ui = read('student-details/portal-ui.js');
   assert.ok(ui.includes("'Yes, move to Withdrawn'") && ui.includes('checkSummary(sure,'), 'shown and confirmed before it is written (answer 8)');
   assert.ok(ui.includes('/withdraw`, { reason: why, text: words, from:'), 'the window sends to the server, not the sheet');

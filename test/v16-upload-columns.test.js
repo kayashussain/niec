@@ -49,9 +49,10 @@ test('version 1.6: the upload that adds the card columns still merges a page a f
 
   const behind = (await admin('GET', '/api/data')).json; // a page that then waits with an unsaved edit
   // Three more saves from another tab, so the waiting page is several revisions behind.
-  for (const remark of ['one', 'two', 'three']) {
+  // (Since answer 66, 8 Dec 2026, All Students changes only Application Status, so the saves move a stage.)
+  for (const stage of ['Hold', 'Inquiry', 'Application Stage']) {
     wb = (await admin('GET', '/api/data')).json;
-    wb.sheets[0].rows[0].REMARKS = remark;
+    wb.sheets[0].rows[0][S] = stage;
     assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   }
 
@@ -75,12 +76,12 @@ test('version 1.6: the upload that adds the card columns still merges a page a f
 
   // The waiting page saves its edit of the other student, based on the revision from before the three saves.
   const mine = JSON.parse(JSON.stringify(behind));
-  mine.sheets[0].rows[1].REMARKS = 'typed before the upload';
+  mine.sheets[0].rows[1][S] = 'Hold';
   const saved = await admin('POST', '/api/data', { sheets: mine.sheets, activeSheetId: mine.activeSheetId, baseRevision: behind.revision });
   assert.strictEqual(saved.status, 200, JSON.stringify(saved.json));
   const now = (await admin('GET', '/api/data')).json.sheets[0].rows;
-  assert.strictEqual(now[1].REMARKS, 'typed before the upload', 'the waiting edit is saved');
-  assert.strictEqual(now[0].REMARKS, 'three', 'the other tab\'s saves stay');
+  assert.strictEqual(now[1][S], 'Hold', 'the waiting edit is saved');
+  assert.strictEqual(now[0][S], 'Application Stage', 'the other tab\'s saves stay');
   const cols = (await admin('GET', '/api/data')).json.sheets[0].columns;
   assert.ok(NEW.every((c) => cols.includes(c)), 'the new columns are there after the start');
 });

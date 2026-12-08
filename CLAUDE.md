@@ -292,7 +292,8 @@ Read this before proposing or building any change. README.md explains the system
 
 60. **The Application Team and the Mock Team may move a student to Withdrawn** (they sometimes do the follow-up and a student says they
     will not go on): from any stage they see, with the reason and what the student said, checked before it is saved (answer 8); the server
-    refuses any other stage move for them (`Teams.withdrawsAny`, POST /api/students/:id/withdraw). After Withdrawn the student is the
+    refuses any other stage move for them (`Teams.withdrawsAny`, POST /api/students/:id/withdraw). **The move is made by choosing Withdrawn
+    in All Students' Application Status column** (its reason window); since answer 66 the card has no "Move to Withdrawn" button. After Withdrawn the student is the
     Follow-up Team's (answer 41). **A task for the Mock Team can be "Other"** with the person's own words, beside Mock interview,
     Feedback, Date booking and Pre-CAS result.
 61. **Everyone may remove their own tasks and notes** (the owner, 7 Dec 2026: a branch may give a demo task; the Mock Team sometimes
@@ -373,6 +374,33 @@ Read this before proposing or building any change. README.md explains the system
     4. **Stored data (approved by the owner):** `uniCommissionBasis` ('net' or 'gross') beside the Commission % in commissions.json, and
        `_universityBasis` (the last basis per university name) in the same file, so the same rolling backup, daily copies and backups
        cover them. Old data has no basis and reads as Net: no amount changes by itself. See `test/incentive-fees-basis.test.js`.
+
+## The owner's decision (8 Dec 2026, one front end: All Students changes only the stage)
+
+66. **All Students changes only Application Status, for every account, Admin and the Manager included; everything else is changed on the
+    student card** (the owner: "all the front end should be the same throughout the whole team… don't mix it up with the permission levels
+    already built").
+    1. **In the sheet only Application Status is changed.** No other cell is typed in, pasted into, cleared with Delete, filled or changed
+       by a dropdown or date box, for any account. Application Status stays exactly as each team may change it today (shared/teams.js
+       MOVES and canEdit, "Make this change?", the Withdrawn reason window, PCI Failed, the required data of answer 33, the server's
+       checks). **The server refuses** a sheet save (POST /api/data, `sheetCellRefusal` in student-details/server.js, for Admin's save and
+       every team's) that changes any other cell of a student, naming the student and the column: "Only Application Status is changed on
+       All Students. Change this on the student card." The card's own saves (portal-api.js) are separate and unchanged.
+    2. **A click on any other cell opens the student card in the side panel** (card-drawer.js), where details are edited and saved exactly
+       as before (windows with "Check before saving" keep it; the others save directly). Arrow keys move between cells; Enter on a
+       non-status cell opens the card; Enter on Application Status opens its list.
+    3. **The sheet's other tools stay, with each account's existing rights:** Add student, Delete rows (where allowed), Colour rows, Export
+       Excel (Admin and the Manager), Undo / Redo (now only stage changes, colours and deletes), copy of any cell. Paste and Delete work in
+       the Application Status column only; elsewhere: "Only Application Status is changed here. Open the student card to change this."
+    4. **The open student card is the same for every team:** its header is Call, WhatsApp, Email and Assign a task (by the rights already
+       built); the Application Team's and the Mock Team's "Move to Withdrawn" button is gone (answer 60: Withdrawn is chosen in
+       Application Status; the route /api/students/:id/withdraw stays for that window). The tabs per team are unchanged.
+    5. **Nothing else changes:** restricted pages, Bookings, the Follow-up Team's own list (its page is not the sheet), answers 61 and 64.
+    6. **No column is left without an editor** (the overseer, 8 Dec 2026): what only All Students changed is on the card now, for exactly
+       who could change it there (Teams.canEdit, less the Application and Mock Teams, whose typed cells were never kept): E-Visa in the
+       Visa tab's window (Check before saving), UK contact number and Remarks in Edit profile (saved directly, with a history line), and a
+       University partner typed by hand in the application's window (Add application / Update / Record offer). No note on a cell click.
+    See `test/sheet-status-only.test.js`.
 
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 

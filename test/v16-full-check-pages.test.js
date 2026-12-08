@@ -101,27 +101,31 @@ test('admin 6: Admin\'s save writes no worked-out fee and no order that no perso
   const { patch } = Patch.diff(synced, { sheets: drawn.sheets, activeSheetId: drawn.activeSheetId }, rowText);
   assert.ok(Patch.orderOnly(synced, patch), 'only an order: the page sends nothing (app.js autoGroupRows, saveData)');
 
-  // A person changes the phone of fee1: that is saved; its worked-out fees stay as stored (blank), and Activity names the phone only.
+  // A person moves fee2 on (since answer 66, 8 Dec 2026, the stage is what All Students changes): that is saved; the worked-out fees stay
+  // as stored (blank), and Activity names the stage only.
   const phone = JSON.parse(JSON.stringify(drawn));
-  phone.sheets[0].rows.find((r) => r._id === 'fee1')['CONTACT NUMBER'] = '9800000199';
+  phone.sheets[0].rows.find((r) => r._id === 'fee2')[S] = 'Application Stage';
   const r2 = await owner('POST', '/api/data', { sheets: phone.sheets, activeSheetId: phone.activeSheetId, baseRevision: wb.revision });
   assert.strictEqual(r2.status, 200);
   assert.strictEqual(r2.json.revision, wb.revision + 1);
   const stored = (id) => JSON.parse(fs.readFileSync(dataFile, 'utf8')).sheets[0].rows.find((r) => r._id === id);
-  assert.strictEqual(stored('fee1')['CONTACT NUMBER'], '9800000199');
-  assert.strictEqual(stored('fee1')['FEE AFTER SCHOLARSHIP'], '', 'not written with another cell');
-  assert.strictEqual(stored('fee2')['FEE AFTER SCHOLARSHIP'], '', 'not written for a row no one touched');
+  assert.strictEqual(stored('fee2')[S], 'Application Stage');
+  assert.strictEqual(stored('fee2')['FEE AFTER SCHOLARSHIP'], '', 'not written with another cell');
+  assert.strictEqual(stored('fee1')['FEE AFTER SCHOLARSHIP'], '', 'not written for a row no one touched');
   const log = JSON.stringify((await owner('GET', '/api/activity?limit=500')).json);
-  assert.match(log, /CONTACT NUMBER/);
+  assert.match(log, /APPLICATION STATUS|Application Stage/);
   assert.doesNotMatch(log, /FEE AFTER SCHOLARSHIP|REMAINING TUITION FEE/, 'no worked-out fee in Activity');
 
-  // A person changes the fee itself: the worked-out fees go with it.
+  // A person changes the fee itself: refused on All Students (answer 66); on the card the worked-out fees go with it.
   const fee = JSON.parse(JSON.stringify(phone));
   const f1 = fee.sheets[0].rows.find((r) => r._id === 'fee1');
   f1['GROSS FEE'] = '16000'; f1['FEE AFTER SCHOLARSHIP'] = '14,000.00'; f1['REMAINING TUITION FEE'] = '14,000.00';
   const r3 = await owner('POST', '/api/data', { sheets: fee.sheets, activeSheetId: fee.activeSheetId, baseRevision: r2.json.revision });
-  assert.strictEqual(r3.status, 200);
-  assert.strictEqual(stored('fee1')['FEE AFTER SCHOLARSHIP'], '14,000.00', 'written with the fee cell a person changed');
+  assert.strictEqual(r3.status, 400);
+  assert.strictEqual(stored('fee1')['GROSS FEE'], FEE['GROSS FEE'] || stored('fee1')['GROSS FEE'], 'not written from the sheet');
+  const onCard = await owner('POST', '/api/cards/fee1/sheet', { fields: { 'GROSS FEE': '16000' }, confirmed: true });
+  assert.strictEqual(onCard.status, 200, JSON.stringify(onCard.json));
+  assert.notStrictEqual(stored('fee1')['FEE AFTER SCHOLARSHIP'], '', 'written with the fee a person changed on the card');
   assert.strictEqual(stored('fee2')['FEE AFTER SCHOLARSHIP'], '', 'still nothing on the row no one touched');
 });
 

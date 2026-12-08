@@ -131,7 +131,8 @@ test('the server: a merged save, the card\'s Undo, the card\'s check and adding 
   assert.strictEqual(mockAdd.status, 200, 'the Mock Team adds at Mock Stage as before');
 
   // 2. Admin's page is behind: the Mock Team records Fail and moves the student to PCI Failed meanwhile; Admin's older copy says
-  //    Passed. Checked on what would be written (PCI Failed with Passed): refused, nothing written.
+  //    Passed. Refused, nothing written (since answer 66, 8 Dec 2026, because All Students changes only the stage; the card holds the
+  //    PCI Failed rule, part 3 and 4 below).
   assert.strictEqual((await mock('POST', `/api/cards/${rekha}/sheet`, { fields: { 'PRE CAS INTERVIEW': 'Fail' } })).status, 200);
   const stale = (await admin('GET', '/api/data')).json;
   const mwb = (await mock('GET', '/api/data')).json;
@@ -142,7 +143,10 @@ test('the server: a merged save, the card\'s Undo, the card\'s check and adding 
   assert.strictEqual(merged.status, 400, JSON.stringify(merged.json));
   assert.strictEqual(merged.json.rule, true);
   assert.strictEqual(merged.json.rowId, rekha);
-  assert.strictEqual(merged.json.error, 'Rekha Demo: The student is at PCI Failed: the Pre-CAS Interview stays Fail. Move the student to another stage first.');
+  assert.strictEqual(merged.json.error, 'Rekha Demo, Pre-CAS interview: Only Application Status is changed on All Students. Change this on the student card.');
+  const onCard = await admin('POST', `/api/cards/${rekha}/sheet`, { fields: { 'PRE CAS INTERVIEW': 'Passed' }, confirmed: true });
+  assert.strictEqual(onCard.status, 400);
+  assert.match(onCard.json.error, /The student is at PCI Failed: the Pre-CAS Interview stays Fail\. Move the student to another stage first\./);
   assert.strictEqual((await admin('GET', '/api/data')).json.revision, revision, 'nothing written');
   assert.deepStrictEqual(await rowOf(rekha).then((r) => [r[S], r['PRE CAS INTERVIEW']]), ['PCI Failed', 'Fail']);
   // The same older copy with another student's change only: merged and saved (the refused student does not hold it back).
@@ -150,18 +154,18 @@ test('the server: a merged save, the card\'s Undo, the card\'s check and adding 
   const stale2 = (await admin('GET', '/api/data')).json;
   const desk2 = person();
   assert.strictEqual((await desk2('POST', '/api/login', { username: 'owner', password: 'Strong-Pass-2026' })).status, 200);
-  assert.strictEqual((await adminSave(desk2, rekha, { REMARKS: 'Told the student' })).status, 200, 'another desk saves meanwhile');
-  const ok = await adminSave(admin, other, { 'MEDICAL REPORT': 'Booked' }, stale2);
+  assert.strictEqual((await adminSave(desk2, rekha, { _color: 'green' })).status, 200, 'another desk saves meanwhile');
+  const ok = await adminSave(admin, other, { [S]: 'Hold' }, stale2);
   assert.strictEqual(ok.status, 200, JSON.stringify(ok.json));
   assert.strictEqual(ok.json.merged, true);
-  assert.strictEqual((await rowOf(other))['MEDICAL REPORT'], 'Booked');
+  assert.strictEqual((await rowOf(other))[S], 'Hold');
   // A clearing behind a move: the page saw CAS Stage with the CAS day; meanwhile the student moved on to Visa Lodge.
   const cas = await addAt(admin, 'CAS Stage', fields('Pawan', '9800000205'), { 'CAS RECEIVED DATE': '2026-11-28' });
   const stale3 = (await admin('GET', '/api/data')).json;
   assert.strictEqual((await adminSave(admin, cas, { [S]: 'Visa Lodge' })).status, 200);
   const cleared = await adminSave(admin, cas, { 'CAS RECEIVED DATE': '' }, stale3);
   assert.strictEqual(cleared.status, 400);
-  assert.match(cleared.json.error, /^Pawan Demo: The student is at Visa Lodge: the CAS Received Date is needed there/);
+  assert.match(cleared.json.error, /^Pawan Demo, CAS received date: Only Application Status is changed on All Students/);
   assert.strictEqual((await rowOf(cas))['CAS RECEIVED DATE'], '2026-11-28');
 
   // 3 and 4. The card: clearing the CAS day at Visa Lodge is refused at "Check before saving" (preview) and when confirmed; an Undo
@@ -215,7 +219,7 @@ test('in the browser: Undo of an older student is checked, and a student the ser
   let browser;
   try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
   t.after(() => browser.close());
-  const { base, admin, rowOf, adminSave } = await boot(t);
+  const { base, admin, rowOf, adminSave, login } = await boot(t);
   const VIEW = { width: 1440, height: 900 };
   const blank = (cols) => Object.fromEntries(cols.map((c) => [c, '']));
   await addAt(admin, 'Inquiry', { 'FIRST NAME': 'Anil', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000221', 'STUDENT SOURCE': 'Visitor' });
@@ -274,34 +278,34 @@ test('in the browser: Undo of an older student is checked, and a student the ser
     assert.strictEqual(await shows(page, 'Legacy', S), 'Hold', 'the page shows what the server has');
     assert.strictEqual(await page.locator('#undoBtn').isDisabled(), true, 'the step was passed over');
     assert.strictEqual((await rowOf('row-gap'))[S], 'Hold');
-    await choose(page, 'Sarita', 'MEDICAL REPORT', 'Booked');
+    // (Since answer 66, 8 Dec 2026, the stage is what All Students changes.)
+    await choose(page, 'Sarita', S, 'Hold');
     await saved(page);
-    assert.strictEqual((await rowOf('row-other'))['MEDICAL REPORT'], 'Booked', 'a later change of another student is saved');
+    assert.strictEqual((await rowOf('row-other'))[S], 'Hold', 'a later change of another student is saved');
     // Undo of that change, then Redo: allowed, saved each time.
     await page.locator('#undoBtn').click();
     await saved(page);
-    assert.strictEqual((await rowOf('row-other'))['MEDICAL REPORT'], '');
+    assert.strictEqual((await rowOf('row-other'))[S], 'Application Stage');
     await page.locator('#redoBtn').click();
     await saved(page);
-    assert.strictEqual((await rowOf('row-other'))['MEDICAL REPORT'], 'Booked');
+    assert.strictEqual((await rowOf('row-other'))[S], 'Hold');
     assert.deepStrictEqual(page.errors, []);
     await ctx.close();
   }
 
-  // 2. A desk that is behind: another desk moves Rekha to PCI Failed; this desk (still showing Mock Stage) records Passed. The server
-  //    refuses that student, the page puts her back as saved and says why, and the next change of another student is saved.
+  // 2. A desk that is behind: another desk moves Rekha to PCI Failed; this desk (still showing Mock Stage) moves her to Hold. The server
+  //    keeps the other desk's stage and names it, and the next change of another student is saved (not held back).
   {
     const { ctx, page } = await opened({ behind: true });
-    assert.strictEqual((await adminSave(admin, 'row-fail', { [S]: 'PCI Failed' })).status, 200);
-    await choose(page, 'Rekha', 'PRE CAS INTERVIEW', 'Passed');
-    const said = await told(page);
-    assert.strictEqual(said, 'Rekha Fail: The student is at PCI Failed: the Pre-CAS Interview stays Fail. Move the student to another stage first.\n\nThis student was put back as saved. Your other changes are being saved.');
+    const chief = await login('chief', { role: 'manager' }); // another person (the same person's own earlier change is no clash)
+    assert.strictEqual((await adminSave(chief, 'row-fail', { [S]: 'PCI Failed' })).status, 200);
+    await choose(page, 'Rekha', S, 'Hold');
+    await page.waitForSelector('text=/someone else changed it to "PCI Failed" meanwhile/');
     await saved(page);
-    assert.notStrictEqual(await shows(page, 'Rekha', 'PRE CAS INTERVIEW'), 'Passed', 'put back');
     assert.deepStrictEqual(await rowOf('row-fail').then((r) => [r[S], r['PRE CAS INTERVIEW']]), ['PCI Failed', 'Fail']);
-    await choose(page, 'Sarita', 'MEDICAL REPORT', 'Received');
+    await choose(page, 'Sarita', S, 'Application Stage');
     await saved(page);
-    assert.strictEqual((await rowOf('row-other'))['MEDICAL REPORT'], 'Received', 'not held back');
+    assert.strictEqual((await rowOf('row-other'))[S], 'Application Stage', 'not held back');
     assert.deepStrictEqual(page.errors, []);
     await ctx.close();
   }

@@ -201,9 +201,13 @@
   const branchOwn = () => Boolean(me && Teams.ownTeamBranch && Teams.ownTeamBranch(me));
   // A student whose Student Source is one of this person's branches (teams.js moves these by the branch rules).
   const branchStudent = (row) => { const team = me && Teams.teamOf(me); return Boolean(team && team.sources && team.sources.has(String((row && row['STUDENT SOURCE']) || '').trim())); };
-  // Every detail of a student is changed on the student card by the Application Team (the owner, 22 Nov 2026: Application details).
-  const sheetOpen = () => !sheetLocked();
-  const cardOnly = () => Boolean(isTeam() && (appOwn() || mockOwn())); // these teams fill a student in on the card
+  // All Students changes only Application Status, for every account, Admin and the Manager included (the owner, 8 Dec 2026, CLAUDE.md
+  // answer 66: "all the front end should be the same throughout the whole team"). Every other detail is changed on the student card,
+  // which a click on any other cell opens in the side panel (card-drawer.js); the server refuses any other cell from the sheet too
+  // (server.js sheetCellRefusal). Before, only the Application and Mock Teams worked this way (the owner, 22 Nov 2026).
+  const sheetOpen = () => false;
+  const cardOnly = () => !BACKUP; // a click (or Enter) on a cell other than Application Status opens the student's card
+  const ONLY_STATUS_HERE = 'Only Application Status is changed here. Open the student card to change this.';
   // The students the sheet lists: all for Admin, the Manager and the Application and Mock teams (the owner, 29 Nov 2026; another
   // stage's students are view only for those teams, see Teams.sheetViewFor), only the team's own stage for everyone else.
   const listed = (r) => !isTeam() || Teams.browsesAll(me) || Teams.seesRow(me, r);
@@ -219,7 +223,7 @@
     const list = Teams.statusChoices(me, val, SELECT_COLS['APPLICATION STATUS'], row);
     return lookOnly(row) ? (withdrawsHere(row) ? [...new Set([val, 'Withdrawn'])].filter(Boolean) : [val].filter(Boolean)) : list;
   }
-  const canEditCol = (col, row = null) => sheetOpen(col) && !lookOnly(row) && Teams.canEdit(me, col, row); // row: a student the person's team added can have its basics filled in
+  const canEditCol = (col, row = null) => (col === 'APPLICATION STATUS' || sheetOpen(col)) && !lookOnly(row) && Teams.canEdit(me, col, row); // only the stage, by the team's own rules (answer 66)
   let saving = false;
   let saveQueued = false;
   let loginEnded = false; // a save was refused because the login ran out (see NiecSession.holdWhile)
@@ -990,7 +994,7 @@
         if (BACKUP) document.body.dataset.backup = '1';
         document.body.dataset.role = me.role;
         $('#viewOnly').hidden = !Teams.isReadOnly(me);
-        { const note = $('#teamNote'); if (note && me.role !== 'admin' && (me.departments || []).length) { const labels = me.departments.map((d) => (Teams.DEPARTMENTS[d] || { label: d }).label); note.textContent = isBranchAccount() ? `${labels.join(' and ')}: your students, every column` : `${labels.join(' and ')}: the highlighted columns are yours to fill in`; note.hidden = sheetLocked() || branchOwn(); } quietSaved();
+        { const note = $('#teamNote'); if (note && me.role !== 'admin' && (me.departments || []).length) { const labels = me.departments.map((d) => (Teams.DEPARTMENTS[d] || { label: d }).label); note.textContent = isBranchAccount() ? `${labels.join(' and ')}: your students, every column` : `${labels.join(' and ')}: the highlighted columns are yours to fill in`; note.hidden = true; } quietSaved();
           // 🔴 CSS CHANGED (2026-11-26): All Students for a branch | from: "your students, every column" note, "All changes saved", a row count under the sheet | to: all three hidden, so the students get the whole height (the owner, 26 Nov 2026)
           document.body.toggleAttribute('data-branch', branchOwn());
           if (branchOwn()) $('#addRow').title = "Add a new student: a short form asks for the student's details";
@@ -2288,7 +2292,7 @@
         o.value = opt;
         o.textContent = opt || 'Select';
         if (opt === val) o.selected = true;
-        if (col === 'APPLICATION STATUS' && cardOnly() && (opt === '' || (opt === val && val))) o.hidden = true; // the list shows only where the student can go (the owner, 25 Nov 2026)
+        if (col === 'APPLICATION STATUS' && sheetLocked() && (opt === '' || (opt === val && val))) o.hidden = true; // the list shows only where the student can go (the owner, 25 Nov 2026)
         if (col === SOURCE_COL && opt && window.CardFields.isBranchValue(opt)) {
           if (!branchGroup) { branchGroup = document.createElement('optgroup'); branchGroup.label = 'Branch'; select.appendChild(branchGroup); }
           branchGroup.appendChild(o);
@@ -2650,11 +2654,10 @@
     revealRow(rowIdx);
     const td = cellTd(rowIdx, col);
     if (!td || !rows[rowIdx] || CALC_COLS[col]) return;
-    // The Application Team still moves a student on with Status (Application Stage to Mock Stage): the student card has no stage control.
-    if (mockOwn() && col !== 'APPLICATION STATUS') { peekCell(td, col, rows[rowIdx]); return; }
-    // Enter or F2 on a cell the team fills in on the card opens that card, as a click does (the night review of 8 Dec 2026, keyboard).
+    // Enter or F2 on any cell but Application Status opens the student's card, as a click does, for every account (the night review of
+    // 8 Dec 2026, keyboard; the owner, 8 Dec 2026, answer 66). Typing over such a cell changes nothing: the card is where it is changed.
     if (!sheetOpen(col) && col !== 'APPLICATION STATUS' && cardOnly() && replaceWith === null) { openCardOfRow(rowIdx); return; }
-    if (!sheetOpen(col) && col !== 'APPLICATION STATUS') { flashStatus(cardOnly() ? 'Press Enter to open the student card and change a detail' : 'Open the student card to change a detail'); return; }
+    if (!sheetOpen(col) && col !== 'APPLICATION STATUS') { flashStatus('Press Enter to open the student card and change a detail'); return; }
     if (!canEditCol(col, rows[rowIdx]) && col !== 'APPLICATION STATUS') { flashStatus(isViewOnly() ? 'This account is view only' : "Your team can't change this column"); return; }
     const busy = peerOnCell(rowIdx, col, isTextCell(col));
     if (busy) { warnPeerOnCell(busy); return; }
@@ -2787,6 +2790,8 @@
   // as one undo step. The rows themselves stay: the "Delete rows" button removes rows. Calculated fee
   // cells can't be cleared: they're worked out from the others.
   function clearSelectedCells() {
+    // Only Application Status is changed on the sheet (answer 66): a filled cell of any other column says so and stays as it is.
+    if (selectedCells().some(({ rowIdx, col }) => rows[rowIdx] && col !== 'APPLICATION STATUS' && !CALC_COLS[col] && (rows[rowIdx][col] || ''))) NiecUI.toast(ONLY_STATUS_HERE);
     // A team never blanks a student's stage (the server would refuse it): the stage is changed with its own drop-down.
     let cells = selectedCells().filter(({ rowIdx, col }) => rows[rowIdx] && !CALC_COLS[col] && canEditCol(col, rows[rowIdx])
       && !(col === 'APPLICATION STATUS' && isTeam()) && (rows[rowIdx][col] || ''));
@@ -2871,11 +2876,13 @@
 
     const changes = [];
     let notDates = 0;
+    let notStatus = 0; // cells of another column than Application Status: changed on the student card only (answer 66)
     for (let dr = 0; dr < height && r.top + dr < indices.length; dr += 1) {
       for (let dc = 0; dc < width && r.left + dc < columns.length; dc += 1) {
         const raw = fill ? data[0][0] : data[dr][dc];
         const col = columns[r.left + dc];
         if (raw === undefined || CALC_COLS[col]) continue;
+        if (col !== 'APPLICATION STATUS') { notStatus += 1; continue; }
         let val = normaliseTyped(col, raw.trim());
         if (DATE_COLS.has(col) && val) val = toISODate(val, { dayFirst: DAY_FIRST }) || val;
         // Version 1.2: the days of the events (application, offer, payment, CAS, visa) hold only a real day: a pasted word ("pending")
@@ -2895,7 +2902,8 @@
         if ((rows[rowIdx][col] || '') !== val) changes.push({ rowIdx, col, val });
       }
     }
-    if (notDates) NiecUI.toast(`${notDates} pasted ${notDates === 1 ? 'value was' : 'values were'} left out: a payment, CAS, visa, application or offer day must be a real date.`, { type: 'error' });
+    if (notStatus) NiecUI.toast(ONLY_STATUS_HERE);
+    else if (notDates) NiecUI.toast(`${notDates} pasted ${notDates === 1 ? 'value was' : 'values were'} left out: a payment, CAS, visa, application or offer day must be a real date.`, { type: 'error' });
     // Version 1.6 (strict data): a pasted student the server would refuse is left as it was and named (refusedRows); the rest is pasted.
     const keptBack = refusedRows(changes);
     for (let i = changes.length - 1; i >= 0; i -= 1) if (keptBack.has(changes[i].rowIdx)) changes.splice(i, 1);
@@ -4040,8 +4048,9 @@
     pasteIntoSelection(text);
   });
 
-  // The Application and Mock Teams fill a student in on the student card, not in the sheet (the owner, 25 Nov 2026): a click on a cell from First name
-  // to the last column opens the card (only Application Status keeps its own list).
+  // Every account fills a student in on the student card, not in the sheet (the owner, 25 Nov 2026 for the Application and Mock Teams; 8 Dec
+  // 2026 for everyone, answer 66): a click on a cell from First name to the last column opens the card in the side panel (only
+  // Application Status keeps its own list).
   body.addEventListener('click', (e) => {
     if (!cardOnly() || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const td = e.target.closest('td');
@@ -4049,8 +4058,8 @@
     const c = columns[Number(td.dataset.colIndex)];
     if (c === undefined || c === 'APPLICATION STATUS' || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
-    openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed)
-    if (!cardClosed(rows[rowIdx]) && window.NiecUI && NiecUI.toast) NiecUI.toast('You can edit this on the student card.');
+    openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed). No "You can edit this on the student card." note: the card
+    // opening in the side panel says it already (the overseer, 8 Dec 2026).
   });
 
   body.addEventListener('dblclick', (e) => {

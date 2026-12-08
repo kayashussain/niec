@@ -265,22 +265,27 @@ test('in the browser: a search does not tidy the sheet again, an edit does, and 
   assert.strictEqual(await runs(), n, 'three searches, no tidy');
   assert.deepStrictEqual(await order(), firstOrder, 'the same rows in the same order');
 
-  // An edit of a plain cell redraws only its row; the next search then tidies once, because the data changed.
+  // An edit (since answer 66, 8 Dec 2026, a stage: the one cell All Students changes) redraws only its row; the next search then tidies
+  // once, because the data changed.
   const colAt = (col) => page.$$eval('#headerRow th', (ths, c) => ths.findIndex((th) => th.dataset.col === c), col);
   const edit = async (cell, value) => {
-    await cell.click();
-    await page.keyboard.type(value);
-    await page.keyboard.press('Enter');
+    await cell.locator('.sel-face, select').first().click();
+    if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) await cell.locator(`select option[value="${value}"]`).click();
+    else await cell.locator('select').selectOption(value);
     await page.waitForSelector('.eg-box');
     await page.click('.eg-ok');
     await wait(300);
   };
-  await edit(page.locator('#body tr:not(.pad-row)').first().locator('td').nth(await colAt('LAST NAME')), 'Edited');
+  const editedId = await page.locator('#body tr:not(.pad-row)').first().evaluate((tr) => tr.dataset.rowIdx);
+  const editedName = (await page.locator('#body tr:not(.pad-row)').first().locator('td').nth(await colAt('FIRST NAME')).textContent()).trim();
   n = await runs();
+  await edit(page.locator('#body tr:not(.pad-row)').first().locator('td').nth(await colAt('APPLICATION STATUS')), 'Hold');
   await search('Student3');
-  assert.strictEqual(await runs(), n + 1, 'the first redraw after an edit tidies');
+  const afterEdit = await runs();
+  assert.ok(afterEdit >= n + 1, 'the data changed, so the sheet was tidied (a stage move regroups the rows at once)');
   await search('Student');
-  assert.strictEqual(await runs(), n + 1, 'and the next search does not');
+  await search('Student1');
+  assert.strictEqual(await runs(), afterEdit, 'and the next searches do not tidy again');
 
   // The same result: after the edit and the searches, the sheet shows the students in the order a freshly opened sheet (a full tidy
   // of the same saved data) shows them.
@@ -291,7 +296,8 @@ test('in the browser: a search does not tidy the sheet again, an edit does, and 
   await fresh.goto('/students');
   await fresh.waitForSelector('#body tr:not(.pad-row)');
   assert.deepStrictEqual(await names(page), await names(fresh));
-  assert.ok((await names(page)).some((x) => x.includes('Edited')));
+  assert.ok(editedId !== undefined);
+  assert.strictEqual((await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r['FIRST NAME'] === editedName)[S], 'Hold', 'the edit was saved');
   await fresh.close();
   assert.deepStrictEqual(errors, []);
   await page.close();
@@ -324,29 +330,30 @@ test('in the browser: a save refused for a value says why, keeps the edit and st
   });
   await page.goto('/students');
   await page.waitForSelector('#body tr:not(.pad-row)');
-  const at = await page.$$eval('#headerRow th', (ths) => ths.findIndex((th) => th.dataset.col === 'LAST NAME'));
+  // (Since answer 66, 8 Dec 2026, the stage is what All Students changes.)
+  const at = await page.$$eval('#headerRow th', (ths) => ths.findIndex((th) => th.dataset.col === 'APPLICATION STATUS'));
   const cell = () => page.locator('#body tr:not(.pad-row)', { hasText: 'Asha' }).first().locator('td').nth(at);
   const edit = async (value) => {
-    await cell().click();
-    await page.keyboard.type(value);
-    await page.keyboard.press('Enter');
+    await cell().locator('.sel-face, select').first().click();
+    if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) await cell().locator(`select option[value="${value}"]`).click();
+    else await cell().locator('select').selectOption(value);
     await page.waitForSelector('.eg-box');
     await page.click('.eg-ok');
   };
-  await edit('Refused');
+  await edit('Hold');
   await page.waitForSelector('.ui-toast.error');
   assert.match(await page.textContent('.ui-toast.error'), /Not saved: Payment Date takes a date, such as 25 Aug 2026\. Correct it/);
   await wait(7000); // longer than the old 3 s retry, twice
   assert.strictEqual(posts, 1, 'not sent again and again');
   assert.match(await page.textContent('#status'), /Not saved/);
-  assert.strictEqual((await cell().textContent()).trim(), 'Refused', 'the edit stays to be corrected');
+  assert.strictEqual(await cell().evaluate((td) => { const s = td.querySelector('select'); return s ? s.value : td.textContent.trim(); }), 'Hold', 'the edit stays to be corrected');
   assert.ok(await page.locator('#conflictBanner').isHidden(), 'the page is not locked');
   // Corrected: the next change saves.
   refuse = false;
-  await edit('Corrected');
+  await edit('Application Stage');
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 15000 });
   const row = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === 'row-r400-Asha');
-  assert.strictEqual(row['LAST NAME'], 'Corrected');
+  assert.strictEqual(row[S], 'Application Stage');
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });

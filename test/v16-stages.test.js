@@ -9,6 +9,7 @@ const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { proofFor, atStage, importSheet, addAt, ADDABLE } = require('./helpers/stage-proof');
 const Teams = require('../shared/teams');
+const { cardSet } = require('./helpers/card-set');
 const Fields = require('../student-details/card-fields');
 const D = require('../student-details/dashboard-stats');
 const StageLog = require('../student-details/stage-log');
@@ -277,31 +278,36 @@ test('the server refuses for Admin too, saves nothing of a refused change, and t
   const id = await addAt(admin, 'Payment Stage', fields);
   const revision = (await admin('GET', '/api/data')).json.revision;
 
-  // Visa Issued without the CAS and visa received days: refused, and the other cells of the change are not saved either.
-  const noVisa = await adminSet(id, { [S]: 'Visa Issued', REMARKS: 'should not stay' });
+  // Since answer 66 (8 Dec 2026) All Students changes only the stage, for Admin too: any other cell is refused there, named.
+  const typed = await adminSet(id, { REMARKS: 'should not stay' });
+  assert.strictEqual(typed.status, 400);
+  assert.match(typed.json.error, /^Asha Demo, Remarks: Only Application Status is changed on All Students\. Change this on the student card\.$/);
+  // Visa Issued without the CAS and visa received days: refused, and nothing is written.
+  const noVisa = await adminSet(id, { [S]: 'Visa Issued' });
   assert.strictEqual(noVisa.status, 400);
   assert.strictEqual(noVisa.json.rowId, id);
   assert.match(noVisa.json.error, /^Asha Demo: This student can't go to Visa Issued yet\. Please fill these first: .*CAS Received Date.*Visa Received Date/);
   assert.strictEqual((await admin('GET', '/api/data')).json.revision, revision, 'nothing written');
   assert.strictEqual((await rowOf(id))[S], 'Payment Stage');
-  // A value outside the list, and days out of order.
-  assert.strictEqual((await adminSet(id, { NOC: 'Yes' })).status, 400);
-  assert.strictEqual((await adminSet(id, { 'CAS REQUESTED DATE': '2026-10-10', 'CAS RECEIVED DATE': '2026-10-01' })).status, 400);
-  // With the days, the move is saved; no day is written by the move.
-  assert.strictEqual((await adminSet(id, { [S]: 'Visa Lodge', 'CAS RECEIVED DATE': '2026-10-20' })).status, 200);
+  // A value outside the list, and days out of order: refused on the card too (the same rules, Teams.rowProblem).
+  assert.strictEqual((await cardSet(admin, id, { NOC: 'Yes' })).status, 400);
+  assert.strictEqual((await cardSet(admin, id, { 'CAS REQUESTED DATE': '2026-10-10', 'CAS RECEIVED DATE': '2026-10-01' })).status, 400);
+  // With the days (on the card), the move is saved; no day is written by the move.
+  assert.strictEqual((await cardSet(admin, id, { 'CAS RECEIVED DATE': '2026-10-20' })).status, 200);
+  assert.strictEqual((await adminSet(id, { [S]: 'Visa Lodge' })).status, 200);
   const now = await rowOf(id);
   assert.strictEqual(now[S], 'Visa Lodge');
   assert.deepStrictEqual([now['PAYMENT DATE'], now['CAS REQUESTED DATE'], now['VISA LODGE DATE']], ['', '', ''], 'a stage is not an event');
   // Clearing the CAS received day while at Visa Lodge: refused.
-  const cleared = await adminSet(id, { 'CAS RECEIVED DATE': '' });
+  const cleared = await cardSet(admin, id, { 'CAS RECEIVED DATE': '' });
   assert.strictEqual(cleared.status, 400);
   assert.match(cleared.json.error, /the CAS Received Date is needed there/);
 
   // Older data brought in as a new intake sheet is taken as it is (nobody is moved), and its rows can still be changed elsewhere.
   await importSheet(admin, [{ _id: 'row-old-demo', [S]: 'Visa Issued', 'FIRST NAME': 'Old', 'LAST NAME': 'Demo', NOC: 'Yes', 'CAS REQUESTED DATE': '2026-10-10', 'CAS RECEIVED DATE': '2026-10-01' }]);
   assert.strictEqual((await rowOf('row-old-demo')).NOC, 'Yes');
-  assert.strictEqual((await adminSet('row-old-demo', { REMARKS: 'Checked' })).status, 200, 'only the changed cells are checked');
-  assert.strictEqual((await adminSet('row-old-demo', { NOC: 'Maybe' })).status, 400, 'a new value is checked');
+  assert.strictEqual((await cardSet(admin, 'row-old-demo', { REMARKS: 'Checked' })).status, 200, 'only the changed cells are checked');
+  assert.strictEqual((await cardSet(admin, 'row-old-demo', { NOC: 'Maybe' })).status, 400, 'a new value is checked');
 });
 
 test('the Mock Team: PCI Failed only with Fail, recording Fail never moves the stage, the student stays on its list with no work', { timeout: 120000 }, async (t) => {

@@ -247,77 +247,37 @@ test('in the browser: All Students opens at the same widths and with the same ro
     await team.close();
   });
 
-  await t.test('nothing moves under a cell being typed in or a dropdown in use: the measuring waits until the person has finished', async () => {
-    const typing = await opened(OWNER, ['*/api/partner-choices*']);
-    const { page } = typing;
-    await drawn(page);
-    const before = await measure(page);
-    const row = page.locator('#body tr:not(.pad-row)').nth(4);
-    const student = (await row.locator('td[data-col="FIRST NAME"]').textContent()).trim();
-    const cell = row.locator('td[data-col="NOC NUMBER"]');
-    await cell.scrollIntoViewIfNeeded();
-    await cell.click();
-    await page.keyboard.press('F2');
-    await page.keyboard.type('NOC-123');
-    const scrolled = await page.evaluate(() => document.querySelector('.table-wrap').scrollLeft);
-    const list = answered(page, '/api/partner-choices');
-    typing.hold.release();
-    await list;
-    await page.waitForTimeout(900); // the list has been taken in, and the measuring has looked more than once whether it may go ahead
-    assert.strictEqual(await page.locator('#body td.editing').count(), 1, 'the cell is still being typed in');
-    assert.strictEqual(await page.locator('#body td.editing').textContent(), 'NOC-123');
-    assert.strictEqual(await page.locator('.eg-overlay').count(), 0, 'no "Make this change?" question in the middle of typing');
-    assert.deepStrictEqual((await measure(page)).columns, before.columns, 'no column moved under the cell being typed in');
-    await page.keyboard.type('4');
-    assert.strictEqual(await page.locator('#body td.editing').textContent(), 'NOC-1234', 'typing goes on in the same cell');
-    await page.keyboard.press('Escape'); // the typing is given up: nothing is saved, and nothing is asked
-    const after = await atRest(page);
-    assert.deepStrictEqual(after.columns, usual.columns, 'measured once the typing has ended');
-    assert.strictEqual(await page.locator('.eg-overlay').count(), 0);
-    assert.strictEqual((await cell.textContent()).trim(), '', 'the cell is as it was');
-    // The cell cursor is on the same cell, and that cell is where it was on the screen (the columns left of it grew).
-    assert.strictEqual(await page.evaluate(() => { const td = document.querySelector('#body td.active-cell'); return td && `${td.dataset.col} of ${td.parentElement.querySelector('td[data-col="FIRST NAME"]').textContent.trim()}`; }), `NOC NUMBER of ${student}`);
-    assert.ok(await page.evaluate(() => document.querySelector('.table-wrap').scrollLeft) >= scrolled);
-    await typing.close();
-
-    // A dropdown in use: the rows are not drawn again under it, and no choice is taken away under the pointer or the keys.
+  await t.test('nothing moves under a dropdown in use: the measuring waits until the person has finished', async () => {
+    // Since answer 66 (8 Dec 2026) no cell is typed in on All Students and the only dropdown in use is Application Status: the measuring
+    // waits while it is open, as it waited for a cell being typed in (settleSheet still waits for both).
     const choosing = await opened(OWNER, ['*/api/partner-choices*']);
     const p2 = choosing.page;
     await drawn(p2);
     const narrow = await measure(p2);
-    const partnerCell = p2.locator('#body tr:not(.pad-row)').nth(2).locator('td[data-col="RECEIVING PARTNER"]');
-    await partnerCell.scrollIntoViewIfNeeded();
-    await partnerCell.locator('.sel-face').click(); // a light label until pressed (version 1.4): the press makes the dropdown and opens it
-    const select = partnerCell.locator('select');
+    const row = p2.locator('#body tr:not(.pad-row)').nth(2);
+    const student = (await row.locator('td[data-col="FIRST NAME"]').textContent()).trim();
+    const statusCell = row.locator('td[data-col="APPLICATION STATUS"]');
+    await statusCell.scrollIntoViewIfNeeded();
+    await statusCell.locator('.sel-face').click(); // a light label until pressed (version 1.4): the press makes the dropdown and opens it
+    const select = statusCell.locator('select');
     await select.evaluate((el) => { el.dataset.mine = '1'; });
     // The focus is on the dropdown, or (where the browser draws the open list inside the page) on a choice inside it.
     const inMine = () => p2.evaluate(() => { const ae = document.activeElement; const own = ae && ae.closest && ae.closest('select'); return Boolean(own && own.dataset.mine); });
-    const offered = () => select.locator('option').allTextContents();
     assert.ok(await inMine(), 'the dropdown is in use');
-    assert.ok(!(await offered()).includes('Chitwan Branch'), 'the list of partners is not here yet');
     const list2 = answered(p2, '/api/partner-choices');
     choosing.hold.release();
     await list2;
-    await p2.waitForTimeout(900);
+    await p2.waitForTimeout(900); // the list has been taken in, and the measuring has looked more than once whether it may go ahead
     assert.ok(await inMine(), 'the dropdown is the same one and still in use');
     assert.deepStrictEqual((await measure(p2)).columns, narrow.columns, 'no column moved under the dropdown');
-    // A key while a choice inside the open list has the keys: the choices stay as they are (the one in use is never taken away).
-    if (await p2.evaluate(() => document.activeElement.tagName === 'OPTION')) {
-      await p2.evaluate(() => { document.activeElement.dataset.inUse = '1'; });
-      await p2.keyboard.press('Shift');
-      assert.strictEqual(await p2.evaluate(() => { const o = document.querySelector('option[data-in-use]'); return Boolean(o && o.isConnected && document.activeElement === o); }), true, 'the choice in use is still there, with the keys');
-      assert.ok(!(await offered()).includes('Chitwan Branch'));
-    }
-    // Back on the dropdown itself (its list closed), without leaving the cell: it now offers the list that arrived meanwhile.
-    await select.focus();
-    await select.dispatchEvent('mousedown');
-    assert.ok(await inMine(), 'still the same dropdown');
-    assert.ok((await offered()).includes('Chitwan Branch'), 'the dropdown offers the list that arrived');
-    assert.deepStrictEqual((await measure(p2)).columns, narrow.columns, 'and still no column has moved');
-    // The dropdown is left (a press on another cell): now the columns are measured.
-    await p2.locator('#body tr:not(.pad-row)').nth(6).locator('td[data-col="FIRST NAME"]').click();
+    assert.strictEqual(await p2.locator('.eg-overlay').count(), 0, 'no "Make this change?" question while choosing');
+    // The dropdown is left (Escape, then a press on the row number): now the columns are measured, and nothing was changed or asked.
+    await p2.keyboard.press('Escape');
+    await p2.locator('#body tr:not(.pad-row)').nth(6).locator('td.col-idx').click();
     assert.deepStrictEqual((await atRest(p2)).columns, usual.columns, 'measured once the dropdown is left');
     assert.strictEqual(await p2.locator('.eg-overlay').count(), 0, 'nothing was changed, so nothing is asked');
+    assert.strictEqual(await p2.locator('.p-drawer').count(), 0, 'no card opened');
+    assert.ok(student, 'a student');
     await choosing.close();
   });
 
@@ -332,7 +292,7 @@ test('in the browser: All Students opens at the same widths and with the same ro
     await cell.scrollIntoViewIfNeeded();
     await page.evaluate(() => { const wrap = document.querySelector('.table-wrap'); wrap.scrollLeft += 400; });
     await frames(page);
-    await cell.click();
+    await cell.click({ modifiers: ['Control'] }); // the cursor on the cell (a plain click opens the student card, answer 66)
     const where = () => page.evaluate(() => {
       const td = document.querySelector('#body td.active-cell');
       const wrap = document.querySelector('.table-wrap');

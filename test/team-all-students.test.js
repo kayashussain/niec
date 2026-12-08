@@ -74,7 +74,7 @@ test('the sheet page lists those students and locks them', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'app.js'), 'utf8');
   assert.ok(page.includes('const listed = (r) => !isTeam() || Teams.browsesAll(me) || Teams.seesRow(me, r);'));
   assert.ok(!/Teams\.seesRow\(me, r(ows\[i\])?\)\)/.test(page.replace('|| Teams.seesRow(me, r);', '')), 'every list on the page goes through listed()');
-  assert.ok(page.includes('sheetOpen(col) && !lookOnly(row) && Teams.canEdit(me, col, row)'));
+  assert.ok(page.includes("(col === 'APPLICATION STATUS' || sheetOpen(col)) && !lookOnly(row) && Teams.canEdit(me, col, row)")); // answer 66: only the stage on the sheet
   assert.ok(page.includes('Teams.canColor(me, r) && !lookOnly(r)'));
   assert.ok(page.includes('if (cardClosed(row)) {'));
   const server = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'server.js'), 'utf8');

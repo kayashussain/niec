@@ -98,7 +98,15 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     return page.locator('#body tr:not(.pad-row)', { hasText: name }).first().locator('td').nth(at);
   };
 
-  await t.test('a cell typed in while a refused save is put back on top is kept, and each value lands on its own student', async () => {
+  // Since answer 66 (8 Dec 2026) no cell is typed in on All Students: the stage is what the sheet changes, with its list.
+  const chooseStage = async (page, name, value, { confirm = true } = {}) => {
+    const cell = await cellOf(page, name, 'APPLICATION STATUS');
+    await cell.locator('.sel-face, select').first().click();
+    if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) await cell.locator(`select option[value="${value}"]`).click();
+    else await cell.locator('select').selectOption(value);
+    if (confirm) { await page.waitForSelector('.eg-box'); await page.click('.eg-ok'); }
+  };
+  await t.test('a list in use while a refused save is put back on top is left alone, and each change lands on its own student', async () => {
     const page = await open(admin, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
     // The first save is refused as after a restart; the sheet then fetched to put the change back on top is held until released.
@@ -118,28 +126,24 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
       if (req.method() === 'GET' && hold) { hold = false; held(); await released; }
       return route.continue();
     });
-    await (await cellOf(page, 'Anil', 'LAST NAME')).click();
-    await page.keyboard.type('Typed first');
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('.eg-box');
-    await page.click('.eg-ok');
+    await chooseStage(page, 'Anil', 'Hold');
     await reached; // the refused save is now fetching the sheet
-    const second = await cellOf(page, 'Deepa', 'LAST NAME');
-    await second.click();
-    await page.keyboard.type('Typed meanwhile');
+    const second = await cellOf(page, 'Deepa', 'APPLICATION STATUS');
+    await second.locator('.sel-face, select').first().click(); // Deepa's list is open, in use
+    await second.locator('select').evaluate((el) => { el.dataset.mine = '1'; });
     release();
     await wait(800);
-    assert.strictEqual(await second.getAttribute('contenteditable'), 'true', 'the cell being typed in is still open');
-    assert.strictEqual((await second.textContent()).trim(), 'Typed meanwhile', 'what was typed is still there');
-    await page.keyboard.press('Enter');
+    assert.strictEqual(await page.evaluate(() => { const s = document.querySelector('select[data-mine]'); return Boolean(s && s.isConnected); }), true, 'the list in use is still there');
+    if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) await second.locator('select option[value="Hold"]').click();
+    else await second.locator('select').selectOption('Hold');
     await page.waitForSelector('.eg-box');
     await page.click('.eg-ok');
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('All changes saved'), null, { timeout: 15000 });
     await wait(300);
     const rows = await saved();
-    assert.strictEqual(rows['v13-Anil']['LAST NAME'], 'Typed first');
-    assert.strictEqual(rows['v13-Deepa']['LAST NAME'], 'Typed meanwhile');
-    assert.deepStrictEqual(Object.values(rows).filter((r) => /Typed/.test(r['LAST NAME'])).map((r) => r._id).sort(), ['v13-Anil', 'v13-Deepa'], 'no other student got either value');
+    assert.strictEqual(rows['v13-Anil']['APPLICATION STATUS'], 'Hold');
+    assert.strictEqual(rows['v13-Deepa']['APPLICATION STATUS'], 'Hold');
+    assert.deepStrictEqual(Object.values(rows).filter((r) => r['APPLICATION STATUS'] === 'Hold').map((r) => r._id).sort(), ['v13-Anil', 'v13-Deepa'], 'no other student was moved');
     assert.ok(await page.isHidden('#conflictBanner'), 'no "Not saved" banner');
     assert.deepStrictEqual(page.errors, []);
     await page.close();
@@ -269,7 +273,7 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     await theirs.waitForSelector('#body tr:not(.pad-row)');
     const sent = [];
     mine.on('request', (r) => { if (r.url().endsWith('/api/presence') && r.method() === 'POST') sent.push(JSON.parse(r.postData() || '{}')); });
-    await (await cellOf(mine, 'Ekta', 'FIRST NAME')).click();
+    await (await cellOf(mine, 'Ekta', 'FIRST NAME')).click({ modifiers: ['Control'] }); // the cursor only (a plain click opens the card, answer 66)
     const box = await cellOf(theirs, 'Ekta', 'FIRST NAME');
     await theirs.waitForFunction((td) => td.classList.contains('peer-cell'), await box.elementHandle(), { timeout: 8000 });
     assert.ok(sent.some((x) => x.rowId === 'v13-Ekta' && x.col === 'FIRST NAME'), 'the move was sent');
@@ -277,11 +281,7 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     const before = sent.length;
     await wait(2000);
     assert.ok(sent.length - before <= 1, `sent ${sent.length - before} times while the cursor stood still`);
-    // Typing in a cell is shown too (the box says "editing").
-    await mine.keyboard.press('Enter');
-    await theirs.waitForFunction((td) => td.classList.contains('peer-editing'), await box.elementHandle(), { timeout: 8000 });
-    await mine.keyboard.press('Escape');
-    await theirs.waitForFunction((td) => !td.classList.contains('peer-editing'), await box.elementHandle(), { timeout: 8000 });
+    // (No cell is typed in on All Students since answer 66, so no box says "editing" there: Enter opens the student card.)
     assert.deepStrictEqual(mine.errors, []);
     await mine.close();
     await theirs.close();

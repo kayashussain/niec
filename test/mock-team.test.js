@@ -1,5 +1,6 @@
 // The Mock Team's own side (the owner, 22 Nov 2026): its menu rule, Bookings (slots, the student's booking page, the window after a
 // mock that writes MOCK SCHEDULE n and FEEDBACK n), the sheet only to look at, Missing details on Today and Interview guidelines.
+const { cardSet } = require('./helpers/card-set'); // answer 66: a detail is changed on the card
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -271,9 +272,7 @@ test('the Mock Team on the server: its pages, the booking page, the answer, the 
   assert.strictEqual((await mock('POST', `/api/bookings/${id}/answer`, { joined: false })).status, 400, 'answered once only');
 
   // A mock already planned on the card from a task (a day, no feedback) gets its feedback in that slot, never the next one.
-  wb = (await admin('GET', '/api/data')).json;
-  wb.sheets[0].rows.find((r) => r._id === 'r2')['MOCK SCHEDULE 1'] = '2026-01-06';
-  assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
+  assert.strictEqual((await cardSet(admin, 'r2', { 'MOCK SCHEDULE 1': '2026-01-06' })).status, 200);
   const free2 = (await student('GET', '/api/book/bikram')).json.days[2];
   const ram = await student('POST', '/api/book/bikram', { day: free2.day, time: free2.times[0].time, name: 'Ram Example', email: 'ram@example.com' });
   assert.strictEqual(ram.status, 200, JSON.stringify(ram.json));
@@ -287,14 +286,19 @@ test('the Mock Team on the server: its pages, the booking page, the answer, the 
   const r2 = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === 'r2');
   assert.deepStrictEqual([r2['MOCK SCHEDULE 1'], r2['FEEDBACK 1'], r2['MOCK SCHEDULE 2']], ['2026-01-06', 'Fine', '']);
 
-  // The sheet: a cell typed there is not kept (the mocks are written after a mock and on the card), but Status, Colour rows and
-  // Delete rows work for the Mock Team (the owner, 3 Dec 2026), by the team rules: a student at Mock Stage, one at a time.
+  // The sheet: a cell typed there is refused, named (answer 66, 8 Dec 2026: only Application Status is changed on All Students; the mocks
+  // are written after a mock and on the card), but Status, Colour rows and Delete rows work for the Mock Team (the owner, 3 Dec 2026), by
+  // the team rules: a student at Mock Stage, one at a time.
   wb = (await admin('GET', '/api/data')).json;
   wb.sheets[0].rows.push({ ...wb.sheets[0].rows[0], _id: 'rDup', 'FIRST NAME': 'Duplicate', EMAIL: 'dup@example.com', 'CONTACT NUMBER': '', _color: '' });
   assert.strictEqual((await admin('POST', '/api/data', { sheets: wb.sheets, activeSheetId: wb.activeSheetId, baseRevision: wb.revision })).status, 200);
   const mine = (await mock('GET', '/api/data')).json;
+  const typed = JSON.parse(JSON.stringify(mine));
+  typed.sheets[0].rows.find((r) => r._id === 'r1')['FEEDBACK 1'] = 'Typed on the sheet';
+  const refusedTyped = await mock('POST', '/api/data', { sheets: typed.sheets, activeSheetId: typed.activeSheetId, baseRevision: mine.revision });
+  assert.strictEqual(refusedTyped.status, 400, 'a typed cell is refused');
+  assert.match(refusedTyped.json.error, /Change this on the student card\./);
   const edited = JSON.parse(JSON.stringify(mine));
-  edited.sheets[0].rows.find((r) => r._id === 'r1')['FEEDBACK 1'] = 'Typed on the sheet';
   edited.sheets[0].rows.find((r) => r._id === 'r2')._color = 'purple';
   edited.sheets[0].rows = edited.sheets[0].rows.filter((r) => r._id !== 'rDup'); // Delete rows
   const saved = await mock('POST', '/api/data', { sheets: edited.sheets, activeSheetId: edited.activeSheetId, baseRevision: mine.revision });
