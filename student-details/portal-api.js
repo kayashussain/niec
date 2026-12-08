@@ -791,6 +791,14 @@ function createPortalApi({
   // 3 Dec 2026). Their own work that writes Remarks (a task's answer) is not a card save and is not changed.
   const SHEET_KEPT_COLS = new Set([...Object.keys(SHEET_KEPT), 'E-VISA']);
   const sheetKeptRight = (user, col) => !SHEET_KEPT_COLS.has(col) || !(Teams.ownTeamApplication(user) || Teams.ownTeamMock(user));
+  // Remarks the account sees shortened (a payment, CAS or visa line Student Recruit 360 wrote, shown as "1 Dec 2026: Payment made." to a
+  // team without the Payment, CAS and Visa tabs: Teams.stageRowFor). Such Remarks are not changed from that account (deep review C,
+  // 8 Dec 2026): its window held only the short words, so a save wrote them over the whole remark (the payment's day, amount and way
+  // lost), and the check "changed meanwhile" compared the short words with the whole remark, refused every save and showed the whole
+  // remark in its message. The team adds a note instead; Admin, the Manager and the student's branch see and change the whole remark.
+  const remarkHidden = (user, row) => text(Teams.stageRowFor(user, row).REMARKS) !== text(row.REMARKS);
+  // What the card offers this account to change on this student, and exactly what its save accepts (can.cols and the sheet route).
+  const cardColOk = (user, col, row) => Teams.canEdit(user, col, row) && sheetKeptRight(user, col) && !(col === 'REMARKS' && remarkHidden(user, row));
   // What is said when an amount is not one (fix round 1: it said "... is not a real date"): a percentage only where the fee maths reads one.
   const PERCENT_OK = ['SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT'];
   const AMOUNT_NAMES = { 'GROSS FEE': 'Tuition Fee', SCHOLARSHIP: 'Scholarship', 'EARLY BIRD DISCOUNT': 'Early Bird Discount', 'ADDITIONAL DISCOUNT': 'Additional Discount',
@@ -2537,7 +2545,7 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => Teams.canEdit(req.user, c, found.row) && sheetKeptRight(req.user, c) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
           taskTeams: TASK_TEAMS(),
           handTeams: handTeamsFor(req.user),
           assignTeams: assignTeamsFor(req.user),
@@ -2793,6 +2801,10 @@ function createPortalApi({
       for (const [col, clean] of Object.entries(CARD_COLUMNS)) {
         if (body.fields && Object.prototype.hasOwnProperty.call(body.fields, col)) {
           if (!sheetKeptRight(req.user, col)) { sendJSON(res, 403, { error: `${Fields.columnLabel(col)} cannot be changed from your account.` }); return true; }
+          // Asked here, before anything is compared (deep review C, 8 Dec 2026): the check "changed meanwhile" below names what the server
+          // holds, so a detail this account may not change (a payment or visa day the team does not see) was shown to anyone who sent it.
+          if (col === 'REMARKS' && remarkHidden(req.user, found.row)) { sendJSON(res, 403, { error: 'These Remarks hold payment, CAS or visa details your team does not see, so they are not changed from your account. Add a note instead.' }); return true; }
+          if (!Teams.canEdit(req.user, col, found.row)) { sendJSON(res, 403, { error: `Your team can't change ${Fields.columnLabel(col)}.` }); return true; }
           let v = clean(body.fields[col]);
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
