@@ -106,7 +106,7 @@ test('no more than 60 changes in an hour, and the next hour starts again', () =>
 
 // ---- on the real server: the portal's own rules, the card note, the backup ----
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function startServer(t, env) {
@@ -128,7 +128,7 @@ async function startServer(t, env) {
   });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { await wait(250); } }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { await wait(250); } }
   return { dir, base };
 }
 const rpc = async (base, name, args, token = TOKEN) => {

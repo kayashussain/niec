@@ -21,7 +21,7 @@ const { launchOffline } = require('./helpers/offline-browser');
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: skipped below */ }
 const PASSWORD = 'Made-Up-Password-2026';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('in the browser: the Partners lists fit their box, Past partners closed or open, wide or narrow', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
@@ -57,7 +57,7 @@ test('in the browser: the Partners lists fit their box, Past partners closed or 
   });
   t.after(async () => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } await browser.close(); });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
 
   const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
   assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());

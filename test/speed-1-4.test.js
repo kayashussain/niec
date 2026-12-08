@@ -132,7 +132,7 @@ test('the slow patterns found on 3 Dec 2026 stay gone', () => {
 
 // ---- the real server: every page that keeps up by patches ends with exactly the students the server holds ----
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const freePort = () => new Promise((resolve) => { const s = require('node:net').createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 
 test('on the server: patches after many saves, from one save behind and from several, rebuild exactly the sheet sent whole', async (t) => {
   const { applyPatch, makePatch } = require('../shared/patch');
@@ -149,7 +149,7 @@ test('on the server: patches after many saves, from one save behind and from sev
   });
   t.after(() => { try { child.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 120; i += 1) { try { await fetch(base + '/healthz'); break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { await fetch(base + '/healthz'); break; } catch (e) { /* not up yet */ } await wait(250); }
   let jar = '';
   const call = async (method, url, body) => {
     const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', 'accept-encoding': 'gzip', ...(jar ? { cookie: jar } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });

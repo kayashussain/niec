@@ -24,7 +24,7 @@ const { launchOffline } = require('./helpers/offline-browser');
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: the browser test is skipped */ }
 const PASSWORD = 'Made-Up-Password-2026';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const addDays = (iso, n) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -53,7 +53,7 @@ async function demoServer(t, { bookings } = {}) {
   });
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 120; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
   const login = async (username) => {
     const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password: PASSWORD }) });
     assert.ok(r.ok, `${username} logs in`);

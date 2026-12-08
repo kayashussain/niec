@@ -24,7 +24,7 @@ try { playwright = require('playwright'); } catch (e) { /* not installed: the br
 
 const S = 'APPLICATION STATUS';
 const PASSWORD = 'Made-Up-Password-2026';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ID = { owner: 'a0a0a0a0a0a0a0a0', asha: 'd3d3d3d3d3d3d3d3', mina: 'e4e4e4e4e4e4e4e4', sunita: 'f5f5f5f5f5f5f5f5' };
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
@@ -68,7 +68,7 @@ async function startServer(t, { sheetName } = {}) {
   });
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
   const client = async (username) => {
     let cookie = '';
     const send = async (method, url, body, raw) => {

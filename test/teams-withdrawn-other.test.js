@@ -69,7 +69,7 @@ test('the page: Withdrawn on All Students and the card goes through the reason w
 
 // ---- the server, with made-up students ----
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function boot(t) {
   const dir = tempDir('sr360-withdraw-');

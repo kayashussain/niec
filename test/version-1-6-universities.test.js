@@ -165,7 +165,7 @@ test('C4 and C5: Share and Shortlist side by side, the Application and Mock Team
 test('on the server: the intakes, the list of one intake, eligibility for it, and course links of a partner page', { timeout: 120000 }, async (t) => {
   const net = require('node:net');
   const { spawn } = require('node:child_process');
-  const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+  const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
   const dir = tempDir('sr360-v16s-');
   createFacts(dir).list();
   const data = JSON.parse(fs.readFileSync(path.join(dir, 'fact-file.json'), 'utf8'));
@@ -176,7 +176,7 @@ test('on the server: the intakes, the list of one intake, eligibility for it, an
   const server = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir }, stdio: 'ignore' });
   t.after(() => server.kill());
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)); }
   let cookie = '';
   const admin = async (method, url, body) => {
     const res = await fetch(base + url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, redirect: 'manual' });

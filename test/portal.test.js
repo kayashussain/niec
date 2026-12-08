@@ -356,7 +356,7 @@ test('each finding carries its numbers, the reason and the decision, most urgent
 
 // ---- through the real server: who may see and change what ----
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('on the real server: cards follow the rules of the sheet, messages are recorded, Admin pages stay Admin', { timeout: 120000 }, async (t) => {

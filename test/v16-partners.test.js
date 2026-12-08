@@ -13,7 +13,7 @@ const { tempDir } = require('./helpers/temp-dir');
 
 const tmp = () => tempDir('niec-v16p-');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('the Ended note: kept only while Ended, a stored one never changes, never taken from what a page sends, and it is the only new field', () => {

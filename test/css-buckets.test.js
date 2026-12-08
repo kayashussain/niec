@@ -100,7 +100,7 @@ test('the forms it splits and the forms it keeps as written', () => {
   assert.strictEqual(fileableCss(css), css);
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('in the browser: every rule kept, every element matched by the same rules, every style the same', { timeout: 600000, skip: !playwright && 'Playwright is not installed' }, async (t) => {

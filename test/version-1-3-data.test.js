@@ -12,7 +12,7 @@ const zlib = require('node:zlib');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Starts the server on a data folder; returns { base, call } with an Admin logged in.
 async function bootAdmin(t, dir) {
@@ -24,7 +24,7 @@ async function bootAdmin(t, dir) {
   const stop = async () => { server.kill(); await stopped; };
   t.after(stop);
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
   let cookie = '';
   const call = async (method, url, body) => {
     const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });

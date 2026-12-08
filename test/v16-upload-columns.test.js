@@ -9,7 +9,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = 'APPLICATION STATUS';
 
@@ -22,7 +22,7 @@ test('version 1.6: the upload that adds the card columns still merges a page a f
     server = spawn(process.execPath, ['server.js'], {
       cwd: path.join(__dirname, '..', 'student-details'), env: { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' }, stdio: 'ignore',
     });
-    for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/healthz')).ok) return; } catch (e) { /* not up yet */ } await wait(250); }
+    for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/healthz')).ok) return; } catch (e) { /* not up yet */ } await wait(250); }
     throw new Error('the server did not start');
   };
   // On Windows a stop cannot be caught, so the server's own write a second after the last save is waited for.

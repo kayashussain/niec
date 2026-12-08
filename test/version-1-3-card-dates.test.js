@@ -19,7 +19,7 @@ try { playwright = require('playwright'); } catch (e) { /* the browser test skip
 const S = 'APPLICATION STATUS';
 const TOKEN = 'w'.repeat(40);
 const PASSWORD = 'Made-Up-Password-2026';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A server with its own data: the students given, and Admin, a Chitwan Branch account, the Application Team and the Mock Team.
@@ -44,7 +44,7 @@ async function startServer(t, rows) {
   });
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 80; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
+  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
   const client = async (username) => {
     let cookie = '';
     const call = async (method, url, body) => {

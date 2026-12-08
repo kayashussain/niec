@@ -11,7 +11,7 @@ const { createIncentiveLock } = require('../shared/incentive-lock');
 const { tempDir } = require('./helpers/temp-dir');
 
 const GATE = 'Test Gate Pass 1';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('the lock: no password set means closed; an unlock belongs to one login only and lapses when idle', () => {

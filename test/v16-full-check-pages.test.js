@@ -28,7 +28,7 @@ const S = 'APPLICATION STATUS';
 const PASSWORD = 'Made-Up-Password-2026';
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ID = { owner: 'a0a0a0a0a0a0a0a1', chief: 'b1b1b1b1b1b1b1b2', chitwan: 'c2c2c2c2c2c2c2c3', sunita: 'f5f5f5f5f5f5f5f6' };
 

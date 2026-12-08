@@ -82,7 +82,7 @@ test('the list reader refuses a huge file and an unpacking bomb calmly, and read
   assert.deepStrictEqual([c.first, c.last], ['Ram', 'Bahadur'], 'UTF-8 as before');
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('an inquiry list with one long cell of symbols in a name does not hold the server', { timeout: 120000 }, async (t) => {

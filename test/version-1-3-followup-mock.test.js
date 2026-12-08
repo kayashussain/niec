@@ -15,7 +15,7 @@ const { atStage, proofFor } = require('./helpers/stage-proof');
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* the browser part skips itself */ }
 const S = 'APPLICATION STATUS';
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

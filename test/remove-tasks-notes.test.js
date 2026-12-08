@@ -24,7 +24,7 @@ test('the pages: the remove questions in the canvas look, the "..." for whoever 
   assert.ok(!card.includes("confirm('Remove this note?'") && !today.includes("'Remove this task and its updates?'"), 'no old question left');
 });
 
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function boot(t) {
   const dir = tempDir('sr360-withdraw-');

@@ -12,7 +12,7 @@ const { tempDir } = require('./helpers/temp-dir');
 const { openDoor, passOn, holderStarting } = require('../student-details/one-writer');
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const listening = (srv) => new Promise((r) => (srv.listening ? r() : srv.once('listening', r)));
 
 // A request sent by hand, so its body can be held back: { send(rest), answer: Promise<{ status, text }> }.
@@ -37,7 +37,7 @@ test('a stop waits for a save already passed through the private door, and close
   await listening(second);
   try {
     const r = slowRequest(second.address().port, 'POST', '/api/save', '{"name":"Asha Gurung"}');
-    await wait(200);
+    for (let i = 0; i < 200 && door.openRequests() < 1; i += 1) await wait(50); // up to 10 s on a busy machine (was a fixed 200 ms)
     assert.strictEqual(door.openRequests(), 1, 'the save is on its way through the door');
     let finished = false;
     door.finish(() => { finished = true; });
@@ -134,7 +134,7 @@ async function startServer(t, dir, port, env = {}) {
   t.after(() => { try { child.kill('SIGKILL'); } catch (e) { /* gone */ } });
   return child;
 }
-async function upAt(port) { for (let i = 0; i < 160; i += 1) { try { await fetch(`http://127.0.0.1:${port}/healthz`); return true; } catch (e) { await wait(250); } } return false; }
+async function upAt(port) { for (let i = 0; i < 240; i += 1) { try { await fetch(`http://127.0.0.1:${port}/healthz`); return true; } catch (e) { await wait(250); } } return false; }
 function person(port) {
   let jar = '';
   return async (method, url, body) => {
@@ -172,7 +172,7 @@ test('the host retiring the copy that holds the data in the middle of a save pas
   assert.strictEqual(got.status, 200, `the save is answered (was 502 before the fix): ${got.text}`);
   const id = JSON.parse(got.text).id;
   assert.ok(fs.existsSync(path.join(dir, 'daily-backups', `niec-${id}.json.gz`)), 'and it was made');
-  for (let i = 0; i < 40 && primary.exited === null; i += 1) await wait(100);
+  for (let i = 0; i < 300 && primary.exited === null; i += 1) await wait(100); // up to 30 s on a busy machine
   assert.strictEqual(primary.exited, 0, 'then the first copy stopped cleanly');
   assert.ok(!fs.existsSync(path.join(dir, 'server.lock')), 'and gave the lock back');
 });
@@ -190,7 +190,7 @@ test('a restart file dated in the future does not stop every fresh copy; a real 
   assert.strictEqual(server.exited, null, 'a copy started after the touch keeps running, however the file is dated (no stop, restart, stop loop)');
   const later = new Date(Date.now() + 2 * 60 * 60 * 1000);
   fs.utimesSync(restartFile, later, later);
-  for (let i = 0; i < 60 && server.exited === null; i += 1) await wait(200);
+  for (let i = 0; i < 150 && server.exited === null; i += 1) await wait(200); // up to 30 s on a busy machine
   assert.strictEqual(server.exited, 0, 'touched again after the start: it stops cleanly');
 });
 

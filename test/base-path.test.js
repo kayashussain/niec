@@ -153,10 +153,11 @@ test('under the folder browser files are sent compressed, with an ETag, and "not
   assert.ok(gz.body.length < want.length / 3, 'sent compressed');
   assert.strictEqual(gz.r.headers.vary, 'Accept-Encoding');
   let br;
-  // The brotli copy is made in the background: up to 20 s on a busy machine (5 s was sometimes too short with several suites at once).
-  for (let i = 0; i < 400; i += 1) {
+  // The brotli copy is made in the background, one file at a time at the best (slowest) quality: waited for until it is there, up to
+  // two minutes on a busy machine (5 s, then 20 s counted in tries, were sometimes too short with several suites running at once).
+  for (const end = Date.now() + 120000; ;) {
     br = await get('/niec/app.js', { 'accept-encoding': 'gzip, br' });
-    if (br.r.headers['content-encoding'] === 'br') break;
+    if (br.r.headers['content-encoding'] === 'br' || Date.now() > end) break;
     await new Promise((r) => setTimeout(r, 50));
   }
   assert.strictEqual(br.r.headers['content-encoding'], 'br');
