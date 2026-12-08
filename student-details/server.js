@@ -2268,6 +2268,7 @@ const handle = async (req, res) => {
       return sendJSON(res, 200, activity.query({
         account: q.get('account') || '', category: q.get('category') || '', from: q.get('from') || '', to: q.get('to') || '',
         q: (q.get('q') || '').slice(0, 100), limit: Math.min(Math.max(num('limit', 100), 1), 500), offset: Math.max(num('offset', 0), 0),
+        hideIncentive: !isAdmin(req.user), // only Admin has Incentive (answer 65): the Manager never sees its lines
       }));
     }
     if (urlPath === '/api/activity/clear' && req.method === 'POST') {

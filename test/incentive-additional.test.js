@@ -230,6 +230,27 @@ test('on the server: Admin adds, edits and removes; the checks; Activity; the ba
     assert.strictEqual((await (await owner.call(url)).json()).additionalPayments.length, 1, 'nothing the Manager sent was saved');
   });
 
+  await t.test('Activity: Admin sees every Incentive line; the Manager none, in the list, a search, the people, the counts and the pages', async () => {
+    const all = await (await owner.call('/api/activity?limit=500')).json();
+    const chiefAll = await (await chief.call('/api/activity?limit=500')).json();
+    const incentiveLines = all.events.filter((e) => e.app === 'Incentive' || /incentive/i.test(e.action));
+    assert.ok(incentiveLines.some((e) => /Additional payment still to receive added/.test((e.changes || []).join(' '))), 'Admin sees the additional payments');
+    assert.ok(incentiveLines.some((e) => e.action === 'Opened Incentive'), 'Admin sees the unlock');
+    assert.ok(!chiefAll.events.some((e) => e.app === 'Incentive' || /incentive/i.test(e.action)), 'the Manager sees no Incentive line');
+    assert.strictEqual(chiefAll.total, all.total - incentiveLines.length, 'the Manager\'s total leaves them out');
+    assert.ok(chiefAll.summary.today.changes < all.summary.today.changes, 'the Manager\'s counts leave them out');
+    for (const q of ['Additional payment', 'Incentive', 'Kaplan']) {
+      assert.strictEqual((await (await chief.call(`/api/activity?q=${encodeURIComponent(q)}`)).json()).total, 0, `a search for "${q}" finds nothing for the Manager`);
+    }
+    assert.ok((await (await owner.call('/api/activity?q=Kaplan')).json()).total >= 1);
+    const changes = await (await chief.call('/api/activity?category=changes&limit=500')).json();
+    assert.ok(!changes.events.some((e) => e.app === 'Incentive'), 'nor under the Changes filter');
+    const security = await (await chief.call('/api/activity?category=security&limit=500')).json();
+    assert.ok(!security.events.some((e) => /incentive/i.test(e.action)), 'nor under Security (the password lines)');
+    const paged = await (await chief.call('/api/activity?limit=1&offset=0')).json();
+    assert.strictEqual(paged.total, chiefAll.total, 'the pages count the same lines');
+  });
+
   await t.test('Admin still has everything', async () => {
     for (const route of ['/incentive/api/sync', '/incentive/api/commissions', '/incentive/api/advances', url]) {
       assert.strictEqual((await owner.call(route)).status, 200, route);

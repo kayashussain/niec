@@ -337,6 +337,9 @@ Read this before proposing or building any change. README.md explains the system
        exception to answer 35). The Manager has no Incentive link (account menu, Ctrl K) and the server refuses the Manager, like every
        other non-Admin account, on every Incentive route (the page is sent away, every `/incentive/api/...`, the password and the lock
        included). Admin's access is as before (`isAdmin` in `handleIncentive`, student-details/server.js).
+       On Activity the Manager sees no line Incentive wrote (payments, additional payments, rates, amounts, the password opened or
+       wrong): not in the list, a search, a filter, the people, the counts or the pages (`hideIncentive` in `activity.query`,
+       shared/server-utils.js); Admin sees everything.
     2. **What it is:** money the owner is STILL TO RECEIVE (owed beyond the incentives, not yet paid). It is never a payment received
        and never counted in "Payments received". **No TDS on it.** Net Payable (the last, final line) = Net Incentives − TDS (15% of Net
        Incentives only) + Additional payments still to receive − Previous advance − Payments received. The owner's example: 200 − 30

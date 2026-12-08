@@ -182,6 +182,11 @@ const SECURITY_ACTIONS = new Set(['Failed login', 'Change refused', 'Wrong hidde
 const CHANGE_ACTIONS = new Set(['Edited student card', 'Sent message', 'Edited templates', 'Edited partners', 'Edited planning', 'Edited partner universities',
   'Task', 'Task comment', 'Gave a task', 'Removed a task', 'Handed a task on', 'Filled in a student', 'Added students', 'Uploaded event students', 'Removed an event list', 'Restored data', 'Started fresh', 'Tidied the data',
   'Booked mock', 'Uploaded guideline']); // the Mock Team's Bookings and Interview guidelines (the owner, 22 Nov 2026)
+// A line the Incentive page wrote to Activity: its changes (payments, additional payments, rates, amounts; app "Incentive") and its
+// password (opened, wrong). Only Admin sees these (answer 65, the owner, 8 Dec 2026: Incentive is Admin's only, not the Manager's).
+function isIncentiveEntry(e) {
+  return Boolean(e) && (e.app === 'Incentive' || /\bincentive\b/i.test(String(e.action || '')));
+}
 function activityCategory(action) {
   if (action === 'Logged in' || action === 'Logged out') return 'logins';
   if (SECURITY_ACTIONS.has(action)) return 'security';
@@ -270,8 +275,10 @@ function createActivityLog(dir, { maxBytes = ACTIVITY_ROTATE_BYTES } = {}) {
   // Filtered, paged entries (newest first) plus counts for the summary cards.
   //   account  exactly this person's label      category  logins | security | changes | accounts
   //   from, to ISO times (inclusive)            q         words to find anywhere in the entry
-  function query({ account = '', category = '', from = '', to = '', q = '', limit = 100, offset = 0 } = {}) {
-    const all = events();
+  //   hideIncentive  leave out every line the Incentive page wrote (answer 65: only Admin has Incentive, so the Manager's Activity,
+  //                  its filters, people, counts and pages, never shows one)
+  function query({ account = '', category = '', from = '', to = '', q = '', limit = 100, offset = 0, hideIncentive = false } = {}) {
+    const all = hideIncentive ? events().filter((e) => !isIncentiveEntry(e)) : events();
     const lower = String(q).trim().toLowerCase();
     const fromMs = from ? Date.parse(from) : -Infinity;
     const toMs = to ? Date.parse(to) : Infinity;
