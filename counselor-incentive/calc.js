@@ -205,7 +205,15 @@
     return m ? `${Number(m[2])}/${Number(m[3])}/${m[1]}` : s;
   }
 
-  const api = { TDS_RATE, FLYWIRE_INCENTIVE_RATE, UNIT, FLEX_FIELDS, unitField, flexNpr, parseIncentiveInput, incentiveLabel, incentiveTyped,
+  // The day in Nepal (UTC+5:45, no summer time) of a moment the server saved ("2026-12-07T20:00:00.000Z" is 8 Dec 2026 there): an
+  // additional payment added before 5:45 in the morning read as the day before (deep review C, 8 Dec 2026). '' when not a moment.
+  const NEPAL_OFFSET_MS = (5 * 60 + 45) * 60000;
+  function nepalDay(iso) {
+    const t = Date.parse(String(iso || ''));
+    return Number.isNaN(t) ? '' : new Date(t + NEPAL_OFFSET_MS).toISOString().slice(0, 10);
+  }
+
+  const api = { TDS_RATE, nepalDay, FLYWIRE_INCENTIVE_RATE, UNIT, FLEX_FIELDS, unitField, flexNpr, parseIncentiveInput, incentiveLabel, incentiveTyped,
     BRANCH_SHARE_PERCENT, isBranchSource, num, round2, flywireIncentive, computeSummary, paymentsTotal, additionalTotal,
     universityCommission, BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey, commissionBase, studentCommission, groupByUniversity, displayDate, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS, computeEarnings };
   if (typeof module === 'object' && module.exports) module.exports = api;

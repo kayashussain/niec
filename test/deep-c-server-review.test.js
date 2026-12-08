@@ -99,3 +99,26 @@ test('a team never reads a payment day it does not see through the card\'s "chan
   assert.ok(!JSON.stringify(probe.json).includes('2026-12-01') && !JSON.stringify(probe.json).includes('1 Dec 2026'), `no payment day in the answer: ${JSON.stringify(probe.json)}`);
   assert.strictEqual(probe.status, 403);
 });
+
+// An additional payment (Incentive, answer 65) is dated with the day in Nepal, never the server's UTC day: one added at 1:45 am on
+// 8 Dec 2026 in Kathmandu (20:00 UTC on 7 Dec) was shown, in the Excel file and to the Claude connector, as added on 7 Dec.
+test('Incentive: an additional payment added early in the Nepal morning is dated that day, on the page, in Excel and for Claude', () => {
+  const calc = require('../counselor-incentive/calc');
+  const { createIncentiveTools } = require('../counselor-incentive/advisor-tools');
+  const { syncFromWorkbook } = require('../counselor-incentive/incentive-data');
+  assert.strictEqual(typeof calc.nepalDay, 'function', 'one rule for the Nepal day of a saved moment');
+  assert.strictEqual(calc.nepalDay('2026-12-07T20:00:00.000Z'), '2026-12-08');
+  assert.strictEqual(calc.nepalDay('2026-12-07T18:14:59.000Z'), '2026-12-07', 'one second before midnight in Kathmandu');
+  assert.strictEqual(calc.nepalDay('2026-12-07T18:15:00.000Z'), '2026-12-08', 'midnight in Kathmandu');
+  assert.strictEqual(calc.nepalDay(''), '');
+  const tools = createIncentiveTools({
+    getSync: () => syncFromWorkbook({ sheets: [{ id: 's1', name: 'Jan Intake 2027', rows: [{ _id: 'r1', 'FIRST NAME': 'Ram', [S]: 'Visa Issued', 'VISA RECEIVED DATE': '2026-11-03' }] }] }),
+    getCommissions: () => ({ r1: { enrollmentCommission: 200 } }),
+    getAdvances: () => ({ 'Jan Intake 2027': { additionalPayments: [{ id: 'a1', amount: 100, notes: 'Bonus', addedAt: '2026-12-07T20:00:00.000Z', addedBy: 'Owner' }] } }),
+    getRate: () => null,
+  });
+  assert.match(tools.callTool('get_payment_summary', { intake: 'Jan Intake 2027' }).content[0].text, /"addedOn":"2026-12-08"/);
+  const page = fs.readFileSync(path.join(ROOT, 'counselor-incentive', 'index.html'), 'utf8');
+  assert.ok(!/String\(p\.(?:addedAt|editedAt)[^)]*\)\.slice\(0, 10\)/.test(page), 'the page never cuts the UTC day out of the moment');
+  assert.strictEqual((page.match(/IncentiveCalc\.nepalDay\(p\.(?:addedAt|editedAt)\)/g) || []).length, 3, 'the line, its edit and the Excel row');
+});
