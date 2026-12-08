@@ -52,6 +52,8 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
   const ADVANCES_FILE = path.join(DATA_DIR, 'advances.json');
   const EXCHANGE_RATE_FILE = path.join(DATA_DIR, 'exchange-rate-cache.json');
 
+  // An amount in rupees as the page writes it: "Rs 20,000.00" (a payment's line said "Rs 20000", the additional payments' "Rs 1,400.50").
+  const rs = (n) => 'Rs ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // Each saved field by the name its column or box has on the Incentive page, so a line in Activity reads as the page does
   // ("Commission %", not the stored name "uniCommissionRate"; 8 Dec 2026 review).
   const FIELD_WORDS = {
@@ -486,8 +488,8 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
           }
           const had = new Set((existing.payments || []).map((p) => p.id));
           const has = new Set(list.map((p) => p.id));
-          list.filter((p) => !had.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment received: ${p.date} · Rs ${p.amount}${p.note ? ' · ' + p.note : ''}`));
-          (existing.payments || []).filter((p) => !has.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment removed: ${p.date} · Rs ${p.amount}`));
+          list.filter((p) => !had.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment received: ${p.date} · ${rs(p.amount)}${p.note ? ' · ' + p.note : ''}`));
+          (existing.payments || []).filter((p) => !has.has(p.id)).forEach((p) => paymentLines.push(`${intake} › Payment removed: ${p.date} · ${rs(p.amount)}`));
         }
         entry.updatedAt = new Date().toISOString();
         const all = setAdvance(stored, sheets, intake, entry);
@@ -530,7 +532,6 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
         const list = Array.isArray(existing.additionalPayments) ? existing.additionalPayments.slice() : [];
         const who = (req.user && (req.user.name || req.user.username)) || '';
         const now = new Date().toISOString();
-        const rs = (n) => 'Rs ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         let line;
         let change;
         if (req.method === 'POST') {
