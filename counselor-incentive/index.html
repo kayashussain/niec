@@ -877,7 +877,8 @@ function studentById(id) {
   for (const list of Object.values(state.byIntake || {})) { const s = (list || []).find((x) => x.id === id); if (s) return s; }
   return null;
 }
-function poundsText(n) { return '£' + (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+// "£15,000" for whole pounds, "£14,237.50" (never "£14,237.5") when there are pence.
+function poundsText(n) { const v = round2(Number(n) || 0); return '£' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
 // The answer offered first: the student's own (once chosen), else the university's last answer, else the Net fee.
 function preferredBasis(s) {
   const own = (state.commissions[s.id] || {})[BASIS_KEY];
@@ -2097,7 +2098,7 @@ $('#additionalList').addEventListener('click', async (ev) => {
   if (!rm) return;
   const line = additionalOf().find((p) => p.id === rm.dataset.removeAdditional);
   if (!line) return;
-  const yes = await NiecUI.confirm(`${fmt(line.amount)} for "${line.notes}" will no longer be added to Net Payable.`, { title: 'Remove this payment still to receive?', confirmText: 'Remove', danger: true });
+  const yes = await NiecUI.confirm(`Rs ${fmt(line.amount)} for "${line.notes}" will no longer be added to Net Payable.`, { title: 'Remove this payment still to receive?', confirmText: 'Remove', danger: true });
   if (!yes) return;
   try {
     const r = await sendAdditional('DELETE', line.id);

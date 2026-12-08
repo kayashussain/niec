@@ -52,11 +52,21 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
   const ADVANCES_FILE = path.join(DATA_DIR, 'advances.json');
   const EXCHANGE_RATE_FILE = path.join(DATA_DIR, 'exchange-rate-cache.json');
 
-  // One line per field that changed, e.g. "Ram Thapa › Enrollment Commission: 100 → 150".
+  // Each saved field by the name its column or box has on the Incentive page, so a line in Activity reads as the page does
+  // ("Commission %", not the stored name "uniCommissionRate"; 8 Dec 2026 review).
+  const FIELD_WORDS = {
+    uniCommissionRate: 'Commission %', [BASIS_KEY]: 'Commission on',
+    enrollmentCommission: 'Enrollment Incentive', enrollmentCommissionUni: 'Enrollment Incentive from University',
+    newPartnershipCommission: 'New Partnership Incentive', flywireFeePayment: 'Flywire Fee Payment (£)',
+    flywireCommission: 'Flywire Incentive (NPR)', loanCommission: 'Loan Incentive to Share (NPR)',
+    previousAdvance: 'Earlier advance', basicSalary: 'Basic Salary (per month, NPR)', salaryMonths: 'Total Months for this Intake',
+  };
+  // One line per field that changed, e.g. "Ram Thapa › Enrollment Incentive: 100 → 150".
   function recordChanges(req, what, before, after, fields) {
     // These are all amounts, and an amount never typed in is saved as 0, so blank and 0 count as the same.
     const show = (v) => (v === undefined || v === null || v === '' || v === 0 ? '0' : String(v));
-    const label = (f) => (f === BASIS_KEY ? 'Commission on' : f.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()));
+    const label = (f) => (f.endsWith('Unit') && FIELD_WORDS[f.slice(0, -4)] ? FIELD_WORDS[f.slice(0, -4)] + ' unit'
+      : FIELD_WORDS[f] || f.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()));
     // The unit of an incentive is saved as 0, 1 or 2; the record says it in words.
     const UNIT_WORDS = ['rupees', 'pounds', 'percent'];
     const shown = (f, v) => (f === BASIS_KEY ? (v === BASIS.GROSS ? 'Gross fee' : 'Net fee') : f.endsWith('Unit') ? UNIT_WORDS[Number(v) || 0] : show(v));

@@ -199,6 +199,10 @@ test('on the server: the basis is saved per student, the university remembers it
   await wait(300);
   const log = fs.readdirSync(dir).filter((f) => /activity/i.test(f)).map((f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return ''; } }).join('\n');
   assert.match(log, /Commission on: Net fee → Gross fee/);
+  // Each field by the page's own words (8 Dec 2026 review): "Commission %" and "Loan Incentive to Share (NPR)", never the stored names.
+  assert.match(log, /› Commission %: 0 → 10/);
+  assert.match(log, /› Loan Incentive to Share \(NPR\): 0 → 100/);
+  assert.doesNotMatch(log, /Uni Commission Rate|Loan Commission/);
 });
 
 test('in the browser: typing a % asks Net or Gross, the university\'s answer is offered next, the hint changes it, the Excel export has it', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
@@ -347,4 +351,14 @@ test('in the browser: typing a % asks Net or Gross, the university\'s answer is 
 test('the fee columns show 0.00 for a scholarship or discount of 0 or left empty, never a blank (the owner, 8 Dec 2026)', () => {
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
   assert.ok(html.includes("td.textContent = value ? fmt(value) : (col.fee ? fmt(0) : '');"));
+});
+
+test('the Net or Gross question names the fee with its pence: £14,237.50, never £14,237.5 (8 Dec 2026 review)', () => {
+  const src = html.match(/function poundsText\(n\) \{[^\n]*\}/);
+  assert.ok(src, 'poundsText is on the page');
+  const poundsText = new Function('round2', `${src[0]}; return poundsText;`)(calc.round2);
+  assert.strictEqual(poundsText(14237.5), '£14,237.50');
+  assert.strictEqual(poundsText(15000), '£15,000');
+  assert.strictEqual(poundsText(12500.456), '£12,500.46');
+  assert.strictEqual(poundsText(0), '£0');
 });

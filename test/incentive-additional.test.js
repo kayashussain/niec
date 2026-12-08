@@ -352,3 +352,8 @@ test('in the browser: Admin adds, edits and removes in the window; the Manager h
   assert.ok(await ownerToday.locator('a[href$="/incentive/"]').count() >= 1, 'Admin keeps the Incentive link');
   assert.deepStrictEqual(errors, []);
 });
+
+test('the Remove question names the amount in rupees ("Rs 100.00 for …"), as the rest of the page does (8 Dec 2026 review)', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'counselor-incentive', 'index.html'), 'utf8');
+  assert.match(page, /NiecUI\.confirm\(`Rs \$\{fmt\(line\.amount\)\} for "/);
+});
