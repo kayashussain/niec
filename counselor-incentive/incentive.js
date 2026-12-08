@@ -25,6 +25,7 @@ const {
 const { advancesByName, setAdvance } = require('./advances');
 const { syncFromWorkbook, uniqueNames } = require('./incentive-data');
 const { isAdmin } = require('../shared/teams');
+const { BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey } = require('./calc');
 
 const EXCHANGE_RATE_URL = 'https://api.exchangerate-api.com/v4/latest/GBP';
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -55,10 +56,10 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
   function recordChanges(req, what, before, after, fields) {
     // These are all amounts, and an amount never typed in is saved as 0, so blank and 0 count as the same.
     const show = (v) => (v === undefined || v === null || v === '' || v === 0 ? '0' : String(v));
-    const label = (f) => f.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+    const label = (f) => (f === BASIS_KEY ? 'Commission on' : f.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()));
     // The unit of an incentive is saved as 0, 1 or 2; the record says it in words.
     const UNIT_WORDS = ['rupees', 'pounds', 'percent'];
-    const shown = (f, v) => (f.endsWith('Unit') ? UNIT_WORDS[Number(v) || 0] : show(v));
+    const shown = (f, v) => (f === BASIS_KEY ? (v === BASIS.GROSS ? 'Gross fee' : 'Net fee') : f.endsWith('Unit') ? UNIT_WORDS[Number(v) || 0] : show(v));
     const changes = fields
       .filter((f) => shown(f, before[f]) !== shown(f, after[f]))
       .map((f) => `${what} › ${label(f)}: ${shown(f, before[f])} → ${shown(f, after[f])}`);
@@ -120,6 +121,18 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
     const workbook = JSON.parse(fs.readFileSync(STUDENT_DETAILS_DATA, 'utf-8'));
     workbookCache = { mtimeMs: stat.mtimeMs, size: stat.size, workbook };
     return workbook;
+  }
+
+  // The student's university (its uniKey) for a Student Details row id, '' when the row is not found.
+  function universityOf(rowId) {
+    try {
+      const workbook = readWorkbook();
+      for (const sheet of workbook.sheets || []) {
+        const row = (sheet.rows || []).find((r) => r._id === rowId);
+        if (row) return uniKey(row['UNIVERSITY NAME']);
+      }
+    } catch (e) { /* no university known */ }
+    return '';
   }
 
   // The student's name for a Student Details row id, for the activity record.
@@ -327,8 +340,10 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
       const commMatch = urlPath.match(/^\/api\/commissions\/([^/]+)$/);
       if (commMatch && req.method === 'PUT') {
         const id = decodeURIComponent(commMatch[1]);
-        if (RESERVED_KEYS.has(id)) return sendJSON(res, 400, { error: 'invalid id' });
+        if (RESERVED_KEYS.has(id) || id === UNIVERSITY_BASIS_KEY) return sendJSON(res, 400, { error: 'invalid id' });
         const body = await readJSONBody(req, MAX_BODY_BYTES);
+        // The commission's basis (answer 67): 'net' or 'gross'. Anything else is refused, never read as one of them.
+        if (body && BASIS_KEY in body && ![BASIS.NET, BASIS.GROSS].includes(body[BASIS_KEY])) return sendJSON(res, 400, { error: 'The commission is on the Net fee or the Gross fee.' });
         // An amount is a plain number of 0 or more (a typed "-500" or "7e4" is refused, not saved as -500 or 7), and a rate is at most 100%.
         const bad = moneyProblem(body, COMMISSION_FIELDS, { uniCommissionRate: 100 });
         if (bad) return sendJSON(res, 400, { error: bad });
@@ -350,8 +365,19 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
           uniCommissionRate: num(body.uniCommissionRate, existing.uniCommissionRate),
           updatedAt: new Date().toISOString(),
         };
+        // The basis is saved only once chosen: a student saved before it existed keeps no basis and reads as Net (answer 67).
+        if (BASIS_KEY in body) all[id][BASIS_KEY] = body[BASIS_KEY];
+        else if (existing[BASIS_KEY]) all[id][BASIS_KEY] = existing[BASIS_KEY];
+        // The university's last answer, offered first for its next student (by the university's name in All Students).
+        if (BASIS_KEY in body) {
+          const uni = universityOf(id);
+          if (uni) {
+            const map = all[UNIVERSITY_BASIS_KEY] && typeof all[UNIVERSITY_BASIS_KEY] === 'object' && !Array.isArray(all[UNIVERSITY_BASIS_KEY]) ? all[UNIVERSITY_BASIS_KEY] : {};
+            if (!RESERVED_KEYS.has(uni)) all[UNIVERSITY_BASIS_KEY] = { ...map, [uni]: body[BASIS_KEY] };
+          }
+        }
         writeWithBackup(COMMISSIONS_FILE, 'commissions.backup.json', all);
-        recordChanges(req, studentName(id), existing, all[id], Object.keys(all[id]).filter((f) => f !== 'updatedAt'));
+        recordChanges(req, studentName(id), { [BASIS_KEY]: basisOf(existing), ...existing }, { ...all[id], [BASIS_KEY]: basisOf(all[id]) }, Object.keys(all[id]).concat(BASIS_KEY in all[id] ? [] : [BASIS_KEY]).filter((f) => f !== 'updatedAt'));
         notifyLive();
         return sendJSON(res, 200, all[id]);
       }

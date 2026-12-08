@@ -159,6 +159,58 @@
     });
   }
 
+  // A question with two (or more) answers besides Cancel, in the same window: Cancel first, then each answer. Resolves the chosen
+  // answer's value, or null for Cancel, Escape or a click outside. `focus`: the value whose button is offered first (it takes the
+  // focus and the main green; the others are outlined). Used by Incentive's "Is this commission on the Net fee or the Gross fee?"
+  // (answer 67, the owner, 8 Dec 2026).
+  function choose({ title, message, choices, focus, cancelText = 'Cancel' }) {
+    const list = Array.isArray(choices) ? choices : [];
+    if (!root.HTMLDialogElement) return Promise.resolve(focus !== undefined ? focus : (list[0] || {}).value ?? null);
+    return new Promise((resolve) => {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'ui-dialog ui-choose';
+      dialog.setAttribute('aria-labelledby', 'ui-dialog-title');
+      dialog.setAttribute('aria-describedby', 'ui-dialog-text');
+      const form = document.createElement('form');
+      form.method = 'dialog';
+      const h = document.createElement('h2');
+      h.id = 'ui-dialog-title';
+      h.textContent = title;
+      const p = document.createElement('p');
+      p.id = 'ui-dialog-text';
+      if (message && typeof message === 'object' && message.nodeType) p.append(message); else p.textContent = message;
+      const actions = document.createElement('div');
+      actions.className = 'ui-actions';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.textContent = cancelText;
+      actions.appendChild(cancel);
+      let answer = null;
+      let first = null;
+      const shut = () => { if (dialog.open) dialog.close(); };
+      list.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = c.text;
+        b.dataset.value = c.value;
+        if (c.value === focus) { b.className = 'ui-ok'; first = b; }
+        b.addEventListener('click', () => { answer = c.value; shut(); });
+        actions.appendChild(b);
+      });
+      form.append(h, p, actions);
+      dialog.appendChild(form);
+      form.addEventListener('submit', (e) => e.preventDefault());
+      cancel.addEventListener('click', shut);
+      dialog.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
+      dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) shut(); });
+      dialog.addEventListener('close', () => { openDialogs -= 1; dialog.remove(); resolve(answer); });
+      document.body.appendChild(dialog);
+      openDialogs += 1;
+      dialog.showModal();
+      (first || actions.querySelectorAll('button')[1] || cancel).focus();
+    });
+  }
+
   const confirmBox = (message, o = {}) => ask({
     title: o.title || 'Are you sure?', message, confirmText: o.confirmText || 'OK', cancelText: o.cancelText || 'Cancel', danger: Boolean(o.danger), focusCancel: Boolean(o.focusCancel),
   });
@@ -273,7 +325,7 @@
     }, true);
   }
 
-  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, swap, fieldError, clearFieldError, invalidWords, isOpen: () => openDialogs > 0 };
+  root.NiecUI = { toast, confirm: confirmBox, alert: alertBox, choose, swap, fieldError, clearFieldError, invalidWords, isOpen: () => openDialogs > 0 };
 })(this);
 
 // Version 1.4 (speed): marks on the page instead of style rules that ask the whole page a question. A rule written as body:has(.x)

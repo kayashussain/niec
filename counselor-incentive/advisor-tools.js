@@ -20,7 +20,7 @@ const INCENTIVE_TOOLS = [
   },
   {
     name: 'get_incentives',
-    description: 'The Incentive page rows, live: one per visa-issued student, with University Partner (the agent), university, course, tuition fee (GBP), university commission % and amount (GBP), and the incentives entered (each of the three flexible ones as entered, in rupees, pounds or percent, and what it comes to in NPR). Say which intake with "intake"; omit it for every intake. Filter with "student", "university", "partner" and "source" (Student Source; each matches part of the text, ignoring case). Returns at most "limit" rows (default 200, max 1000); use "offset" to page.',
+    description: 'The Incentive page rows, live: one per visa-issued student, with University Partner (the agent), university, course, the fees (GBP: gross fee, scholarship, early bird discount, additional discount, and the net tuition fee), university commission %, whether it is on the net or the gross fee, and its amount (GBP), and the incentives entered (each of the three flexible ones as entered, in rupees, pounds or percent, and what it comes to in NPR). Say which intake with "intake"; omit it for every intake. Filter with "student", "university", "partner" and "source" (Student Source; each matches part of the text, ignoring case). Returns at most "limit" rows (default 200, max 1000); use "offset" to page.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -85,7 +85,8 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
         rateFixed: Boolean(advances[name] && advances[name].lockedRate && advances[name].lockedRate.rate > 0),
         students: (sync.byIntake[name] || []).map((s) => {
           const c = commissions[s.id] || {};
-          const commissionGbp = calc.universityCommission(s.tuitionFee, c.uniCommissionRate);
+          // On the Net or the Gross fee, as chosen for this student (answer 67; a student saved before the choice existed is on Net).
+          const commissionGbp = calc.studentCommission(s, c);
           // Each of the three flexible incentives is entered in rupees, pounds or percent; this is what it comes to in rupees
           // (null when it is in pounds or percent and there is no exchange rate to work it out with).
           const flex = (field) => calc.flexNpr(c, field, commissionGbp, gbpToNpr);
@@ -102,9 +103,15 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
             universityPartner: s.agent || '',
             studentSource: s.source || '',
             studentId: s.studentId,
-            tuitionFeeGbp: s.tuitionFee,
+            // The five fee columns, copied from All Students (a discount entered as a % also gives that %).
+            grossFeeGbp: calc.num(s.grossFee),
+            scholarshipGbp: calc.num(s.scholarship), ...(s.scholarshipPct != null ? { scholarshipPercent: s.scholarshipPct } : {}),
+            earlyBirdDiscountGbp: calc.num(s.earlyBirdDiscount), ...(s.earlyBirdDiscountPct != null ? { earlyBirdDiscountPercent: s.earlyBirdDiscountPct } : {}),
+            additionalDiscountGbp: calc.num(s.additionalDiscount), ...(s.additionalDiscountPct != null ? { additionalDiscountPercent: s.additionalDiscountPct } : {}),
+            tuitionFeeGbp: s.tuitionFee, // the Net Tuition Fee: Gross − Scholarship − Early Bird − Additional
             visaIssuedDate: s.visaIssuedDate,
             uniCommissionRatePercent: calc.num(c.uniCommissionRate),
+            commissionOn: calc.basisOf(c) === calc.BASIS.GROSS ? 'gross fee' : 'net fee',
             uniCommissionAmountGbp: commissionGbp,
             isBranchStudent: calc.isBranchSource(s.source),
             enrollmentIncentiveEntered: calc.incentiveLabel(c.enrollmentCommission, c.enrollmentCommissionUnit) || null,
@@ -206,6 +213,7 @@ function createIncentiveTools({ getSync, getCommissions, getAdvances, getRate })
           'Only students with a Visa Received Date appear here, as on the Incentive page.',
           'University Partner is the agent: it comes from the University Partner column of All Students.',
           'Tuition fee and university commission are in GBP; every incentive, TDS, advance and salary figure is in NPR.',
+          'tuitionFeeGbp is the net tuition fee (gross fee − scholarship − early bird discount − additional discount, all copied from All Students). Each student\'s university commission is its % of the net fee or of the gross fee, as chosen for that student (commissionOn); a student with no choice saved is on the net fee.',
           'Enrollment Incentive, Enrollment Incentive from University and New Partnership Incentive can each be entered in rupees, pounds or as a percent of that student\'s university commission: the "...Entered" field shows how it was entered (for example "£500.00", "15%" or "Rs 40,000.00") and the "...Npr" field what it comes to in rupees at the exchange rate. Pounds and percent need the exchange rate (needsExchangeRate says one is missing).',
           'Company earnings: for a student whose Student Source is a branch (ends in "Branch", like Chitwan Branch or Pokhara Branch) the branch keeps 70% of the university commission and the head office 30%. companyEarningsNpr is worked out from the head office part only.',
           'These tools cannot change anything.',

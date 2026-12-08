@@ -118,6 +118,9 @@
   /* Every number column (tuition, commission, incentives) is the same width: only numbers are typed in them, so the heading
      wraps onto two or three lines instead of making the column wide. */
   thead th.num, tbody td.num { width: 132px; min-width: 132px; max-width: 132px; }
+  /* Answer 67: a discount's % and the commission's "on net" / "on gross", small and grey (the canvas sheet gives the final look). */
+  tbody td.num .pct-hint { color: var(--text-dim); font-size: 11px; }
+  tbody td.num .basis-hint { border: 0; padding: 0; background: none; color: var(--text-dim); font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline dotted; }
   thead th.num { white-space: normal; line-height: 1.3; vertical-align: bottom; }
   /* Light-blue NIEC column headings, matching Student Details. */
   thead th { background: #e8f7fe; color: #0a5878; border-bottom: 2px solid #00adef; border-right-color: #cdebf8; }
@@ -442,7 +445,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload();
 // derive that prefix from the URL actually used to load it, so every API call still hits
 // this app and not whatever else is mounted at the true root.
 const BASE = location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '');
-const { num, flywireIncentive, universityCommission, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS,
+const { num, flywireIncentive, universityCommission, studentCommission, basisOf, uniKey, BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS,
   unitField, flexNpr, parseIncentiveInput, incentiveLabel, incentiveTyped, isBranchSource, BRANCH_SHARE_PERCENT, round2 } = window.IncentiveCalc;
 // How the three flexible incentive columns are typed: the unit goes with the number.
 const FLEX_HINT = "Type it the way it was agreed: 40000 (or Rs 40000) for rupees, £500 for pounds, or 15% for a percentage of this student's Commission Amount. A plain number keeps the unit already in the cell.";
@@ -456,13 +459,20 @@ const COLUMNS = [
   { key: 'university', label: 'University Name', width: 30 },
   { key: 'agent', label: 'University Partner', width: 24 },
   { key: 'studentId', label: 'Student ID', width: 14 },
-  { key: 'tuitionFee', label: 'Total Tuition Fee (£)', width: 18, amount: true,
-    title: 'Synced from Student Recruit 360: Gross Fee − Scholarship − Early Bird Discount − Additional Discount.' },
+  // The five fee columns (answer 67, the owner, 8 Dec 2026): read-only, copied from the student's row of All Students; nothing is
+  // typed here. A discount entered there as a percentage shows its pound value with the % in grey beside it ("1,500.00 (10%)").
+  { key: 'grossFee', label: 'Gross Fee (£)', width: 16, amount: true, fee: true, title: 'From All Students.' },
+  { key: 'scholarship', label: 'Scholarship (£)', width: 16, amount: true, fee: true, pct: 'scholarshipPct', title: 'From All Students.' },
+  { key: 'earlyBirdDiscount', label: 'Early Bird Discount (£)', width: 18, amount: true, fee: true, pct: 'earlyBirdDiscountPct', title: 'From All Students.' },
+  { key: 'additionalDiscount', label: 'Additional Discount (£)', width: 18, amount: true, fee: true, pct: 'additionalDiscountPct', title: 'From All Students.' },
+  { key: 'tuitionFee', label: 'Net Tuition Fee (£)', width: 18, amount: true, fee: true,
+    title: 'From All Students: Gross Fee − Scholarship − Early Bird Discount − Additional Discount.' },
   { key: 'uniCommissionRate', label: 'Commission %', width: 18, money: true, percent: true,
-    title: "The % of the tuition fee the university pays us as commission. Type it in, e.g. 15." },
+    title: "The % of the tuition fee the university pays us as commission. Type it in, e.g. 15. You are then asked whether it is on the Net fee or the Gross fee." },
+  // On the Net or the Gross fee, as chosen for this student (a student saved before the choice existed is on the Net fee).
   { key: 'uniCommissionAmount', label: 'Commission Amount (£)', width: 18, amount: true,
-    calc: (s) => universityCommission(s.tuitionFee, commissionValue(s.id, 'uniCommissionRate')),
-    title: 'Auto-calculated: Total Tuition Fee × Commission %.' },
+    calc: (s) => studentCommission(s, state.commissions[s.id] || {}),
+    title: 'Auto-calculated: Commission % × the Net Tuition Fee or the Gross Fee, as chosen for the student ("on net" or "on gross" beside it; click that to change it).' },
   { key: 'visaIssuedDate', label: 'Visa Issue Date', width: 15, synced: true },
   { key: 'enrollmentCommission', label: 'Enrollment Incentive', width: 22, money: true, flex: true, title: FLEX_HINT },
   { key: 'enrollmentCommissionUni', label: 'Enrollment Incentive from University', width: 22, money: true, flex: true, title: FLEX_HINT },
@@ -477,9 +487,9 @@ const COLUMNS = [
 const FIRST_KEY = COLUMNS[0].key;
 const LAST_KEY = COLUMNS[COLUMNS.length - 1].key;
 const INFO_HINT = 'Student details come from Student Recruit 360. Change them there.';
-const CALC_HINT = 'Commission Amount is worked out from Total Tuition Fee × Commission %. Change the Commission % instead.';
+const CALC_HINT = 'Commission Amount is worked out from the Commission % of the Net or the Gross fee. Change the Commission %, or click "on net" / "on gross".';
 
-const state = { intakes: [], byIntake: {}, commissions: {}, advances: {}, activeIntake: null, syncOk: true };
+const state = { intakes: [], byIntake: {}, commissions: {}, advances: {}, activeIntake: null, syncOk: true, universityBasis: {} };
 let visible = []; // the students shown right now, in order (active intake + search)
 
 const $ = (sel) => document.querySelector(sel);
@@ -504,6 +514,8 @@ function colIndex(key) { return COLUMNS.findIndex((c) => c.key === key); }
 function isMoney(key) { const c = COLUMNS[colIndex(key)]; return Boolean(c && c.money); }
 function isPercent(key) { const c = COLUMNS[colIndex(key)]; return Boolean(c && c.percent); }
 function commissionValue(id, key) { return num((state.commissions[id] || {})[key]); }
+// A saved field as it is sent and compared: the commission's basis is a word ('net' or 'gross', or nothing saved yet), the rest numbers.
+function fieldValue(id, key) { return key === BASIS_KEY ? (state.commissions[id] || {})[BASIS_KEY] : commissionValue(id, key); }
 function isFlex(key) { const c = COLUMNS[colIndex(key)]; return Boolean(c && c.flex); }
 // 0 rupees, 1 pounds, 2 percent (rupees for anything saved before units existed).
 function unitOf(id, key) { return num((state.commissions[id] || {})[unitField(key)]); }
@@ -648,7 +660,8 @@ function createSaver(pending, request) {
 const scheduleSaveCommission = createSaver(pendingCommissions, async (id, leaving) => {
   const sent = { ...(unsavedFields[id] || {}) };
   const body = {};
-  Object.keys(sent).forEach((f) => { body[f] = commissionValue(id, f); });
+  // A basis undone back to "none chosen" is saved as Net, which is what none reads as (answer 67).
+  Object.keys(sent).forEach((f) => { body[f] = f === BASIS_KEY ? basisOf(state.commissions[id]) : fieldValue(id, f); });
   const res = await fetch(BASE + '/api/commissions/' + encodeURIComponent(id), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -838,15 +851,80 @@ function confirmChange(apply, revert) {
 }
 
 // The one way incentive values change: [{ id, key, to }]. Asks first, unless nothing actually changes.
-function applyChanges(changes) {
-  if (!changes.some((ch) => commissionValue(ch.id, ch.key) !== ch.to)) { render(); return; }
-  confirmChange(() => applyChangesNow(changes), render);
+// A Commission % typed or changed to above 0 asks "Is this commission on the Net fee or on the Gross fee?" for that student (answer
+// 67, the owner, 8 Dec 2026); the answer is that student's confirmation, saved with the rate as its basis. Cancel keeps the student's
+// rate as it was. `ask` on a change asks even when the number is the same (the % retyped, to change the basis).
+async function applyChanges(changes) {
+  const asks = changes.filter((ch) => ch.key === 'uniCommissionRate' && ch.to > 0 && (ch.ask || commissionValue(ch.id, ch.key) !== ch.to));
+  const kept = changes.filter((ch) => !asks.includes(ch));
+  const chosen = [];
+  for (const ch of asks) {
+    const s = studentById(ch.id);
+    const basis = s ? await askBasis(s) : BASIS.NET;
+    if (!basis) continue;
+    chosen.push({ id: ch.id, key: ch.key, to: ch.to }, { id: ch.id, key: BASIS_KEY, to: basis });
+    if (s) rememberUniversityBasis(s, basis);
+  }
+  const otherReal = kept.some((ch) => fieldValue(ch.id, ch.key) !== ch.to);
+  if (!otherReal && !chosen.length) { render(); return; }
+  // Only the rate (and its basis) changes: the question was the confirmation. Anything else in the same paste is asked about as always.
+  if (!otherReal) { applyChangesNow(chosen); return; }
+  confirmChange(() => applyChangesNow(kept.concat(chosen)), render);
+}
+
+// The student of a row id, in any intake.
+function studentById(id) {
+  for (const list of Object.values(state.byIntake || {})) { const s = (list || []).find((x) => x.id === id); if (s) return s; }
+  return null;
+}
+function poundsText(n) { return '£' + (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+// The answer offered first: the student's own (once chosen), else the university's last answer, else the Net fee.
+function preferredBasis(s) {
+  const own = (state.commissions[s.id] || {})[BASIS_KEY];
+  if (own === BASIS.NET || own === BASIS.GROSS) return own;
+  const uni = state.universityBasis[uniKey(s.university)];
+  return uni === BASIS.GROSS ? BASIS.GROSS : BASIS.NET;
+}
+// Answers given on this page win over a refresh for a minute, until the server has saved them with the rate.
+const myUniversityBasis = {}; // uniKey -> { basis, at }
+function localUniversityBasis() {
+  const out = {};
+  Object.entries(myUniversityBasis).forEach(([k, v]) => { if (Date.now() - v.at < 60000) out[k] = v.basis; });
+  return out;
+}
+function rememberUniversityBasis(s, basis) {
+  const k = uniKey(s.university);
+  if (!k) return;
+  myUniversityBasis[k] = { basis, at: Date.now() };
+  state.universityBasis = { ...state.universityBasis, [k]: basis };
+}
+// "Is this commission on the Net fee (£12,500: …) or on the Gross fee (£15,000)?" in the canvas question window (Cancel first).
+// Resolves 'net', 'gross', or null for Cancel.
+function askBasis(s) {
+  const net = poundsText(s.tuitionFee);
+  const gross = poundsText(s.grossFee);
+  return window.NiecUI.choose({
+    title: `Commission for ${s.name || 'this student'}`,
+    message: `Is this commission on the Net fee (${net}: tuition − scholarship − early bird − additional discount) or on the Gross fee (${gross})?`,
+    choices: [{ value: BASIS.NET, text: `On the Net fee (${net})` }, { value: BASIS.GROSS, text: `On the Gross fee (${gross})` }],
+    focus: preferredBasis(s),
+  });
+}
+// The "on net" / "on gross" beside a Commission Amount: asks again, and saves the new basis (the rate stays).
+async function changeBasis(s) {
+  if (editing) commitEdit({ refocus: false });
+  selectCell(s.id, 'uniCommissionAmount', { scroll: false });
+  const basis = await askBasis(s);
+  if (!basis) { focusActiveCell({ scroll: false }); return; }
+  rememberUniversityBasis(s, basis);
+  if (fieldValue(s.id, BASIS_KEY) === basis) { focusActiveCell({ scroll: false }); return; }
+  applyChangesNow([{ id: s.id, key: BASIS_KEY, to: basis }]);
 }
 
 // A new Flywire Fee Payment also refills that student's Flywire Incentive, unless the same change sets
 // the incentive itself (e.g. a pasted row).
 async function applyChangesNow(changes) {
-  const real = changes.filter((ch) => commissionValue(ch.id, ch.key) !== ch.to);
+  const real = changes.filter((ch) => fieldValue(ch.id, ch.key) !== ch.to);
   const feeChanges = real.filter((ch) => ch.key === 'flywireFeePayment'
     && !changes.some((o) => o.id === ch.id && o.key === 'flywireCommission'));
 
@@ -869,7 +947,7 @@ async function applyChangesNow(changes) {
   });
 
   const batch = all
-    .map((ch) => ({ id: ch.id, f: ch.key, from: commissionValue(ch.id, ch.key), to: ch.to }))
+    .map((ch) => ({ id: ch.id, f: ch.key, from: fieldValue(ch.id, ch.key), to: ch.to }))
     .filter((ch) => ch.from !== ch.to);
   if (!batch.length) { render(); return; }
   pushUndo({ kind: 'commission-batch', changes: batch });
@@ -906,7 +984,7 @@ async function loadAll() {
     const commissions = commRes || {};
     Object.keys(unsavedFields).forEach((id) => {
       commissions[id] = { ...(commissions[id] || {}) };
-      Object.keys(unsavedFields[id]).forEach((f) => { commissions[id][f] = commissionValue(id, f); });
+      Object.keys(unsavedFields[id]).forEach((f) => { commissions[id][f] = fieldValue(id, f); });
     });
     const advances = advRes || {};
     // Only the settings edited here and not saved yet are kept from this page; everything else is what the server has now.
@@ -923,6 +1001,10 @@ async function loadAll() {
 
     state.intakes = syncRes.intakes || [];
     state.byIntake = syncRes.byIntake || {};
+    // The last basis chosen per university (answer 67) is kept in the same file, under its own key; it is not a student.
+    const uniBasis = commissions[UNIVERSITY_BASIS_KEY];
+    delete commissions[UNIVERSITY_BASIS_KEY];
+    state.universityBasis = { ...(uniBasis && typeof uniBasis === 'object' ? uniBasis : {}), ...localUniversityBasis() };
     state.commissions = commissions;
     state.advances = advances;
     state.syncOk = syncRes.ok !== false;
@@ -1051,10 +1133,35 @@ function render() {
         }
       } else if (col.amount) {
         const value = infoValue(s, col);
-        td.title = col.calc ? col.title : INFO_HINT;
-        td.className = 'num' + (col.calc ? ' auto' : '');
+        td.title = col.calc || col.fee ? col.title : INFO_HINT;
+        td.className = 'num' + (col.calc ? ' auto' : '') + (col.fee ? ' fee' : '');
         td.textContent = value ? fmt(value) : '';
+        // A discount entered in All Students as a percentage: its pound value, with the % in grey beside it ("1,500.00 (10%)").
+        if (col.pct && value && s[col.pct] !== null && s[col.pct] !== undefined) {
+          td.insertAdjacentHTML('beforeend', ` <span class="pct-hint">(${esc(Number(s[col.pct]).toLocaleString('en-US', { maximumFractionDigits: 2 }))}%)</span>`);
+          td.title = `From All Students: ${s[col.pct]}% there.`;
+        }
+        // The Commission Amount says which fee it is on, in grey; clicking that asks again (answer 67).
+        if (col.key === 'uniCommissionAmount' && commissionValue(s.id, 'uniCommissionRate') > 0) {
+          const gross = basisOf(state.commissions[s.id]) === BASIS.GROSS;
+          const hint = document.createElement('button');
+          hint.type = 'button';
+          hint.className = 'basis-hint';
+          hint.textContent = gross ? 'on gross' : 'on net';
+          hint.title = `${commissionValue(s.id, 'uniCommissionRate')}% of the ${gross ? 'Gross Fee' : 'Net Tuition Fee'} (${poundsText(gross ? s.grossFee : s.tuitionFee)}). Click to change it to the ${gross ? 'Net' : 'Gross'} fee.`;
+          hint.setAttribute('aria-label', `Commission on the ${gross ? 'gross' : 'net'} fee. Change it`);
+          hint.addEventListener('mousedown', (e) => e.stopPropagation());
+          hint.addEventListener('keydown', (e) => e.stopPropagation());
+          hint.addEventListener('click', (e) => { e.stopPropagation(); changeBasis(s); });
+          td.prepend(hint, ' ');
+          td.title = `${col.title} This one: ${hint.title}`;
+        }
         // A fee Student Recruit 360 cannot read for sure is not guessed: it counts as nothing, and says why.
+        const unclearCol = { grossFee: 'GROSS FEE', scholarship: 'SCHOLARSHIP', earlyBirdDiscount: 'EARLY BIRD DISCOUNT', additionalDiscount: 'ADDITIONAL DISCOUNT' }[col.key];
+        if (unclearCol && s.feeUnclear && s.feeUnclear.includes(unclearCol)) {
+          td.innerHTML = '<span class="muted">Unclear</span>';
+          td.title = `This student's ${unclearCol.toLowerCase()} in All Students can be read more than one way (for example 12k or 12.500). Write it there as 12500 or 12,500.`;
+        }
         if (col.key === 'tuitionFee' && s.feeUnclear) {
           td.innerHTML = '<span class="muted">Fee unclear</span>';
           td.title = `This student's ${s.feeUnclear.map((c) => c.toLowerCase()).join(', ')} in Student Recruit 360 can be read more than one way (for example 12k or 12.500). Write it there as 12500 or 12,500; no commission is counted until then.`;
@@ -1556,6 +1663,7 @@ function startEdit({ replaceWith = null } = {}) {
   td.classList.add('editing');
   el.textContent = replaceWith !== null ? replaceWith
     : (isFlex(key) ? (original ? String(original) : '') : (original ? String(original) : ''));  // the plain number while typing
+  editing.startText = el.textContent;
   if (isFlex(key)) showHint(FLEX_HINT);
   el.focus({ preventScroll: true });
   const range = document.createRange();
@@ -1572,7 +1680,7 @@ function finishEditing() {
 
 function commitEdit({ move = null, refocus = true } = {}) {
   if (!editing) return;
-  const { td, el, id, key, original } = editing;
+  const { td, el, id, key, original, typed: typedOver, startText } = editing;
   editing = null;
   el.removeAttribute('contenteditable');
   td.classList.remove('editing');
@@ -1592,14 +1700,17 @@ function commitEdit({ move = null, refocus = true } = {}) {
       else finishEditing();
     }
   } else {
-    const value = parseMoney(el.textContent, key);
+    const rawText = el.textContent;
+    const value = parseMoney(rawText, key);
     if (value === null) {
       el.textContent = cellText(key, original);
       showHint('Only numbers can go in incentive cells.');
       finishEditing();
     } else {
       el.textContent = cellText(key, value);
-      if (value !== original) applyChanges([{ id, key, to: value }]);
+      // A Commission % retyped (even the same number) asks again whether it is on the Net or the Gross fee (answer 67).
+      const retyped = key === 'uniCommissionRate' && value > 0 && (typedOver || rawText !== startText);
+      if (value !== original || retyped) applyChanges([{ id, key, to: value, ask: retyped }]);
       else finishEditing();
     }
   }
@@ -1998,7 +2109,13 @@ $('#additionalList').addEventListener('click', async (ev) => {
 // ---------------------------------------------------------------------------------------------
 // Excel export: bold headers, sized columns and a payment summary block, ready to forward.
 // ---------------------------------------------------------------------------------------------
-const EXCEL_COLUMNS = [{ header: 'S.N', width: 6 }, ...COLUMNS.map((c) => ({ header: c.label, width: c.width, num: Boolean((c.money && !c.flex) || c.amount) }))];
+// The export has the grid's columns, and after the Commission Amount the fee it is on (answer 67: "Net fee" or "Gross fee").
+const EXCEL_FIELDS = COLUMNS.flatMap((c) => (c.key === 'uniCommissionAmount' ? [c, { key: 'commissionOn', label: 'Commission on', width: 14 }] : [c]));
+const EXCEL_COLUMNS = [{ header: 'S.N', width: 6 }, ...EXCEL_FIELDS.map((c) => ({ header: c.label, width: c.width, num: Boolean((c.money && !c.flex) || c.amount) }))];
+function commissionOnText(id) {
+  if (!(commissionValue(id, 'uniCommissionRate') > 0)) return '';
+  return basisOf(state.commissions[id]) === BASIS.GROSS ? 'Gross fee' : 'Net fee';
+}
 const THIN_BORDER = { style: 'thin', color: { argb: 'FFC7CCD4' } };
 const ALL_BORDERS = { top: THIN_BORDER, bottom: THIN_BORDER, left: THIN_BORDER, right: THIN_BORDER };
 
@@ -2052,7 +2169,7 @@ $('#exportExcelBtn').addEventListener('click', async () => {
   });
 
   students.forEach((s, i) => {
-    const row = ws.addRow([i + 1, ...COLUMNS.map((c) => (c.flex ? incentiveLabel(commissionValue(s.id, c.key), unitOf(s.id, c.key)) : c.money ? commissionValue(s.id, c.key) : c.amount ? num(infoValue(s, c)) : c.key === 'visaIssuedDate' ? visaDay(s[c.key]) : s[c.key] || ''))]);
+    const row = ws.addRow([i + 1, ...EXCEL_FIELDS.map((c) => (c.key === 'commissionOn' ? commissionOnText(s.id) : c.flex ? incentiveLabel(commissionValue(s.id, c.key), unitOf(s.id, c.key)) : c.money ? commissionValue(s.id, c.key) : c.amount ? num(infoValue(s, c)) : c.key === 'visaIssuedDate' ? visaDay(s[c.key]) : s[c.key] || ''))]);
     row.height = 24;
     row.font = { size: 11 };
     EXCEL_COLUMNS.forEach((col, idx) => {
@@ -2148,7 +2265,7 @@ $('#exportExcelBtn').addEventListener('click', async () => {
 // Pick up changes made over in Student Recruit 360. Skipped while a cell or field is being typed in or a
 // range is being dragged, and only redraws when something actually changed.
 function refreshIfIdle() {
-  if (editing || dragMode || document.hidden || (window.EditGuard && window.EditGuard.isOpen())) return;
+  if (editing || dragMode || document.hidden || (window.EditGuard && window.EditGuard.isOpen()) || (window.NiecUI && window.NiecUI.isOpen())) return;
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   loadAll();
 }

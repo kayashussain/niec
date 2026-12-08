@@ -140,6 +140,25 @@
     return round2(num(tuitionFeeGbp) * num(ratePercent) / 100);
   }
 
+  // The commission is on the Net or the Gross fee, per student (answer 67, the owner, 8 Dec 2026). The basis is saved next to the
+  // Commission % as uniCommissionBasis ('net' or 'gross'); a student saved before it existed has none and is on the Net fee, as every
+  // commission was, so no amount changes by itself.
+  const BASIS = { NET: 'net', GROSS: 'gross' };
+  const BASIS_KEY = 'uniCommissionBasis';
+  // The last basis chosen for each university, kept in commissions.json under this key (by the university's name, see uniKey).
+  const UNIVERSITY_BASIS_KEY = '_universityBasis';
+  function basisOf(record) { return record && record[BASIS_KEY] === BASIS.GROSS ? BASIS.GROSS : BASIS.NET; }
+  function uniKey(name) { return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  // The fee a student's commission is worked out on: the Net Tuition Fee (tuitionFee) or the Gross Fee (grossFee).
+  function commissionBase(student, record) {
+    const s = student || {};
+    return basisOf(record) === BASIS.GROSS ? num(s.grossFee) : num(s.tuitionFee);
+  }
+  // A student's Commission Amount (£): the Commission % of the fee its basis names.
+  function studentCommission(student, record) {
+    return universityCommission(commissionBase(student, record), (record || {}).uniCommissionRate);
+  }
+
   // A student who came through a branch (the Student Source is "Chitwan Branch", "Pokhara Branch", "Butwal Branch" and so
   // on, anything ending in Branch): the branch keeps 70% of the university commission and the head office 30%.
   // The Dashboard's head office count reads the same function (dashboard-stats.js), so both pages agree on every student.
@@ -188,7 +207,7 @@
 
   const api = { TDS_RATE, FLYWIRE_INCENTIVE_RATE, UNIT, FLEX_FIELDS, unitField, flexNpr, parseIncentiveInput, incentiveLabel, incentiveTyped,
     BRANCH_SHARE_PERCENT, isBranchSource, num, round2, flywireIncentive, computeSummary, paymentsTotal, additionalTotal,
-    universityCommission, groupByUniversity, displayDate, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS, computeEarnings };
+    universityCommission, BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey, commissionBase, studentCommission, groupByUniversity, displayDate, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS, computeEarnings };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IncentiveCalc = api;
 })(this);

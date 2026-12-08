@@ -5,11 +5,39 @@
 
 const { round2, groupByUniversity, displayDate } = require('./calc');
 // Student Details' own fee math, so the tuition fee shown always matches what's shown over there.
-const { netTuitionFee, unclearFees } = require('../student-details/calc');
+const { netTuitionFee, unclearFees, readAmount, resolveDiscount, feeAfterScholarship } = require('../student-details/calc');
 const { plainPartner } = require('../student-details/card-fields');
 const { isoDate } = require('../student-details/dashboard-stats');
 // Version 1.1: counted for incentive when the visa was received (a real date in Visa Received Date).
 const visaReceived = (r) => Boolean(isoDate(r['VISA RECEIVED DATE'])) && !['Visa Rejected', 'Withdrawn'].includes(String(r['APPLICATION STATUS'] || '').trim());
+
+// The five fee columns of the Incentive page (answer 67, the owner, 8 Dec 2026), read-only, copied from the student's row of
+// All Students, worked out exactly as the net fee always was (answer 36): Scholarship is of the Gross Fee, Early Bird and Additional
+// Discount of the fee after the scholarship; each discount a fixed amount or a percentage. Each discount is given in pounds, and the
+// percentage it was entered as (null when it was entered as an amount). A cell that cannot be read for sure counts as nothing
+// (unclearFees names it, and the page says "Fee unclear"), so no commission is ever worked out on a guessed fee.
+const PCT = /(-?\d+(?:\.\d+)?)\s*%/;
+function pctOf(raw) {
+  const m = String(raw === null || raw === undefined ? '' : raw).replace(/(\d),(?=\d{3}(?:\D|$)|\d{2},)/g, '$1').match(PCT);
+  return m ? parseFloat(m[1]) : null;
+}
+function feeParts(row) {
+  const r = row || {};
+  const unclear = unclearFees(r);
+  const bad = (c) => unclear.includes(c);
+  const gross = bad('GROSS FEE') ? 0 : readAmount(r['GROSS FEE']).value;
+  const base = feeAfterScholarship(r);
+  const part = (col, against) => (bad(col) || bad('GROSS FEE') ? 0 : round2(resolveDiscount(r[col], against)));
+  const pct = (col) => (bad(col) ? null : pctOf(r[col]));
+  return {
+    grossFee: round2(Math.max(0, gross)),
+    scholarship: part('SCHOLARSHIP', gross), scholarshipPct: pct('SCHOLARSHIP'),
+    earlyBirdDiscount: part('EARLY BIRD DISCOUNT', base), earlyBirdDiscountPct: pct('EARLY BIRD DISCOUNT'),
+    additionalDiscount: part('ADDITIONAL DISCOUNT', base), additionalDiscountPct: pct('ADDITIONAL DISCOUNT'),
+    // The Net Tuition Fee (it was called Total Tuition Fee): Gross − Scholarship − Early Bird − Additional, never below 0.
+    tuitionFee: String(r['GROSS FEE'] || '').trim() ? round2(netTuitionFee(r)) : 0,
+  };
+}
 
 // Student Details -> the fields Incentive cares about. Everything else (visa lodge dates, language test, other tuition
 // figures, etc.) stays over there. `agent` is the University Partner column: the agent's name; `source` is the Student Source column.
@@ -25,7 +53,7 @@ function normalizeStudent(row, intake) {
     agent: plainPartner(row['UNIVERSITY PARTNER']), // "Direct (X)" counted as X, as on the Dashboard and Partners
     source: String(row['STUDENT SOURCE'] || '').trim(), // the Student Source column of Student Details
     studentId: row['STUDENT ID'] || '',
-    tuitionFee: String(row['GROSS FEE'] || '').trim() ? round2(netTuitionFee(row)) : 0,
+    ...feeParts(row), // grossFee, scholarship, earlyBirdDiscount, additionalDiscount (with their %), tuitionFee (the net fee)
     visaIssuedDate: displayDate(row['VISA RECEIVED DATE']),
     ...(unclear.length ? { feeUnclear: unclear } : {}),
   };
@@ -58,4 +86,4 @@ function syncFromWorkbook(workbook) {
   return { ok: true, intakes: names, byIntake };
 }
 
-module.exports = { normalizeStudent, syncFromWorkbook, uniqueNames, visaReceived };
+module.exports = { feeParts, normalizeStudent, syncFromWorkbook, uniqueNames, visaReceived };

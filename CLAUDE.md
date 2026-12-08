@@ -353,6 +353,27 @@ Read this before proposing or building any change. README.md explains the system
        rolling backup, daily copies and backups cover it; old data without it reads 0, no migration. Routes:
        `GET|POST /incentive/api/advances/:intake/additional`, `PUT|DELETE .../additional/:id`. See `test/incentive-additional.test.js`.
 
+## The owner's decision (8 Dec 2026, Incentive: the fee columns, and the commission on the Net or the Gross fee)
+
+67. **Five fee columns, read-only from All Students, and the commission on the Net or the Gross fee, per student.**
+    1. **The fee columns** stand where "Total Tuition Fee (£)" stood, in this order: Gross Fee (£), Scholarship (£), Early Bird Discount
+       (£), Additional Discount (£), **Net Tuition Fee (£)** (renamed from Total Tuition Fee). All copied from the student's row of All
+       Students (nothing is typed on Incentive; tooltips "From All Students"). Net = Gross − Scholarship − Early Bird − Additional, exactly
+       as before (`netTuitionFee`, answer 36). Each discount shows its pound value; one entered as a % shows the % small and grey
+       ("1,500.00 (10%)"). `feeParts` in counselor-incentive/incentive-data.js. The grid keeps its separate columns (answer 63) and
+       scrolls sideways inside its frame.
+    2. **The basis:** when Admin types or changes a Commission %, the canvas question window asks "Is this commission on the Net fee
+       (£12,500: tuition − scholarship − early bird − additional discount) or on the Gross fee (£15,000)?" with Cancel first, then
+       "On the Net fee (£…)" and "On the Gross fee (£…)" (`NiecUI.choose`, shared/ui.js). The answer is that student's confirmation and is
+       saved for the student; the university's last answer is offered first (the focused green button) for its next student, and the
+       other can still be chosen. Commission Amount (£) = (Net or Gross) × Commission %, with a small grey "on net" / "on gross" in the
+       cell (and its tooltip); clicking it, or retyping the %, asks again. Cancel leaves the rate as it was.
+    3. **Everything follows the basis:** Company Earnings, the branch 70% share, percent incentives (% of commission), the Payment
+       Summary, the Excel export (the five fee columns and "Commission on") and the advisor tools (`studentCommission` in calc.js).
+    4. **Stored data (approved by the owner):** `uniCommissionBasis` ('net' or 'gross') beside the Commission % in commissions.json, and
+       `_universityBasis` (the last basis per university name) in the same file, so the same rolling backup, daily copies and backups
+       cover them. Old data has no basis and reads as Net: no amount changes by itself. See `test/incentive-fees-basis.test.js`.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines

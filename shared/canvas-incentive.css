@@ -228,3 +228,16 @@
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive dialog.add-pay-dialog .apd-foot .apd-save:hover { background: #14532d !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive dialog.add-pay-dialog .apd-foot button:disabled { opacity: .6 !important; cursor: wait !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive dialog.add-pay-dialog button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+
+/* Answer 67 (the owner, 8 Dec 2026): the five fee columns copied from All Students and the commission on the Net or the Gross fee.
+   A discount entered as a % shows the % small and grey after its pound value; the Commission Amount's "on net" / "on gross" is the
+   same small grey words, a quiet link that asks again. Only these two marks; the columns keep the grid's number-column width. */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pct-hint { color: #69707c !important; font-size: 12px !important; font-weight: 400 !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .basis-hint { display: inline !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #69707c !important; font-size: 12px !important; font-weight: 400 !important; line-height: inherit !important; text-decoration: underline dotted #b9bec7 !important; text-underline-offset: 2px !important; cursor: pointer !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .basis-hint:hover { color: #14532d !important; text-decoration-color: #14532d !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .basis-hint:focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; border-radius: 3px !important; }
+/* The Net-or-Gross question has two answers with their amounts beside Cancel: the window is wide enough to keep its three buttons on
+   one row (at 910 px wide too), never wider than the screen. */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive dialog.ui-dialog.ui-choose { width: min(600px, calc(100vw - 32px)) !important; max-width: min(600px, calc(100vw - 32px)) !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive dialog.ui-dialog.ui-choose .ui-actions { flex-wrap: wrap !important; justify-content: flex-end !important; gap: 8px !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive dialog.ui-dialog.ui-choose .ui-actions button { flex: none !important; margin: 0 !important; }

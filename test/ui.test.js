@@ -521,11 +521,16 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
       await page.keyboard.press('Control+A');
       await page.keyboard.type(text);
       await page.keyboard.press('Enter');
-      await page.waitForSelector('.eg-box');
-      await page.click('.eg-ok');
+      if (label === 'Commission %') { // answer 67: a Commission % asks whether it is on the Net or the Gross fee (that is its confirmation)
+        await page.waitForSelector('dialog.ui-choose[open]');
+        await page.click('dialog.ui-choose button[data-value="net"]');
+      } else {
+        await page.waitForSelector('.eg-box');
+        await page.click('.eg-ok');
+      }
       await page.waitForTimeout(250);
     };
-    await enter('Commission %', '10'); // 10% of the £16,000 tuition: a £1,600 commission
+    await enter('Commission %', '10'); // 10% of the £16,000 net tuition: a £1,600 commission
     await enter('Enrollment Incentive', '£100'); // was Rs 10,000 from the earlier test: now pounds
     const unit = (label) => cell(label).locator('select.unit-select').inputValue();
     const amount = async (label) => (await cell(label).locator('.amount').textContent()).trim();
