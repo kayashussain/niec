@@ -90,7 +90,7 @@ test('on an earlier intake the Follow-up Team has exactly what it has on the new
   });
   assert.deepStrictEqual(answers(oldSheet, oldSheet.rows[0]), answers(newSheet, newSheet.rows[0]), 'an Inquiry student');
   assert.deepStrictEqual(answers(oldSheet, oldSheet.rows[1]), answers(newSheet, newSheet.rows[1]), 'a Defer student');
-  assert.deepStrictEqual(answers(oldSheet, oldSheet.rows[0]).edit, cols.map((c) => c === 'REMARKS'), 'Remarks only');
+  assert.deepStrictEqual(answers(oldSheet, oldSheet.rows[0]).edit, cols.map((c) => c === 'REMARKS' || c === 'STUDENT SOURCE'), 'Remarks, and the Student Source (every team, the owner, 8 Dec 2026, answer 64: on the card only)');
   assert.strictEqual(Teams.inView(fu, wb, oldSheet.id, oldSheet.rows[2]), false, 'a Mock Stage student of the earlier intake is not theirs');
   assert.strictEqual(Teams.inView(fu, wb, 'sheet-hidden', wb.sheets[0].rows[0]), false, 'a hidden intake stays closed');
 

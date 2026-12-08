@@ -98,15 +98,15 @@ test('the Application Team: who it can reach, what it can change, and every refu
   assert.strictEqual(typeof (await row(inApp))['COURSE NAME'], 'string');
   assert.ok((await row(inApp))['COURSE NAME'].length <= 240);
 
-  // Student Source: a listed source yes, a branch never, a made-up one never.
+  // Student Source: a listed source yes, a branch too (the owner, 8 Dec 2026, answer 64), a made-up one never.
   const src = (c, id, v) => c('POST', `/api/cards/${id}/source`, { source: v });
-  assert.strictEqual((await src(app, inApp, 'Chitwan Branch')).status, 403);
   assert.strictEqual((await src(app, inApp, 'Made Up Source')).status, 400);
   assert.strictEqual((await src(app, inApp, 'Social Media')).status, 200);
   assert.strictEqual((await row(inApp))['STUDENT SOURCE'], 'Social Media');
+  assert.strictEqual((await src(app, inApp, 'Chitwan Branch')).status, 200, 'the Application Team gives a branch too (answer 64)');
   assert.strictEqual((await src(admin, inApp, 'Chitwan Branch')).status, 200, 'Admin gives a branch');
-  assert.strictEqual((await src(app, inApp, 'Agent')).status, 403, 'a branch student\'s source stays Admin\'s');
-  assert.strictEqual((await row(inApp))['STUDENT SOURCE'], 'Chitwan Branch');
+  assert.strictEqual((await src(app, inApp, 'Agent')).status, 200, 'a branch student\'s source is changed by the team too (answer 64)');
+  assert.strictEqual((await row(inApp))['STUDENT SOURCE'], 'Agent');
 
   // The notes keep every change with who did it.
   const notes = (await card(admin, inMock)).json.card.notes.map((n) => n.text).join('\n');

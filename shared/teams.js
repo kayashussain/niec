@@ -387,16 +387,13 @@
     const team = teamOf(x);
     if (!team) return true;
     if (team.readOnly) return false;
-    // Only Admin can change a student's source (Branch, Head Office, ...). Others may only set it once, while
-    // it is still blank, on a student their own department added.
-    if (col === SOURCE && row) {
-      // The Application Team changes the Student Source on the student card of a student it has (the owner, 22 Nov 2026).
-      // A branch student's Source stays Admin's (the branch finds its students by it).
-      if (ownTeamApplication(x) && ['Application Stage', 'Mock Stage'].includes(String(row[STATUS] || '').trim()) && !BRANCH_LIST.some((n) => `${n} Branch` === String(row[SOURCE] || '').trim())) return true;
-      return isBlank(row[SOURCE]) && team.departments.includes(row._addedByTeam) && NEW_STUDENT_COLUMNS.includes(col);
-    }
-    // Their own branch's students: every column but the Student Source.
-    if (row && ownedByBranch(team, row)) return col !== SOURCE;
+    // Every team sets or changes the Student Source of a student it may change on its card (the owner, 8 Dec 2026, CLAUDE.md answer 64),
+    // a branch student too, and a branch on its own students: the card asks first when a source already there is changed. Who may
+    // change the student at all is the caller's (portal-api.js canChange and the card's Profile tab); view-only accounts never.
+    // On All Students the source is not a cell (it is chosen on the card), so the sheet's saves refuse it (sheetEdits).
+    if (col === SOURCE && row) return true;
+    // Their own branch's students: every column.
+    if (row && ownedByBranch(team, row)) return true;
     if (team.editable.has(col)) return true;
     if (!row && team.sources.size) return col !== SOURCE; // asked in general (not about one student)
     return Boolean(row && team.departments.includes(row._addedByTeam) && NEW_STUDENT_COLUMNS.includes(col));

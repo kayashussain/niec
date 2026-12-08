@@ -207,17 +207,20 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
       assert.strictEqual(fake.status, 200);
       assert.strictEqual((await admin('GET', `/api/cards/${id}`)).json.card.notes.find((n) => n.text === 'Moved to Visa Issued').kind, 'note');
       assert.strictEqual((await app('POST', `/api/cards/${id}/notes`, { text: 'Call back', next: '2099-99-99' })).status, 400);
-      // A Mock Stage student (written outside the team's sheet) gets the same checks as the sheet: never made a branch student.
+      // A Mock Stage student (written outside the team's sheet) gets the same checks as the sheet: a blank source is filled in, a branch
+      // too (the owner, 8 Dec 2026, answer 64); a made-up one never.
       const blankSrc = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Ravi', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000089' });
+      const madeUp = await app('POST', '/api/students/merge', { id: blankSrc, fields: { 'STUDENT SOURCE': 'Made Up' } });
+      assert.ok(!(madeUp.json.filled || []).includes('STUDENT SOURCE'), JSON.stringify(madeUp.json));
       const merged = await app('POST', '/api/students/merge', { id: blankSrc, fields: { 'STUDENT SOURCE': 'Chitwan Branch' } });
-      assert.notStrictEqual(merged.status, 200, JSON.stringify(merged.json));
-      assert.notStrictEqual((await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === blankSrc)['STUDENT SOURCE'], 'Chitwan Branch');
+      assert.strictEqual(merged.status, 200, JSON.stringify(merged.json));
+      assert.strictEqual((await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === blankSrc)['STUDENT SOURCE'], 'Chitwan Branch');
     }
     // The Student Source is changed on the student card.
     const src = await app('POST', `/api/cards/${id}/source`, { source: 'Social Media' });
     assert.strictEqual(src.status, 200, JSON.stringify(src.json));
     assert.strictEqual((await rowNow())['STUDENT SOURCE'], 'Social Media');
-    assert.match(await notesOf(id), /Student Source: "Visitor" \u2192 "Social Media"/);
+    assert.match(await notesOf(id), /Student source changed from Visitor to Social Media by /);
   }
   // Status stays open: the Application Team moves a student on to Mock Stage from the sheet (the card has no stage control).
   const sheet2 = (await app('GET', '/api/data')).json;

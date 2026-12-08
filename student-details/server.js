@@ -35,7 +35,7 @@ const {
 const { createAccounts, checkerKeyOk } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
-  isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, kindOf, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
+  isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
   rowProblem, addProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
@@ -838,11 +838,11 @@ function cellValueError(cells, sheet, user) {
     if (!columns.has(col)) return `There is no column called ${col.slice(0, 60)} on this sheet.`;
     if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) return 'A cell can only hold text.';
     if (col === 'STUDENT SOURCE' && String(value ?? '').trim()) {
-      // Only a source the portal offers; a branch is only given by a branch team (it decides who sees the student).
+      // Only a source the portal offers. A branch too, from every team (the owner, 8 Dec 2026, CLAUDE.md answer 64: the card says first
+      // that the student will then show in that branch's list).
       const v = String(value).trim();
       const known = CardFields.STORED_SOURCES.find((x) => x.toLowerCase() === v.toLowerCase());
       if (!known) return 'Please choose the Student Source from the list.';
-      if (CardFields.isBranchValue(known) && user && kindOf(user) !== 'branch') return 'Only a branch can add a student under its own branch.';
     }
     if (String(value ?? '').length > MAX_CELL_CHARS) return `A cell can hold up to ${MAX_CELL_CHARS} characters.`;
     // Version 1.2 (a stage is not an event: the saved day is): the day of an event holds only a real date (or nothing).
@@ -941,6 +941,9 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
       && s.rows.every((r) => r && typeof r === 'object' && !Array.isArray(r)))) return { status: 400, body: { error: 'The sheet that was sent could not be read. Reload the page and try again.' } };
   const worked = teamChanges(req.user, baseView, mineView, CALCULATED_COLUMNS);
   const { errors, adds, deletes } = worked;
+  // The Student Source is chosen on the student card, where a change is asked about first and written in the student's Notes and history
+  // (the owner, 8 Dec 2026, CLAUDE.md answer 64). All Students has no source cell, so its saves never change one.
+  if (fromSheet && worked.changes.some((c) => c.col === 'STUDENT SOURCE')) errors.push("Change the student's source on the student card.");
   // The Application Team changes a student only on the student card (the owner, 22 Nov 2026): from the sheet only a row's colour and its
   // Status (to move a student on) are kept (with rows added and deleted); any other cell, such as a value the page tidied by itself, is left as it is, never refused.
   // The Mock Team's sheet works the same way (the owner, 3 Dec 2026: "if there are buttons, make sure they work for the Mock Team"): Colour

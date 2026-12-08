@@ -18,7 +18,7 @@
     // chosen by name; only a Head Office student is asked the Student source (Social Media, Visitor, ...), which no longer lists Branch
     // or Agent. What is saved is as before ("Chitwan Branch", "Agent" with the agent's name, "Social Media" ...), and value() also says
     // the Receiving Partner the answer means (the branch, the agent, or Head Office).
-    // Only a branch (or Admin) may tag a student with a branch, so everybody else is not offered it (the server would refuse it).
+    // Every team may tag a student with a branch (the owner, 8 Dec 2026, answer 64); `hideBranch` is kept for a form that asks otherwise.
     const startGroup = F.sourceGroup(initial.source) || '';
     const branchOk = !hideBranch || startGroup === 'Branch';
     const WHERE = ['Head Office', ...(branchOk ? ['Branch'] : []), 'Agent'];

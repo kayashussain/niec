@@ -38,7 +38,7 @@
       // Where the student came from is asked first (the owner, 5 Dec 2026): Head Office, Branch or Agent, then the rest.
       // A branch account adds its own students, so it is not asked: the server tags them with the branch.
       const branchOnly = !admin && lists.departments.length > 0 && lists.departments.every((d) => d.source);
-      const picker = branchOnly ? null : root.SourcePicker.create({ lists, hideBranch: !admin, required: true });
+      const picker = branchOnly ? null : root.SourcePicker.create({ lists, required: true }); // a branch is offered to every team (the owner, 8 Dec 2026, answer 64)
       if (picker) { form.append(el('h3', '', 'Source')); const g = el('div', 'p-form p-form-2'); picker.nodes.forEach((n) => g.append(n)); form.append(g); }
       group('Student', make('FIRST NAME', 'First name', { max: 80, required: true }), make('LAST NAME', 'Last name', { max: 80, required: true }),
         make('EMAIL', 'Email', { max: 254, required: true, placeholder: 'student@example.com' }), make('CONTACT NUMBER', 'WhatsApp number', { required: true, max: 40, placeholder: '98XXXXXXXX' }),
