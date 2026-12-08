@@ -58,6 +58,10 @@
     if (before && before.blur) before.blur();
     frame.tabIndex = -1;
     frame.focus({ preventScroll: true });
+    // The card takes a few seconds to arrive in the panel on the live server (2.5 to 4.3 s measured, 8 Dec 2026). Until it has, the
+    // keyboard is in the frame's empty first page, where nothing heard Escape, so the panel stayed open. That empty page hears it now
+    // (it is replaced by the card's own page, whose Escape closes the panel as before).
+    try { const blank = frame.contentDocument; if (blank) blank.addEventListener('keydown', onKey); } catch (e) { /* the card's page is already there */ }
     current = { back, drawer, frame, onKey, onMessage, before, onClose };
   }
 
