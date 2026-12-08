@@ -527,7 +527,16 @@
         if (!cur) return r; // a student the step brings back (Undo of Delete rows): as they were saved
         const changes = {};
         new Set([...Object.keys(cur), ...Object.keys(r)]).forEach((c) => { if (!c.startsWith('_') && String(cur[c] ?? '') !== String(r[c] ?? '')) changes[c] = r[c] ?? ''; });
-        const why = Object.keys(changes).length ? refusedChange(cur, changes) : '';
+        let why = Object.keys(changes).length ? refusedChange(cur, changes) : '';
+        // A team's Undo or Redo of a stage move is a stage move too (the workflow review of 8 Dec 2026): only one the team may make now.
+        // Before, Undo of Application Stage to Hold sent Hold back to Application Stage, the server refused it ("Your team can't move a
+        // student from Hold to Application Stage") and the page stood at "Not saved. Reload to continue", showing a stage the server did not
+        // have. Withdrawn is never set this way (its reason window, answer 60).
+        if (!why && isTeam() && 'APPLICATION STATUS' in changes) {
+          const to = String(changes['APPLICATION STATUS'] || '').trim();
+          const ck = to === 'Withdrawn' && withdrawsHere(cur) ? { ok: false, message: 'Withdrawn is chosen in Application Status, with its reason.' } : Teams.checkMove(me, cur, to);
+          if (!ck.ok) why = ck.message;
+        }
         if (!why) return r;
         refused.push([cur, why]);
         touched = true;

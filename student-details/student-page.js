@@ -216,6 +216,15 @@
         if (srcC && !(await askSourceChange(srcBase, srcValue(), srcStart))) return;
         ok.disabled = true; ok.textContent = 'Saving...';
         try {
+          // Two people on one student (the workflow review of 8 Dec 2026): a source someone else changed while this window was open is
+          // not overwritten (the question above named the source as it was): said before anything of the window is saved, and the
+          // server refuses it too (`seen`).
+          if (srcC) {
+            const fresh = await api('/api/cards/' + encodeURIComponent(id));
+            const fp = (fresh.card && fresh.card.profile) || {};
+            const there = { source: (fresh.student && fresh.student.source) || '', detail: fp.sourceDetail || '', remarks: fp.sourceRemarks || '', platform: fp.sourcePlatform || '', way: fp.sourceWay || '' };
+            if (Object.keys(srcStart).some((k) => there[k] !== srcStart[k])) { ok.disabled = false; ok.textContent = 'Save changes'; return bad(`The student's source was changed to ${F.sourceWords(there) || 'no source'} by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`); }
+          }
           const sheet = {}; const prof = { markSaved: true };
           c.forEach((k) => { if (SHEET.includes(k)) sheet[k] = v[k]; else prof[k] = v[k]; });
           const was = { sheet: {}, prof: {} }; const now2 = { sheet: {}, prof: {} };
@@ -228,7 +237,7 @@
           await api(`/api/cards/${id}/profile`, { ...prof, seen: { ...was.prof } });
           if (srcC) {
             const sv = srcValue();
-            const r = await api(`/api/cards/${id}/source`, { ...sv });
+            const r = await api(`/api/cards/${id}/source`, { ...sv, seen: { ...srcStart } });
             was.source = { ...srcStart }; now2.source = { ...sv };
             // A branch that moved its own student to another source no longer has the student (answer 64): the card closes.
             if (r && r.gone) { close(); say('Saved. The student is no longer in your list.'); setTimeout(closeCard, 1500); return; }

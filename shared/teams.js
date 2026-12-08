@@ -132,6 +132,7 @@
   }));
   // Whether this account moves students to Withdrawn from All Students and the card with the reason window (not Admin, a branch alone
   // or the Follow-up Team, which keep their own ways). `row` (optional): a student already at Withdrawn cannot be moved there again.
+  const WITHDRAW_BY_WINDOW = 'Choose Withdrawn in Application Status: it asks the reason and what the student said before the move is saved.';
   function withdrawsAny(x, row = null) {
     const team = teamOf(x);
     if (!team || team.readOnly || !team.departments.some((d) => WITHDRAW_DEPARTMENTS.includes(d))) return false;
@@ -690,8 +691,14 @@
           if (col.startsWith('_') || skip.has(col)) return;
           if (String(before[col] ?? '') === String(row[col] ?? '')) return;
           if (col === STATUS) {
+            // The Application Team and the Mock Team move a student to Withdrawn only through its reason window (answer 60, POST
+            // /api/students/:id/withdraw), which writes the reason and what the student said: a sheet save that sets Withdrawn (a stale
+            // page, a crafted save) would leave the Follow-up Team "No reason written" (the workflow review of 8 Dec 2026).
+            if (String(row[col] ?? '').trim() === 'Withdrawn' && team && withdrawsAny(x, before) && !ownedByBranch(team, before)) { errors.push(WITHDRAW_BY_WINDOW); return; }
             const check = checkMove(x, { ...row, [SOURCE]: before[SOURCE] }, String(row[col] ?? '').trim(), String(before[col] ?? '').trim()); // ownership is by what the server has
-            if (!check.ok) { errors.push(check.message.split('\n')[0]); return; }
+            // The whole message, its list on one line: the first line alone ended "Please fill these first:" with nothing after it (the
+            // workflow review of 8 Dec 2026, a page that was behind).
+            if (!check.ok) { errors.push(check.message.replace(/:\n\n• /, ': ').replace(/\n• /g, ', ')); return; }
           } else if (!canEdit(x, col, before)) { // `before`: what the server has, not what was sent
             errors.push(`Your team can't change ${label(col)}.`);
             return;

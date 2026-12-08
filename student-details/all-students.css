@@ -201,6 +201,9 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list thead th .filter-btn.active::before { background: var(--as-green) !important; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-list .footbar { flex: none; min-height: 40px !important; padding: 0 16px !important; margin: 0 !important; border-top: 1px solid var(--as-line) !important; background: var(--as-head) !important; font: 400 13px var(--as-font) !important; color: var(--as-mute) !important; display: flex; align-items: center; }
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .conflict-banner:not([hidden]) { margin: 0 40px 12px !important; border-radius: 10px; }
+/* Its "Reload latest" in the page's green, not the Chrome blue (the workflow review of 8 Dec 2026: a refused save showed a blue button). */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .conflict-banner .btn.btn-primary { border: 1px solid transparent !important; background: var(--as-btn) !important; color: #fff !important; box-shadow: none !important; font-family: var(--as-font) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .conflict-banner .btn.btn-primary:hover { background: var(--as-btn-hover) !important; }
 
 /* Tablets and phones */
 @media (max-width: 1180px) {

@@ -2929,6 +2929,14 @@ function createPortalApi({
       const PARTS = [['detail', 'sourceDetail'], ['remarks', 'sourceRemarks'], ['platform', 'sourcePlatform'], ['way', 'sourceWay']];
       const before = { source: text(found.row['STUDENT SOURCE']), ...Object.fromEntries(PARTS.map(([k, key]) => [k, text(p0[key])])) };
       const value = text(body.source).slice(0, 60);
+      // Two people on one student (the workflow review of 8 Dec 2026): Edit profile sends the source as it was when the window opened
+      // (`seen`). One someone else changed since, to another than this save's, is not overwritten without a word (its warning, answer 64,
+      // named the old source, or none at all when it was empty): nothing is written and the window says so. Undo sends no `seen`.
+      if (body.seen && typeof body.seen === 'object' && body.undo !== true) {
+        const want = { source: value, ...Object.fromEntries(PARTS.map(([k]) => [k, body[k] !== undefined ? text(body[k]) : before[k]])) };
+        const moved = ['source', ...PARTS.map(([k]) => k)].some((k) => body.seen[k] !== undefined && text(body.seen[k]) !== before[k] && before[k] !== want[k]);
+        if (moved) { sendJSON(res, 409, { error: `The student's source was changed to ${Fields.sourceWords(before) || 'no source'} by someone else while this window was open. Nothing of the source was saved. Close the window to see it, then make your change again.`, changedMeanwhile: 'STUDENT SOURCE' }); return true; }
+      }
       if (value !== before.source) {
         const done = setSource(req, found, value);
         if (done.error) { sendJSON(res, done.status, { error: done.error }); return true; }
