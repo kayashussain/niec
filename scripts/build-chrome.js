@@ -2174,6 +2174,10 @@ ${A} body:not(#pt0) ${SH} :is(.bp-savebar, .pu-savebar) .btn { height: 40px; min
 ${A} body:not(#pt0) ${SH} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) { height: 40px; min-height: 40px; border-radius: 10px; box-sizing: border-box; box-shadow: none; }
 ${L} body:not(#pt0) ${SH} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #d0d5dd; box-shadow: none; }
 ${L} body:not(#pt0) ${SH} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus { border-color: #166534; box-shadow: inset 0 0 0 1px #166534, 0 0 0 3px #e6f2ea; outline: 0; }
+/* Night review 12 C (8 Dec 2026): the editor's drop-downs (Status, the commission's Intake, Apply through) end in the canvas's line
+   chevron in green (16px, stroke 2, as boards P4 and R2), not Chrome's black arrow; layout unchanged. */
+${A} body:not(#pt0) ${SH} select { -webkit-appearance: none; appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2314532d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
+${A} body:not(#pt0) ${SH} select::picker-icon { display: none; content: none; }
 ${A} body:not(#pt0) ${SH} textarea { border-radius: 10px; }
 ${A} body:not(#pt0) ${SH} :is(.p-label, .p-field > span, .pu-field > span) { font-size: 13px; font-weight: 500; line-height: 18px; }
 ${L} body:not(#pt0) ${SH} :is(.p-label, .p-field > span, .pu-field > span) { color: #3d434d; }

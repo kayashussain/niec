@@ -316,7 +316,7 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 22px !important; text-align: left !important; justify-content: flex-start !important; align-items: stretch !important; }
 /* the chosen tile's 2px border: 2.44 page px is 2 screen px at the page's 0.82 zoom (2px draws as 1); the padding gives back the 0.44 */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile.is-pick { border-width: 2.44px !important; padding: 21.56px !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-top { display: flex !important; align-items: center !important; gap: 8px !important; min-height: 22px !important; margin: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile-top { display: flex !important; align-items: center !important; gap: 8px !important; min-height: 22px !important; margin: 0 !important; color: var(--uv-green-h) !important; } /* board U1: the tile's top line in the canvas green (night 12 C; it was Chrome blue #0b57d0) */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-ico svg { width: 18px !important; height: 18px !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tag { display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 8px !important; font-size: 12px !important; line-height: 1 !important; white-space: nowrap !important; box-sizing: border-box !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page .ic-tile-name { margin: 0 !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
