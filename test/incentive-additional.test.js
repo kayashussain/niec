@@ -188,6 +188,10 @@ test('on the server: Admin adds, edits and removes; the checks; Activity; the ba
   await t.test('a save of the intake\'s other settings keeps the additional payments', async () => {
     assert.ok((await owner.put(`/incentive/api/advances/${I}`, { basicSalary: 80000 })).ok);
     assert.strictEqual((await (await owner.call(url)).json()).additionalPayments.length, 2);
+    // The salary never set was the page's default of 70,000: Activity says so, not "0 → 80000" (8 Dec 2026 review).
+    await new Promise((r) => setTimeout(r, 300));
+    const log = fs.readdirSync(dir).filter((f) => /activity/i.test(f)).map((f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch (e) { return ''; } }).join('\n');
+    assert.match(log, /advances › Basic Salary \(per month, NPR\): 70000 → 80000/);
   });
 
   await t.test('Admin edits and removes; a line that is gone is a 404', async () => {

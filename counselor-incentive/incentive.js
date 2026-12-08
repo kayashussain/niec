@@ -25,7 +25,7 @@ const {
 const { advancesByName, setAdvance } = require('./advances');
 const { syncFromWorkbook, uniqueNames } = require('./incentive-data');
 const { isAdmin } = require('../shared/teams');
-const { BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey } = require('./calc');
+const { BASIS, BASIS_KEY, UNIVERSITY_BASIS_KEY, basisOf, uniKey, DEFAULT_BASIC_SALARY, DEFAULT_SALARY_MONTHS } = require('./calc');
 
 const EXCHANGE_RATE_URL = 'https://api.exchangerate-api.com/v4/latest/GBP';
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -492,7 +492,9 @@ function createIncentive({ dataDir, studentDataFile, getWorkbook, activity }) {
         entry.updatedAt = new Date().toISOString();
         const all = setAdvance(stored, sheets, intake, entry);
         writeWithBackup(ADVANCES_FILE, 'advances.backup.json', all);
-        recordChanges(req, `${intake} advances`, existing, entry, ['previousAdvance', 'basicSalary', 'salaryMonths']);
+        // A salary never set is the page's default (70,000 a month, 4 months), so the record says "70000 → 75000", not "0 → 75000".
+        const salaryShown = { basicSalary: DEFAULT_BASIC_SALARY, salaryMonths: DEFAULT_SALARY_MONTHS };
+        recordChanges(req, `${intake} advances`, { ...salaryShown, ...existing }, { ...salaryShown, ...entry }, ['previousAdvance', 'basicSalary', 'salaryMonths']);
         if (paymentLines.length || manualLines.length) activity.record(req, req.user, 'Changed', { app: 'Incentive', changes: manualLines.concat(paymentLines) });
         notifyLive();
         return sendJSON(res, 200, entry);
