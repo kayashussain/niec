@@ -137,7 +137,7 @@ test('design F1: stopped students, Bring back, progress and tasks reach the Foll
   // A student who moved on shows where they stand.
   const inq = (await admin('POST', '/api/students/new', { stage: 'Inquiry', fields: { 'FIRST NAME': 'Bikash', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9811100001' } })).json.id;
   const o = (await fu('POST', `/api/cards/${inq}/options`, { university: 'North Made-up University', course: 'BSc Computing' })).json.option;
-  assert.strictEqual((await fu('POST', `/api/cards/${inq}/options/send`, { ids: [o.id], partners: { [o.id]: 'Direct' } })).status, 200);
+  assert.strictEqual((await fu('POST', `/api/cards/${inq}/options/send`, { ids: [o.id] })).status, 200); // answer 70: no partner from the team
   s = await of(inq);
   assert.strictEqual(s.state, 'sent');
   assert.strictEqual(s.progress.university, 'North Made-up University');

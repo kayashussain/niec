@@ -88,6 +88,33 @@
   const UNI_COLUMNS = ['UNIVERSITY NAME', 'COURSE NAME', PARTNER];
   const seesPartnerOf = (team) => !team || (!team.readOnly && team.departments.includes('application'));
   const seesPartner = (x) => seesPartnerOf(teamOf(x));
+  // Answer 70 (the owner, 9 Dec 2026): only Admin sets or changes a student's University Partner; not the Manager, not the Application
+  // Team, not any other team (canEdit below; the server refuses the rest). Who SEES it is unchanged (seesPartner).
+  const PARTNER_REFUSAL = 'Only Admin changes the University Partner.';
+  const setsPartner = (x) => isAdmin(x);
+
+  // ---- The branches and tasks (answer 70, the owner, 9 Dec 2026: tasks never cross branches) ----
+  // The branch team (chitwan, palpa ...) whose student this is: its Student Source is "<Branch> Branch". '' for a student of no branch.
+  const isBranchTeam = (id) => Boolean(DEPARTMENTS[id] && DEPARTMENTS[id].source);
+  function branchTeamOf(row) {
+    const src = String((row && row[SOURCE]) || '').trim();
+    if (!src) return '';
+    return Object.keys(DEPARTMENTS).find((d) => DEPARTMENTS[d].source && DEPARTMENTS[d].source.toLowerCase() === src.toLowerCase()) || '';
+  }
+  // A task given to a branch about a student that is not that branch's own (another branch's, or a student of no branch).
+  const taskCrossesBranch = (teamId, row) => isBranchTeam(teamId) && branchTeamOf(row) !== teamId;
+  // The teams offered in "Who should do it?" (and Reassign) for this student: every team as before, and of the branches only the
+  // student's own branch (none for a student of no branch).
+  const taskTeamsForRow = (list, row) => (list || []).filter((t) => !isBranchTeam(t.id) || t.id === branchTeamOf(row));
+  const BRANCH_TASK_REFUSAL = "A task about a student goes only to the student's own branch: tasks never go to another branch.";
+  // A student's Student Source moved from one branch to another branch (Palpa Branch to Chitwan Branch): only Admin, for a real mistake.
+  // Into a branch from a source that is not a branch, or out of a branch to one that is not, stays as answer 64 allows.
+  const isBranchSource = (v) => /\S\s+branch$/i.test(String(v || '').trim());
+  function branchMoveRefusal(x, from, to) {
+    const a = String(from || '').trim(); const b = String(to || '').trim();
+    if (!isBranchSource(a) || !isBranchSource(b) || a.toLowerCase() === b.toLowerCase() || isAdmin(x)) return '';
+    return `This student is ${a}'s. A student is not moved from one branch to another branch (${a} to ${b}): only Admin does that, for a real mistake. Ask Admin.`;
+  }
 
   // The stage moves a department may make. Follow-up can't move students on.
   const MOVES = [
@@ -393,6 +420,8 @@
 
   // `row` (optional): the student, so someone can also edit the basics of students their department added.
   function canEdit(x, col, row = null) {
+    // The University Partner: Admin only (answer 70), whoever else may change the student.
+    if (col === PARTNER) return setsPartner(x);
     const team = teamOf(x);
     if (!team) return true;
     if (team.readOnly) return false;
@@ -401,9 +430,9 @@
     // change the student at all is the caller's (portal-api.js canChange and the card's Profile tab); view-only accounts never.
     // On All Students the source is not a cell (it is chosen on the card), so the sheet's saves refuse it (sheetEdits).
     if (col === SOURCE && row) return true;
-    // University name, Course name and University Partner (the owner, 9 Dec 2026, CLAUDE.md answer 68): every team changes them on the
-    // card of a student it works on (its own stage, a branch's own student; the Application Team as before, below), the Mock Team and the
-    // Follow-up Team included. On All Students only the stage changes (answer 66). Who may change the card at all is the caller's.
+    // University name and Course name (the owner, 9 Dec 2026, CLAUDE.md answer 68): every team changes them on the card of a student it
+    // works on (its own stage, a branch's own student; the Application Team as before, below), the Mock Team and the Follow-up Team
+    // included. The University Partner is Admin's only (answer 70, at the top). On All Students only the stage changes (answer 66).
     if (row && UNI_COLUMNS.includes(col) && worksOnOf(team, row)) return true;
     // Their own branch's students: every column.
     if (row && ownedByBranch(team, row)) return true;
@@ -715,6 +744,9 @@
           } else if (!canEdit(x, col, before)) { // `before`: what the server has, not what was sent
             errors.push(`Your team can't change ${label(col)}.`);
             return;
+          } else if (col === SOURCE && branchMoveRefusal(x, before[col], row[col])) { // answer 70: never from one branch to another
+            errors.push(branchMoveRefusal(x, before[col], row[col]));
+            return;
           }
           changes.push({ sheetId: sheet.id, rowId: row._id, col, value: row[col] ?? '' });
         });
@@ -901,7 +933,7 @@
   }
 
   return {
-    PARTNER, UNI_COLUMNS, seesPartner,
+    PARTNER, UNI_COLUMNS, seesPartner, setsPartner, PARTNER_REFUSAL, isBranchTeam, branchTeamOf, taskCrossesBranch, taskTeamsForRow, BRANCH_TASK_REFUSAL, branchMoveRefusal,
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, maskAnswer, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,

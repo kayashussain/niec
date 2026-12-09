@@ -161,7 +161,7 @@ test('Admin\'s work lists on Today: read only, the Dashboard\'s rules, hidden in
   const got = (await admin('GET', '/api/today')).json;
   assert.ok(Array.isArray(got.work), 'Admin gets the work lists');
   const list = Object.fromEntries(got.work.map((x) => [x.key, x.students.map((r) => r.id)]));
-  assert.deepStrictEqual(Object.keys(list), ['check', 'offers', 'payment', 'casNotRequested', 'casWaiting', 'visaNotLodged', 'visaWaiting']);
+  assert.deepStrictEqual(Object.keys(list), ['check', 'offers', 'payment', 'casNotRequested', 'casWaiting', 'visaNotLodged', 'visaWaiting', 'crossBranch']); // answer 70: tasks given to another branch
   assert.ok(list.check.includes(id.noPayDate), 'a stage past a missing Payment Date');
   assert.ok(list.check.includes(id.order), 'days out of order');
   assert.deepStrictEqual(list.offers, [id.offer]);

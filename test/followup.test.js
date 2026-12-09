@@ -131,7 +131,7 @@ test('the follow-up list on the real server', { timeout: 120000 }, async (t) => 
   // Courses assigned to the Application Team move the student to Application Stage; the team keeps the student, view only.
   const o = (await fu('POST', `/api/cards/${a}/options`, { university: 'Made-up University', course: 'MSc Business' })).json.option;
   assert.ok(o, 'the team shortlists a course');
-  const sent = await fu('POST', `/api/cards/${a}/options/send`, { ids: [o.id], partners: { [o.id]: 'Direct' } });
+  const sent = await fu('POST', `/api/cards/${a}/options/send`, { ids: [o.id] }); // answer 70: no partner from the team
   assert.strictEqual(sent.status, 200, JSON.stringify(sent.json));
   const row = (await admin('GET', '/api/data')).json.sheets[0].rows.find((r) => r._id === a);
   assert.strictEqual(row['APPLICATION STATUS'], 'Application Stage');

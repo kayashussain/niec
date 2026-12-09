@@ -92,7 +92,8 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   const appCard = (await app('GET', `/api/cards/${sita}`)).json;
   // Every team gives every other team and Admin a task (the owner, 15 Nov 2026: the Application Team could not give the Mock Team one).
   // Never to its own team (the owner, 15 Nov 2026): the Application Team gives the Mock Team, the Follow-up Team, the branches and Admin.
-  assert.deepStrictEqual(appCard.assignTeams.map((x) => x.id), ['mock', 'followup', 'chitwan', 'pokhara', 'palpa', 'butwal', 'head'], 'a team gives tasks to the other teams, the branches and Admin');
+  // Answer 70 (9 Dec 2026): of the branches, only the student's own (none here: this student is of no branch).
+  assert.deepStrictEqual(appCard.assignTeams.map((x) => x.id), ['mock', 'followup', 'head'], 'a team gives tasks to the other teams and Admin; no branch for a student of no branch');
   assert.deepStrictEqual(appCard.handTeams.map((x) => x.id), appCard.assignTeams.map((x) => x.id), 'and reassigns to the same');
   assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks`, { team: 'application', text: 'x' })).status, 400, 'not to its own team');
   assert.match(appCard.assignTeams.find((x) => x.id === 'head').label, /^Owner \(Head of Recruitment\)$/);
@@ -227,6 +228,9 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.ok(!(await mock('GET', `/api/cards/${sita}`)).json.assignTeams.some((x) => x.id === 'mock'), 'the Mock Team does not give itself a task');
   assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'mock', reason: 'x' })).status, 403, 'a task is not reassigned to the team it is with');
   assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'application', reason: 'Back to us' })).status, 403, 'nor by a team to itself');
+  // Answer 70 (9 Dec 2026): a task never goes to a branch the student does not belong to (this student is of no branch yet).
+  assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'chitwan', reason: 'The branch meets the student' })).status, 403, 'not the student\'s branch');
+  assert.strictEqual((await admin('POST', `/api/cards/${sita}/source`, { source: 'Chitwan Branch' })).status, 200, 'Admin makes the student Chitwan Branch\'s');
   // A team or branch with nobody in it would get a task no one sees: it is refused until someone is in it.
   assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'chitwan', reason: 'The branch meets the student' })).status, 400, 'nobody is in the branch yet');
   await login('chitra', ['chitwan']);

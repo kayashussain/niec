@@ -453,7 +453,9 @@
   // Hand a task on to another team, in the same task (the owner, 14 Nov 2026): choose the team and say why. Resolves true once done.
   function handOn(task, { rowId, teams = [] }) {
     return dialog('Reassign task', (body, close) => {
-      const choices = teams.filter((t) => t.id !== task.team).map((t) => [t.id, t.label]);
+      // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches only the student's own is offered (Today sends each task's
+      // studentBranch; the card's list is already the student's own).
+      const choices = teams.filter((t) => t.id !== task.team && (!t.branch || task.studentBranch === undefined || t.id === task.studentBranch)).map((t) => [t.id, t.label]);
       body.append(el('p', 'p-muted p-small', 'The task and its updates move to the new team.'));
       const team = field('Reassign to', { kind: 'select', choices, wide: true });
       const why = field('Reason and next step', { kind: 'area', max: 2000, wide: true, placeholder: 'e.g. Mock passed. Please request the CAS.' });

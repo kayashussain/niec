@@ -192,10 +192,11 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'] || '', '');
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MSc Data Science and Computational Intelligence' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');
-    // Since answer 68 (the owner, 9 Dec 2026) every team that works on the student may also write it on the card, the Application Team
-    // too; the application of that university on the card then says the same.
-    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 200);
-    assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner written on the card (answer 68)');
+    // Answer 70 (9 Dec 2026): only Admin writes it on the card, not the Application Team; the application of that university on the card
+    // then says the same.
+    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 403);
+    assert.strictEqual((await admin('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 200);
+    assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner written on the card by Admin (answer 70)');
     assert.strictEqual((await app('GET', `/api/cards/${id}`)).json.card.options.find((o) => o.university === 'Coventry University').partner, 'QA');
     // Undo puts back a value kept in an older form (an older NOC word, a day written "17/07/2026"), which a normal save would refuse.
     {

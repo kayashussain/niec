@@ -118,7 +118,7 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
   let r = await sunita('POST', '/api/cards/inq2/options', { university: 'North Made-up University', course: 'BSc Computing' });
   ok(r, 'sunita shortlists');
   const opt = r.json.option || r.json.card.options.slice(-1)[0];
-  ok(await sunita('POST', '/api/cards/inq2/options/send', { ids: [opt.id], partners: { [opt.id]: 'Direct' } }), 'sunita sends on');
+  ok(await sunita('POST', '/api/cards/inq2/options/send', { ids: [opt.id] }), 'sunita sends on'); // answer 70: no partner
 
   // ---- Admin's own work, with values found nowhere else ----
   ok(await owner('POST', '/api/cards/pay1/sheet', { fields: { 'GROSS FEE': '17321', SCHOLARSHIP: '1913' }, confirmed: true }), 'fees');

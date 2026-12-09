@@ -529,9 +529,10 @@ test('a branch person sees and changes everything about their own branch student
   // ... but never past what proves a step: from Mock Stage straight to Visa Issued with no CAS or visa day is refused.
   assert.ok(edit('c2', S, 'Visa Issued').errors.length, 'a jump to Visa Issued needs the CAS and visa days');
   assert.deepStrictEqual(edit('c1', S, 'Inquiry').errors, []);
-  // The owner, 8 Dec 2026 (answer 64): a branch may hand its student to another branch (on the card, which asks first and says so).
-  // All Students has no source cell: its saves refuse a source change (server.js teamSave, test/source-change.test.js).
-  assert.deepStrictEqual(edit('c1', src, 'Pokhara Branch').errors, [], 'a branch moves its student to another branch on the card');
+  // Answer 70 (the owner, 9 Dec 2026, replacing answer 64's branch-to-branch move): a student is never moved from one branch to another
+  // branch except by Admin; out of the branch to a source that is not a branch stays allowed (test/rules-70.test.js).
+  assert.ok(edit('c1', src, 'Pokhara Branch').errors.some((e) => /not moved from one branch to another branch/.test(e)), 'a branch never moves its student to another branch');
+  assert.deepStrictEqual(edit('c1', src, 'Visitor').errors, [], 'out of the branch to a source that is not a branch, as answer 64');
 
   const added = copy();
   added.sheets[0].rows.push({ _id: 'n1', [S]: 'Inquiry', _addedByTeam: 'chitwan', 'FIRST NAME': 'Nabin', [src]: 'Pokhara Branch' });

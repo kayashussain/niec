@@ -326,7 +326,8 @@ Read this before proposing or building any change. README.md explains the system
        source, so they never ask).
     4. **Branches:** a branch finds its students by "X Branch". A change into or out of a branch adds one line: "The student will then
        show in {Branch}'s list, and no longer in {other}'s." (or "…will no longer show in your branch's list" for the person's own
-       branch). It is allowed, with that line; every team may give a branch as the source, in Add student too. A branch that moves its
+       branch). It is allowed, with that line; every team may give a branch as the source, in Add student too. (From one branch to
+       another branch: Admin only since answer 70.) A branch that moves its
        own student out sees the card close ("Saved. The student is no longer in your list.").
     5. **The record:** every source change is written in the student's Notes and history ("Student source changed from A to B by Name")
        and in Activity.
@@ -407,8 +408,9 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's decision (9 Dec 2026, University, Course and University Partner on the card)
 
-68. **University name, Course name and University Partner are changed on the student card by every team that works on the student;
-    only Admin, the Manager and the Application Team see the University Partner** (the owner's case: "ARUC", a university, typed as a
+68. **(Changed by answer 70: the University Partner is now changed by Admin only, and the write-only box below is gone; University name
+    and Course name stay as here.) University name, Course name and University Partner are changed on the student card by every team that
+    works on the student; only Admin, the Manager and the Application Team see the University Partner** (the owner's case: "ARUC", a university, typed as a
     student's University Partner; the real partner is Navitas, and the card offered no way to correct it).
     1. **Editing:** in Application details (its Edit window, saved directly as before) and the application's own window (Update /
        Record offer, with its checks): Admin, the Manager, the Application Team, the Mock Team on its students, a branch on its own
@@ -449,6 +451,38 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's answer (9 Dec 2026, tasks across branches)
 
-69. **A task given to a branch about another branch's student lets that branch open the student** (kept as built, the owner, 9 Dec
-    2026: giving the task is an explicit share by whoever gave it). The branch still sees no payment, CAS, visa or University Partner
-    data of that student (the masking of answers 38, 68 and `Teams.maskAnswer`).
+69. **Reversed by answer 70 (tasks never cross branches).** Was: a task given to a branch about another branch's student lets that branch
+    open the student (kept as built, the owner, 9 Dec 2026: giving the task is an explicit share by whoever gave it). The branch still
+    sees no payment, CAS, visa or University Partner data of that student (the masking of answers 38, 68 and `Teams.maskAnswer`).
+
+## The owner's decisions (9 Dec 2026, the University Partner, the Student Source between branches, and tasks across branches)
+
+70. **They replace parts of answers 64, 68 and 69.**
+    1. **The University Partner is set ONLY by Admin.** The partner each university goes through is Admin's setting (Partners, Apply
+       through). A student's University Partner is changed only by Admin: not the Manager, not the Application Team, not any other team
+       (`Teams.setsPartner`, `Teams.canEdit`; the server refuses the card's save, Add application and an application's partner from every
+       other account: "Only Admin changes the University Partner."). The write-only box of answer 68 and the teams' partner box in
+       Application details and the application windows are gone; the Manager and the Application Team read it there, greyed. Who SEES it
+       is unchanged (answer 68: Admin, the Manager, the Application Team). University name and Course name stay editable as in answer 68;
+       when a team changes the University name, the partner follows that university's application (the route Admin set), written by
+       Student Recruit 360 itself, as before.
+    2. **"Assign to the Application Team" sends the university and the course only** (Universities' tray, the card's shortlist). No team
+       chooses a partner; the server needs none and refuses one from anyone but Admin that is not Admin's route. Each course goes through
+       the route Admin set for its university on Apply through (or the partner Admin already gave that course); the Application Team reads
+       it on the task ("1. Course at University, through Apply Board"; "through no partner yet (Admin sets it on Apply through)" when
+       Admin has set none). In the window the Manager sees "Applying through: ... (set by Admin)"; the other teams see no partner; Admin
+       still chooses (Change partner). `/api/application-partners` answers `choose` for Admin only.
+    3. **A Student Source is never moved from one branch to another branch** (Palpa Branch to Chitwan Branch) except by Admin, for a real
+       mistake (Admin gets the usual source warning). Refused on the card (Edit profile, before the question) and on the server
+       (`Teams.branchMoveRefusal`: the card's source route, the sheet's team saves, the advisor door). Into a branch from a source that is
+       not a branch, or out of a branch to one that is not, stays as answer 64.
+    4. **Tasks never cross branches** (answer 69 reversed). "Who should do it?" and Reassign offer, of the branches, only the student's own
+       branch (none for a student of no branch); the other teams, Admin and the Manager as before (`Teams.taskTeamsForRow`). The server
+       refuses a new task, a reassign or an edit of the words or tag that leaves a task with a branch the student does not belong to
+       (`Teams.taskCrossesBranch`); Student Recruit 360's own follow-on tasks never go there either. A branch never sees another branch's
+       student (nor a student of no branch through a task): not in its tasks, Today, the bell or search, and its card answers 404 (the
+       `hasTaskFor` exception of answer 69 is gone). Tasks given across branches before 9 Dec 2026 stay stored, unseen by that branch:
+       each shows on that student's card under "Details to check" for Admin and the Manager only ("A task is given to Chitwan Branch,
+       but this student is Palpa Branch's ... Reassign it"), and the server counts them for Admin in `/api/today` (`work`, key
+       `crossBranch`: the count, the students, which branch, how many open; Today no longer draws the work lists, 5 Dec 2026). The demo
+       has none. See `test/rules-70.test.js`.

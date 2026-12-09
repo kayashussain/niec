@@ -216,6 +216,8 @@
         if (v.dob && v.dob > today()) return bad('A date of birth cannot be in the future.', 'dob');
         // A source already there changed to another is asked about first (the owner, 8 Dec 2026, answer 64); an empty one filled in is not.
         // (It replaces the ten-second "ask your Head of Recruitment" warning: every team may now change the source.)
+        // Answer 70 (9 Dec 2026): never from one branch to another branch, except by Admin (who is asked as for any source change).
+        if (srcC) { const moved = branchMoveRefusal(srcStart.source, srcValue().source); if (moved) return bad(moved); }
         if (srcC && !(await askSourceChange(srcBase, srcValue(), srcStart))) return;
         ok.disabled = true; ok.textContent = 'Saving...';
         try {
@@ -457,8 +459,7 @@
   // the names marked "Not a partner" (notPartners); the others get only whether one is saved (partnerSaved), and their box is write-only.
   const UNI_EDIT = ['UNIVERSITY NAME', 'COURSE NAME', 'UNIVERSITY PARTNER'];
   const seesPartnerHere = () => Array.isArray(data && data.notPartners);
-  const PARTNER_HIDDEN_HINT = 'Hidden from your team: write it only if you know it';
-  const PARTNER_REPLACES = 'This replaces the partner already saved (hidden from your team).';
+  const PARTNER_ADMIN_ONLY = 'Only Admin changes the University Partner.'; // answer 70
   const NOT_PARTNER_WORDS = 'Not a partner. Choose the right University Partner.';
   const npKey = (v) => String(F.plainPartner ? F.plainPartner(v) : v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const isNotPartner = (v) => seesPartnerHere() && Boolean(npKey(v)) && data.notPartners.some((n) => npKey(n) === npKey(v));
@@ -487,6 +488,13 @@
     return g === 'Agent' ? 'an agent' + (agent ? ' (' + agent + ')' : '') : g === 'Branch' ? 'the ' + String(source).trim() : g ? g + ', a Head Office student' : 'no source';
   };
   const isAdminUser = () => ['admin', 'manager'].includes(((data && data.me) || {}).role); // Admin's rights: Admin and the Manager (version 1.6)
+  // Answer 70 (the owner, 9 Dec 2026): a student's source is not moved from one branch to another branch (Palpa Branch to Chitwan Branch)
+  // by anyone but Admin (not the Manager); the server refuses it too (Teams.branchMoveRefusal). Into or out of a branch is as answer 64.
+  function branchMoveRefusal(from, to) {
+    const a = String(from || '').trim(); const b = String(to || '').trim();
+    if (!F.isBranchValue(a) || !F.isBranchValue(b) || a.toLowerCase() === b.toLowerCase() || ((data && data.me) || {}).role === 'admin') return '';
+    return `This student is ${a}'s. A student is not moved from one branch to another branch (${a} to ${b}): only Admin does that, for a real mistake. Ask Admin.`;
+  }
   // "Change the source?" (the owner, 8 Dec 2026, CLAUDE.md answer 64): asked before a source that is already there is changed to another,
   // in the look of every other question, Cancel first. Resolves true when nothing needs asking. `before`, `after`: { source, detail,
   // platform } as the picker reads them. A change into or out of a branch says whose list the student then shows in.
@@ -598,12 +606,11 @@
       const names = [...new Set([...((choices && choices.universities) || []), ...((choices && (choices.allPartners || choices.partners)) || [])])];
       if (names.length) { const dl = document.createElement('datalist'); dl.id = 'ad-partner-names'; names.forEach((n) => dl.append(new Option(n, n))); form.append(dl); partnerIn.setAttribute('list', dl.id); }
       const partnerBox = field('UNIVERSITY PARTNER', 'University partner', partnerIn, true);
-      let partnerWarn = null;
-      if (!seesPartnerHere()) {
-        partnerIn.placeholder = PARTNER_HIDDEN_HINT;
-        partnerBox.append(el('p', 'lg-form-hint', `${PARTNER_HIDDEN_HINT}.`));
-        if (data.partnerSaved) { partnerWarn = el('p', 'lg-form-hint is-warn', PARTNER_REPLACES); partnerWarn.hidden = true; partnerBox.append(partnerWarn); partnerIn.addEventListener('input', () => { partnerWarn.hidden = !partnerIn.value.trim(); }); }
-      } else if (isNotPartner(before['UNIVERSITY PARTNER'])) {
+      // Answer 70 (the owner, 9 Dec 2026): only Admin changes the University Partner. Whoever else sees it (the Manager, the Application
+      // Team) reads it here, greyed, with who changes it; the teams that do not see it have no partner box at all.
+      if (!seesPartnerHere()) partnerBox.hidden = true;
+      else if (!mayEdit('UNIVERSITY PARTNER')) { partnerBox.hidden = false; partnerBox.append(el('p', 'lg-form-hint', PARTNER_ADMIN_ONLY)); }
+      if (seesPartnerHere() && isNotPartner(before['UNIVERSITY PARTNER'])) {
         // The amber sign beside the box's name, its words only when pointed at (answer 68: no other words).
         const l = partnerBox.querySelector('label'); if (l) l.append(partnerShown(before['UNIVERSITY PARTNER'], ''));
       }
@@ -1828,8 +1835,8 @@
     const todayIso = data.today || today();
     // The University partner All Students shows for this application, typed by hand as All Students took it before answer 66 (the owner,
     // 8 Dec 2026): only on the application All Students names, for whoever could type it there (can.cols).
+    // Answer 70 (9 Dec 2026): only Admin has the box (Admin's rights in can.cols); nobody else changes the partner here.
     const partnerHere = mayEdit('UNIVERSITY PARTNER') && (wasSheet || isGoingAhead(o));
-    // A team that does not see the partner (answer 68) gets an empty, write-only box: what it writes is saved, nothing is shown back.
     const partnerWas = seesPartnerHere() ? String((data.student.row || {})['UNIVERSITY PARTNER'] || '').trim() : '';
     const pc = partnerHere ? await partnerChoices().catch(() => null) : null;
     const saved = await dialog(`${o.university}${o.course ? ': ' + o.course : ''}`, (body, close) => {
@@ -1849,7 +1856,7 @@
       result.input.addEventListener('change', show);
       show();
       // The same fields in the same order as Add application (the overseer, 7 Dec 2026): the day it was submitted, then the update.
-      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true, writeOnly: !seesPartnerHere() }) : null;
+      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;
       form.append(uniF.wrap, courseF.wrap, ...(partnerF ? [partnerF.wrap] : []), applied.wrap, result.wrap, when2.wrap, reason.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
@@ -1878,7 +1885,7 @@
             try { await save('sheet', { fields: { 'UNIVERSITY NAME': uniF.input.value.trim(), 'COURSE NAME': courseF.input.value.trim() } }); } catch (e) { /* shown by save */ }
           }
           // A University partner typed or chosen here goes on All Students as typed (after the university, which may bring its own).
-          if (partnerF && partnerF.input.value.trim() !== partnerWas && (seesPartnerHere() || partnerF.input.value.trim())) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });
+          if (partnerF && partnerF.input.value.trim() !== partnerWas) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });
           close({ a, offer: offer ? d : '' });
         } catch (e) { fail(e.message); ok.disabled = false; }
       });
@@ -1913,15 +1920,11 @@
   // The University partner box with its list (Partner universities and B2B partners, each named for what it is), shared by Add application
   // and the application's own window. `typed`: a name not on the list may be kept, as All Students took it before answer 66 (for whoever
   // could type it there: the server's can.cols).
-  function partnerField(pc, value, { required = false, typed = false, writeOnly = false } = {}) {
+  function partnerField(pc, value, { required = false, typed = false } = {}) {
     const endedSet = new Set((pc && pc.endedPartners) || []);
     const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
-    const partnerF = field('University partner', { value: writeOnly ? '' : value, max: 120, wide: true, required, placeholder: writeOnly ? PARTNER_HIDDEN_HINT : typed ? 'Search, choose or type the university partner' : 'Search or choose the university partner' });
-    if (writeOnly) {
-      // Answer 68: the hint, and (when a partner is saved) that writing one replaces it, without ever saying which.
-      partnerF.wrap.append(el('p', 'lg-form-hint', `${PARTNER_HIDDEN_HINT}.`));
-      if (data.partnerSaved) { const w = el('p', 'lg-form-hint is-warn', PARTNER_REPLACES); w.hidden = true; partnerF.wrap.append(w); partnerF.input.addEventListener('input', () => { w.hidden = !partnerF.input.value.trim(); }); }
-    } else if (value && isNotPartner(value)) {
+    const partnerF = field('University partner', { value, max: 120, wide: true, required, placeholder: typed ? 'Search, choose or type the university partner' : 'Search or choose the university partner' });
+    if (value && isNotPartner(value)) {
       const l = partnerF.wrap.querySelector('label, .p-label'); if (l) l.append(partnerShown(value, ''));
     }
     // A list inside the window that scrolls by itself, shown only while the box is used (a click in it or typing): Partner universities and B2B partners, each named for what it is.
@@ -1977,7 +1980,8 @@
       const uniF = field('University', { value: '', max: 160, required: true, wide: true, placeholder: 'The university the student applied to' });
       const courseF = field('Course', { value: '', max: 240, wide: true, required: true, placeholder: 'The course applied for' });
       // The university partner is whom the application was submitted to (not the sub agent): our direct universities (Partner Universities) and the B2B partners. Receiving partner, on the student's details, is a different thing: who sent us the student.
-      const partnerF = partnerField(pc, '', { required: true, typed: mayEdit('UNIVERSITY PARTNER') });
+      // Answer 70 (9 Dec 2026): only Admin gives the application its partner here; for everyone else Admin sets it afterwards.
+      const partnerF = mayEdit('UNIVERSITY PARTNER') ? partnerField(pc, '', { required: true, typed: true }) : null;
       const applied = field('Application submitted on', { kind: 'date', value: '' });
       const result = field('Update on the application', { kind: 'select', choices: answerChoices(''), value: '', wide: true });
       const when2 = field('Date', { kind: 'date', value: '' });
@@ -1986,7 +1990,7 @@
       const show = () => { const r = result.input.value; when2.wrap.hidden = !r; reason.wrap.hidden = !WITH_REASON.includes(r); applied.wrap.hidden = r === 'skipped'; setDayLabel(when2, r); };
       result.input.addEventListener('change', show);
       show();
-      form.append(uniF.wrap, courseF.wrap, partnerF.wrap, applied.wrap, result.wrap, when2.wrap, reason.wrap);
+      form.append(uniF.wrap, courseF.wrap, ...(partnerF ? [partnerF.wrap] : []), applied.wrap, result.wrap, when2.wrap, reason.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       const ok = h('button', { class: 'btn btn-primary', type: 'button' }, 'Save');
@@ -1995,8 +1999,7 @@
         const fail = (t) => { msg.textContent = t; msg.className = 'p-msg error'; };
         if (!uniF.input.value.trim()) return fail('Write the university.');
         if (!courseF.input.value.trim()) return fail('Write the course.');
-        if (!partnerF.input.value.trim()) return fail('Choose the university partner from the list.');
-        if (!mayEdit('UNIVERSITY PARTNER') && !partnerF.names.includes(partnerF.input.value.trim())) return fail('Choose the university partner from the list.');
+        if (partnerF && !partnerF.input.value.trim()) return fail('Choose the university partner from the list.');
         if (r !== 'skipped' && !a) return fail('Fill in the day the application was submitted.');
         if (r && !d) return fail(r === 'Conditional' || r === 'Unconditional' || r === 'offer' ? 'Fill in the day the offer was received.' : 'Fill in the date.');
         if (a && d && d < a) return fail('The answer cannot come before the application was submitted.');
@@ -2004,7 +2007,7 @@
         ok.disabled = true;
         const offer = ['offer', 'Conditional', 'Unconditional'].includes(r);
         try {
-          await save('options', { university: uniF.input.value.trim(), course: courseF.input.value.trim(), partner: partnerF.input.value.trim(), applied: r === 'skipped' ? '' : a, offer: offer ? d : '', offerType: offer && r !== 'offer' ? r : '', refused: r === 'refused' ? d : '', withdrawn: r === 'withdrawn' ? d : '', skipped: r === 'skipped' ? d : '', reason: WITH_REASON.includes(r) ? reason.input.value.trim() : '', note: 'Added by hand: applied outside the portal' }, 'Application added');
+          await save('options', { university: uniF.input.value.trim(), course: courseF.input.value.trim(), ...(partnerF ? { partner: partnerF.input.value.trim() } : {}), applied: r === 'skipped' ? '' : a, offer: offer ? d : '', offerType: offer && r !== 'offer' ? r : '', refused: r === 'refused' ? d : '', withdrawn: r === 'withdrawn' ? d : '', skipped: r === 'skipped' ? d : '', reason: WITH_REASON.includes(r) ? reason.input.value.trim() : '', note: 'Added by hand: applied outside the portal' }, 'Application added');
           close({ a });
         } catch (e) { fail(e.message); ok.disabled = false; }
       });

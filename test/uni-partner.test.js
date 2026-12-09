@@ -1,11 +1,11 @@
-// The owner's decision of 9 Dec 2026 (CLAUDE.md answer 68): University, Course and University Partner on the student card.
-//   1. Editing: every team that works on the student changes University name, Course name and University Partner on the card
-//      (Application details, the application windows): Admin, the Manager, the Application Team, the Mock Team on its students, a
-//      branch on its own students, the Follow-up Team on its own students. The server allows exactly that; every change writes a line
-//      in Notes and history and in Activity.
+// The owner's decision of 9 Dec 2026 (CLAUDE.md answer 68), as changed the same day by answer 70: University, Course and University
+// Partner on the student card.
+//   1. Editing: every team that works on the student changes University name and Course name on the card (Application details, the
+//      application windows). The University Partner is changed by Admin only (answer 70: not the Manager, not the Application Team, not
+//      any other team; the write-only box of answer 68 is gone). The server allows exactly that; every change writes a line in Notes and
+//      history and in Activity.
 //   2. Seeing: only Admin, the Manager and the Application Team see the University Partner. The Mock Team, every branch and the
-//      Follow-up Team are never sent it (All Students, the card, tasks, Today, search, history lines, counts). Their partner box on
-//      the card is write-only.
+//      Follow-up Team are never sent it (All Students, the card, tasks, Today, search, history lines, counts).
 //   3. The amber sign: a University Partner marked "Not a partner" on B2B partners, only for the accounts that see the partner.
 //   4. An older student with only All Students' university and course shows that application on the card (written only on Save).
 // Made-up students and accounts only (scripts/demo-data.js).
@@ -94,8 +94,9 @@ test('the rules: who sees the University Partner, and who changes University, Co
   assert.deepStrictEqual(Object.fromEntries(Object.entries(who).map(([k, x]) => [k, Teams.seesPartner(x)])),
     { owner: true, chief: true, asha: true, bikram: false, sunita: false, chitwan: false });
   const row = (stage, source = 'Social Media') => ({ _id: 'x', [S]: stage, [SRC]: source });
-  const may = (x, r) => Teams.UNI_COLUMNS.every((c) => Teams.canEdit(x, c, r));
-  const none = (x, r) => Teams.UNI_COLUMNS.every((c) => !Teams.canEdit(x, c, r));
+  const UNI = Teams.UNI_COLUMNS.filter((c) => c !== P); // University and Course; the partner is Admin's only (answer 70)
+  const may = (x, r) => UNI.every((c) => Teams.canEdit(x, c, r));
+  const none = (x, r) => UNI.every((c) => !Teams.canEdit(x, c, r));
   assert.ok(may(who.owner, row('Visa Issued')) && may(who.chief, row('Inquiry')), 'Admin and the Manager, any student');
   assert.ok(may(who.asha, row('Application Stage')) && may(who.asha, row('Mock Stage')), 'the Application Team, as before');
   assert.ok(may(who.bikram, row('Mock Stage')), 'the Mock Team on its students');
@@ -105,6 +106,10 @@ test('the rules: who sees the University Partner, and who changes University, Co
   assert.ok(may(who.chitwan, row('Payment Stage', 'Chitwan Branch')), 'a branch on its own student');
   assert.ok(none(who.chitwan, row('Mock Stage', 'Palpa Branch')), 'not on another branch\'s');
   assert.ok(none({ role: 'student' }, row('Inquiry')), 'a view-only login never');
+  // Answer 70: the University Partner, Admin only.
+  assert.ok(Teams.canEdit(who.owner, P, row('Visa Issued')), 'Admin changes the partner');
+  Object.entries(who).filter(([k]) => k !== 'owner').forEach(([k, x]) => ['Application Stage', 'Mock Stage', 'Inquiry'].forEach((st) =>
+    assert.ok(!Teams.canEdit(x, P, row(st, k === 'chitwan' ? 'Chitwan Branch' : 'Social Media')), `${k} never changes the partner (${st})`)));
 });
 
 test('the sheet a team is sent: no University Partner column or value for the Mock Team, the branches and the Follow-up Team', () => {
@@ -156,12 +161,11 @@ test('the server: rights to change, what each account is sent, the history lines
   for (const [name, call] of [['bikram', bikram], ['chitwan', chitwan]]) {
     const c = await card(call, aruc._id);
     assert.strictEqual(c.status, 200, `${name} opens the card`);
-    // (can.cols names the column, so the write-only box is offered: a column's name, never a value.)
     assert.ok(!/ARUC/.test(c.text) && !(P in c.json.student.row) && !c.json.student.columns.includes(P), `${name}'s card holds no partner: ${(c.text.match(/.{120}ARUC.{120}/) || [''])[0]}`);
     assert.ok(c.json.card.options.every((o) => !('partner' in o)));
-    assert.strictEqual(c.json.partnerSaved, true, 'only that one is saved');
+    assert.ok(!('partnerSaved' in c.json), 'answer 70: no write-only box, so not even whether one is saved');
     assert.ok(!('notPartners' in c.json));
-    assert.ok(['UNIVERSITY NAME', 'COURSE NAME', P].every((col) => c.json.can.cols.includes(col)), `${name} may change all three`);
+    assert.ok(['UNIVERSITY NAME', 'COURSE NAME'].every((col) => c.json.can.cols.includes(col)) && !c.json.can.cols.includes(P), `${name} changes University and Course, not the partner`);
   }
 
   // Rights to change, on the server: exactly the students each team works on.
@@ -170,53 +174,56 @@ test('the server: rights to change, what each account is sent, the history lines
   const mockOther = rows.find((r) => r[S] === 'Mock Stage' && r[SRC] === 'Reference');
   assert.strictEqual((await sheetSave(bikram, appStage._id, { 'COURSE NAME': 'MSc Data' })).status, 403, 'the Mock Team: not an Application Stage student');
   assert.strictEqual((await sheetSave(bikram, mockOther._id, { 'UNIVERSITY NAME': 'University of Bedfordshire', 'COURSE NAME': 'MSc Data' })).status, 200, 'the Mock Team on its own');
-  assert.strictEqual((await sheetSave(sunita, inquiry._id, { 'UNIVERSITY NAME': 'Ulster University', 'COURSE NAME': 'MBA', [P]: 'QA' })).status, 200, 'the Follow-up Team on an Inquiry');
+  assert.strictEqual((await sheetSave(sunita, inquiry._id, { 'UNIVERSITY NAME': 'Ulster University', 'COURSE NAME': 'MBA' })).status, 200, 'the Follow-up Team on an Inquiry');
   assert.notStrictEqual((await sheetSave(sunita, appStage._id, { 'COURSE NAME': 'MBA' })).status, 200, 'not past Inquiry');
   assert.notStrictEqual((await sheetSave(palpa, aruc._id, { 'COURSE NAME': 'MBA' })).status, 200, 'not another branch\'s student');
-  assert.strictEqual((await sheetSave(asha, appStage._id, { [P]: 'Navitas' })).status, 200, 'the Application Team');
   const after = (await card(owner, inquiry._id)).json.student.row;
-  assert.deepStrictEqual([after['UNIVERSITY NAME'], after['COURSE NAME'], after[P]], ['Ulster University', 'MBA', 'QA']);
+  assert.deepStrictEqual([after['UNIVERSITY NAME'], after['COURSE NAME']], ['Ulster University', 'MBA']);
 
-  // Write-only: an empty box changes nothing; a written one replaces the partner; the answer never names the old one.
-  const empty = await sheetSave(chitwan, aruc._id, { [P]: '' });
-  assert.strictEqual(empty.status, 200);
-  assert.strictEqual((await card(owner, aruc._id)).json.student.row[P], 'ARUC', 'nothing cleared');
-  const wrote = await sheetSave(chitwan, aruc._id, { [P]: 'Navitas' });
+  // Answer 70: the University Partner is refused from every account but Admin, with the same words, and never names the partner saved.
+  for (const [name, call] of [['chief', await client('chief')], ['asha', asha], ['bikram', bikram], ['chitwan', chitwan], ['sunita', sunita]]) {
+    const r = await sheetSave(call, name === 'sunita' ? inquiry._id : name === 'asha' ? appStage._id : aruc._id, { [P]: 'Navitas' });
+    assert.strictEqual(r.status, 403, `${name}: ${r.text}`);
+    assert.match(r.json.error, /Only Admin changes the University Partner/);
+    assert.ok(!/ARUC/.test(r.text));
+    // An empty box (the old write-only box) or an Undo is refused too.
+    assert.strictEqual((await call('POST', `/api/cards/${aruc._id}/sheet`, { fields: { [P]: '' }, undo: true })).status === 200, false, `${name}: no Undo way round`);
+  }
+  assert.strictEqual((await card(owner, aruc._id)).json.student.row[P], 'ARUC', 'nothing changed');
+  // Admin changes it: the history line names both for Admin, and says "Application details: changed" to the branch.
+  const wrote = await sheetSave(owner, aruc._id, { [P]: 'Navitas' });
   assert.strictEqual(wrote.status, 200, wrote.text);
-  assert.ok(!/ARUC/.test(wrote.text), `the answer names no partner: ${wrote.text}`);
   const oc2 = await card(owner, aruc._id);
   assert.strictEqual(oc2.json.student.row[P], 'Navitas');
-  // The history: the owner reads the names, the branch reads "Application details: changed".
   const line = (c) => c.json.card.notes.find((n) => Array.isArray(n.changes) && n.changes.some((x) => /University partner|Application details/.test(x.label)));
   assert.match(line(oc2).text, /University partner: "ARUC" → "Navitas"/);
   const cc = await card(chitwan, aruc._id);
   assert.ok(!/ARUC|Navitas/.test(cc.text), 'the branch never reads either name');
   assert.match(line(cc).text, /Application details: changed/);
-  // Activity (Admin's) has the change.
   const act = await owner('GET', '/api/activity?limit=50');
   assert.ok(/ARUC/.test(act.text) && /Navitas/.test(act.text), 'Activity names the change');
-  // The amber sign goes with the partner: Navitas is a working partner.
   assert.ok(!(oc2.json.notPartners || []).includes('Navitas'));
-  // Undo by the branch puts back what was replaced, which its page never had.
-  assert.strictEqual((await chitwan('POST', `/api/cards/${aruc._id}/sheet`, { fields: { [P]: '' }, undo: true })).status, 200);
+  // Admin's Undo puts ARUC back.
+  assert.strictEqual((await owner('POST', `/api/cards/${aruc._id}/sheet`, { fields: { [P]: 'ARUC' }, undo: true })).status, 200);
   assert.strictEqual((await card(owner, aruc._id)).json.student.row[P], 'ARUC', 'Undo put ARUC back');
   // The owner corrects it to Navitas; University and Course change in the same save.
   assert.strictEqual((await sheetSave(owner, aruc._id, { 'UNIVERSITY NAME': 'Anglia Ruskin University', 'COURSE NAME': 'BSc Business', [P]: 'Navitas' })).status, 200);
   const fixed = (await card(owner, aruc._id)).json.student.row;
   assert.deepStrictEqual([fixed['UNIVERSITY NAME'], fixed['COURSE NAME'], fixed[P]], ['Anglia Ruskin University', 'BSc Business', 'Navitas'], 'the partner written is kept with the new university');
 
-  // A task's "through <partner>" line: the Follow-up Team sends a course; its own task list and the card say the course, not the partner.
+  // A task's "through <partner>" line (answer 70): the Follow-up Team sends a course with no partner; it goes through the route Admin set.
+  // Its own task list and the card say the course, not the partner; the Application Team reads the route.
   const made = await sunita('POST', `/api/cards/${inquiry._id}/options`, { university: 'Ulster University', course: 'MBA Global Business' });
   assert.strictEqual(made.status, 200, made.text);
   const opt = made.json.card.options.find((o) => o.course === 'MBA Global Business');
   assert.ok(!('partner' in opt));
-  const sent = await sunita('POST', `/api/cards/${inquiry._id}/options/send`, { ids: [opt.id], partners: { [opt.id]: 'Navitas' } });
+  assert.strictEqual((await sunita('POST', `/api/cards/${inquiry._id}/options/send`, { ids: [opt.id], partners: { [opt.id]: 'Made Up Partner' } })).status, 403, 'a partner of her own is refused');
+  const sent = await sunita('POST', `/api/cards/${inquiry._id}/options/send`, { ids: [opt.id] });
   assert.strictEqual(sent.status, 200, sent.text);
   const tasksS = await sunita('GET', '/api/tasks');
-  assert.ok(!/Navitas|through /.test(JSON.stringify(tasksS.json.tasks.filter((x) => x.studentId === inquiry._id))), 'no partner in the task Sunita gave');
-  assert.ok(!/Navitas/.test((await card(sunita, inquiry._id)).text), 'nor on her card');
+  assert.ok(!/through /.test(JSON.stringify(tasksS.json.tasks.filter((x) => x.studentId === inquiry._id))), 'no partner in the task Sunita gave');
   const tasksA = await asha('GET', '/api/tasks');
-  assert.ok(/through Navitas/.test(JSON.stringify(tasksA.json.tasks.filter((x) => x.studentId === inquiry._id))), 'the Application Team reads it');
+  assert.ok(/(through |, direct)/.test(JSON.stringify(tasksA.json.tasks.filter((x) => x.studentId === inquiry._id))), 'the Application Team reads the route');
   // The B2B list's student counts and the Partner Universities' counts by partner: only for those who see the partner.
   const b2bMock = await bikram('GET', '/api/b2b');
   if (b2bMock.status === 200) assert.deepStrictEqual(b2bMock.json.performance, {});
@@ -261,7 +268,7 @@ test('the card: the amber sign for those who see the partner, the write-only box
   }
   // Nothing was written by opening the card: the application is still only on All Students until Save in its own window.
   assert.strictEqual((await owner('GET', `/api/cards/${aruc._id}`)).json.card.options.length, 0);
-  // The branch: no partner shown, a write-only box with its hint and "replaces" line.
+  // The branch: no partner shown, and no partner box at all (answer 70: only Admin changes it).
   {
     const { page, errors } = await open('chitwan');
     await page.goto(`/student?id=${aruc._id}#options`);
@@ -271,11 +278,24 @@ test('the card: the amber sign for those who see the partner, the write-only box
     assert.strictEqual(await page.locator('.np-flag').count(), 0);
     await page.locator('.lg-appdetails').getByRole('button', { name: 'Edit' }).click();
     const win = page.locator('dialog[open]').first();
+    await win.locator('#ad-university-name').waitFor();
+    assert.strictEqual(await win.locator('#ad-university-partner').isVisible(), false, 'no partner box');
+    assert.ok(!/Hidden from your team|University partner/.test(await win.innerText()));
+    await win.getByRole('button', { name: 'Cancel' }).click();
+    assert.deepStrictEqual(errors, []);
+    await page.context().close();
+  }
+  // The Application Team: the partner shown, greyed, "Only Admin changes the University Partner."
+  {
+    const { page, errors } = await open('asha');
+    await page.goto(`/student?id=${aruc._id}#options`);
+    await page.locator('.lg-appdetails').waitFor();
+    await page.locator('.lg-appdetails').getByRole('button', { name: 'Edit' }).click();
+    const win = page.locator('dialog[open]').first();
     const box = win.locator('#ad-university-partner');
-    assert.strictEqual(await box.inputValue(), '');
-    assert.match(await win.innerText(), /Hidden from your team: write it only if you know it/);
-    await box.fill('Navitas');
-    assert.match(await win.innerText(), /This replaces the partner already saved \(hidden from your team\)/);
+    await box.waitFor();
+    assert.strictEqual(await box.isDisabled(), true);
+    assert.match(await win.innerText(), /Only Admin changes the University Partner/);
     await win.getByRole('button', { name: 'Cancel' }).click();
     assert.deepStrictEqual(errors, []);
     await page.context().close();

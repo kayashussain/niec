@@ -210,12 +210,12 @@ test('task workflow end to end: give, see, comment, move the day, hand on, finis
   assert.strictEqual((await admin('POST', url(t2, '/delete'), {})).status, 200);
   assert.ok(!(await card()).tasks.some((x) => x.id === t2));
 
-  // The shortlist to the Application Team: nothing goes without a partner; the same course is never sent twice.
+  // The shortlist to the Application Team: no partner is needed (answer 70: the route Admin set on Apply through, here none yet); the
+  // same course is never sent twice.
   const opt = await admin('POST', `/api/cards/${id}/options`, { university: 'Test University', course: 'BSc Test', level: 'Undergraduate', intake: 'Sep 2027' });
   assert.strictEqual(opt.status, 200, JSON.stringify(opt.json));
   const oid = opt.json.option ? opt.json.option.id : opt.json.card.options[0].id;
-  assert.strictEqual((await admin('POST', `/api/cards/${id}/options/send`, { ids: [oid] })).status, 400, 'a partner must be chosen');
-  const sent = await admin('POST', `/api/cards/${id}/options/send`, { ids: [oid], partners: { [oid]: 'Direct' } });
+  const sent = await admin('POST', `/api/cards/${id}/options/send`, { ids: [oid] });
   assert.strictEqual(sent.status, 200, JSON.stringify(sent.json));
   assert.strictEqual((await admin('POST', `/api/cards/${id}/options/send`, { ids: [oid], partners: { [oid]: 'Direct' } })).status, 400, 'never sent twice');
   const applyTasks = (await card()).tasks.filter((x) => /Apply to Test University/.test(x.text));

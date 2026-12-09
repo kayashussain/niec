@@ -295,12 +295,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await addPage.locator('dialog[open] input').nth(1).fill('BSc Outside Course');
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   await addPage.locator('dialog[open] input[type="date"]').first().fill(yesterday);
-  // Without a University partner it is not saved; the partner is picked from the list.
-  await addPage.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).click();
-  await addPage.getByText('Choose the university partner from the list.').waitFor();
-  await addPage.locator('dialog[open] label', { hasText: 'University partner' }).locator('input').click();
-  await addPage.locator('dialog[open] .p-pick-i', { hasText: 'Outside Partner' }).dispatchEvent('mousedown');
-  await addPage.locator('dialog[open] .p-pick-i', { hasText: 'Outside Partner' }).dispatchEvent('click');
+  // Answer 70 (9 Dec 2026): only Admin gives the application its University partner, so the Application Team's window has no partner box.
+  assert.strictEqual(await addPage.locator('dialog[open] label', { hasText: 'University partner' }).count(), 0, 'no partner box for the team');
   await addPage.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).click();
   await addPage.locator('dialog[open]').waitFor({ state: 'detached' });
   const afterAdd = await (await asha.request.get('/api/cards/' + id)).json();

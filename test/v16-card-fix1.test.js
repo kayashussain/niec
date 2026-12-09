@@ -186,7 +186,7 @@ test('the Follow-up list says what happened, without its day; the Follow-up Team
   let r = await sunita('POST', '/api/cards/inq1/options', { university: 'North Made-up University', course: 'BSc Computing' });
   assert.strictEqual(r.status, 200, r.text);
   const opt = r.json.option || r.json.card.options.slice(-1)[0];
-  assert.strictEqual((await sunita('POST', '/api/cards/inq1/options/send', { ids: [opt.id], partners: { [opt.id]: 'Direct' } })).status, 200);
+  assert.strictEqual((await sunita('POST', '/api/cards/inq1/options/send', { ids: [opt.id] })).status, 200); // answer 70: no partner
   // It never records an application or an offer.
   r = await sunita('POST', '/api/cards/inq2/options', { university: 'South Made-up University', course: 'BSc Nursing', applied: '2026-11-01' });
   assert.strictEqual(r.status, 403);

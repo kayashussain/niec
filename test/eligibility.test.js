@@ -87,10 +87,8 @@ test('on the server: the finder answers the team (not a student), and courses ar
   const o1 = (await admin('POST', `/api/cards/${sid}/options`, { universityId: page.id, university: page.name, course: 'MSc Data Science', intake: 'January 2027' })).json.option;
   const o2 = (await admin('POST', `/api/cards/${sid}/options`, { universityId: page.id, university: page.name, course: 'MSc Testing', intake: 'January 2027' })).json.option;
   assert.strictEqual((await admin('POST', `/api/cards/${sid}/options/send`, { ids: [] })).status, 400, 'something to send');
-  // Through which partner each course goes is asked every time (the owner, 17 Nov 2026): nothing is assigned without it.
-  const noPartner = await admin('POST', `/api/cards/${sid}/options/send`, { ids: [o2.id, o1.id], note: 'Documents complete.' });
-  assert.strictEqual(noPartner.status, 400, 'a partner is needed for every course');
-  assert.match(noPartner.json.error, /partner/);
+  // Answer 70 (9 Dec 2026): only Admin chooses the partner (Admin's window still asks it); the server needs none, and refuses one from
+  // anyone else (test/rules-70.test.js).
   const partners = await admin('GET', `/api/application-partners?u=${encodeURIComponent(page.name)}`);
   assert.strictEqual(partners.status, 200);
   assert.ok(Array.isArray(partners.json.b2b) && partners.json.universities[page.name], 'the partners to choose from');

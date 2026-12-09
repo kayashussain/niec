@@ -6,7 +6,8 @@
 // Move up, Move down, Remove), and one ⋯ menu for the rest (the owner, 20 Nov 2026):
 //
 //   Share options (by email)         the student gets the courses in one email (fee, scholarship, deposit and course page by themselves)
-//   Assign to the Application Team  shows, for every course, the partner it goes through (from Apply through, else used before; Change
+//   Assign to the Application Team  (answer 70: only Admin chooses the partner; the others send the university and course only, and
+//                                   the Manager and the Application Team read the route Admin set) shows, for Admin, the partner (Change
 //                                   partner picks another for this student only) and asks only when none is known, and for notes,
 //                                   then gives the Application Team one task with the numbered list
 //   Open the card                   the student card in a new tab, so Universities stays where it was
@@ -381,6 +382,24 @@
       body.append(list, note.wrap, msg, foot);
       const qs = [...new Set(options.map((o) => o.university).filter(Boolean))].map((u) => 'u=' + encodeURIComponent(u)).join('&');
       api('/api/application-partners?' + qs).then((r) => {
+        // Answer 70 (the owner, 9 Dec 2026): only Admin chooses the partner. Everyone else sends the university and the course only; the
+        // course goes through the route Admin set on Apply through. Whoever sees the partner (the Manager, the Application Team) reads that
+        // route here; the others see no partner at all.
+        if (!r.choose) {
+          picks.forEach((p) => {
+            p.sel.remove();
+            p.change.remove();
+            const route = (r.universities[p.o.university] || {}).suggested || '';
+            const uni = p.o.university || 'the university';
+            if (r.universities[p.o.university]) {
+              p.viaText.textContent = route ? `Applying through: ${route === 'Direct' ? `Direct with ${uni}` : `${route} to ${uni}`} (set by Admin)` : 'Applying through: not set yet (Admin sets it on Apply through)';
+              p.via.hidden = false;
+            }
+          });
+          go.disabled = false;
+          go.textContent = `Assign ${options.length} course${options.length === 1 ? '' : 's'} to the Application Team`;
+          return;
+        }
         picks.forEach((p) => {
           const info = r.universities[p.o.university] || { suggested: '', used: [] };
           const pick = p.o.partner || info.suggested || '';
@@ -424,15 +443,22 @@
         });
         if (picks.some((p) => !p.sel.value)) intro.textContent = 'In the order to apply. Choose through which partner each application goes.';
         ready();
-      }).catch((e) => { msg.textContent = e.message; msg.className = 'p-msg error'; });
+      }).catch((e) => {
+        // The routes could not be read: the courses still go (the server gives each the route Admin set).
+        msg.textContent = e.message; msg.className = 'p-msg error';
+        picks.forEach((p) => { p.sel.remove(); p.change.remove(); });
+        go.disabled = false; go.textContent = `Assign ${options.length} course${options.length === 1 ? '' : 's'} to the Application Team`;
+      });
       go.addEventListener('click', async () => {
         go.disabled = true;
         try {
-          await api(`/api/cards/${encodeURIComponent(student.id)}/options/send`, { ids: picks.map((p) => p.o.id), partners: Object.fromEntries(picks.map((p) => [p.o.id, p.sel.value])), note: note.input.value.trim() });
+          // Only Admin's window has the partner boxes (answer 70); the others send no partner.
+          const choosing = picks.some((p) => p.sel.isConnected);
+          await api(`/api/cards/${encodeURIComponent(student.id)}/options/send`, { ids: picks.map((p) => p.o.id), ...(choosing ? { partners: Object.fromEntries(picks.map((p) => [p.o.id, p.sel.value])) } : {}), note: note.input.value.trim() });
           say(`Assigned to the Application Team: ${options.length} course${options.length === 1 ? '' : 's'} for ${student.name}`);
           close(true);
           saved();
-        } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; ready(); }
+        } catch (e) { msg.textContent = e.message; msg.className = 'p-msg error'; if (picks.some((p) => p.sel.isConnected)) ready(); else go.disabled = false; }
       });
     }, { wide: true });
   }

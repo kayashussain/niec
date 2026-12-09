@@ -122,7 +122,7 @@ function createPortalApi({
   };
   // A team nobody (working) belongs to: a task given or handed to it would reach no one's Today. Only known when the accounts are there.
   const nobodyIn = (id) => Boolean(accounts && accounts.people) && membersOf(id).length === 0;
-  const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
+  const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id), ...(d.source ? { branch: true } : {}) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
   const teamLabel = (id) => (id === HEAD ? headLabel() : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
   // Who gives, changes, retags and removes any task: Admin and the Manager (Admin's rights, version 1.6).
   const canAssign = (user) => Teams.hasAdminRights(user);
@@ -199,7 +199,16 @@ function createPortalApi({
   }
   const newsOf = (user, t, seen) => historyOf(user, t, seen).filter((n) => n.isNew).map(({ isNew, ...n }) => n);
   const unreadOf = (user, t, seen) => newsOf(user, t, seen).length;
-  const hasTaskFor = (user, rowId) => { const mine = teamsOf(user); if (!mine.length) return false; const c = cards.has(rowId) ? cards.get(rowId) : null; const recent = Date.now() - 7 * 86400000; return Boolean(c && (c.tasks || []).some((t) => (mine.includes(t.team) || (Array.isArray(t.route) && t.route.some((x) => mine.includes(x)))) && (!t.done || Date.parse(t.doneAt) > recent))); };
+  // Answer 70 (the owner, 9 Dec 2026, reversing answer 69): a task given to a branch about a student that is not that branch's own (one
+  // given before tasks stopped crossing branches) no longer opens the student to that branch: `ok` leaves such a team out.
+  const hasTaskFor = (user, rowId) => {
+    const mine = teamsOf(user); if (!mine.length) return false;
+    const c = cards.has(rowId) ? cards.get(rowId) : null; if (!c) return false;
+    const f = rowIndex().get(rowId); const row = f ? f.row : null;
+    const ok = (team) => mine.includes(team) && !Teams.taskCrossesBranch(team, row);
+    const recent = Date.now() - 7 * 86400000;
+    return (c.tasks || []).some((t) => (ok(t.team) || (Array.isArray(t.route) && t.route.some(ok))) && (!t.done || Date.parse(t.doneAt) > recent));
+  };
   // The Application Team also completes the details of Mock Stage students of the current intake (the owner, 21 Nov 2026): Missing
   // details lists them and Fix it opens their card, where the team changes what it may change (its own columns, the profile, the
   // universities). All Students still lists only Application Stage students for the team (Teams.viewFor is unchanged).
@@ -403,7 +412,7 @@ function createPortalApi({
   const remarksFor = (user, row) => text(Teams.stageRowFor(user, row).REMARKS);
   // The checks of a student's details for this account: the ones about payment, CAS and visa only with those tabs (checksWorkedOut
   // marks them).
-  const checksFor = (user, found, card) => (reachOnly(user, found) ? [] : checksOf(found.row, card).filter((c) => !c.stageTab || Teams.seesStageTabs(user, found.row)));
+  const checksFor = (user, found, card) => (reachOnly(user, found) ? [] : checksOf(found.row, card).filter((c) => (!c.stageTab || Teams.seesStageTabs(user, found.row)) && (!c.adminOnly || Teams.hasAdminRights(user))));
   // The full check of version 1.6 (finding 1): the Mock tab is shown to every account that opens the card (Teams.cardTabs, view only
   // for the Application and Follow-up Teams), so its columns (Mock 1 to 4 with their feedback and the Pre-CAS Interview) are sent with it,
   // also on a student the team only looks at; otherwise the tab drew a student's mocks as "Not yet". Still no Payment, CAS or Visa column.
@@ -1097,7 +1106,10 @@ function createPortalApi({
     if (d > addDays(today, 366)) return { error: 'Choose a follow-up day within the next year.' };
     return { day: d, text: text(f.nextText).slice(0, 300) || `Follow up with the student (after: ${task.text.slice(0, 80)})` };
   }
+  // Answer 70: Student Recruit 360's own follow-on tasks never go to a branch the student does not belong to either.
+  const crossesFor = (rowId, team) => { const f = rowIndex().get(rowId); return Teams.taskCrossesBranch(team, f ? f.row : null); };
   function addNextStep(req, rowId, task, step) {
+    if (crossesFor(rowId, task.team)) return '';
     const made = cards.addTask(rowId, { team: task.team, text: step.text, tag: Fields.taskTag(task, ''), priority: 'high' }, by(req));
     if (made.error) return '';
     if (step.day > cards.today()) cards.scheduleTask(rowId, made.task.id, { date: step.day, reason: 'The follow-up day chosen when the last task was done' }, by(req), cards.today());
@@ -1662,7 +1674,7 @@ function createPortalApi({
     });
     // Never a second open task with the same words for the same team (a task finished twice, or two people finishing together).
     const twin = plan.remind && (cards.get(rowId).tasks || []).some((x) => !x.done && x.id !== task.id && x.team === task.team && courseKey(x.text) === courseKey(plan.remind.text));
-    if (plan.remind && !twin) {
+    if (plan.remind && !twin && !crossesFor(rowId, task.team)) {
       const team = task.team === HEAD ? (String(plan.remind.tag).startsWith('mock') ? 'mock' : task.team) : task.team;
       const made = cards.addTask(rowId, { team, text: plan.remind.text, tag: plan.remind.tag, priority: 'high' }, by(req));
       if (!made.error) { wrote.remind = made.task.id; if (plan.remind.day > cards.today()) cards.scheduleTask(rowId, made.task.id, { date: plan.remind.day, reason: plan.remind.tag === 'medical' ? 'On the day of the medical test' : plan.remind.tag === 'mock-precas' ? 'On the day of the Pre-CAS interview' : 'On the day of the mock interview' }, by(req), cards.today()); }
@@ -1674,7 +1686,7 @@ function createPortalApi({
       // Compared with the brackets kept: "Coventry University (MSc A)" and "(MSc B)" are two applications, two Offer requests (the owner,
       // 22 Nov 2026: every application gets its Offer request).
       const open = (cards.get(rowId).tasks || []).some((x) => !x.done && courseKey(x.text) === courseKey(words));
-      if (open) return;
+      if (open || crossesFor(rowId, task.team)) return;
       const made = cards.addTask(rowId, { team: task.team === HEAD ? 'application' : task.team, text: words, tag: 'offer', offerFor: r }, by(req));
       if (!made.error) wrote.offerRequests.push(made.task.id);
     });
@@ -1803,6 +1815,12 @@ function createPortalApi({
       const WORDS = { paid: 'no Payment Date', cas: 'no CAS Received Date', lodged: 'no Visa Lodge Date', visa: 'no Visa Received Date' };
       Object.keys(WORDS).filter((k) => gaps[k]).forEach((k) => add(`stage-no-date:${k}:${st}`, `At ${st}, but ${WORDS[k]} is recorded: fill in the day it really happened.`, true));
     }
+    // Answer 70 (9 Dec 2026): a task given to a branch this student does not belong to (given before tasks stopped crossing branches): that
+    // branch no longer sees it. For Admin and the Manager only (checksFor), to reassign it.
+    (card.tasks || []).filter((t) => Teams.taskCrossesBranch(t.team, row)).forEach((t) => {
+      const own = Teams.branchTeamOf(row);
+      out.push({ key: `task-branch:${t.id}:${t.team}`, adminOnly: true, text: `A task${t.done ? ' (done)' : ''} is given to ${(Teams.DEPARTMENTS[t.team] || {}).label || t.team}, but this student is ${own ? text(row['STUDENT SOURCE']) + "'s" : 'of no branch'}: that branch no longer sees it. Reassign it in Tasks${own ? ` (to ${text(row['STUDENT SOURCE'])} or a team)` : ' (to a team)'}.` });
+    });
     // What Student Recruit 360 used to fill in by itself or from unchecked answers, before 16 Nov 2026.
     const notes = card.notes || [];
     if (text(row['MEDICAL REPORT']) === 'Received' && notes.some((n) => n.by === 'Student Recruit 360 (automatic)' && /^Medical report received: the test was on/.test(n.text))) add('auto-medical', 'Medical Report was marked Received by itself on the test day. Confirm the report really came.');
@@ -1930,6 +1948,7 @@ function createPortalApi({
         clean[col] = v;
       }
       if (!Teams.canEdit(req.user, col, found.row)) return { error: `${col} cannot be changed from the account this door uses.` };
+      if (col === 'STUDENT SOURCE') { const refused = Teams.branchMoveRefusal(req.user, found.row[col], clean[col]); if (refused) return { error: refused }; } // answer 70
     }
     const before = Object.fromEntries(cols.map((c) => [c, text(found.row[c])]));
     if (expect && cols.some((c) => text(expect[c]) !== before[c])) return { error: 'The student changed after the preview. Preview again.' };
@@ -2005,6 +2024,9 @@ function createPortalApi({
     ['casWaiting', 'CAS requested, not received', CHASE_LABELS.casWaiting],
     ['visaNotLodged', 'CAS received, visa not lodged', CHASE_LABELS.visaNotLodged],
     ['visaWaiting', 'Lodged with no decision', CHASE_LABELS.visaWaiting],
+    // Answer 70 (the owner, 9 Dec 2026): tasks never cross branches. Tasks given before that to a branch about a student that is not the
+    // branch's own stay stored, but that branch no longer sees them: listed here so Admin can reassign them (every intake, hidden ones too).
+    ['crossBranch', 'Tasks given to another branch', "Given before 9 Dec 2026 to a branch the student does not belong to: that branch no longer sees them. Open the student and reassign each task"],
   ];
   const WORK_CHECKS = /^(stage-no-date|order|offer-before-app|visa-no-lodge):/; // a step past a missing day, or days in the wrong order
   function workListsOf(all, todayIso) {
@@ -2028,6 +2050,17 @@ function createPortalApi({
       if (offerDays !== null && !p.reached.paid && beforePayment) add('offers', `Offer received ${offerDays} days ago`, offerDays);
       if (stage === 'Payment Stage' && !p.reached.paid) add('payment', offerDays !== null ? `Offer received ${offerDays} days ago` : 'No offer day recorded', offerDays);
       chaseRules(row, stage, p, nowMs).forEach((r) => { if (lists[r.key]) add(r.key, r.reason, r.days); });
+    }));
+    // Answer 70: every intake, hidden ones too.
+    (wb ? wb.sheets : []).forEach((sheet) => sheet.rows.forEach((row) => {
+      if (!row || !row._id || !isStudent(row)) return;
+      const crossed = ((all[row._id] || {}).tasks || []).filter((t) => Teams.taskCrossesBranch(t.team, row));
+      if (crossed.length) {
+        const open = crossed.filter((t) => !t.done).length;
+        const whose = Teams.branchTeamOf(row) ? `the student is ${text(row['STUDENT SOURCE'])}'s` : 'the student is of no branch';
+        lists.crossBranch.rows.push({ id: row._id, name: nameOf(row), stage: text(row[STATUS]), intake: sheet.name, waited: open,
+          detail: `${crossed.length} task${crossed.length === 1 ? '' : 's'} given to ${[...new Set(crossed.map((t) => teamLabel(t.team)))].join(', ')} (${open} open); ${whose}.` });
+      }
     }));
     return WORK_LISTS.map(([key]) => lists[key]).map((x) => ({
       key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length,
@@ -2102,7 +2135,7 @@ function createPortalApi({
           ['email', row.EMAIL], ['WhatsApp number', row['CONTACT NUMBER']], ['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address],
           ['Student source', row['STUDENT SOURCE']], ['receiving partner', row['RECEIVING PARTNER']],
           [lang === 'Test Date' ? 'language test date' : 'language test', lang === 'Test Date' ? '' : lang],
-          ...(applied && Teams.seesPartner(user) ? [['university partner', row['UNIVERSITY PARTNER']]] : []), // answer 68: only to those who see it
+          ...(applied && Teams.setsPartner(user) ? [['university partner', row['UNIVERSITY PARTNER']]] : []), // answer 70: only Admin fills it in
           ...(offered ? [['Student ID', row['STUDENT ID']], ['NOC', row.NOC], ['NOC number', row['NOC NUMBER']]] : []),
           ...(text(row['PRE CAS INTERVIEW']) === 'Passed' ? [['medical report', row['MEDICAL REPORT']]] : []),
           ...(text(row['MEDICAL REPORT']) === 'Booked' ? [['medical booking date', card.medical && card.medical.date]] : []),
@@ -2648,18 +2681,20 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && assignTeamsFor(req.user).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
-          taskTeams: TASK_TEAMS(),
-          handTeams: handTeamsFor(req.user),
-          assignTeams: assignTeamsFor(req.user),
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
+          // no branch); every other team as before.
+          taskTeams: TASK_TEAMS(), // every team's name, for the labels of the tasks already given (the choices are the two below)
+          handTeams: Teams.taskTeamsForRow(handTeamsFor(req.user), found.row),
+          assignTeams: Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row),
           taskUnread: Object.fromEntries((card.tasks || []).map((t) => [t.id, unreadOf(req.user, t, cards.seenBy(req.user.username))]).filter(([, n]) => n > 0)),
           me: { name: req.user.name, role: req.user.role, branches: (() => { const tm = Teams.teamOf(req.user); return tm && tm.sources ? [...tm.sources] : []; })() }, // the branch sources that are this person's (answer 64: "your branch's list")
           event: (() => { const e = eventOf(card.profile.sourceDetail); return e ? { name: e.name, kind: e.kind || 'Event', type: e.type, place: e.place, date: e.date, endDate: e.endDate } : null; })(),
           mail: mailInfo(req.user),
           today: cards.today(),
-          // Answer 68: the names marked "Not a partner" (the amber sign), to those who see the partner; to the others only whether a
-          // partner is saved, so their write-only box can warn that it replaces one.
-          ...(Teams.seesPartner(req.user) ? { notPartners: notPartnerNames() } : { partnerSaved: Boolean(text(found.row[PARTNER])) }),
+          // Answer 68: the names marked "Not a partner" (the amber sign), to those who see the partner only. (The write-only box of the
+          // others is gone with answer 70: only Admin changes the partner.)
+          ...(Teams.seesPartner(req.user) ? { notPartners: notPartnerNames() } : {}),
         });
         return true;
       }
@@ -2690,6 +2725,7 @@ function createPortalApi({
         const allowedTeams = assignTeamsFor(req.user).map((t) => t.id);
         if (!allowedTeams.length) { sendJSON(res, 403, { error: 'Your account cannot give tasks.' }); return true; }
         if (!allowedTeams.includes(text(body.team))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
+        if (Teams.taskCrossesBranch(text(body.team), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
         if (nobodyIn(text(body.team))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.team))} yet, so the task would reach no one. Give it to another team, or add someone to this team on Users.` }); return true; }
         out = cards.addTask(rowId, body, by(req));
         if (!out.error) note(req, [`${who2}: gave ${teamLabel(out.task.team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task');
@@ -2724,6 +2760,7 @@ function createPortalApi({
           if (!mayHand(req.user, task)) { sendJSON(res, 403, { error: 'Only the team the task is with, whoever gave it, Admin or the Manager can reassign it.' }); return true; }
           if (!TASK_TEAMS().some((t) => t.id === text(body.handTo))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
           if (!handTeamsFor(req.user).some((t) => t.id === text(body.handTo))) { sendJSON(res, 403, { error: 'Your account cannot give a task to that team.' }); return true; }
+          if (Teams.taskCrossesBranch(text(body.handTo), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
           if (nobodyIn(text(body.handTo))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.handTo))} yet, so the task would reach no one. Choose another team.` }); return true; }
           const from = task.team;
           out = cards.handTask(rowId, sub, { team: text(body.handTo), reason: body.reason }, by(req));
@@ -2737,6 +2774,8 @@ function createPortalApi({
         } else if (body.text !== undefined) {
           // The words of the task: whoever gave it, Admin or the Manager. The priority and the tag can come with it.
           if (!canAssign(req.user) && !gaveIt(req.user, task)) { sendJSON(res, 403, { error: 'Only whoever gave the task, Admin or the Manager can change it.' }); return true; }
+          // Answer 70: a task given to a branch the student does not belong to (given before 9 Dec 2026) is reassigned, not edited.
+          if (Teams.taskCrossesBranch(task.team, found.row)) { sendJSON(res, 403, { error: `${Teams.BRANCH_TASK_REFUSAL} Reassign this task to the right team first.` }); return true; }
           const before = task.text;
           out = cards.editTask(rowId, sub, { text: body.text }, by(req));
           if (!out.error && (body.tag !== undefined || body.priority !== undefined)) {
@@ -2750,6 +2789,7 @@ function createPortalApi({
           // What the task is about and how important it is: whoever gave it, Admin or the Manager. The team that has to do the task cannot
           // retag it: the tag decides which columns and stage finishing it writes (review fix, 18 Nov 2026).
           if (!canAssign(req.user) && !gaveIt(req.user, task)) { sendJSON(res, 403, { error: 'This task is for another team.' }); return true; }
+          if (Teams.taskCrossesBranch(task.team, found.row)) { sendJSON(res, 403, { error: `${Teams.BRANCH_TASK_REFUSAL} Reassign this task to the right team first.` }); return true; }
           const change = {};
           if (body.tag !== undefined) change.tag = text(body.tag);
           if (body.priority !== undefined) change.priority = text(body.priority);
@@ -2910,17 +2950,14 @@ function createPortalApi({
           // Asked here, before anything is compared (deep review C, 8 Dec 2026): the check "changed meanwhile" below names what the server
           // holds, so a detail this account may not change (a payment or visa day the team does not see) was shown to anyone who sent it.
           if (col === 'REMARKS' && remarkHidden(req.user, found.row)) { sendJSON(res, 403, { error: 'These Remarks hold payment, CAS or visa details your team does not see, so they are not changed from your account. Add a note instead.' }); return true; }
+          // The University Partner: Admin only (answer 70, the owner, 9 Dec 2026), not the Manager or any team. Refused before anything is
+          // compared, so the answer never names the partner saved.
+          if (col === PARTNER && !Teams.setsPartner(req.user)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
           if (!Teams.canEdit(req.user, col, found.row)) { sendJSON(res, 403, { error: `Your team can't change ${Fields.columnLabel(col)}.` }); return true; }
           let v = clean(body.fields[col]);
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
-          // The University partner from an account that does not see it (answer 68): write-only. An empty box changes nothing (it cannot
-          // clear what it never saw); its Undo puts back what this server replaced a moment ago, which the page never had.
-          if (col === PARTNER && !Teams.seesPartner(req.user)) {
-            if (body.undo === true) { const x = (replacedOn.get(rowId) || {})[PARTNER]; if (!x || Date.now() - x.at >= 600000) continue; v = x.value; }
-            else if (!v) continue;
-          }
           // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
           if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${Fields.columnLabel(col)}: choose a real date.` }); return true; }
           if (v !== text(found.row[col])) changes[col] = v;
@@ -2933,7 +2970,7 @@ function createPortalApi({
       if (body.seen && typeof body.seen === 'object' && body.undo !== true) {
         // The same detail written another way is the same ("3/12/2026" shown as 12 Mar 2026; a number with or without its commas).
         const same = (a, b) => { const x = text(a); const y = text(b); if (x === y) return true; const dx = isoDate(x); return Boolean(dx) && dx === isoDate(y) || (/^[\d,.\s]+$/.test(x) && x.replace(/[,\s]/g, '') === y.replace(/[,\s]/g, '')); };
-        const clash = Object.keys(changes).find((col) => (col !== PARTNER || Teams.seesPartner(req.user)) && Object.prototype.hasOwnProperty.call(body.seen, col) && !same(found.row[col], body.seen[col]) && !same(found.row[col], changes[col]));
+        const clash = Object.keys(changes).find((col) => Object.prototype.hasOwnProperty.call(body.seen, col) && !same(found.row[col], body.seen[col]) && !same(found.row[col], changes[col]));
         if (clash) { sendJSON(res, 409, { error: `${Fields.columnLabel(clash)} was changed to "${text(found.row[clash]).slice(0, 80) || '(empty)'}" by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`, changedMeanwhile: clash }); return true; }
       }
       // Edit profile saves the name, email and phone here first and the rest of the profile next: what it changes of the profile is
@@ -3028,8 +3065,13 @@ function createPortalApi({
         if (body.undo === true && 'UNIVERSITY NAME' in all) { const x = (replacedOn.get(rowId) || {})['UNIVERSITY PARTNER']; if (x && Date.now() - x.at < 600000) all['UNIVERSITY PARTNER'] = x.value; }
         if (text(all['UNIVERSITY PARTNER']) === text(found.row['UNIVERSITY PARTNER'])) delete all['UNIVERSITY PARTNER'];
         const before = Object.fromEntries(Object.keys(all).map((col) => [col, text(found.row[col])]));
-        const done = setColumns(req, found, all, { restored: body.undo === true ? Object.keys(all).filter((c) => wasReplaced(rowId, c, all[c])) : [] });
+        // Answer 70: a team that changes the University name does not change the University Partner itself; the partner follows the new
+        // university's application (the route Admin set, withPartner) as Student Recruit 360's own write, after the team's save.
+        const follows = PARTNER in all && !(PARTNER in changes) && !Teams.setsPartner(req.user);
+        const own = follows ? Object.fromEntries(Object.entries(all).filter(([c]) => c !== PARTNER)) : all;
+        const done = setColumns(req, found, own, { restored: body.undo === true ? Object.keys(own).filter((c) => wasReplaced(rowId, c, own[c])) : [] });
         if (done.error) { sendJSON(res, done.status, { error: done.error }); return true; }
+        if (follows) { try { writeColumnsFor(req, rowId, { [PARTNER]: all[PARTNER] }); } catch (e) { console.error('[partner follows]', e.message); } }
         if (body.undo !== true) remember(rowId, before);
         Object.assign(replaced, before);
         changesOut = Object.keys(all);
@@ -3072,6 +3114,10 @@ function createPortalApi({
         if (moved) { sendJSON(res, 409, { error: `The student's source was changed to ${Fields.sourceWords(before) || 'no source'} by someone else while this window was open. Nothing of the source was saved. Close the window to see it, then make your change again.`, changedMeanwhile: 'STUDENT SOURCE' }); return true; }
       }
       if (value !== before.source) {
+        // Answer 70 (the owner, 9 Dec 2026): a student is never moved from one branch to another branch, except by Admin (a real mistake;
+        // Admin's page asks first, as for any source change). Into or out of a branch stays as answer 64 allows.
+        const moveRefused = Teams.branchMoveRefusal(req.user, before.source, value);
+        if (moveRefused) { sendJSON(res, 403, { error: moveRefused }); return true; }
         const done = setSource(req, found, value);
         if (done.error) { sendJSON(res, done.status, { error: done.error }); return true; }
       }
@@ -3106,12 +3152,19 @@ function createPortalApi({
       // made two Apply tasks, and the first lost its course).
       const already = chosen.filter((o) => assignedOf(card).some((a) => a.id === o.id) && (card.tasks || []).some((t) => t.id === o.taskId && !t.done));
       if (already.length) { sendJSON(res, 400, { error: `${already.map((o) => o.university || o.course).join(', ')} ${already.length === 1 ? 'is' : 'are'} already with the Application Team.` }); return true; }
-      // Through which partner each one goes (Direct or a B2B partner): asked every time, nothing goes to the team without it.
+      // Through which partner each one goes (answer 70, the owner, 9 Dec 2026): the partner is Admin's setting. Whoever sends gives only
+      // the university and the course; each course goes through the route Admin set for its university on Partners, Apply through (or
+      // the partner Admin already gave this student's course). Admin alone may still choose the partner here. A partner sent by anyone
+      // else that is not that route is refused (only Admin changes the University Partner).
+      const clean = (v) => text(v).replace(/\s+/g, ' ').slice(0, 120);
+      // (Read only when needed: Apply through's file is made at its first reading.)
+      let routes = null;
+      const routeOf = (o) => clean(o.partner) || clean(((routes || (routes = applicationPartners([...new Set(chosen.map((x) => x.university).filter(Boolean))], { seesPartner: false }).universities))[o.university] || {}).suggested);
+      const setsP = Teams.setsPartner(req.user);
       const partners = body.partners && typeof body.partners === 'object' ? body.partners : {};
-      const via = (o) => text(partners[o.id] || o.partner).replace(/\s+/g, ' ').slice(0, 120);
-      const without = chosen.filter((o) => !via(o));
-      if (without.length) { sendJSON(res, 400, { error: `Choose the partner for ${without.map((o) => o.university || o.course).join(', ')} first.` }); return true; }
-      const through = (o) => (/^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
+      if (!setsP && chosen.some((o) => clean(partners[o.id]) && clean(partners[o.id]).toLowerCase() !== routeOf(o).toLowerCase())) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
+      const via = (o) => (setsP ? clean(partners[o.id]) || routeOf(o) : routeOf(o));
+      const through = (o) => (!via(o) ? 'through no partner yet (Admin sets it on Apply through)' : /^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
       // One Apply task for each course (the owner, 18 Nov 2026): the team ticks each university on its own, with its own day, and each task
       // is linked to its course.
       const words = text(body.note).slice(0, 1500);
@@ -3155,6 +3208,8 @@ function createPortalApi({
         if (newly && text(body.reason || before.reason).length < MIN_NOTE) { sendJSON(res, 400, { error: 'Say why, in a few words, for a refusal, a withdrawal or a course not submitted.' }); return true; }
         if (before.sent && body.sent !== undefined && !text(body.sent) && assignedOf(card).some((a) => a.id === sub) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it instead of taking it back.' }); return true; }
       }
+      // Answer 70: the partner an application goes through is changed by Admin only.
+      if (before && body.partner !== undefined && !Teams.setsPartner(req.user) && text(body.partner) !== text(before.partner)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
       // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
       // the offer never before the application (cards.js optionProblem, on what this save changes).
       if (before) { const refused = optionProblem(before, cleanOption(body, before)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } }
@@ -3171,6 +3226,8 @@ function createPortalApi({
     } else if (part === 'options') {
       // The fee, scholarship, deposit and course page come from Universities by themselves (nobody types them).
       // Version 1.6, fix round 1: read for the option's own intake, so a course shortlisted from April/May has May's fee.
+      // Answer 70: only Admin gives an application its partner (Add application asks it of Admin only).
+      if (text(body.partner) && !Teams.setsPartner(req.user)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
       const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
       { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
       const keptSheet = text(body.applied) || text(body.offer) ? keepSheetDays(rowId, by(req)) : null; // before this new option has a day
@@ -4025,7 +4082,7 @@ function createPortalApi({
       // The team that stopped the student gets one medium task (kind Other, so ticking it asks nothing but what was done). It also lets
       // them open the card. Nothing of theirs is closed or changed. The Follow-up Team is never told about its own stop.
       let told = '';
-      if (tellTeam && tellTeam !== 'followup' && TASK_TEAMS().some((t) => t.id === tellTeam) && !(tellTeam !== HEAD && nobodyIn(tellTeam))) {
+      if (tellTeam && tellTeam !== 'followup' && TASK_TEAMS().some((t) => t.id === tellTeam) && !(tellTeam !== HEAD && nobodyIn(tellTeam)) && !crossesFor(rowId, tellTeam)) {
         const older = stillOpen ? ` ${stillOpen} older ${stillOpen === 1 ? 'task' : 'tasks'} of this student ${stillOpen === 1 ? 'is' : 'are'} still open: please check ${stillOpen === 1 ? 'it' : 'them'}.` : '';
         const made = cards.addTask(rowId, { team: tellTeam, tag: 'other', priority: 'medium', text: `For your information: brought back from ${from} to ${to}. ${words.length > 400 ? `${words.slice(0, 397)}...` : words}${older}` }, who);
         if (!made.error) told = teamLabel(tellTeam);
@@ -4881,9 +4938,12 @@ function createPortalApi({
       const ownStudents = Teams.ownTeamBranch(req.user) ? new Set(visibleStudents(req.user).map((s) => s.row._id)) : null;
       const seesP = Teams.seesPartner(req.user);
       const out = [];
+      const branchUser = isBranchUser(req.user);
       for (const { sheet, row } of rowIndex().values()) {
         const c = all[row._id];
         if (!c || !Array.isArray(c.tasks) || !c.tasks.length) continue;
+        // Answer 70: a branch never sees another branch's student, a task given across branches before 9 Dec 2026 included.
+        if (branchUser && !canSee(req.user, { sheet, row })) continue;
         // Each task says whether it is for this person (`forMe`), whether they gave it (`given`, when it is not also theirs to do), who
         // gave it and to whom, and how much is new on it for them (`unread`).
         c.tasks.forEach((t0) => {
@@ -4894,7 +4954,7 @@ function createPortalApi({
           // only if it is handed back. It stays on the student card.
           if (!everyone && !mine && !gaveIt(req.user, t)) return;
           const tag = Fields.taskTag(t, text(row[STATUS]));
-          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
+          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, studentBranch: Teams.branchTeamOf(row), student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
         });
       }
       // Open first, then the one with the newest word (a comment, or the task itself) first.
@@ -4925,8 +4985,10 @@ function createPortalApi({
       const all = cards.all();
       const everyoneS = seesAllTasks(req.user);
       const ids = [];
-      for (const { row } of rowIndex().values()) {
+      const branchS = isBranchUser(req.user);
+      for (const { sheet, row } of rowIndex().values()) {
         const c = all[row._id];
+        if (branchS && c && Array.isArray(c.tasks) && c.tasks.length && !canSee(req.user, { sheet, row })) continue; // answer 70
         (c && Array.isArray(c.tasks) ? c.tasks : []).forEach((t) => { if (want.has(t.id) && (everyoneS || forMe(req.user, t) || gaveIt(req.user, t))) ids.push(t.id); });
       }
       if (ids.length) cards.markSeen(req.user.username, ids);
@@ -4940,8 +5002,10 @@ function createPortalApi({
       const seen = cards.seenBy(req.user.username);
       let count = 0;
       const everyoneU = seesAllTasks(req.user); // once, not once per student (speed, 7 Dec 2026)
-      for (const { row } of rowIndex().values()) {
+      const branchU = isBranchUser(req.user);
+      for (const { sheet, row } of rowIndex().values()) {
         const c = all[row._id];
+        if (branchU && c && Array.isArray(c.tasks) && c.tasks.length && !canSee(req.user, { sheet, row })) continue; // answer 70: as Today
         // The same tasks Today lists (a task handed on to another team has left this team's Today), so the red count in the menu can
         // always be cleared on Today (the owner, 21 Nov 2026: the count stayed after Mark all as read).
         (c && Array.isArray(c.tasks) ? c.tasks : []).forEach((t) => { if (everyoneU || forMe(req.user, t) || gaveIt(req.user, t)) count += unreadOf(req.user, t, seen); });
@@ -5181,8 +5245,12 @@ function createPortalApi({
       const names = new URL(req.url, 'http://x').searchParams.getAll('u').map((x) => text(x).slice(0, 160)).filter(Boolean).slice(0, 30);
       // Answer 68: which partners were used for a university, and the suggestion made from them, are read from the students' University
       // Partner: only for those who see it.
-      const ap = applicationPartners(names, { seesPartner: Teams.seesPartner(req.user) });
-      sendJSON(res, 200, ap);
+      // Answer 70 (9 Dec 2026): only Admin chooses the partner (`choose`). The Manager and the Application Team, who see the partner, are
+      // told only the route Admin set for each university; everyone else is told nothing (the window then asks no partner at all).
+      if (Teams.setsPartner(req.user)) { sendJSON(res, 200, { choose: true, ...applicationPartners(names, { seesPartner: true }) }); return true; }
+      if (!Teams.seesPartner(req.user)) { sendJSON(res, 200, { choose: false, b2b: [], universities: {} }); return true; }
+      const ap = applicationPartners(names, { seesPartner: false });
+      sendJSON(res, 200, { choose: false, b2b: [], universities: Object.fromEntries(Object.entries(ap.universities).map(([u, x]) => [u, { suggested: x.suggested }])) });
       return true;
     }
     if (urlPath === '/api/course-link' && req.method === 'POST') {
