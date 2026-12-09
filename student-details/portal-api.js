@@ -229,7 +229,62 @@ function createPortalApi({
   // A Remark it wrote is shown as what happened only (Teams.maskRemark), as on the sheet.
   const bareWrote = (t) => (t && t.wrote && t.wrote.columns && typeof t.wrote.columns === 'object'
     ? { ...t, wrote: { ...t.wrote, columns: Object.fromEntries(Object.entries(t.wrote.columns).filter(([c]) => !Teams.STAGE_TAB_COLUMNS.includes(c)).map(([c, v]) => [c, c === 'REMARKS' && Array.isArray(v) ? v.map(Teams.maskRemark) : v])) } } : t);
-  function cardFor(user, found, card) {
+  // The card as this account is sent it: without Payment, CAS and Visa (stageFreeCard) and without the University Partner (partnerFreeCard,
+  // answer 68) where the account does not see them.
+  function cardFor(user, found, card) { return partnerFreeCard(user, stageFreeCard(user, found, card)); }
+  // ---- The University Partner (the owner, 9 Dec 2026, CLAUDE.md answer 68) ----
+  // Only Admin, the Manager and the Application Team see a student's University Partner (Teams.seesPartner). Everyone else is sent the
+  // card without it: each application's partner, a note that changed it ("Application details: changed", without the name), and the line
+  // of an Apply task that says through which partner the course goes ("1. BSc at Uni (Sep 2026), through Navitas" ends at the course).
+  // Read time only: nothing stored changes.
+  const PARTNER = Teams.PARTNER;
+  const PARTNER_LABELS = new Set([Fields.columnLabel(PARTNER), PARTNER, 'University Partner']);
+  const isPartnerChange = (c) => Boolean(c) && PARTNER_LABELS.has(String(c.label || ''));
+  const PARTNER_HIDDEN = { label: 'Application details', from: '', to: 'changed' };
+  const THROUGH_LINE = /(\d+\. [^\n]*?), (?:through [^\n]+|direct)$/gm;
+  const OLD_PARTNER_LINE = /University partner: (?:"[^"]*"|\(empty\)) \u2192 (?:"[^"]*"|\(empty\))/gi;
+  const partnerFreeWords = (v) => String(v || '').replace(THROUGH_LINE, '$1').replace(OLD_PARTNER_LINE, 'Application details: changed');
+  const partnerFreeOption = (o) => { if (!o || typeof o !== 'object' || !('partner' in o)) return o; const { partner, ...rest } = o; return rest; };
+  const withoutPartnerKey = (x) => { if (!x || typeof x !== 'object' || !(PARTNER in x)) return x; const { [PARTNER]: gone, ...rest } = x; return rest; };
+  function partnerFreeNote(n) {
+    if (!n || typeof n !== 'object') return n;
+    if (Array.isArray(n.changes) && n.changes.some(isPartnerChange)) {
+      const kept = [...n.changes.filter((c) => !isPartnerChange(c)), PARTNER_HIDDEN];
+      const said = (v) => { const t = text(v); return t ? `"${t.length > 160 ? t.slice(0, 157) + '...' : t}"` : '(empty)'; };
+      return { ...n, changes: kept, text: `${n.undo ? 'Undone on the student card' : 'Changed on the student card'}: ${kept.map((c) => (c === PARTNER_HIDDEN ? 'Application details: changed' : `${c.label}: ${said(c.from)} \u2192 ${said(c.to)}`)).join('; ')}.` };
+    }
+    const words = partnerFreeWords(n.text);
+    return words === String(n.text || '') ? n : { ...n, text: words };
+  }
+  function partnerFreeTask(t) {
+    if (!t || typeof t !== 'object') return t;
+    let out = t;
+    if (Array.isArray(t.comments) && t.comments.some((c) => c && partnerFreeWords(c.text) !== String(c.text || ''))) {
+      out = { ...out, comments: t.comments.map((c) => (c && partnerFreeWords(c.text) !== String(c.text || '') ? { ...c, text: partnerFreeWords(c.text) } : c)) };
+    }
+    const w = t.wrote;
+    if (w && typeof w === 'object' && ((w.columns && PARTNER in w.columns) || (Array.isArray(w.options) && w.options.some((o) => o && ((o.before && 'partner' in o.before) || (o.set && 'partner' in o.set)))))) {
+      out = { ...out, wrote: { ...w, ...(w.columns ? { columns: withoutPartnerKey(w.columns) } : {}), ...(Array.isArray(w.options) ? { options: w.options.map((o) => (o && typeof o === 'object' ? { ...o, ...(o.before ? { before: partnerFreeOption(o.before) } : {}), ...(o.set ? { set: partnerFreeOption(o.set) } : {}) } : o)) } : {}) } };
+    }
+    return out;
+  }
+  function partnerFreeCard(user, card) {
+    if (!card || typeof card !== 'object' || Teams.seesPartner(user)) return card;
+    return {
+      ...card,
+      ...(Array.isArray(card.options) ? { options: card.options.map(partnerFreeOption) } : {}),
+      ...(Array.isArray(card.notes) ? { notes: card.notes.map(partnerFreeNote) } : {}),
+      ...(Array.isArray(card.tasks) ? { tasks: card.tasks.map(partnerFreeTask) } : {}),
+    };
+  }
+  // The names Admin (or the Application Team) marked "Not a partner" on B2B Partners (planning settings notPartners), less any name that
+  // is a working B2B partner or Partner University: a student whose University Partner is one of them shows the amber sign (answer 68),
+  // to the accounts that see the partner only.
+  function notPartnerNames() {
+    const active = new Set([...(b2b ? b2b.list() : []).filter((p) => p.status !== 'Ended').map((p) => squash(p.name)), ...(direct ? direct.all() : []).filter((u) => u.status !== 'Ended').map((u) => squash(u.name))]);
+    return [...new Set((planning.all().settings.notPartners || []).map(text).filter((n) => squash(n) && !active.has(squash(n))))];
+  }
+  function stageFreeCard(user, found, card) {
     if (!card || typeof card !== 'object' || !found || Teams.seesStageTabs(user, found.row)) return card;
     const stage = text(found.row[STATUS]);
     const tasks = Array.isArray(card.tasks) ? card.tasks : [];
@@ -346,7 +401,7 @@ function createPortalApi({
   // also on a student the team only looks at; otherwise the tab drew a student's mocks as "Not yet". Still no Payment, CAS or Visa column.
   const cardColumns = (user, found) => {
     const all = found.sheet.columns || [];
-    const cols = Teams.seesStageTabs(user, found.row) ? all : all.filter((c) => !Teams.STAGE_TAB_COLUMNS.includes(c));
+    const cols = (Teams.seesStageTabs(user, found.row) ? all : all.filter((c) => !Teams.STAGE_TAB_COLUMNS.includes(c))).filter((c) => c !== PARTNER || Teams.seesPartner(user));
     if (!reachOnly(user, found)) return cols;
     const end = cols.indexOf(Teams.browseLastColumn(user));
     if (end === -1) return cols;
@@ -796,7 +851,9 @@ function createPortalApi({
   // Who may change these on the card: exactly who could change them on All Students before answer 66 (Teams.canEdit, which every card save
   // checks), less the Application Team and the Mock Team, whose cells typed on the sheet were never kept (server.js teamSave, 22 Nov and
   // 3 Dec 2026). Their own work that writes Remarks (a task's answer) is not a card save and is not changed.
-  const SHEET_KEPT_COLS = new Set([...Object.keys(SHEET_KEPT), 'E-VISA']);
+  // The University partner is not among them since answer 68 (the owner, 9 Dec 2026): every team changes it on the card of a student it
+  // works on (Teams.canEdit), the Application Team and the Mock Team included.
+  const SHEET_KEPT_COLS = new Set([...Object.keys(SHEET_KEPT), 'E-VISA'].filter((c) => c !== 'UNIVERSITY PARTNER'));
   const sheetKeptRight = (user, col) => !SHEET_KEPT_COLS.has(col) || !(Teams.ownTeamApplication(user) || Teams.ownTeamMock(user));
   // Remarks the account sees shortened (a payment, CAS or visa line Student Recruit 360 wrote, shown as "1 Dec 2026: Payment made." to a
   // team without the Payment, CAS and Visa tabs: Teams.stageRowFor). Such Remarks are not changed from that account (deep review C,
@@ -838,7 +895,8 @@ function createPortalApi({
   // (the owner, 22 Nov 2026). Nothing changes when the card has no partner for that university.
   const DIRECT_RE = /^direct\b/i;
   function withPartner(rowId, changes, nowPartner) {
-    if (!('UNIVERSITY NAME' in changes)) return changes;
+    // A University partner written in the same save (the card's Application details, answer 68) is kept as written.
+    if (!('UNIVERSITY NAME' in changes) || 'UNIVERSITY PARTNER' in changes) return changes;
     const uni = text(changes['UNIVERSITY NAME']);
     if (!uni) return changes;
     // "Direct (<another university>)" written by Student Recruit 360 before no longer fits: it is cleared when no partner is known for the new one.
@@ -1136,7 +1194,7 @@ function createPortalApi({
       nextMock: [1, 2, 3, 4].find((n) => !text(row[`MOCK SCHEDULE ${n}`])) || 0,
       medical: card.medical, nextFeedback: [1, 2, 3, 4].find((n) => text(row[`MOCK SCHEDULE ${n}`]) && !text(row[`FEEDBACK ${n}`])) || 0,
       // A task for one course, and an Offer request, have simple windows with no follow-up question: the Offer request is made by itself.
-      courseTask: own ? { id: own.id, university: own.university, course: own.course, partner: own.partner || '', answered: !assignedOf(card).some((a) => a.id === own.id) } : null,
+      courseTask: own ? { id: own.id, university: own.university, course: own.course, partner: !user || Teams.seesPartner(user) ? own.partner || '' : '', answered: !assignedOf(card).some((a) => a.id === own.id) } : null,
       offerTask: offerFor,
       // A payment task asks which installment (the first not recorded is offered), the day, how it was paid and the amount (version 1.6).
       ...(kind === 'payment' && (!user || Teams.seesStageTabs(user, row)) ? { payment: { open: openInstallments(row), through: Teams.PAID_THROUGH_CHOICES } } : {}),
@@ -2015,7 +2073,7 @@ function createPortalApi({
           ['email', row.EMAIL], ['WhatsApp number', row['CONTACT NUMBER']], ['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address],
           ['Student source', row['STUDENT SOURCE']], ['receiving partner', row['RECEIVING PARTNER']],
           [lang === 'Test Date' ? 'language test date' : 'language test', lang === 'Test Date' ? '' : lang],
-          ...(applied ? [['university partner', row['UNIVERSITY PARTNER']]] : []),
+          ...(applied && Teams.seesPartner(user) ? [['university partner', row['UNIVERSITY PARTNER']]] : []), // answer 68: only to those who see it
           ...(offered ? [['Student ID', row['STUDENT ID']], ['NOC', row.NOC], ['NOC number', row['NOC NUMBER']]] : []),
           ...(text(row['PRE CAS INTERVIEW']) === 'Passed' ? [['medical report', row['MEDICAL REPORT']]] : []),
           ...(text(row['MEDICAL REPORT']) === 'Booked' ? [['medical booking date', card.medical && card.medical.date]] : []),
@@ -2515,7 +2573,16 @@ function createPortalApi({
     if (await handleCardFile(req, res, urlPath)) return true;
     // Version 1.6, task J, fix round 1: every answer here that holds the card holds it as this account may see it (cardFor: no note or
     // task of payment, CAS or visa for an account without those tabs), whichever save sent it.
-    const sendJSON = (to, status, body) => sendPlainJSON(to, status, body && typeof body === 'object' && body.card && found ? { ...body, card: cardFor(req.user, found, body.card) } : body);
+    // Answer 68: an application (`option`) and what a save replaced (`replaced`) without the University Partner, for an account that does
+    // not see it.
+    const sendJSON = (to, status, body) => {
+      let b = body && typeof body === 'object' && body.card && found ? { ...body, card: cardFor(req.user, found, body.card) } : body;
+      if (b && typeof b === 'object' && !Teams.seesPartner(req.user)) {
+        if (b.option) b = { ...b, option: partnerFreeOption(b.option) };
+        if (b.replaced) b = { ...b, replaced: withoutPartnerKey(b.replaced) };
+      }
+      return sendPlainJSON(to, status, b);
+    };
     const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
     if (!m) return false;
     const [, rowId, part, sub, del] = m;
@@ -2561,6 +2628,9 @@ function createPortalApi({
           event: (() => { const e = eventOf(card.profile.sourceDetail); return e ? { name: e.name, kind: e.kind || 'Event', type: e.type, place: e.place, date: e.date, endDate: e.endDate } : null; })(),
           mail: mailInfo(req.user),
           today: cards.today(),
+          // Answer 68: the names marked "Not a partner" (the amber sign), to those who see the partner; to the others only whether a
+          // partner is saved, so their write-only box can warn that it replaces one.
+          ...(Teams.seesPartner(req.user) ? { notPartners: notPartnerNames() } : { partnerSaved: Boolean(text(found.row[PARTNER])) }),
         });
         return true;
       }
@@ -2816,6 +2886,12 @@ function createPortalApi({
           // Undo puts back exactly what was there, also a value kept in an older form ("17/07/2026", an older NOC word), but only the
           // value this server itself replaced a moment ago (replacedOn): Undo is never a way round the checks.
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
+          // The University partner from an account that does not see it (answer 68): write-only. An empty box changes nothing (it cannot
+          // clear what it never saw); its Undo puts back what this server replaced a moment ago, which the page never had.
+          if (col === PARTNER && !Teams.seesPartner(req.user)) {
+            if (body.undo === true) { const x = (replacedOn.get(rowId) || {})[PARTNER]; if (!x || Date.now() - x.at >= 600000) continue; v = x.value; }
+            else if (!v) continue;
+          }
           // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
           if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${Fields.columnLabel(col)}: choose a real date.` }); return true; }
           if (v !== text(found.row[col])) changes[col] = v;
@@ -2828,7 +2904,7 @@ function createPortalApi({
       if (body.seen && typeof body.seen === 'object' && body.undo !== true) {
         // The same detail written another way is the same ("3/12/2026" shown as 12 Mar 2026; a number with or without its commas).
         const same = (a, b) => { const x = text(a); const y = text(b); if (x === y) return true; const dx = isoDate(x); return Boolean(dx) && dx === isoDate(y) || (/^[\d,.\s]+$/.test(x) && x.replace(/[,\s]/g, '') === y.replace(/[,\s]/g, '')); };
-        const clash = Object.keys(changes).find((col) => Object.prototype.hasOwnProperty.call(body.seen, col) && !same(found.row[col], body.seen[col]) && !same(found.row[col], changes[col]));
+        const clash = Object.keys(changes).find((col) => (col !== PARTNER || Teams.seesPartner(req.user)) && Object.prototype.hasOwnProperty.call(body.seen, col) && !same(found.row[col], body.seen[col]) && !same(found.row[col], changes[col]));
         if (clash) { sendJSON(res, 409, { error: `${Fields.columnLabel(clash)} was changed to "${text(found.row[clash]).slice(0, 80) || '(empty)'}" by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`, changedMeanwhile: clash }); return true; }
       }
       // Edit profile saves the name, email and phone here first and the rest of the profile next: what it changes of the profile is
@@ -2928,6 +3004,16 @@ function createPortalApi({
         if (body.undo !== true) remember(rowId, before);
         Object.assign(replaced, before);
         changesOut = Object.keys(all);
+        // A University partner written here (answer 68) is the partner of the application All Students names, so that application on the
+        // card says the same (its "through ..." and the next change of university would otherwise bring the old one back).
+        if (PARTNER in changes) {
+          const now = (rowIndex().get(rowId) || found).row;
+          const uni = text(now['UNIVERSITY NAME']); const course = text(now['COURSE NAME']);
+          const opts = uni ? ((cards.get(rowId) || {}).options || []).filter((o) => squash(o.university) === squash(uni)) : [];
+          const o = (course && pickCourse(opts, uni, course)) || opts[0];
+          const want = DIRECT_RE.test(text(all[PARTNER])) ? 'Direct' : text(all[PARTNER]);
+          if (o && text(o.partner) !== want) cards.updateOption(rowId, o.id, { partner: want }, by(req));
+        }
         pairs.push(...changesOut.map((col) => [Fields.columnLabel(col), before[col], all[col]]));
       }
       if (medNow !== null) {
@@ -4296,7 +4382,7 @@ function createPortalApi({
     }
     if (req.method === 'GET') {
       if (!id && urlPath !== `/api/${prefix}`) { sendJSON(res, 404, { error: 'No such partner.' }); return true; }
-      if (!id && level !== 'full') { sendJSON(res, 200, { access: level, partners: (kind === 'b2b' ? b2bCards() : b2b.list()).map((p) => shapePartner(p, level, seesLogins(req.user))), ...(level === 'setup' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : {}), statuses: PARTNER_STATUSES, performance: partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '' }); return true; }
+      if (!id && level !== 'full') { sendJSON(res, 200, { access: level, partners: (kind === 'b2b' ? b2bCards() : b2b.list()).map((p) => shapePartner(p, level, seesLogins(req.user))), ...(level === 'setup' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : {}), statuses: PARTNER_STATUSES, performance: kind === 'b2b' && !Teams.seesPartner(req.user) ? {} : partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '' }); return true; }
       if (!id) { sendJSON(res, 200, { access: level, partners: kind === 'b2b' ? b2bCards() : b2b.list(), ...(kind === 'b2b' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : { onSheet: sheetAgents(), notPartners: planning.all().settings.notAgents || [] }), statuses: PARTNER_STATUSES, performance: partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '', intakes: (() => { const wb = getWorkbook(); return wb ? wb.sheets.filter((x) => !x.hidden || true).map((x) => x.name) : []; })() }); return true; }
       const one = shapePartner(b2b.get(id), level, seesLogins(req.user));
       // Admin is told what refers to the partner, so Delete is offered only for one added by mistake.
@@ -4709,13 +4795,15 @@ function createPortalApi({
       // 7 Dec 2026: the OIEG card read 0 students while 8 went through Oxford International Education Group).
       const PN = require('./partner-names');
       const unis = direct.all().map((u) => ({ keys: [squash(u.name), squash(PN.partnerName(u.name))], id: u.id }));
+      const seesP = Teams.seesPartner(req.user);
       const out = Object.fromEntries(unis.map((u) => [u.id, { students: 0, visas: 0, applied: 0, offers: 0, thisIntake: 0 }]));
       const wb = getWorkbook();
       const cur = currentIntake();
       (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
         if (!isStudent(row)) return;
         // Another spelling of a partner on the sheet ("OIEG") counts for the university under its full name.
-        const keys = new Set([squash(row['UNIVERSITY NAME']), squash(partnerNamed(row['UNIVERSITY PARTNER'])), squash(PN.partnerName(partnerNamed(row['UNIVERSITY PARTNER'])))].filter(Boolean));
+        // Answer 68: by the University Partner only for an account that sees it (the Mock Team counts by the University Name).
+        const keys = new Set([squash(row['UNIVERSITY NAME']), ...(seesP ? [squash(partnerNamed(row['UNIVERSITY PARTNER'])), squash(PN.partnerName(partnerNamed(row['UNIVERSITY PARTNER'])))] : [])].filter(Boolean));
         const hit = unis.find((u) => u.keys.some((k) => k && keys.has(k)));
         if (!hit) return;
         const e = out[hit.id];
@@ -4737,7 +4825,7 @@ function createPortalApi({
       const throughNames = (() => { try { return [...new Set(((applyThrough && applyThrough.all && applyThrough.all()) || []).flatMap((e) => e.options || []))].map((x) => require('./partner-names').partnerName(x)); } catch (e) { return []; } })();
       const everyPartner = [...new Set([...cards.map((x) => x.name), ...sheetPartners().map((p) => p.name), ...throughNames])].sort((x, y) => x.localeCompare(y));
       const endedPartners = cards.filter((x) => x.status === 'Ended').map((x) => x.name);
-      sendJSON(res, 200, { universities: names(direct), partners, allPartners: everyPartner, endedPartners, offices: OFFICES, agents: agentNames });
+      sendJSON(res, 200, { universities: names(direct), partners, allPartners: everyPartner, endedPartners, offices: OFFICES, agents: agentNames, notPartners: Teams.seesPartner(req.user) ? notPartnerNames() : [] });
       return true;
     }
     // Tasks: a team member gets the tasks of their teams (and a branch the tasks it gave); Admin and the Manager get every task.
@@ -4758,13 +4846,15 @@ function createPortalApi({
       const booked = mt && mt.nextBooked ? mt.nextBooked() : new Map();
       // A branch's opened task shows its own student's University, course and the details the task needs, as the Application and Mock Teams' do (the owner, 28 Nov 2026); only for students the branch can see anyway.
       const ownStudents = Teams.ownTeamBranch(req.user) ? new Set(visibleStudents(req.user).map((s) => s.row._id)) : null;
+      const seesP = Teams.seesPartner(req.user);
       const out = [];
       for (const { sheet, row } of rowIndex().values()) {
         const c = all[row._id];
         if (!c || !Array.isArray(c.tasks) || !c.tasks.length) continue;
         // Each task says whether it is for this person (`forMe`), whether they gave it (`given`, when it is not also theirs to do), who
         // gave it and to whom, and how much is new on it for them (`unread`).
-        c.tasks.forEach((t) => {
+        c.tasks.forEach((t0) => {
+          const t = seesP ? t0 : partnerFreeTask(t0); // answer 68: no University Partner in a task's updates
           const mine = forMe(req.user, t);
           const had = !mine && hadIt(req.user, t);
           // A task handed on to another team leaves this team's Today (the owner, 20 Nov 2026): it is the other team's now, and comes back
@@ -5056,7 +5146,10 @@ function createPortalApi({
       if (Teams.isReadOnly && Teams.isReadOnly(req.user)) { sendJSON(res, 403, { error: 'Your account can only look.' }); return true; }
       if (req.user.role === 'student') { sendJSON(res, 403, { error: 'Not for a student login.' }); return true; }
       const names = new URL(req.url, 'http://x').searchParams.getAll('u').map((x) => text(x).slice(0, 160)).filter(Boolean).slice(0, 30);
-      sendJSON(res, 200, applicationPartners(names));
+      const ap = applicationPartners(names);
+      // Answer 68: which partners were used for a university is read from the students' University Partner: only for those who see it.
+      if (!Teams.seesPartner(req.user)) Object.values(ap.universities).forEach((u) => { u.used = []; });
+      sendJSON(res, 200, ap);
       return true;
     }
     if (urlPath === '/api/course-link' && req.method === 'POST') {

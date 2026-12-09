@@ -80,6 +80,14 @@
   });
   DEPARTMENTS.chitwan.deletesOwnInquiry = true; // see canDelete
   const SOURCE = 'STUDENT SOURCE';
+  // ---- The University Partner (the owner, 9 Dec 2026, CLAUDE.md answer 68) ----
+  // Only Admin, the Manager and the Application Team see a student's University Partner. The Mock Team, every branch (its own students
+  // too) and the Follow-up Team are never sent it: not on All Students, the card, a task, Today, a note or a count (withoutStageTabs below
+  // strips the column; portal-api.js partnerFree strips the rest). They may still write one on the card (write-only: never shown back).
+  const PARTNER = 'UNIVERSITY PARTNER';
+  const UNI_COLUMNS = ['UNIVERSITY NAME', 'COURSE NAME', PARTNER];
+  const seesPartnerOf = (team) => !team || (!team.readOnly && team.departments.includes('application'));
+  const seesPartner = (x) => seesPartnerOf(teamOf(x));
 
   // The stage moves a department may make. Follow-up can't move students on.
   const MOVES = [
@@ -393,6 +401,10 @@
     // change the student at all is the caller's (portal-api.js canChange and the card's Profile tab); view-only accounts never.
     // On All Students the source is not a cell (it is chosen on the card), so the sheet's saves refuse it (sheetEdits).
     if (col === SOURCE && row) return true;
+    // University name, Course name and University Partner (the owner, 9 Dec 2026, CLAUDE.md answer 68): every team changes them on the
+    // card of a student it works on (its own stage, a branch's own student; the Application Team as before, below), the Mock Team and the
+    // Follow-up Team included. On All Students only the stage changes (answer 66). Who may change the card at all is the caller's.
+    if (row && UNI_COLUMNS.includes(col) && worksOnOf(team, row)) return true;
     // Their own branch's students: every column.
     if (row && ownedByBranch(team, row)) return true;
     if (team.editable.has(col)) return true;
@@ -595,6 +607,7 @@
         // Never a Payment, CAS or Visa column, whatever the order of the sheet's columns (version 1.6, task J).
         const shown = new Set((end === -1 ? (s.columns || []) : s.columns.slice(0, end + 1)).filter((c) => !STAGE_SET().has(c)));
         shown.add(STATUS);
+        if (!seesPartnerOf(team)) shown.delete(PARTNER); // answer 68: the Mock Team never sees the University Partner
         const kept = TRIMMED ? trimmedFor(`${last}\u0000${[...shown].join('\u0001')}`) : null;
         return {
           ...s,
@@ -826,23 +839,35 @@
     const m = STAGE_REMARK.exec(String(v ?? ''));
     return m ? `${m[1]}: ${m[2]}.` : v;
   }
+  // Answer 68 (9 Dec 2026): without the University Partner too, for an account that does not see it (seesPartnerOf), whose own
+  // students included.
   function withoutStageTabs(team, row) {
-    if (!row || typeof row !== 'object' || !hidesStage(team, row)) return row;
-    const kept = TRIMMED ? trimmedFor('\u0000stage-tabs') : null;
+    if (!row || typeof row !== 'object') return row;
+    const stage = hidesStage(team, row);
+    const partner = Boolean(team) && !seesPartnerOf(team) && Object.prototype.hasOwnProperty.call(row, PARTNER);
+    if (!stage && !partner) return row;
+    const kept = TRIMMED ? trimmedFor(`\u0000stage-tabs${stage ? ':s' : ''}${partner ? ':p' : ''}`) : null;
     const hit = kept && kept.get(row);
     if (hit) return hit;
     const out = {};
-    Object.keys(row).forEach((k) => { if (!STAGE_SET().has(k)) out[k] = row[k]; });
-    if (typeof out.REMARKS === 'string') out.REMARKS = maskRemark(out.REMARKS);
+    Object.keys(row).forEach((k) => { if (!(stage && STAGE_SET().has(k)) && !(partner && k === PARTNER)) out[k] = row[k]; });
+    if (stage && typeof out.REMARKS === 'string') out.REMARKS = maskRemark(out.REMARKS);
     if (kept) kept.set(row, out);
     return out;
   }
-  // The sheet's columns for this account: without Payment, CAS and Visa unless it owns students (a branch).
-  const stageColumnsOf = (team, sheet) => (team && !(team.sources.size && !team.readOnly) && Array.isArray(sheet.columns) ? { columns: sheet.columns.filter((c) => !STAGE_SET().has(c)) } : {});
+  // The sheet's columns for this account: without Payment, CAS and Visa unless it owns students (a branch), and without the University
+  // Partner unless it sees it (answer 68).
+  const stageColumnsOf = (team, sheet) => {
+    if (!team || !Array.isArray(sheet.columns)) return {};
+    const stage = !(team.sources.size && !team.readOnly);
+    const partner = !seesPartnerOf(team);
+    return stage || partner ? { columns: sheet.columns.filter((c) => !(stage && STAGE_SET().has(c)) && !(partner && c === PARTNER)) } : {};
+  };
   // The same for one student of an account (x: the account), as the card, Today and the follow-up list send it.
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
 
   return {
+    PARTNER, UNI_COLUMNS, seesPartner,
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,

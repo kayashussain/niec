@@ -183,10 +183,8 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     // The Mock interviews card is the Mock Team's: the Application Team only looks.
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'FEEDBACK 1': 'x' } })).status, 403);
     assert.ok(!(await app('GET', `/api/cards/${id}`)).json.can.cols.includes('FEEDBACK 1'));
-    // University partner follows the Priority university by itself: a direct application says "Direct (<university>)". The Application
-    // Team never typed it (its sheet cells were never kept), so the card refuses it from this team (answer 66).
-    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 403);
-    assert.notStrictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner is never typed');
+    // University partner follows the Priority university by itself: a direct application says "Direct (<university>)". Since answer 68
+    // (the owner, 9 Dec 2026) every team that works on the student may also write it on the card, the Application Team too.
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MSc Data Science and Computational Intelligence' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');
     // Another Priority university with no partner known: the "Direct (Coventry University)" written before is cleared, never left wrong.
@@ -194,6 +192,11 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'] || '', '');
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MSc Data Science and Computational Intelligence' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');
+    // Since answer 68 (the owner, 9 Dec 2026) every team that works on the student may also write it on the card, the Application Team
+    // too; the application of that university on the card then says the same.
+    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 200);
+    assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner written on the card (answer 68)');
+    assert.strictEqual((await app('GET', `/api/cards/${id}`)).json.card.options.find((o) => o.university === 'Coventry University').partner, 'QA');
     // Undo puts back a value kept in an older form (an older NOC word, a day written "17/07/2026"), which a normal save would refuse.
     {
       // (Version 1.6: a save refuses a value outside the lists, Admin's too, so the older values come with an imported sheet.)

@@ -65,6 +65,25 @@
   // The group each choice is shown under, per column: 'Partner Universities' / 'B2B Partners', 'Head office and branches' / 'Agents'.
   const CHOICE_GROUP = { 'UNIVERSITY PARTNER': new Map(), 'RECEIVING PARTNER': new Map() };
   const PARTNER_GROUP = CHOICE_GROUP['UNIVERSITY PARTNER'];
+  // The names marked "Not a partner" on B2B partners (the owner, 9 Dec 2026, CLAUDE.md answer 68): a student's University Partner that is
+  // one of them shows a small amber sign in its cell. Sent by the server only to the accounts that see the partner (/api/partner-choices);
+  // the others have no University Partner column at all.
+  const notPartnerKeys = new Set();
+  const NOT_PARTNER_WORDS = 'Not a partner. Choose the right University Partner.';
+  const npKey = (v) => String(v || '').trim().replace(/^direct\s*\((.+)\)$/i, '$1').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function npFlag(td, val) {
+    td.querySelectorAll(':scope > .np-flag').forEach((n) => n.remove());
+    const on = notPartnerKeys.size > 0 && Boolean(npKey(val)) && notPartnerKeys.has(npKey(val));
+    td.classList.toggle('has-np-flag', on);
+    if (!on) return;
+    const flag = document.createElement('span');
+    flag.className = 'np-flag';
+    flag.textContent = '\u26a0';
+    flag.title = NOT_PARTNER_WORDS;
+    flag.setAttribute('aria-label', NOT_PARTNER_WORDS);
+    flag.setAttribute('role', 'img');
+    td.appendChild(flag);
+  }
   // Language test results (IELTS/PTE/etc.) are valid for 2 years. Flag as "expiring soon"
   // once within 3 months of that expiry (21 months elapsed), matching the source sheet's rule.
   const LANGUAGE_TEST_VALID_MONTHS = 24;
@@ -2209,6 +2228,7 @@
         renderLanguageTestCell(td, rowIdx);
       } else if (SELECT_COLS[col]) {
         td.appendChild(selectFace(rowIdx, col, val));
+        if (col === PARTNER_COL) npFlag(td, val);
         if (col === 'APPLICATION STATUS' && val === 'Defer' && !getDeferTargetSheet()) {
           tr.classList.add('defer-warning-row');
           const warn = document.createElement('span');
@@ -4290,6 +4310,10 @@
       c.universities.forEach((n) => PARTNER_GROUP.set(n, 'Partner Universities'));
       c.partners.forEach((n) => { if (!PARTNER_GROUP.has(n)) PARTNER_GROUP.set(n, 'B2B Partners'); });
       SELECT_COLS[PARTNER_COL] = [...c.universities, ...c.partners.filter((n) => !c.universities.includes(n))];
+      // Answer 68: the amber sign on the cells already drawn, in place (nothing moves; the sheet is not drawn again).
+      notPartnerKeys.clear();
+      (c.notPartners || []).forEach((n) => { if (npKey(n)) notPartnerKeys.add(npKey(n)); });
+      if (sheetDrawn()) body.querySelectorAll(`td[data-col="${PARTNER_COL}"]`).forEach((td) => { const r = rows[Number(td.parentElement.dataset.rowIdx)]; if (r) npFlag(td, r[PARTNER_COL] || ''); });
       const recv = CHOICE_GROUP['RECEIVING PARTNER'];
       recv.clear();
       // In this order (the owner, 14 Nov 2026): the head office, then the branches (Chitwan, Pokhara, Palpa, Butwal), then the agents.
