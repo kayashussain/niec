@@ -105,3 +105,69 @@ test('in the browser: Assign a task shows the courses of the university chosen l
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
+
+test('in the browser: a double click on Shortlist shortlists once, with no "Not found" beside "Shortlisted"', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  const asked = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // The shortlist's answer takes a moment, as on the live server, so the second press of a double click comes before it.
+  await page.route(/\/api\/cards\/fa1\/options(\/.*)?$/, async (r) => { if (r.request().method() === 'POST') { asked.push(new URL(r.request().url()).pathname); await wait(600); } await r.continue(); });
+  await page.goto('/universities?for=fa1');
+  await page.waitForFunction(() => window.ShortlistFor && window.ShortlistFor.current() && window.ShortlistFor.current().id === 'fa1', null, { timeout: 20000 });
+  await page.evaluate(() => {
+    const b = window.ShortlistFor.button({ universityId: 'uniA', university: 'Alpha University', course: 'Alpha MSc', intake: 'January 2027', level: 'Postgraduate' });
+    b.id = 'probe-shortlist'; document.body.append(b);
+  });
+  await page.locator('#probe-shortlist button.sl-pick[aria-pressed]').dblclick();
+  await wait(2000);
+  const toasts = await page.evaluate(() => [...document.querySelectorAll('.ui-toast')].map((x) => x.className + ': ' + x.textContent));
+  assert.ok(!toasts.some((x) => /error/.test(x)), `no error message after a double click: ${toasts.join(' | ')}`);
+  assert.deepStrictEqual(asked, ['/api/cards/fa1/options'], 'one shortlist request, no request to take off a course not kept yet');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
+
+test('in the browser: choosing the student to shortlist for, a late answer to an earlier search never replaces the list', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // The first search (the empty box, every student) is slow; the search for "Bina" answers at once.
+  await page.route(/\/api\/students\/search/, async (r) => { const q = new URL(r.request().url()).searchParams.get('q') || ''; if (!q) await wait(1500); await r.continue(); });
+  await page.goto('/universities');
+  await page.waitForFunction(() => window.ShortlistFor && window.Portal, null, { timeout: 20000 });
+  await page.evaluate(() => {
+    const b = window.ShortlistFor.button({ universityId: 'uniA', university: 'Alpha University', course: 'Alpha MSc', intake: 'January 2027', level: 'Postgraduate' });
+    b.id = 'probe-shortlist'; document.body.append(b);
+  });
+  await page.locator('#probe-shortlist button.sl-pick[aria-pressed]').click();
+  const box = page.locator('dialog[open] input').first();
+  await box.waitFor();
+  await box.type('Bina');
+  await wait(2500); // the slow first answer has arrived meanwhile
+  const names = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .p-pick b')].map((b) => b.textContent));
+  assert.deepStrictEqual(names, ['Bina Focustwo'], 'the list is the answer to "Bina", the search on screen');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
+
+test('All Students\' keyboard help says what the sheet does since answer 66 (no typing over cells, no emptying of other cells)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'app.js'), 'utf8');
+  const help = src.slice(src.indexOf('const SHORTCUTS = ['), src.indexOf("].map((l) => '• ' + l)", src.indexOf('const SHORTCUTS = [')));
+  assert.ok(help.length > 50);
+  assert.doesNotMatch(help, /Just start typing/);
+  assert.doesNotMatch(help, /Delete: clear the selected cells/);
+  assert.match(help, /Application Status only/);
+});

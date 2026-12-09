@@ -4171,17 +4171,18 @@
   });
 
   // The keys that work like Google Sheets, in one place.
+  // Only Application Status is changed on the sheet (answer 66, the deep review of 9 Dec 2026: this list still said "Just start typing:
+  // replace the cell" and "Delete: clear the selected cells", which the sheet no longer does anywhere else).
   const SHORTCUTS = [
     'Arrow keys / Tab: move between cells',
-    'Enter or F2 or double-click: edit a cell (Esc cancels); on a name, a double-click opens the card',
-    'Just start typing: replace the cell',
+    'Enter: on Application Status, its list; on any other cell, the student card',
     'Shift + arrows: select several cells',
     'Shift + Space: select the whole row',
     'Ctrl + A: select everything',
-    'Ctrl + C / X / V: copy, cut, paste (works with Excel and Google Sheets)',
-    'Delete: clear the selected cells',
-    'Ctrl + Z / Ctrl + Y: undo, redo',
-    'Double-click a student\'s name or row number: the student card',
+    'Ctrl + C: copy (works with Excel and Google Sheets)',
+    'Ctrl + V / Delete: paste into or empty Application Status only',
+    'Ctrl + Z / Ctrl + Y: undo, redo (stage changes, colours and deleted rows)',
+    'Click or double-click a student\'s name or row number: the student card',
   ].map((l) => '• ' + l).join('\n');
   const showShortcuts = () => NiecUI.alert(SHORTCUTS, { title: 'Keyboard shortcuts', confirmText: 'Got it' });
   document.addEventListener('keydown', (e) => {
