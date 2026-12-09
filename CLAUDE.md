@@ -222,6 +222,9 @@ Read this before proposing or building any change. README.md explains the system
   through the private door and can look idle, so the host stops it now and then (18:29, 19:05, 00:57 UTC with no upload). Since wave 34
   a stopping copy finishes every request passing through it first, so no save is lost; a read is retried once, a save never twice.
   After an upload the host often restarts once more within a few minutes (it notices restart.txt after the app already handed over).
+- **Live checks must stay under the read guard** (9 Dec 2026: a check opened all 383 cards as the Mock Team's real login, the read
+  guard paused Kevika Ghimire's login during working hours and Admin had to enable it on Users). With a team login: at most 60 student
+  cards per 10 minutes and 300 a day across all scripts, one script per login, never a loop over every student.
 - **up.sh takes a commit, not the code id** of /healthz: give it the commit that was last uploaded (its guard refuses anything else).
 - **Read files back with api2 `Fileman::viewfile` (html-unescape the contents), not UAPI `Fileman/get_file_content`:** the UAPI reader
   inserts `<meta charset="utf-8">` after anything starting with `<head` (even `<header` in a comment). The files on disk are clean; the
