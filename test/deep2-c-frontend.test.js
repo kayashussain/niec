@@ -201,3 +201,36 @@ test('in the browser: Ctrl+Z in the intake picker\'s search box undoes the typin
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
+
+test('in the browser: the quick search (Ctrl K) shows the latest search only, and Escape gives the keyboard back', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // "fo" (both students) answers late; "focust" (Bina only) at once.
+  await page.route(/\/api\/students\/search\?wide=1/, async (r) => { const q = new URL(r.request().url()).searchParams.get('q') || ''; if (q === 'fo') await wait(1500); await r.continue(); });
+  await page.goto('/today');
+  const btn = page.locator('.niec-search');
+  await btn.waitFor({ timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll('.niec-nav a').length > 0);
+  await btn.focus();
+  await page.keyboard.press('Control+k');
+  const input = page.locator('.fly-pal-input');
+  await input.waitFor();
+  await input.type('fo');
+  await wait(300); // "fo" is asked
+  await input.type('cust');
+  await wait(2500); // its late answer has come
+  const students = await page.evaluate(() => [...document.querySelectorAll('.fly-pal-item b')].map((b) => b.textContent).filter((x) => /Focus/.test(x)));
+  assert.deepStrictEqual(students, ['Bina Focustwo'], 'the students of "focust", the search on screen');
+  await page.keyboard.press('Escape');
+  await wait(200);
+  assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('niec-search')), true, 'the keyboard is back on the Search button');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});

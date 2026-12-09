@@ -235,29 +235,41 @@
     let items = [];
     let at = 0;
     let timer;
-    const close = () => { back.remove(); document.removeEventListener('keydown', onKey, true); };
+    let asked = 0;
+    // Closed without going anywhere (Escape, a click beside it), the keyboard goes back where it was (the deep review of 9 Dec 2026:
+    // it was left on the page's body, so Tab started again from the top of the menu).
+    const before = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    const close = (back2) => {
+      clearTimeout(timer); asked += 1; // an answer still on its way draws nothing
+      back.remove(); document.removeEventListener('keydown', onKey, true);
+      if (back2 && before && before.isConnected) { try { before.focus({ preventScroll: true }); } catch (e) { /* not focusable now */ } }
+    };
     const go = (it) => { if (!it) return; close(); if (it.card && window.CardDrawer) window.CardDrawer.open(it.card); else location.href = it.href; };
     const draw = () => {
       list.innerHTML = items.length ? items.map((it, i) => `${i === 0 || items[i - 1].kind !== it.kind ? `<div class="fly-pal-group" aria-hidden="true">${it.kind === 'Page' ? 'Pages' : 'Students'}</div>` : ''}<button type="button" class="fly-pal-item${i === at ? ' on' : ''}" role="option" data-i="${i}" aria-label="${esc(it.kind)}: ${esc(it.title)}"><span class="fly-pal-ico">${it.kind === 'Page' ? (CHROME_ICONS[it.key] || CHROME_ICONS.guidelines) : PAL_PERSON}</span><span class="fly-pal-main"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('') : '<div class="fly-pal-empty">Nothing found</div>';
       const on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     };
     const run = async () => {
+      const mine = ++asked;
       const q = input.value.trim().toLowerCase();
       const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([key, href, label]) => ({ kind: 'Page', key, title: label, href }));
       let people = [];
       if (q.length >= 2 && !studentLogin) {
         try { const r = await (await fetch('/api/students/search?wide=1&q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: '/student?id=' + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
       }
+      // Only the latest search is drawn (the deep review of 9 Dec 2026): "ra" answering after "ram" replaced its students, and Enter
+      // then opened a student of the earlier search.
+      if (mine !== asked) return;
       items = [...people, ...pages].slice(0, 12); at = 0; draw();
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Escape') { e.preventDefault(); close(true); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(items.length - 1, at + 1); draw(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); draw(); }
       else if (e.key === 'Enter') { e.preventDefault(); go(items[at]); }
     };
     document.addEventListener('keydown', onKey, true);
-    back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+    back.addEventListener('mousedown', (e) => { if (e.target === back) close(true); });
     list.addEventListener('click', (e) => { const b = e.target.closest('.fly-pal-item'); if (b) go(items[Number(b.dataset.i)]); });
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 140); });
     run(); input.focus();
