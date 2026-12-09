@@ -944,6 +944,15 @@
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:last-child {
   text-align: right !important;
 }
+/* At 910 px (zoom 150%) the backup's day took the spare room and "Holds" and "Size" broke letter by letter ("stud / ents", "35 / 5 KB")
+   (deep review, 9 Dec 2026): the size never wraps and the holds keep room for their words; the day column takes what is left. */
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore th:nth-child(3),
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:nth-child(3) {
+  white-space: nowrap !important;
+}
+#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:nth-child(2) {
+  min-width: 14em !important;
+}
 #cvActivity#cvActivity#cvActivity#cvActivity#cvActivity#cvActivity #panel-restore td:last-child .btn {
   height: 32px !important;
 }
