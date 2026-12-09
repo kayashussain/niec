@@ -444,4 +444,8 @@ Read this before proposing or building any change. README.md explains the system
     `shared/canvas-users.css`, `canvas-activity.css`, `canvas-dashboard.css`, `canvas-incentive.css` (hand-written, linked last, every
     rule behind the page's body id six times).
 
+## The owner's answer (9 Dec 2026, tasks across branches)
 
+69. **A task given to a branch about another branch's student lets that branch open the student** (kept as built, the owner, 9 Dec
+    2026: giving the task is an explicit share by whoever gave it). The branch still sees no payment, CAS, visa or University Partner
+    data of that student (the masking of answers 38, 68 and `Teams.maskAnswer`).
