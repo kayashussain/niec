@@ -26,8 +26,8 @@ async function startServer(t, rows) {
   wb.revision = 1;
   wb.sheets[0].rows = rows.map((r) => ({ ...Object.fromEntries(wb.sheets[0].columns.map((c) => [c, ''])), ...r }));
   fs.writeFileSync(path.join(dir, 'data.json'), JSON.stringify(wb));
-  const user = (username, role) => ({ id: crypto.randomBytes(8).toString('hex'), username, name: username + ' Demo', email: '', role, departments: [], passwordHash: hashPassword(PASSWORD), mustChangePassword: false, disabled: false });
-  fs.writeFileSync(path.join(dir, 'users.json'), JSON.stringify({ users: [user('owner', 'admin'), user('chief', 'manager')] }));
+  const user = (username, role, departments = []) => ({ id: crypto.randomBytes(8).toString('hex'), username, name: username + ' Demo', email: '', role, departments, passwordHash: hashPassword(PASSWORD), mustChangePassword: false, disabled: false });
+  fs.writeFileSync(path.join(dir, 'users.json'), JSON.stringify({ users: [user('owner', 'admin'), user('chief', 'manager'), user('asha', 'staff', ['application'])] }));
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..', 'student-details'), stdio: 'ignore',
@@ -291,6 +291,30 @@ test('in the browser: Show numbers, a number pressed with the keyboard keeps the
   await page.keyboard.press('Enter');
   await wait(400);
   assert.strictEqual(await active(), 'false Application Stage', 'and stays there when it is pressed again');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
+
+test('in the browser: Today, a switch pressed from the keyboard keeps the keyboard on it after the tasks are drawn again', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'asha', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/today');
+  const tabs = page.locator('#view [role="tab"]');
+  await tabs.first().waitFor({ timeout: 20000 });
+  const second = tabs.nth(1);
+  const label = (await second.textContent()).replace(/\d+/g, '').trim();
+  await second.focus();
+  await page.keyboard.press('Enter');
+  await wait(600);
+  const active = await page.evaluate(() => { const a = document.activeElement; return a && a.getAttribute('role') === 'tab' ? `${a.getAttribute('aria-selected')} ${a.textContent.replace(/\d+/g, '').trim()}` : (a ? a.tagName : ''); });
+  assert.strictEqual(active, `true ${label}`, 'the keyboard is on the switch just pressed, now chosen');
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
