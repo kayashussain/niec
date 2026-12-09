@@ -295,8 +295,9 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await addPage.locator('dialog[open] input').nth(1).fill('BSc Outside Course');
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   await addPage.locator('dialog[open] input[type="date"]').first().fill(yesterday);
-  // Answer 70 (9 Dec 2026): only Admin gives the application its University partner, so the Application Team's window has no partner box.
-  assert.strictEqual(await addPage.locator('dialog[open] label', { hasText: 'University partner' }).count(), 0, 'no partner box for the team');
+  // Answer 70 (as clarified, 9 Dec 2026): the Application Team has the University partner box; a university not on Apply through
+  // leaves it empty, and it is not asked (Student Recruit 360 fills it from Apply through when it can).
+  assert.strictEqual(await addPage.locator('dialog[open] label', { hasText: 'University partner' }).count(), 1, 'the partner box for the team');
   await addPage.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).click();
   await addPage.locator('dialog[open]').waitFor({ state: 'detached' });
   const afterAdd = await (await asha.request.get('/api/cards/' + id)).json();

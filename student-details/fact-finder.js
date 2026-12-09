@@ -392,7 +392,7 @@
             const route = (r.universities[p.o.university] || {}).suggested || '';
             const uni = p.o.university || 'the university';
             if (r.universities[p.o.university]) {
-              p.viaText.textContent = route ? `Applying through: ${route === 'Direct' ? `Direct with ${uni}` : `${route} to ${uni}`} (set by Admin)` : 'Applying through: not set yet (Admin sets it on Apply through)';
+              p.viaText.textContent = route ? `Applying through: ${route === 'Direct' ? `Direct with ${uni}` : `${route} to ${uni}`} (set on Apply through)` : 'Applying through: not set yet (set it on Partners, Apply through)';
               p.via.hidden = false;
             }
           });

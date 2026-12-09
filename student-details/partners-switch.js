@@ -70,7 +70,8 @@
   window.PartnersSwitch.update = (list) => { own(list); const t = TABS.find((x) => (x.page || x.id) === here); if (t && ownCount !== null) { counts[t.id] = ownCount; line(); } };
 
   get('/api/partner-access').then((access) => {
-    const open = TABS.filter((t) => access && access[t.id]);
+    // `pages`: the only Partners pages this account opens (the Application Team: Apply through, answer 70 as clarified).
+    const open = TABS.filter((t) => access && access[t.id] && (!Array.isArray(access.pages) || access.pages.includes(t.id)));
     if (open.length < 2) return;
     for (const t of open) {
       const a = document.createElement('a');

@@ -192,9 +192,10 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'] || '', '');
     assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MSc Data Science and Computational Intelligence' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Direct (Coventry University)');
-    // Answer 70 (9 Dec 2026): only Admin writes it on the card, not the Application Team; the application of that university on the card
-    // then says the same.
-    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 403);
+    // Answer 70 (as clarified, 9 Dec 2026): Admin and the Application Team write it on the card; the application of that university on
+    // the card then says the same.
+    assert.strictEqual((await app('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'Adventus' } })).status, 200);
+    assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'Adventus', 'written on the card by the Application Team');
     assert.strictEqual((await admin('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY PARTNER': 'QA' } })).status, 200);
     assert.strictEqual((await rowNow())['UNIVERSITY PARTNER'], 'QA', 'University partner written on the card by Admin (answer 70)');
     assert.strictEqual((await app('GET', `/api/cards/${id}`)).json.card.options.find((o) => o.university === 'Coventry University').partner, 'QA');
@@ -238,11 +239,14 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
   assert.strictEqual(moved.status, 200, JSON.stringify(moved.json));
   assert.strictEqual((await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === id)['APPLICATION STATUS'], 'Mock Stage', 'the Application Team still moves a student on');
 
-  // The Application Team works from Today, All Students and Universities (the owner, 21 Nov 2026): Dashboard, Partners, Apply through
-  // and Mock interviews send it back to Today; Apply now on a university still finds the partner.
-  for (const page of ['/my-dashboard', '/dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add']) {
+  // The Application Team works from Today, All Students and Universities (the owner, 21 Nov 2026): Dashboard, Partners and Mock
+  // interviews send it back to Today; Apply now on a university still finds the partner.
+  for (const page of ['/my-dashboard', '/dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/bulk-add']) {
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
+  // Apply through is theirs to change with Admin and the Manager (answer 70 as clarified, 9 Dec 2026).
+  assert.strictEqual((await app('GET', '/apply-through')).status, 200, 'Apply through');
+  assert.strictEqual((await app('GET', '/api/apply-through')).json.canChange, true);
   assert.strictEqual((await app('GET', '/my-email')).status, 200, 'Add email (their own email and signature) is open to them (the owner, 3 Dec 2026)');
   assert.strictEqual((await app('GET', '/bulk')).status, 302, 'the old address leads to it');
   assert.strictEqual((await app('GET', '/today')).status, 200);

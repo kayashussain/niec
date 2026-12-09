@@ -1,5 +1,7 @@
 // The owner's decisions of 9 Dec 2026 (CLAUDE.md answer 70), replacing parts of answers 68 and 69:
-//   1. The University Partner is set ONLY by Admin (not the Manager, not the Application Team, not any team): refused on the server.
+//   1. (As the owner clarified it, 9 Dec 2026) The University Partner is changed by Admin, the Manager and the Application Team only,
+//      from the partners that represent the university (or any other); refused on the server for every other team, which never sees it.
+//      Add application fills it from Apply through for every team. Apply through is changed by those three.
 //   2. "Assign to the Application Team" sends the university and the course only; the course goes through the route Admin set on
 //      Apply through, which the Application Team reads on the task. Admin may still choose the partner.
 //   3. A Student Source is never moved from one branch to another branch, except by Admin.
@@ -85,11 +87,16 @@ async function demoServer(t) {
   return { base, rows: sheet.rows, palpaRow, chitwanRow, officeRow, client };
 }
 
-test('the rules: the partner is Admin\'s, branch-to-branch source moves are Admin\'s, and a task\'s teams per student', () => {
+test('the rules: the partner is Admin\'s, the Manager\'s and the Application Team\'s, branch-to-branch source moves are Admin\'s, and a task\'s teams per student', () => {
   const owner = { role: 'admin' }; const chief = { role: 'manager' };
   const team = (d) => ({ role: 'staff', departments: [d] });
-  assert.ok(Teams.setsPartner(owner) && !Teams.setsPartner(chief));
-  ['application', 'mock', 'followup', 'chitwan', 'palpa'].forEach((d) => assert.ok(!Teams.canEdit(team(d), P, { [S]: 'Application Stage', [SRC]: 'Chitwan Branch' }), d));
+  assert.ok(Teams.setsPartner(owner) && Teams.setsPartner(chief) && Teams.setsPartner(team('application')));
+  assert.ok(Teams.canEdit(team('application'), P, { [S]: 'Application Stage', [SRC]: 'Chitwan Branch' }));
+  ['mock', 'followup', 'chitwan', 'palpa'].forEach((d) => {
+    assert.ok(!Teams.setsPartner(team(d)), d);
+    assert.ok(!Teams.canEdit(team(d), P, { [S]: 'Application Stage', [SRC]: 'Chitwan Branch' }), d);
+  });
+  assert.ok(!Teams.setsPartner({ role: 'student' }), 'a student login never');
   // The source: branch to branch Admin only; into or out of a branch as answer 64.
   [chief, team('application'), team('mock'), team('followup'), team('chitwan')].forEach((x) => assert.match(Teams.branchMoveRefusal(x, 'Palpa Branch', 'Chitwan Branch'), /not moved from one branch to another branch/));
   assert.strictEqual(Teams.branchMoveRefusal(owner, 'Palpa Branch', 'Chitwan Branch'), '');
@@ -115,33 +122,87 @@ test('the server: the partner, Assign with no partner, the source between branch
   const palpa = await client('palpa');
   const card = (call, id) => call('GET', `/api/cards/${id}`);
 
-  // ---- 1. The University Partner: refused for chief, asha and every team; allowed for owner ----
+  // ---- 1. The University Partner: changed by owner, chief and asha; refused for bikram, sunita, chitwan and palpa ----
   const mockRow = rows.find((r) => r[S] === 'Mock Stage' && r[SRC] === 'Reference');
   const inquiry = rows.find((r) => r[S] === 'Inquiry' && r[SRC] === 'Social Media');
-  for (const [name, call, row] of [['chief', chief, officeRow], ['asha', asha, officeRow], ['bikram', bikram, mockRow], ['sunita', sunita, inquiry], ['chitwan', chitwan, chitwanRow], ['palpa', palpa, palpaRow]]) {
+  for (const [name, call, row] of [['bikram', bikram, mockRow], ['sunita', sunita, inquiry], ['chitwan', chitwan, chitwanRow], ['palpa', palpa, palpaRow]]) {
     const r = await call('POST', `/api/cards/${row._id}/sheet`, { fields: { [P]: 'Navitas' } });
     assert.strictEqual(r.status, 403, `${name}: ${r.text}`);
-    assert.match(r.json.error, /Only Admin changes the University Partner/);
+    assert.match(r.json.error, /Only Admin, the Manager and the Application Team change the University Partner/);
     // Add application with a partner, too.
     const a = await call('POST', `/api/cards/${row._id}/options`, { university: 'University of Made Up', course: 'MSc Test', partner: 'Navitas' });
     assert.strictEqual(a.status, 403, `${name} add application with a partner: ${a.text}`);
   }
-  const ok = await owner('POST', `/api/cards/${officeRow._id}/sheet`, { fields: { [P]: 'Navitas' } });
-  assert.strictEqual(ok.status, 200, ok.text);
-  assert.strictEqual((await card(owner, officeRow._id)).json.student.row[P], 'Navitas');
-  // Add application without a partner: every team that adds applications, as before.
+  for (const [name, call, partner] of [['chief', chief, 'Adventus'], ['asha', asha, 'Apply Board'], ['owner', owner, 'Navitas']]) {
+    const r = await call('POST', `/api/cards/${officeRow._id}/sheet`, { fields: { [P]: partner } });
+    assert.strictEqual(r.status, 200, `${name}: ${r.text}`);
+    assert.strictEqual((await card(owner, officeRow._id)).json.student.row[P], partner, name);
+  }
+  // Add application without a partner, at a university with no Apply through entry: nothing to fill in.
   const added = await asha('POST', `/api/cards/${officeRow._id}/options`, { university: 'University of Made Up', course: 'MSc Test', applied: today(), note: 'Added by hand: applied outside the portal' });
   assert.strictEqual(added.status, 200, added.text);
   const addedOpt = added.json.card.options.find((o) => o.university === 'University of Made Up');
-  // Changing an application's partner: Admin only.
-  assert.strictEqual((await asha('POST', `/api/cards/${officeRow._id}/options/${addedOpt.id}`, { partner: 'Navitas' })).status, 403);
-  assert.strictEqual((await chief('POST', `/api/cards/${officeRow._id}/options/${addedOpt.id}`, { partner: 'Navitas' })).status, 403);
+  assert.strictEqual(addedOpt.partner || '', '');
+  // Changing an application's partner: Admin, the Manager and the Application Team; never the other teams.
+  assert.strictEqual((await asha('POST', `/api/cards/${officeRow._id}/options/${addedOpt.id}`, { partner: 'Adventus' })).status, 200);
+  assert.strictEqual((await chief('POST', `/api/cards/${officeRow._id}/options/${addedOpt.id}`, { partner: 'Apply Board' })).status, 200);
   assert.strictEqual((await owner('POST', `/api/cards/${officeRow._id}/options/${addedOpt.id}`, { partner: 'Navitas' })).status, 200);
-  // A team still changes the University and the Course: the partner then follows the new university's application (Admin's route).
-  const uniChange = await asha('POST', `/api/cards/${officeRow._id}/sheet`, { fields: { 'UNIVERSITY NAME': 'University of Made Up', 'COURSE NAME': 'MSc Test' } });
+  // A branch adds applications on its own students, but never gives or changes their partner.
+  const branchAdd = await chitwan('POST', `/api/cards/${chitwanRow._id}/options`, { university: 'University of Made Up Too', course: 'MSc Test', applied: today() });
+  assert.strictEqual(branchAdd.status, 200, branchAdd.text);
+  const branchOpt = branchAdd.json.card.options.find((o) => o.university === 'University of Made Up Too');
+  const branchChange = await chitwan('POST', `/api/cards/${chitwanRow._id}/options/${branchOpt.id}`, { partner: 'Navitas' });
+  assert.strictEqual(branchChange.status, 403, 'a branch');
+  assert.match(branchChange.json.error, /Only Admin, the Manager and the Application Team/);
+
+  // ---- 1b. The partners that represent a university, for the box (Admin, the Manager, the Application Team only) ----
+  const rep = async (call, uni) => ((await call('GET', `/api/application-partners?u=${encodeURIComponent(uni)}`)).json.universities || {})[uni];
+  for (const call of [owner, chief, asha]) {
+    const x = await rep(call, ASTON);
+    assert.deepStrictEqual(x.represents, ['Apply Board', 'Adventus'], 'Apply through\'s own partner first, then the other that lists it');
+    assert.strictEqual(x.preferred, 'Apply Board');
+  }
+  for (const call of [bikram, sunita, chitwan, palpa]) assert.strictEqual(await rep(call, ASTON), undefined, 'nothing for the other teams');
+
+  // ---- 1c. Add application fills the partner from Apply through, for every team; the team that does not see it is never sent it ----
+  const byBranch = await chitwan('POST', `/api/cards/${chitwanRow._id}/options`, { university: ASTON, course: 'Pre-Masters Test', applied: today(), note: 'Added by hand: applied outside the portal' });
+  assert.strictEqual(byBranch.status, 200, byBranch.text);
+  assert.ok(!/Apply Board|Adventus/.test(byBranch.text), 'the branch\'s answer names no partner');
+  assert.ok(!/Apply Board|Adventus/.test((await card(chitwan, chitwanRow._id)).text), 'nor its card');
+  const filled = (await card(owner, chitwanRow._id)).json.card.options.find((o) => o.course === 'Pre-Masters Test');
+  assert.strictEqual(filled.partner, 'Apply Board', 'filled from Apply through');
+  const byAsha = await asha('POST', `/api/cards/${officeRow._id}/options`, { university: ASTON, course: 'Foundation Test', applied: today(), partner: 'Adventus' });
+  assert.strictEqual(byAsha.json.card.options.find((o) => o.course === 'Foundation Test').partner, 'Adventus', 'the Application Team may choose another');
+  // A shortlisted course (no application day or answer) is not given one: Assign gives it its route.
+  const shortOnly = await chitwan('POST', `/api/cards/${chitwanRow._id}/options`, { university: ASTON, course: 'Shortlist Only' });
+  assert.strictEqual(shortOnly.status, 200, shortOnly.text);
+  assert.strictEqual(((await card(owner, chitwanRow._id)).json.card.options.find((o) => o.course === 'Shortlist Only').partner || ''), '');
+
+  // ---- 1d. Partners, Apply through: changed by Admin, the Manager and the Application Team; nobody else ----
+  const AT = 'aston-university';
+  const atList = async (call) => (await call('GET', '/api/apply-through')).json;
+  for (const [name, call] of [['owner', owner], ['chief', chief], ['asha', asha]]) {
+    assert.strictEqual((await atList(call)).canChange, true, name);
+    const r = await call('POST', `/api/apply-through/${AT}`, { partner: 'Adventus' });
+    assert.strictEqual(r.status, 200, `${name}: ${r.text}`);
+    assert.strictEqual((await call('POST', `/api/apply-through/${AT}`, { partner: 'Real Dreams Educational Consultancy' })).status, 200, name);
+  }
+  assert.strictEqual((await atList(bikram)).canChange, false, 'the Mock Team looks');
+  for (const [name, call] of [['bikram', bikram], ['sunita', sunita], ['chitwan', chitwan], ['palpa', palpa]]) {
+    const r = await call('POST', `/api/apply-through/${AT}`, { partner: 'Adventus' });
+    assert.strictEqual(r.status, 403, `${name}: ${r.text}`);
+  }
+  assert.strictEqual((await asha('GET', '/apply-through')).status, 200, 'the Application Team opens the page');
+  assert.strictEqual((await asha('GET', '/b2b-partners')).status, 302, 'but not the other Partners pages');
+  assert.deepStrictEqual((await asha('GET', '/api/partner-access')).json.pages, ['applyThrough']);
+  for (const call of [sunita, chitwan]) assert.strictEqual((await call('GET', '/apply-through')).status, 302);
+  // A team that does not change the partner still changes the University and the Course: the partner then follows the new university's
+  // application (the partner it was given).
+  const uniChange = await chitwan('POST', `/api/cards/${chitwanRow._id}/sheet`, { fields: { 'UNIVERSITY NAME': ASTON, 'COURSE NAME': 'Pre-Masters Test' } });
   assert.strictEqual(uniChange.status, 200, uniChange.text);
-  const afterUni = (await card(owner, officeRow._id)).json.student.row;
-  assert.deepStrictEqual([afterUni['UNIVERSITY NAME'], afterUni[P]], ['University of Made Up', 'Navitas'], 'the partner Admin gave that application');
+  assert.ok(!/Apply Board/.test(uniChange.text), 'never told the partner');
+  const afterUni = (await card(owner, chitwanRow._id)).json.student.row;
+  assert.deepStrictEqual([afterUni['UNIVERSITY NAME'], afterUni[P]], [ASTON, 'Apply Board'], 'the partner that application was given');
 
   // ---- 2. Assign to the Application Team with no partner ----
   const shortlist = async (call, row, course) => {
@@ -152,7 +213,8 @@ test('the server: the partner, Assign with no partner, the source between branch
   // What the window is told: Admin chooses; the Application Team and the Manager read the route; the others nothing.
   const ap = async (call) => (await call('GET', `/api/application-partners?u=${encodeURIComponent(ASTON)}`)).json;
   assert.strictEqual((await ap(owner)).choose, true);
-  assert.deepStrictEqual(await ap(asha), { choose: false, b2b: [], universities: { [ASTON]: { suggested: 'Apply Board' } } });
+  assert.strictEqual((await ap(asha)).choose, false);
+  assert.strictEqual((await ap(asha)).universities[ASTON].suggested, 'Apply Board');
   assert.strictEqual((await ap(chief)).choose, false);
   for (const call of [sunita, chitwan, bikram]) assert.deepStrictEqual(await ap(call), { choose: false, b2b: [], universities: {} });
   // Sunita sends with no partner: one Apply task, the course goes through Apply Board (Admin's route).
@@ -170,7 +232,7 @@ test('the server: the partner, Assign with no partner, the source between branch
   const sent2 = await chitwan('POST', `/api/cards/${own._id}/options/send`, { ids: [o2.id] });
   assert.strictEqual(sent2.status, 200, sent2.text);
   const t2 = (await asha('GET', '/api/tasks')).json.tasks.find((x) => x.studentId === own._id && /^Apply to/.test(x.text));
-  assert.match(JSON.stringify(t2.comments), /through no partner yet \(Admin sets it on Apply through\)/);
+  assert.match(JSON.stringify(t2.comments), /through no partner yet \(set it on Partners, Apply through\)/);
   assert.ok(!/through/.test(JSON.stringify((await chitwan('GET', '/api/tasks')).json.tasks.filter((x) => x.studentId === own._id))), 'the branch reads no partner');
   // A partner of their own is refused (asha, chief); Admin's choice is kept.
   const o3 = await shortlist(asha, officeRow, 'Pre-Masters Business');
@@ -294,7 +356,7 @@ test('the windows: Assign with no partner, Admin still chooses, and the source b
     await page.goto(`/student?id=${office._id}#options`);
     await page.getByRole('button', { name: 'Assign to the Application Team' }).first().click();
     const win = page.locator('dialog[open]').first();
-    await win.getByText('Applying through: Apply Board to Aston University ONCAMPUS Centre (set by Admin)').waitFor();
+    await win.getByText('Applying through: Apply Board to Aston University ONCAMPUS Centre (set on Apply through)').waitFor();
     assert.strictEqual(await win.locator('select.oa-partner').count(), 0);
     await win.getByRole('button', { name: 'Cancel' }).click();
     assert.deepStrictEqual(errors, []);
@@ -333,4 +395,75 @@ test('the windows: Assign with no partner, Admin still chooses, and the source b
   }
   const owner = await client('owner');
   assert.strictEqual((await owner('GET', `/api/cards/${palpaRow._id}`)).json.student.source, 'Palpa Branch');
+});
+
+test('the windows (answer 70 as clarified): the Application Team chooses among the university\'s partners, Add application fills it, a branch has no box, and Apply through for the Application Team', { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const { base, chitwanRow, officeRow, client } = await demoServer(t);
+  const owner = await client('owner');
+  const open = async (username) => {
+    const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+    assert.ok((await ctx.request.post('/api/login', { data: { username, password: PASSWORD } })).ok());
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => { if (!/Transition was aborted/.test(e.message)) errors.push(e.message); });
+    return { page, errors };
+  };
+  // The Application Team: Add application fills Apply Board for Aston (Apply through), lists the university's partners first, and saves
+  // another one chosen by hand.
+  {
+    const { page, errors } = await open('asha');
+    await page.goto(`/student?id=${officeRow._id}#options`);
+    await page.getByRole('button', { name: /Add application/ }).first().click();
+    const win = page.locator('dialog[open]').first();
+    await win.getByLabel('University').first().fill(ASTON);
+    await win.getByLabel('Course').first().fill('Foundation Window Test');
+    const box = win.locator('input[role="combobox"]');
+    await page.waitForFunction(() => { const b = document.querySelector('dialog[open] input[role="combobox"]'); return b && b.value === 'Apply Board'; });
+    await box.click();
+    await win.locator('.p-pick-g', { hasText: `Represents ${ASTON}` }).waitFor();
+    const names = await win.locator('.p-pick .p-pick-i').allInnerTexts();
+    assert.match(names[0], /^Apply Board \(set on Apply through\)/);
+    assert.match(names[1], /^Adventus/);
+    await win.locator('.p-pick .p-pick-i', { hasText: 'Adventus' }).first().click();
+    assert.strictEqual(await box.inputValue(), 'Adventus');
+    await win.getByLabel('Application submitted on').fill(today());
+    await win.getByRole('button', { name: 'Save' }).click();
+    await page.locator('.ui-toast-text', { hasText: 'Application added' }).waitFor();
+    assert.deepStrictEqual(errors, []);
+    await page.context().close();
+  }
+  assert.strictEqual((await owner('GET', `/api/cards/${officeRow._id}`)).json.card.options.find((o) => o.course === 'Foundation Window Test').partner, 'Adventus');
+  // A branch on its own student: no partner box; the partner is filled by Student Recruit 360 and never shown to the branch.
+  {
+    const { page, errors } = await open('chitwan');
+    await page.goto(`/student?id=${chitwanRow._id}#options`);
+    await page.getByRole('button', { name: /Add application/ }).first().click();
+    const win = page.locator('dialog[open]').first();
+    await win.getByLabel('University').first().fill(ASTON);
+    await win.getByLabel('Course').first().fill('Branch Window Test');
+    await win.getByLabel('Application submitted on').fill(today());
+    assert.strictEqual(await win.locator('input[role="combobox"]').count(), 0, 'no partner box');
+    assert.ok(!/University partner|Apply Board/.test(await win.innerText()));
+    await win.getByRole('button', { name: 'Save' }).click();
+    await page.locator('.ui-toast-text', { hasText: 'Application added' }).waitFor();
+    await page.waitForTimeout(500);
+    assert.ok(!/Apply Board|Adventus/.test(await page.locator('#view').innerText()), 'the card shows no partner');
+    assert.deepStrictEqual(errors, []);
+    await page.context().close();
+  }
+  assert.strictEqual((await owner('GET', `/api/cards/${chitwanRow._id}`)).json.card.options.find((o) => o.course === 'Branch Window Test').partner, 'Apply Board');
+  // Apply through for the Application Team: the page opens, each place has its dropdown, no other Partners list is offered.
+  {
+    const { page, errors } = await open('asha');
+    await page.goto('/apply-through');
+    await page.locator('#rows select').first().waitFor();
+    assert.strictEqual(await page.locator('#chip').isVisible(), false, 'not view only');
+    await page.waitForTimeout(500);
+    assert.strictEqual(await page.locator('.pt-switch a').count(), 0, 'no switch to pages the team does not open');
+    assert.deepStrictEqual(errors, []);
+    await page.context().close();
+  }
 });

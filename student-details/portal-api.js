@@ -689,7 +689,18 @@ function createPortalApi({
       // `choices`: the partners Apply through has for this place (Change partner offers only these, the owner, 22 Nov 2026); null when
       // the place is not on Apply through (every route is then offered, as before).
       const choices = at ? [...new Set([at.partner, ...(at.options || [])].map(routeOf).filter(Boolean))] : null;
-      out[uniName] = { direct: directHere, suggested, choices, used: counts.map(([n]) => (isUni(n) ? 'Direct' : n)).filter((n, i, a) => a.indexOf(n) === i) };
+      // `represents` (answer 70 as clarified, 9 Dec 2026: "if three university partners represent the same university, we could choose
+      // any"): every partner that represents this university, as the card's University partner box offers them first, Admin's own choice
+      // on Apply through first: Apply through's partner and the others that list the place, the B2B partner the Partner University is
+      // reached through, and the university itself when NIEC has a direct route (named as the box names it, by the university's name).
+      const ownName = d ? d.name : at ? at.name : uniName;
+      const asBox = (n) => (n === 'Direct' ? ownName : n);
+      const represents = [...new Set([
+        ...(at ? [at.partner, ...(at.options || []), ...(at.directPartner ? [at.directPartner] : [])].map(routeOf) : []),
+        ...(d && d.type === 'Through a B2B partner' && d.via ? [text(d.via)] : []),
+        ...(directHere ? ['Direct'] : []),
+      ].filter(Boolean).map(asBox))];
+      out[uniName] = { direct: directHere, suggested, choices, represents, preferred: asBox(suggested), used: counts.map(([n]) => (isUni(n) ? 'Direct' : n)).filter((n, i, a) => a.indexOf(n) === i) };
     });
     return { b2b: b2bNames, universities: out };
   }
@@ -2135,7 +2146,7 @@ function createPortalApi({
           ['email', row.EMAIL], ['WhatsApp number', row['CONTACT NUMBER']], ['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address],
           ['Student source', row['STUDENT SOURCE']], ['receiving partner', row['RECEIVING PARTNER']],
           [lang === 'Test Date' ? 'language test date' : 'language test', lang === 'Test Date' ? '' : lang],
-          ...(applied && Teams.setsPartner(user) ? [['university partner', row['UNIVERSITY PARTNER']]] : []), // answer 70: only Admin fills it in
+          ...(applied && Teams.setsPartner(user) ? [['university partner', row['UNIVERSITY PARTNER']]] : []), // answer 70: only those who change it are asked for it
           ...(offered ? [['Student ID', row['STUDENT ID']], ['NOC', row.NOC], ['NOC number', row['NOC NUMBER']]] : []),
           ...(text(row['PRE CAS INTERVIEW']) === 'Passed' ? [['medical report', row['MEDICAL REPORT']]] : []),
           ...(text(row['MEDICAL REPORT']) === 'Booked' ? [['medical booking date', card.medical && card.medical.date]] : []),
@@ -2693,7 +2704,7 @@ function createPortalApi({
           mail: mailInfo(req.user),
           today: cards.today(),
           // Answer 68: the names marked "Not a partner" (the amber sign), to those who see the partner only. (The write-only box of the
-          // others is gone with answer 70: only Admin changes the partner.)
+          // others is gone with answer 70: the partner is changed only by those who see it.)
           ...(Teams.seesPartner(req.user) ? { notPartners: notPartnerNames() } : {}),
         });
         return true;
@@ -2950,8 +2961,8 @@ function createPortalApi({
           // Asked here, before anything is compared (deep review C, 8 Dec 2026): the check "changed meanwhile" below names what the server
           // holds, so a detail this account may not change (a payment or visa day the team does not see) was shown to anyone who sent it.
           if (col === 'REMARKS' && remarkHidden(req.user, found.row)) { sendJSON(res, 403, { error: 'These Remarks hold payment, CAS or visa details your team does not see, so they are not changed from your account. Add a note instead.' }); return true; }
-          // The University Partner: Admin only (answer 70, the owner, 9 Dec 2026), not the Manager or any team. Refused before anything is
-          // compared, so the answer never names the partner saved.
+          // The University Partner: Admin, the Manager and the Application Team only (answer 70 as clarified, 9 Dec 2026). Refused before
+          // anything is compared, so the answer never names the partner saved.
           if (col === PARTNER && !Teams.setsPartner(req.user)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
           if (!Teams.canEdit(req.user, col, found.row)) { sendJSON(res, 403, { error: `Your team can't change ${Fields.columnLabel(col)}.` }); return true; }
           let v = clean(body.fields[col]);
@@ -3152,19 +3163,21 @@ function createPortalApi({
       // made two Apply tasks, and the first lost its course).
       const already = chosen.filter((o) => assignedOf(card).some((a) => a.id === o.id) && (card.tasks || []).some((t) => t.id === o.taskId && !t.done));
       if (already.length) { sendJSON(res, 400, { error: `${already.map((o) => o.university || o.course).join(', ')} ${already.length === 1 ? 'is' : 'are'} already with the Application Team.` }); return true; }
-      // Through which partner each one goes (answer 70, the owner, 9 Dec 2026): the partner is Admin's setting. Whoever sends gives only
-      // the university and the course; each course goes through the route Admin set for its university on Partners, Apply through (or
+      // Through which partner each one goes (answer 70, the owner, 9 Dec 2026): the partner is Apply through's setting. Whoever sends gives only
+      // the university and the course; each course goes through the route set for its university on Partners, Apply through (or
       // the partner Admin already gave this student's course). Admin alone may still choose the partner here. A partner sent by anyone
-      // else that is not that route is refused (only Admin changes the University Partner).
+      // else that is not that route is refused (on Assign only Admin chooses).
       const clean = (v) => text(v).replace(/\s+/g, ' ').slice(0, 120);
       // (Read only when needed: Apply through's file is made at its first reading.)
       let routes = null;
       const routeOf = (o) => clean(o.partner) || clean(((routes || (routes = applicationPartners([...new Set(chosen.map((x) => x.university).filter(Boolean))], { seesPartner: false }).universities))[o.university] || {}).suggested);
-      const setsP = Teams.setsPartner(req.user);
+      // (Answer 70, point 2, kept as built when point 1 was clarified on 9 Dec 2026: on Assign only Admin chooses another partner; the
+      // Manager and the Application Team change it afterwards on the card, where it is theirs to change.)
+      const setsP = Teams.isAdmin(req.user);
       const partners = body.partners && typeof body.partners === 'object' ? body.partners : {};
-      if (!setsP && chosen.some((o) => clean(partners[o.id]) && clean(partners[o.id]).toLowerCase() !== routeOf(o).toLowerCase())) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
+      if (!setsP && chosen.some((o) => clean(partners[o.id]) && clean(partners[o.id]).toLowerCase() !== routeOf(o).toLowerCase())) { sendJSON(res, 403, { error: 'Assign sends the university and the course only: each course goes through the partner set on Apply through.' }); return true; }
       const via = (o) => (setsP ? clean(partners[o.id]) || routeOf(o) : routeOf(o));
-      const through = (o) => (!via(o) ? 'through no partner yet (Admin sets it on Apply through)' : /^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
+      const through = (o) => (!via(o) ? 'through no partner yet (set it on Partners, Apply through)' : /^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
       // One Apply task for each course (the owner, 18 Nov 2026): the team ticks each university on its own, with its own day, and each task
       // is linked to its course.
       const words = text(body.note).slice(0, 1500);
@@ -3208,7 +3221,7 @@ function createPortalApi({
         if (newly && text(body.reason || before.reason).length < MIN_NOTE) { sendJSON(res, 400, { error: 'Say why, in a few words, for a refusal, a withdrawal or a course not submitted.' }); return true; }
         if (before.sent && body.sent !== undefined && !text(body.sent) && assignedOf(card).some((a) => a.id === sub) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it instead of taking it back.' }); return true; }
       }
-      // Answer 70: the partner an application goes through is changed by Admin only.
+      // Answer 70: the partner an application goes through is changed by Admin, the Manager and the Application Team only.
       if (before && body.partner !== undefined && !Teams.setsPartner(req.user) && text(body.partner) !== text(before.partner)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
       // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
       // the offer never before the application (cards.js optionProblem, on what this save changes).
@@ -3226,8 +3239,16 @@ function createPortalApi({
     } else if (part === 'options') {
       // The fee, scholarship, deposit and course page come from Universities by themselves (nobody types them).
       // Version 1.6, fix round 1: read for the option's own intake, so a course shortlisted from April/May has May's fee.
-      // Answer 70: only Admin gives an application its partner (Add application asks it of Admin only).
+      // Answer 70 (as clarified, 9 Dec 2026): only Admin, the Manager and the Application Team give an application its partner. An
+      // application added without one (Add application by any team, or left empty) takes the partner set for its university on Partners,
+      // Apply through (Admin's first or preferred one; else the B2B partner its Partner University goes through, or Direct), written by
+      // Student Recruit 360 itself; the teams that do not see the partner are never sent it (partnerFreeCard). A shortlisted course (no
+      // application day or answer) is not given one: Assign gives it its route.
       if (text(body.partner) && !Teams.setsPartner(req.user)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
+      if (!text(body.partner) && text(body.university) && ['applied', 'offer', 'refused', 'withdrawn', 'skipped'].some((k) => text(body[k]))) {
+        const route = text(((applicationPartners([text(body.university)], { seesPartner: false }).universities || {})[text(body.university)] || {}).suggested);
+        if (route) body.partner = route;
+      }
       const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
       { const refused = optionProblem(null, cleanOption(body)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } } // version 1.6
       const keptSheet = text(body.applied) || text(body.offer) ? keepSheetDays(rowId, by(req)) : null; // before this new option has a day
@@ -5245,12 +5266,13 @@ function createPortalApi({
       const names = new URL(req.url, 'http://x').searchParams.getAll('u').map((x) => text(x).slice(0, 160)).filter(Boolean).slice(0, 30);
       // Answer 68: which partners were used for a university, and the suggestion made from them, are read from the students' University
       // Partner: only for those who see it.
-      // Answer 70 (9 Dec 2026): only Admin chooses the partner (`choose`). The Manager and the Application Team, who see the partner, are
-      // told only the route Admin set for each university; everyone else is told nothing (the window then asks no partner at all).
-      if (Teams.setsPartner(req.user)) { sendJSON(res, 200, { choose: true, ...applicationPartners(names, { seesPartner: true }) }); return true; }
-      if (!Teams.seesPartner(req.user)) { sendJSON(res, 200, { choose: false, b2b: [], universities: {} }); return true; }
-      const ap = applicationPartners(names, { seesPartner: false });
-      sendJSON(res, 200, { choose: false, b2b: [], universities: Object.fromEntries(Object.entries(ap.universities).map(([u, x]) => [u, { suggested: x.suggested }])) });
+      // Answer 70 (9 Dec 2026, point 1 as clarified): Admin, the Manager and the Application Team, who see and change the partner, are told
+      // every partner that represents each university (`represents`, for the card's University partner box); on Assign only Admin chooses
+      // (`choose`, point 2 as built), the Manager reads the route Admin set. Everyone else is told nothing (no partner box at all).
+      if (!Teams.setsPartner(req.user)) { sendJSON(res, 200, { choose: false, b2b: [], universities: {} }); return true; }
+      // (The partners used before, read from the students, only for Admin's choice on Assign; the Manager's "Applying through" is the
+      // route the server itself gives the course, so it is read the same way.)
+      sendJSON(res, 200, { choose: Teams.isAdmin(req.user), ...applicationPartners(names, { seesPartner: Teams.isAdmin(req.user) }) });
       return true;
     }
     if (urlPath === '/api/course-link' && req.method === 'POST') {

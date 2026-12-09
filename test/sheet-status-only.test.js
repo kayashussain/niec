@@ -185,10 +185,11 @@ test('the card: E-Visa, UK contact number, Remarks and a typed University partne
   assert.ok(card.includes("if (mayEdit('UK CONTACT NUMBER')) fieldBox('UK CONTACT NUMBER', 'UK contact number'"), 'UK contact number in Edit profile, Contact');
   assert.ok(card.includes("if (mayEdit('REMARKS')) { group('Remarks');"), 'Remarks in Edit profile');
   assert.ok(card.includes("const SHEET = ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UK CONTACT NUMBER', 'REMARKS'];"), 'saved with the profile\'s other details');
-  // Answer 70 (9 Dec 2026): the partner box in the application windows is Admin's only (mayEdit, from can.cols).
-  assert.ok(card.includes("const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;"), 'University partner in the application window');
-  assert.ok(card.includes("await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });"));
-  assert.ok(card.includes("const partnerF = mayEdit('UNIVERSITY PARTNER') ? partnerField(pc, '', { required: true, typed: true }) : null;"), 'Add application asks the partner of Admin only');
+  // Answer 70 (as clarified, 9 Dec 2026): the partner box in the application windows is Admin's, the Manager's and the Application
+  // Team's (mayEdit, from can.cols); Add application fills it from Apply through.
+  assert.ok(card.includes("const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true, uniOf: () => uniF.input.value }) : null;"), 'University partner in the application window');
+  assert.ok(card.includes("if (onSheet) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerNow } });"));
+  assert.ok(card.includes("const partnerF = mayEdit('UNIVERSITY PARTNER') ? partnerField(pc, '', { typed: true, uniOf: () => uniF.input.value }) : null;"), 'Add application: the box for those who change the partner only');
   assert.ok(!read('student-details/app.js').includes("NiecUI.toast('You can edit this on the student card.')"), 'no note on a cell click');
 });
 
@@ -213,8 +214,8 @@ test('the server: every column All Students changed has a card editor, with the 
   assert.deepStrictEqual(columns.filter((c) => !NOT_TYPED.has(c) && !byNumber(c) && !page.includes(`'${c}'`)), [], 'every other column is named in a card window');
   const chief = await login('chief');
   const chiefCols = (await chief('GET', `/api/cards/${any._id}`)).json.can.cols || [];
-  // (Answer 70: the University Partner is Admin's only, so the Manager and a branch have every editor but that one.)
-  assert.deepStrictEqual(columns.filter((c) => !NOT_TYPED.has(c) && !chiefCols.includes(c)), ['UNIVERSITY PARTNER'], 'and for the Manager');
+  // (Answer 70 as clarified: the Manager changes the University Partner too; a branch has every editor but that one.)
+  assert.deepStrictEqual(columns.filter((c) => !NOT_TYPED.has(c) && !chiefCols.includes(c)), [], 'and for the Manager');
   // A branch could change every column of its own students: the same on the card.
   const chitwan = await login('chitwan');
   const own = rows.find((r) => r['STUDENT SOURCE'] === 'Chitwan Branch');
@@ -228,7 +229,7 @@ test('the server: every column All Students changed has a card editor, with the 
   for (const [who, name, id] of [[owner, 'owner', any._id], [chief, 'chief', any._id], [chitwan, 'chitwan', own._id]]) {
     for (const [col, value] of Object.entries(FOUR)) {
       const v = `${value} (${name})`;
-      if (col === 'UNIVERSITY PARTNER' && name !== 'owner') { assert.strictEqual((await set(who, id, { [col]: v })).status, 403, `${name}: only Admin changes the partner (answer 70)`); continue; }
+      if (col === 'UNIVERSITY PARTNER' && name === 'chitwan') { assert.strictEqual((await set(who, id, { [col]: v })).status, 403, `${name}: a branch never changes the partner (answer 70)`); continue; }
       // The E-Visa is in the Visa window, saved only once confirmed (Check before saving), as before for its window's other details.
       if (col === 'E-VISA') assert.strictEqual((await set(who, id, { [col]: v })).status, 400, `${name}: ${col} asks to be checked first`);
       const out = await set(who, id, { [col]: v }, col === 'E-VISA');
@@ -248,8 +249,14 @@ test('the server: every column All Students changed has a card editor, with the 
     const can = (await who('GET', `/api/cards/${mineRow._id}`)).json.can || {};
     for (const col of Object.keys(FOUR)) {
       if (col === 'UNIVERSITY PARTNER') {
-        assert.ok(!(can.cols || []).includes(col), `${name}: no ${col} editor (answer 70: Admin only)`);
-        assert.strictEqual((await set(who, mineRow._id, { [col]: `Typed by ${name}` }, true)).status, 403, `${name}: ${col} refused`);
+        // Answer 70 as clarified (9 Dec 2026): the Application Team changes it; the Mock Team never.
+        if (name === 'asha') {
+          assert.ok((can.cols || []).includes(col), `${name}: the ${col} editor`);
+          assert.strictEqual((await set(who, mineRow._id, { [col]: `Typed by ${name}` }, true)).status, 200, `${name}: ${col} saved`);
+        } else {
+          assert.ok(!(can.cols || []).includes(col), `${name}: no ${col} editor (answer 70)`);
+          assert.strictEqual((await set(who, mineRow._id, { [col]: `Typed by ${name}` }, true)).status, 403, `${name}: ${col} refused`);
+        }
         continue;
       }
       assert.ok(!(can.cols || []).includes(col), `${name}: no ${col} editor`);

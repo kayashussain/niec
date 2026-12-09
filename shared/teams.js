@@ -88,10 +88,12 @@
   const UNI_COLUMNS = ['UNIVERSITY NAME', 'COURSE NAME', PARTNER];
   const seesPartnerOf = (team) => !team || (!team.readOnly && team.departments.includes('application'));
   const seesPartner = (x) => seesPartnerOf(teamOf(x));
-  // Answer 70 (the owner, 9 Dec 2026): only Admin sets or changes a student's University Partner; not the Manager, not the Application
-  // Team, not any other team (canEdit below; the server refuses the rest). Who SEES it is unchanged (seesPartner).
-  const PARTNER_REFUSAL = 'Only Admin changes the University Partner.';
-  const setsPartner = (x) => isAdmin(x);
+  // Answer 70, point 1 as the owner clarified it (9 Dec 2026: "the admin, the manager and the application team will only know. But we
+  // will need to change the university partners ... Don't make it a hard rule"): exactly the accounts that see a student's University
+  // Partner change it, Admin, the Manager and the Application Team (canEdit below; the server refuses everyone else). The Mock Team, the
+  // branches and the Follow-up Team neither see nor change it.
+  const PARTNER_REFUSAL = 'Only Admin, the Manager and the Application Team change the University Partner.';
+  const setsPartner = (x) => seesPartner(x);
 
   // ---- The branches and tasks (answer 70, the owner, 9 Dec 2026: tasks never cross branches) ----
   // The branch team (chitwan, palpa ...) whose student this is: its Student Source is "<Branch> Branch". '' for a student of no branch.
@@ -420,7 +422,7 @@
 
   // `row` (optional): the student, so someone can also edit the basics of students their department added.
   function canEdit(x, col, row = null) {
-    // The University Partner: Admin only (answer 70), whoever else may change the student.
+    // The University Partner: Admin, the Manager and the Application Team only (answer 70), whoever else may change the student.
     if (col === PARTNER) return setsPartner(x);
     const team = teamOf(x);
     if (!team) return true;
@@ -432,7 +434,8 @@
     if (col === SOURCE && row) return true;
     // University name and Course name (the owner, 9 Dec 2026, CLAUDE.md answer 68): every team changes them on the card of a student it
     // works on (its own stage, a branch's own student; the Application Team as before, below), the Mock Team and the Follow-up Team
-    // included. The University Partner is Admin's only (answer 70, at the top). On All Students only the stage changes (answer 66).
+    // included. The University Partner is Admin's, the Manager's and the Application Team's only (answer 70, at the top). On All
+    // Students only the stage changes (answer 66).
     if (row && UNI_COLUMNS.includes(col) && worksOnOf(team, row)) return true;
     // Their own branch's students: every column.
     if (row && ownedByBranch(team, row)) return true;

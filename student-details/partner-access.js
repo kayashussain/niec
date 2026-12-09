@@ -33,7 +33,8 @@ function appTeam(user) {
   return Boolean(user && user.taskTeam === 'application');
 }
 
-// Apply through (the owner, 20 Nov 2026): Admin chooses the partner; the Application Team (and the Mock Team's own people) look.
+// Apply through (the owner, 20 Nov 2026; answer 70 as clarified, 9 Dec 2026): Admin, the Manager and the Application Team choose the
+// partner; the Mock Team's own people look.
 function partnerAccess(user) {
   const w = Teams.who(user);
   // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so the partners in full too.
@@ -47,7 +48,11 @@ function partnerAccess(user) {
     agents: team,
     // The Mock Team's own people have Universities as the Application Team has it (the owner, 22 Nov 2026): Apply now shows where to
     // apply (the partner, the portal link, the contacts), never a portal login (seesLogins stays the Application Team's).
-    applyThrough: application || Teams.ownTeamMock(user) ? 'view' : null,
+    // Answer 70 (as clarified, the owner, 9 Dec 2026): Apply through is changed by Admin, the Manager and the Application Team; the Mock
+    // Team's own people look. The Application Team opens Apply through only of the Partners pages (`pages`; its other three stay closed,
+    // server.js), so the switch at the top shows no other list.
+    applyThrough: application ? 'full' : Teams.ownTeamMock(user) ? 'view' : null,
+    ...(Teams.ownTeamApplication(user) ? { pages: ['applyThrough'] } : {}),
   };
 }
 

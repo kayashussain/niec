@@ -94,7 +94,7 @@ test('the rules: who sees the University Partner, and who changes University, Co
   assert.deepStrictEqual(Object.fromEntries(Object.entries(who).map(([k, x]) => [k, Teams.seesPartner(x)])),
     { owner: true, chief: true, asha: true, bikram: false, sunita: false, chitwan: false });
   const row = (stage, source = 'Social Media') => ({ _id: 'x', [S]: stage, [SRC]: source });
-  const UNI = Teams.UNI_COLUMNS.filter((c) => c !== P); // University and Course; the partner is Admin's only (answer 70)
+  const UNI = Teams.UNI_COLUMNS.filter((c) => c !== P); // University and Course; the partner is answer 70's three only
   const may = (x, r) => UNI.every((c) => Teams.canEdit(x, c, r));
   const none = (x, r) => UNI.every((c) => !Teams.canEdit(x, c, r));
   assert.ok(may(who.owner, row('Visa Issued')) && may(who.chief, row('Inquiry')), 'Admin and the Manager, any student');
@@ -106,9 +106,9 @@ test('the rules: who sees the University Partner, and who changes University, Co
   assert.ok(may(who.chitwan, row('Payment Stage', 'Chitwan Branch')), 'a branch on its own student');
   assert.ok(none(who.chitwan, row('Mock Stage', 'Palpa Branch')), 'not on another branch\'s');
   assert.ok(none({ role: 'student' }, row('Inquiry')), 'a view-only login never');
-  // Answer 70: the University Partner, Admin only.
-  assert.ok(Teams.canEdit(who.owner, P, row('Visa Issued')), 'Admin changes the partner');
-  Object.entries(who).filter(([k]) => k !== 'owner').forEach(([k, x]) => ['Application Stage', 'Mock Stage', 'Inquiry'].forEach((st) =>
+  // Answer 70 (as clarified, 9 Dec 2026): the University Partner, exactly those who see it: Admin, the Manager and the Application Team.
+  ['owner', 'chief', 'asha'].forEach((k) => assert.ok(Teams.canEdit(who[k], P, row('Application Stage')), `${k} changes the partner`));
+  Object.entries(who).filter(([k]) => !['owner', 'chief', 'asha'].includes(k)).forEach(([k, x]) => ['Application Stage', 'Mock Stage', 'Inquiry'].forEach((st) =>
     assert.ok(!Teams.canEdit(x, P, row(st, k === 'chitwan' ? 'Chitwan Branch' : 'Social Media')), `${k} never changes the partner (${st})`)));
 });
 
@@ -180,11 +180,17 @@ test('the server: rights to change, what each account is sent, the history lines
   const after = (await card(owner, inquiry._id)).json.student.row;
   assert.deepStrictEqual([after['UNIVERSITY NAME'], after['COURSE NAME']], ['Ulster University', 'MBA']);
 
-  // Answer 70: the University Partner is refused from every account but Admin, with the same words, and never names the partner saved.
-  for (const [name, call] of [['chief', await client('chief')], ['asha', asha], ['bikram', bikram], ['chitwan', chitwan], ['sunita', sunita]]) {
-    const r = await sheetSave(call, name === 'sunita' ? inquiry._id : name === 'asha' ? appStage._id : aruc._id, { [P]: 'Navitas' });
+  // Answer 70 (as clarified, 9 Dec 2026): the University Partner is changed by Admin, the Manager and the Application Team; refused from
+  // every other account, with the same words, never naming the partner saved.
+  for (const [name, call, partner] of [['chief', await client('chief'), 'Adventus'], ['asha', asha, 'Apply Board']]) {
+    const r = await sheetSave(call, appStage._id, { [P]: partner });
+    assert.strictEqual(r.status, 200, `${name}: ${r.text}`);
+    assert.strictEqual((await card(owner, appStage._id)).json.student.row[P], partner, name);
+  }
+  for (const [name, call] of [['bikram', bikram], ['chitwan', chitwan], ['sunita', sunita]]) {
+    const r = await sheetSave(call, name === 'sunita' ? inquiry._id : aruc._id, { [P]: 'Navitas' });
     assert.strictEqual(r.status, 403, `${name}: ${r.text}`);
-    assert.match(r.json.error, /Only Admin changes the University Partner/);
+    assert.match(r.json.error, /Only Admin, the Manager and the Application Team change the University Partner/);
     assert.ok(!/ARUC/.test(r.text));
     // An empty box (the old write-only box) or an Undo is refused too.
     assert.strictEqual((await call('POST', `/api/cards/${aruc._id}/sheet`, { fields: { [P]: '' }, undo: true })).status === 200, false, `${name}: no Undo way round`);
@@ -268,7 +274,7 @@ test('the card: the amber sign for those who see the partner, the write-only box
   }
   // Nothing was written by opening the card: the application is still only on All Students until Save in its own window.
   assert.strictEqual((await owner('GET', `/api/cards/${aruc._id}`)).json.card.options.length, 0);
-  // The branch: no partner shown, and no partner box at all (answer 70: only Admin changes it).
+  // The branch: no partner shown, and no partner box at all (answer 70: only Admin, the Manager and the Application Team change it).
   {
     const { page, errors } = await open('chitwan');
     await page.goto(`/student?id=${aruc._id}#options`);
@@ -285,7 +291,7 @@ test('the card: the amber sign for those who see the partner, the write-only box
     assert.deepStrictEqual(errors, []);
     await page.context().close();
   }
-  // The Application Team: the partner shown, greyed, "Only Admin changes the University Partner."
+  // The Application Team (answer 70 as clarified): the partner shown and changed, from a list, with Apply through named.
   {
     const { page, errors } = await open('asha');
     await page.goto(`/student?id=${aruc._id}#options`);
@@ -294,8 +300,11 @@ test('the card: the amber sign for those who see the partner, the write-only box
     const win = page.locator('dialog[open]').first();
     const box = win.locator('#ad-university-partner');
     await box.waitFor();
-    assert.strictEqual(await box.isDisabled(), true);
-    assert.match(await win.innerText(), /Only Admin changes the University Partner/);
+    assert.strictEqual(await box.isDisabled(), false);
+    await box.click();
+    await win.locator('.p-pick .p-pick-i').first().waitFor();
+    assert.ok(await win.locator('.p-pick .p-pick-i').count() > 1, 'every partner offered, not only the one written');
+    assert.strictEqual(await win.getByRole('link', { name: 'Apply through' }).count(), 1);
     await win.getByRole('button', { name: 'Cancel' }).click();
     assert.deepStrictEqual(errors, []);
     await page.context().close();

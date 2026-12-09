@@ -49,9 +49,11 @@ test('review fixes on the real server', { timeout: 120000 }, async (t) => {
   const rowOf = async (rid) => (await admin('GET', '/api/data')).json.sheets.flatMap((sh) => sh.rows).find((r) => r._id === rid);
 
   // A page closed to the Application Team stays closed by its file's own address too, and so do the bulk messages.
-  for (const page of ['/bulk-add.html', '/my-dashboard.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/dashboard.html']) {
+  for (const page of ['/bulk-add.html', '/my-dashboard.html', '/direct.html', '/b2b.html', '/agents.html', '/dashboard.html']) {
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
+  // Apply through is open to them (answer 70 as clarified, 9 Dec 2026: the Application Team changes it with Admin and the Manager).
+  assert.strictEqual((await app('GET', '/apply-through.html')).status, 200);
   assert.strictEqual((await app('GET', '/api/bulk/students')).status, 410);
   assert.strictEqual((await app('GET', '/my-email')).status, 200, 'their own email and signature page (Add email) is open (the owner, 3 Dec 2026)');
   assert.strictEqual((await app('GET', '/bulk.html')).status, 302, 'the old file address leads to it');

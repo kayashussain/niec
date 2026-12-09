@@ -193,7 +193,7 @@ test('the keyboard in the browser: windows, Today, All Students and the green ri
 
 test('the University partner list of Add an application works by keyboard and shows the chosen partner in the canvas green', () => {
   const card = read('student-details/student-page.js');
-  assert.match(card, /partnerF\.input\.setAttribute\('role', 'combobox'\)/);
+  assert.match(card, /input\.setAttribute\('role', 'combobox'\)/); // pickPartner's box (answer 70 as clarified)
   assert.match(card, /e\.key === 'Escape' && !pick\.hidden\) \{\n\s+e\.preventDefault\(\); e\.stopPropagation\(\); pick\.hidden = true;/);
   assert.match(read('student-details/simple-card.css'), /\.p-pick-i\.is-on \{ background: #e6f2ea !important; color: #14532d !important; \}/);
 });

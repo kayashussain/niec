@@ -377,8 +377,10 @@ test('Reopen with "put back" leaves what the account may not change: a team neve
     const now = await rowOf(row._id);
     assert.strictEqual(now['PAYMENT DATE'], T.day(i), `${who} leaves the Payment Date`);
     assert.strictEqual(now[PAID1], String(T.paid(i)), `${who} leaves the amount`);
-    // Only Admin changes the University Partner (answer 70): no team's put-back changes it, the Application Team's included.
-    assert.strictEqual(now[P], 'Made Up Partner', `${who}: the University Partner`);
+    // The University Partner (answer 70 as clarified): the Mock Team's and the Follow-up Team's put-back never changes it; the
+    // Application Team, which changes it, puts back what the task wrote, as Admin does below.
+    if (who === 'asha') assert.strictEqual(now[P], row[P], `${who}: the University Partner put back as it was`);
+    else assert.strictEqual(now[P], 'Made Up Partner', `${who}: the University Partner`);
   }
   // Admin's own put-back, on the payment task Admin finished: the day, the amount and the partner it wrote are put back.
   const { row, i } = at[3];

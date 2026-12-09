@@ -408,8 +408,9 @@ Read this before proposing or building any change. README.md explains the system
 
 ## The owner's decision (9 Dec 2026, University, Course and University Partner on the card)
 
-68. **(Changed by answer 70: the University Partner is now changed by Admin only, and the write-only box below is gone; University name
-    and Course name stay as here.) University name, Course name and University Partner are changed on the student card by every team that
+68. **(Changed by answer 70, point 1: the University Partner is changed by Admin, the Manager and the Application Team only, the other
+    teams have no partner box (the write-only box below is gone), and Add application fills it from Apply through; University name and
+    Course name stay as here.) University name, Course name and University Partner are changed on the student card by every team that
     works on the student; only Admin, the Manager and the Application Team see the University Partner** (the owner's case: "ARUC", a university, typed as a
     student's University Partner; the real partner is Navitas, and the card offered no way to correct it).
     1. **Editing:** in Application details (its Edit window, saved directly as before) and the application's own window (Update /
@@ -458,20 +459,31 @@ Read this before proposing or building any change. README.md explains the system
 ## The owner's decisions (9 Dec 2026, the University Partner, the Student Source between branches, and tasks across branches)
 
 70. **They replace parts of answers 64, 68 and 69.**
-    1. **The University Partner is set ONLY by Admin.** The partner each university goes through is Admin's setting (Partners, Apply
-       through). A student's University Partner is changed only by Admin: not the Manager, not the Application Team, not any other team
-       (`Teams.setsPartner`, `Teams.canEdit`; the server refuses the card's save, Add application and an application's partner from every
-       other account: "Only Admin changes the University Partner."). The write-only box of answer 68 and the teams' partner box in
-       Application details and the application windows are gone; the Manager and the Application Team read it there, greyed. Who SEES it
-       is unchanged (answer 68: Admin, the Manager, the Application Team). University name and Course name stay editable as in answer 68;
-       when a team changes the University name, the partner follows that university's application (the route Admin set), written by
-       Student Recruit 360 itself, as before.
+    1. **The University Partner is changed by Admin, the Manager and the Application Team, and hidden from the other teams** (clarified
+       by the owner, 9 Dec 2026: "we just want the partners names to be hidden from the other teams. The admin, the manager and the
+       application team will only know. But we will need to change the university partners. If three university partners represent the
+       same university, we could choose any. Don't make it a hard rule."). Exactly the accounts that see it change it (`Teams.setsPartner`
+       = `Teams.seesPartner`, `Teams.canEdit`): in Application details' Edit and the application windows (Add application, Update / Record
+       offer, on every application). The box lists first the partners that represent the university written in the window ("Represents
+       ...": Apply through's partner, marked "set on Apply through", the others that list the place, the B2B partner its Partner University
+       goes through, the university itself for a direct route; `represents` in `/api/application-partners`), then every other partner; a
+       name typed by hand is kept. The amber ⚠ of answer 68 stays. The server refuses everyone else ("Only Admin, the Manager and the
+       Application Team change the University Partner."). The Mock Team, the branches and the Follow-up Team have no partner box and are
+       sent nothing about the partner (answer 68's hiding). **Add application fills the partner by itself** from the partner set for that
+       university on Apply through (its chosen partner; else the B2B partner its Partner University goes through, or Direct), for every team
+       that adds an application: the server fills it when none is sent; Admin, the Manager and the Application Team see it filled in the
+       window and may change it then or afterwards; the other teams never see what was filled. **Partners → Apply through is changed by
+       Admin, the Manager and the Application Team** (`partner-access.js` 'full'; the Application Team opens Apply through only of the
+       Partners pages, by its address or the link under the partner box, not from its menu); the Mock Team's own people look; nobody else.
+       University name and Course name stay editable as in answer 68; when a team that does not change the partner changes the University
+       name, the partner follows that university's application, written by Student Recruit 360 itself, as before.
     2. **"Assign to the Application Team" sends the university and the course only** (Universities' tray, the card's shortlist). No team
-       chooses a partner; the server needs none and refuses one from anyone but Admin that is not Admin's route. Each course goes through
-       the route Admin set for its university on Apply through (or the partner Admin already gave that course); the Application Team reads
-       it on the task ("1. Course at University, through Apply Board"; "through no partner yet (Admin sets it on Apply through)" when
-       Admin has set none). In the window the Manager sees "Applying through: ... (set by Admin)"; the other teams see no partner; Admin
-       still chooses (Change partner). `/api/application-partners` answers `choose` for Admin only.
+       chooses a partner; the server needs none and refuses one from anyone but Admin that is not the route. Each course goes through
+       the route set for its university on Apply through (or the partner already given that course); the Application Team reads
+       it on the task ("1. Course at University, through Apply Board"; "through no partner yet (set it on Partners, Apply through)"
+       when none is set). In the window the Manager sees "Applying through: ... (set on Apply through)"; the other teams see no partner;
+       Admin still chooses (Change partner); the Manager and the Application Team change it afterwards on the card (point 1).
+       `/api/application-partners` answers `choose` for Admin only.
     3. **A Student Source is never moved from one branch to another branch** (Palpa Branch to Chitwan Branch) except by Admin, for a real
        mistake (Admin gets the usual source warning). Refused on the card (Edit profile, before the question) and on the server
        (`Teams.branchMoveRefusal`: the card's source route, the sheet's team saves, the advisor door). Into a branch from a source that is

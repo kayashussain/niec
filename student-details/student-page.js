@@ -455,11 +455,34 @@
   const APP_EDIT = ['RECEIVING PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID', 'NOC', 'NOC NUMBER', 'MEDICAL REPORT'];
   // ---- University, Course and University partner on the card (the owner, 9 Dec 2026, CLAUDE.md answer 68) ----
   // Every team that works on the student changes them in Application details (the Mock Team and the Follow-up Team too, on their own
-  // students: the server's can.cols). Only Admin, the Manager and the Application Team see the University partner: the server sends them
-  // the names marked "Not a partner" (notPartners); the others get only whether one is saved (partnerSaved), and their box is write-only.
+  // students: the server's can.cols). Only Admin, the Manager and the Application Team see the University partner (the server sends them
+  // the names marked "Not a partner", notPartners) and only they change it (answer 70 as clarified, 9 Dec 2026); the other teams have no
+  // partner box at all.
   const UNI_EDIT = ['UNIVERSITY NAME', 'COURSE NAME', 'UNIVERSITY PARTNER'];
   const seesPartnerHere = () => Array.isArray(data && data.notPartners);
-  const PARTNER_ADMIN_ONLY = 'Only Admin changes the University Partner.'; // answer 70
+  const PARTNER_THREE = 'Only Admin, the Manager and the Application Team change the University Partner.'; // answer 70
+  // The partners that represent a university (answer 70 as clarified: "if three university partners represent the same university, we
+  // could choose any"): Apply through's partner first (Admin's choice there), the others that list the place, the B2B partner its Partner
+  // University goes through, and the university itself for a direct route. Asked of /api/application-partners once a minute for each name,
+  // only by the accounts that change the partner (the server answers nothing to the others).
+  const repAsked = new Map();
+  function representsOf(uni) {
+    const k = String(uni || '').trim();
+    if (!k) return Promise.resolve({ represents: [], preferred: '' });
+    const hit = repAsked.get(k.toLowerCase());
+    if (hit && Date.now() - hit.at < 60000) return hit.answer;
+    const answer = api('/api/application-partners?u=' + encodeURIComponent(k))
+      .then((r) => { const x = (r && r.universities && r.universities[k]) || {}; return { represents: x.represents || [], preferred: x.preferred || '' }; })
+      .catch(() => ({ represents: [], preferred: '' }));
+    repAsked.set(k.toLowerCase(), { at: Date.now(), answer });
+    return answer;
+  }
+  // The line under a partner box: the university's own partners come first; Apply through sets the one each university goes through.
+  const partnerHint = () => {
+    const p = el('p', 'lg-form-hint', 'The partners that represent this university come first; any other partner can be chosen. Each university\'s own partner is set on ');
+    p.append(h('a', { href: '/apply-through', target: '_top' }, 'Apply through'), document.createTextNode('.'));
+    return p;
+  };
   const NOT_PARTNER_WORDS = 'Not a partner. Choose the right University Partner.';
   const npKey = (v) => String(F.plainPartner ? F.plainPartner(v) : v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const isNotPartner = (v) => seesPartnerHere() && Boolean(npKey(v)) && data.notPartners.some((n) => npKey(n) === npKey(v));
@@ -603,13 +626,13 @@
       const courseIn = h('input', { type: 'text', value: before['COURSE NAME'], maxlength: '240', autocomplete: 'off' });
       field('COURSE NAME', 'Course', courseIn, true);
       const partnerIn = h('input', { type: 'text', value: before['UNIVERSITY PARTNER'], maxlength: '120', autocomplete: 'off' });
-      const names = [...new Set([...((choices && choices.universities) || []), ...((choices && (choices.allPartners || choices.partners)) || [])])];
-      if (names.length) { const dl = document.createElement('datalist'); dl.id = 'ad-partner-names'; names.forEach((n) => dl.append(new Option(n, n))); form.append(dl); partnerIn.setAttribute('list', dl.id); }
       const partnerBox = field('UNIVERSITY PARTNER', 'University partner', partnerIn, true);
-      // Answer 70 (the owner, 9 Dec 2026): only Admin changes the University Partner. Whoever else sees it (the Manager, the Application
-      // Team) reads it here, greyed, with who changes it; the teams that do not see it have no partner box at all.
+      // Answer 70 (as clarified, 9 Dec 2026): Admin, the Manager and the Application Team change the University Partner here, from the
+      // partners that represent the University written above (first) or any other partner; the teams that do not see it have no partner
+      // box at all. One who sees it but may not change this student reads it greyed.
       if (!seesPartnerHere()) partnerBox.hidden = true;
-      else if (!mayEdit('UNIVERSITY PARTNER')) { partnerBox.hidden = false; partnerBox.append(el('p', 'lg-form-hint', PARTNER_ADMIN_ONLY)); }
+      else if (!mayEdit('UNIVERSITY PARTNER')) { partnerBox.hidden = false; partnerBox.append(el('p', 'lg-form-hint', PARTNER_THREE)); }
+      else { pickPartner(partnerIn, partnerBox, choices, { typed: true, uniOf: () => uniIn.value }); partnerBox.append(partnerHint()); }
       if (seesPartnerHere() && isNotPartner(before['UNIVERSITY PARTNER'])) {
         // The amber sign beside the box's name, its words only when pointed at (answer 68: no other words).
         const l = partnerBox.querySelector('label'); if (l) l.append(partnerShown(before['UNIVERSITY PARTNER'], ''));
@@ -1835,9 +1858,12 @@
     const todayIso = data.today || today();
     // The University partner All Students shows for this application, typed by hand as All Students took it before answer 66 (the owner,
     // 8 Dec 2026): only on the application All Students names, for whoever could type it there (can.cols).
-    // Answer 70 (9 Dec 2026): only Admin has the box (Admin's rights in can.cols); nobody else changes the partner here.
-    const partnerHere = mayEdit('UNIVERSITY PARTNER') && (wasSheet || isGoingAhead(o));
-    const partnerWas = seesPartnerHere() ? String((data.student.row || {})['UNIVERSITY PARTNER'] || '').trim() : '';
+    // Answer 70 (as clarified, 9 Dec 2026): Admin, the Manager and the Application Team have the box (can.cols), on every application:
+    // the one All Students names keeps its partner there (the column), any other its own (the application's "through ...").
+    const partnerHere = mayEdit('UNIVERSITY PARTNER');
+    const onSheet = wasSheet || isGoingAhead(o);
+    const ownName = (v) => (/^direct$/i.test(String(v || '').trim()) ? o.university || '' : String(v || '').trim());
+    const partnerWas = !seesPartnerHere() ? '' : onSheet ? String((data.student.row || {})['UNIVERSITY PARTNER'] || '').trim() : ownName(o.partner);
     const pc = partnerHere ? await partnerChoices().catch(() => null) : null;
     const saved = await dialog(`${o.university}${o.course ? ': ' + o.course : ''}`, (body, close) => {
       const form = el('div', 'p-form');
@@ -1856,7 +1882,7 @@
       result.input.addEventListener('change', show);
       show();
       // The same fields in the same order as Add application (the overseer, 7 Dec 2026): the day it was submitted, then the update.
-      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;
+      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true, uniOf: () => uniF.input.value }) : null;
       form.append(uniF.wrap, courseF.wrap, ...(partnerF ? [partnerF.wrap] : []), applied.wrap, result.wrap, when2.wrap, reason.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
@@ -1884,8 +1910,13 @@
           if (wasSheet && data.can.edit && (uniF.input.value.trim() !== sheetItem.university || courseF.input.value.trim() !== (sheetItem.course || ''))) {
             try { await save('sheet', { fields: { 'UNIVERSITY NAME': uniF.input.value.trim(), 'COURSE NAME': courseF.input.value.trim() } }); } catch (e) { /* shown by save */ }
           }
-          // A University partner typed or chosen here goes on All Students as typed (after the university, which may bring its own).
-          if (partnerF && partnerF.input.value.trim() !== partnerWas) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });
+          // A University partner typed or chosen here goes on All Students as typed (after the university, which may bring its own), for
+          // the application All Students names; any other application keeps it as its own partner ("Direct" for the university itself).
+          const partnerNow = partnerF ? partnerF.input.value.trim() : partnerWas;
+          if (partnerF && partnerNow !== partnerWas) {
+            if (onSheet) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerNow } });
+            else await save('options/' + o.id, { partner: sameUni(partnerNow) && sameUni(partnerNow) === sameUni(uniF.input.value) ? 'Direct' : partnerNow }, 'Saved');
+          }
           close({ a, offer: offer ? d : '' });
         } catch (e) { fail(e.message); ok.disabled = false; }
       });
@@ -1917,39 +1948,78 @@
     } catch (e) { /* the message is shown */ }
   }
 
-  // The University partner box with its list (Partner universities and B2B partners, each named for what it is), shared by Add application
-  // and the application's own window. `typed`: a name not on the list may be kept, as All Students took it before answer 66 (for whoever
-  // could type it there: the server's can.cols).
-  function partnerField(pc, value, { required = false, typed = false } = {}) {
-    const endedSet = new Set((pc && pc.endedPartners) || []);
-    const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
+  // The University partner box with its list, shared by Add application, the application's own window and Application details' Edit.
+  // Answer 70 as clarified (9 Dec 2026): the partners that represent the university written in the window come first ("Represents ...":
+  // Apply through's own partner first, marked), then every other partner (Partner universities and B2B partners, each named for what it
+  // is), so any of several partners, or another one, can be chosen. `typed`: a name not on the list may be kept, as All Students took it
+  // before answer 66. `uniOf`: the university the window names now. Only the accounts that change the partner get a box.
+  function partnerField(pc, value, { required = false, typed = false, uniOf = null } = {}) {
     const partnerF = field('University partner', { value, max: 120, wide: true, required, placeholder: typed ? 'Search, choose or type the university partner' : 'Search or choose the university partner' });
     if (value && isNotPartner(value)) {
       const l = partnerF.wrap.querySelector('label, .p-label'); if (l) l.append(partnerShown(value, ''));
     }
-    // A list inside the window that scrolls by itself, shown only while the box is used (a click in it or typing): Partner universities and B2B partners, each named for what it is.
+    const picker = pickPartner(partnerF.input, partnerF.wrap, pc, { typed, uniOf });
+    partnerF.wrap.append(partnerHint());
+    partnerF.names = picker.names;
+    partnerF.represents = picker.represents;
+    return partnerF;
+  }
+  // Whether a mouse or finger press is going on (pickPartner's list waits for it to end before closing).
+  let pointerDown = false;
+  document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+  document.addEventListener('pointerup', () => { setTimeout(() => { pointerDown = false; }, 0); }, true);
+  function pickPartner(input, wrap, pc, { typed = false, uniOf = null } = {}) {
+    const endedSet = new Set((pc && pc.endedPartners) || []);
+    const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
     const universityNames = new Set((pc && pc.universities) || []);
+    let rep = { represents: [], preferred: '', uni: '' };
+    // A list inside the window that scrolls by itself, shown only while the box is used: on a click every name (so another of the
+    // university's partners can be chosen in place of the one written), while typing the names that match.
     const pick = el('div', 'p-pick'); pick.setAttribute('role', 'listbox'); pick.setAttribute('aria-label', 'University partner'); pick.hidden = true;
+    let typing = false;
     const drawPick = () => {
-      const q = partnerF.input.value.trim().toLowerCase();
+      const q = typing ? input.value.trim().toLowerCase() : '';
+      const now = input.value.trim();
       pick.replaceChildren();
-      partnerNames.filter((n) => !q || n.toLowerCase().includes(q)).forEach((n) => {
-        const kind = universityNames.has(n) ? 'Partner university' : endedSet.has(n) ? 'B2B partner, ended' : 'B2B partner';
-        const b = h('button', { type: 'button', class: 'p-pick-i' + (n === partnerF.input.value.trim() ? ' is-on' : ''), role: 'option', 'aria-selected': String(n === partnerF.input.value.trim()) }, n, el('span', 'p-pick-s', ' (' + kind + ')'));
+      const item = (n, kind) => {
+        const b = h('button', { type: 'button', class: 'p-pick-i' + (n === now ? ' is-on' : ''), role: 'option', 'aria-selected': String(n === now) }, n, el('span', 'p-pick-s', ' (' + kind + ')'));
         b.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps the cursor, so the list does not close before the click lands
-        b.addEventListener('click', () => { partnerF.input.value = n; pick.hidden = true; });
-        pick.append(b);
-      });
-      if (!pick.children.length) pick.append(el('div', 'p-pick-h', typed ? 'No partner matches: the name as typed is kept.' : 'No partner matches. Add it under Partners first.'));
+        b.addEventListener('click', () => { input.value = n; pick.hidden = true; typing = false; input.dispatchEvent(new Event('change', { bubbles: true })); });
+        return b;
+      };
+      const kindOf = (n) => (universityNames.has(n) ? 'Partner university' : endedSet.has(n) ? 'B2B partner, ended' : 'B2B partner');
+      const own = rep.represents.filter((n) => !q || n.toLowerCase().includes(q));
+      const others = partnerNames.filter((n) => !rep.represents.includes(n) && (!q || n.toLowerCase().includes(q)));
+      if (own.length) {
+        pick.append(el('div', 'p-pick-h p-pick-g', 'Represents ' + rep.uni));
+        own.forEach((n) => pick.append(item(n, n === rep.preferred ? 'set on Apply through' : n.toLowerCase() === rep.uni.toLowerCase() ? 'direct' : kindOf(n))));
+        if (others.length) pick.append(el('div', 'p-pick-h p-pick-g', 'Every other partner'));
+      }
+      others.forEach((n) => pick.append(item(n, kindOf(n))));
+      if (!pick.querySelector('.p-pick-i')) pick.append(el('div', 'p-pick-h', typed ? 'No partner matches: the name as typed is kept.' : 'No partner matches. Add it under Partners first.'));
     };
-    partnerF.input.addEventListener('focus', () => { drawPick(); pick.hidden = false; });
-    partnerF.input.addEventListener('input', () => { drawPick(); pick.hidden = false; });
-    partnerF.input.addEventListener('blur', () => { pick.hidden = true; });
+    // The university's own partners, asked again when the university written in the window changes.
+    const loadRep = () => {
+      const u = String(uniOf ? uniOf() : '').trim();
+      if (u === rep.uni) return;
+      representsOf(u).then((r) => { if (String(uniOf ? uniOf() : '').trim() !== u) return; rep = { ...r, uni: u }; if (!pick.hidden) drawPick(); });
+    };
+    if (uniOf) loadRep();
+    input.addEventListener('focus', () => { if (uniOf) loadRep(); typing = false; drawPick(); pick.hidden = false; });
+    input.addEventListener('click', () => { if (pick.hidden) { typing = false; drawPick(); pick.hidden = false; } });
+    input.addEventListener('input', () => { typing = true; drawPick(); pick.hidden = false; });
+    // Closed when the box is left. Left by a press elsewhere in the window (Save, say), it closes when the press ends, not when it
+    // starts: closing at once moved what was under the pointer up, and the press missed the button.
+    input.addEventListener('blur', () => {
+      typing = false;
+      if (!pointerDown) { pick.hidden = true; return; }
+      document.addEventListener('pointerup', () => { if (document.activeElement !== input) pick.hidden = true; }, { once: true, capture: true });
+    });
     // By keyboard (the night review of 8 Dec 2026): ↓ and ↑ go through the list, Enter takes the one marked (or the only match), Escape
     // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
-    partnerF.input.setAttribute('role', 'combobox');
-    partnerF.input.setAttribute('aria-autocomplete', 'list');
-    partnerF.input.addEventListener('keydown', (e) => {
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.addEventListener('keydown', (e) => {
       const opts = [...pick.querySelectorAll('.p-pick-i')];
       const at = opts.findIndex((o) => o.classList.contains('is-key'));
       const mark = (i) => { opts.forEach((o, k) => o.classList.toggle('is-key', k === i)); if (opts[i]) opts[i].scrollIntoView({ block: 'nearest' }); };
@@ -1964,9 +2034,8 @@
         e.preventDefault(); e.stopPropagation(); pick.hidden = true;
       }
     });
-    partnerF.wrap.append(pick);
-    partnerF.names = partnerNames;
-    return partnerF;
+    wrap.append(pick);
+    return { names: partnerNames, represents: () => rep, reload: loadRep };
   }
 
   // Add an application that was made outside the portal (the owner, 17 and 24 Nov 2026: the + beside "Universities applied to"): the
@@ -1980,8 +2049,20 @@
       const uniF = field('University', { value: '', max: 160, required: true, wide: true, placeholder: 'The university the student applied to' });
       const courseF = field('Course', { value: '', max: 240, wide: true, required: true, placeholder: 'The course applied for' });
       // The university partner is whom the application was submitted to (not the sub agent): our direct universities (Partner Universities) and the B2B partners. Receiving partner, on the student's details, is a different thing: who sent us the student.
-      // Answer 70 (9 Dec 2026): only Admin gives the application its partner here; for everyone else Admin sets it afterwards.
-      const partnerF = mayEdit('UNIVERSITY PARTNER') ? partnerField(pc, '', { required: true, typed: true }) : null;
+      // Answer 70 (as clarified, 9 Dec 2026): the partner is filled by itself from the partner set for the university on Apply through
+      // (Admin's first or preferred one), for every team that adds an application: the server fills it when none is sent. Admin, the
+      // Manager and the Application Team see it filled here and may choose another; the other teams have no box and never see it.
+      const partnerF = mayEdit('UNIVERSITY PARTNER') ? partnerField(pc, '', { typed: true, uniOf: () => uniF.input.value }) : null;
+      let autoPartner = '';
+      if (partnerF) {
+        partnerF.input.placeholder = 'Filled from Apply through once the university is written';
+        const fill = () => representsOf(uniF.input.value).then((r) => {
+          if (partnerF.input.value.trim() && partnerF.input.value.trim() !== autoPartner) return; // one chosen by hand stays
+          partnerF.input.value = r.preferred || ''; autoPartner = partnerF.input.value;
+        });
+        uniF.input.addEventListener('change', fill);
+        uniF.input.addEventListener('blur', fill);
+      }
       const applied = field('Application submitted on', { kind: 'date', value: '' });
       const result = field('Update on the application', { kind: 'select', choices: answerChoices(''), value: '', wide: true });
       const when2 = field('Date', { kind: 'date', value: '' });
@@ -1999,7 +2080,6 @@
         const fail = (t) => { msg.textContent = t; msg.className = 'p-msg error'; };
         if (!uniF.input.value.trim()) return fail('Write the university.');
         if (!courseF.input.value.trim()) return fail('Write the course.');
-        if (partnerF && !partnerF.input.value.trim()) return fail('Choose the university partner from the list.');
         if (r !== 'skipped' && !a) return fail('Fill in the day the application was submitted.');
         if (r && !d) return fail(r === 'Conditional' || r === 'Unconditional' || r === 'offer' ? 'Fill in the day the offer was received.' : 'Fill in the date.');
         if (a && d && d < a) return fail('The answer cannot come before the application was submitted.');
@@ -2007,7 +2087,7 @@
         ok.disabled = true;
         const offer = ['offer', 'Conditional', 'Unconditional'].includes(r);
         try {
-          await save('options', { university: uniF.input.value.trim(), course: courseF.input.value.trim(), ...(partnerF ? { partner: partnerF.input.value.trim() } : {}), applied: r === 'skipped' ? '' : a, offer: offer ? d : '', offerType: offer && r !== 'offer' ? r : '', refused: r === 'refused' ? d : '', withdrawn: r === 'withdrawn' ? d : '', skipped: r === 'skipped' ? d : '', reason: WITH_REASON.includes(r) ? reason.input.value.trim() : '', note: 'Added by hand: applied outside the portal' }, 'Application added');
+          await save('options', { university: uniF.input.value.trim(), course: courseF.input.value.trim(), ...(partnerF && partnerF.input.value.trim() ? { partner: partnerF.input.value.trim().toLowerCase() === uniF.input.value.trim().toLowerCase() ? 'Direct' : partnerF.input.value.trim() } : {}), applied: r === 'skipped' ? '' : a, offer: offer ? d : '', offerType: offer && r !== 'offer' ? r : '', refused: r === 'refused' ? d : '', withdrawn: r === 'withdrawn' ? d : '', skipped: r === 'skipped' ? d : '', reason: WITH_REASON.includes(r) ? reason.input.value.trim() : '', note: 'Added by hand: applied outside the portal' }, 'Application added');
           close({ a });
         } catch (e) { fail(e.message); ok.disabled = false; }
       });
