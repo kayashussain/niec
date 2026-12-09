@@ -3003,6 +3003,10 @@
     const indices = viewIndices.filter((i) => rows[i] && (
       String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()
     ));
+    // A number pressed from the keyboard draws the numbers again (it filters the list): the keyboard stays on the same number (the deep
+    // review of 9 Dec 2026: it was left on the page body, and Tab started again from the top of the menu).
+    const numKey = (b) => { const sec = b.closest('section'); return `${sec ? sec.getAttribute('aria-label') : ''}|${b.className}|${(b.querySelector('.as-num-name') || b).textContent}`; };
+    const hadKey = statusSummaryEl.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON' ? numKey(document.activeElement) : '';
     statusSummaryEl.innerHTML = '';
     statusSummaryEl.classList.remove('stat-grouped', 'as-numbers', 'as-one');
 
@@ -3217,6 +3221,7 @@
       box.append(head, sw, rowsBox);
       statusSummaryEl.appendChild(box);
     });
+    if (hadKey) { const again = [...statusSummaryEl.querySelectorAll('button')].find((b) => numKey(b) === hadKey); if (again) again.focus({ preventScroll: true }); }
   }
   // The rows the sheet would show with every filter but the one on `col` (see getFilteredSortedIndices), students only.
   function viewIndicesFor(col) {

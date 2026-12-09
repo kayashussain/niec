@@ -267,3 +267,30 @@ test('in the browser: the card\'s "..." menu gives the keyboard back on Cancel, 
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
+
+test('in the browser: Show numbers, a number pressed with the keyboard keeps the keyboard on it after the list is filtered', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/students');
+  await page.locator('#body tr[data-row-idx]').first().waitFor({ timeout: 20000 });
+  await page.locator('button', { hasText: 'Show numbers' }).first().click();
+  const row = page.locator('.as-num-card .as-num-row', { hasText: 'Application Stage' }).first();
+  await row.waitFor();
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await wait(400);
+  const active = () => page.evaluate(() => { const a = document.activeElement; return a && a.classList.contains('as-num-row') ? `${a.getAttribute('aria-pressed')} ${a.querySelector('.as-num-name').textContent}` : (a ? a.tagName : ''); });
+  assert.strictEqual(await active(), 'true Application Stage', 'the keyboard stays on the number, now pressed');
+  await page.keyboard.press('Enter');
+  await wait(400);
+  assert.strictEqual(await active(), 'false Application Stage', 'and stays there when it is pressed again');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
