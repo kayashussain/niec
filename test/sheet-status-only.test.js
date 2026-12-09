@@ -185,7 +185,8 @@ test('the card: E-Visa, UK contact number, Remarks and a typed University partne
   assert.ok(card.includes("if (mayEdit('UK CONTACT NUMBER')) fieldBox('UK CONTACT NUMBER', 'UK contact number'"), 'UK contact number in Edit profile, Contact');
   assert.ok(card.includes("if (mayEdit('REMARKS')) { group('Remarks');"), 'Remarks in Edit profile');
   assert.ok(card.includes("const SHEET = ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UK CONTACT NUMBER', 'REMARKS'];"), 'saved with the profile\'s other details');
-  assert.ok(card.includes("const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;"), 'University partner in the application window');
+  // Answer 68 (9 Dec 2026): write-only for a team that does not see the partner.
+  assert.ok(card.includes("const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true, writeOnly: !seesPartnerHere() }) : null;"), 'University partner in the application window');
   assert.ok(card.includes("await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });"));
   assert.ok(card.includes("if (!mayEdit('UNIVERSITY PARTNER') && !partnerF.names.includes(partnerF.input.value.trim())) return fail('Choose the university partner from the list.');"), 'Add application takes a typed name where it was allowed');
   assert.ok(!read('student-details/app.js').includes("NiecUI.toast('You can edit this on the student card.')"), 'no note on a cell click');
@@ -236,13 +237,19 @@ test('the server: every column All Students changed has a card editor, with the 
   // The history line, as for the profile's other details.
   const notes = (await owner('GET', `/api/cards/${any._id}`)).json.card.notes.map((n) => n.text).join('\n');
   assert.match(notes, /Remarks/);
-  // The Application Team and the Mock Team never kept a cell typed on All Students: none of the four on the card either.
+  // The Application Team and the Mock Team never kept a cell typed on All Students: none of the four on the card either, but the
+  // University partner, which every team changes on its students since answer 68 (the owner, 9 Dec 2026).
   for (const name of ['asha', 'bikram']) {
     const who = await login(name);
     const view = (await who('GET', '/api/data')).json;
     const mineRow = view.sheets.flatMap((sh) => sh.rows).find((r) => Teams.worksOn(WHO[name], r)) || view.sheets[0].rows[0];
     const can = (await who('GET', `/api/cards/${mineRow._id}`)).json.can || {};
     for (const col of Object.keys(FOUR)) {
+      if (col === 'UNIVERSITY PARTNER') {
+        assert.ok((can.cols || []).includes(col), `${name}: a ${col} editor (answer 68)`);
+        assert.strictEqual((await set(who, mineRow._id, { [col]: `Typed by ${name}` }, true)).status, 200, `${name}: ${col} saves`);
+        continue;
+      }
       assert.ok(!(can.cols || []).includes(col), `${name}: no ${col} editor`);
       assert.strictEqual((await set(who, mineRow._id, { [col]: 'x' }, true)).status, 403, `${name}: ${col} refused`);
     }

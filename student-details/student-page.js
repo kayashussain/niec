@@ -451,6 +451,26 @@
   const rowOf = () => data.student.row || {};
   const mayEdit = (col) => (data.can.cols || []).includes(col);
   const APP_EDIT = ['RECEIVING PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID', 'NOC', 'NOC NUMBER', 'MEDICAL REPORT'];
+  // ---- University, Course and University partner on the card (the owner, 9 Dec 2026, CLAUDE.md answer 68) ----
+  // Every team that works on the student changes them in Application details (the Mock Team and the Follow-up Team too, on their own
+  // students: the server's can.cols). Only Admin, the Manager and the Application Team see the University partner: the server sends them
+  // the names marked "Not a partner" (notPartners); the others get only whether one is saved (partnerSaved), and their box is write-only.
+  const UNI_EDIT = ['UNIVERSITY NAME', 'COURSE NAME', 'UNIVERSITY PARTNER'];
+  const seesPartnerHere = () => Array.isArray(data && data.notPartners);
+  const PARTNER_HIDDEN_HINT = 'Hidden from your team: write it only if you know it';
+  const PARTNER_REPLACES = 'This replaces the partner already saved (hidden from your team).';
+  const NOT_PARTNER_WORDS = 'Not a partner. Choose the right University Partner.';
+  const npKey = (v) => String(F.plainPartner ? F.plainPartner(v) : v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isNotPartner = (v) => seesPartnerHere() && Boolean(npKey(v)) && data.notPartners.some((n) => npKey(n) === npKey(v));
+  // The partner's name with the small amber sign when it is a name marked "Not a partner" on B2B partners (answer 68).
+  const partnerShown = (v, words) => {
+    if (!isNotPartner(v)) return words === undefined ? v : words;
+    const wrap = el('span', 'np-wrap');
+    const flag = el('span', 'np-flag', '\u26a0');
+    flag.title = NOT_PARTNER_WORDS; flag.setAttribute('aria-label', NOT_PARTNER_WORDS); flag.setAttribute('role', 'img'); flag.tabIndex = 0;
+    wrap.append(words === undefined ? v : words, ' ', flag);
+    return wrap;
+  };
   const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : '');
   const languageShown = (v) => { const t = String(v || '').trim(); if (!t) return ''; const d = isoDay(t); return d ? `Test date, ${day(d)}` : t; };
   // The receiving partner follows the student source (the owner, 25 Nov 2026): Social Media, Visitor, Reference, Language Classes and Events are Head Office;
@@ -516,13 +536,15 @@
   function applicationDetails() {
     const r = rowOf();
     const { sec, head } = box('Application details', 'lg-appdetails');
-    if (tabEdit('application') && APP_EDIT.some(mayEdit)) { head.append(h('button', { class: 'nc-link', type: 'button', onclick: editApplicationDetails }, 'Edit')); warmPartnerChoices(); }
+    const edits = (tabEdit('application') && APP_EDIT.some(mayEdit)) || UNI_EDIT.some(mayEdit);
+    if (edits) { head.append(h('button', { class: 'nc-link', type: 'button', onclick: editApplicationDetails }, 'Edit')); warmPartnerChoices(); }
     const med = (data.card.medical && data.card.medical.date) || '';
+    const up = String(r['UNIVERSITY PARTNER'] || '').trim();
     sec.append(detailsList([
-      ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ['University partner', r['UNIVERSITY PARTNER']],
+      ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ...(seesPartnerHere() ? [['University partner', up ? partnerShown(up) : '']] : []),
       ['Receiving partner', r['RECEIVING PARTNER']], ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
       ['NOC', r.NOC], ['NOC number', r['NOC NUMBER']], ['Medical report', r['MEDICAL REPORT']], ['Medical booking date', med ? day(med) : ''],
-    ], tabEdit('application') && APP_EDIT.some(mayEdit) ? editApplicationDetails : null));
+    ], edits ? editApplicationDetails : null));
     return sec;
   }
   // Speed (6 Dec 2026): the list of partners that Add application and the application's Edit offer is asked for once the card shows
@@ -544,11 +566,14 @@
     try { choices = await partnerChoices(); } catch (e) { /* the list stays short: the current value is still offered */ }
     const lang = String(r['LANGUAGE TEST DATE'] || '').trim();
     const before = {
+      'UNIVERSITY NAME': String(r['UNIVERSITY NAME'] || '').trim(), 'COURSE NAME': String(r['COURSE NAME'] || '').trim(),
+      // Write-only for a team that does not see it (answer 68): its box starts empty and is sent only when something is written in it.
+      'UNIVERSITY PARTNER': seesPartnerHere() ? String(r['UNIVERSITY PARTNER'] || '').trim() : '',
       'RECEIVING PARTNER': String(r['RECEIVING PARTNER'] || '').trim(), 'LANGUAGE TEST DATE': lang, 'STUDENT ID': String(r['STUDENT ID'] || '').trim(),
       NOC: String(r.NOC || '').trim(), 'NOC NUMBER': String(r['NOC NUMBER'] || '').trim(), 'MEDICAL REPORT': String(r['MEDICAL REPORT'] || '').trim(),
       'MEDICAL BOOKING DATE': (data.card.medical && data.card.medical.date) || '',
     };
-    const LABEL = { 'RECEIVING PARTNER': 'Receiving partner', 'LANGUAGE TEST DATE': 'Language test', 'STUDENT ID': 'Student ID', NOC: 'NOC', 'NOC NUMBER': 'NOC number', 'MEDICAL REPORT': 'Medical report', 'MEDICAL BOOKING DATE': 'Medical booking date' };
+    const LABEL = { 'UNIVERSITY NAME': 'University', 'COURSE NAME': 'Course', 'UNIVERSITY PARTNER': 'University partner', 'RECEIVING PARTNER': 'Receiving partner', 'LANGUAGE TEST DATE': 'Language test', 'STUDENT ID': 'Student ID', NOC: 'NOC', 'NOC NUMBER': 'NOC number', 'MEDICAL REPORT': 'Medical report', 'MEDICAL BOOKING DATE': 'Medical booking date' };
     dialog('Application details', (body, close) => {
       const form = el('form', 'lg-form');
       form.noValidate = true;
@@ -557,9 +582,31 @@
         input.id = 'ad-' + key.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
         if (!mayEdit(key === 'MEDICAL BOOKING DATE' ? 'MEDICAL REPORT' : key.trim())) input.disabled = true;
         const l = el('label', 'lg-form-label', label); l.htmlFor = input.id;
-        w.append(l, input); form.append(w); return w;
+        w.append(l, input); form.append(w);
+        // A team that changes only University, Course and University partner here (the Mock Team, the Follow-up Team: answer 68) sees
+        // only those three, not a window of boxes it cannot change.
+        if (input.disabled && !APP_EDIT.some(mayEdit)) w.hidden = true;
+        return w;
       };
       const pick = (v, list) => { const sel = document.createElement('select'); const all = [...new Set([...(v && !list.includes(v) ? [v] : []), ...list])]; [['', 'Choose'], ...all.map((c) => [c, c])].forEach(([c, t]) => { const o = document.createElement('option'); o.value = c; o.textContent = t; sel.append(o); }); sel.value = v || ''; return sel; };
+      // University, Course and University partner first (answer 68), as the details list shows them.
+      const uniIn = h('input', { type: 'text', value: before['UNIVERSITY NAME'], maxlength: '160', autocomplete: 'off' });
+      field('UNIVERSITY NAME', 'University', uniIn, true);
+      const courseIn = h('input', { type: 'text', value: before['COURSE NAME'], maxlength: '240', autocomplete: 'off' });
+      field('COURSE NAME', 'Course', courseIn, true);
+      const partnerIn = h('input', { type: 'text', value: before['UNIVERSITY PARTNER'], maxlength: '120', autocomplete: 'off' });
+      const names = [...new Set([...((choices && choices.universities) || []), ...((choices && (choices.allPartners || choices.partners)) || [])])];
+      if (names.length) { const dl = document.createElement('datalist'); dl.id = 'ad-partner-names'; names.forEach((n) => dl.append(new Option(n, n))); form.append(dl); partnerIn.setAttribute('list', dl.id); }
+      const partnerBox = field('UNIVERSITY PARTNER', 'University partner', partnerIn, true);
+      let partnerWarn = null;
+      if (!seesPartnerHere()) {
+        partnerIn.placeholder = PARTNER_HIDDEN_HINT;
+        partnerBox.append(el('p', 'lg-form-hint', `${PARTNER_HIDDEN_HINT}.`));
+        if (data.partnerSaved) { partnerWarn = el('p', 'lg-form-hint is-warn', PARTNER_REPLACES); partnerWarn.hidden = true; partnerBox.append(partnerWarn); partnerIn.addEventListener('input', () => { partnerWarn.hidden = !partnerIn.value.trim(); }); }
+      } else if (isNotPartner(before['UNIVERSITY PARTNER'])) {
+        // The amber sign beside the box's name, its words only when pointed at (answer 68: no other words).
+        const l = partnerBox.querySelector('label'); if (l) l.append(partnerShown(before['UNIVERSITY PARTNER'], ''));
+      }
       const recv = pick(before['RECEIVING PARTNER'], [...(choices.offices || []), ...(choices.agents || []).filter((n) => !(choices.offices || []).includes(n))]);
       field('RECEIVING PARTNER', 'Receiving partner', recv);
       // The partner the student source points to is chosen by itself when nothing is chosen yet; a different choice by someone who is not Admin is held back with a ten-second warning.
@@ -581,7 +628,7 @@
       field('LANGUAGE TEST DATE', 'Language test', kind);
       const testDay = h('input', { type: 'date', value: isoDay(lang) });
       const testBox = field('LANGUAGE TEST DATE ', 'Test date', testDay);
-      const showDay = () => { testBox.hidden = kind.value !== 'Test Date'; };
+      const showDay = () => { testBox.hidden = kind.value !== 'Test Date' || !APP_EDIT.some(mayEdit); };
       kind.addEventListener('change', showDay); showDay();
       const sid = h('input', { type: 'text', value: before['STUDENT ID'], maxlength: '60' });
       field('STUDENT ID', 'Student ID', sid);
@@ -594,6 +641,7 @@
       const medD = h('input', { type: 'date', value: before['MEDICAL BOOKING DATE'] });
       field('MEDICAL BOOKING DATE', 'Medical booking date', medD);
       const now = () => ({
+        'UNIVERSITY NAME': uniIn.value.trim(), 'COURSE NAME': courseIn.value.trim(), 'UNIVERSITY PARTNER': partnerIn.value.trim(),
         'RECEIVING PARTNER': recv.value, 'LANGUAGE TEST DATE': kind.value === 'Test Date' ? (testDay.value || 'Test Date') : kind.value,
         'STUDENT ID': sid.value.trim(), NOC: noc.value, 'NOC NUMBER': nocNo.value.trim(), 'MEDICAL REPORT': medR.value, 'MEDICAL BOOKING DATE': medD.value,
       });
@@ -1779,7 +1827,8 @@
     // The University partner All Students shows for this application, typed by hand as All Students took it before answer 66 (the owner,
     // 8 Dec 2026): only on the application All Students names, for whoever could type it there (can.cols).
     const partnerHere = mayEdit('UNIVERSITY PARTNER') && (wasSheet || isGoingAhead(o));
-    const partnerWas = String((data.student.row || {})['UNIVERSITY PARTNER'] || '').trim();
+    // A team that does not see the partner (answer 68) gets an empty, write-only box: what it writes is saved, nothing is shown back.
+    const partnerWas = seesPartnerHere() ? String((data.student.row || {})['UNIVERSITY PARTNER'] || '').trim() : '';
     const pc = partnerHere ? await partnerChoices().catch(() => null) : null;
     const saved = await dialog(`${o.university}${o.course ? ': ' + o.course : ''}`, (body, close) => {
       const form = el('div', 'p-form');
@@ -1798,7 +1847,7 @@
       result.input.addEventListener('change', show);
       show();
       // The same fields in the same order as Add application (the overseer, 7 Dec 2026): the day it was submitted, then the update.
-      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true }) : null;
+      const partnerF = partnerHere ? partnerField(pc, partnerWas, { typed: true, writeOnly: !seesPartnerHere() }) : null;
       form.append(uniF.wrap, courseF.wrap, ...(partnerF ? [partnerF.wrap] : []), applied.wrap, result.wrap, when2.wrap, reason.wrap);
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
@@ -1827,7 +1876,7 @@
             try { await save('sheet', { fields: { 'UNIVERSITY NAME': uniF.input.value.trim(), 'COURSE NAME': courseF.input.value.trim() } }); } catch (e) { /* shown by save */ }
           }
           // A University partner typed or chosen here goes on All Students as typed (after the university, which may bring its own).
-          if (partnerF && partnerF.input.value.trim() !== partnerWas) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });
+          if (partnerF && partnerF.input.value.trim() !== partnerWas && (seesPartnerHere() || partnerF.input.value.trim())) await save('sheet', { fields: { 'UNIVERSITY PARTNER': partnerF.input.value.trim() } });
           close({ a, offer: offer ? d : '' });
         } catch (e) { fail(e.message); ok.disabled = false; }
       });
@@ -1848,7 +1897,7 @@
     const ok = await window.NiecUI.confirm(`Remove ${name} from this student's applications?${days ? ` Its days (${days}) are removed with it, and All Students no longer shows them.` : ''}${warn} This cannot be undone; add it again with Add application if it was a mistake.`, { title: 'Remove this application?', danger: true, confirmText: 'Remove' });
     if (!ok) return;
     try {
-      if (o.fromSheet) {
+      if (o.fromSheet && !o.id) {
         // Only on All Students so far: kept on the card first, then removed like any other.
         const r = await save('options', { university: o.university, course: o.course, applied: o.applied, offer: o.offer });
         o = (r && r.option) || data.card.options.find((x) => x.university === o.university);
@@ -1862,10 +1911,17 @@
   // The University partner box with its list (Partner universities and B2B partners, each named for what it is), shared by Add application
   // and the application's own window. `typed`: a name not on the list may be kept, as All Students took it before answer 66 (for whoever
   // could type it there: the server's can.cols).
-  function partnerField(pc, value, { required = false, typed = false } = {}) {
+  function partnerField(pc, value, { required = false, typed = false, writeOnly = false } = {}) {
     const endedSet = new Set((pc && pc.endedPartners) || []);
     const partnerNames = [...new Set([...((pc && pc.universities) || []), ...((pc && (pc.allPartners || pc.partners)) || [])])];
-    const partnerF = field('University partner', { value, max: 120, wide: true, required, placeholder: typed ? 'Search, choose or type the university partner' : 'Search or choose the university partner' });
+    const partnerF = field('University partner', { value: writeOnly ? '' : value, max: 120, wide: true, required, placeholder: writeOnly ? PARTNER_HIDDEN_HINT : typed ? 'Search, choose or type the university partner' : 'Search or choose the university partner' });
+    if (writeOnly) {
+      // Answer 68: the hint, and (when a partner is saved) that writing one replaces it, without ever saying which.
+      partnerF.wrap.append(el('p', 'lg-form-hint', `${PARTNER_HIDDEN_HINT}.`));
+      if (data.partnerSaved) { const w = el('p', 'lg-form-hint is-warn', PARTNER_REPLACES); w.hidden = true; partnerF.wrap.append(w); partnerF.input.addEventListener('input', () => { w.hidden = !partnerF.input.value.trim(); }); }
+    } else if (value && isNotPartner(value)) {
+      const l = partnerF.wrap.querySelector('label, .p-label'); if (l) l.append(partnerShown(value, ''));
+    }
     // A list inside the window that scrolls by itself, shown only while the box is used (a click in it or typing): Partner universities and B2B partners, each named for what it is.
     const universityNames = new Set((pc && pc.universities) || []);
     const pick = el('div', 'p-pick'); pick.setAttribute('role', 'listbox'); pick.setAttribute('aria-label', 'University partner'); pick.hidden = true;
@@ -2003,15 +2059,26 @@
     return box;
   }
 
-  // The application on All Students (its university, course and days) when University options does not have it yet, or null.
+  // The application on All Students (its university, course, days and partner) when the card's applications do not have it yet, or null.
+  // Answer 68 (the owner, 9 Dec 2026): for every intake, shown whenever All Students has a University name or a Course name, with or
+  // without its days (a September student with only a university and course showed nothing; January students showed theirs). Only shown:
+  // nothing is written until Update is saved (decision 3). A course only shortlisted for that university is the one Update then records.
+  // The partner comes only to the accounts that see it (the server sends it to them only).
   function sheetApplication() {
     const row = data.student.row || {};
     const squash = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const sheetUni = String(row['UNIVERSITY NAME'] || '').trim();
-    const iso = (v) => { const t = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; }; // month first, as the sheet keeps it (dashboard-stats.js isoDate)
-    if (!sheetUni || data.card.options.some((o) => squash(o.university) === squash(sheetUni))) return null;
+    const sheetCourse = String(row['COURSE NAME'] || '').trim();
+    const iso = (v) => { const t = String(v || '').trim(); const d = /^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(t); if (d) return d[1]; const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; }; // month first, as the sheet keeps it (dashboard-stats.js isoDate)
+    if (!sheetUni && !sheetCourse) return null;
+    const isApp = (o) => o.sent || o.applied || o.offer || o.refused || o.withdrawn || o.skipped;
+    const same = (o) => (sheetUni ? squash(o.university) === squash(sheetUni) : !o.university && squash(o.course) === squash(sheetCourse));
+    if (data.card.options.some((o) => isApp(o) && same(o))) return null;
     const applied = iso(row['APPLICATION SUBMISSION DATE']); const offer = iso(row['OFFER RECEIVED DATE']);
-    return applied || offer ? { id: '', fromSheet: true, university: sheetUni, course: String(row['COURSE NAME'] || '').trim(), applied, offer } : null;
+    const partner = String(row['UNIVERSITY PARTNER'] || '').trim();
+    const shortlisted = data.card.options.find((o) => o.id && same(o));
+    const base = shortlisted ? { ...shortlisted } : { id: '' };
+    return { ...base, fromSheet: true, university: sheetUni, course: sheetCourse || base.course || '', applied: base.applied || applied, offer: base.offer || offer, ...(partner ? { partner: F.plainPartner && /^direct\b/i.test(partner) ? 'Direct' : partner } : {}) };
   }
 
   // Applications (the owner, 17 Nov 2026): every university the student was assigned to or applied to, with the course, the day it
@@ -2062,7 +2129,8 @@
     // The partner by its name only (the owner, 21 Nov 2026): "through Adventus", or "direct" when sent to the university itself.
     const partner = o.partner ? (/^direct$/i.test(o.partner) ? 'direct' : `through ${o.partner}`) : '';
     const course = [o.university ? o.course : '', partner, o.fromSheet ? 'on All Students' : ''].filter(Boolean).join(', ');
-    if (course) words.append(el('div', 'nc-app-course', course));
+    // The amber sign beside a partner marked "Not a partner" (answer 68), for the accounts that see the partner.
+    if (course) { const line = el('div', 'nc-app-course'); line.append(o.partner && isNotPartner(o.partner) ? partnerShown(o.partner, course) : course); words.append(line); }
     if (o.reason && (o.refused || o.withdrawn || o.skipped)) words.append(el('div', 'nc-app-course', `Reason: ${o.reason}`));
     const right = el('div', 'nc-app-right');
     const dates = el('div', 'nc-app-dates');

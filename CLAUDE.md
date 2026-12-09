@@ -402,6 +402,33 @@ Read this before proposing or building any change. README.md explains the system
        University partner typed by hand in the application's window (Add application / Update / Record offer). No note on a cell click.
     See `test/sheet-status-only.test.js`.
 
+## The owner's decision (9 Dec 2026, University, Course and University Partner on the card)
+
+68. **University name, Course name and University Partner are changed on the student card by every team that works on the student;
+    only Admin, the Manager and the Application Team see the University Partner** (the owner's case: "ARUC", a university, typed as a
+    student's University Partner; the real partner is Navitas, and the card offered no way to correct it).
+    1. **Editing:** in Application details (its Edit window, saved directly as before) and the application's own window (Update /
+       Record offer, with its checks): Admin, the Manager, the Application Team, the Mock Team on its students, a branch on its own
+       students and the Follow-up Team on its own students (`Teams.canEdit`, `UNI_COLUMNS`; the server allows exactly what `can.cols`
+       offers). A team that changes only these three sees only them in the window. Every change writes a line in Notes and history and
+       in Activity. A partner written in the same save as a new university is kept as written; the application of that university on
+       the card takes the same partner, so its "through ..." agrees (`portal-api.js`, the card's sheet save). All Students still changes
+       only Application Status (answer 66).
+    2. **Seeing:** the Mock Team, every branch (its own students too) and the Follow-up Team are never sent a student's University
+       Partner: not the All Students column, the card (Application tab, windows, each application's partner), a task's "through ..."
+       line, Today's Missing details, the bell, search, Show numbers or the partner counts (B2B list, Partner Universities by partner,
+       the "used before" partners). A history line that changed it reads "Application details: changed" for them. Stripped on the
+       server (`Teams.seesPartner`, `withoutStageTabs`, `partnerFreeCard` / `partnerFreeTask` in portal-api.js), never only hidden.
+       Their University partner box is **write-only**: empty, "Hidden from your team: write it only if you know it", and "This replaces
+       the partner already saved (hidden from your team)" when one is saved; an empty box changes nothing; Undo puts back the old one.
+    3. **The amber sign:** a University Partner that is a name marked "Not a partner" on B2B partners (planning `notPartners`, less any
+       working B2B partner or Partner University) shows a small amber ⚠ beside it, in All Students' cell and on the card, for the
+       accounts that see the partner only; pointing at it says "Not a partner. Choose the right University Partner." It goes once the
+       partner is changed to a working one.
+    4. **Older students show their application:** for every intake, a University or Course on All Students that the card's applications
+       do not have is shown in the card's Universities list as the student's application (its days and, to those allowed, its partner),
+       with Update. Only shown: nothing is written until Save (decision 3). See `test/uni-partner.test.js`.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines
