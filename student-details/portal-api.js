@@ -10,8 +10,16 @@
 
 const fs = require('fs');
 const path = require('path');
-const { sendJSON, send, readJSONBody, readRawBody: readRaw, localDate } = require('../shared/server-utils');
+const { sendJSON: sendRawJSON, send, readJSONBody, readRawBody: readRaw, localDate } = require('../shared/server-utils');
 
+// Every JSON answer of this file passes Teams.maskAnswer last (the masking review of 9 Dec 2026): whoever asked (handle() notes the account
+// of each answer) is never sent a Payment, CAS or Visa column, or the University Partner, that it does not see, whichever route made the
+// answer. The routes mask by themselves; this is the net under them.
+const answerFor = new WeakMap(); // res -> the account it answers
+function sendJSON(res, status, obj) {
+  const user = answerFor.get(res);
+  return sendRawJSON(res, status, user ? Teams.maskAnswer(user, obj) : obj);
+}
 const sendPlainJSON = sendJSON; // handleCard sends every card through cardFor (version 1.6, task J)
 const { isoDate, progressOf: reachedOf, stageGaps, chaseRules, CHASE_LABELS, LEFT: LEFT_STAGES, PIPELINE: PIPELINE_STAGES } = require('./dashboard-stats');
 // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): every figure counts a payment, CAS or visa the way the Dashboard does
@@ -627,12 +635,15 @@ function createPortalApi({
   // ---- through which partner an application goes (the owner, 17 Nov 2026: always asked before the Application Team gets it) ----
   // The choices: Direct (the university itself, when it is on Partner Universities as Direct) and every B2B partner still working
   // with NIEC. The one used most for this university on the sheet (University Partner column) is suggested first.
-  function applicationPartners(universityNames) {
+  // `seesPartner`: whether the account sees students' University Partner (answer 68). Without it nothing is read from the students' column:
+  // the partner suggested is Apply through's or the Partner University's only (the masking review of 9 Dec 2026: the one most used on
+  // the sheet was suggested, so a university with one student told the Follow-up Team or a branch that student's partner).
+  function applicationPartners(universityNames, { seesPartner = true } = {}) {
     const directOnes = (direct ? direct.all() : []).filter((u) => u.status !== 'Ended');
     const b2bNames = [...new Set((b2b ? b2b.list() : []).filter((p) => p.status !== 'Ended').map((p) => p.name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const used = new Map(); // squashed university -> Map(partner -> count)
     const wb = getWorkbook();
-    if (wb) wb.sheets.forEach((sheet) => sheet.rows.forEach((row) => {
+    if (wb && seesPartner) wb.sheets.forEach((sheet) => sheet.rows.forEach((row) => {
       const uni = squash(row['UNIVERSITY NAME']);
       const partner = Fields.plainPartner(row['UNIVERSITY PARTNER']);
       if (!uni || !partner) return;
@@ -1680,11 +1691,16 @@ function createPortalApi({
     if (!w) return { undone: [], left: [] };
     const back = {}; const undone = []; const left = [];
     const STEP_ORDER = ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'];
+    // The masking review of 9 Dec 2026: these words go back to whoever reopened the task (the answer's `undone` and `left`) and into the
+    // student's notes, which everyone who opens the card reads. A Payment, CAS or Visa value is named only to an account with those tabs
+    // (a team reopening a payment task it was given was told "Payment date was changed since (24 Jul 2037)"), and the University Partner
+    // never (answer 68: the notes are read by the teams that do not see it; Admin sees the partner on the card itself).
+    const valueHidden = (c) => c === PARTNER || (Teams.STAGE_TAB_COLUMNS.includes(c) && !Teams.seesStageTabs(req.user, found.row));
     Object.entries(w.columns || {}).forEach(([c, [from, to]]) => {
       const laterStep = STEP_ORDER.includes(c) && STEP_ORDER.slice(STEP_ORDER.indexOf(c) + 1).some((k) => text(found.row[k]));
       if (laterStep) { left.push(`${Fields.columnLabel(c)} stays: a later step is already recorded`); return; }
-      if (text(found.row[c]) === text(to)) { back[c] = from; if (c !== 'REMARKS') undone.push(`${Fields.columnLabel(c)}: back to ${shown(from)}`); }
-      else if (c !== 'REMARKS') left.push(`${Fields.columnLabel(c)} was changed since (${shown(found.row[c])}): left as it is`);
+      if (text(found.row[c]) === text(to)) { back[c] = from; if (c !== 'REMARKS') undone.push(valueHidden(c) ? `${Fields.columnLabel(c)}: put back` : `${Fields.columnLabel(c)}: back to ${shown(from)}`); }
+      else if (c !== 'REMARKS') left.push(valueHidden(c) ? `${Fields.columnLabel(c)} was changed since: left as it is` : `${Fields.columnLabel(c)} was changed since (${shown(found.row[c])}): left as it is`);
     });
     // Version 1.6: what the stage the student will be at keeps needing stays (teams.js heldBy): a Pre-CAS task reopened after the
     // student was moved to PCI Failed leaves the Fail, and a CAS or visa received day stays while the stage needs it.
@@ -1692,7 +1708,7 @@ function createPortalApi({
     Teams.heldBy(stageThen).forEach((c) => {
       if (!(c in back) || (c === 'PRE CAS INTERVIEW' ? text(back[c]).toLowerCase() === 'fail' : isoDate(back[c]))) return;
       delete back[c];
-      const i = undone.findIndex((u) => u.startsWith(`${Fields.columnLabel(c)}: back to`));
+      const i = undone.findIndex((u) => u.startsWith(`${Fields.columnLabel(c)}: back to`) || u === `${Fields.columnLabel(c)}: put back`);
       if (i >= 0) undone.splice(i, 1);
       left.push(`${Fields.columnLabel(c)} stays: the student is at ${stageThen}, which needs it`);
     });
@@ -4586,6 +4602,7 @@ function createPortalApi({
 
   async function handle(req, res, urlPath) {
     if (!urlPath.startsWith('/api/')) return false;
+    if (req.user) answerFor.set(res, req.user);
     const query = () => new URL(req.url, 'http://x').searchParams;
     // Your setup for sending (Follow-up): a person's own mailbox for emailing students (see user-mail.js). Saved only after a test email to that address went out.
     if (urlPath === '/api/my-mail' && req.method === 'GET') {
@@ -4818,12 +4835,15 @@ function createPortalApi({
     }
     if (urlPath === '/api/partner-choices' && req.method === 'GET') {
       const names = (store) => (store && store.list ? store.list().filter((x) => x.status !== 'Ended').map((x) => x.name).sort((x, y) => x.localeCompare(y)) : []);
-      const partners = [...new Set([...b2bCards().filter((x) => x.status !== 'Ended').map((x) => x.name), ...sheetPartners().map((p) => p.name)])].sort((x, y) => x.localeCompare(y)); // the B2B partners of the Partners page, in full
+      // The names typed in students' University Partner column that are not a B2B partner yet are the students' data: only for an account that
+      // sees the University Partner (answer 68; the masking review of 9 Dec 2026). The others pick from the Partners page's names.
+      const onSheet = Teams.seesPartner(req.user) ? sheetPartners().map((p) => p.name) : [];
+      const partners = [...new Set([...b2bCards().filter((x) => x.status !== 'Ended').map((x) => x.name), ...onSheet])].sort((x, y) => x.localeCompare(y)); // the B2B partners of the Partners page, in full
       const agentNames = [...new Set([...names(agents), ...sheetAgents().map((p) => p.name)])].sort((x, y) => x.localeCompare(y));
       // The University partner of an application (the owner, 25 Nov 2026): every B2B partner the Partners page lists, an ended one too (it is marked), so none is missing when an application is added.
       const cards = b2bCards();
       const throughNames = (() => { try { return [...new Set(((applyThrough && applyThrough.all && applyThrough.all()) || []).flatMap((e) => e.options || []))].map((x) => require('./partner-names').partnerName(x)); } catch (e) { return []; } })();
-      const everyPartner = [...new Set([...cards.map((x) => x.name), ...sheetPartners().map((p) => p.name), ...throughNames])].sort((x, y) => x.localeCompare(y));
+      const everyPartner = [...new Set([...cards.map((x) => x.name), ...onSheet, ...throughNames])].sort((x, y) => x.localeCompare(y));
       const endedPartners = cards.filter((x) => x.status === 'Ended').map((x) => x.name);
       sendJSON(res, 200, { universities: names(direct), partners, allPartners: everyPartner, endedPartners, offices: OFFICES, agents: agentNames, notPartners: Teams.seesPartner(req.user) ? notPartnerNames() : [] });
       return true;
@@ -5146,9 +5166,9 @@ function createPortalApi({
       if (Teams.isReadOnly && Teams.isReadOnly(req.user)) { sendJSON(res, 403, { error: 'Your account can only look.' }); return true; }
       if (req.user.role === 'student') { sendJSON(res, 403, { error: 'Not for a student login.' }); return true; }
       const names = new URL(req.url, 'http://x').searchParams.getAll('u').map((x) => text(x).slice(0, 160)).filter(Boolean).slice(0, 30);
-      const ap = applicationPartners(names);
-      // Answer 68: which partners were used for a university is read from the students' University Partner: only for those who see it.
-      if (!Teams.seesPartner(req.user)) Object.values(ap.universities).forEach((u) => { u.used = []; });
+      // Answer 68: which partners were used for a university, and the suggestion made from them, are read from the students' University
+      // Partner: only for those who see it.
+      const ap = applicationPartners(names, { seesPartner: Teams.seesPartner(req.user) });
       sendJSON(res, 200, ap);
       return true;
     }

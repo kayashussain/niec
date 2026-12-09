@@ -866,9 +866,43 @@
   // The same for one student of an account (x: the account), as the card, Today and the follow-up list send it.
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
 
+  // The last check of an answer, after every route's own masking (the masking review of 9 Dec 2026): an account that sees the Payment, CAS
+  // and Visa tabs of no student (the Application, Mock and Follow-up Teams) is never sent a Payment, CAS or Visa column by its name, and
+  // an account that does not see the University Partner (answer 68) is never sent that column, however deep in the answer (a student,
+  // a task's `wrote`, a list). A key that holds something is taken out; an empty one stays, so the shape of the answer is the same.
+  // The routes mask by themselves; this only stops what one of them would let through by mistake. A branch is not covered here (it sees
+  // those columns on its own students); its answers are masked student by student (withoutStageTabs, portal-api.js cardFor).
+  const holds = (v) => !(v === undefined || v === null || v === '' || (Array.isArray(v) && v.every((e) => e === undefined || e === null || e === '')));
+  function maskAnswer(x, answer) {
+    const team = teamOf(x);
+    if (!team) return answer;
+    const stage = !(team.sources.size > 0 && !team.readOnly);
+    const partner = !seesPartnerOf(team);
+    if (!stage && !partner) return answer;
+    const hidden = (k) => (stage && STAGE_SET().has(k)) || (partner && k === PARTNER);
+    const walk = (v, depth) => {
+      if (!v || typeof v !== 'object' || depth > 14) return v;
+      if (Array.isArray(v)) {
+        let out = null;
+        v.forEach((e, i) => { const m = walk(e, depth + 1); if (m !== e) { if (!out) out = v.slice(); out[i] = m; } });
+        return out || v;
+      }
+      if (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) return v;
+      let out = null;
+      Object.keys(v).forEach((k) => {
+        const e = v[k];
+        if (hidden(k) && holds(e)) { if (!out) out = { ...v }; delete out[k]; return; }
+        const m = walk(e, depth + 1);
+        if (m !== e) { if (!out) out = { ...v }; out[k] = m; }
+      });
+      return out || v;
+    };
+    return walk(answer, 0);
+  }
+
   return {
     PARTNER, UNI_COLUMNS, seesPartner,
-    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
+    CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, maskAnswer, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
     statusChoices, checkMove, withdrawsAny, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
