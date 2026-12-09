@@ -1696,12 +1696,25 @@ function createPortalApi({
     // (a team reopening a payment task it was given was told "Payment date was changed since (24 Jul 2037)"), and the University Partner
     // never (answer 68: the notes are read by the teams that do not see it; Admin sees the partner on the card itself).
     const valueHidden = (c) => c === PARTNER || (Teams.STAGE_TAB_COLUMNS.includes(c) && !Teams.seesStageTabs(req.user, found.row));
+    // A column this account may not change is left as it is, whatever the task wrote (the masking review of 9 Dec 2026, the owner's
+    // standing rights): a team reopening a payment task Admin finished cleared Admin's Payment Date and amount, which it neither sees nor
+    // changes. Payment, CAS and Visa only with those tabs, the University Partner only for those who see it, every other column by
+    // Teams.canEdit; the stage (its own move rules) and the Remark Student Recruit 360 wrote are put back as before. Said without a value.
+    const mayPutBack = (c) => c === STATUS || c === 'REMARKS' || (Teams.canEdit(req.user, c, found.row)
+      && (!Teams.STAGE_TAB_COLUMNS.includes(c) || Teams.seesStageTabs(req.user, found.row)) && (c !== PARTNER || Teams.seesPartner(req.user)));
+    let stageKept = false;
     Object.entries(w.columns || {}).forEach(([c, [from, to]]) => {
+      if (!mayPutBack(c)) {
+        if (Teams.STAGE_TAB_COLUMNS.includes(c)) stageKept = true;
+        else left.push(`${Fields.columnLabel(c)} was left as it is (your team does not change it)`);
+        return;
+      }
       const laterStep = STEP_ORDER.includes(c) && STEP_ORDER.slice(STEP_ORDER.indexOf(c) + 1).some((k) => text(found.row[k]));
       if (laterStep) { left.push(`${Fields.columnLabel(c)} stays: a later step is already recorded`); return; }
       if (text(found.row[c]) === text(to)) { back[c] = from; if (c !== 'REMARKS') undone.push(valueHidden(c) ? `${Fields.columnLabel(c)}: put back` : `${Fields.columnLabel(c)}: back to ${shown(from)}`); }
       else if (c !== 'REMARKS') left.push(valueHidden(c) ? `${Fields.columnLabel(c)} was changed since: left as it is` : `${Fields.columnLabel(c)} was changed since (${shown(found.row[c])}): left as it is`);
     });
+    if (stageKept) left.push('Payment, CAS and Visa details were left as they are (your team does not change them)');
     // Version 1.6: what the stage the student will be at keeps needing stays (teams.js heldBy): a Pre-CAS task reopened after the
     // student was moved to PCI Failed leaves the Fail, and a CAS or visa received day stays while the stage needs it.
     const stageThen = text((STATUS in back ? back : found.row)[STATUS]);

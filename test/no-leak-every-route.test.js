@@ -358,3 +358,34 @@ test('the last check of every answer (Teams.maskAnswer): no Payment, CAS or Visa
   assert.strictEqual(Teams.maskAnswer({ role: 'admin', departments: [] }, answer), answer, 'Admin: the answer itself');
   assert.strictEqual(answer.student.row['PAYMENT DATE'], '2026-11-30', 'the answer given is never changed in place');
 });
+
+test('Reopen with "put back" leaves what the account may not change: a team never clears Admin\'s payment, nor a partner it does not see; Admin\'s own still works', { timeout: 300000 }, async (t) => {
+  const { rows, client } = await leakServer(t);
+  const owner = await client('owner');
+  const at = rows.map((x, i) => ({ ...x, i })).filter(({ row }) => row[S] === 'Mock Stage');
+  const rowOf = async (id) => (await owner('GET', '/api/data')).json.sheets.flatMap((s) => s.rows).find((r) => r._id === id);
+  for (const [k, [who, tag]] of [['bikram', 'pmo'], ['asha', 'pap'], ['sunita', 'pfo']].map((x, n) => [n, x])) {
+    const { row, i } = at[k];
+    // The partner as the task wrote it, so only the rights keep it.
+    assert.strictEqual((await owner('POST', `/api/cards/${row._id}/sheet`, { fields: { [P]: 'Made Up Partner' } })).status, 200);
+    assert.strictEqual((await rowOf(row._id))[P], 'Made Up Partner', 'Admin set the partner');
+    const call = await client(who);
+    const r = await call('POST', `/api/cards/${row._id}/tasks/lk${String(i).padStart(4, '0')}${tag}`, { done: false, finish: { revert: true } });
+    assert.strictEqual(r.status, 200, `${who} reopens: ${r.text.slice(0, 200)}`);
+    assert.ok(r.json.left.includes('Payment, CAS and Visa details were left as they are (your team does not change them)'), `${who} is told: ${JSON.stringify(r.json.left)}`);
+    assert.ok(!/2037|1,?1\d\d,?\d{3}/.test(JSON.stringify([r.json.undone, r.json.left])) && (who === 'asha' || !/Made Up Partner|Ptnr/.test(JSON.stringify([r.json.undone, r.json.left]))), `${who}: no value it may not see is named`);
+    const now = await rowOf(row._id);
+    assert.strictEqual(now['PAYMENT DATE'], T.day(i), `${who} leaves the Payment Date`);
+    assert.strictEqual(now[PAID1], String(T.paid(i)), `${who} leaves the amount`);
+    // The Application Team sees and changes the University Partner (answer 68): its put-back puts the partner back as before.
+    assert.strictEqual(now[P], who === 'asha' ? T.partner(i) : 'Made Up Partner', `${who}: the University Partner`);
+  }
+  // Admin's own put-back, on the payment task Admin finished: the day, the amount and the partner it wrote are put back.
+  const { row, i } = at[3];
+  const r = await owner('POST', `/api/cards/${row._id}/tasks/lk${String(i).padStart(4, '0')}tpy`, { done: false, finish: { revert: true } });
+  assert.strictEqual(r.status, 200, r.text.slice(0, 200));
+  const now = await rowOf(row._id);
+  assert.strictEqual(now['PAYMENT DATE'], '', 'Admin puts the Payment Date back');
+  assert.strictEqual(now[PAID1], '', 'Admin puts the amount back');
+  assert.strictEqual(now[P], '', 'Admin puts the partner back');
+});
