@@ -234,3 +234,36 @@ test('in the browser: the quick search (Ctrl K) shows the latest search only, an
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
+
+test('in the browser: the card\'s "..." menu gives the keyboard back on Cancel, and a refused removal is no uncaught error', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  assert.ok((await ctx.request.post('/api/cards/fa1/notes', { data: { text: 'A note to remove', kind: 'note' } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/student?id=fa1');
+  const more = page.locator('.nc-history .lg-more').first();
+  await more.waitFor({ timeout: 20000 });
+  await more.click();
+  await page.locator('.lg-menu-item', { hasText: 'Remove the note' }).click();
+  await page.waitForSelector('dialog[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await wait(300);
+  assert.strictEqual(await page.evaluate(() => document.activeElement.classList.contains('lg-more')), true, 'the keyboard is back on "..."');
+  // Someone removed the note meanwhile: the server refuses; the message is shown, and nothing is left as an uncaught error.
+  await page.route(/\/notes\/[^/]+\/delete/, (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'This note is no longer there.' }) }));
+  await more.click();
+  await page.locator('.lg-menu-item', { hasText: 'Remove the note' }).click();
+  await page.waitForSelector('dialog[open]');
+  await page.locator('dialog[open] button', { hasText: 'Remove' }).last().click();
+  await wait(1000);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.ui-toast')].some((x) => /no longer there/.test(x.textContent))), 'the refusal is said');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});

@@ -485,7 +485,9 @@
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } };
     items.forEach(([label, onClick, danger]) => {
       const it = h('button', { class: `td-menu-item${danger ? ' danger' : ''}`, type: 'button', role: 'menuitem' }, label);
-      it.addEventListener('click', (e) => { e.stopPropagation(); close(); onClick(); });
+      // The keyboard goes back to "..." before the action (a question it asks gives it back there on Cancel); a refused save has said why
+      // already, so it is not also an uncaught error (the deep review of 9 Dec 2026).
+      it.addEventListener('click', (e) => { e.stopPropagation(); close(); btn.focus({ preventScroll: true }); Promise.resolve().then(onClick).catch(() => { /* said where it happened */ }); });
       menu.append(it);
     });
     btn.addEventListener('click', (e) => {

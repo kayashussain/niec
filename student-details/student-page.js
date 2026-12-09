@@ -1523,7 +1523,9 @@
       closeMenu();
       if (was) return;
       const m = el('div', 'lg-menu'); m.setAttribute('role', 'menu');
-      items.forEach(([label, fn, danger]) => { const it = h('button', { class: `lg-menu-item${danger ? ' is-danger' : ''}`, type: 'button', role: 'menuitem' }, label); it.addEventListener('click', () => { closeMenu(); fn(); }); m.append(it); });
+      // The keyboard goes back to "..." before the action, so a question it asks gives it back there on Cancel; a save the server refuses
+      // has said why already (save()), so it is not also an uncaught error (the deep review of 9 Dec 2026).
+      items.forEach(([label, fn, danger]) => { const it = h('button', { class: `lg-menu-item${danger ? ' is-danger' : ''}`, type: 'button', role: 'menuitem' }, label); it.addEventListener('click', () => { closeMenu(); b.focus({ preventScroll: true }); Promise.resolve().then(fn).catch(() => { /* said by save() */ }); }); m.append(it); });
       cell.append(m); openMenu = m;
       const first = m.querySelector('button'); if (first) first.focus();
     });
