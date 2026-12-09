@@ -15,10 +15,33 @@
     document.removeEventListener('keydown', current.onKey);
     window.removeEventListener('message', current.onMessage);
     const after = current.onClose;
+    const { before, refocus } = current;
     current = null;
     if (typeof after === 'function') after();
+    // The deep review of 9 Dec 2026: the place the card was opened from was often drawn again while the card was open (All Students
+    // takes a save made on the card or at another desk; Today reads its tasks again on closing), so the keyboard was left on the page's
+    // body, and Tab started again from the top of the menu. It goes back to the same place as it is drawn now: the page's own answer
+    // (`refocus`, All Students' cell), else the same link, else the row of the same task; tried for a moment while the page redraws.
+    if (!before) return;
+    const href = before.getAttribute && before.getAttribute('href');
+    const taskRow = before.closest && before.closest('[data-task-id]');
+    const taskId = taskRow ? taskRow.dataset.taskId : '';
+    const lost = () => { const a = document.activeElement; return !a || a === document.body || !a.isConnected; };
+    const shown = (x) => x && x.isConnected && x.offsetParent !== null;
+    const again = (tries) => {
+      if (current || (!lost() && document.activeElement !== before)) return; // the person has gone somewhere since, or opened another card
+      const next = () => { if (tries > 0) setTimeout(() => again(tries - 1), 100); };
+      if (!lost()) { next(); return; } // still on the place it was opened from: watched a moment longer, as the page may draw it again
+      let to = before.isConnected ? before : null;
+      if (!shown(to) && typeof refocus === 'function') { try { to = refocus(); } catch (e) { to = null; } }
+      if (!shown(to) && href) to = [...document.querySelectorAll('a[href]')].find((a) => a.getAttribute('href') === href && shown(a)) || null;
+      if (!shown(to) && taskId) { const row = [...document.querySelectorAll('[data-task-id]')].find((x) => x.dataset.taskId === taskId); to = row ? row.querySelector('[tabindex], button, a[href]') : null; }
+      if (shown(to)) { try { to.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
+      next();
+    };
+    setTimeout(() => again(30), 0);
   }
-  function open(id, { onClose } = {}) {
+  function open(id, { onClose, refocus } = {}) {
     close();
     const back = document.createElement('div');
     back.className = 'p-drawer-back';
@@ -62,7 +85,7 @@
     // keyboard is in the frame's empty first page, where nothing heard Escape, so the panel stayed open. That empty page hears it now
     // (it is replaced by the card's own page, whose Escape closes the panel as before).
     try { const blank = frame.contentDocument; if (blank) blank.addEventListener('keydown', onKey); } catch (e) { /* the card's page is already there */ }
-    current = { back, drawer, frame, onKey, onMessage, before, onClose };
+    current = { back, drawer, frame, onKey, onMessage, before, onClose, refocus };
   }
 
   // Printing while a card is open in the side panel (the full check of version 1.6, finding 2): the panel is a window of one screen's

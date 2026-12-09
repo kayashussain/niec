@@ -232,7 +232,9 @@
       const body = el('div', 'p-dialog-body');
       d.append(head, body);
       d.addEventListener('close', () => { d.remove(); resolve(result); });
-      d.addEventListener('mousedown', (e) => { if (e.target === d) dismiss(); });
+      // The second press of a double click on the button that opened the window lands on the shade around it (the window is open by
+      // then): it is not a click beside the window, or the window shut as it opened (the deep review of 9 Dec 2026: Mark as done).
+      d.addEventListener('mousedown', (e) => { if (e.target === d && e.detail < 2) dismiss(); });
       // Escape closes with the same short animation as the close button, not the browser's instant close.
       d.addEventListener('cancel', (e) => { e.preventDefault(); dismiss(); }); // a window marked busy (a save is on its way) cannot be dismissed
       document.body.append(d);
@@ -485,7 +487,9 @@
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } };
     items.forEach(([label, onClick, danger]) => {
       const it = h('button', { class: `td-menu-item${danger ? ' danger' : ''}`, type: 'button', role: 'menuitem' }, label);
-      it.addEventListener('click', (e) => { e.stopPropagation(); close(); onClick(); });
+      // The keyboard goes back to "..." before the action (a question it asks gives it back there on Cancel); a refused save has said why
+      // already, so it is not also an uncaught error (the deep review of 9 Dec 2026).
+      it.addEventListener('click', (e) => { e.stopPropagation(); close(); btn.focus({ preventScroll: true }); Promise.resolve().then(onClick).catch(() => { /* said where it happened */ }); });
       menu.append(it);
     });
     btn.addEventListener('click', (e) => {

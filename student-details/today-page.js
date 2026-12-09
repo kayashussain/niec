@@ -1404,12 +1404,21 @@
       }
       todayIso = tasks.today || d.today || todayIso;
       tasksNow = tasks.tasks || [];
+      // A switch, a kind or a tile pressed from the keyboard draws the tasks again, which threw the pressed button away: the keyboard
+      // was left on the page body (the deep review of 9 Dec 2026). The same button, as drawn now, gets it back.
+      const switchKey = (b) => `${b.getAttribute('role') || ''}|${b.className.replace(/\b(?:on|is-\S+)\b/g, '').trim()}|${(b.textContent || '').replace(/[\d+]+/g, '').trim()}`;
+      const was = document.activeElement;
+      const hadKey = was && was !== document.body && view.contains(was) && was.tagName === 'BUTTON' && !was.closest('.tdx') ? switchKey(was) : '';
       paintBell();
       const own = ownTeamCard(tasks);
       top.replaceChildren(...(own ? [own] : []), ...(appLook ? [] : [pulse(tasks)])); // the Application Team's F5 screen has no greeting card
       slot.replaceChildren(dayLook ? leadPanel(tasks, refresh) : tasksPanel(tasks, refresh));
       if (window.Motion && firstDraw && !dayLook) window.Motion.reveal(slot, '.tdx-list > *');
       firstDraw = false;
+      if (hadKey && (!was.isConnected || document.activeElement === document.body)) {
+        const again = [...view.querySelectorAll('button')].find((b) => switchKey(b) === hadKey && b.offsetParent !== null);
+        if (again) again.focus({ preventScroll: true });
+      }
     };
     refresh();
     // The day at a glance, then the tasks. Needs attention stays for the other teams; for the Application Team its lists are the

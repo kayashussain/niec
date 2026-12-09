@@ -3003,6 +3003,10 @@
     const indices = viewIndices.filter((i) => rows[i] && (
       String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim()
     ));
+    // A number pressed from the keyboard draws the numbers again (it filters the list): the keyboard stays on the same number (the deep
+    // review of 9 Dec 2026: it was left on the page body, and Tab started again from the top of the menu).
+    const numKey = (b) => { const sec = b.closest('section'); return `${sec ? sec.getAttribute('aria-label') : ''}|${b.className}|${(b.querySelector('.as-num-name') || b).textContent}`; };
+    const hadKey = statusSummaryEl.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON' ? numKey(document.activeElement) : '';
     statusSummaryEl.innerHTML = '';
     statusSummaryEl.classList.remove('stat-grouped', 'as-numbers', 'as-one');
 
@@ -3217,6 +3221,7 @@
       box.append(head, sw, rowsBox);
       statusSummaryEl.appendChild(box);
     });
+    if (hadKey) { const again = [...statusSummaryEl.querySelectorAll('button')].find((b) => numKey(b) === hadKey); if (again) again.focus({ preventScroll: true }); }
   }
   // The rows the sheet would show with every filter but the one on `col` (see getFilteredSortedIndices), students only.
   function viewIndicesFor(col) {
@@ -3612,7 +3617,7 @@
     // With the names, so the card's bar says who comes next.
     if (row && row._id && window.CardDrawer) {
       const shown = viewIndices.map((i) => rows[i]).filter((r) => r && r._id && !cardClosed(r));
-      window.CardDrawer.open(row._id, { list: shown.map((r) => r._id), names: Object.fromEntries(shown.map((r) => [r._id, [r['FIRST NAME'], r['LAST NAME']].map((x) => String(x || '').trim()).filter(Boolean).join(' ')])) });
+      window.CardDrawer.open(row._id, { refocus: () => { focusActiveCell({ scroll: false }); return document.activeElement; }, list: shown.map((r) => r._id), names: Object.fromEntries(shown.map((r) => [r._id, [r['FIRST NAME'], r['LAST NAME']].map((x) => String(x || '').trim()).filter(Boolean).join(' ')])) });
     }
   }
 
@@ -3825,6 +3830,11 @@
     if (key !== 'z' && key !== 'y') return;
     const active = document.activeElement;
     if (active === searchEl || (active && active.classList && active.classList.contains('sheet-tab-input'))) return;
+    // Any other box being typed in outside the sheet (the intake picker's search, a column filter's search) keeps its own undo, and
+    // so does a menu that is open or the student card over the sheet (the deep review of 9 Dec 2026: Ctrl+Z in the intake search undid
+    // the last row colour or stage change on the sheet behind, and left the typed words as they were).
+    if (active && !body.contains(active) && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) return;
+    if (openFilterMenu || openSheetMenu || intakeOpen() || document.querySelector('.p-drawer')) return;
     if (editing) return; // inside a cell being typed in, Ctrl+Z undoes the typing, like Sheets
     // Not while a question is open ("Is this what you meant?", "Make this change?"): its answer would then land on
     // a sheet that undo had already replaced, and the edit would be lost without a word.
@@ -4171,17 +4181,18 @@
   });
 
   // The keys that work like Google Sheets, in one place.
+  // Only Application Status is changed on the sheet (answer 66, the deep review of 9 Dec 2026: this list still said "Just start typing:
+  // replace the cell" and "Delete: clear the selected cells", which the sheet no longer does anywhere else).
   const SHORTCUTS = [
     'Arrow keys / Tab: move between cells',
-    'Enter or F2 or double-click: edit a cell (Esc cancels); on a name, a double-click opens the card',
-    'Just start typing: replace the cell',
+    'Enter: on Application Status, its list; on any other cell, the student card',
     'Shift + arrows: select several cells',
     'Shift + Space: select the whole row',
     'Ctrl + A: select everything',
-    'Ctrl + C / X / V: copy, cut, paste (works with Excel and Google Sheets)',
-    'Delete: clear the selected cells',
-    'Ctrl + Z / Ctrl + Y: undo, redo',
-    'Double-click a student\'s name or row number: the student card',
+    'Ctrl + C: copy (works with Excel and Google Sheets)',
+    'Ctrl + V / Delete: paste into or empty Application Status only',
+    'Ctrl + Z / Ctrl + Y: undo, redo (stage changes, colours and deleted rows)',
+    'Click or double-click a student\'s name or row number: the student card',
   ].map((l) => '• ' + l).join('\n');
   const showShortcuts = () => NiecUI.alert(SHORTCUTS, { title: 'Keyboard shortcuts', confirmText: 'Got it' });
   document.addEventListener('keydown', (e) => {

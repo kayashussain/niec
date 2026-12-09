@@ -80,9 +80,12 @@
       foot.append(el('span', 'sl-pick-hint', 'Pick a student: the course goes on their shortlist'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'));
       body.append(foot);
       let timer;
+      let asked = 0;
       const run = async () => {
+        const mine = ++asked;
         try {
           const r = await api('/api/students/search?q=' + encodeURIComponent(q.input.value));
+          if (mine !== asked) return; // a later search was asked meanwhile: an earlier answer arriving late never replaces its list
           results.replaceChildren(...(r.students.length ? r.students.map((s) => {
             const b = el('button', 'p-pick');
             b.type = 'button';
@@ -95,7 +98,7 @@
             b.addEventListener('click', () => close({ id: s.id, name: s.name }));
             return b;
           }) : [el('div', 'p-empty', 'No student found.')]));
-        } catch (e) { results.replaceChildren(el('div', 'p-notice bad', e.message)); }
+        } catch (e) { if (mine === asked) results.replaceChildren(el('div', 'p-notice bad', e.message)); }
       };
       q.input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 200); });
       run();
@@ -170,6 +173,9 @@
     const sid = encodeURIComponent(state.student.id);
     const before = state.options;
     if (now && CardFields.WITH_TEAM(now)) { say('Already given to the Application Team: change it on the student card.', true); return; }
+    // A second press while the first is still on its way (a double click, the deep review of 9 Dec 2026) took off a course the server
+    // had not kept yet ("new-..."), was refused, and showed an error beside "Shortlisted": it waits for the first answer instead.
+    if (now && now.pending) return;
     if (now) state.options = state.options.filter((x) => x !== now);
     else state.options = [...state.options, { id: 'new-' + Date.now(), universityId: o.universityId, university: o.university, course: o.course, intake: o.intake || '', level: o.level || '', fee: o.fee || '', pending: true }];
     changed();
