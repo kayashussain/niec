@@ -559,6 +559,14 @@
   color: var(--cv-muted) !important;
   white-space: nowrap !important;
 }
+/* A note alone in the cell ("Only Admin changes this account", the Manager's view of Admin) wraps inside its own column, so it never
+   runs over the Devices number at 1366 or 910 px (deep review, 9 Dec 2026). */
+#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions > .muted:only-child {
+  margin-right: 0 !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  text-align: right !important;
+}
 #cvUsers#cvUsers#cvUsers#cvUsers#cvUsers#cvUsers main.us-page .actions .btn {
   height: 32px !important;
   padding: 0 14px !important;
