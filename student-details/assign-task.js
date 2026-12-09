@@ -90,8 +90,14 @@
       const refreshCourses = () => { fill(course, [...new Set(coursesNow().map((c) => c.name))].sort((a, b) => a.localeCompare(b)), true); };
       uni.input.addEventListener('change', async () => {
         choices = null; [intake, level, place, course].forEach((f) => fill(f, []));
-        if (!uni.input.value) return;
-        try { choices = await api(`/api/facts/${encodeURIComponent(uni.input.value)}/choices`); } catch (e) { choices = { intakes: window.IntakeWindow ? [window.IntakeWindow.of().label] : [], levels: [], campuses: [], courses: [] }; }
+        const wanted = uni.input.value;
+        if (!wanted) return;
+        let got;
+        try { got = await api(`/api/facts/${encodeURIComponent(wanted)}/choices`); } catch (e) { got = { intakes: window.IntakeWindow ? [window.IntakeWindow.of().label] : [], levels: [], campuses: [], courses: [] }; }
+        // Another university chosen while this one's courses were on their way (the deep review of 9 Dec 2026): its answer is not
+        // drawn, or the second university's task went out with the first one's intake, level and course.
+        if (uni.input.value !== wanted) return;
+        choices = got;
         fill(intake, choices.intakes); fill(level, choices.levels); fill(place, choices.campuses);
         place.wrap.hidden = choices.campuses.length < 2; // one place: nothing to choose
         refreshCourses();

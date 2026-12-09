@@ -72,3 +72,36 @@ test('in the browser: closing the side panel gives the keyboard back to the shee
   assert.deepStrictEqual(errors.filter((m) => !/Transition was aborted/.test(m)), []);
   await ctx.close(); await other.close();
 });
+
+test('in the browser: Assign a task shows the courses of the university chosen last, not of one whose answer came late', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  const course = (name) => ({ name, level: 'Postgraduate', start: ['January 2027'], campus: '' });
+  await page.route(/\/api\/facts$/, (r) => json(r, [{ id: 'uniA', name: 'Alpha University' }, { id: 'uniB', name: 'Beta University' }]));
+  // Alpha's courses take 2.5 s to arrive; Beta's come at once.
+  await page.route(/\/api\/facts\/uniA\/choices/, async (r) => { await wait(2500); await json(r, { intakes: ['January 2027'], levels: ['Postgraduate'], campuses: [], courses: [course('Alpha Only MSc')] }); });
+  await page.route(/\/api\/facts\/uniB\/choices/, (r) => json(r, { intakes: ['January 2027'], levels: ['Postgraduate'], campuses: [], courses: [course('Beta MSc')] }));
+  await page.goto('/student?id=fa1');
+  await page.getByRole('button', { name: /Assign a task/ }).first().click();
+  await page.waitForSelector('dialog[open] .p-assign');
+  await page.locator('dialog[open] select').first().selectOption('application');
+  await page.locator('dialog[open] .td-prio, dialog[open] [class*="tag"] button').filter({ hasText: /^Application$/ }).first().click();
+  const uni = page.locator('dialog[open] .p-assign-app select').first();
+  await page.waitForFunction(() => document.querySelectorAll('dialog[open] .p-assign-app select')[0].options.length > 2);
+  await uni.selectOption('uniA');
+  await wait(150);
+  await uni.selectOption('uniB');
+  await wait(3500); // Alpha's late answer has arrived meanwhile
+  const shown = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .p-assign-app select')[4].options].map((o) => o.value).filter(Boolean));
+  assert.deepStrictEqual(shown, ['Beta MSc'], 'the course list is Beta\'s, the university chosen');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});
