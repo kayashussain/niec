@@ -171,3 +171,33 @@ test('All Students\' keyboard help says what the sheet does since answer 66 (no 
   assert.doesNotMatch(help, /Delete: clear the selected cells/);
   assert.match(help, /Application Status only/);
 });
+
+test('in the browser: Ctrl+Z in the intake picker\'s search box undoes the typing, not the sheet\'s last change', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/students');
+  const idx = page.locator('#body tr[data-row-idx] td.col-idx').first();
+  await idx.waitFor({ timeout: 20000 });
+  await idx.click();
+  await page.click('#colorRow');
+  await page.locator('.color-menu .sheet-menu-item', { hasText: 'Green' }).click();
+  const green = () => page.evaluate(() => /rc-green/.test(document.querySelector('#body tr[data-row-idx]').className));
+  await page.waitForFunction(() => /rc-green/.test(document.querySelector('#body tr[data-row-idx]').className));
+  await page.click('#intakePicker');
+  const find = page.locator('#intakeFind');
+  await find.waitFor();
+  await find.type('Jan');
+  await page.keyboard.press('Control+z');
+  await wait(600);
+  assert.strictEqual(await green(), true, 'the row keeps its colour: Ctrl+Z in a box is that box\'s undo');
+  await page.keyboard.press('Escape');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close();
+});

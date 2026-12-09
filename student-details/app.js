@@ -3825,6 +3825,11 @@
     if (key !== 'z' && key !== 'y') return;
     const active = document.activeElement;
     if (active === searchEl || (active && active.classList && active.classList.contains('sheet-tab-input'))) return;
+    // Any other box being typed in outside the sheet (the intake picker's search, a column filter's search) keeps its own undo, and
+    // so does a menu that is open or the student card over the sheet (the deep review of 9 Dec 2026: Ctrl+Z in the intake search undid
+    // the last row colour or stage change on the sheet behind, and left the typed words as they were).
+    if (active && !body.contains(active) && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) return;
+    if (openFilterMenu || openSheetMenu || intakeOpen() || document.querySelector('.p-drawer')) return;
     if (editing) return; // inside a cell being typed in, Ctrl+Z undoes the typing, like Sheets
     // Not while a question is open ("Is this what you meant?", "Make this change?"): its answer would then land on
     // a sheet that undo had already replaced, and the edit would be lost without a word.
