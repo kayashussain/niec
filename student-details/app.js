@@ -3612,7 +3612,7 @@
     // With the names, so the card's bar says who comes next.
     if (row && row._id && window.CardDrawer) {
       const shown = viewIndices.map((i) => rows[i]).filter((r) => r && r._id && !cardClosed(r));
-      window.CardDrawer.open(row._id, { list: shown.map((r) => r._id), names: Object.fromEntries(shown.map((r) => [r._id, [r['FIRST NAME'], r['LAST NAME']].map((x) => String(x || '').trim()).filter(Boolean).join(' ')])) });
+      window.CardDrawer.open(row._id, { refocus: () => { focusActiveCell({ scroll: false }); return document.activeElement; }, list: shown.map((r) => r._id), names: Object.fromEntries(shown.map((r) => [r._id, [r['FIRST NAME'], r['LAST NAME']].map((x) => String(x || '').trim()).filter(Boolean).join(' ')])) });
     }
   }
 
