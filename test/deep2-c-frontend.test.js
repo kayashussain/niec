@@ -318,3 +318,33 @@ test('in the browser: Today, a switch pressed from the keyboard keeps the keyboa
   assert.deepStrictEqual(errors, []);
   await ctx.close();
 });
+
+test('in the browser: a double click on Mark as done leaves its window open (the second press is not a click beside it)', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const admin = await browser.newContext({ baseURL: base });
+  assert.ok((await admin.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const given = await admin.request.post('/api/cards/fa1/tasks', { data: { team: 'application', text: 'Ask for the bank statement', tag: 'documents' } });
+  assert.ok(given.ok(), await given.text());
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'asha', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/today');
+  await page.locator('.tdx-head').first().waitFor({ timeout: 20000 });
+  await page.locator('.tdx-head').first().click();
+  const done = page.locator('.tdx-done').first();
+  await done.waitFor();
+  await done.dblclick();
+  await wait(800);
+  assert.strictEqual(await page.evaluate(() => Boolean(document.querySelector('dialog[open]'))), true, 'Mark as done? is still open');
+  // A single click beside the window still closes it.
+  await page.mouse.click(20, 700);
+  await wait(600);
+  assert.strictEqual(await page.evaluate(() => Boolean(document.querySelector('dialog[open]'))), false, 'a click beside it closes it');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close(); await admin.close();
+});

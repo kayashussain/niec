@@ -144,8 +144,8 @@
       form.addEventListener('submit', (e) => { e.preventDefault(); answer = true; shut(); });
       if (cancel) cancel.addEventListener('click', shut);
       dialog.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
-      // Clicking the dimmed area outside the box cancels it.
-      dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) shut(); });
+      // Clicking the dimmed area outside the box cancels it (not the second press of a double click that opened it).
+      dialog.addEventListener('mousedown', (e) => { if (e.target === dialog && e.detail < 2) shut(); });
       dialog.addEventListener('close', () => {
         openDialogs -= 1;
         dialog.remove();
@@ -202,7 +202,7 @@
       form.addEventListener('submit', (e) => e.preventDefault());
       cancel.addEventListener('click', shut);
       dialog.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
-      dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) shut(); });
+      dialog.addEventListener('mousedown', (e) => { if (e.target === dialog && e.detail < 2) shut(); });
       dialog.addEventListener('close', () => { openDialogs -= 1; dialog.remove(); resolve(answer); });
       document.body.appendChild(dialog);
       openDialogs += 1;
