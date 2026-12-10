@@ -71,7 +71,9 @@ function checkBank(x) {
   if (out.swift && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(out.swift)) return { error: 'The SWIFT / BIC code does not look right: 8 or 11 letters and digits. Leave it empty if you have none.' };
   return { bank: out };
 }
-const masked = (account) => { const bare = String(account || '').replace(/\s+/g, ''); return bare ? `${'•'.repeat(4)} ${bare.slice(-4)}` : ''; };
+// The account number masked: at most its last 4 characters, and never more than a third of it (the security review of 10 Dec 2026: a
+// 6-character number showed 4 of its 6), so a short number shows its last 2.
+const masked = (account) => { const bare = String(account || '').replace(/\s+/g, ''); return bare ? `${'•'.repeat(4)} ${bare.slice(-Math.max(1, Math.min(4, Math.floor(bare.length / 3))))}` : ''; };
 
 function createAgentDocs({ dir, now = () => new Date() }) {
   const box = createSecretBox(dir);
@@ -156,7 +158,14 @@ function createAgentDocs({ dir, now = () => new Date() }) {
     const d = load(agentId);
     const at = now().toISOString();
     const next = { ...d };
-    if (request.bank && request.bank.account) next.bank = { ...request.bank, at, by: one(by, 120), from: 'registration' };
+    // Bank details the agent already has are never replaced by a registration's (the security review of 10 Dec 2026: approving a second
+    // owner, or linking a registration to an agent, overwrote the account NIEC pays to, the old one lost). They stay with the request
+    // (`bankKept`), where Admin and the Manager see them and change the agent's on purpose with Edit if they are right.
+    let bankKept = false;
+    if (request.bank && request.bank.account) {
+      if (d.bank && d.bank.account) bankKept = true;
+      else next.bank = { ...request.bank, at, by: one(by, 120), from: 'registration' };
+    }
     for (const kind of Object.keys(KINDS)) {
       const src = requestFile(request, kind);
       if (!src) continue;
@@ -166,7 +175,12 @@ function createAgentDocs({ dir, now = () => new Date() }) {
       next[listOf(kind)] = [...next[listOf(kind)], { id: fid, ext: src.ext, size: request.files[kind].size || 0, name: src.name, at, by: one(by, 120), from: 'registration' }].slice(-MAX_KEPT);
     }
     write(agentId, next);
-    return { ok: true };
+    return { ok: true, bankKept };
+  }
+  // A request's folder of files, removed when the request was not kept (refused before it was added, or dropped as the oldest decided).
+  function removeRequestFiles(requestId) {
+    if (!safeId(requestId)) return;
+    try { fs.rmSync(reqDir(requestId), { recursive: true, force: true }); } catch (e) { /* nothing to remove */ }
   }
   const filesOut = (list) => [...list].reverse().map((e) => ({ id: e.id, name: e.name, size: e.size || 0, at: e.at || '', by: e.by || '', type: TYPES[e.ext] || '', ...(e.from ? { from: e.from } : {}) }));
   // What a page receives: `open` for Admin and the Manager (the account number as typed), else masked.
@@ -182,7 +196,7 @@ function createAgentDocs({ dir, now = () => new Date() }) {
     ids.forEach((id) => { const l = load(id).logos; if (l.length) out[id] = l[l.length - 1].id; });
     return out;
   }
-  return { KINDS, checkFile, checkBytes, checkBank, sealBank, shownBank, saveRequestFiles, requestFile, addFile, file, setBank, fromRequest, view, logos, masked };
+  return { KINDS, checkFile, checkBytes, checkBank, sealBank, shownBank, saveRequestFiles, removeRequestFiles, requestFile, addFile, file, setBank, fromRequest, view, logos, masked };
 }
 
 module.exports = { createAgentDocs, checkBank, checkFile, checkBytes, sniff, masked, KINDS, TYPES };

@@ -64,6 +64,8 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
   const PENDING_FILES_MAX = 400 * 1024 * 1024;
   return {
     list() { return load().requests.map(shown).sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || String(b.at).localeCompare(String(a.at))); },
+    // Whether as many requests wait as are ever kept waiting (checked before a registration's files are written).
+    full() { return load().requests.filter((r) => r.status === 'pending').length >= LIMITS.pending; },
     pending() { return load().requests.filter((r) => r.status === 'pending').map(shown); },
     get(id) { const r = load().requests.find((x) => x.id === id); return r ? shown(r) : null; },
     // The waiting request that holds this username, email or company name, so nobody registers twice while waiting.
@@ -86,13 +88,16 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
       const r = { id: /^[a-f0-9]{12}$/.test(id) ? id : crypto.randomBytes(6).toString('hex'), ...request, passwordHash, status: 'pending', at: now().toISOString() };
       // Decided requests are kept (who and when) up to a limit; the oldest decided ones go first.
       let requests = [...data.requests, r];
+      let dropped = [];
       if (requests.length > LIMITS.kept) {
         const decided = requests.filter((x) => x.status !== 'pending').sort((a, b) => String(a.decidedAt).localeCompare(String(b.decidedAt)));
         const drop = new Set(decided.slice(0, requests.length - LIMITS.kept).map((x) => x.id));
         requests = requests.filter((x) => !drop.has(x.id));
+        dropped = [...drop];
       }
       write({ ...data, requests });
-      return { request: shown(r) };
+      // `dropped`: the ids of the decided requests no longer kept, so their files are removed too (agent-portal.js).
+      return { request: shown(r), dropped };
     },
     // The password hash of a waiting request, for the approval only.
     hashOf(id) { const r = load().requests.find((x) => x.id === id && x.status === 'pending'); return r ? r.passwordHash : ''; },
