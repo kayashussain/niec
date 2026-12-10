@@ -19,6 +19,7 @@
   const CP = () => window.CommissionParse;
   const LEVELS = ['Undergraduate', 'Postgraduate', 'Foundation', 'Year One', 'Pre-Masters', 'All'];
   const MAX_PDF = 10 * 1024 * 1024;
+  const MAX_ROWS = 300; // commission-structure.js LIMITS.rows
   let choices = null; // { intakes, universities } from the server, once per page
   const loadChoices = () => { if (!choices) choices = P().api('/api/commission-structures').catch((e) => { choices = null; throw e; }); return choices; };
   const inUniversities = (list, name) => Boolean(name && window.UniNames && window.UniNames.find(list, name));
@@ -316,7 +317,10 @@
           return;
         }
         if (!out.length && !file && !fileId) { msg.className = 'p-msg error'; msg.textContent = 'There is nothing to save.'; return; }
+        // The server keeps at most MAX_ROWS rows (commission-structure.js LIMITS.rows): said here, before the PDF is sent.
+        if (out.length > MAX_ROWS) { msg.className = 'p-msg error'; msg.textContent = `A commission structure holds at most ${MAX_ROWS} rows; this one has ${out.length}. Remove the rows that are not needed. Nothing was saved.`; return; }
         save.disabled = true; dlg.dataset.busy = '1';
+        let uploaded = ''; // the PDF sent by this Save: taken away again when the table is refused, so a refused Save keeps nothing (as Cancel)
         try {
           let id = fileId || '';
           if (file) {
@@ -326,6 +330,7 @@
             const known = new Set((partner.agreements || []).map((a) => a.id));
             const added = (j.agreements || []).find((a) => !known.has(a.id)) || (j.agreements || [])[j.agreements.length - 1];
             id = added ? added.id : '';
+            uploaded = id;
             partner.agreements = j.agreements || partner.agreements;
           }
           await P().api(`/api/${kind}/${partner.id}/commission-structure`, { intake: chosen, fileId: id, rows: out.map(({ x, ...r }) => r) });
@@ -334,6 +339,10 @@
           say(`The commission structure of ${chosen} is saved for ${partner.name}.`);
           if (after) after();
         } catch (e) {
+          // Deep review 5: a table the server refused leaves no PDF behind (it would fill the partner's files, 20 at most, unseen).
+          if (uploaded) {
+            try { const r = await fetch(`/api/${kind}/${partner.id}/files/${uploaded}/delete`, { method: 'POST' }); const j = await r.json().catch(() => ({})); if (r.ok && j.agreements) partner.agreements = j.agreements; } catch (err) { /* kept among the files */ }
+          }
           delete dlg.dataset.busy; save.disabled = false;
           msg.className = 'p-msg error'; msg.textContent = e.message;
         }

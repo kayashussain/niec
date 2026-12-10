@@ -274,7 +274,8 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
       // 10 Dec 2026: a run takes about 20 minutes, and the host restarts an idle server (at 2 a.m. nobody is using the portal), which cut
       // a run off with nothing written. The run is marked as going; a server that starts and finds the mark runs it again (at most
       // 3 times in a row, so a run that always breaks the server is not tried for ever). The finished run's write removes the mark.
-      { const d0 = read(); const was = d0.inProgress; write({ ...d0, inProgress: { started, by, tries: (was && by === 'resume' ? (Number(was.tries) || 1) : 0) + 1 } }); }
+      // Deep review 5: any run but Admin's Try again now counts on from a mark left behind (the schedule too), so "at most 3" holds.
+      { const d0 = read(); const was = d0.inProgress; write({ ...d0, inProgress: { started, by, tries: (was && by !== 'admin' ? (Number(was.tries) || 1) : 0) + 1 } }); }
       const pages = facts.refreshable();
       // Version 1.6 (D4): which partners could not be opened at all (a refused login, or the website not reached) and which have no
       // login saved, so readings-health.js can tell Admin in plain words which card to check.
@@ -379,7 +380,10 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
     })().finally(() => { running = null; });
     return running;
   }
-  const due = (date = now()) => enabled && !running && thursdayDue(read().runs, date);
+  // Deep review 5 (10 Dec 2026): while the last 3 tries in a row broke (the mark says 3 or more, within a week), the schedule waits too;
+  // before, it started the run again every half hour, each time counting from 1. Admin's Try again now is not held back.
+  const broken = (date) => { const m = read().inProgress; return Boolean(m && (Number(m.tries) || 1) >= 3 && date.getTime() - Date.parse(m.started) < 7 * 86400000); };
+  const due = (date = now()) => enabled && !running && !broken(date) && thursdayDue(read().runs, date);
   // A run cut off by a restart (its mark is still there, and no run of this server is going): run again, at most 3 tries.
   // Only a mark older than 40 minutes counts (a whole run takes about 20), so another copy of the server still reading is never doubled.
   const interrupted = (date = now()) => { const m = read().inProgress; return Boolean(enabled && !running && m && (Number(m.tries) || 1) < 3 && date.getTime() - Date.parse(m.started) > 40 * 60000); };
