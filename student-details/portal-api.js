@@ -2874,6 +2874,7 @@ function createPortalApi({
         if (!allowedTeams.length) { sendJSON(res, 403, { error: 'Your account cannot give tasks.' }); return true; }
         if (!allowedTeams.includes(text(body.team))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
         if (Teams.taskCrossesBranch(text(body.team), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
+        if (Teams.isWatchTeam(text(body.team)) && process.env.SR360_BD !== 'on') { sendJSON(res, 403, { error: 'Business Development is switched off for now.' }); return true; } // answer 76.7
         if (Teams.isWatchTeam(text(body.team)) && !Teams.isAgentRow(found.row)) { sendJSON(res, 403, { error: 'Business Development takes tasks about agents\' students only.' }); return true; } // answer 76
         if (nobodyIn(text(body.team))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.team))} yet, so the task would reach no one. Give it to another team, or add someone to this team on Users.` }); return true; }
         out = cards.addTask(rowId, body, by(req));
@@ -2911,6 +2912,7 @@ function createPortalApi({
           if (!TASK_TEAMS().some((t) => t.id === text(body.handTo))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
           if (!handTeamsFor(req.user).some((t) => t.id === text(body.handTo))) { sendJSON(res, 403, { error: 'Your account cannot give a task to that team.' }); return true; }
           if (Teams.taskCrossesBranch(text(body.handTo), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
+          if (Teams.isWatchTeam(text(body.handTo)) && process.env.SR360_BD !== 'on') { sendJSON(res, 403, { error: 'Business Development is switched off for now.' }); return true; } // answer 76.7
           if (Teams.isWatchTeam(text(body.handTo)) && !Teams.isAgentRow(found.row)) { sendJSON(res, 403, { error: 'Business Development takes tasks about agents\' students only.' }); return true; } // answer 76
           if (nobodyIn(text(body.handTo))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.handTo))} yet, so the task would reach no one. Choose another team.` }); return true; }
           const from = task.team;

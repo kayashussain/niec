@@ -346,6 +346,12 @@ test('answer 76.7: with Business Development switched off, an agent\'s new stude
   const tasks = (await owner('GET', '/api/tasks')).json.tasks;
   assert.ok(tasks.some((x) => x.studentId === mine._id && /CAS letter/.test(x.text) && x.team === 'head'));
   assert.ok(!tasks.some((x) => x.team === 'bd' && /CAS letter|Head Routed/.test(x.text)), 'nothing new goes to Business Development while it is off');
+  // Nobody can give Business Development a task while it is off (the choice is not offered; the server refuses).
+  const Teams = require('../shared/teams');
+  const was = process.env.SR360_BD; delete process.env.SR360_BD;
+  try { assert.ok(!Teams.taskTeamsForRow([{ id: 'bd' }, { id: 'application' }], { [RP]: 'x' }).some((t) => t.id === 'bd')); } finally { process.env.SR360_BD = was; }
+  const give = await owner('POST', `/api/cards/${mine._id}/tasks`, { team: 'bd', text: 'Check this agent student.' });
+  assert.strictEqual(give.status, 403, give.text);
   // A user stored in Business Development cannot log in to its pages: the department is gone.
   const bd = await client('bd');
   assert.ok(bd.login.status !== 200 || (await bd('GET', '/api/bd/partners')).status !== 200);

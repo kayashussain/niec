@@ -119,7 +119,8 @@
   // The teams offered in "Who should do it?" (and Reassign) for this student: every team as before, and of the branches only the
   // student's own branch (none for a student of no branch).
   // Business Development is offered only on an agent's student, the only students it works with (answer 76).
-  const taskTeamsForRow = (list, row) => (list || []).filter((t) => (!isBranchTeam(t.id) || t.id === branchTeamOf(row)) && (!isWatchTeam(t.id) || isAgentRow(row)));
+  // Business Development is offered only while it is switched on (answer 76.7) and only on agents' students (answer 76).
+  const taskTeamsForRow = (list, row) => (list || []).filter((t) => (!isBranchTeam(t.id) || t.id === branchTeamOf(row)) && (!isWatchTeam(t.id) || (process.env.SR360_BD === 'on' && isAgentRow(row))));
   // ---- The agents' students (answer 76, 10 Dec 2026) ----
   // An agent's student is one whose Receiving Partner names an agent (any name that is not the head office or a branch), or whose
   // Student Source is "Agent" (its "Where exactly" names the agent): the recognition the Agents page has always counted by (portal-api.js
