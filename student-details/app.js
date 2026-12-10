@@ -208,6 +208,8 @@
   const isTeam = () => Boolean(Teams.teamOf(me)); // anyone but Admin
   // Business Development watches the agents' students (answer 76.4): the sheet is to look at, like a view-only account's.
   const isViewOnly = () => Teams.isReadOnly(me) || Boolean(Teams.watchOnly && Teams.watchOnly(me));
+  // A Business Development login (answer 76: it watches the agents' students).
+  const bdOwn = () => Boolean(me && me.role !== 'admin' && Teams.watchOnly && Teams.watchOnly(me) && (me.departments || []).includes('bd'));
   // An agent's login (the owner, 10 Dec 2026, answer 84): the same All Students as a branch, its own students only (the server sends no
   // other row and no partner column). It changes no cell (Application Status is NIEC's, decision 1); Add student stays, details only.
   const agentOwn = () => Boolean(me && me.role === 'agent');
@@ -375,7 +377,7 @@
       sourceListReady = true;
       // No Source choice for the Application Team (the owner, 22 Nov 2026), nor for a branch, whose students all have its own
       // source (the owner, 27 Nov 2026); shown once it is known who is looking.
-      cameFromEl.hidden = !me || sheetLocked() || branchOwn() || agentOwn();
+      cameFromEl.hidden = !me || sheetLocked() || branchOwn() || agentOwn() || bdOwn();
       if (statsOpen) renderStatusSummary(); // the numbers by office and source read these sources
     } catch (e) { /* offline for a moment: the filter keeps what it had */ }
   }
@@ -1034,7 +1036,11 @@
           if (branchOwn()) $('#addRow').title = "Add a new student: a short form asks for the student's details";
           // 🔴 CSS CHANGED (2026-11-22): the bar under the sheet (rows count, Shortcuts, colour key), for the Application Team only | from: shown | to: hidden (the owner, 22 Nov 2026)
           const foot = document.querySelector('.footbar'); if (foot) foot.style.display = (appOwn() || mockOwn() || isOffice() || branchOwn()) ? 'none' : ''; } // no rows count, Shortcuts or colour key under the sheet for the Application and Mock Teams (the owner, 25 Nov 2026) and for Admin and the Manager (the owner, 26 Nov 2026); Add student, Colour rows, Delete rows, Undo and Redo stay Teams, so the students get the whole height (the owner, 22 and 25 Nov 2026)
-        if (cameFromEl) { if (sheetLocked() || branchOwn() || agentOwn()) { cameFrom = ''; cameFromEl.value = ''; } cameFromEl.hidden = sheetLocked() || branchOwn() || agentOwn() || !sourceListReady; }
+        // Business Development chooses by agent instead (round 2, bd-students.js): the Source choice counted only a Student Source detail,
+        // so "Himal (2)" disagreed with the Dashboard's 3 students of the same agent.
+        if (cameFromEl) { if (sheetLocked() || branchOwn() || agentOwn() || bdOwn()) { cameFrom = ''; cameFromEl.value = ''; } cameFromEl.hidden = sheetLocked() || branchOwn() || agentOwn() || bdOwn() || !sourceListReady; }
+        document.body.toggleAttribute('data-bd', bdOwn());
+        if (bdOwn() && window.BdStudents) window.BdStudents.start();
         document.body.toggleAttribute('data-viewonly', isViewOnly() && !agentOwn());
         // An agent (answer 84): Add student only; nothing to colour, delete, undo or export, and no "view only" line (it is a partner).
         if (agentOwn()) {
@@ -1790,6 +1796,8 @@
     // every student (listed).
     if (isTeam()) indices = indices.filter((i) => listed(rows[i]));
     if (cameFrom) indices = indices.filter((i) => sourceMatches(rows[i]));
+    // Business Development (round 2, bd-students.js): an agent's students, or those waiting on their agent.
+    if (window.BdStudents && bdOwn()) { window.BdStudents.sync(rows); if (window.BdStudents.on()) indices = indices.filter((i) => window.BdStudents.keep(rows[i])); }
     if (officeFilter && !skip.includes(OFFICE)) indices = indices.filter((i) => officeOf(rows[i]) === officeFilter);
     if (q) {
       // A date is found as it is stored and as it is shown in its cell ("9/23/2026" is shown as 09/23/2026).
@@ -2314,7 +2322,7 @@
     face.className = 'status-select sel-face ' + pillClass(col, val) + (val ? '' : ' sel-empty');
     face.textContent = val || 'Select';
     if (val) face.title = val;
-    if (!selectAllowed(rowIdx, col, val)) { face.setAttribute('aria-disabled', 'true'); face.title = agentOwn() ? 'NIEC moves the stage. Click to open the student card.' : 'Your team can\'t change this'; }
+    if (!selectAllowed(rowIdx, col, val)) { face.setAttribute('aria-disabled', 'true'); face.title = agentOwn() ? 'NIEC moves the stage. Click to open the student card.' : bdOwn() ? 'The teams move the stage. Click to open the student card: write a note or give a task.' : 'Your team can\'t change this'; }
     return face;
   }
   // Whether this account may change the dropdown (the same rule the dropdown itself uses).
@@ -3897,6 +3905,7 @@
   // Redraw once typing pauses rather than on every letter, so the search box never lags behind.
   let searchTimer = null;
   cameFromEl.addEventListener('change', () => { cameFrom = cameFromEl.value; renderView(); });
+  document.addEventListener('bd:filter', () => renderView());
   cameFromEl.addEventListener('focus', loadEventTags);
   searchEl.addEventListener('input', () => {
     clearTimeout(searchTimer);
@@ -4176,7 +4185,7 @@
     const td = e.target.closest('td');
     if (!td || !body.contains(td) || td.classList.contains('col-idx') || td.parentElement.classList.contains('pad-row')) return;
     const c = columns[Number(td.dataset.colIndex)];
-    if (c === undefined || (c === 'APPLICATION STATUS' && !agentOwn()) || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
+    if (c === undefined || (c === 'APPLICATION STATUS' && !agentOwn() && !bdOwn()) || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
     openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed). No "You can edit this on the student card." note: the card
     // opening in the side panel says it already (the overseer, 8 Dec 2026).

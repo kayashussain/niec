@@ -507,7 +507,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     return cardWrite(req, res, u, card, found, m[2], m[3], m[4]);
   }
 
-  return { handle, cardAnswer, tasksAnswer, dashboardAnswer, APPLY_LEAD };
+  return { handle, cardAnswer, tasksAnswer, dashboardAnswer, waitingOnYou, APPLY_LEAD };
 }
 
 module.exports = { createAgentShared, APPLY_LEAD };

@@ -3,6 +3,11 @@
 // out is refused. While Business Development is switched off (answer 76.7) nobody is in it, so only Admin and the Manager reach these.
 //
 //   GET  /api/bd/health?intake=          the agent health list: one row per agent from saved data only (decision 2, answer 73)
+//   GET  /api/bd/funnel?intake=          per agent: students added, applied, offer, payment made, CAS, visa received, this intake and
+//                                        the intake before at the same point (round 2, 11 Dec 2026)
+//   GET  /api/bd/ranking?intake=         the agents ranked by visas received and applications (internal to NIEC, never an agent)
+//   GET  /api/bd/universities?intake=    per agent, the universities its students go to, with counts (never the partner)
+//   GET  /api/bd/students                for BD's All Students: each agent's student's agent, and what waits on the agent
 //   GET  /api/bd/attention               the lines to act on (Business Development's Today): never a message, task or email (decision 3)
 //   GET  /api/bd/agents/:id?intake=      one agent's page: details, logins, students, onboarding, contact log, quality, intake review
 //   POST /api/bd/agents/:id/checks       tick or untick a step of the onboarding that is not read from the data ({ step, done })
@@ -92,7 +97,7 @@ function createStore(dir, { now = () => new Date() } = {}) {
   };
 }
 
-function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal, requests, activity, dataDir, now = () => new Date() }) {
+function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal, requests, activity, dataDir, waitingOn = null, now = () => new Date() }) {
   const store = createStore(dataDir, { now });
   const isBd = (u) => Boolean(u) && !Teams.isReadOnly(u) && Teams.who(u).departments.includes('bd');
   const allowed = (u) => Boolean(u) && u.role !== 'agent' && (Teams.hasAdminRights(u) || isBd(u));
@@ -295,50 +300,17 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
   const byAttention = (a, b) => b.attention.length - a.attention.length || Math.max(0, ...b.attention.map((x) => x.days || 0)) - Math.max(0, ...a.attention.map((x) => x.days || 0)) || a.name.localeCompare(b.name);
 
   // The first day of an intake's first start month ("Jan Intake 2027": 2027-01-01; April/May: 1 April; September: 1 September), from
-  // its name (intake-window.js); '' when the name names no season.
-  function firstStart(name) {
-    const k = IntakeWindow.seasonKey(name);
-    if (k === null || k === undefined) return '';
-    const season = IntakeWindow.SEASONS.find((x) => x.main === k % 12);
-    return season ? `${Math.floor(k / 12)}-${String(season.months[0] + 1).padStart(2, '0')}-01` : '';
-  }
-  // The day of the last intake that stands where today stands for this intake (the same number of days before its first start month).
-  function samePoint(intake, prev) {
-    const cur = firstStart(intake); const was = firstStart(prev);
-    if (!cur || !was) return '';
-    const lead = Math.round((Date.parse(cur + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / DAY);
-    return new Date(Date.parse(was + 'T00:00:00Z') - lead * DAY).toISOString().slice(0, 10);
-  }
-  // One agent's students, applications and visas of an intake as they stood on `asOf`, from saved days only.
-  function pointOf(card, intake, asOf) {
-    let students = 0; let applications = 0; let visas = 0;
-    rowsOf(card).filter((x) => x.sheet.name === intake).forEach(({ row }) => {
-      const c = studentCard(row);
-      const added = addedOf(row, c);
-      if (added && added <= asOf) students += 1;
-      const days = portal.applicationsOf(row, c).map((a) => isoDate(a.applied) || isoDate(a.offer)).filter(Boolean);
-      if (!days.length && isoDate(row['APPLICATION SUBMISSION DATE'])) days.push(isoDate(row['APPLICATION SUBMISSION DATE']));
-      applications += days.filter((d) => d <= asOf).length;
-      const visa = isoDate(row['VISA RECEIVED DATE']);
-      if (visa && visa <= asOf) visas += 1;
-    });
-    return { students, applications, visas };
-  }
-
   function health(req) {
     const { intake, intakes } = intakeAsked(req);
     const full = Teams.hasAdminRights(req.user);
     const list = agents.all().map((card) => healthOf(card, intake, full));
     // Per agent, this intake against the one before it (round 3): the students, applications and visas there, so the list says who is
     // growing and who is slowing down. Only when one intake is chosen and an earlier one exists.
-    // The agent round 4 (10 Dec 2026, the recommended default, the owner to confirm): against the SAME POINT of the last intake, not the
-    // finished one. Today is N days before this intake's first start month; the last intake is counted as it stood N days before its own
-    // first start month (`asOf`), from saved days only (decision 2): a student added by then, an application submitted (or answered) by
-    // then, a visa received by then. A student or application with no saved day is not counted there. An intake whose start month cannot
-    // be read from its name is compared whole, as before (`asOf` empty).
+    // Round 2 (11 Dec 2026): the intake before as it stood at the same point (as far from its start as today is from this intake's
+    // start), not as it ended: an intake still being worked read "down" against a finished one on every agent.
     const prev = intake && intake !== 'all' ? intakes[intakes.indexOf(intake) + 1] || '' : '';
-    const asOf = prev ? samePoint(intake, prev) : '';
-    if (prev) list.forEach((h) => { const p = asOf ? pointOf(agents.get(h.id), prev, asOf) : healthOf(agents.get(h.id), prev, full); h.trend = { intake: prev, asOf, students: p.students, applications: p.applications, visas: p.visas }; });
+    const at = prev ? samePoint(intake, prev) : '';
+    if (prev) list.forEach((h) => { const rows = rowsOf(agents.get(h.id)).filter(inIntake(prev)); const f = at ? funnelOf(rows, at) : funnelOf(rows); h.trend = { intake: prev, at, asOf: at, students: f.added, applications: applicationsAt(rows, at), visas: f.visa }; });
     list.sort((a, b) => (a.status === 'Ended') - (b.status === 'Ended') || byAttention(a, b));
     return { intake, intakes, agents: list, managers: [...new Set(list.map((a) => a.manager).filter(Boolean))].sort(), statuses: [...new Set(list.map((a) => a.status))].sort() };
   }
@@ -403,7 +375,7 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     const nc = card.niecContact || null;
     return {
       intake, intakes,
-      agent: { id: card.id, name: card.name, status: card.status, city: card.city || '', about: card.about || '', contacts: (card.contacts || []).map((c) => ({ name: c.name || '', email: c.email || '', phone: c.phone || '' })), agreementStart: card.agreementStart || '', agreementEnd: card.agreementEnd || '', manager: nc ? { name: nc.name || '', phone: nc.phone || '', email: nc.email || '' } : null },
+      agent: { id: card.id, name: card.name, status: card.status, city: card.city || '', about: card.about || '', contacts: (card.contacts || []).map((c) => ({ name: c.name || '', email: c.email || '', phone: c.phone || '' })), agreementStart: full ? card.agreementStart || '' : '', agreementEnd: full ? card.agreementEnd || '' : '', manager: nc ? { name: nc.name || '', phone: nc.phone || '', email: nc.email || '' } : null },
       logins: accounts.agentLogins(card.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled, notSetUp: l.notSetUp, lastLoginAt: l.lastLoginAt || '' })),
       health: h,
       students: all.map(({ sheet, row }) => { const c = studentCard(row); const s = stepsOf(row, c); return { id: row._id, name: nameOf(row), intake: sheet.name, stage: text(row[STATUS]), added: addedOf(row, c), university: text(row['UNIVERSITY NAME']), applied: s.applied, offer: s.offer, paid: s.paid, cas: s.cas, visa: s.visa }; })
@@ -417,8 +389,155 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     };
   }
 
+  // ---- round 2 of Business Development (11 Dec 2026): the funnel, the ranking, the universities, and All Students' filters ----
+  // Every figure from saved data only (decision 2); no new stored data. Never a payment, CAS or visa day (counts only), never the
+  // University Partner, a partner, NIEC's rate or the agent's share.
+  const PAY_DAYS = Teams.INSTALLMENTS.map((n) => Teams.INSTALLMENT_DATE(n));
+  const FUNNEL = [['added', 'Students added'], ['applied', 'Applied'], ['offer', 'Offer'], ['paid', 'Payment made'], ['cas', 'CAS received'], ['visa', 'Visa received']];
+  // The day each step was reached ('?' when it was reached but no day is saved, '' when it was not reached).
+  function daysOf(row, c) {
+    const s = stepsOf(row, c);
+    const apps = portal.applicationsOf(row, c);
+    const first = (list) => list.map((v) => isoDate(v)).filter(Boolean).sort()[0] || '';
+    return {
+      added: addedOf(row, c) || '?',
+      applied: s.applied ? (s.firstApplied || '?') : '',
+      offer: s.offer ? (first([row['OFFER RECEIVED DATE'], ...apps.filter((a) => a.offer && !a.refused).map((a) => a.offer)]) || '?') : '',
+      paid: s.paid ? (first(PAY_DAYS.map((k) => row[k])) || '?') : '',
+      cas: s.cas ? (isoDate(row['CAS RECEIVED DATE']) || '?') : '',
+      visa: s.visa ? (s.visaDay || '?') : '',
+    };
+  }
+  // The first day of an intake (its season's main month), as YYYY-MM-DD; '' for a sheet named another way.
+  const startOf = (name) => { const k = IntakeWindow.seasonKey(name); return k == null ? '' : `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}-01`; };
+  const addDays = (ymd, n) => new Date(Date.parse(ymd + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+  // "The same point" of the intake before: the day that stood as far from its start as today stands from this intake's start.
+  function samePoint(intake, prev) {
+    const a = startOf(intake); const b = startOf(prev);
+    if (!a || !b) return '';
+    return addDays(today(), Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY));
+  }
+  // The intake asked and the one before it (none for "every intake").
+  function intakePair(req) {
+    const { intake, intakes } = intakeAsked(req);
+    const prev = intake && intake !== 'all' ? intakes[intakes.indexOf(intake) + 1] || '' : '';
+    return { intake, intakes, prev, at: prev ? samePoint(intake, prev) : '' };
+  }
+  const inIntake = (intake) => (x) => intake === 'all' || x.sheet.name === intake;
+  // One agent's funnel for the rows given: every step now, or (with `at`) only the steps whose saved day is on or before that day.
+  function funnelOf(rows, at) {
+    const out = { added: 0, applied: 0, offer: 0, paid: 0, cas: 0, visa: 0, withdrawn: 0, refused: 0 };
+    rows.forEach(({ row }) => {
+      const d = daysOf(row, studentCard(row));
+      FUNNEL.forEach(([k]) => { if (d[k] && (!at || (d[k] !== '?' && d[k] <= at))) out[k] += 1; });
+      if (!at && text(row[STATUS]) === 'Withdrawn') out.withdrawn += 1;
+      if (!at && visaRefused(row, text(row[STATUS]))) out.refused += 1;
+    });
+    return out;
+  }
+  // Where the agent loses the most students: the step with the biggest fall from the one before it (only once 3 or more reached it).
+  function leakOf(f) {
+    let worst = null;
+    for (let i = 1; i < FUNNEL.length; i += 1) {
+      const from = f[FUNNEL[i - 1][0]]; const to = f[FUNNEL[i][0]];
+      if (from < 3 || to >= from) continue;
+      const lost = from - to; const share = lost / from;
+      if (!worst || share > worst.share) worst = { from: FUNNEL[i - 1][1], to: FUNNEL[i][1], lost, share };
+    }
+    return worst ? { from: worst.from, to: worst.to, lost: worst.lost, pct: Math.round(worst.share * 100) } : null;
+  }
+  function funnel(req) {
+    const { intake, intakes, prev, at } = intakePair(req);
+    const list = agents.all().filter((card) => card.status !== 'Ended').map((card) => {
+      const all = rowsOf(card);
+      const now = funnelOf(all.filter(inIntake(intake)));
+      const before = prev ? funnelOf(all.filter(inIntake(prev)), at) : null;
+      return { id: card.id, name: card.name, status: card.status, now, before, leak: leakOf(now) };
+    }).sort((a, b) => b.now.added - a.now.added || a.name.localeCompare(b.name));
+    const sum = (k, pick) => list.reduce((n, a) => n + (pick(a) ? pick(a)[k] : 0), 0);
+    const totals = { now: {}, before: prev ? {} : null };
+    [...FUNNEL.map(([k]) => k), 'withdrawn', 'refused'].forEach((k) => { totals.now[k] = sum(k, (a) => a.now); if (prev) totals.before[k] = sum(k, (a) => a.before); });
+    return { intake, intakes, prev, at, steps: FUNNEL.map(([key, label]) => ({ key, label })), agents: list, totals };
+  }
+  // The agents ranked (internal to NIEC): by visas received, then applications, then students, in the intake asked. Never sent to an
+  // agent (an agent login is refused on every /api/bd route).
+  function ranking(req) {
+    const { intake, intakes, prev, at } = intakePair(req);
+    const list = agents.all().filter((card) => card.status !== 'Ended').map((card) => {
+      const all = rowsOf(card);
+      const rows = all.filter(inIntake(intake));
+      let newest = '';
+      all.forEach(({ row }) => { const a = addedOf(row, studentCard(row)); if (a > newest) newest = a; });
+      const quiet = newest ? daysFrom(newest) : null;
+      const f = funnelOf(rows);
+      let applications = 0;
+      rows.forEach(({ row }) => { applications += stepsOf(row, studentCard(row)).applications; });
+      const p = prev ? funnelOf(all.filter(inIntake(prev)), at) : null;
+      return { id: card.id, name: card.name, status: card.status, city: card.city || '', manager: text((card.niecContact || {}).name), visas: f.visa, applications, students: rows.length, offers: f.offer, newestStudent: newest, quietDays: quiet, quiet: quiet === null || quiet > 30, before: p ? { visas: p.visa, applied: p.applied, students: p.added } : null };
+    });
+    list.sort((a, b) => b.visas - a.visas || b.applications - a.applications || b.students - a.students || a.name.localeCompare(b.name));
+    let rank = 0; let last = null;
+    list.forEach((a, i) => { const key = `${a.visas}|${a.applications}`; if (key !== last) { rank = i + 1; last = key; } a.rank = rank; });
+    return { intake, intakes, prev, at, agents: list };
+  }
+  // The universities each agent's students go to (the university of each application with a saved day or answer, else the University
+  // Name of All Students), a student counted once per university. Never the partner it goes through.
+  function universities(req) {
+    const { intake, intakes } = intakeAsked(req);
+    const overall = new Map();
+    const list = agents.all().filter((card) => card.status !== 'Ended').map((card) => {
+      const per = new Map();
+      rowsOf(card).filter(inIntake(intake)).forEach(({ row }) => {
+        const c = studentCard(row);
+        const apps = portal.applicationsOf(row, c).filter((a) => a.university);
+        const names = new Map();
+        apps.forEach((a) => names.set(squashName(a.university), { name: text(a.university), applied: Boolean(a.applied || a.offer), offer: Boolean(a.offer && !a.refused) }));
+        const u = text(row['UNIVERSITY NAME']);
+        if (u && !names.has(squashName(u))) names.set(squashName(u), { name: u, applied: false, offer: false });
+        const visa = Boolean(stepsOf(row, c).visa);
+        names.forEach((x, k) => {
+          const e = per.get(k) || { name: x.name, students: 0, applied: 0, offers: 0, visas: 0 };
+          e.students += 1; if (x.applied) e.applied += 1; if (x.offer) e.offers += 1;
+          if (visa && squashName(u) === k) e.visas += 1;
+          per.set(k, e);
+          const o = overall.get(k) || { name: x.name, students: 0, agents: new Set() };
+          o.students += 1; o.agents.add(card.id); overall.set(k, o);
+        });
+      });
+      const unis = [...per.values()].sort((a, b) => b.students - a.students || a.name.localeCompare(b.name));
+      return { id: card.id, name: card.name, status: card.status, universities: unis, students: rowsOf(card).filter(inIntake(intake)).length };
+    }).sort((a, b) => b.students - a.students || a.name.localeCompare(b.name));
+    const top = [...overall.values()].map((o) => ({ name: o.name, students: o.students, agents: o.agents.size })).sort((a, b) => b.students - a.students || a.name.localeCompare(b.name));
+    return { intake, intakes, agents: list, overall: top };
+  }
+  // The applications with a saved day (or answer) on or before `at` (every one without `at`).
+  function applicationsAt(rows, at) {
+    let n = 0;
+    rows.forEach(({ row }) => portal.applicationsOf(row, studentCard(row)).forEach((a) => {
+      if (!(a.applied || a.offer)) return;
+      const d = isoDate(a.applied) || isoDate(a.offer);
+      if (!at || (d && d <= at)) n += 1;
+    }));
+    return n;
+  }
+  const squashName = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  // All Students for Business Development: each agent's student with its agent, and what waits on the agent (an open task NIEC gave the
+  // agent, or a required Application document still empty: the agent's own "Waiting on you", agent-shared.js), so BD knows whom to chase.
+  function studentsFilter() {
+    const rows = {};
+    const list = agents.all().map((card) => {
+      const mine = rowsOf(card);
+      mine.forEach(({ row }) => { rows[row._id] = { agent: card.id, tasks: 0, docs: [] }; });
+      let waiting = [];
+      try { waiting = waitingOn ? waitingOn(card).students : []; } catch (e) { waiting = []; }
+      waiting.forEach((w) => { if (rows[w.id]) { rows[w.id].tasks = w.tasks; rows[w.id].docs = w.docs; } });
+      return { id: card.id, name: card.name, status: card.status };
+    }).sort((a, b) => (a.status === 'Ended') - (b.status === 'Ended') || a.name.localeCompare(b.name));
+    return { agents: list, rows };
+  }
+
   // ---- writing ----
-  const record = (req, line) => activity.record(req, req.user, 'Agent business development', { app: 'Agents', changes: [line] });
+  const record =(req, line) => activity.record(req, req.user, 'Agent business development', { app: 'Agents', changes: [line] });
   async function bodyOf(req, res) {
     try { const b = await readJSONBody(req, 16 * 1024); return b && typeof b === 'object' ? b : {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That is too long.' : 'The request could not be read. Please try again.' }); return null; }
   }
@@ -442,14 +561,15 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
 
   async function handle(req, res, urlPath) {
     if (!urlPath.startsWith('/api/bd/')) return false;
-    const known = urlPath === '/api/bd/health' || urlPath === '/api/bd/attention' || /^\/api\/bd\/agents\/[^/]+(\/.*)?$/.test(urlPath);
+    const READS = { '/api/bd/health': health, '/api/bd/attention': attention, '/api/bd/funnel': funnel, '/api/bd/ranking': ranking, '/api/bd/universities': universities, '/api/bd/students': studentsFilter };
+    const known = Boolean(READS[urlPath]) || /^\/api\/bd\/agents\/[^/]+(\/.*)?$/.test(urlPath);
     if (!known) return false; // the Dashboard and Partners of agent-portal.js
     const u = req.user;
     if (!u) { sendJSON(res, 401, { error: 'Please log in.' }); return true; }
     if (!allowed(u)) { sendJSON(res, 403, { error: 'This is for Business Development.' }); return true; }
-    if (urlPath === '/api/bd/health' || urlPath === '/api/bd/attention') {
+    if (READS[urlPath]) {
       if (req.method !== 'GET') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
-      sendJSON(res, 200, urlPath === '/api/bd/health' ? health(req) : attention(req));
+      sendJSON(res, 200, READS[urlPath](req));
       return true;
     }
     const m = urlPath.match(/^\/api\/bd\/agents\/([^/]+)(?:\/(checks|contacts)(?:\/([^/]+)(\/delete)?)?)?$/);

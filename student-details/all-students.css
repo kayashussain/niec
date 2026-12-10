@@ -376,3 +376,13 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
 /* An agent's All Students (the owner, 10 Dec 2026, answer 84): Application Status is NIEC's, so its pill has no arrow; a click on it opens
    the student card, as on every other cell. */
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-agent] #main .as-list #sheet .status-select[aria-disabled="true"] { background-image: none !important; padding-right: 10px !important; cursor: pointer !important; opacity: 1 !important; }
+/* Business Development's All Students (round 2, 11 Dec 2026, bd-students.js): the Agent choice in the Source choice's place, and the
+   quick filter "Waiting on the agent" (pressed: pale green with a green line), with its one line of what waits under the bar. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.bd-waiting .bd-w-n { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 22px !important; height: 20px !important; padding: 0 6px !important; border-radius: 999px !important; background: var(--as-pill) !important; color: var(--as-ink) !important; font: 600 12px var(--as-font) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.bd-waiting.is-on { border-color: var(--as-btn) !important; background: var(--as-pale) !important; color: var(--as-green) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main .as-top .btn.as-btn.bd-waiting.is-on .bd-w-n { background: var(--as-btn) !important; color: #fff !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main p.bd-wait-line { box-sizing: border-box !important; width: 100% !important; margin: 8px 0 0 !important; padding: 8px 12px !important; border-radius: 10px !important; background: var(--as-pale2) !important; color: var(--as-ink2) !important; font: 400 13px/1.45 var(--as-font) !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main p.bd-wait-line[hidden] { display: none !important; }
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main p.bd-wait-line b { color: var(--as-green) !important; font-weight: 600 !important; }
+/* Business Development (round 2): the stage is not its to change, so no arrow; a click opens the card, as for an agent. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) body[data-bd] #main .as-list #sheet .status-select[aria-disabled="true"] { background-image: none !important; padding-right: 10px !important; cursor: pointer !important; opacity: 1 !important; }

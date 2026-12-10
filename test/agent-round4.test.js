@@ -110,7 +110,7 @@ test('round 4, b: the health list compares this intake with the same point of th
   assert.deepStrictEqual({ s: agentRow.trend.students, a: agentRow.trend.applications, v: agentRow.trend.visas }, { s: 1, a: 1, v: 1 },
     'only what was saved on or before that day (the finished intake would count 2, 2, 2)');
   // The page says which day of the last intake it compares with.
-  assert.match(read('student-details/bd-health.js'), /at the same point \(/);
+  assert.match(read('student-details/bd-health.js'), /, the same point/);
   assert.match(read('student-details/bd-health.js'), /class="bd-trend \$\{diff > 0 \? 'is-up' : 'is-down'\}" role="img"/);
 });
 

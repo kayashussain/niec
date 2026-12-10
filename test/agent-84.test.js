@@ -237,7 +237,8 @@ test('answer 84: the front end: All Students for an agent, the card\'s steps and
   assert.match(app, /const agentOwn = \(\) => Boolean\(me && me\.role === 'agent'\);/);
   assert.match(app, /if \(agentOwn\(\)\) \{ addAgentStudent\(\); return; \}/);
   assert.match(app, /if \(agentOwn\(\)\) offices\.splice\(0, offices\.length, 'agent'\)/);
-  assert.match(app, /\(c === 'APPLICATION STATUS' && !agentOwn\(\)\)/, 'a click on the stage opens the card for an agent');
+  // BD round 2 (11 Dec 2026): for Business Development too.
+  assert.match(app, /\(c === 'APPLICATION STATUS' && !agentOwn\(\) && !bdOwn\(\)\)/, 'a click on the stage opens the card for an agent');
   const card = read('student-details/student-page.js');
   assert.match(card, /function agentSteps\(\)/);
   assert.match(card, /\['Student added', true, null\]/);
