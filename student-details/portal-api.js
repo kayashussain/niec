@@ -38,7 +38,7 @@ const Messages = require('./messages');
 const { buildIndex, linkKey, bareCourse, parseCourses } = require('./course-index');
 const { hostsOf, onHosts } = require('./university-websites');
 const { EVENT_TYPES, MARKETING_TYPES, CHANNELS, MARKETING_CHANNELS, channelOf, DECISION_STATUS, MARKET_KINDS, LISTS: PLANNING_LISTS } = require('./planning');
-const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES } = require('./direct');
+const { MAX_FILE_BYTES, STATUSES: PARTNER_STATUSES, fileWords } = require('./direct');
 const { partnerAccess, shapePartner, seesLogins } = require('./partner-access');
 
 // Never throws: a value whose toString is not a function (only a hand-made request sends one) reads as nothing, and is refused as any
@@ -4551,7 +4551,7 @@ function createPortalApi({
         const q = new URL(req.url, 'http://x').searchParams; // answer 72: Upload agreement marks its file (never a commission PDF)
         const added = b2b.addAgreement(id, name, bytes, req.user.label, { kind: q.get('kind') || '', validFrom: q.get('validFrom') || '' });
         if (added.error) { sendJSON(res, 400, { error: added.error }); return true; }
-        record(`Uploaded the agreement ${added.agreement.name} for ${added.university.name}`);
+        record(`Uploaded ${fileWords(added.agreement)} ${added.agreement.name} for ${added.university.name}`);
         sendJSON(res, 200, added.university);
         return true;
       }

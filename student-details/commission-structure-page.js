@@ -214,7 +214,8 @@
       body.append(udl);
       const lines = [];
       const countUnmatched = () => {
-        const n = lines.filter((x) => x.uni.value.trim() && !inUniversities(ch.universities, x.uni.value.trim())).length;
+        // Each name once (deep review 5, 10 Dec 2026: two universities on four rows read "4 universities are not in Universities").
+        const n = new Set(lines.map((x) => x.uni.value.trim()).filter((v) => v && !inUniversities(ch.universities, v)).map((v) => v.toLowerCase().replace(/\s+/g, ' '))).size;
         unmatchedLine.textContent = n ? `${n} universit${n === 1 ? 'y is' : 'ies are'} not in Universities (marked): kept as typed. Correct the name if it is a spelling of one that is.` : '';
         unmatchedLine.hidden = !n;
         const t = lines.filter((x) => x.needsUni && !x.uni.value.trim()).length;
@@ -299,7 +300,9 @@
         msg.textContent = ''; msg.className = 'p-msg';
         const chosen = pick.input.value;
         if (!chosen) { window.NiecUI.fieldError(pick.input, 'Choose the intake.'); return; }
-        const out = lines.map((x) => ({ university: x.uni.value.trim(), level: x.level.value.trim(), commission: x.com.value.trim(), notes: x.notes.value.trim(), x })).filter((r) => r.university || r.commission || r.notes);
+        // A row with anything written in it is kept, its level too (deep review 5: a row left with only its level, "Postgraduate
+        // Taught" once its commission was cleared, was dropped without a word); only a wholly empty row is left out.
+        const out = lines.map((x) => ({ university: x.uni.value.trim(), level: x.level.value.trim(), commission: x.com.value.trim(), notes: x.notes.value.trim(), x })).filter((r) => r.university || r.level || r.commission || r.notes);
         // A row read from a logo still without its university would be saved as "All universities": it is typed first.
         const noUni = out.filter((r) => r.x.needsUni && !r.university);
         if (noUni.length) {

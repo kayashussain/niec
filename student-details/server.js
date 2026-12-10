@@ -40,7 +40,7 @@ const {
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
 const { createFacts, viewFacts, clean: cleanFact, partnerLogos } = require('./facts');
-const { createDirect, viewDirect, MAX_FILE_BYTES } = require('./direct');
+const { createDirect, viewDirect, MAX_FILE_BYTES, fileWords } = require('./direct');
 const { createOffsite, settingsFrom } = require('./offsite');
 const freshStart = require('./fresh-start');
 const { createBackups, ID: BACKUP_ID, HOUR: BACKUP_HOUR, KEEP_DAYS } = require('./backups');
@@ -1581,7 +1581,7 @@ async function handleDirect(req, res, urlPath) {
       const q = new URL(req.url, 'http://x').searchParams; // answer 72: Upload agreement marks its file, with the day it is valid from
       const added = direct.addAgreement(id, name, bytes, req.user.label, { kind: q.get('kind') || '', validFrom: q.get('validFrom') || '' });
       if (added.error) return sendJSON(res, 400, { error: added.error });
-      activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Uploaded the agreement ${added.agreement.name} for ${added.university.name}`] });
+      activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Uploaded ${fileWords(added.agreement)} ${added.agreement.name} for ${added.university.name}`] });
       return sendJSON(res, 200, added.university);
     }
     if (!fileMatch[2]) return sendJSON(res, 405, { error: 'Method not allowed' }); // only .../delete removes a file, never a stray POST

@@ -264,6 +264,7 @@
   function openView(id) {
     const PP = window.PartnerPanel;
     Promise.all([api(API + '/' + id), PP && !BACKUP ? PP.load('direct', id) : null]).then(([u, prof]) => {
+      shownProfile = { id: u.id, prof };
       const ed = $('editor');
       const st = statOf(u);
       const page = el('div', 'bp-detail pu-view');
@@ -330,6 +331,8 @@
     }).catch((e) => say('listMsg', e.message, true));
   }
 
+  // The profile the opened university last showed: its Edit window shows in grey the About the panel uses when the box is empty.
+  let shownProfile = null;
   function openEditor(id) {
     api(API + '/' + id).then((u) => { uni = u; buildEditor(); }).catch((e) => say('listMsg', e.message, true));
   }
@@ -360,11 +363,14 @@
     const g1 = el('div', 'pu-fields two');
     g1.append(field('University name', f.name), field('Agreement started', f.agreementStart));
     // About (answer 72): two or three plain sentences; left empty, the panel shows the words kept for a known partner (partner-brands.js).
+    // Left empty, the words of its page in Universities are used too (deep review 5): they are shown in grey here, as the panel shows them.
     const brand = window.PartnerBrands && window.PartnerBrands.brandOf(uni.name);
-    f.about = area(uni.about, brand ? brand.about : 'Two or three plain sentences about the university.');
+    const shown = shownProfile && shownProfile.id === uni.id && shownProfile.prof;
+    const fromPage = !brand && shown && shown.aboutFrom === 'page' ? shown.about : '';
+    f.about = area(uni.about, brand ? brand.about : fromPage || 'Two or three plain sentences about the university.');
     f.about.maxLength = (window.PartnerBrands && window.PartnerBrands.ABOUT_MAX) || 600;
     const gAbout = el('div', 'pu-fields'); gAbout.style.marginTop = '16px'; f.about.rows = 4;
-    gAbout.append(field('About', f.about, { wide: true, hint: brand ? 'Left empty, the words from its own website (shown in grey) are used.' : '' }));
+    gAbout.append(field('About', f.about, { wide: true, hint: brand ? 'Left empty, the words from its own website (shown in grey) are used.' : fromPage ? 'Left empty, the words from its page in Universities (shown in grey) are used.' : '' }));
     const campusHead = el('h4', 'pu-sub-head', 'Campuses');
     const campuses = repeater([['name', 'Campus', 'e.g. London Campus'], ['city', 'City', 'e.g. London']], uni.campuses, 'Add a campus');
     s1.append(g1, gAbout, campusHead, campuses.node);

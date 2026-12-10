@@ -4,8 +4,12 @@
 //
 //   logo, website   B2B partner: the mark and website kept in the code (partner-brands.js). Partner University: its logo from its
 //                   page in Universities, else the mark in the code (Oxford International, Navitas); its website from its page in
-//                   Universities when the page has one, else the code's.
-//   about           the card's own About (written in its Edit window), else the one in the code for a known partner, else ''.
+//                   Universities when the page has one on the university's own address (university-websites.js), else the
+//                   university's own address, else the page's, else the code's. (Deep review 5: University of West London's page in
+//                   Universities holds a recruiter's client list as its website; "Ulster University (QA)" had none.)
+//   about           the card's own About (written in its Edit window), else the one in the code for a known partner, else (a Partner
+//                   University) the first sentences of its About in Universities, else ''. aboutFrom says which: 'own', 'site', 'page'.
+//                   (Deep review 5, 10 Dec 2026: the Partner Universities showed no About at all, though Universities has one.)
 //   campuses        Partner University: its campuses (the card's own). B2B partner: its offices, from the card's City or country.
 //   intakes         the intakes now open (the season worked on and the next, intake-window.js) with the universities that have courses
 //                   for them on Universities and are not closed: a Partner University's own page; a B2B partner's (or a group's such
@@ -16,6 +20,38 @@ const IntakeWindow = require('./intake-window');
 const Names = require('./uni-names');
 const { brandOf } = require('./partner-brands');
 const { partnerName, squash } = require('./partner-names');
+const Websites = require('./university-websites');
+
+// The university's own address, by its name in the list of official websites (a campus run by QA, "Ulster University (QA)", is the
+// university's: the brackets and a London, Birmingham or Manchester campus are left out when the whole name is not in the list).
+function officialHosts(name) {
+  const tries = [String(name || '').trim()];
+  const plain = tries[0].replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  tries.push(plain, plain.replace(/\s+(London|Birmingham|Manchester)$/i, ''));
+  for (const t of tries) {
+    const key = Object.keys(Websites.BY_NAME).find((k) => Names.same(k, t));
+    if (key) return Websites.BY_NAME[key];
+  }
+  return [];
+}
+function websiteFor(name, pageSite, brandSite) {
+  const hosts = officialHosts(name);
+  const page = /^https?:\/\//i.test(pageSite || '') ? pageSite : '';
+  if (page && (!hosts.length || Websites.onHosts(page, hosts))) return page;
+  if (hosts.length) return `https://www.${hosts[0]}/`;
+  return page || brandSite || '';
+}
+// A short About from the page in Universities: its first sentences, up to about 320 characters, never cut inside a word.
+function shortAbout(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const sentences = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  let out = '';
+  for (const s of sentences) { if (out && (out + s).length > 320) break; out += s; }
+  out = out.trim();
+  if (out.length > 360) out = out.slice(0, 357).replace(/\s+\S*$/, '') + '...';
+  return out;
+}
 
 // An agreement file: one uploaded as an agreement (answer 72). A Partner University's files saved before then were all agreements,
 // unless a commission refers to one; a B2B partner's files saved before then were the commission PDFs (commissionEditor), so none of
@@ -57,24 +93,26 @@ function createPartnerProfile({ facts, applyThrough, logoOf = () => '' }) {
   function profile(kind, card, date) {
     const brand = brandOf(card.name);
     const own = String(card.about || '').trim();
-    const about = own || (brand ? brand.about : '');
+    let about = own || (brand ? brand.about : '');
+    let aboutFrom = own ? 'own' : about ? 'site' : '';
     if (kind === 'direct') {
       const page = pageOf(card.name);
+      if (!about && page && page.profile) { about = shortAbout(page.profile.about); aboutFrom = about ? 'page' : ''; }
       const campuses = (card.campuses || []).map((c) => [...new Set([c.name, c.city].filter(Boolean).map((x) => String(x).trim()))].join(', ')).filter(Boolean);
       // A group with no page of its own (Navitas, OIEG) shows the places Apply through lists it for.
       const pages = page ? [page] : placesOf(card.name).map(pageOf);
       return {
-        kind, logo: logoOf(card.name) || (brand ? 'partner-logos/' + brand.logo /* relative: the page adds the portal's own address (/niec/ on live) */ : ''), website: (/^https?:\/\//i.test(websiteOfPage(page)) ? websiteOfPage(page) : '') || (brand ? brand.website : ''),
-        about, aboutOwn: Boolean(own), campuses, intakes: intakesOf(pages, date), agreements: agreementsOf(card, kind),
+        kind, logo: logoOf(card.name) || (brand ? 'partner-logos/' + brand.logo /* relative: the page adds the portal's own address (/niec/ on live) */ : ''), website: websiteFor(card.name, websiteOfPage(page), brand ? brand.website : ''),
+        about, aboutOwn: Boolean(own), aboutFrom, campuses, intakes: intakesOf(pages, date), agreements: agreementsOf(card, kind),
       };
     }
     const offices = String(card.city || '').split(/\s*[,;/]\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
     return {
       kind, logo: brand ? 'partner-logos/' + brand.logo /* relative: the page adds the portal's own address (/niec/ on live) */ : '', website: brand ? brand.website : '',
-      about, aboutOwn: Boolean(own), offices, intakes: intakesOf(placesOf(card.name).map(pageOf), date), agreements: agreementsOf(card, kind),
+      about, aboutOwn: Boolean(own), aboutFrom, offices, intakes: intakesOf(placesOf(card.name).map(pageOf), date), agreements: agreementsOf(card, kind),
     };
   }
   return { profile, placesOf };
 }
 
-module.exports = { createPartnerProfile, isAgreement, agreementsOf, seasonsNow };
+module.exports = { createPartnerProfile, isAgreement, agreementsOf, seasonsNow, websiteFor, shortAbout };
