@@ -25,6 +25,11 @@
 //                             Partner Universities, B2B Partners, Agents or Apply through for them, so Universities has no "Apply now"
 //                             for the Mock Team and no partner name reaches them from these lists (it replaces the Mock Team's view-only
 //                             partner pages of 22 Nov 2026). Admin, the Manager and the Application Team are unchanged.
+//   Answer 72 (10 Dec 2026)   Partners is for Admin and the Manager only: no other account (the Application Team included) has a
+//                             Partners page, entry or partner list (Partner Universities, B2B Partners, Agents, Apply through), and the
+//                             Application Team no longer sets B2B partners up. It keeps what the student card needs: the University
+//                             Partner box (/api/partner-choices, /api/application-partners, Teams.setsPartner) and, on a university's
+//                             page in Universities, where that one university is applied through (applyNow below).
 //
 // The server strips what an account may not see before anything is sent, so it is never in the page, not even hidden.
 const Teams = require('../shared/teams');
@@ -43,20 +48,19 @@ function partnerAccess(user) {
   const w = Teams.who(user);
   // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so the partners in full too.
   if (w.role === 'admin' || w.role === 'manager') return { direct: 'full', b2b: 'full', agents: 'full', applyThrough: 'full' };
-  // Answer 71: an account that is never sent a student's University Partner is sent no partner list either.
-  if (!Teams.seesPartner(user)) return { direct: null, b2b: null, agents: null, applyThrough: null };
-  const appMock = w.departments.some((d) => d === 'application' || d === 'mock');
-  const team = appMock ? 'team' : null;
-  const application = appTeam(user);
-  return {
-    direct: team,
-    b2b: application ? 'setup' : team,
-    agents: team,
-    // The Mock Team's own people had Universities as the Application Team has it (22 Nov 2026); since answer 71 (10 Dec 2026) only a
-    // person who also sees the University Partner (in the Application Team too) reaches this line, and Apply now shows where to apply
-    // (the partner, the portal link, the contacts), never a portal login (seesLogins stays the Application Team's).
-    applyThrough: application || Teams.ownTeamMock(user) ? 'view' : null,
-  };
+  // Answer 72 (10 Dec 2026): Partners is Admin's and the Manager's only, so every other account is sent no partner list (answer 71 had
+  // already closed them to the teams that do not see the University Partner; now the Application Team too).
+  return { direct: null, b2b: null, agents: null, applyThrough: null };
+}
+
+// Apply now on a university's page in Universities (/api/apply-through/find: where that one university is applied through, its portal
+// and contacts): Admin, the Manager and the people who also see the University Partner in the Application Team (answer 71 kept it for
+// them; answer 72 keeps Universities for everyone and closes only the Partners lists). Not a list: one university at a time.
+function applyNow(user) {
+  const w = Teams.who(user);
+  if (w.role === 'admin' || w.role === 'manager') return true;
+  if (!Teams.seesPartner(user)) return false;
+  return appTeam(user) || Teams.ownTeamMock(user);
 }
 
 const omit = (o, keys) => { const out = { ...o }; keys.forEach((k) => { delete out[k]; }); return out; };
@@ -81,4 +85,4 @@ function shapePartner(p, level, login = false) {
   return { ...omit(p, [...hide, 'commissions', 'commissionCount', 'agreements', 'agreementCount', 'notes']), ...held };
 }
 
-module.exports = { partnerAccess, shapeDirect, shapePartner, seesLogins, appTeam };
+module.exports = { partnerAccess, applyNow, shapeDirect, shapePartner, seesLogins, appTeam };

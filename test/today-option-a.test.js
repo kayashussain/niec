@@ -245,7 +245,8 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
   // Apply through stays Admin's and the Manager's (the owner, 10 Dec 2026).
-  assert.strictEqual((await app('GET', '/api/apply-through')).json.canChange, false);
+  // Answer 72 (10 Dec 2026): the Apply through list is not the Application Team's at all any more (Apply now below stays).
+  assert.strictEqual((await app('GET', '/api/apply-through')).status, 403);
   assert.strictEqual((await app('GET', '/my-email')).status, 200, 'Add email (their own email and signature) is open to them (the owner, 3 Dec 2026)');
   assert.strictEqual((await app('GET', '/bulk')).status, 302, 'the old address leads to it');
   assert.strictEqual((await app('GET', '/today')).status, 200);

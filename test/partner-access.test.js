@@ -43,7 +43,7 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
   const chitwan = await login('chitwan', ['chitwan']);
   const sunita = await login('sunita', ['followup']);
   const chief = await login('chief', [], true);
-  const mina = await login('mina', ['application', 'followup']); // in two teams, neither chosen as her own: her menu still has Partners
+  const mina = await login('mina', ['application', 'followup']); // in two teams, neither chosen as her own (no Partners since answer 72)
 
   // A partner university and a B2B partner with a commission, a login and notes (made up).
   const uni = (await admin('POST', '/api/direct', { name: 'Example University' })).json;
@@ -59,63 +59,42 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
     assert.strictEqual((await bikram('GET', url)).status, 403, `the Mock Team does not read ${url}`);
   }
   assert.deepStrictEqual((await bikram('GET', '/api/apply-through/find?name=Example%20University')).json, { entry: null }, 'no Apply now for the Mock Team');
-  for (const [who, p] of [['asha', asha]]) {
-    const list = await p('GET', '/api/direct');
-    assert.strictEqual(list.status, 200, `${who} opens Partner Universities`);
-    const one = await p('GET', `/api/direct/${uni.id}`);
-    // The portal login is for Admin and the Application Team only (the owner, 14 Nov 2026).
-    const seen = JSON.stringify(list.json) + JSON.stringify(one.json);
-    if (who === 'asha') assert.ok(!NO_LOGIN_SECRET.test(seen) && one.json.applyPassword === 'secret-pass' && one.json.applyUser === 'nieclogin', 'the Application Team gets the login, still no commission or notes');
-    else assert.ok(!SECRET.test(seen), `${who} gets no commission, notes or login`);
-    assert.strictEqual(one.json.applyPortal, 'https://apply.example.org/', `${who} sees where to submit`);
-    assert.strictEqual(one.json.contacts[0].name, 'Ann Example', `${who} sees the contacts`);
-    assert.strictEqual((await p('POST', `/api/direct/${uni.id}`, { name: 'Changed' })).status, 403, `${who} cannot change it`);
-    // The Application Team no longer opens the Partners pages (the owner, 21 Nov 2026), nor the Mock Team (the owner, 22 Nov 2026).
-    assert.strictEqual((await p('GET', '/partner-universities')).status, 302);
-    assert.strictEqual((await p('GET', '/message-templates')).status, 302, 'Message templates is gone: it leads to Follow-up');
+  // Changed by answer 72 (10 Dec 2026): Partners is for Admin and the Manager only, so the Application Team reads no partner list either
+  // (it read Partner Universities and B2B Partners with the portal login, without the commission, since 14 Nov 2026). It keeps the
+  // card's partner box and Apply now on a university's page (test/answer-72.test.js).
+  for (const url of ['/api/direct', `/api/direct/${uni.id}`, '/api/direct-stats', '/api/b2b', `/api/b2b/${partner.id}`, '/api/agents', '/api/apply-through']) {
+    assert.strictEqual((await asha('GET', url)).status, 403, `answer 72: the Application Team does not read ${url}`);
   }
+  assert.strictEqual((await asha('POST', `/api/direct/${uni.id}`, { name: 'Changed' })).status, 403, 'asha cannot change it');
+  assert.strictEqual((await asha('GET', '/partner-universities')).status, 302);
+  assert.strictEqual((await asha('GET', '/message-templates')).status, 302, 'Message templates is gone: it leads to Follow-up');
+  assert.ok((await asha('GET', '/api/apply-through/find?name=Example%20University')).status === 200, 'Apply now on a university\'s page is still answered');
   // A university, a Partner University or its short form (OIG, OIEG) is never listed on B2B Partners, not even as hidden (the owner, 20 Nov 2026).
   await admin('POST', '/api/direct', { name: 'Oxford International Education Group' });
   for (const n of ['OIG', 'OIEG', 'Leeds Beckett University', 'Made Up Partner']) await admin('POST', '/api/b2b/not-partner', { name: n });
   assert.deepStrictEqual((await admin('GET', '/api/b2b')).json.notPartners, ['Made Up Partner'], 'only a real partner name can be hidden');
-  for (const [who, p] of [['asha', asha]]) {
-    const b = await p('GET', '/api/b2b');
-    assert.strictEqual(b.json.access, who === 'asha' ? 'setup' : 'team');
-    const seenB = JSON.stringify(b.json) + JSON.stringify((await p('GET', `/api/b2b/${partner.id}`)).json);
-    if (who === 'asha') assert.ok(!NO_LOGIN_SECRET.test(seenB) && /"applyPassword":"p1"/.test(seenB), 'the Application Team gets the B2B login, not the commission');
-    else assert.ok(!SECRET.test(seenB), `${who} gets no B2B commission or login`);
-    assert.strictEqual((await p('GET', '/api/agents')).status, 200);
-    if (who === 'bikram') assert.strictEqual((await p('POST', '/api/b2b', { name: 'X' })).status, 403, 'the Mock Team only looks');
-  }
-  // The Application Team sets B2B partners up (the owner, 15 Nov 2026): it sees the names on the sheet and adds one, but on a partner
-  // it changes only the portal link (or email), its username and its password; the name, status, contacts, commission lists and notes
-  // stay as Admin left them, the files stay closed, and only Admin removes a partner.
-  assert.ok(Array.isArray((await mina('GET', '/api/b2b')).json.onSheet), 'the Application Team sees the names not set up yet');
-  // Nothing is added by hand any more (the owner, 20 Nov 2026): the team hides a name that is not a partner, it never adds one.
+  // The Application Team set B2B partners up (15 Nov 2026) and marked names Not a partner; since answer 72 (10 Dec 2026) Partners is
+  // Admin's and the Manager's only, so a person in the Application Team (mina, in two teams) neither reads nor changes B2B Partners.
+  for (const url of ['/api/b2b', `/api/b2b/${partner.id}`, '/api/agents']) assert.strictEqual((await mina('GET', url)).status, 403, `answer 72: mina ${url}`);
   assert.strictEqual((await mina('POST', '/api/b2b', { name: 'Set Up By Team' })).status, 403, 'the Application Team does not add partners');
   const before = (await admin('GET', `/api/b2b/${partner.id}`)).json;
-  const changed = await mina('POST', `/api/b2b/${partner.id}`, { name: 'Renamed by the team', status: 'Ended', city: 'Elsewhere', contacts: [{ name: 'New contact' }], commissions: [], notes: 'changed by the team', apply: 'https://portal.example.org/new', applyUser: 'team-user', applyPassword: 'team-pass' });
-  assert.strictEqual(changed.status, 200);
-  assert.ok(!NO_LOGIN_SECRET.test(JSON.stringify(changed.json)), 'the answer carries no commission either');
+  assert.strictEqual((await mina('POST', `/api/b2b/${partner.id}`, { name: 'Renamed by the team', apply: 'https://portal.example.org/new', applyUser: 'team-user', applyPassword: 'team-pass' })).status, 403, 'answer 72: no set-up by the team');
   const after = (await admin('GET', `/api/b2b/${partner.id}`)).json;
-  assert.deepStrictEqual([after.applyPortal, after.applyUser, after.applyPassword], ['https://portal.example.org/new', 'team-user', 'team-pass'], 'the portal and its login change');
-  assert.deepStrictEqual([after.name, after.status, after.city, after.contacts], [before.name, before.status, before.city, before.contacts], 'the details stay as Admin left them');
-  assert.strictEqual(after.commissions[0].intake, 'Jan Intake 2027', 'the commission list is kept');
-  assert.strictEqual(after.notes, before.notes, 'the notes are kept');
+  assert.deepStrictEqual([after.name, after.applyPortal, after.applyUser, after.applyPassword], [before.name, before.applyPortal, before.applyUser, before.applyPassword], 'nothing changed');
   assert.strictEqual((await mina('POST', `/api/b2b/${partner.id}/delete`, {})).status, 403, 'only Admin removes a partner');
   assert.strictEqual((await bikram('POST', '/api/b2b/not-partner', { name: 'Someone' })).status, 403);
-  assert.strictEqual((await mina('POST', '/api/b2b/not-partner', { name: 'Someone' })).status, 200, 'the Application Team marks Not a partner');
+  assert.strictEqual((await mina('POST', '/api/b2b/not-partner', { name: 'Someone' })).status, 403, 'answer 72: Not a partner is Admin\'s');
   // Set up all is gone (the owner, 20 Nov 2026: nothing is added by hand on the partner pages): the names on the sheet stay as they are.
-  const sheetBefore = (await mina('GET', '/api/b2b')).json.onSheet;
-  assert.notStrictEqual((await mina('POST', '/api/b2b/setup-all', {})).status, 200, 'there is no Set up all any more');
-  assert.deepStrictEqual((await mina('GET', '/api/b2b')).json.onSheet, sheetBefore, 'nothing on the sheet was set up');
+  const sheetBefore = (await admin('GET', '/api/b2b')).json.onSheet;
+  assert.notStrictEqual((await admin('POST', '/api/b2b/setup-all', {})).status, 200, 'there is no Set up all any more');
+  assert.deepStrictEqual((await admin('GET', '/api/b2b')).json.onSheet, sheetBefore, 'nothing on the sheet was set up');
   // The Application Team's own people have no Partners pages (21 Nov 2026), so no request of theirs changes B2B Partners (the owner,
-  // 27 Nov 2026). They still read it: Apply now on a university shows the partner and its portal login.
+  // 27 Nov 2026). Since answer 72 they do not read it either; Apply now on a university still shows the partner and its portal.
   const kept = JSON.stringify((await admin('GET', '/api/b2b')).json);
   assert.strictEqual((await asha('POST', `/api/b2b/${partner.id}`, { name: 'Example Partner', apply: 'https://evil.example.org', applyUser: 'x', applyPassword: 'y' })).status, 403);
   assert.strictEqual((await asha('POST', '/api/b2b/not-partner', { name: 'Someone Else' })).status, 403, 'no marking Not a partner');
   assert.strictEqual(JSON.stringify((await admin('GET', '/api/b2b')).json), kept, 'nothing on B2B Partners changed');
-  assert.strictEqual((await asha('GET', `/api/b2b/${partner.id}`)).json.applyPassword, 'team-pass', 'the login is still readable');
+  assert.strictEqual((await asha('GET', `/api/b2b/${partner.id}`)).status, 403, 'answer 72: not readable either');
   assert.notStrictEqual((await admin('POST', '/api/agents/setup-all', {})).status, 200, 'nor for Agents');
   assert.strictEqual((await chitwan('GET', '/api/b2b')).status, 403, 'a branch has no B2B Partners');
   assert.strictEqual((await chitwan('GET', '/api/agents')).status, 403, 'a branch has no Agents');
@@ -145,7 +124,7 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
 
   // A partner address that is not one partner's id is "not found" (it used to answer with the whole list, and the page broke).
   assert.strictEqual((await admin('GET', '/api/agents/not-an-id')).status, 404);
-  assert.strictEqual((await asha('GET', '/api/b2b/ag0000000000')).status, 404);
+  assert.strictEqual((await admin('GET', '/api/b2b/ag0000000000')).status, 404);
   // The visa target can be due before teaching starts (that is normal), so saving it is not refused.
   const sheetId = (await admin('GET', '/api/data')).json.sheets[0].id;
   assert.strictEqual((await admin('POST', `/api/planning/targets/${sheetId}`, { visas: 40, byDate: '2027-01-10', startDate: '2027-01-20' })).status, 200);
@@ -193,7 +172,7 @@ test('portal logins: a Mock Team person never sees them, even with the Applicati
   assert.strictEqual(seesLogins(person(['application', 'mock'])), false, 'in both, no own team chosen');
   assert.strictEqual(seesLogins(person(['application', 'mock'], 'mock')), false, 'in both, the Mock Team their own');
   assert.strictEqual(seesLogins(person(['application', 'mock'], 'application')), true, 'in both, the Application Team their own');
-  assert.strictEqual(partnerAccess(person(['application', 'mock'], 'mock')).b2b, 'team', 'and does not set B2B partners up');
+  assert.strictEqual(partnerAccess(person(['application', 'mock'], 'mock')).b2b, null, 'and does not set B2B partners up (no B2B Partners at all since answer 72)');
   const uni = { name: 'Example University', applyPortal: 'https://apply.example.org', applyUser: 'u1', applyPassword: 'p1', slabs: ['UG 15%'], paymentTerms: 'March' };
   const seen = shapeDirect(uni, 'team', false);
   assert.deepStrictEqual([seen.applyUser, seen.applyPassword, seen.slabs, seen.paymentTerms, seen.loginHidden, seen.applyPortal], [undefined, undefined, undefined, undefined, true, 'https://apply.example.org']);

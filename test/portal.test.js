@@ -514,10 +514,10 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   // B2B Partners: the Manager looks with the commission; the Application Team sets B2B partners up (the owner, 15 Nov 2026) without
   // the commission (see partner-access.test.js). The old Message templates page now leads to Follow-up's setup.
   // The page itself is no longer the Application Team's (the owner, 21 Nov 2026: no Partners in its menu); the list still answers.
-  assert.strictEqual((await app('GET', '/api/b2b')).status, 200, 'the list answers the Application Team');
+  // Changed by answer 72 (10 Dec 2026): Partners is Admin's and the Manager's only, so the list no longer answers the Application Team.
+  assert.strictEqual((await app('GET', '/api/b2b')).status, 403, 'answer 72: the list is not the Application Team\'s');
   assert.strictEqual((await app('GET', '/b2b-partners')).status, 302, 'the page sends the Application Team to Today');
   assert.strictEqual((await app('GET', '/message-templates')).location, '/my-email');
-  assert.strictEqual((await app('GET', '/api/b2b')).json.access, 'setup');
   assert.strictEqual((await manager('GET', '/api/b2b')).json.access, 'full'); // as Admin (version 1.6, answer 35)
   assert.notStrictEqual((await manager('POST', '/api/b2b', { name: '' })).status, 403, 'the Manager changes B2B Partners, as Admin (version 1.6, answer 35)');
   const partner = (await admin('POST', '/api/b2b', { name: 'Himal Education Hub' })).json;
@@ -549,7 +549,8 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   }
 
   // Agents are their own list, apart from the B2B partners.
-  assert.strictEqual((await app('GET', '/api/agents')).json.access, 'team', 'the Application Team looks at Agents without the commission');
+  // Changed by answer 72 (10 Dec 2026): Agents is part of Partners, Admin's and the Manager's only (the card's Agent choice still lists them).
+  assert.strictEqual((await app('GET', '/api/agents')).status, 403, 'answer 72: the Application Team does not open Agents');
   const agent = (await admin('POST', '/api/agents', { name: 'Gorkha Agents' })).json;
   assert.strictEqual(agent.name, 'Gorkha Agents');
   // Only a web address is a link: one that is not is refused with the save, never dropped without a word (night review 3 C, 7 Dec 2026).

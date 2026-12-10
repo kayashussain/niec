@@ -19,8 +19,10 @@ test('the marks are served, safe and used only for their partners; each has its 
     } else assert.ok(fs.statSync(path.join(__dirname, '..', 'student-details', 'partner-logos', f)).size < 60000);
   });
   const page = read('student-details/b2b-page.js');
-  const block = page.slice(page.indexOf('const BRANDS = ['), page.indexOf('];', page.indexOf('const BRANDS = [')) + 1);
-  const BRANDS = eval(block.replace('const BRANDS = ', '(') + ')');
+  // Answer 72 (10 Dec 2026): the list is kept in student-details/partner-brands.js (with each one's About) for the pages and the server;
+  // b2b-page.js reads it from there (window.PartnerBrands).
+  assert.match(page, /window\.PartnerBrands\.BRANDS/);
+  const BRANDS = require('../student-details/partner-brands').BRANDS.map((b) => [b.test, b.logo, b.website]);
   const pick = (n) => (BRANDS.find(([re]) => re.test(n)) || []).slice(1).join(' ');
   assert.strictEqual(pick('Oxford International Education Group'), 'oieg-mark.svg https://www.oxfordinternational.com/');
   assert.strictEqual(pick('OIEG'), 'oieg-mark.svg https://www.oxfordinternational.com/');

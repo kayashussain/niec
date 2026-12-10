@@ -112,8 +112,16 @@ function clean(input, old = {}) {
     // applyPortal or applyEmail. A portal can have the login the team uses on it. All optional; older records have none.
     ...applyRoute(input),
     notes: str(input.notes, LIMITS.text),
+    // Answer 72 (10 Dec 2026): a short About of the partner, written by Admin or the Manager in the Edit window (optional; when empty the
+    // page shows the one kept in the code for a known partner, partner-brands.js). Only stored when written.
+    ...aboutOf(input),
     ...endedNote(input, old, status),
   };
+}
+const ABOUT_MAX = 600;
+function aboutOf(input) {
+  const about = str(input && input.about, ABOUT_MAX).replace(/\s+/g, ' ').trim();
+  return about ? { about } : {};
 }
 
 // Version 1.6 (the owner, answer 32): a partner NIEC stopped working with is kept, set to Ended, with a note of the day and who
@@ -145,8 +153,13 @@ const STARTERS = [
   { name: 'Middlesex University', campuses: [{ name: 'London Campus', city: 'London' }] },
 ];
 
+// Answer 72 (10 Dec 2026): a file uploaded as an agreement says so (`kind: 'agreement'`, with the day it is valid from when one was
+// picked), because the B2B commission PDFs are kept in the same list; a file saved before then has no kind.
+const FILE_KINDS = ['agreement', 'commission'];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const agreementsOf = (u) => (Array.isArray(u.agreements) ? u.agreements : []).filter((a) => a && /^[a-f0-9]{12}$/.test(a.id)).map((a) => ({
   id: a.id, name: fileName(a.name), size: Number(a.size) || 0, uploadedAt: a.uploadedAt || '', uploadedBy: a.uploadedBy || '', ext: Object.prototype.hasOwnProperty.call(FILE_TYPES, a.ext) ? a.ext : '',
+  ...(FILE_KINDS.includes(a.kind) ? { kind: a.kind } : {}), ...(DAY.test(String(a.validFrom || '')) ? { validFrom: a.validFrom } : {}),
 }));
 const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
 const summary = (u) => ({
@@ -295,13 +308,16 @@ function createDirect(dir, {
       return { count: restored.length };
     },
     // Agreement files. The file is stored under its own id (never under the name typed), the name is only kept to show.
-    addAgreement(id, name, bytes, by) {
+    // `extra` (answer 72): { kind: 'agreement' | 'commission', validFrom: '2027-01-01' }; an agreement is a PDF.
+    addAgreement(id, name, bytes, by, extra = {}) {
       const data = load();
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1) return { error: `No such ${what}.` };
       const shown = fileName(name);
       const ext = path.extname(shown).toLowerCase();
       if (!shown || !Object.prototype.hasOwnProperty.call(FILE_TYPES, ext)) return { error: 'Please upload a PDF, Word document (.doc, .docx) or an image (.png, .jpg).' };
+      const kind = FILE_KINDS.includes(extra && extra.kind) ? extra.kind : '';
+      if (kind === 'agreement' && ext !== '.pdf') return { error: 'Please upload the agreement as a PDF.' };
       if (!bytes || !bytes.length) return { error: 'That file is empty.' };
       if (bytes.length > MAX_FILE_BYTES) return { error: 'That file is too large (the limit is 10 MB).' };
       if (!looksLike(ext, bytes)) return { error: 'That file is not really a ' + ext.slice(1).toUpperCase() + ' document. Please upload the original PDF, Word document or image.' };
@@ -310,7 +326,8 @@ function createDirect(dir, {
       const fid = newId();
       fs.mkdirSync(filesDir(id), { recursive: true });
       writeFileAtomic(path.join(filesDir(id), fid + ext), bytes);
-      const entry = { id: fid, name: shown, size: bytes.length, uploadedAt: now().toISOString(), uploadedBy: by || '', ext };
+      const validFrom = DAY.test(String((extra && extra.validFrom) || '')) ? extra.validFrom : '';
+      const entry = { id: fid, name: shown, size: bytes.length, uploadedAt: now().toISOString(), uploadedBy: by || '', ext, ...(kind ? { kind } : {}), ...(validFrom ? { validFrom } : {}) };
       const universities = [...data.universities];
       universities[i] = { ...data.universities[i], agreements: [...current, entry], updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
@@ -339,4 +356,4 @@ function createDirect(dir, {
   };
 }
 
-module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };
+module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, aboutOf, ABOUT_MAX, FILE_KINDS, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };

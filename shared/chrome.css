@@ -31308,6 +31308,46 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal { background: #fff !important; border: 1px solid #e7e9ee !important; color: #14532d !important; box-shadow: none !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal:hover { background: #e6f2ea !important; border: 1px solid #e7e9ee !important; color: #14532d !important; box-shadow: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.bp-portal { display: inline-flex !important; align-items: center !important; height: 32px !important; min-height: 32px !important; padding: 0 14px !important; border-radius: 16px !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; }
+/* Answer 72 (10 Dec 2026): a partner's own page in the panel, in the same sections (partner-panel.js): About in plain words with a grey
+   note when the words come from its website; Campuses (a B2B partner's offices) and each intake as grey chips; Current intakes one line
+   per intake, the chip then the universities as green links ("and N more" opens the rest); Agreements one row each, the name, a grey line
+   (uploaded, valid from, size), View and Download outlined at the right; Upload agreement under them. Nothing spills sideways: long
+   names wrap. Light only (answer 44). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-about-text { margin: 0 !important; font-size: 14px !important; line-height: 21px !important; overflow-wrap: anywhere !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-about-text { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-note { margin: 6px 0 0 !important; font-size: 12px !important; line-height: 16px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-note { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-chips { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-chip { display: inline-flex !important; align-items: center !important; flex: 0 0 auto !important; height: 28px !important; padding: 0 12px !important; border-radius: 14px !important; font-size: 13px !important; font-weight: 500 !important; line-height: 1 !important; white-space: nowrap !important; text-decoration: none !important; box-sizing: border-box !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-chip { background: #f0f2f5 !important; color: #3d434d !important; border: 1px solid #f0f2f5 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.pp-chip.is-link { background: #e6f2ea !important; color: #14532d !important; border-color: #e6f2ea !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.pp-chip.is-link:hover { background: #d3eadb !important; color: #14532d !important; text-decoration: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-intakes { display: grid !important; gap: 10px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-intake { display: grid !important; grid-template-columns: max-content minmax(0, 1fr) !important; align-items: baseline !important; gap: 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-unis { min-width: 0 !important; font-size: 14px !important; line-height: 21px !important; overflow-wrap: anywhere !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-unis { color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.pp-uni { color: #14532d !important; font-weight: 500 !important; text-decoration: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap a.pp-uni:hover { text-decoration: underline !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-more { padding: 0 !important; border: 0 !important; background: none !important; font: inherit !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-more { color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-more:hover { text-decoration: underline !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agreements { display: grid !important; gap: 0 !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; padding: 10px 0 !important; min-width: 0 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree + .pp-agree { border-top: 1px solid #f0f2f5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-words { display: grid !important; gap: 2px !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-name { font-size: 14px !important; font-weight: 500 !important; line-height: 18px !important; overflow-wrap: anywhere !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-name { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-line { font-size: 12px !important; line-height: 15px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-line { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-acts { display: flex !important; flex: 0 0 auto !important; gap: 8px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap :is(.pp-agree-acts .btn, .pp-upload) { display: inline-flex !important; align-items: center !important; height: 32px !important; min-height: 32px !important; padding: 0 12px !important; border-radius: 10px !important; font-size: 13px !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-acts a.btn { background: #fff !important; border: 1px solid #e7e9ee !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-acts a.btn:hover { background: #e6f2ea !important; color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agree-foot { padding-top: 10px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-agreements > .pp-agree + .pp-agree-foot { border-top: 1px solid #f0f2f5 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .pp-upload { background: #e6f2ea !important; border: 1px solid #e6f2ea !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .btn.pp-upload:not(.btn-primary):hover { background: #d3eadb !important; border-color: #d3eadb !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) .bp-sheet-wrap .btn.pp-upload:not(.btn-primary):not(.btn-danger):not(.bp-stop) { background: #e6f2ea !important; border-color: #e6f2ea !important; color: #14532d !important; }
 /* The measured QA of 7 Dec 2026 against boards R1 and R2. Outline buttons are the 1px #e7e9ee border only: the Chrome look's grey
    inset ring (rgb(116,119,117)) on every plain .btn outranked the page's own "no shadow" (one more id here). */
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pt0) :is(:is(main.bp-page, body.sr360-apply-through main.p-page), .bp-sheet-wrap) .btn:not(.btn-primary) { box-shadow: none !important; }

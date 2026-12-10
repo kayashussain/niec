@@ -2148,6 +2148,46 @@ ${L} body ${SH} a:not(.btn) { color: #1d4ed8; }
 ${L} body:not(#pt0) ${SH} a.bp-portal { background: #fff; border: 1px solid #e7e9ee; color: #14532d; box-shadow: none; }
 ${L} body:not(#pt0) ${SH} a.bp-portal:hover { background: #e6f2ea; border: 1px solid #e7e9ee; color: #14532d; box-shadow: none; }
 ${A} body:not(#pt0) ${SH} a.bp-portal { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; text-decoration: none; }
+/* Answer 72 (10 Dec 2026): a partner's own page in the panel, in the same sections (partner-panel.js): About in plain words with a grey
+   note when the words come from its website; Campuses (a B2B partner's offices) and each intake as grey chips; Current intakes one line
+   per intake, the chip then the universities as green links ("and N more" opens the rest); Agreements one row each, the name, a grey line
+   (uploaded, valid from, size), View and Download outlined at the right; Upload agreement under them. Nothing spills sideways: long
+   names wrap. Light only (answer 44). */
+${A} body:not(#pt0) ${SH} .pp-about-text { margin: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+${L} body:not(#pt0) ${SH} .pp-about-text { color: #16181d; }
+${A} body:not(#pt0) ${SH} .pp-note { margin: 6px 0 0; font-size: 12px; line-height: 16px; }
+${L} body:not(#pt0) ${SH} .pp-note { color: #69707c; }
+${A} body:not(#pt0) ${SH} .pp-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+${A} body:not(#pt0) ${SH} .pp-chip { display: inline-flex; align-items: center; flex: 0 0 auto; height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; box-sizing: border-box; }
+${L} body:not(#pt0) ${SH} .pp-chip { background: #f0f2f5; color: #3d434d; border: 1px solid #f0f2f5; }
+${L} body:not(#pt0) ${SH} a.pp-chip.is-link { background: #e6f2ea; color: #14532d; border-color: #e6f2ea; }
+${L} body:not(#pt0) ${SH} a.pp-chip.is-link:hover { background: #d3eadb; color: #14532d; text-decoration: none; }
+${A} body:not(#pt0) ${SH} .pp-intakes { display: grid; gap: 10px; min-width: 0; }
+${A} body:not(#pt0) ${SH} .pp-intake { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 12px; }
+${A} body:not(#pt0) ${SH} .pp-unis { min-width: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+${L} body:not(#pt0) ${SH} .pp-unis { color: #3d434d; }
+${L} body:not(#pt0) ${SH} a.pp-uni { color: #14532d; font-weight: 500; text-decoration: none; }
+${L} body:not(#pt0) ${SH} a.pp-uni:hover { text-decoration: underline; }
+${A} body:not(#pt0) ${SH} .pp-more { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+${L} body:not(#pt0) ${SH} .pp-more { color: #14532d; }
+${L} body:not(#pt0) ${SH} .pp-more:hover { text-decoration: underline; }
+${A} body:not(#pt0) ${SH} .pp-agreements { display: grid; gap: 0; min-width: 0; }
+${A} body:not(#pt0) ${SH} .pp-agree { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; min-width: 0; }
+${L} body:not(#pt0) ${SH} .pp-agree + .pp-agree { border-top: 1px solid #f0f2f5; }
+${A} body:not(#pt0) ${SH} .pp-agree-words { display: grid; gap: 2px; min-width: 0; }
+${A} body:not(#pt0) ${SH} .pp-agree-name { font-size: 14px; font-weight: 500; line-height: 18px; overflow-wrap: anywhere; }
+${L} body:not(#pt0) ${SH} .pp-agree-name { color: #16181d; }
+${A} body:not(#pt0) ${SH} .pp-agree-line { font-size: 12px; line-height: 15px; }
+${L} body:not(#pt0) ${SH} .pp-agree-line { color: #69707c; }
+${A} body:not(#pt0) ${SH} .pp-agree-acts { display: flex; flex: 0 0 auto; gap: 8px; }
+${A} body:not(#pt0) ${SH} :is(.pp-agree-acts .btn, .pp-upload) { display: inline-flex; align-items: center; height: 32px; min-height: 32px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+${L} body:not(#pt0) ${SH} .pp-agree-acts a.btn { background: #fff; border: 1px solid #e7e9ee; color: #14532d; }
+${L} body:not(#pt0) ${SH} .pp-agree-acts a.btn:hover { background: #e6f2ea; color: #14532d; }
+${A} body:not(#pt0) ${SH} .pp-agree-foot { padding-top: 10px; }
+${L} body:not(#pt0) ${SH} .pp-agreements > .pp-agree + .pp-agree-foot { border-top: 1px solid #f0f2f5; }
+${L} body:not(#pt0) ${SH} .pp-upload { background: #e6f2ea; border: 1px solid #e6f2ea; color: #14532d; }
+${L} body:not(#pt0) ${SH} .btn.pp-upload:not(.btn-primary):hover { background: #d3eadb; border-color: #d3eadb; }
+${L} body:not(#pt0) ${SH} .btn.pp-upload:not(.btn-primary):not(.btn-danger):not(.bp-stop) { background: #e6f2ea; border-color: #e6f2ea; color: #14532d; }
 /* The measured QA of 7 Dec 2026 against boards R1 and R2. Outline buttons are the 1px #e7e9ee border only: the Chrome look's grey
    inset ring (rgb(116,119,117)) on every plain .btn outranked the page's own "no shadow" (one more id here). */
 ${L} body:not(#pt0) :is(${PT}, ${SH}) .btn:not(.btn-primary) { box-shadow: none; }

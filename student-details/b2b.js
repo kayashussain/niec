@@ -3,7 +3,7 @@
 // them up without the commission, and the Manager and the Mock Team look at them, with what partner-access.js allows. Kept in b2b-partners.json in the data folder, with the agreement files in b2b-files/
 // (never in git, never served as pages). The store itself is the one the Partner Universities use (direct.js).
 
-const { createDirect, applyRoute, endedNote, cleanApplyEmail, STATUSES, LIMITS } = require('./direct');
+const { createDirect, applyRoute, endedNote, aboutOf, cleanApplyEmail, STATUSES, LIMITS } = require('./direct');
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').slice(0, max) : '');
 
@@ -32,6 +32,8 @@ function cleanPartner(input, old = {}) {
     // Where the team sends a student's application through this partner: a portal (with its login) or an email, as on Partner Universities.
     ...applyRoute(input),
     notes: str(input.notes, LIMITS.text),
+    // A short About (answer 72), as on Partner Universities (direct.js aboutOf).
+    ...aboutOf(input),
     // Stopped working with (version 1.6): the day and who, kept while it is Ended (see endedNote in direct.js).
     ...endedNote(input, old, status),
   };

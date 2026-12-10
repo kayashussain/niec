@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'Sa4xE4ReIf' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = '0M0MbsZMad'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'fxooZa0WCi'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -328,23 +328,17 @@
     manager: [], // no Incentive for the Manager (the owner, 8 Dec 2026, answer 65: Admin only, an exception to answer 35)
   };
 
-  // The partner pages a person may open besides their own (the same rules as student-details/partner-access.js): Admin and the Manager
-  // all of them (in their own menu); the Application and Mock Teams Partner Universities, B2B Partners and Agents. A branch has no
-  // Partners (version 1.6, full check: /partners sends a branch to Today). All three are one menu entry, Partners.
+  // The pages a person may open besides their own. Partners (the same rules as student-details/partner-access.js) is in Admin's and the
+  // Manager's own menu only (answer 72, 10 Dec 2026); no team has it.
   function sharedLinks(me) {
     if (me.role === 'student') return { before: [], after: [] };
-    const deps = me.departments || [];
     // Interview guidelines, in place of Mock interviews (the owner, 26 Nov 2026), for every team to read (the owner, 27 Nov 2026).
     const after = [['guidelines', '/interview-guidelines', 'Interview guidelines']];
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
     if (me.role === 'admin' || me.role === 'manager') return { before: [], after }; // Partners is in their own menu
-    // Answer 71 (10 Dec 2026): the partner lists are only for those who see the University Partner (in the Application Team), so a person
-    // in the Mock Team (and not the Application Team) has no Partners entry (Teams.seesPartner; partner-access.js).
-    const appMock = deps.includes('application');
-    const before = [];
-    // One "Partners" link for all three lists (the owner, 17 Nov 2026); the page itself shows only the lists this person may open.
-    if (appMock) before.push(['partners', '/partners', 'Partners']);
-    return { before, after };
+    // Answer 72 (10 Dec 2026): Partners is for Admin and the Manager only; no other account has the entry, the Application Team included
+    // (answer 71 had kept it for the people in the Application Team; partner-access.js).
+    return { before: [], after };
   }
 
   let studentLogin = false; // a student's own login: no tasks, no student search

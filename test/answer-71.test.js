@@ -80,10 +80,14 @@ test('answer 71: who may read the partner lists, and "Applyboard" is Apply Board
   const closed = { direct: null, b2b: null, agents: null, applyThrough: null };
   for (const d of ['mock', 'followup', 'chitwan', 'palpa']) assert.deepStrictEqual(partnerAccess(staff(d)), closed, d);
   assert.deepStrictEqual(partnerAccess({ role: 'student' }), closed, 'a student login');
-  assert.deepStrictEqual(partnerAccess(staff('application')), { direct: 'team', b2b: 'setup', agents: 'team', applyThrough: 'view' }, 'the Application Team unchanged');
+  // Changed by answer 72 (10 Dec 2026): Partners is for Admin and the Manager only, so the Application Team is sent no partner list either
+  // (it keeps the card's partner box and Apply now on a university's page: test/answer-72.test.js).
+  assert.deepStrictEqual(partnerAccess(staff('application')), closed, 'the Application Team: no partner lists (answer 72)');
   for (const role of ['admin', 'manager']) assert.deepStrictEqual(partnerAccess({ role }), { direct: 'full', b2b: 'full', agents: 'full', applyThrough: 'full' }, role);
-  // A Mock Team person who is also in the Application Team sees the University Partner (answer 68), so keeps the lists.
-  assert.strictEqual(partnerAccess({ ...staff('mock', 'application'), taskTeam: 'mock' }).applyThrough, 'view');
+  // A Mock Team person who is also in the Application Team sees the University Partner (answer 68): no lists since answer 72, but Apply
+  // now on a university's page stays.
+  assert.strictEqual(partnerAccess({ ...staff('mock', 'application'), taskTeam: 'mock' }).applyThrough, null, 'answer 72');
+  assert.strictEqual(require('../student-details/partner-access').applyNow({ ...staff('mock', 'application'), taskTeam: 'mock' }), true);
   // One partner, two spellings: read as one, nothing in RENAMES (the one-time renaming of stored values never sees it).
   for (const n of ['Applyboard', 'ApplyBoard', 'apply board', 'Apply Board']) assert.strictEqual(PN.partnerName(n), 'Apply Board', n);
   assert.ok(PN.samePartner('Applyboard', 'Apply Board'));
@@ -136,10 +140,13 @@ test('answer 71 on the server: the lists closed, the partner filled on Update, o
     // The Partners pages send them home.
     assert.ok(!String((await call('GET', '/partners')).location || '').startsWith('/partner'), `${name}: no Partners`);
   }
-  // Admin, the Manager and the Application Team keep everything.
+  // Admin, the Manager and the Application Team keep the partner box and Apply now; the lists themselves are Admin's and the Manager's
+  // only since answer 72 (10 Dec 2026).
+  assert.strictEqual((await asha('GET', '/api/b2b')).status, 403, 'answer 72: no B2B list for the Application Team');
+  assert.strictEqual((await asha('GET', '/api/direct')).status, 403, 'answer 72: no Partner Universities list for the Application Team');
   for (const [name, call] of [['owner', owner], ['chief', chief], ['asha', asha]]) {
-    assert.strictEqual((await call('GET', '/api/b2b')).status, 200, name);
-    assert.strictEqual((await call('GET', '/api/direct')).status, 200, name);
+    if (name !== 'asha') assert.strictEqual((await call('GET', '/api/b2b')).status, 200, name);
+    if (name !== 'asha') assert.strictEqual((await call('GET', '/api/direct')).status, 200, name);
     const pc = (await call('GET', '/api/partner-choices')).json;
     assert.ok(pc.allPartners.includes('Apply Board') && pc.allPartners.includes('Adventus'), `${name} lists the partners`);
     assert.ok((await call('GET', `/api/facts/${read.id}`)).json.profile.source, `${name} reads the page's source`);

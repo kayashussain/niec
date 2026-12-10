@@ -177,7 +177,8 @@ test('finding 8 and 11: a college with no logo shows its initials in blue (light
   const line = read('student-details/readings-line.js');
   assert.match(line, /Kept \(added first\)/);
   // A branch or the Follow-up Team opening a university's page is told "no Apply through entry", not refused (no 403 in the console).
-  assert.match(read('student-details/server.js'), /if \(!level && urlPath === '\/api\/apply-through\/find' && req\.method === 'GET'\) return sendJSON\(res, 200, \{ entry: null \}\);/);
+  // Answer 72 (10 Dec 2026): who is answered is partner-access.js applyNow, not the list's level.
+  assert.match(read('student-details/server.js'), /if \(urlPath === '\/api\/apply-through\/find' && req\.method === 'GET' && !applyNow\(req\.user\)\) return sendJSON\(res, 200, \{ entry: null \}\);/);
   assert.doesNotMatch(line, /Kept \(older\)/);
 });
 

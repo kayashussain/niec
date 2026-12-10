@@ -91,7 +91,7 @@ const pageDataOf = (u, season = null) => {
 };
 const { tidyPartners, tidyOfficialRep, tidyNov20, tidyNames } = require('./partner-tidy');
 const { tidyData } = require('./data-tidy');
-const { partnerAccess, shapeDirect, seesLogins } = require('./partner-access');
+const { partnerAccess, applyNow, shapeDirect, seesLogins } = require('./partner-access');
 const { createUserMail } = require('./user-mail');
 const { createRates } = require('../shared/exchange-rates');
 const { buildInsights } = require('./insights-engine');
@@ -202,6 +202,8 @@ const STATIC_FILES = {
   '/agents.html': 'text/html; charset=utf-8',
   '/b2b-page.js': 'text/javascript; charset=utf-8',
   '/partners-switch.js': 'text/javascript; charset=utf-8',
+  '/partner-brands.js': 'text/javascript; charset=utf-8', // the known partners' marks, websites and About (answer 72)
+  '/partner-panel.js': 'text/javascript; charset=utf-8', // a partner's About, campuses, current intakes and agreements in Partners (answer 72)
   '/readings-line.js': 'text/javascript; charset=utf-8', // Data readings on Universities, Admin only (version 1.6)
   '/partners-list.js': 'text/javascript; charset=utf-8', // the Partners pages' compact list and side panel (version 1.6)
   '/apply-through.html': 'text/html; charset=utf-8',
@@ -289,6 +291,8 @@ const mockGuidelines = createMockGuidelines(DATA_DIR);
 // Which partner each university is applied through (apply-through.js). The starting list is only for an installation that works
 // with Real Dreams, Adventus or Apply Board.
 const applyThrough = createApplyThrough(DATA_DIR, { wanted: () => b2b.all().some((p) => /^(real dreams( educational consultancy)?|adventus|apply ?board)$/i.test(String(p.name).trim())) });
+// A partner's own page in Partners (answer 72): its About, Website, intakes and agreements, read from what is kept (partner-profile.js).
+const partnerProfile = require('./partner-profile').createPartnerProfile({ facts, applyThrough, logoOf: (name) => logoFinder(facts.list())(name) });
 // Daily backups (6 p.m., kept 30 days) and Admin's restore (see backups.js). `current` is the students, held in memory below.
 const backups = createBackups(DATA_DIR, () => ({
   // The partners' portal passwords go into the copy sealed, as they are kept in their files (secret-box.js; the owner, 28 Nov 2026).
@@ -1547,10 +1551,13 @@ async function handleDirect(req, res, urlPath) {
       if (level === 'team') return sendJSON(res, 403, { error: 'The agreement files are not open to your account.' });
       const file = direct.agreementFile(id, fid);
       if (!file) return sendJSON(res, 404, { error: 'No such file.' });
-      activity.record(req, req.user, 'Downloaded agreement', { app: 'Student Details', changes: [`Downloaded ${file.name}`] });
+      // ?open=1 shows a PDF in the browser (View, answer 72), as B2B partners' files open; anything else is downloaded.
+      const inline = new URL(req.url, 'http://x').searchParams.get('open') === '1' && file.type === 'application/pdf';
+      activity.record(req, req.user, inline ? 'Opened agreement' : 'Downloaded agreement', { app: 'Student Details', changes: [`${inline ? 'Opened' : 'Downloaded'} ${file.name}`] });
       return send(res, 200, fs.readFileSync(file.path), {
-        'Content-Type': file.type, 'Cache-Control': 'no-store', 'Content-Security-Policy': "sandbox; default-src 'none'",
-        'Content-Disposition': `attachment; filename="agreement${path.extname(file.path)}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+        'Content-Type': file.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': inline ? "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:" : "sandbox; default-src 'none'",
+        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="agreement${path.extname(file.path)}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
       });
     }
     if (req.method !== 'POST') return sendJSON(res, 405, { error: 'Method not allowed' });
@@ -1562,7 +1569,8 @@ async function handleDirect(req, res, urlPath) {
       } catch (e) {
         return sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is too large (the limit is 10 MB).' : e.message });
       }
-      const added = direct.addAgreement(id, name, bytes, req.user.label);
+      const q = new URL(req.url, 'http://x').searchParams; // answer 72: Upload agreement marks its file, with the day it is valid from
+      const added = direct.addAgreement(id, name, bytes, req.user.label, { kind: q.get('kind') || '', validFrom: q.get('validFrom') || '' });
       if (added.error) return sendJSON(res, 400, { error: added.error });
       activity.record(req, req.user, 'Edited partner universities', { app: 'Student Details', changes: [`Uploaded the agreement ${added.agreement.name} for ${added.university.name}`] });
       return sendJSON(res, 200, added.university);
@@ -2283,6 +2291,15 @@ const handle = async (req, res) => {
       partnerRefresh.run('admin').catch(() => {});
       return sendJSON(res, 202, { started: true });
     }
+    // A partner's own page in Partners (answer 72, 10 Dec 2026): logo, Website, About, Campuses or offices, Current intakes and the
+    // agreements, for Admin and the Manager only (partner-profile.js). Read only: nothing is written here.
+    if (/^\/api\/partner-profile\/(b2b|direct)\/[a-f0-9]{12}$/.test(urlPath) && req.method === 'GET') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Partners is for Admin and the Manager.' });
+      const [, kind, id] = urlPath.match(/^\/api\/partner-profile\/(b2b|direct)\/([a-f0-9]{12})$/);
+      const card = (kind === 'b2b' ? b2b : direct).get(id);
+      if (!card) return sendJSON(res, 404, { error: kind === 'b2b' ? 'No such partner.' : 'No such university.' });
+      return sendJSON(res, 200, partnerProfile.profile(kind, card));
+    }
     // What this account sees of the partner pages (the pages hide what is not theirs to change).
     if (urlPath === '/api/partner-access' && req.method === 'GET') return sendJSON(res, 200, partnerAccess(req.user));
     // Apply through (apply-through.js): the list for Admin and the Application Team; only Admin changes a partner.
@@ -2290,9 +2307,10 @@ const handle = async (req, res) => {
       const level = partnerAccess(req.user).applyThrough;
       // A university's page asks where it is applied through for everyone who opens it; an account that may not see Apply through (a
       // branch, the Follow-up Team) is told "no entry", so the page simply has no Apply button and no failed request (fix round 1 of
-      // the review of task D: a 403 in every branch's console). Nothing of the list is given.
-      if (!level && urlPath === '/api/apply-through/find' && req.method === 'GET') return sendJSON(res, 200, { entry: null });
-      if (!level) return sendJSON(res, 403, { error: 'Apply through is for Admin and the Application Team.' });
+      // the review of task D: a 403 in every branch's console). Nothing of the list is given. Answer 72 (10 Dec 2026): the list is Admin's
+      // and the Manager's only; the Application Team keeps this one university's Apply now (partner-access.js applyNow).
+      if (urlPath === '/api/apply-through/find' && req.method === 'GET' && !applyNow(req.user)) return sendJSON(res, 200, { entry: null });
+      if (!level && !(urlPath === '/api/apply-through/find' && req.method === 'GET')) return sendJSON(res, 403, { error: 'Apply through is for Admin and the Manager.' });
       if (urlPath === '/api/apply-through/find' && req.method === 'GET') {
         const e = applyThrough.find(new URL(req.url, 'http://x').searchParams.get('name') || '');
         if (!e) return sendJSON(res, 200, { entry: null });
@@ -2481,7 +2499,7 @@ const handle = async (req, res) => {
     // Follow-up and Bookings by their file's own address: the same people who get their data (the owner, 27 Nov 2026).
     const followUp = hasAdminRights(req.user) || (who(req.user).departments.includes('followup') && !isReadOnly(req.user));
     if ((urlPath === '/followup.html' && !followUp) || (urlPath === '/bookings.html' && !bookingsAccess(req.user))) return send(res, 302, '', { Location: home });
-    if (['/users.html', '/activity.html', '/direct.html', '/dashboard.html', '/b2b.html', '/agents.html', '/events.html'].includes(urlPath) && !hasAdminRights(req.user) && !sharedPage) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
+    if (['/users.html', '/activity.html', '/direct.html', '/dashboard.html', '/b2b.html', '/agents.html', '/apply-through.html', '/partners.html', '/events.html'].includes(urlPath) && !hasAdminRights(req.user) && !sharedPage) return send(res, 302, '', { Location: home + (String(home).includes('?') ? '&' : '?') + 'notice=admin' });
     serveStatic(req, res);
   } catch (e) {
     console.error(e);

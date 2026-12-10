@@ -1,5 +1,5 @@
-// The Partner Universities page (direct.html). Admin edits it; the Manager, the Application and Mock Teams and the branches look at it
-// (see partner-access.js: the server sends a team no commission and no portal login);
+// The Partner Universities page (direct.html). Admin and the Manager edit it; since answer 72 (10 Dec 2026) no other account opens it
+// (see partner-access.js);
 // everything shown is put on the page as text, never as HTML.
 // Version 1.6 (the owner, answer 32): a compact list, one row per university with its logo (partners-list.js); a click opens the
 // university in a side panel, in numbered steps, with a Save bar that stays at the bottom of the panel. Admin adds one with
@@ -258,25 +258,36 @@
   // ---- a university at a glance (everyone; Admin presses Edit) ----
   // The owner, 6 Dec 2026: as B2B Partners shows a partner, as Chrome shows a site in its Password Manager: the logo, the name and the
   // figures at the top, then How to apply, Contacts as people, Campuses, Commission and Agreement; a part with nothing in it is left out.
+  // Answer 72 (10 Dec 2026): in this order, the logo, Website, About, How to submit, Campuses and Current intakes; then the contacts and
+  // the agreements (partner-panel.js, from /api/partner-profile).
   function openView(id) {
-    api(API + '/' + id).then((u) => {
+    const PP = window.PartnerPanel;
+    Promise.all([api(API + '/' + id), PP && !BACKUP ? PP.load('direct', id) : null]).then(([u, prof]) => {
       const ed = $('editor');
       const st = statOf(u);
       const page = el('div', 'bp-detail pu-view');
       const hero = el('header', 'bp-hero');
-      const mark = logoMark(u); mark.classList.add('is-big');
+      // Its logo from Universities, else the mark kept in the code (Oxford International, Navitas: partner-brands.js).
+      const mark = logoMark(u.logo || !prof || !prof.logo ? u : { ...u, logo: prof.logo }); mark.classList.add('is-big');
       const words = el('div');
       const title = el('div', 'bp-hero-title');
       title.append(el('h2', '', u.name), el('span', `bp-status ${PILL[u.status] || 'green'}`, u.status || 'Active'));
       const campuses = (u.campuses || []).map((c) => [...new Set([c.name, c.city].filter(Boolean).map((x) => String(x).trim()))].join(', ')).filter(Boolean);
       words.append(title, el('p', 'bp-hero-sub', [campuses[0] || '', u.agreementStart ? 'Started ' + window.Portal.day(u.agreementStart) : ''].filter(Boolean).join(' · ')));
+      if (prof && prof.website) words.append(openLink('Website \u2197', prof.website, 'bp-website'));
       if (u.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(u)));
       const nums = el('div', 'bp-hero-nums');
       [[st.students, 'students'], [st.applied, 'applied'], [st.offers, 'offers'], [st.visas, 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', label)); nums.append(d); });
       hero.append(mark, words, nums);
       page.append(hero);
       const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); };
-      if (u.applyPortal || u.applyEmail) section('Application submission', submitBox(u)); // the heading of board R2 (answer 42)
+      const aboutPart = PP && PP.about(prof);
+      if (aboutPart) section('About', aboutPart);
+      section('How to submit', submitBox(u)); // board R2's "Application submission" (answer 42), named as answer 72 names it
+      const placesPart = PP && PP.places(prof);
+      if (placesPart) section('Campuses', placesPart);
+      else if (campuses.length) { const l = el('div', 'pp-chips'); campuses.forEach((c) => l.append(el('span', 'pp-chip', c))); section('Campuses', l); }
+      if (prof) section('Current intakes', PP.intakes(prof) || el('p', 'bp-none', 'No courses open on Universities for the intakes now.'));
       const people = (u.contacts || []).filter((c) => c.name || c.phone || c.email);
       if (people.length) {
         const list = el('div', 'bp-people');
@@ -297,7 +308,8 @@
         });
         section('Contacts', list);
       }
-      if (campuses.length > 1) { const l = el('div', 'pu-campuses'); campuses.forEach((c) => l.append(el('span', 'pu-campus', c))); section('Campuses', l); }
+      // Agreements (answer 72): every agreement and renewal, newest first, View and Download; Admin and the Manager upload.
+      if (prof) section('Agreements', PP.agreements(prof, { api: `/api/direct/${u.id}`, canUpload: level === 'full', after: () => { openView(u.id); loadList(); } }));
       // Admin and the Manager also see the commission and the agreement files; a team never receives them.
       if (level === 'commission' || level === 'full') {
         if ((u.slabs || []).length || u.paymentTerms) {
@@ -305,11 +317,6 @@
           (u.slabs || []).forEach((x) => { const d = el('div', 'bp-person'); const w = el('div', 'bp-lines'); w.append(el('span', 'bp-strong', x.commission || ''), el('span', 'bp-muted', [x.level, x.students ? x.students + ' students' : ''].filter(Boolean).join(' · '))); d.append(w); l.append(d); });
           if (u.paymentTerms) l.append(el('p', 'bp-notes', u.paymentTerms));
           section('Commission', l);
-        }
-        if ((u.agreements || []).length) {
-          const l = el('div', 'bp-lines');
-          u.agreements.forEach((a) => { const link = el('a', 'bp-link', a.name); link.href = `/api/direct/${u.id}/files/${a.id}`; l.append(link); });
-          section('Agreement files', l);
         }
         if (u.notes) section('Notes', el('p', 'bp-notes', u.notes));
       }
@@ -349,9 +356,15 @@
     f.agreementStart.type = 'date';
     const g1 = el('div', 'pu-fields two');
     g1.append(field('University name', f.name), field('Agreement started', f.agreementStart));
+    // About (answer 72): two or three plain sentences; left empty, the panel shows the words kept for a known partner (partner-brands.js).
+    const brand = window.PartnerBrands && window.PartnerBrands.brandOf(uni.name);
+    f.about = area(uni.about, brand ? brand.about : 'Two or three plain sentences about the university.');
+    f.about.maxLength = (window.PartnerBrands && window.PartnerBrands.ABOUT_MAX) || 600;
+    const gAbout = el('div', 'pu-fields'); gAbout.style.marginTop = '16px'; f.about.rows = 4;
+    gAbout.append(field('About', f.about, { wide: true, hint: brand ? 'Left empty, the words from its own website (shown in grey) are used.' : '' }));
     const campusHead = el('h4', 'pu-sub-head', 'Campuses');
     const campuses = repeater([['name', 'Campus', 'e.g. London Campus'], ['city', 'City', 'e.g. London']], uni.campuses, 'Add a campus');
-    s1.append(g1, campusHead, campuses.node);
+    s1.append(g1, gAbout, campusHead, campuses.node);
 
     // 2. Application submission: one box, a link or an email; the login only for a link.
     const s2 = step(2, 'How to apply', '');

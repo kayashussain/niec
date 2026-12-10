@@ -4546,7 +4546,8 @@ function createPortalApi({
           sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is too large (the limit is 10 MB).' : e.message });
           return true;
         }
-        const added = b2b.addAgreement(id, name, bytes, req.user.label);
+        const q = new URL(req.url, 'http://x').searchParams; // answer 72: Upload agreement marks its file (never a commission PDF)
+        const added = b2b.addAgreement(id, name, bytes, req.user.label, { kind: q.get('kind') || '', validFrom: q.get('validFrom') || '' });
         if (added.error) { sendJSON(res, 400, { error: added.error }); return true; }
         record(`Uploaded the agreement ${added.agreement.name} for ${added.university.name}`);
         sendJSON(res, 200, added.university);

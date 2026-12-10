@@ -1,7 +1,7 @@
-// B2B Partners and Agents (one page script for both, chosen by data-kind on the body). Admin edits them; the Manager (with the
-// commission) and the Mock Team (without the commission and the portal login) look at them; the Application Team sets B2B partners
-// up without the commission (the owner, 15 Nov 2026): the server sends each account only what partner-access.js allows, and
+// B2B Partners and Agents (one page script for both, chosen by data-kind on the body). Admin and the Manager edit them; since answer 72
+// (10 Dec 2026) no other account opens Partners (partner-access.js), so 'setup' (the Application Team) and 'team' are no longer sent;
 // `data.access` says which ('full', 'setup', 'commission' or 'team').
+// Answer 72: an opened B2B partner shows its logo, Website, About, How to submit, offices, Current intakes and Agreements (partner-panel.js).
 //   B2B Partners: the businesses you send applications to (they hold the direct agreement with a university). Each row has its portal
 //   link, and the partner's panel shows how to submit (the portal and its login, or the email) ready to copy.
 // Version 1.6 (the owner, answer 32): a compact list, one row per partner, that opens the partner in a side panel (partners-list.js);
@@ -43,17 +43,9 @@
   const copy = (value, what) => iconBtn('copy', `Copy the ${what.toLowerCase()}`, async () => { try { await navigator.clipboard.writeText(value); say(`${what} copied`); } catch (e) { say(`Could not copy the ${what.toLowerCase()}`, true); } });
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   // A partner's own mark and website (the owner, 10 Dec 2026: the B2B partners' logos taken from their own websites, and their web
-  // links on the Partners section). Kept here, not on the card, so no stored data changes; every other partner keeps its initials.
-  const BRANDS = [
-    [/oxford\s*international|^\s*oi(e)?g\s*$/i, 'oieg-mark.svg', 'https://www.oxfordinternational.com/'],
-    [/navitas/i, 'navitas-mark.svg', 'https://www.navitas.com/'],
-    [/real\s*dreams/i, 'realdreams-mark.png', 'https://www.realdreamsedu.com/'],
-    [/adventus/i, 'adventus-mark.svg', 'https://adventus.io/'],
-    [/official\s*rep|^\s*tor\s*$/i, 'official-mark.png', 'https://www.theofficial.io/'],
-    [/apply\s*board/i, 'applyboard-mark.svg', 'https://www.applyboard.com/'],
-    [/nis+us/i, 'nissus-mark.png', 'https://www.nissus.edu.np/'],
-    [/awarded/i, 'awarded-mark.png', 'https://www.awardededu.com/nepal'],
-  ];
+  // links on the Partners section), kept in partner-brands.js (answer 72: one list for the pages and the server, with each one's About).
+  // Not on the card, so no stored data changes; every other partner keeps its initials.
+  const BRANDS = ((window.PartnerBrands && window.PartnerBrands.BRANDS) || []).map((b) => [b.test, b.logo, b.website]);
   const LOGOS = BRANDS.map(([re, file]) => [re, file]);
   const websiteOf = (name) => ((BRANDS.find(([re]) => re.test(String(name || ''))) || [])[2] || '');
   const avatar = (name, big) => {
@@ -321,7 +313,10 @@
 
   // ---- one partner, to look at (everyone but Admin), and for the Application Team to change how to submit ----
   async function view(id, o = {}) {
-    const p = whole(await api(`${API}/${id}`));
+    // Answer 72: a B2B partner's About, offices, current intakes and agreements (partner-panel.js), read beside the card.
+    const PP = KIND === 'b2b' && window.PartnerPanel;
+    const [card, prof] = await Promise.all([api(`${API}/${id}`), PP ? PP.load('b2b', id) : null]);
+    const p = whole(card);
     const st = stats(p.name);
     const page = el('div', 'bp-detail');
     // The partner at a glance: its initials, name, status, where it is and what it has brought.
@@ -339,8 +334,11 @@
     page.append(hero);
     const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); page.append(s); return { s, hd }; };
     const none = (t = 'Not entered yet') => el('p', 'bp-none', t);
+    // Answer 72: logo and Website (the hero above), About, How to submit, the offices, Current intakes, in that order.
+    const aboutPart = PP && PP.about(prof);
+    if (aboutPart) section('About', aboutPart);
     if (KIND === 'b2b') {
-      const sec = section('Application submission', submitBox(p)); // the heading of board R2 (answer 42)
+      const sec = section('How to submit', submitBox(p)); // board R2's "Application submission" (answer 42), named as answer 72 names it
       // The Application Team changes the portal link (or email), its username and its password here, and nothing else.
       if (settingUp()) {
         const form = () => {
@@ -378,6 +376,9 @@
         sec.hd.append(editBtn);
         if (o.editSubmit) form();
       }
+      const offices = PP && PP.places(prof);
+      if (offices) section('Offices', offices);
+      if (prof) section('Current intakes', PP.intakes(prof) || none('No university it represents has courses open now.'));
     }
     const contacts = (p.contacts || []).filter((c) => c.name || c.phone || c.email);
     const cl = el('div', 'bp-people');
@@ -397,6 +398,8 @@
       cl.append(row);
     });
     section('Contacts', contacts.length ? cl : none());
+    // Agreements (answer 72): every agreement and renewal uploaded, newest first, View and Download; Admin and the Manager upload.
+    if (PP && prof) section('Agreements', PP.agreements(prof, { api: `${API}/${id}`, canUpload: data.access === 'full', after: () => view(id) }));
     // The visas each intake brought (moved here from the edit form: it is not typed in).
     const byIntake = Object.entries(st.intakes || {});
     if (byIntake.length) {
@@ -446,6 +449,11 @@
     if (p.agreementStart && !isoDay(p.agreementStart)) start.wrap.append(el('small', 'bp-was', `Was \u201c${p.agreementStart}\u201d. Choose the day.`));
     const s1 = step(++n, `The ${WORD.one}`, '');
     s1.append(grid('bp-four', name.wrap, status.wrap, city.wrap, start.wrap));
+    // About (answer 72): two or three plain sentences; left empty, the panel shows the words kept for a known partner (partner-brands.js).
+    // B2B partners only (Agents have no About part).
+    const brand = window.PartnerBrands && window.PartnerBrands.brandOf(p.name);
+    const about = KIND === 'b2b' ? field('About', { kind: 'area', value: p.about, max: (window.PartnerBrands && window.PartnerBrands.ABOUT_MAX) || 600, wide: true, placeholder: brand ? brand.about : `Two or three plain sentences about the ${WORD.one}.`, hint: brand ? 'Left empty, the words from its own website (shown in grey) are used.' : '' }) : null;
+    if (about) { about.input.rows = 4; s1.append(grid('bp-one', about.wrap)); }
     const steps = [s1];
 
     let apply = null; let applyUser = null; let applyPassword = null; let applyCc = null;
@@ -498,7 +506,7 @@
       if (wrongBoxes({ apply, applyCc, contacts, commissions: full ? commissions : null })) return;
       try {
         // The end date is no longer asked; one kept in an older record stays as it was.
-        const body = { name: name.input.value, status: status.input.value, city: city.input.value, agreementStart: start.input.value || (isoDay(p.agreementStart) ? '' : p.agreementStart || ''), agreementEnd: p.agreementEnd || '', contacts: contacts.values() };
+        const body = { name: name.input.value, status: status.input.value, city: city.input.value, agreementStart: start.input.value || (isoDay(p.agreementStart) ? '' : p.agreementStart || ''), agreementEnd: p.agreementEnd || '', contacts: contacts.values(), ...(about ? { about: about.input.value } : {}) };
         if (full) Object.assign(body, { commissions: commissions.values(), notes: notes.input.value });
         if (apply) Object.assign(body, { apply: apply.input.value, applyUser: applyUser.input.value, applyPassword: applyPassword.input.value, applyCc: applyCc.input.value });
         const saved = await api(`${API}/${id}`, body);
