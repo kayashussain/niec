@@ -79,7 +79,7 @@
         <legend>Access: tick all that apply</legend>
         <div class="check-group">
           ${boxes}
-          <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except changing, locking or deleting an Admin account.</small></span></label>
+          <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except the Incentive page and changing, locking or deleting an Admin account.</small></span></label>
           <label class="check check-student" hidden><input type="checkbox" name="${name}-student"><span><b>Student (own portal)</b><small>For a student: their own portal only (their applications, where they are, mock interviews and the interview guides). Sees nothing else, no other student.</small></span></label>
         </div>
         <small class="us-owner-note">Admin is the owner account only.</small>

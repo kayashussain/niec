@@ -8,6 +8,7 @@
 //      university named on All Students as submitted (its Application Submission Date), but the tray counted the same course as
 //      "1 shortlisted" and offered "Assign to the Application Team", which would give an Apply task for an application already made.
 //      The tray now reads the sheet's days as the card does (nothing is written).
+//      The Manager's box said "Admin's rights everywhere", but Incentive is Admin's only (answer 65): it now says so.
 //   5. Incentive, Payments Received: the date box had the 140px of the amount boxes, so "10 Dec 2026" showed as "10 Dec 20..." at
 //      every width. It now holds any day whole.
 //   4. Users, Add a person: a branch's access said "Its own students, every column", but a branch never sees the University Partner
@@ -30,9 +31,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* the browser part skips itself */ }
 
-test('Users, Add a person: a branch is told it does not see the University Partner', () => {
+test('Users, Add a person: a branch is told it does not see the University Partner, the Manager that Incentive is not theirs', () => {
   const users = read('student-details/users.js');
   assert.doesNotMatch(users, /every column/, 'a branch does not see every column (answers 68 and 70)');
+  // The Manager has Admin's rights everywhere but Incentive (answer 65); the box said "everywhere".
+  assert.match(users, /<b>Manager<\/b><small>Admin's rights everywhere, except the Incentive page and changing, locking or deleting an Admin account\.<\/small>/);
   assert.match(users, /help: `Its own students \(Student Source: \$\{name\} Branch\): the whole card except the University Partner\. Adds students\.`/);
 });
 
