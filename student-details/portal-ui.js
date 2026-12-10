@@ -612,6 +612,14 @@
           const dayF = field('Day it happened', { kind: 'date', required: true });
           dayF.input.max = today;
           form.append(dayF.wrap);
+          // An application already recorded on the card (Record submission, Update) is said here (the review of 10 Dec 2026): the window
+          // asked the day again with nothing shown, and another day was saved as a note ("On 8 Dec 2026: applied") beside the recorded
+          // 10 Dec, which stays. Words only: nothing is chosen or filled in for the person (the 16 Nov 2026 rule).
+          const sq = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+          const tc = target();
+          const known = tc.university ? ((state && state.applications) || []).find((a) => a.applied && sq(a.university) === sq(tc.university) && (!tc.course || !a.course || sq(a.course) === sq(tc.course))) : null;
+          // (Its own class: td-done-now is hidden in the Application Team's window, as td-done-byadmin below.)
+          if (known) form.insertBefore(el('p', 'p-muted p-small p-wide td-done-known', `Already recorded on the card: applied on ${day(known.applied)}${known.offer ? `, ${known.offerType ? known.offerType.toLowerCase() + ' offer' : 'offer'} on ${day(known.offer)}` : ''}. That day stays; a different day here is kept only in the note.`), q.node.parentNode && q.node.parentNode.parentNode === form ? q.node.parentNode : form.firstChild);
           // Version 1.1: no answer and no day chosen in advance (the 16 Nov 2026 rule): the person chooses both.
           notesOptional = true;
           // The Why chosen goes to the server as its own answer: it is the reason kept on the university, and the note says it with

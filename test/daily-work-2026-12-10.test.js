@@ -36,3 +36,17 @@ test('"Not a partner" asks in plain words, naming the amber sign', () => {
   assert.match(b2b, /title: `Mark \$\{x\.name\} as/);
   assert.match(b2b, /show an amber ⚠ until the right partner is chosen/);
 });
+
+test('Mark as done on an application already recorded says so, in a line the Application Team sees, choosing nothing', () => {
+  const ui = read('portal-ui.js');
+  const at = ui.indexOf('Already recorded on the card: applied on');
+  assert.ok(at > 0, 'the line is there');
+  const line = ui.slice(ui.lastIndexOf('\n', at), ui.indexOf('\n', at));
+  assert.match(line, /td-done-known/, 'its own class: td-done-now is hidden in the Application Team\'s window');
+  assert.doesNotMatch(line, /td-done-now/);
+  // The day box and the answer stay empty (the 16 Nov 2026 rule): nothing in the new lines sets a value.
+  const block = ui.slice(ui.indexOf('const known = tc.university'), at + 400);
+  assert.doesNotMatch(block, /dayF\.input\.value\s*=|\.choose\(|value: known/);
+  const theme = fs.readFileSync(path.join(__dirname, '..', 'shared', 'theme.css'), 'utf8');
+  assert.doesNotMatch(theme, /td-done-known[^{]*\{[^}]*display:\s*none/);
+});
