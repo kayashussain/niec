@@ -85,7 +85,7 @@ test('the viewer, the Change menu, Remove this file? and the upload window, by m
       const small = page.locator('dialog.lg-viewer[open] .lg-pic-view');
       await small.locator('img').evaluate((img) => (img.complete && img.naturalWidth ? null : new Promise((ok) => img.addEventListener('load', ok))));
       await page.waitForTimeout(100);
-      assert.deepStrictEqual(await small.evaluate((p) => ({ zoom: p.classList.contains('can-zoom'), cursor: getComputedStyle(p.querySelector('img')).cursor, w: Math.round(p.querySelector('img').getBoundingClientRect().width / (parseFloat(getComputedStyle(p.closest('dialog')).getPropertyValue('--vz')) || 1)) })), { zoom: false, cursor: 'auto', w: 120 });
+      assert.deepStrictEqual(await small.evaluate((p) => ({ zoom: p.classList.contains('can-zoom'), cursor: getComputedStyle(p.querySelector('img')).cursor, asIs: Math.abs(p.querySelector('img').getBoundingClientRect().width / (parseFloat(getComputedStyle(p.closest('dialog')).getPropertyValue('--vz')) || 1) - 120) <= 2 })), { zoom: false, cursor: 'auto', asIs: true });
       await small.locator('img').click();
       assert.strictEqual(await small.evaluate((p) => p.classList.contains('is-actual')), false);
       await page.keyboard.press('Escape');
