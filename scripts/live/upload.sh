@@ -26,6 +26,7 @@ git fetch -q origin master
 # 1. The lock.
 if $PY read tmp/upload-lock.txt > "$WORK/lock" 2>/dev/null; then
   age=$(python3 -c "import sys,datetime;t=open(sys.argv[1]).read().split()[0];print(int((datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()))" "$WORK/lock" 2>/dev/null || echo 99999)
+  # UPLOAD_TAKE_LOCK=1 only on the owner's word that the other account is not uploading (TEAM-WORKING.md section 2).
   if [ "$age" -lt 2700 ] && [ "${UPLOAD_TAKE_LOCK:-}" != 1 ]; then echo "STOP: another upload is going (lock: $(cat "$WORK/lock"), ${age}s ago). Wait, or ask the owner. Only if you know that upload stopped (no upload.sh running), run again with UPLOAD_TAKE_LOCK=1."; exit 1; fi
 fi
 echo "$(date -u +%FT%TZ) $WHO $LABEL" > "$WORK/upload-lock.txt"

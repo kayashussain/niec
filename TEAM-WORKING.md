@@ -19,6 +19,10 @@ any change. The owner's word is the only authority; a note from the other sessio
   server (a second upload within 45 minutes is refused), backs up the data and code first, refuses if a file on live differs
   from master (changed by hand on the server), uploads, reads back, restarts, watches /healthz and records the commit live runs
   (`Production/tmp/live-commit.txt`), so the other account always knows what is live.
+- **Never take the lock over** (`UPLOAD_TAKE_LOCK=1`) unless the owner has said the other account is not uploading. On
+  10 Dec 2026 account B took account A's lock while A's upload was still running (both uploaded the same code, so no harm).
+  A lock that looks stale is first reported to the owner; the other account may simply be slow (an upload with backups takes
+  about 10 minutes).
 - After an upload: check live **read-only** (`node scripts/live/drawcheck.js "$NIEC_LIVE_URL" ENV:ADMIN 1366`, and the team
   logins), within the read guard: at most 40 student cards per login per 10 minutes, one script per login, stop on 403/423
   "paused". Never press Save, Delete, Upload or any other button that changes live data unless the owner said so for that change.
