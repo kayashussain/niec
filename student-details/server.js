@@ -2561,7 +2561,10 @@ async function servePage(req, res, file) {
       const uni = new URLSearchParams(search);
       const more = (page) => (page === 'sheet' && ownTeamMock(req.user) ? ['/api/mock-numbers']
         : page === 'university' && uni.get('u') && !uni.get('backup') && ownTeamBranch(req.user) ? ['/api/branch-universities'] : []);
-      const filled = await earlyAnswers.pageWithAnswers(handle, req, html, search, file, more);
+      // Speed round 4: a branch's Universities list asks for the branch's own students per university (universities-page.js) as soon as
+      // its scripts run; the page names it at its top instead (early-answers.js). Every other account is refused it, so it is not named.
+      const early = (page) => (page === 'universities' && ownTeamBranch(req.user) ? ['/api/branch-universities'] : []);
+      const filled = await earlyAnswers.pageWithAnswers(handle, req, html, search, file, more, early);
       if (filled != null && !res.headersSent) return send(res, 200, filled, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     } catch (e) { console.error('[early answers]', e); }
   }
