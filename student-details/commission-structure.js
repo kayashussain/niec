@@ -160,6 +160,8 @@ function createCommissionStructure({ direct, b2b, facts, activity, getWorkbook, 
     if (!intakeChoices(sheetNames()).some((n) => intakeKey(n) === intakeKey(intake))) { sendJSON(res, 400, { error: `"${intake}" is not an intake of the portal. Nothing was saved.` }); return true; }
     const fileId = String((body && body.fileId) || '');
     if (fileId && !(partner.agreements || []).some((a) => a.id === fileId)) { sendJSON(res, 400, { error: 'That PDF is not among this partner\'s files. Upload it again. Nothing was saved.' }); return true; }
+    // Deep review 5: a file uploaded as an agreement stays an agreement; it is never taken as a commission structure's PDF.
+    if (fileId && (partner.agreements || []).some((a) => a.id === fileId && a.kind === 'agreement')) { sendJSON(res, 400, { error: 'That file is an agreement, not a commission structure. Upload the commission PDF. Nothing was saved.' }); return true; }
     if (!Array.isArray(body.rows)) { sendJSON(res, 400, { error: 'The table is missing. Nothing was saved.' }); return true; }
     if (body.rows.length > LIMITS.rows) { sendJSON(res, 400, { error: `A commission structure holds at most ${LIMITS.rows} rows. Nothing was saved.` }); return true; }
     if (!fileId && !body.rows.length) { sendJSON(res, 400, { error: 'There is nothing to save: no PDF and no rows.' }); return true; }

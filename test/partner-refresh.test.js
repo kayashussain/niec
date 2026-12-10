@@ -313,3 +313,30 @@ test('a refresh cut off by a restart is run again, at most 3 times', async () =>
   fs.writeFileSync(file, JSON.stringify({ runs: [], inProgress: { started: '2026-12-10T07:00:00Z', by: 'resume', tries: 3 } }));
   assert.strictEqual(mk().interrupted(), false, 'three tries in a row: not tried again');
 });
+
+// Deep review 5 (10 Dec 2026): "at most 3 tries" holds for the Thursday schedule too. A run that breaks the server every time left its
+// mark at 3 tries, and the schedule (no good reading for 8 days, nothing written by a run that never ends) started it again every half
+// hour, each start counting from 1. Now the schedule counts on from the mark and waits while 3 tries in a row broke (a week at most);
+// Admin's Try again now still starts it at once.
+test('a run that breaks the server 3 times is not started again by the schedule every half hour', async () => {
+  const dir = tmp();
+  const facts = createFacts(dir);
+  facts.refreshable = () => [];
+  const b2b = { all: () => [] };
+  let t = Date.parse('2026-12-10T09:00:00Z');
+  const mk = () => createPartnerRefresh({ dir, facts, b2b, fetchImpl: async () => new Response('{}', { status: 200 }), now: () => new Date(t) });
+  const file = path.join(dir, 'partner-refresh.json');
+  fs.writeFileSync(file, JSON.stringify({ runs: [], inProgress: { started: '2026-12-10T07:00:00Z', by: 'resume', tries: 3 } }));
+  assert.strictEqual(mk().due(), false, 'three broken tries in a row: the schedule waits');
+  t = Date.parse('2026-12-18T09:00:00Z');
+  assert.strictEqual(mk().due(), true, 'a week later it is tried once more');
+  // A scheduled run over a mark counts on from it (it is the next try), so a crash then leaves 4, not 1.
+  fs.writeFileSync(file, JSON.stringify({ runs: [], inProgress: { started: '2026-12-10T07:00:00Z', by: 'resume', tries: 2 } }));
+  let seen = null;
+  const facts2 = { ...facts, refreshable: () => { seen = JSON.parse(fs.readFileSync(file, 'utf8')).inProgress; return []; } };
+  await createPartnerRefresh({ dir, facts: facts2, b2b, fetchImpl: async () => new Response('{}', { status: 200 }), now: () => new Date(t) }).run('schedule');
+  assert.strictEqual(seen.tries, 3, 'the schedule counts on from the mark');
+  fs.writeFileSync(file, JSON.stringify({ runs: [], inProgress: { started: '2026-12-10T07:00:00Z', by: 'resume', tries: 3 } }));
+  await createPartnerRefresh({ dir, facts: facts2, b2b, fetchImpl: async () => new Response('{}', { status: 200 }), now: () => new Date(t) }).run('admin');
+  assert.strictEqual(seen.tries, 1, "Admin's Try again now starts afresh");
+});

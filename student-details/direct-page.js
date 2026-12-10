@@ -420,9 +420,13 @@
     const s6 = step(5, 'Agreement files', '');
     const fileList = el('div', 'pu-files');
     const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+    // Deep review 5: only the agreements (answer 72): a commission structure's PDF is shown with its table, never here with a Remove
+    // (the rule of partner-profile.js isAgreement: a file marked as an agreement, or one saved before 10 Dec 2026 that no commission names).
+    const isAgreementFile = (a) => (a.kind ? a.kind === 'agreement' : ![...(uni.commissions || []), ...(uni.commissionStructures || [])].some((c) => c && c.fileId === a.id));
     function drawFiles() {
-      if (!uni.agreements.length) { fileList.replaceChildren(el('p', 'pu-hint', 'No agreement uploaded yet.')); return; }
-      fileList.replaceChildren(...uni.agreements.map((a) => {
+      const agreementFiles = (uni.agreements || []).filter(isAgreementFile);
+      if (!agreementFiles.length) { fileList.replaceChildren(el('p', 'pu-hint', 'No agreement uploaded yet.')); return; }
+      fileList.replaceChildren(...agreementFiles.map((a) => {
         const row = el('div', 'pu-file');
         const link = BACKUP ? el('span', '', a.name) : el('a', 'pu-link', a.name);
         if (!BACKUP) { link.href = `/api/direct/${uni.id}/files/${a.id}`; link.setAttribute('download', a.name); }

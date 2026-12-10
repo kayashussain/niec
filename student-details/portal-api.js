@@ -4461,6 +4461,8 @@ function createPortalApi({
       });
     }
     out.commission = kind === 'direct' ? (p.slabs || []).length + (String(p.paymentTerms || '').trim() ? 1 : 0) : (p.commissions || []).length;
+    // Deep review 5: a commission structure typed in with no PDF (answer 72) is commission too; Delete would have lost it.
+    out.commission += (p.commissionStructures || []).length;
     out.files = (p.agreements || []).length;
     return out;
   }
@@ -4554,7 +4556,7 @@ function createPortalApi({
         return true;
       }
       const gone = b2b.removeAgreement(id, fid, req.user.label);
-      if (gone.error) { sendJSON(res, 404, { error: gone.error }); return true; }
+      if (gone.error) { sendJSON(res, gone.inUse ? 409 : 404, { error: gone.error }); return true; }
       record(`Removed the agreement ${gone.removed.name} from ${gone.university.name}`);
       sendJSON(res, 200, gone.university);
       return true;

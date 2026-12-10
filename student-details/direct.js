@@ -157,9 +157,11 @@ const STARTERS = [
 // picked), because the B2B commission PDFs are kept in the same list; a file saved before then has no kind.
 const FILE_KINDS = ['agreement', 'commission'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// A day that is on the calendar (deep review 5: "2027-13-45" was kept and shown as "45 undefined 2027").
+const realDay = (v) => { if (!DAY.test(String(v || ''))) return false; const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; };
 const agreementsOf = (u) => (Array.isArray(u.agreements) ? u.agreements : []).filter((a) => a && /^[a-f0-9]{12}$/.test(a.id)).map((a) => ({
   id: a.id, name: fileName(a.name), size: Number(a.size) || 0, uploadedAt: a.uploadedAt || '', uploadedBy: a.uploadedBy || '', ext: Object.prototype.hasOwnProperty.call(FILE_TYPES, a.ext) ? a.ext : '',
-  ...(FILE_KINDS.includes(a.kind) ? { kind: a.kind } : {}), ...(DAY.test(String(a.validFrom || '')) ? { validFrom: a.validFrom } : {}),
+  ...(FILE_KINDS.includes(a.kind) ? { kind: a.kind } : {}), ...(realDay(a.validFrom) ? { validFrom: a.validFrom } : {}),
 }));
 // The commission structure of each intake (answer 72, 10 Dec 2026; commission-structure.js): kept on the record, never sent to a team
 // (partner-access.js), and only when there is one, so an older record reads exactly as before.
@@ -341,7 +343,7 @@ function createDirect(dir, {
       const fid = newId();
       fs.mkdirSync(filesDir(id), { recursive: true });
       writeFileAtomic(path.join(filesDir(id), fid + ext), bytes);
-      const validFrom = DAY.test(String((extra && extra.validFrom) || '')) ? extra.validFrom : '';
+      const validFrom = realDay(extra && extra.validFrom) ? extra.validFrom : '';
       const entry = { id: fid, name: shown, size: bytes.length, uploadedAt: now().toISOString(), uploadedBy: by || '', ext, ...(kind ? { kind } : {}), ...(validFrom ? { validFrom } : {}) };
       const universities = [...data.universities];
       universities[i] = { ...data.universities[i], agreements: [...current, entry], updatedAt: now().toISOString(), updatedBy: by };
@@ -361,6 +363,9 @@ function createDirect(dir, {
       const i = data.universities.findIndex((u) => u.id === id);
       const entry = i !== -1 && agreementsOf(data.universities[i]).find((a) => a.id === fid);
       if (!entry) return { error: 'No such file.' };
+      // Deep review 5: the PDF of a saved commission structure is not removed from under it (its table would point at nothing).
+      const usedBy = require('./commission-structure').cleanStructures(data.universities[i].commissionStructures).find((e) => e.fileId === fid);
+      if (usedBy) return { error: `${entry.name} is the PDF of the commission structure of ${usedBy.intake}. Remove that commission structure first.`, inUse: true };
       const universities = [...data.universities];
       universities[i] = { ...data.universities[i], agreements: agreementsOf(data.universities[i]).filter((a) => a.id !== fid), updatedAt: now().toISOString(), updatedBy: by };
       // The list first, then the file (7 Dec 2026): a list that cannot be written (a full disk) keeps the file it still names.
