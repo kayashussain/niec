@@ -1,5 +1,5 @@
 // The second security review of the agent portal (10 Dec 2026): what answer 81 added after the first review (agent-sic.js: earnings,
-// payments, payment requests with invoices, the sign-up link). Each test here failed before its fix:
+// payments, payment requests with invoices). Each test here failed before its fix:
 //   1. A payment Admin saved while the agent's invoice was still uploading was lost (the card was read before the upload and written
 //      back after it). The card is read again once the body has arrived.
 //   2. A double press sent the same payment request twice (two tasks to Admin), and saved the same payment to the agent twice.

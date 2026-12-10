@@ -36,11 +36,6 @@
     const res = await fetch('/api/agent/news', { cache: 'no-store' });
     if (!res.ok) throw new Error('The news could not be read.');
     const news = await res.json();
-    // Answer 81: the students who signed up through the agent's own sign-up link (agent-sic.js) are news too.
-    try {
-      const su = await fetch('/api/agent/signups', { cache: 'no-store' });
-      if (su.ok) news.events = [...(news.events || []), ...(((await su.json()).events) || [])].sort((x, y) => String(y.at).localeCompare(String(x.at)));
-    } catch (e) { /* the rest of the news is shown */ }
     last = { who, news };
     // A first visit: where each student is now is the starting point (the last week's NIEC news still counts as new).
     if (!read(who)) {

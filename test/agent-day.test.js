@@ -171,5 +171,5 @@ test('agent day: the pages\' faults stay fixed', () => {
   assert.ok(answer.indexOf("v('status') === 'Refused' && !v('note')") > 0 && answer.indexOf("v('status') === 'Refused' && !v('note')") < answer.indexOf('send(form'), 'the note is asked first');
   assert.match(pay, /data-role="paidHint"/);
   // No em or en dash in what this review touched.
-  for (const f of ['agent-page.js', 'agent-portal.css', 'agent-requests-box.js', 'agent-pay-admin.js', 'agent-admin.js']) assert.ok(!/[–—]/.test(read(f)), f);
+  for (const f of ['agent-page.js', 'agent-portal.css', 'agent-requests-box.js', 'agent-pay-admin.js', 'agent-admin.js']) assert.ok(!/[\u2013\u2014]/.test(read(f)), f);
 });

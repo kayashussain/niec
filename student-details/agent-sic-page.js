@@ -3,8 +3,6 @@
 //                             the partner or the share), and "Your earnings": the students with the visa, the amount NIEC entered for
 //                             each, the payments NIEC made, the payment requests with their answer, the balance per currency, and
 //                             "Payment request" (amount, currency, the student, a note, an invoice PDF up to 5 MB), checked first.
-//   Every page                "Your student sign-up link" in the account menu: the public link, its QR code, Copy link and the On / Off
-//                             switch (the owner switches it; a team member sees and copies it).
 // Everything comes from /api/agent/* (agent-sic.js), which checks every right again.
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,80 +153,7 @@
     drawEarnings(sec);
   }
 
-  // ---- Your student sign-up link (every agent login sees and copies it; the owner switches it) ----
-  function loadQr() {
-    if (window.Sr360Qr) return Promise.resolve(window.Sr360Qr);
-    return new Promise((resolve, reject) => { const sc = document.createElement('script'); sc.src = '/qr.js'; sc.onload = () => resolve(window.Sr360Qr); sc.onerror = reject; document.head.append(sc); });
-  }
-  const fullLink = (url) => location.origin + '/apply/' + String(url || '').split('/').pop();
-  async function linkWindow() {
-    if (document.getElementById('agLinkWin')) return;
-    let d;
-    try { d = await api('/api/agent/signup-link'); } catch (e) { toast(e.message, 'error'); return; }
-    const { dlg, body, btns, msg } = windowOf('agLinkWin', 'Your student sign-up link', 'Share it on your website, social media or a poster: a student who signs up becomes your student at Inquiry, and NIEC is told.');
-    const close = document.createElement('button'); close.type = 'button'; close.className = 'ag-btn ag-plain'; close.textContent = 'Close';
-    close.addEventListener('click', () => dlg.close());
-    const draw = async () => {
-      msg.textContent = '';
-      btns.querySelectorAll('button:not(.ag-grow)').forEach((b) => b.remove());
-      if (!d.made) {
-        body.innerHTML = d.owner ? '<p class="ag-empty">You have no sign-up link yet. Make it: it opens a short form with your name on it (first and last name, email, phone, the intake and the course wanted).</p>'
-          : '<p class="ag-empty">Your owner has not made the sign-up link yet. Ask your owner to make it from this menu.</p>';
-        if (d.owner) {
-          const make = document.createElement('button'); make.type = 'button'; make.className = 'ag-btn'; make.textContent = 'Make the link and switch it on';
-          make.addEventListener('click', async () => { make.disabled = true; try { d = await api('/api/agent/signup-link', { on: true }); toast('Your sign-up link is on.'); draw(); } catch (e) { msg.textContent = e.message; make.disabled = false; } });
-          btns.append(close, make);
-          make.focus();
-        } else { btns.append(close); close.focus(); }
-        return;
-      }
-      const link = fullLink(d.url);
-      body.innerHTML = `<div class="ag-link-grid"><div class="ag-qr" aria-label="QR code of your sign-up link" role="img"><span class="ui-skeleton" style="height:180px;width:180px"></span></div>
-        <div class="ag-link-side">
-          <label class="ag-link-label" for="agLinkUrl">Your link</label>
-          <div class="ag-link-row"><input class="ag-input" id="agLinkUrl" readonly value="${esc(link)}" /><button type="button" class="ag-btn ag-plain" id="agLinkCopy">Copy link</button></div>
-          <div class="ag-switch-row">${d.owner ? `<button type="button" class="ag-switch" role="switch" id="agLinkOn" aria-checked="${d.on}"><span class="ag-switch-knob" aria-hidden="true"></span><span>${d.on ? 'On: the form takes sign-ups' : 'Off: the page says "This form is closed"'}</span></button>`
-            : `<span class="ag-pill ${d.on ? 'ok' : ''}">${d.on ? 'On' : 'Off'}</span><span class="ag-dim">${d.on ? 'The form takes sign-ups.' : 'The page says "This form is closed". Your owner switches it.'}</span>`}</div>
-          <p class="ag-dim">${d.today} of ${d.limit} sign-ups today. Each one shows in What's new and in All Students, at Inquiry.</p>
-          <a class="ag-link" href="${esc(link)}" target="_blank" rel="noopener">Open the page</a>
-        </div></div>`;
-      btns.append(close);
-      loadQr().then((Q) => { const box = body.querySelector('.ag-qr'); if (box && Q) box.innerHTML = Q.svg(link, { size: 180 }); }).catch(() => { const box = body.querySelector('.ag-qr'); if (box) box.innerHTML = '<p class="ag-dim">The QR code did not load.</p>'; });
-      body.querySelector('#agLinkCopy').addEventListener('click', async () => {
-        const input = body.querySelector('#agLinkUrl');
-        try { await navigator.clipboard.writeText(input.value); toast('Link copied.'); } catch (e) { input.select(); toast('Press Ctrl+C to copy the link.', 'info'); }
-      });
-      const sw = body.querySelector('#agLinkOn');
-      if (sw) {
-        sw.addEventListener('click', async () => {
-          const next = !d.on;
-          if (!next && window.NiecUI && !(await window.NiecUI.confirm('Anyone who opens your link will see "This form is closed" until you switch it on again.', { title: 'Switch the sign-up link off?', confirmText: 'Switch off' }))) return;
-          sw.disabled = true;
-          try { d = await api('/api/agent/signup-link', { on: next }); toast(next ? 'Your sign-up link is on.' : 'Your sign-up link is off.'); await draw(); const again = document.getElementById('agLinkOn'); if (again) again.focus(); } catch (e) { msg.textContent = e.message; sw.disabled = false; }
-        });
-      }
-      body.querySelector('#agLinkCopy').focus();
-    };
-    dlg.showModal();
-    await draw();
-  }
-
-  function wireLink() {
-    if (window.__agSicLink) return;
-    window.__agSicLink = true;
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('a.niec-signup');
-      if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault();
-      const h = a.closest('.niec-header');
-      if (h && h.accountMenu) h.accountMenu.setOpen(false);
-      linkWindow();
-    });
-    if (location.hash === '#signup-link') { history.replaceState(null, '', location.pathname + location.search); linkWindow(); }
-  }
-
   function after(page, me) {
-    wireLink();
     if (page === 'commission' && me && me.owner) commissionExtras(me);
   }
   window.AgentSic = { after, commissionRows };

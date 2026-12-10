@@ -240,14 +240,11 @@ const STATIC_FILES = {
   '/bd-page.js': 'text/javascript; charset=utf-8',
   '/agent-admin.js': 'text/javascript; charset=utf-8',
   '/agent-requests-box.js': 'text/javascript; charset=utf-8',
-  // Answer 81 (10 Dec 2026, agent-sic.js): All Students' outcome tabs and Applications view, the Commission download and Your earnings,
-  // the sign-up link window (the agent's pages), Payments to the agent (Partners > Agents) and the public sign-up page /apply/<token>.
+  // Answer 81 (10 Dec 2026, agent-sic.js): All Students' outcome tabs and Applications view, the Commission download and Your earnings
+  // (the agent's pages) and Payments to the agent (Partners > Agents). The student sign-up link is removed (answer 82).
   '/agent-sic-page.js': 'text/javascript; charset=utf-8',
   '/agent-sic.css': 'text/css; charset=utf-8',
   '/agent-pay-admin.js': 'text/javascript; charset=utf-8',
-  '/apply.html': 'text/html; charset=utf-8',
-  '/agent-apply.js': 'text/javascript; charset=utf-8',
-  '/agent-apply.css': 'text/css; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
   '/all-students.css': 'text/css; charset=utf-8', // All Students' own look (the owner, 6 Dec 2026)
   // Version 1.6, task J: the card's documents. doc-shrink.js makes a picture or a PDF 5 MB or smaller in the browser; the PDF reader
@@ -1781,7 +1778,7 @@ const agentPortal = require('./agent-portal').createAgentPortal({
   mockTeam: () => portalBookings, requests: agentRequests, partnerProfile, studentFiles,
 });
 // Answer 81 (10 Dec 2026, agent-sic.js): the agent's outcomes and applications, its earnings and payment requests, Payments to the agent
-// on Partners > Agents, and the agent's student sign-up link with its public page /apply/<token>.
+// on Partners > Agents. The student sign-up link of answer 81 is removed (answer 82: no student access).
 const agentSic = require('./agent-sic').createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir: DATA_DIR });
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.
 setInterval(() => { mockTeam.tick().catch((e) => console.error('[bookings]', e.message)); }, 5 * 60 * 1000).unref();
@@ -2251,8 +2248,6 @@ const handle = async (req, res) => {
     if (await mockTeam.handlePublic(req, res, urlPath, serveStatic)) return;
     // An agent company's registration page and its form (answer 76.1): no login; a request waits for approval (agent-portal.js).
     if (await agentPortal.handlePublic(req, res, urlPath, serveStatic)) return;
-    // An agent's student sign-up page and its form (answer 81): no login; a closed or unknown link names nobody (agent-sic.js).
-    if (await agentSic.handlePublic(req, res, urlPath, serveStatic)) return;
     // The Advisor connector checks its own secret in the address, so it answers before the login.
     if (await advisor.handle(req, res, urlPath)) return;
     if (await advisorWrite.handle(req, res, urlPath)) return;
@@ -2575,7 +2570,7 @@ const handle = async (req, res) => {
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')
       || ['/api/events', '/api/presence', '/api/data', '/api/revision'].includes(urlPath);
     if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
-    if (await agentSic.handle(req, res, urlPath)) return; // answer 81: earnings, payments, outcomes, applications, the sign-up link (agent-sic.js)
+    if (await agentSic.handle(req, res, urlPath)) return; // answer 81: earnings, payments, outcomes, applications (agent-sic.js)
     if (await agentPortal.handle(req, res, urlPath)) return; // answer 76: agents, their registrations and Business Development (agent-portal.js)
     if (await commissionStructures.handle(req, res, urlPath)) return; // answer 72: commission structures (commission-structure.js)
     if (await mockTeam.handle(req, res, urlPath)) return;

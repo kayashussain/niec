@@ -4,7 +4,6 @@
 //                           agent owner's payment requests with the invoice, answered Waiting, Paid or Refused with a note, and the
 //                           balance per currency. The agent's owner reads all of it on its Commission page; nothing of NIEC's own
 //                           commission, the partner or the share is part of it.
-//   Student sign-up link    whether the agent's public link is on, the link itself, and Switch off / Switch on.
 // The server (agent-sic.js) checks every right and writes every change in Activity.
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,40 +93,20 @@
     });
   }
 
-  function linkHtml(agent, d) {
-    const l = d.signupLink;
-    const full = l ? location.origin + '/apply/' + String(l.url).split('/').pop() : '';
-    return `<div class="bp-panel-head"><h3>Student sign-up link</h3></div>${l
-      ? `<p class="bp-notes"><span class="ag-pill ${l.on ? 'ok' : ''}">${l.on ? 'On' : 'Off'}</span> ${l.on ? 'Students can sign up as this agent\'s students.' : 'The page says "This form is closed".'}</p><div class="ag-pay-link"><code>${esc(full)}</code></div><p class="bp-hero-sub">Switched ${l.on ? 'on' : 'off'}${l.by ? ` by ${esc(l.by)}` : ''}${l.at ? `, ${esc(day(l.at))}` : ''}. The agent's owner switches it from its account menu.</p><div class="ag-actions">${btn(l.on ? 'Switch off' : 'Switch on', 'btn btn-sm', 'data-act="link"')}</div>`
-      : '<p class="bp-notes">Not made yet. The agent\'s owner makes it from its account menu ("Your student sign-up link").</p>'}`;
-  }
-
   async function mount(page, agent) {
     const sec = document.createElement('section');
     sec.className = 'bp-panel ag-pay';
     sec.id = 'agPay';
-    const link = document.createElement('section');
-    link.className = 'bp-panel ag-pay ag-pay-signup';
     const draw = async () => {
       let d;
       try { d = await api(`/api/agents/${agent.id}/payments`); } catch (e) { sec.innerHTML = `<div class="bp-panel-head"><h3>Payments to the agent</h3></div><p class="ag-msg">${esc(e.message)}</p>`; return; }
       sec.innerHTML = paymentsHtml(agent, d);
-      link.innerHTML = linkHtml(agent, d);
-      const lb = link.querySelector('[data-act="link"]');
-      if (lb) {
-        lb.addEventListener('click', async () => {
-          const on = !d.signupLink.on;
-          if (!on && window.NiecUI && !(await window.NiecUI.confirm(`Anyone who opens ${agent.name}'s sign-up link will see "This form is closed" until it is switched on again.`, { title: 'Switch the sign-up link off?', confirmText: 'Switch off', danger: true }))) return;
-          lb.disabled = true;
-          try { await api(`/api/agents/${agent.id}/signup-link`, { on }); toast(on ? 'Sign-up link switched on.' : 'Sign-up link switched off.'); draw(); } catch (e) { toast(e.message, 'error'); lb.disabled = false; }
-        });
-      }
       wireOnce(d);
     };
     let current = null;
     const wireOnce = (d) => { current = d; if (!sec.dataset.wired) { sec.dataset.wired = '1'; wirePayments(sec, agent, new Proxy({}, { get: (t, k) => current[k] }), draw); } };
     const bar = page.querySelector('.bp-viewbar, .pl-viewbar');
-    if (bar) { bar.before(sec); bar.before(link); } else page.append(sec, link);
+    if (bar) bar.before(sec); else page.append(sec);
     sec.innerHTML = '<div class="bp-panel-head"><h3>Payments to the agent</h3></div><span class="ui-skeleton" style="height:48px;display:block"></span>';
     await draw();
   }

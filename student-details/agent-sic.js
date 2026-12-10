@@ -9,18 +9,16 @@
 //                               per currency. POST /api/agent/payment-requests (an invoice PDF as the body, up to 5 MB, optional).
 //   Payments to the agent       /api/agents/:id/payments...: Admin and the Manager enter the amount earned per student and the payments
 //                               made, and answer a request (Waiting, Paid or Refused, with a note). Every change is written in Activity.
-//   The sign-up link            /api/agent/signup-link (owner switches it; members see and copy it), /api/agents/:id/signup-link (Admin
-//                               and the Manager), and the public page /apply/<token>: a student who signs up becomes the agent's own
-//                               student at Inquiry, exactly as the agent's own Add student makes one, with a task to Admin.
 //
-// Stored on the agent's card in agents.json (approved by the owner, 10 Dec 2026): agentPayments { earned, paid, requests } and
-// signupLink { token, on, at, by, recent }. Invoices are kept in the data folder under agent-invoices/<agent id>/<request id>.pdf.
+// Stored on the agent's card in agents.json (approved by the owner, 10 Dec 2026): agentPayments { earned, paid, requests }. The student
+// sign-up link of answer 81 was removed by answer 82 (no student access); an old signupLink on an agent is ignored. Invoices are kept
+// in the data folder under agent-invoices/<agent id>/<request id>.pdf.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Teams = require('../shared/teams');
-const { sendJSON, send, readJSONBody, readRawBody, clientIp } = require('../shared/server-utils');
+const { sendJSON, send, readJSONBody, readRawBody } = require('../shared/server-utils');
 const { writeFileAtomic } = require('../shared/server-utils');
 const { looksLike } = require('./direct');
 const { intakeKey } = require('./commission-structure');
@@ -32,11 +30,10 @@ const text = (v) => (v == null ? '' : String(v)).trim();
 const STATUS = Teams.STATUS || 'APPLICATION STATUS';
 const ROW = /^[\w-]{1,64}$/;
 const ID = /^[a-f0-9]{12}$/;
-const TOKEN = /^[a-f0-9]{24}$/;
 const CURRENCIES = ['GBP', 'NPR'];
 const REQUEST_STATUSES = ['Waiting', 'Paid', 'Refused'];
 const INVOICE_MAX = 5 * 1024 * 1024;
-const LIMITS = { earned: 2000, paid: 2000, requests: 500, waiting: 20, recent: 400 };
+const LIMITS = { earned: 2000, paid: 2000, requests: 500, waiting: 20 };
 const DAY = 86400000;
 const TWIN_MS = 60000; // the same payment or request again within a minute is a double press, not a second one
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
@@ -63,24 +60,6 @@ function outcomeOf(row) {
   return { active: !withdrawn && !refused, visa, refused, withdrawn };
 }
 
-// The intakes a student may ask for on the public form: the next four seasons (January, April/May, September), then "Not sure yet".
-function intakeChoices(now) {
-  const d = now();
-  let y = d.getUTCFullYear();
-  const m = d.getUTCMonth() + 1;
-  const seasons = [[1, 'January'], [5, 'April/May'], [9, 'September']];
-  let i = seasons.findIndex(([start]) => start > m);
-  if (i === -1) { i = 0; y += 1; }
-  const out = [];
-  for (let k = 0; k < 4; k += 1) {
-    const [, name] = seasons[i];
-    out.push(`${name} ${y}`);
-    i += 1;
-    if (i === seasons.length) { i = 0; y += 1; }
-  }
-  return [...out, 'Not sure yet'];
-}
-
 function cleanPayments(p) {
   const src = p && typeof p === 'object' ? p : {};
   const earned = (Array.isArray(src.earned) ? src.earned : []).filter((e) => e && ROW.test(String(e.studentId || '')) && amountOf(e.amount) !== null && CURRENCIES.includes(e.currency))
@@ -93,18 +72,11 @@ function cleanPayments(p) {
       at: str(e.at, 40), by: str(e.by, 120), status: REQUEST_STATUSES.includes(e.status) ? e.status : 'Waiting', decidedAt: str(e.decidedAt, 40), decidedBy: str(e.decidedBy, 120), answer: str(e.answer, 500) })).slice(0, LIMITS.requests);
   return { earned, paid, requests };
 }
-function cleanSignup(s) {
-  if (!s || typeof s !== 'object' || !TOKEN.test(String(s.token || ''))) return null;
-  return { token: s.token, on: s.on === true, at: str(s.at, 40), by: str(s.by, 120),
-    recent: (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && ROW.test(String(r.id || '')) && str(r.at, 40)).map((r) => ({ id: r.id, at: str(r.at, 40) })).slice(-LIMITS.recent) };
-}
-
 function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir, now = () => new Date() }) {
   const isAgentUser = (u) => Boolean(u && u.role === 'agent');
   const cardOf = (u) => (isAgentUser(u) && u.agent ? agents.get(u.agent) : null);
   const studentCard = (row) => (cards.has(row._id) ? cards.get(row._id) : { notes: [], tasks: [], options: [] });
   const paymentsOf = (card) => cleanPayments(card && card.agentPayments);
-  const signupOf = (card) => cleanSignup(card && card.signupLink);
   const ownRows = (card) => agentPortal.ownRows(card);
   const record = (req, user, action, line) => activity.record(req, user, action, { app: 'Agents', changes: [line] });
   const money = (n, c) => `${c === 'GBP' ? '£' : 'Rs '}${round2(n).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -258,8 +230,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     let card = cardAsked;
     const u = req.user;
     if (req.method === 'GET' && !rest) {
-      const link = signupOf(card);
-      sendJSON(res, 200, { ...earningsFor(card, true), signupLink: link ? { url: `/apply/${link.token}`, on: link.on, at: link.at, by: link.by } : null });
+      sendJSON(res, 200, earningsFor(card, true));
       return true;
     }
     const inv = rest.match(/^\/requests\/([a-f0-9]{12})\/invoice$/);
@@ -335,110 +306,17 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     return true;
   }
 
-  // ---- the sign-up link ----
-  function setSignup(card, on, by) {
-    const old = signupOf(card);
-    const link = { token: old ? old.token : crypto.randomBytes(12).toString('hex'), on, at: now().toISOString(), by: str(by, 120), recent: old ? old.recent : [] };
-    const out = agents.setAgentExtra(card.id, 'signupLink', link, by);
-    return out.error ? out : { link: cleanSignup(out.university.signupLink) };
-  }
-  const todayCount = (link) => { const d = now().toISOString().slice(0, 10); return link ? link.recent.filter((r) => r.at.slice(0, 10) === d).length : 0; };
-  const linkView = (link, owner) => ({ url: link ? `/apply/${link.token}` : '', on: Boolean(link && link.on), made: Boolean(link), owner, today: todayCount(link), limit: 50 });
-
-  // ---- the public sign-up page (/apply/<token>) ----
-  const ipHits = new Map(); // ip -> { day, count }
-  function ipTooMany(ip) {
-    const d = now().toISOString().slice(0, 10);
-    const h = ipHits.get(ip);
-    const mine = h && h.day === d ? h : { day: d, count: 0 };
-    if (mine.count >= 5) return true;
-    mine.count += 1;
-    ipHits.set(ip, mine);
-    if (ipHits.size > 5000) ipHits.clear();
-    return false;
-  }
-  const cardOfToken = (token) => (TOKEN.test(token) ? agents.all().find((a) => { const l = signupOf(a); return l && l.token === token; }) || null : null);
-  const openCard = (card) => { const l = card && signupOf(card); return Boolean(l && l.on && card.status !== 'Ended'); };
-  async function handlePublic(req, res, urlPath, serveStatic) {
-    if (req.method === 'GET' && /^\/apply\/[a-f0-9]{24}\/?$/.test(urlPath)) { req.url = '/apply.html'; serveStatic(req, res); return true; }
-    if (req.method === 'GET' && ['/agent-apply.js', '/agent-apply.css'].includes(urlPath)) { serveStatic(req, res); return true; }
-    const m = urlPath.match(/^\/api\/apply\/([a-f0-9]{24})$/);
-    if (!m && !urlPath.startsWith('/api/apply/')) return false;
-    if (!m) { sendJSON(res, 404, { error: 'This form is closed.' }); return true; }
-    const card = cardOfToken(m[1]);
-    // A link that is unknown, off or of an agent NIEC stopped working with reads the same: closed, naming nobody.
-    if (req.method === 'GET') {
-      if (!openCard(card)) { sendJSON(res, 200, { closed: true }); return true; }
-      sendJSON(res, 200, { closed: false, agent: card.name, intakes: intakeChoices(now) });
-      return true;
-    }
-    if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
-    if (ipTooMany(clientIp(req) || 'unknown')) { sendJSON(res, 429, { error: 'Too many sign-ups from this connection today. Please try again tomorrow.' }); return true; }
-    let body;
-    try { body = await readJSONBody(req, 16 * 1024); } catch (e) { sendJSON(res, e.statusCode || 400, { error: 'The form could not be read. Please reload the page and try again.' }); return true; }
-    const b = body && typeof body === 'object' ? body : {};
-    if (!openCard(card)) { sendJSON(res, 410, { closed: true, error: 'This form is closed.' }); return true; }
-    // A box people never see: only a program filling in every field fills it. It is answered as if sent, and nothing is kept.
-    if (text(b.website)) { sendJSON(res, 200, { ok: true }); return true; }
-    const link = signupOf(card);
-    if (todayCount(link) >= 50) { sendJSON(res, 429, { error: 'This form takes no more sign-ups today. Please try again tomorrow.' }); return true; }
-    const first = str(b.first, 120);
-    const last = str(b.last, 120);
-    const email = str(b.email, 160);
-    const phone = str(b.phone, 40);
-    if (!first || !last) { sendJSON(res, 400, { error: 'Please enter your first and last name.' }); return true; }
-    if (!email) { sendJSON(res, 400, { error: 'Please enter your email.' }); return true; }
-    if (!phone) { sendJSON(res, 400, { error: 'Please enter your phone number.' }); return true; }
-    if (b.consent !== true) { sendJSON(res, 400, { error: 'Please tick the box to agree that we may contact you.' }); return true; }
-    const intakes = intakeChoices(now);
-    const intake = intakes.includes(text(b.intake)) ? text(b.intake) : '';
-    const course = str(b.course, 200);
-    // The student is made exactly as the agent's own Add student makes one (portal.addAgentStudent): the agent's own, at Inquiry, on the
-    // newest intake, with the same checks. Signed as the agent's sign-up link.
-    const fake = Object.create(req);
-    fake.user = { id: '', name: `${card.name}, student sign-up link`, label: `${card.name}, student sign-up link`, role: 'agent', agent: card.id };
-    const wanted = [intake && intake !== 'Not sure yet' ? `the ${intake} intake` : '', course ? `to study ${course}` : ''].filter(Boolean).join(', ');
-    const note = `Signed up through the agent's student sign-up link${wanted ? `: wants ${wanted}` : ''}.`;
-    const out = portal.addAgentStudent(fake, card.name, { fields: { 'FIRST NAME': first, 'LAST NAME': last, EMAIL: email, 'CONTACT NUMBER': phone }, note });
-    if (out.status === 409 && /already has a student/.test(String(out.json && out.json.error))) {
-      // Already in Student Recruit 360 (another agent's, NIEC's own, or this agent's): nothing is said to the public, nothing is added.
-      activity.record(req, fake.user, 'Agent sign-up', { app: 'Agent portal', changes: [`A sign-up through ${card.name}'s student sign-up link matched a student already in Student Recruit 360; nothing was added`] });
-      sendJSON(res, 200, { ok: true });
-      return true;
-    }
-    if (out.status !== 200) { sendJSON(res, out.status === 409 ? 503 : out.status, { error: out.status === 400 ? out.json.error : 'The form could not be sent just now. Please try again later.' }); return true; }
-    const id = out.json.id;
-    const fresh = signupOf(agents.get(card.id)) || link;
-    agents.setAgentExtra(card.id, 'signupLink', { ...fresh, recent: [...fresh.recent, { id, at: now().toISOString() }].slice(-LIMITS.recent) }, fake.user.name, { quiet: true });
-    activity.record(req, fake.user, 'Added student', { app: 'Agent portal', changes: [`${first} ${last} signed up through ${card.name}'s student sign-up link (added to ${out.json.intake})`] });
-    try { portal.agentTask(fake, id, `New student from the agent ${card.name}'s sign-up link: ${first} ${last}.${wanted ? ` Wants ${wanted}.` : ''} Please check the details and pass the student on to the right team.`); } catch (e) { /* the student is kept */ }
-    sendJSON(res, 200, { ok: true });
-    return true;
-  }
-
   // ---- the answers behind the login ----
   async function handle(req, res, urlPath) {
     const u = req.user;
-    const a = urlPath.match(/^\/api\/agents\/([a-f0-9]{12})\/(payments|signup-link)(\/.*)?$/);
+    const a = urlPath.match(/^\/api\/agents\/([a-f0-9]{12})\/(payments)(\/.*)?$/);
     if (a) {
       if (!Teams.hasAdminRights(u)) { sendJSON(res, 403, { error: 'This is for Admin and the Manager.' }); return true; }
       const card = agents.get(a[1]);
       if (!card) { sendJSON(res, 404, { error: 'No such agent.' }); return true; }
-      if (a[2] === 'payments') return adminPayments(req, res, card, a[3] || '');
-      if (a[3]) { sendJSON(res, 404, { error: 'Not found' }); return true; }
-      if (req.method === 'GET') { const l = signupOf(card); sendJSON(res, 200, linkView(l, false)); return true; }
-      if (req.method !== 'POST') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
-      let body = {};
-      try { body = (await readJSONBody(req, 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
-      const fresh = agents.get(card.id);
-      if (!fresh || !signupOf(fresh)) { sendJSON(res, 409, { error: `${card.name} has not made its sign-up link yet.` }); return true; }
-      const out = setSignup(fresh, body.on === true, u.name);
-      if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-      record(req, u, 'Edited partners', `${card.name}: student sign-up link switched ${out.link.on ? 'on' : 'off'}`);
-      sendJSON(res, 200, { ok: true, signupLink: { url: `/apply/${out.link.token}`, on: out.link.on, at: out.link.at, by: out.link.by } });
-      return true;
+      return adminPayments(req, res, card, a[3] || '');
     }
-    const mine = ['/api/agent/applications', '/api/agent/earnings', '/api/agent/signup-link', '/api/agent/signups'].includes(urlPath) || /^\/api\/agent\/payment-requests(\/[a-f0-9]{12}\/invoice)?$/.test(urlPath);
+    const mine = ['/api/agent/applications', '/api/agent/earnings'].includes(urlPath) || /^\/api\/agent\/payment-requests(\/[a-f0-9]{12}\/invoice)?$/.test(urlPath);
     if (!mine) return false;
     if (!isAgentUser(u)) { sendJSON(res, 403, { error: "This is for an agent's own login." }); return true; }
     const card = cardOf(u);
@@ -447,31 +325,6 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     if (urlPath === '/api/agent/applications') {
       if (req.method !== 'GET') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
       sendJSON(res, 200, applicationsFor(card));
-      return true;
-    }
-    if (urlPath === '/api/agent/signups') {
-      // The agent's What's new: the students who signed up through its link in the last 30 days (still its own).
-      if (req.method !== 'GET') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
-      const link = signupOf(card);
-      const own = new Map(ownRows(card).map((f) => [f.row._id, f]));
-      const since = now().getTime() - 30 * DAY;
-      const events = (link ? link.recent : []).filter((r) => own.has(r.id) && Date.parse(r.at) >= since)
-        .map((r) => ({ kind: 'signup', id: `su:${r.id}`, studentId: r.id, student: portal.nameOf(own.get(r.id).row), at: r.at, text: 'Signed up through your student sign-up link' }));
-      sendJSON(res, 200, { events });
-      return true;
-    }
-    if (urlPath === '/api/agent/signup-link') {
-      if (req.method === 'GET') { sendJSON(res, 200, linkView(signupOf(card), owner)); return true; }
-      if (req.method !== 'POST') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
-      if (!owner) { sendJSON(res, 403, { error: "Only your agent's owner switches the sign-up link on or off." }); return true; }
-      let body = {};
-      try { body = (await readJSONBody(req, 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
-      const fresh = agents.get(card.id); // read again after the body: a sign-up meanwhile stays counted
-      if (!fresh || fresh.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
-      const out = setSignup(fresh, body.on === true, u.name);
-      if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-      record(req, u, 'Agent sign-up link', `${u.name} (agent ${card.name}) switched the student sign-up link ${out.link.on ? 'on' : 'off'}`);
-      sendJSON(res, 200, { ok: true, ...linkView(out.link, owner) });
       return true;
     }
     // Everything about money is the owner's (members 403).
@@ -492,7 +345,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     return paymentRequest(req, res, card);
   }
 
-  return { handle, handlePublic, outcomeOf, intakeChoices: () => intakeChoices(now) };
+  return { handle, outcomeOf };
 }
 
-module.exports = { createAgentSic, outcomeOf, cleanPayments, cleanSignup, amountOf };
+module.exports = { createAgentSic, outcomeOf, cleanPayments, amountOf };
