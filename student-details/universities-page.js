@@ -257,7 +257,7 @@
         const ok = list.filter(passes('')).length;
         const silent = list.filter(passes('english')).filter((u) => !engNeed(u)).length;
         const b = Number(S.eng.band);
-        res.append(el('b', '', `${ok} ${ok === 1 ? 'place accepts' : 'places accept'} ${testName} ${S.eng.overall}${b > 0 ? ` with no ${info.part} below ${S.eng.band}` : ''}.`));
+        res.append(el('b', '', `${ok} ${ok === 1 ? 'university accepts' : 'universities accept'} ${testName} ${S.eng.overall}${b > 0 ? ` with no ${info.part} below ${S.eng.band}` : ''}.`));
         if (silent) res.append(el('span', '', `${silent} more ${silent === 1 ? 'does' : 'do'} not state a ${testName} score: check their pages.`));
       }
       box.append(res);
@@ -435,7 +435,7 @@
       items.push(b);
     }
     items.push(el('span', 'us-grow'));
-    items.push(el('span', 'us-total', `${rows.length} ${rows.length === 1 ? 'place' : 'places'}`));
+    items.push(el('span', 'us-total', `${rows.length} ${rows.length === 1 ? 'university' : 'universities'}`));
     const sl = el('label', 'us-sort', 'Sort:');
     const sel = el('select');
     (query ? [['match', 'Best match']] : []).concat([['deadline', 'Closing date']]).concat(S.here ? [['near', 'Nearest first']] : []).concat([['az', 'A to Z']]).forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); });
@@ -658,7 +658,7 @@
   function mapTitle() {
     if (!S.here) return 'Choose a town or postcode';
     const n = list.filter(passes('')).filter(inside).length;
-    return S.radius ? `${n} ${n === 1 ? 'place' : 'places'} within ${S.radius} miles` : `Near ${S.here.name}`;
+    return S.radius ? `${n} ${n === 1 ? 'university' : 'universities'} within ${S.radius} miles` : `Near ${S.here.name}`;
   }
   function mapPanel(W, H, withChange) {
     const out = el('div', 'us-mappanel');
@@ -692,7 +692,7 @@
       empty.append(el('strong', '', list.length ? 'No university matches' : query ? 'No university matches' : 'No universities yet'),
         el('span', '', season && list.length && !list.some(hasCourses) ? `No university has courses listed for ${season.title} yet. Change the intake at the top.` : list.length ? 'Remove a filter, choose a longer distance, or try another course.' : query ? 'Try a university name, a city or a course such as "data science".' : 'The universities appear here after the first automatic reading.'));
       const closedHidden = S.openOnly ? list.filter(passes('open')).filter((u) => u.closed).length : 0;
-      if (closedHidden) { const c = el('button', 'us-done', `Show ${closedHidden} closed ${closedHidden === 1 ? 'place' : 'places'} too`); c.type = 'button'; c.addEventListener('click', () => { S.openOnly = false; try { localStorage.setItem('sr360UnisOpenOnly', '0'); } catch (e) { /* this visit only */ } render(); }); empty.append(c); }
+      if (closedHidden) { const c = el('button', 'us-done', `Show ${closedHidden} closed ${closedHidden === 1 ? 'university' : 'universities'} too`); c.type = 'button'; c.addEventListener('click', () => { S.openOnly = false; try { localStorage.setItem('sr360UnisOpenOnly', '0'); } catch (e) { /* this visit only */ } render(); }); empty.append(c); }
       if (Object.values(picks()).some(Boolean) || S.soon || S.onlyMine || S.eligible) { const b = el('button', 'us-done', 'Clear all filters'); b.type = 'button'; b.addEventListener('click', () => { S.soon = false; S.onlyMine = false; S.eligible = false; clearAll(); }); empty.append(b); }
       box.replaceChildren(empty);
       return;
@@ -739,7 +739,7 @@
     x.append(svg(ICON.close));
     x.addEventListener('click', closeModal);
     const n = shown().length;
-    head.append(el('h2', '', 'All filters'), el('span', 'us-modal-n', `${n} ${n === 1 ? 'place' : 'places'}`), x);
+    head.append(el('h2', '', 'All filters'), el('span', 'us-modal-n', `${n} ${n === 1 ? 'university' : 'universities'}`), x);
     const nav = el('nav', 'us-tabs');
     nav.setAttribute('aria-label', 'Filter groups');
     TABS.forEach(([key, label]) => {

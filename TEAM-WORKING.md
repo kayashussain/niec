@@ -43,6 +43,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
 | 10 Dec 2026 | A | claude/a-defer | answer 84: a deferred student with an application keeps its progress (Application Stage on the chosen intake), Defer Offer dates and "Deferred Offer Letter" on the card, "Offer Letter" document; not accounts, users, teams rights or the menu (B works there) | being built |
+| 10 Dec 2026 | A | claude/a-a82 | answer 82: impossible visa data under Details to check (Visa Received Date at Withdrawn / Visa Rejected / Hold / Defer / Inquiry, or with a Visa Refused Date), Application Team tile "Waiting for an answer", "109 universities", "university" in small letters on Interview guidelines, intake tile ring from the keyboard only (test/answer-82.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-numbers | do the numbers agree everywhere (Dashboard, Show numbers, Today, Incentive, partner performance, branch figures) | being built |
 | 10 Dec 2026 | A | claude/a-polish | fresh-eyes polish: Today's search box no longer empties as you type (broken since 1.6), Missing details keeps the four numbers, KC/BK names, Dashboard words, branch Dashboard bars and focus ring (test/polish-a.test.js); not Users, accounts or team rights (B works there) | pushed, not merged |
 | 10 Dec 2026 | A | (none) | live data-quality report, read only (duplicates, dates out of order, stages that do not match their dates) for the owner | being checked |

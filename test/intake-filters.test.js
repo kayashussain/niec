@@ -25,6 +25,6 @@ test('Universities: a Start month filter and an Open for applications toggle, on
   assert.match(page, /localStorage\.getItem\('sr360UnisOpenOnly'\) !== '0'/);
   assert.match(page, /\(skip === 'open' \|\| !S\.openOnly \|\| !u\.closed\)/, 'only a place closed for the intake is left out; no date known stays');
   assert.match(page, /'Open for applications'/);
-  assert.match(page, /closed \$\{closedHidden === 1 \? 'place' : 'places'\} too/, 'an empty list offers the closed places');
+  assert.match(page, /closed \$\{closedHidden === 1 \? 'university' : 'universities'\} too/, 'an empty list offers the closed universities (answer 82.3)');
   assert.match(read('student-details/universities-green.css'), /\.us-open\.is-on \{ background: var\(--uv-green-s/);
 });

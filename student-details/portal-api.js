@@ -365,8 +365,8 @@ function createPortalApi({
   // ---- Fix round 2 (the second review of 4 Dec 2026): three more ways the values reached the teams ----
   // "Details to check": the checks about payment, CAS and visa (checksWorkedOut marks them stageTab) have these keys, and ticking one off
   // writes "Checked and correct: <the check's words>" in the notes. Both are left out for an account without the tabs.
-  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date|pay-day-missing):/;
-  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|Payment Date missing|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
+  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date|pay-day-missing|visa-stage|visa-both):/;
+  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|Payment Date missing|Visa received, but the student is|Both a visa received and a visa refused date|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
   // A removed task that had work on it is kept as a note: "Task removed (given by <who> to <team>[, it was done]): <task>\nUpdates: ...".
   // A payment, CAS or visa task is not sent to an account without the tabs unless it was for the person's own team or they gave it
   // (cardFor keepTask), so its note is not either. The note does not keep the task's kind, so it is read from the task's words as for a
@@ -1841,6 +1841,7 @@ function createPortalApi({
     if (row && typeof row === 'object') checksKept.set(row, { card: key, out });
     return out.slice();
   }
+  const VISA_NOT_RECEIVED_STAGES = ['Withdrawn', 'Visa Rejected', 'Hold', 'Defer', 'Inquiry'];
   function checksWorkedOut(row, card) {
     const d = (c) => isoDate(row[c]) || '';
     const out = [];
@@ -1864,6 +1865,15 @@ function createPortalApi({
       if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} (${niceDay(earlier[0])}).`, true);
     }
     if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.', true);
+    // Answer 82.1 (the owner, 10 Dec 2026): visa data that cannot be true. A saved Visa Received Date on a student whose stage says the
+    // visa never came (Withdrawn, Visa Rejected, Hold, Defer, Inquiry), or both a received and a refused day. Reported only; nothing is
+    // changed by itself: the person checks the stage or the day on the card.
+    {
+      const visaDay = d('VISA RECEIVED DATE');
+      const st = text(row[STATUS]);
+      if (visaDay && VISA_NOT_RECEIVED_STAGES.includes(st)) add(`visa-stage:${visaDay}:${st}`, `Visa received, but the student is ${st}: check the stage or the date.`, true);
+      if (visaDay && d('VISA REFUSED DATE')) add(`visa-both:${visaDay}:${d('VISA REFUSED DATE')}`, 'Both a visa received and a visa refused date: check which is right.', true);
+    }
     // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): a stage past a step whose day is missing. Only reported; nothing is
     // filled in. Until the day is saved, the Dashboard and Incentive do not count the step.
     {
@@ -2058,7 +2068,9 @@ function createPortalApi({
   const WORKSPACES = {
     admin: { title: 'Everything at a glance', tagline: 'Here is what needs attention across the whole consultancy today.', sections: ['check', 'inquiries', 'apply', 'passport', 'noSource', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
     manager: { title: 'The consultancy at a glance', tagline: 'The numbers and the students waiting, to look at. Open the Dashboard for the full picture.', sections: ['check', 'inquiries', 'apply', 'passport', 'noSource', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
-    application: { title: 'Application Team', tagline: 'Applications to submit, to chase and to complete.', sections: ['check', 'apply', 'passport', 'noUni', 'noOffer', 'offers'], tiles: ['toSubmit', 'waitingOffer', 'applied'] },
+    // Answer 82.2 (the owner, 10 Dec 2026): the Application Team's tile of the students it is working on (applied, no university answer yet)
+    // reads "Waiting for an answer"; its Dashboard keeps "Applied" for the whole intake (MY_KPI.submitted).
+    application: { title: 'Application Team', tagline: 'Applications to submit, to chase and to complete.', sections: ['check', 'apply', 'passport', 'noUni', 'noOffer', 'offers'], tiles: ['toSubmit', 'waitingOffer', 'applied'], labels: { applied: 'Waiting for an answer' } },
     mock: { title: 'Mock Team', tagline: 'Mocks to schedule and feedback to write.', sections: ['mock', 'mockFeedback', 'preCas'], tiles: ['atMock', 'toSchedule', 'feedbackMissing'] },
     followup: { title: 'Follow-up Team', tagline: 'Inquiries that have gone quiet and students who deferred.', sections: ['inquiries', 'noSource', 'defer'], tiles: ['inquiries', 'toFollow', 'deferred'] },
     branch: { title: 'Your branch', tagline: 'Your branch students: who to call, what to submit and who is close to a visa.', sections: ['inquiries', 'apply', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
@@ -2088,7 +2100,7 @@ function createPortalApi({
     // branch's own stay stored, but that branch no longer sees them: listed here so Admin can reassign them (every intake, hidden ones too).
     ['crossBranch', 'Tasks given to another branch', "Given before 9 Dec 2026 to a branch the student does not belong to: that branch no longer sees them. Open the student and reassign each task"],
   ];
-  const WORK_CHECKS = /^(stage-no-date:|order:|offer-before-app:|visa-no-lodge:|pay-day-missing:)/; // a step past a missing day, or days in the wrong order
+  const WORK_CHECKS = /^(stage-no-date:|order:|offer-before-app:|visa-no-lodge:|pay-day-missing:|visa-stage:|visa-both:)/; // a step past a missing day, or days in the wrong order
   function workListsOf(all, todayIso) {
     const wb = getWorkbook();
     const lists = Object.fromEntries(WORK_LISTS.map(([key, title, hint]) => [key, { key, title, hint, stage: '', rows: [] }]));
@@ -2222,6 +2234,8 @@ function createPortalApi({
       // Details that do not add up, at any stage (see checksOf).
       const wrong = checksFor(user, { sheet, row }, card);
       if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length);
+      // Answer 82.1: a branch's Missing details lists impossible visa data too, at any stage (its other lines are for students in progress).
+      if (branchLook) wrong.filter((c) => /^(visa-stage|visa-both):/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
       if (stage === 'Defer') {
         totals.deferred += 1;
         if (lastDay === null || now - lastDay >= 14) add('defer', lastDay === null ? 'No contact recorded' : `Last contact ${now - lastDay} days ago`, lastDay === null ? 999 : now - lastDay);
@@ -2322,7 +2336,7 @@ function createPortalApi({
       mockTeam: Teams.ownTeamMock(user), // the Mock Team's Today in the same look (the owner, 23 Nov 2026, approved design)
       appTeam: Teams.ownTeamApplication(user), // the Missing details tab is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026)
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
-      tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
+      tiles: space.tiles.map((k) => ({ key: k, label: (space.labels || {})[k] || TILE_LABEL[k], value: value[k] })),
       ...(Teams.hasAdminRights(user) ? { work: workListsOf(all, today) } : {}),
       // Grouped by intake, newest first (answer 73: every open intake is listed), then the most missing first.
       missing: missing ? [...missing.values()].sort((a, b) => intakeRank(b.intake) - intakeRank(a.intake) || b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
