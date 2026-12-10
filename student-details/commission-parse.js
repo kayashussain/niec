@@ -101,7 +101,7 @@
   };
   const percentsIn = (t) => { const out = []; String(t).replace(PCT, (m, n) => { const v = Number(n); if (v > 0 && v <= 100) out.push(v); return m; }); return out; };
   // "10-15%" or "10% to 15%": a range, never one number.
-  const RANGE = /\d+(?:\.\d+)?\s*%?\s*(?:-|to|–)\s*\d+(?:\.\d+)?\s*%/i;
+  const RANGE = /\d+(?:\.\d+)?\s*%?\s*(?:-|to|\u2013)\s*\d+(?:\.\d+)?\s*%/i;
   const TIER_WORDS = /\bstudents?\b|\benrol(?:l?ment|ments|led)?s?\b|\bapplicants?\b|\btier\b|\bslab\b|\bband\b|\d+\s*\+|\b\d+\s*(?:-|to)\s*\d+\b(?!\s*%)|\babove\b|\bup to\b|\bmore than\b|\bover\b/i;
   function hasCommission(t) { const s = clean(t); return percentsIn(s).length > 0 || amountsIn(s).length > 0; }
 
