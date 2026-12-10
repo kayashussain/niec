@@ -42,6 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 10 Dec 2026 | A | claude/a-speed2 | speed round 2 (selection-colour rules): 10-25% less styling work but no faster to use; needs Chrome 134+ and adds ~8 min to the tests. NOT merged (decision of A); findings in that branch's VERSION-1.4-SPEED.md. Live All Students went 7.5 s to 4.9 s with round 1 and wave 65 | not merged |
 | 10 Dec 2026 | A | claude/a-a80 | answer 80: All Students shows 0 in empty number cells and "Not provided" in empty text cells (display only); UK contact number in the Visa tab's Edit; one document "English test report / Medium of instruction" in the Application tab (test/answer-80.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | master | wave 63 (7e67b2d) and wave 64 (59ffdb1) live: answers 77, 78, 79, review 6, speed round 1. Next: claude/a-speed2 (style cost of All Students) | live |
 | 10 Dec 2026 | A | claude/a-intake | answer 78: Intake in the card's Profile Edit window (Admin and the Manager), moving the student to that intake with everything kept, both ways; a history line and Activity (test/answer-78.test.js) | pushed, not merged |
