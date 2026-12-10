@@ -103,7 +103,38 @@ function createStudentFiles({ dir }) {
     return { path: p, name: e.name, type: FILE_TYPES[e.ext] || 'application/octet-stream', entry: e };
   }
 
-  return { index, listFor, save, file, root };
+  // Removes one file of a type (answer 83, the owner, 10 Dec 2026: a team put a student's MOI in her SOP and could not take it off).
+  // The index is written without it first, then the file is deleted (as save does), so a failed write never leaves the index naming a
+  // file that is gone. The files after it move down (file 2 becomes file 1, file 3 file 2): no gap, each renamed by its new number. An
+  // older type joined into another (answer 80: a Medium Of Instruction) is removed the same way. Nothing else: no stage, no date.
+  // { removed, moved } or { error, status }.
+  function remove(rowId, key, slot, studentName) {
+    if (!ID_RE.test(String(rowId || ''))) return { error: 'No such student.', status: 404 };
+    const t = Fields.documentType(key);
+    if (!t || t.key !== key) return { error: 'No such document type.', status: 404 };
+    const n = slot === undefined || slot === null || slot === '' ? 1 : slotOf(slot);
+    if (!n) return { error: 'Choose which of the three files to remove.', status: 400 };
+    const was = index(rowId);
+    const gone = was[slotKey(key, n)];
+    if (!gone) return { error: 'There is no such file to remove.', status: 404 };
+    const files = { ...was };
+    delete files[slotKey(key, n)];
+    const moved = [];
+    for (let k = n + 1; k <= MAX_FILES; k += 1) {
+      const e = was[slotKey(key, k)];
+      if (!e) break;
+      delete files[slotKey(key, k)];
+      const name = Fields.documentName(t.name, studentName, e.ext, k - 1);
+      files[slotKey(key, k - 1)] = { ...e, slot: k - 1, name };
+      moved.push({ from: k, to: k - 1, name });
+    }
+    writeFileAtomic(indexFile(rowId), JSON.stringify({ files }, null, 2));
+    try { fs.rmSync(path.join(folderOf(rowId), gone.stored), { force: true }); } catch (e) { /* already gone */ }
+    const { stored, ...shown } = gone;
+    return { removed: shown, moved };
+  }
+
+  return { index, listFor, save, file, remove, root };
 }
 
 module.exports = { createStudentFiles, MAX_BYTES, KINDS };

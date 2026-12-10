@@ -1023,29 +1023,38 @@
     return [pair(profileBox(), right)];
   }
 
-  // ---- the documents of a tab: one line per document type, each with View, Download and Upload (no Remove: a new upload replaces) ----
+  // ---- the documents of a tab: one line per document type ----
+  // Answer 83 (the owner, 10 Dec 2026, replacing answer 34's "no Remove"): View opens the file in the card's own viewer (Download and
+  // Close at its top); Upload when nothing is kept; with a file kept, "Change" opens a small menu: "Upload a new file (replaces this
+  // one)", "Add another file" (while fewer than three are kept) and "Remove this file" (red, asked first). An account without upload
+  // rights sees View only. A Word .doc cannot be shown in the browser, so its line keeps Download.
+  const VIEWABLE = ['.pdf', '.jpg', '.png', '.docx'];
   function documentsBox(tab) {
     const types = F.documentTypesOf(tab);
     const up = tabUpload(tab);
     const have = types.filter((t) => docOf(t.key)).length;
-    // The Simple card: "Documents" with "6 of 8 added"; each document a line with its icon (green when added), its name, when it was
-    // added (or Missing, Optional), and View, Download and Replace (or Upload) as words. A new upload replaces the old file; no Remove.
-    const { sec } = box('Documents', 'lg-docs', `${have} of ${types.length} added${up ? '' : ', view and download only'}`);
+    const { sec } = box('Documents', 'lg-docs', `${have} of ${types.length} added${up ? '' : ', view only'}`);
     const list = el('ul', 'nc-docs');
     types.forEach((t) => {
       const d = docOf(t.key);
       // Up to three files of a type (the owner, 5 Dec 2026): one file shows as one line, as on the board; with more, each file has its
-      // own small line ("File 2 · Added 6 Dec 2026") with its own View and Download. The day is the office's own day (the QA review
-      // of 6 Dec 2026). A Word (.docx) document opens in a window, read in the browser (mammoth.js, the owner, 6 Dec 2026).
+      // own small line ("File 2 · Added 6 Dec 2026") with its own View and Change. The day is the office's own day.
       const all = docsShown(t.key);
+      const own = docsOf(t.key).length;
       const shown = t.name.replace(/ Of /g, ' of '); // shown in sentence style; the stored type name stays as it is
-      // Each file by its own key (an older Medium Of Instruction is fetched under its own, answer 80).
+      // Each file by its own key (an older Medium Of Instruction is fetched and removed under its own, answer 80).
       const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${f.key || t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
       const fileLinks = (f, into) => {
-        const url = fileUrl(f); const join = (f.slot || 1) > 1 ? '&' : '?';
-        if (['.pdf', '.jpg', '.png'].includes(f.ext)) into.append(h('a', { class: 'nc-link', href: `${url}${join}open=1`, target: '_blank', rel: 'noopener' }, 'View'));
-        else if (f.ext === '.docx') into.append(h('button', { class: 'nc-link', type: 'button', onclick: () => viewWord(url, shown) }, 'View'));
-        into.append(h('a', { class: 'nc-link', href: url, download: f.name }, 'Download'));
+        const url = fileUrl(f);
+        if (VIEWABLE.includes(f.ext)) into.append(h('button', { class: 'nc-link', type: 'button', title: `View ${f.name}`, onclick: () => viewFile(f, url) }, 'View'));
+        else into.append(h('a', { class: 'nc-link', href: url, download: f.name, title: 'A Word .doc file cannot be shown here: it is downloaded' }, 'Download'));
+        if (!up) return;
+        const older = f.key && f.key !== t.key;
+        changeMenu(into, f.name, [
+          !older && ['Upload a new file (replaces this one)', () => uploadWindow(tab, t.key, f.slot || 1)],
+          own < F.MAX_DOCUMENT_FILES && ['Add another file', () => uploadWindow(tab, t.key)],
+          ['Remove this file', () => removeDocument(f, shown), true],
+        ]);
       };
       const fileTitle = (f) => `${String(f.ext || '').replace('.', '').toUpperCase()}, ${sizeOf(f.size)}, by ${f.uploadedBy || 'someone'}`;
       const li = el('li', `nc-doc${d ? ' is-up' : ''}${all.length > 1 ? ' has-more' : ''}`);
@@ -1064,13 +1073,47 @@
       else if (!t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
       if (all.length === 1) fileLinks(d, acts);
-      // A new file goes in as the next one, or in place of one kept: the upload window asks which (all three kept: one must be chosen).
-      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? `Add another ${shown} or upload one in place of a file kept` : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Replace' : 'Upload'));
+      if (up && !d) acts.append(h('button', { class: 'nc-link', type: 'button', title: `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
       li.append(ic, words, acts);
       list.append(li);
     });
     sec.append(list);
     return sec;
+  }
+  // "Change": a word that opens a small menu under it (the same menu as the "..." of Notes and history).
+  function changeMenu(cell, fileName, items) {
+    const b = h('button', { class: 'nc-link nc-doc-change', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: `Change ${fileName}` }, 'Change');
+    const wrap = el('span', 'nc-doc-menu');
+    b.addEventListener('click', () => {
+      const was = openMenu && openMenu.parentNode === wrap;
+      closeMenu();
+      if (was) return;
+      const m = el('div', 'lg-menu nc-doc-pop'); m.setAttribute('role', 'menu');
+      items.filter(Boolean).forEach(([label, fn, danger]) => {
+        const it = h('button', { class: `lg-menu-item${danger ? ' is-danger' : ''}`, type: 'button', role: 'menuitem' }, label);
+        it.addEventListener('click', () => { closeMenu(); b.focus({ preventScroll: true }); Promise.resolve().then(fn).catch(() => { /* said already */ }); });
+        m.append(it);
+      });
+      wrap.append(m); openMenu = m; b.setAttribute('aria-expanded', 'true');
+      new MutationObserver((_, o) => { if (!m.isConnected) { b.setAttribute('aria-expanded', 'false'); o.disconnect(); } }).observe(wrap, { childList: true });
+      // Near the foot of the window the whole menu is brought into sight (at 1366 x 768 its last line fell below the screen).
+      try { m.scrollIntoView({ block: 'nearest' }); } catch (e) { /* older browsers */ }
+      const first = m.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    });
+    wrap.append(b);
+    cell.append(wrap);
+  }
+  // Remove one file (answer 83): asked first in the portal's own question window; the server deletes it and moves the later files down.
+  async function removeDocument(f, shown) {
+    const who = (data.student && data.student.name) || 'this student';
+    const yes = await window.NiecUI.confirm(`Remove ${f.name} from ${who}'s ${shown}? It is deleted and cannot be brought back.`, { title: 'Remove this file?', danger: true, confirmText: 'Remove', cancelText: 'Cancel' });
+    if (!yes) return;
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(f.key)}/remove?slot=${f.slot || 1}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) { say(json.error || 'The file was not removed. Please try again.', true); return; }
+    if (Array.isArray(json.documents)) data.documents = json.documents;
+    render();
+    say(`${shown}: ${f.name} removed`);
   }
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png';
   // A file box that makes the chosen file 5 MB or smaller on this computer (doc-shrink.js) and says its size before and after.
@@ -1180,8 +1223,9 @@
     }, { wide: true });
   }
 
-  // ---- View a Word (.docx) document: the file is read in the browser (mammoth.js, loaded only when needed) and shown in a window, in
-  // a frame that runs no script; nothing leaves the portal. ----
+  // ---- The viewer (answer 83): the file in a window, with Download and Close at its top. A PDF in the browser's own reader, a picture
+  // as it is, a Word (.docx) document read in the browser (mammoth.js, loaded only when needed) in a frame that runs no script; nothing
+  // leaves the portal. ----
   let mammothReady = null;
   const loadMammoth = () => mammothReady || (mammothReady = new Promise((ok, fail) => {
     if (window.mammoth) { ok(window.mammoth); return; }
@@ -1190,21 +1234,36 @@
     s.onerror = () => { mammothReady = null; fail(new Error('The Word reader did not load. Try again.')); };
     document.head.append(s);
   }));
-  function viewWord(url, title) {
-    dialog(title, (body) => {
-      const wait = el('p', 'lg-form-note', 'Opening the document...');
-      body.append(wait);
-      Promise.all([loadMammoth(), fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('The document could not be opened.'); return r.arrayBuffer(); })])
-        .then(([mammoth, buf]) => mammoth.convertToHtml({ arrayBuffer: buf }))
-        .then((res) => {
-          const frame = document.createElement('iframe');
-          frame.className = 'lg-word-view';
-          frame.title = title;
-          frame.setAttribute('sandbox', '');
-          frame.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.6 Roboto,Arial,sans-serif;color:#1f1f1f;margin:32px 40px;max-width:760px}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #c4c7c5;padding:6px 10px}h1,h2,h3{font-weight:500}</style>' + res.value;
-          wait.replaceWith(frame);
-        })
-        .catch((err) => { wait.textContent = err.message || 'The document could not be opened.'; });
+  function viewFile(f, url) {
+    const open = `${url}${url.includes('?') ? '&' : '?'}open=1`;
+    dialog(f.name, (body, close) => {
+      const d = body.closest('dialog');
+      d.classList.add('lg-viewer');
+      const head = d.querySelector('.p-dialog-head');
+      const bar = el('div', 'lg-viewer-bar');
+      bar.append(h('a', { class: 'btn', href: url, download: f.name }, 'Download'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'));
+      const x = head.querySelector('.p-x'); if (x) x.remove();
+      head.append(bar);
+      if (f.ext === '.pdf') {
+        const frame = h('iframe', { class: 'lg-file-view', title: f.name, src: open });
+        body.append(frame);
+      } else if (f.ext === '.jpg' || f.ext === '.png') {
+        const pic = el('div', 'lg-pic-view'); pic.append(h('img', { src: open, alt: f.name })); body.append(pic);
+      } else {
+        const wait = el('p', 'lg-form-note', 'Opening the document...');
+        body.append(wait);
+        Promise.all([loadMammoth(), fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('The document could not be opened.'); return r.arrayBuffer(); })])
+          .then(([mammoth, buf]) => mammoth.convertToHtml({ arrayBuffer: buf }))
+          .then((res) => {
+            const frame = document.createElement('iframe');
+            frame.className = 'lg-word-view';
+            frame.title = f.name;
+            frame.setAttribute('sandbox', '');
+            frame.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.6 Roboto,Arial,sans-serif;color:#1f1f1f;margin:32px 40px;max-width:760px}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #c4c7c5;padding:6px 10px}h1,h2,h3{font-weight:500}</style>' + res.value;
+            wait.replaceWith(frame);
+          })
+          .catch((err) => { wait.textContent = err.message || 'The document could not be opened.'; });
+      }
     }, { wide: true });
   }
 
@@ -1599,7 +1658,7 @@
   // is in its small "..." menu. What is written stays as it was written.
   let openMenu = null;
   const closeMenu = () => { if (openMenu) { openMenu.remove(); openMenu = null; } };
-  document.addEventListener('click', (e) => { if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.lg-more')) closeMenu(); });
+  document.addEventListener('click', (e) => { if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.lg-more, .nc-doc-change')) closeMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); closeMenu(); } }, true);
   function moreMenu(cell, items) {
     const b = h('button', { class: 'lg-more', type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'More for this event', title: 'More' }, '...');

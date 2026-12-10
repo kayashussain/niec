@@ -620,3 +620,14 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     has the **UK contact number** (same column, 40 characters, same rights as Edit profile). The Application tab has **one document
     "English Test Report / Medium Of Instruction"** (the English Test Report's key): either kind of file completes it; a Medium Of
     Instruction kept before shows in it and stays readable under its own key (`olderOf`), never uploaded to again. See `test/answer-80.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 83: remove a document)
+
+83. **Remove a document; "Change" in place of "Replace"** (the owner, 10 Dec 2026, replacing answer 34's "no Remove": a team put a
+    student's MOI in her SOP and could not take it off). On the card a document line shows **View** (the file in the card's viewer, with
+    **Download** and **Close** at its top; a Word .doc, which cannot be shown, keeps **Download** on its line), **Upload** when empty, and
+    with a file kept **Change**: "Upload a new file (replaces this one)", "Add another file" (fewer than three kept) and "Remove this
+    file" (red), asked first: "Remove <file> from <student>'s <type>? It is deleted and cannot be brought back." (Cancel / Remove).
+    Whoever may upload on the tab may remove; others see View only. `POST /api/cards/:id/files/:key/remove?slot=N` writes the index
+    first, then deletes the file; later files move down (2 to 1, 3 to 2), renamed; an older Medium Of Instruction (answer 80) too. One
+    Activity line; no stage, no date (decision 2). See `test/answer-83.test.js`.
