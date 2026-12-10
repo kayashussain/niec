@@ -145,7 +145,11 @@
     const st = stats(x.name);
     const notWord = KIND === 'agents' ? 'Not an agent' : 'Not a partner';
     const actions = [btn('btn btn-sm', notWord, async () => {
-      if (!(await window.NiecUI.confirm(`${x.name} is not ${KIND === 'agents' ? 'an agent' : 'a B2B partner'}? It is hidden from the list. You can show it again.`, { title: 'Hide it from the list?', confirmText: notWord }))) return;
+      // Plain words (the review of 10 Dec 2026: "ARUC is not a B2B partner? It is hidden from the list." read as a question about a fact).
+      const ask = KIND === 'agents'
+        ? `${x.name} is hidden from this list and from the agent choices. You can show it again.`
+        : `${x.name} is hidden from this list and from the partner choices. Students who have it as their University Partner show an amber ⚠ until the right partner is chosen. You can show it again.`;
+      if (!(await window.NiecUI.confirm(ask, { title: `Mark ${x.name} as ${KIND === 'agents' ? 'not an agent' : 'not a partner'}?`, confirmText: notWord }))) return;
       await api(`${API}/not-partner`, { name: x.name }); say(`${x.name} hidden`); load();
     })];
     if (data.access === 'full') {

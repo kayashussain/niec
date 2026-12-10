@@ -98,6 +98,12 @@ html[data-theme="dark"]:has(> #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody) { back
   font-family: var(--uv-font) !important; font-weight: 500 !important; font-size: 13px !important; border-radius: 8px !important; border: 1px solid var(--uv-line) !important; background: var(--uv-card) !important; color: var(--uv-ink) !important; box-shadow: none !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pill:hover, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon:hover, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-sort select:hover { background: var(--uv-soft) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-all, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pill.is-on, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pill[aria-expanded="true"] { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; border-color: transparent !important; }
+/* The chosen filters under the search ("Selected: Undergraduate ×  Computing ×") in the page's green, as a chosen quick filter (the daily-work
+   review of 10 Dec 2026: they were still the Chrome blue #0b57d0 on #ecf3fe of universities.css, the only blue on the green page). */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usChips .us-chip { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; font-family: var(--uv-font) !important; font-size: 13px !important; font-weight: 500 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usChips .us-chip-x { background: rgba(20, 83, 45, .12) !important; color: var(--uv-green-t) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usChips .us-chip-x:hover { background: rgba(20, 83, 45, .22) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usChips .us-chips-label { color: var(--uv-muted) !important; font-size: 13px !important; font-weight: 500 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon { color: var(--uv-red) !important; border-color: var(--uv-red-line) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon.is-on, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon[aria-pressed="true"] { background: var(--uv-red-s) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-soon-dot { background: var(--uv-red) !important; }

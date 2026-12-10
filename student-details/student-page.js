@@ -527,7 +527,13 @@
   // platform } as the picker reads them. A change into or out of a branch says whose list the student then shows in.
   function askSourceChange(before, after, stored) {
     const mine = ((data && data.me) || {}).branches || [];
-    const c = F.sourceChange(before, after, mine);
+    // The open tasks given to each branch on this student (its label is the branch's source value, "Chitwan Branch").
+    const openTasks = {};
+    ((data && data.card && data.card.tasks) || []).filter((t) => !t.done).forEach((t) => {
+      const team = ((data && data.taskTeams) || []).find((x) => x.id === t.team && x.branch);
+      if (team) openTasks[team.label] = (openTasks[team.label] || 0) + 1;
+    });
+    const c = F.sourceChange(before, after, mine, openTasks);
     if (!c) return Promise.resolve(true);
     // In the words the student's Notes and history will use: the source as it is kept now (an older Social Media student's own words).
     if (stored && F.sourceWords(stored)) c.from = F.sourceWords(stored);
@@ -535,6 +541,7 @@
     words.append("This student's source is now ", h('strong', {}, c.from), '. You are changing it to ', h('strong', {}, c.to), '. ',
       c.to === 'no source' ? 'Are you sure the source should be left empty?' : `Are you sure the student really came from ${c.to}?`);
     if (c.branch) { const more = el('span', 'sc-source-branch', c.branch); more.style.display = 'block'; more.style.marginTop = '10px'; words.append(more); }
+    if (c.tasks) { const more = el('span', 'sc-source-tasks', c.tasks); more.style.display = 'block'; more.style.marginTop = '10px'; words.append(more); }
     return window.NiecUI.confirm(words, { title: 'Change the source?', confirmText: 'Yes, change the source', cancelText: 'Cancel', focusCancel: true });
   }
   // A warning card that stays for ten seconds with a thin timer, then closes by itself (the owner, 25 Nov 2026). While it shows, saving is held.

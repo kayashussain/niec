@@ -93,9 +93,9 @@ test('the words: no question from empty, the question from filled, and the branc
   assert.strictEqual(F.sourceChange({ source: 'Visitor', detail: '' }, { source: 'Visitor', detail: 'Walked in' }), null, 'an empty detail filled in: no question');
   assert.strictEqual(F.sourceChange({ source: 'Visitor', detail: 'Walked in' }, { source: 'Visitor', detail: 'Walked in' }), null, 'nothing changed');
   assert.deepStrictEqual(F.sourceChange({ source: 'Visitor', detail: 'Walked in' }, { source: 'Visitor', detail: 'Phone call' }),
-    { from: 'Visitor (Walked in)', to: 'Visitor (Phone call)', branch: '' }, 'a detail changed: asked');
+    { from: 'Visitor (Walked in)', to: 'Visitor (Phone call)', branch: '', tasks: '' }, 'a detail changed: asked');
   assert.deepStrictEqual(F.sourceChange({ source: 'Social Media', platform: 'Facebook', detail: 'Facebook' }, { source: 'Agent', detail: 'Global Reach' }),
-    { from: 'Social Media (Facebook)', to: 'Agent (Global Reach)', branch: '' });
+    { from: 'Social Media (Facebook)', to: 'Agent (Global Reach)', branch: '', tasks: '' });
   assert.strictEqual(F.sourceChange({ source: 'Visitor' }, { source: 'Chitwan Branch' }).branch, "The student will then show in Chitwan Branch's list.");
   assert.strictEqual(F.sourceChange({ source: 'Pokhara Branch' }, { source: 'Visitor' }).branch, "The student will no longer show in Pokhara Branch's list.");
   assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Visitor' }, ['Chitwan Branch']).branch, "The student will no longer show in your branch's list.");
