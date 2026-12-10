@@ -3552,8 +3552,8 @@ function createPortalApi({
   // A task from an agent's login (answer 76.6): a new student or a Request goes to Business Development, which passes it on. Given in
   // the agent person's own name, by the task system every team uses.
   function agentTask(req, rowId, words, tag = '') {
-    // Nobody in Business Development yet: the task goes to Admin, so it reaches someone.
-    const team = nobodyIn('bd') ? HEAD : 'bd';
+    // Business Development switched off (answer 76.7) or nobody in it yet: the task goes to Admin, so it reaches someone.
+    const team = process.env.SR360_BD !== 'on' || nobodyIn('bd') ? HEAD : 'bd';
     const out = cards.addTask(rowId, { team, text: text(words).slice(0, 2000), ...(tag ? { tag } : {}) }, by(req));
     if (!out.error) { const f = rowIndex().get(rowId); note(req, [`${(f && nameOf(f.row)) || 'a student'}: gave ${teamLabel(team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task'); }
     return out;

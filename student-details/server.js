@@ -2083,7 +2083,9 @@ async function agentGate(req, res, urlPath) {
     // The menu's numbers and quick search, answered for the agent's own students only.
     if (urlPath === '/api/tasks/unread' && req.method === 'GET') { sendJSON(res, 200, { count: 0 }); return true; }
     if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: agentPortal.search(req.user, (q().get('q') || '').slice(0, 100)), agent: true }); return true; }
-    if ((urlPath === '/api/course-watch' || urlPath === '/api/branch-universities') && req.method === 'GET') { sendJSON(res, 200, {}); return true; }
+    // The shapes the Universities pages read, empty (the agent's review, 10 Dec 2026: an empty {} left a university's page grey).
+    if (urlPath === '/api/course-watch' && req.method === 'GET') { sendJSON(res, 200, { warnings: [], admin: false }); return true; }
+    if (urlPath === '/api/branch-universities' && req.method === 'GET') { sendJSON(res, 200, { universities: {} }); return true; }
     const writes = urlPath.startsWith('/api/agent/') || urlPath === '/api/eligibility' || urlPath === '/api/security/automation';
     if (AGENT_API.some((r) => r.test(urlPath)) && (req.method === 'GET' || writes)) return false;
     sendJSON(res, 404, { error: 'Not found' });

@@ -31,7 +31,7 @@ const RP = 'RECEIVING PARTNER';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-async function demoServer(t) {
+async function demoServer(t, opts = {}) {
   const root = tempDir('niec-agents-bd-', t);
   const dir = path.join(root, 'student-details');
   fs.mkdirSync(dir, { recursive: true });
@@ -60,7 +60,7 @@ async function demoServer(t) {
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(ROOT, 'student-details'), stdio: 'ignore',
-    env: { ...process.env, SR360_DEMO: '1', SR360_BD: 'on', HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(root, 'counselor-incentive'), SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
+    env: { ...process.env, SR360_DEMO: '1', SR360_BD: opts.bd === false ? 'off' : 'on', HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(root, 'counselor-incentive'), SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
   });
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
@@ -249,6 +249,9 @@ test('an agent login: its own students only, its own pages only; a new student a
   assert.strictEqual((await ag('GET', '/agent/students')).status, 200);
   assert.strictEqual((await ag('GET', '/universities')).status, 200);
   assert.deepStrictEqual((await ag('GET', '/api/apply-through/find?name=University%20of%20Greenwich')).json, { entry: null });
+  // The Universities pages read these shapes; an empty {} left a university's page grey (review, 10 Dec 2026).
+  assert.deepStrictEqual((await ag('GET', '/api/course-watch')).json, { warnings: [], admin: false });
+  assert.deepStrictEqual((await ag('GET', '/api/branch-universities')).json, { universities: {} });
   // Add student: the agent's own by the server, and a task for Business Development.
   const add = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Made', 'LAST NAME': 'Upstudent', EMAIL: 'made.upstudent@example.com', 'STUDENT SOURCE': 'Visitor', 'RECEIVING PARTNER': 'Head Office' } });
   assert.strictEqual(add.status, 200, add.text);
@@ -329,4 +332,21 @@ test('answer 76.7: with Business Development switched off, nobody can be put in 
     process.env.SR360_BD = 'on';
     assert.deepStrictEqual(normalizeUser({ id: 'x', username: 'x', role: 'staff', departments: ['bd'] }).departments, ['bd']);
   } finally { process.env.SR360_BD = was; }
+});
+
+test('answer 76.7: with Business Development switched off, an agent\'s new student and request go to Admin (the Head of Recruitment)', async (t) => {
+  const { client, mine } = await demoServer(t, { bd: false });
+  const ag = await client('agentowner');
+  const add = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Head', 'LAST NAME': 'Routed', EMAIL: 'head.routed@example.com' } });
+  assert.strictEqual(add.status, 200, add.text);
+  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/request`, { text: 'Please send the CAS letter.' })).status, 200);
+  const owner = await client('owner');
+  const card = await owner('GET', `/api/cards/${add.json.id}`);
+  assert.ok(card.json.card.tasks.length && card.json.card.tasks.every((x) => x.team === 'head'), 'the new student task is Admin\'s');
+  const tasks = (await owner('GET', '/api/tasks')).json.tasks;
+  assert.ok(tasks.some((x) => x.studentId === mine._id && /CAS letter/.test(x.text) && x.team === 'head'));
+  assert.ok(!tasks.some((x) => x.team === 'bd' && /CAS letter|Head Routed/.test(x.text)), 'nothing new goes to Business Development while it is off');
+  // A user stored in Business Development cannot log in to its pages: the department is gone.
+  const bd = await client('bd');
+  assert.ok(bd.login.status !== 200 || (await bd('GET', '/api/bd/partners')).status !== 200);
 });

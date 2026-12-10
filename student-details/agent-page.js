@@ -34,9 +34,9 @@
     const req = (x) => `<li><div class="ag-what"><a href="/agent/student?id=${encodeURIComponent(x.studentId)}"><b>${esc(x.student)}</b></a><small>${esc(x.text)}</small><small>${esc(x.by)}, ${esc(when(x.at))}${x.done ? ` · answered ${esc(when(x.doneAt))}` : ''}</small></div>${x.done ? '<span class="ag-pill ok">Done</span>' : '<span class="ag-pill warn">Waiting</span>'}</li>`;
     const stu = (x, what) => `<li><div class="ag-what"><a href="/agent/student?id=${encodeURIComponent(x.id)}"><b>${esc(x.name)}</b></a><small>${esc([x.university, x.course].filter(Boolean).join(' · ') || x.intake)}</small></div><span class="ag-pill ok">${esc(what)}</span></li>`;
     view().innerHTML = head('Today', `${info.agent.name}: your requests to NIEC and the latest news on your students.`, '<a class="ag-btn" href="/agent/students#add">Add student</a>')
-      + `<div class="ag-tiles"><div class="ag-tile"><span>Your students</span><b>${c.total}</b></div><div class="ag-tile"><span>At Application</span><b>${c.stages.application}</b></div><div class="ag-tile"><span>At Mock</span><b>${c.stages.mock}</b></div><div class="ag-tile"><span>Payment made</span><b>${c.paid}</b></div><div class="ag-tile"><span>Visas issued</span><b>${c.visas}</b></div></div>`
+      + `<div class="ag-tiles"><div class="ag-tile"><span>Your students</span><b>${c.total}</b></div><div class="ag-tile"><span>At Application</span><b>${c.stages.application}</b></div><div class="ag-tile"><span>At Mock</span><b>${c.stages.mock}</b></div><div class="ag-tile"><span>Payment made</span><b>${c.paid}</b></div><div class="ag-tile" title="Students with a saved Visa Received Date"><span>Visa received</span><b>${c.visas}</b></div></div>`
       + '<div class="ag-grid2">'
-      + `<section class="ag-card"><h2>Your requests waiting</h2><p class="ag-sub">What you asked NIEC; Business Development passes each one on.</p>${t.open.length ? `<ul class="ag-list">${t.open.map(req).join('')}</ul>` : '<p class="ag-empty">Nothing waiting. Open a student and press Request to ask NIEC something.</p>'}</section>`
+      + `<section class="ag-card"><h2>Your requests waiting</h2><p class="ag-sub">What you asked NIEC. Each one moves to the right when NIEC has done it.</p>${t.open.length ? `<ul class="ag-list">${t.open.map(req).join('')}</ul>` : '<p class="ag-empty">Nothing waiting. Open a student and press Request to ask NIEC something.</p>'}</section>`
       + `<section class="ag-card"><h2>Answered in the last 14 days</h2><p class="ag-sub">Requests NIEC has done.</p>${t.done.length ? `<ul class="ag-list">${t.done.map(req).join('')}</ul>` : '<p class="ag-empty">None in the last 14 days.</p>'}</section>`
       + `<section class="ag-card"><h2>Offers in the last 30 days</h2>${t.offers.length ? `<ul class="ag-list">${t.offers.map((x) => stu(x, 'Offer')).join('')}</ul>` : '<p class="ag-empty">No new offers.</p>'}</section>`
       + `<section class="ag-card"><h2>Visas in the last 60 days</h2>${t.visas.length ? `<ul class="ag-list">${t.visas.map((x) => stu(x, 'Visa issued')).join('')}</ul>` : '<p class="ag-empty">No new visas.</p>'}</section>`
@@ -50,8 +50,8 @@
     const row = (name, c) => `<tr><td>${esc(name)}</td><td class="num">${c.total}</td>${cols.map((s) => `<td class="num">${c.stages[s.key] || 0}</td>`).join('')}<td class="num">${c.paid}</td><td class="num">${c.visas}</td></tr>`;
     const a = d.all;
     view().innerHTML = head('Dashboard', 'Your students by intake and by where each one is now. Payment made counts a saved payment only.')
-      + `<div class="ag-tiles"><div class="ag-tile"><span>Every intake</span><b>${a.total}</b></div>${cols.filter((s) => ['application', 'mock', 'payment', 'cas', 'visa'].includes(s.key)).map((s) => `<div class="ag-tile"><span>${esc(s.label)}</span><b>${a.stages[s.key] || 0}</b></div>`).join('')}</div>`
-      + `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Intake</th><th class="num">Students</th>${cols.map((s) => `<th class="num">${esc(s.label)}</th>`).join('')}<th class="num">Payment made</th><th class="num">Visas</th></tr></thead>`
+      + `<div class="ag-tiles"><div class="ag-tile"><span>Your students</span><b>${a.total}</b></div>${cols.filter((s) => ['application', 'mock', 'payment', 'cas', 'visa'].includes(s.key)).map((s) => `<div class="ag-tile" title="Where your students are now"><span>At ${esc(s.label)}</span><b>${a.stages[s.key] || 0}</b></div>`).join('')}</div>`
+      + `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Intake</th><th class="num">Students</th>${cols.map((s) => `<th class="num">${esc(s.label)}</th>`).join('')}<th class="num" title="A saved Payment Date">Payment made</th><th class="num" title="A saved Visa Received Date">Visa received</th></tr></thead>`
       + `<tbody>${d.intakes.map((x) => row(x.name, x)).join('') || `<tr><td colspan="${cols.length + 4}" class="ag-dim">No students yet.</td></tr>`}</tbody>`
       + (d.intakes.length > 1 ? `<tfoot>${row('Every intake', a)}</tfoot>` : '') + '</table></div>';
   }
@@ -69,7 +69,7 @@
       document.querySelectorAll('#agRows tr.ag-click').forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a')) return; location.href = '/agent/student?id=' + encodeURIComponent(tr.dataset.id); }));
     };
     view().innerHTML = head('All Students', 'Your students only. NIEC moves each one from stage to stage; you see where they are.', '<button type="button" class="ag-btn" id="agAdd">Add student</button>')
-      + `<section class="ag-card" id="agAddBox" hidden><h2>Add student</h2><p class="ag-sub">The student is added as yours, at Inquiry, on the newest intake. Business Development gets a task to check the details and pass the student on.</p>
+      + `<section class="ag-card" id="agAddBox" hidden><h2>Add student</h2><p class="ag-sub">The student is added as yours, at Inquiry, on the newest intake. NIEC checks the details and takes the student on.</p>
         <form id="agAddForm" class="ag-form" novalidate>
           <label>First name<input class="ag-input" name="first" maxlength="120" required /></label>
           <label>Last name<input class="ag-input" name="last" maxlength="120" required /></label>
@@ -97,7 +97,7 @@
       btn.disabled = true;
       try {
         const out = await api('/api/agent/students', { fields: { 'FIRST NAME': f.first.value, 'LAST NAME': f.last.value, EMAIL: f.email.value, 'CONTACT NUMBER': f.phone.value }, note: f.note.value });
-        toast('Student added. Business Development will pass the student on.');
+        toast('Student added. NIEC will check the details and take the student on.');
         location.href = '/agent/student?id=' + encodeURIComponent(out.id);
       } catch (e) { msg.textContent = e.message; btn.disabled = false; }
     });
@@ -121,7 +121,7 @@
       + '<div class="ag-grid2">'
       + `<section class="ag-card"><h2>The student</h2><dl class="ag-kv"><dt>Stage</dt><dd><span class="ag-pill">${esc(s.stage)}</span></dd><dt>Intake</dt><dd>${esc(s.intake)}</dd><dt>Email</dt><dd>${esc(s.email) || '<span class="ag-no">Not given</span>'}</dd><dt>Phone</dt><dd>${esc(s.phone) || '<span class="ag-no">Not given</span>'}</dd><dt>University</dt><dd>${esc(s.university) || '<span class="ag-no">Not chosen yet</span>'}</dd><dt>Course</dt><dd>${esc(s.course) || '<span class="ag-no">Not chosen yet</span>'}</dd></dl>
         <div class="ag-steps" aria-label="Where the student has got to">${[['Applied', st.applied], ['Offer', st.offer], ['Payment made', st.paid], ['CAS issued', st.cas], ['Visa issued', st.visa]].map(([w, on]) => `<span class="ag-pill ${on ? 'ok' : ''}">${on ? '&#10003; ' : ''}${w}</span>`).join('')}</div></section>`
-      + `<section class="ag-card" id="agReqBox" hidden><h2>Request</h2><p class="ag-sub">Ask NIEC something about ${esc(s.name)}. Business Development gets it as a task and passes it on.</p><textarea class="ag-input" id="agReqText" maxlength="2000" placeholder="For example: please send the offer letter, or the student wants to change the course."></textarea><p class="ag-msg" id="agReqMsg"></p><div class="ag-actions"><button type="button" class="ag-btn ag-plain" id="agReqCancel">Cancel</button><button type="button" class="ag-btn" id="agReqSend">Send the request</button></div></section>`
+      + `<section class="ag-card" id="agReqBox" hidden><h2>Request</h2><p class="ag-sub">Ask NIEC something about ${esc(s.name)}. NIEC gets it as a task; you see here when it is done.</p><textarea class="ag-input" id="agReqText" maxlength="2000" placeholder="For example: please send the offer letter, or the student wants to change the course."></textarea><p class="ag-msg" id="agReqMsg"></p><div class="ag-actions"><button type="button" class="ag-btn ag-plain" id="agReqCancel">Cancel</button><button type="button" class="ag-btn" id="agReqSend">Send the request</button></div></section>`
       + `<section class="ag-card"><h2>Your requests</h2>${reqs}</section>`
       + '</div>'
       + `<section class="ag-card"><h2>Applications</h2><p class="ag-sub">Where NIEC applied for the student, and the answers.</p>${apps}</section>`
