@@ -12,6 +12,7 @@
 //                          kept as written and never offered as a number.
 // The server reads the commission of every saved row again with readCommission, so what is stored never depends on the page.
 //
+// A grid of logos and commission cells (two pairs of columns side by side) is read cell by cell instead: gridRows, section 4.
 // Limits (said in the review window): a scanned PDF has no text (nothing to read; the PDF is kept); a table drawn as a picture, or
 // with its columns not lined up, may need more corrections; nothing is ever guessed beyond what the line says.
 (function (root, factory) {
@@ -266,5 +267,271 @@
     return { rows, extra };
   }
 
-  return { linesFromItems, parseRows, readCommission, levelOf, isUniversity, LEVEL_NAMES };
+  // ---- 4. a grid of cells: University | Commission, often two pairs side by side, the university a logo (answer 72, 10 Dec 2026) ----
+  // Some partners send a grid, not a table: UNIVERSITY | COMMISSION STRUCTURE | UNIVERSITY | COMMISSION STRUCTURE, a few rows a page,
+  // the university cell a logo (a picture, no text) and the commission cell several lines ("UG: 18%", "PG: 18%", "WELCOME BONUS:",
+  // "5+ enrolments: 20%", "TBC"). Read line by line it mixes two universities on one line, so it is read cell by cell:
+  //   geometryFromOps(fnArray, argsArray, OPS)  pdf.js getOperatorList -> the page's ruling lines and pictures as boxes
+  //                                             { kind: 'path' | 'image', x0, y0, x1, y1 } in the same units as the text.
+  //   gridRows(items, boxes)                    text pieces (as for linesFromItems) and boxes (each with `page`) -> { rows, extra,
+  //                                             grid } or null when the PDF has no such grid (then parseRows reads it as a table).
+  // The columns come from the heading row (the words UNIVERSITY and COMMISSION, the edges from the ruling lines between them when the
+  // PDF draws them); the grid rows from the ruling lines across a university column, else from its pictures, else from the gaps. Each
+  // commission cell gives one row per "LEVEL: rate" line (a bare "15%" or "TBC" one row with no level); its other lines (bonus,
+  // minimum students, progression commission) go into the Notes of that cell's rows. An empty university cell (a logo) leaves the
+  // University empty for Admin to type from the picture; names written in it give one row per name and level. Headings, the page
+  // header and footer are left out. Every row says where it is: { page, row, side }.
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  const boxOf = (m, ax, ay, bx, by) => {
+    const c = [apply(m, ax, ay), apply(m, bx, by), apply(m, ax, by), apply(m, bx, ay)];
+    return { x0: Math.min(...c.map((p) => p[0])), x1: Math.max(...c.map((p) => p[0])), y0: Math.min(...c.map((p) => p[1])), y1: Math.max(...c.map((p) => p[1])) };
+  };
+  function geometryFromOps(fnArray, argsArray, OPS) {
+    const out = [];
+    if (!fnArray || !argsArray || !OPS) return out;
+    let ctm = [1, 0, 0, 1, 0, 0]; const stack = []; let path = null;
+    const paints = new Set([OPS.fill, OPS.eoFill, OPS.stroke, OPS.closeStroke, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke].filter((n) => n !== undefined));
+    const images = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintJpegXObject].filter((n) => n !== undefined));
+    for (let i = 0; i < fnArray.length && out.length < 20000; i += 1) {
+      const f = fnArray[i]; const a = argsArray[i];
+      if (f === OPS.save) stack.push(ctm);
+      else if (f === OPS.restore) ctm = stack.pop() || ctm;
+      else if (f === OPS.transform && a && a.length === 6) ctm = mul(ctm, Array.from(a, Number));
+      else if (f === OPS.constructPath) {
+        const mm = a && a[2];
+        path = mm && mm.length >= 4 && [...mm].slice(0, 4).every(Number.isFinite) ? boxOf(ctm, mm[0], mm[1], mm[2], mm[3]) : null;
+      } else if (paints.has(f)) { if (path) out.push({ kind: 'path', ...path }); path = null; }
+      else if (f === OPS.endPath) path = null;
+      else if (images.has(f)) out.push({ kind: 'image', ...boxOf(ctm, 0, 0, 1, 1) });
+    }
+    return out;
+  }
+
+  const RATE_SRC = '(\\d{1,3}(?:\\.\\d+)?\\s*%|(?:£|€|\\$|gbp|usd|eur|aud|cad)\\s*\\d[\\d,]*(?:\\.\\d+)?(?:\\s*\\/-)?|tbc|tba|n\\/a)';
+  const LABEL_RATE = new RegExp(`^(.*?)[\\s:=-]*${RATE_SRC}$`, 'i');
+  const ENDS_RATE = new RegExp(`${RATE_SRC}\\s*$`, 'i');
+  const NOTEISH = /\bbonus\b|\bprogression\b|\benrol|\bstudents?\b|\bclaimable\b|\badditional\b|\bper\b|\d\s*\+|\byear\b|\bminimum\b|\bmin\b|\bincentive|\bcommission\b|\bafter\b|\bfrom\b/i;
+  const FOOTER = /^(?:page\s*:?\s*\d+(?:\s*(?:of|\/)\s*\d+)?$|page\s*:?$|tel\b|tel:|phone\b|mobile\b|e-?mail\b|website\b|www\.|https?:|facebook\b|updated on\b|registered in\b|registration no|vat\b|company no)/i;
+  const tidyWord = (w) => {
+    const up = { ug: 'UG', pg: 'PG', mres: 'MRes', dba: 'DBA', mba: 'MBA', phd: 'PhD', llm: 'LLM', ifp: 'IFP', iy1: 'IY1', msc: 'MSc', ma: 'MA' }[w.toLowerCase()];
+    return up || w;
+  };
+  const tidyLabel = (s) => { const t = clean(s).split(' ').map(tidyWord).join(' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+  // A level as Admin would write it: a plain level by its name ("UG" -> Undergraduate), a qualified one as written ("Pathway UG",
+  // "Direct UG", "MRes", "Nursing", "DBA", "Pathway courses"); '' when the words are not a level.
+  const PLAIN = /^(?:ug|pg|undergraduate|postgraduate|under[\s-]graduate|post[\s-]graduate|postgraduate taught|foundation(?: year| programme)?|international foundation(?: year| programme)?|ifp|ify|iy1|year one|international year one|pre[\s-]?masters?|all|all levels|all programmes|all courses|ug\s*(?:&|and|\/)\s*pg)$/i;
+  function plainLevel(text) { const s = clean(text).replace(/[:.]+$/, '').trim(); return PLAIN.test(s) ? levelOf(s) : ''; }
+  function levelLabel(text) {
+    const s = clean(text).replace(/[:.\s-]+$/, '').trim();
+    if (!s || s.length > 30) return '';
+    if (PLAIN.test(s)) return levelOf(s);
+    if (/^(?:pathway|direct|top[\s-]?up|online|distance|research)\s+(?:ug|pg|undergraduate|postgraduate|foundation|ifp|iy1|pre[\s-]?masters?)$/i.test(s)) return tidyLabel(s);
+    if (/^(?:nursing|mres|dba|mba|phd|llm|msc|ma|top[\s-]?up|research|pathway(?:\s+(?:courses?|programmes?|programs?))?|pathways)$/i.test(s)) return tidyLabel(s);
+    return '';
+  }
+
+  function gridRows(items, boxes) {
+    const pieces = (items || []).filter((it) => it && typeof it.str === 'string' && clean(it.str) && Array.isArray(it.transform)).map((it) => {
+      const h = Math.abs(Number(it.height) || Number(it.transform[3]) || 10);
+      const x = Number(it.transform[4]) || 0; const y = Number(it.transform[5]) || 0; const w = Math.max(0, Number(it.width) || 0);
+      return { text: it.str, x, y, w, h, cx: x + w / 2, mid: y + h * 0.35, page: Number(it.page) || 1 };
+    });
+    if (!pieces.length) return null;
+    const allBoxes = (boxes || []).filter((b) => b && [b.x0, b.x1, b.y0, b.y1].every(Number.isFinite));
+    const pages = [...new Set(pieces.map((p) => p.page))].sort((a, b) => a - b);
+    const isUniHead = (t) => /^(?:universit(?:y|ies)|institutions?|providers?|partner universit(?:y|ies))$/i.test(clean(t));
+    const isComHead = (t) => /^(?:commissions?|commission structure|commission rates?|rates?|incentives?)$/i.test(clean(t));
+    // The heading row of a page: the highest band holding a university and a commission heading.
+    function headingOf(list) {
+      const heads = list.filter((p) => isUniHead(p.text) || isComHead(p.text)).sort((a, b) => b.y - a.y);
+      for (const top of heads) {
+        const band = heads.filter((p) => Math.abs(p.y - top.y) <= Math.max(top.h, p.h) * 2.5);
+        const cols = [];
+        band.slice().sort((a, b) => a.cx - b.cx).forEach((p) => {
+          const role = isComHead(p.text) ? 'commission' : 'university';
+          const near = cols.find((c) => Math.abs(c.cx - p.cx) < 30);
+          if (near) { if (role === 'commission') near.role = role; } else cols.push({ role, cx: p.cx });
+        });
+        const pairs = [];
+        cols.forEach((c, i) => { if (c.role === 'commission' && i > 0 && cols[i - 1].role === 'university') pairs.push({ uni: i - 1, com: i }); });
+        // A heading row with other columns too (Level, Notes, Country) is a table: parseRows reads it.
+        const others = list.filter((p) => !band.includes(p) && Math.abs(p.y - top.y) <= top.h * 0.6 && !/^(?:structure|rates?)$/i.test(clean(p.text)));
+        if (pairs.length && !others.length) {
+          const low = Math.min(...band.map((p) => p.y));
+          // A second heading line just below ("COMMISSION" over "STRUCTURE") belongs to the heading too.
+          const under = list.filter((p) => p.y < low && low - p.y <= top.h * 1.6 && /^(?:structure|rates?|\(?%\)?)$/i.test(clean(p.text)));
+          return { cols, pairs, bottom: Math.min(low, ...under.map((p) => p.y)), band: band.concat(under) };
+        }
+      }
+      return null;
+    }
+    // Lines of a few pieces (the same height, left to right), then lines wrapped in the cell joined into one.
+    function linesOf(list) {
+      const sorted = list.slice().sort((a, b) => b.mid - a.mid || a.x - b.x);
+      const lines = [];
+      sorted.forEach((p) => {
+        const line = lines[lines.length - 1];
+        if (line && Math.abs(line.mid - p.mid) <= Math.max(line.h, p.h) * 0.5) { line.pieces.push(p); line.h = Math.max(line.h, p.h); } else lines.push({ mid: p.mid, h: p.h, pieces: [p] });
+      });
+      return lines.map((l) => {
+        l.pieces.sort((a, b) => a.x - b.x);
+        let text = ''; let end = null;
+        l.pieces.forEach((p) => { const gap = end === null ? 0 : p.x - end; text += (end !== null && gap > l.h * 0.15 && !/\s$/.test(text) && !/^\s/.test(p.text) ? ' ' : '') + p.text; end = Math.max(end === null ? -Infinity : end, p.x + p.w); });
+        return { text: clean(text), mid: l.mid, h: l.h };
+      }).filter((l) => l.text && !FOOTER.test(l.text));
+    }
+    function logical(lines, { names = false } = {}) {
+      const out = [];
+      lines.forEach((l) => {
+        const prev = out[out.length - 1];
+        const close = prev && prev.last - l.mid < Math.max(prev.h, l.h) * 1.6;
+        const own = LABEL_RATE.test(l.text) && levelLabel(l.text.replace(LABEL_RATE, '$1'));
+        if (close && !own && (names ? !/\)\s*$/.test(prev.text) : !ENDS_RATE.test(prev.text) && !/[\])]\s*$/.test(prev.text))) { prev.text = clean(`${prev.text} ${l.text}`); prev.last = l.mid; return; }
+        out.push({ text: l.text, last: l.mid, h: l.h });
+      });
+      return out.map((l) => l.text);
+    }
+    // One commission cell (and its university cell) -> rows.
+    function cellRows(uniLines, comLines) {
+      const rates = []; const notes = []; let ctx = '';
+      comLines.forEach((t) => {
+        const m = LABEL_RATE.exec(t);
+        const label = m ? clean(m[1]).replace(/[:\s-]+$/, '') : '';
+        if (m && !label) { rates.push({ level: ctx, commission: clean(m[2]), own: '' }); return; }
+        if (m && levelLabel(label)) { rates.push({ level: levelLabel(label), commission: clean(m[2]), own: '' }); return; }
+        if (m && !NOTEISH.test(label) && label.length <= 40 && !/[\[\]()]/.test(label)) { rates.push({ level: ctx, commission: clean(m[2]), own: label }); return; }
+        if (!m && levelLabel(t)) { ctx = levelLabel(t); return; }
+        const prev = notes[notes.length - 1];
+        if (prev !== undefined && (/:\s*$/.test(prev) || /^[\[(a-z]/.test(t))) notes[notes.length - 1] = `${prev} ${t}`;
+        else notes.push(t);
+      });
+      const cellNote = notes.join('; ');
+      if (!rates.length && notes.length) {
+        // Only words: one row with the cell as written (a rate inside a note is never taken as the main rate by itself).
+        rates.push({ level: ctx, commission: hasCommission(cellNote) ? cellNote : '', own: hasCommission(cellNote) ? '' : cellNote, whole: true });
+      }
+      const names = [];
+      uniLines.forEach((t) => {
+        const m = /^(.*?)\s*\(\s*([^)]*?)\s*\)\s*$/.exec(t);
+        const levels = m ? m[2].split(/\s*(?:\/|,|&|\band\b)\s*/).map(levelLabel).filter(Boolean) : [];
+        if (m && levels.length && clean(m[1])) names.push({ name: clean(m[1]), levels });
+        else names.push({ name: t, levels: [] });
+      });
+      const rows = [];
+      const make = (university, level, r) => rows.push({ university, level, commission: r.commission, notes: [r.own, r.whole ? '' : cellNote].filter(Boolean).join('; ') });
+      if (!names.length) rates.forEach((r) => make('', r.level, r));
+      else names.forEach((n) => rates.forEach((r) => { if (r.level || !n.levels.length) make(n.name, r.level, r); else n.levels.forEach((lv) => make(n.name, lv, r)); }));
+      return { rows, needsUniversity: !names.length };
+    }
+
+    const out = [];
+    let cells = 0;
+    let carry = null; // a page without its own heading row keeps the columns of the page before
+    pages.forEach((pg) => {
+      const list = pieces.filter((p) => p.page === pg);
+      const pb = allBoxes.filter((b) => (Number(b.page) || 1) === pg);
+      const head = headingOf(list) || (carry && { ...carry, bottom: Infinity, band: [] });
+      if (!head) return;
+      const images = pb.filter((b) => b.kind === 'image' && b.x1 - b.x0 > 8 && b.y1 - b.y0 > 8);
+      // A grid: two pairs of columns or more side by side, or one pair whose university cells are pictures.
+      if (head.pairs.length < 2) {
+        const ux = head.cols[head.pairs[0].uni].cx;
+        if (!images.some((b) => b.x0 <= ux && b.x1 >= ux && b.y1 < head.bottom + 2)) return;
+      }
+      const vRules = pb.filter((b) => b.kind !== 'image' && b.x1 - b.x0 < 2.5 && b.y1 - b.y0 > 8);
+      const hRules = pb.filter((b) => b.kind !== 'image' && b.y1 - b.y0 < 2.5 && b.x1 - b.x0 > 8);
+      // Column edges: the ruling line between two headings when there is one, else halfway.
+      const cxs = head.cols.map((c) => c.cx);
+      const edges = cxs.slice(1).map((cx, i) => {
+        const a = cxs[i]; const half = (a + cx) / 2;
+        const v = vRules.map((b) => (b.x0 + b.x1) / 2).filter((x) => x > a + 10 && x < cx - 10).sort((p, q) => Math.abs(p - half) - Math.abs(q - half))[0];
+        return v === undefined ? half : v;
+      });
+      const colOf = (x) => { let k = 0; while (k < edges.length && x >= edges[k]) k += 1; return k; };
+      const inHead = new Set(head.band);
+      let body = list.filter((p) => !inHead.has(p) && p.mid < head.bottom);
+      // Ruling lines by height: a line drawn in pieces (one per column) is one line. `crosses(y, x)`: the line at y passes over x.
+      const levels = [];
+      hRules.filter((b) => b.y0 < head.bottom).forEach((b) => {
+        const y = (b.y0 + b.y1) / 2;
+        const at = levels.find((l) => Math.abs(l.y - y) <= 1.5);
+        if (at) at.segs.push(b); else levels.push({ y, segs: [b] });
+      });
+      const crosses = (l, x) => l.segs.some((b) => b.x0 - 1 <= x && b.x1 + 1 >= x);
+      // The table ends at its lowest ruling line across two columns or more (an underlined link in the footer is not one).
+      const across = levels.filter((l) => cxs.filter((x) => crosses(l, x)).length >= 2);
+      if (across.length >= 2) { const bottom = Math.min(...across.map((l) => l.y)); body = body.filter((p) => p.mid > bottom - 1); } else {
+        // No ruling lines: the footer starts at its first line ("PAGE: 1 of 3", "Tel:", "Email:" under the table).
+        const foot = body.filter((p) => FOOTER.test(clean(p.text))).map((p) => p.mid);
+        if (foot.length) { const top = Math.max(...foot); body = body.filter((p) => p.mid > top + 1); }
+      }
+      head.pairs.forEach((pair, side) => {
+        const lo = pair.uni === 0 ? -Infinity : edges[pair.uni - 1];
+        const hi = edges[pair.uni];
+        const ucx = cxs[pair.uni];
+        const mine = body.filter((p) => { const c = colOf(p.cx); return c === pair.uni || c === pair.com; });
+        // Grid rows: ruling lines across the university column, else its pictures, else the gaps between lines.
+        // (A line across the university and the commission column; one under a part of a cell only is not a grid row.)
+        const bounds = levels.filter((l) => crosses(l, ucx) && crosses(l, cxs[pair.com])).map((l) => l.y).sort((a, b) => b - a);
+        let intervals = [];
+        if (bounds.length >= 2) {
+          for (let i = 0; i + 1 < bounds.length; i += 1) intervals.push([bounds[i], bounds[i + 1]]);
+          // Text above the first line or below the last (a table with no outer border) gets a row of its own.
+          if (mine.some((p) => p.mid > bounds[0])) intervals.unshift([Infinity, bounds[0]]);
+        } else {
+          const pics = images.filter((b) => (b.x0 + b.x1) / 2 > lo && (b.x0 + b.x1) / 2 < hi && b.y1 < head.bottom + 2).sort((a, b) => b.y1 - a.y1);
+          if (pics.length >= 2) {
+            const cuts = pics.slice(1).map((b, i) => (pics[i].y0 + b.y1) / 2);
+            [Infinity, ...cuts].forEach((top, i) => intervals.push([top, i < cuts.length ? cuts[i] : -Infinity]));
+          } else {
+            const ls = linesOf(mine);
+            if (!ls.length) return;
+            const steps = ls.slice(1).map((l, i) => ls[i].mid - l.mid).sort((a, b) => a - b);
+            const median = steps.length ? steps[Math.floor(steps.length / 2)] : 0;
+            let top = Infinity;
+            ls.forEach((l, i) => {
+              if (i && ls[i - 1].mid - l.mid > Math.max(l.h * 2.6, median * 1.6)) { const cut = (ls[i - 1].mid + l.mid) / 2; intervals.push([top, cut]); top = cut; }
+            });
+            intervals.push([top, -Infinity]);
+          }
+        }
+        let row = 0;
+        intervals.forEach(([top, bottom]) => {
+          const inCell = mine.filter((p) => p.mid <= top && p.mid > bottom);
+          if (!inCell.length) return;
+          const com = logical(linesOf(inCell.filter((p) => colOf(p.cx) === pair.com)));
+          const uni = logical(linesOf(inCell.filter((p) => colOf(p.cx) === pair.uni)), { names: true });
+          row += 1;
+          if (!com.length) return;
+          const made = cellRows(uni, com);
+          if (!made.rows.length) return;
+          cells += 1;
+          const place = { page: pg, row, side: head.pairs.length === 2 ? (side ? 'right' : 'left') : head.pairs.length > 2 ? `column ${side + 1}` : '' };
+          // Where the cell is on the page (PDF units), so the check window can outline it on the page's picture.
+          const ys = inCell.map((p) => p.mid);
+          const vx = vRules.map((b) => (b.x0 + b.x1) / 2);
+          const left = Number.isFinite(lo) ? lo : (vx.filter((x) => x < ucx).sort((a, b) => b - a)[0] ?? ucx - (hi - ucx));
+          const ccx = cxs[pair.com];
+          const rightEdge = pair.com < edges.length ? edges[pair.com] : (vx.filter((x) => x > ccx).sort((a, b) => a - b)[0] ?? ccx + (ccx - edges[pair.com - 1]));
+          place.box = {
+            x0: Math.round(left), x1: Math.round(rightEdge),
+            y1: Math.round(Number.isFinite(top) ? top : Math.max(...ys) + 12), y0: Math.round(Number.isFinite(bottom) ? bottom : Math.min(...ys) - 12),
+          };
+          made.rows.forEach((r) => out.push({ ...r, place, cell: `${pg}-${row}-${side}`, needsUniversity: made.needsUniversity, top }));
+        });
+      });
+      carry = { cols: head.cols, pairs: head.pairs };
+    });
+    if (!out.length) return null;
+    const sideOrder = (r) => (r.cell.split('-')[2] | 0);
+    out.sort((a, b) => a.place.page - b.place.page || a.place.row - b.place.row || sideOrder(a) - sideOrder(b));
+    const rows = out.map(({ top, ...r }) => {
+      const commission = clean(r.commission);
+      return { university: clean(r.university), level: r.level, commission, ...readCommission(commission), notes: clean(r.notes), place: r.place, cell: r.cell, needsUniversity: r.needsUniversity };
+    });
+    return { rows, extra: [], grid: { cells, pages: pages.length } };
+  }
+
+  return { linesFromItems, parseRows, readCommission, levelOf, plainLevel, levelLabel, isUniversity, LEVEL_NAMES, geometryFromOps, gridRows };
 }));

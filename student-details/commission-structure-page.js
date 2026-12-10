@@ -8,6 +8,11 @@
 // check: each cell can be changed, rows removed and added, a university that is not in Universities is marked. Nothing is kept until
 // Save (the rule of 16 Nov 2026): the PDF is uploaded and the table saved together; Cancel keeps nothing. A PDF with no text (a scan)
 // says so and is kept as the PDF only, with any rows Admin types in.
+// A grid of logos (UNIVERSITY | COMMISSION STRUCTURE twice side by side, the university cells pictures; a partner's PDF of 10 Dec 2026) is
+// read cell by cell (commission-parse.js gridRows, with the page's ruling lines and pictures from getOperatorList): the window then
+// shows the PDF's pages as pictures beside the table (above it on a narrow window), each row says where it is ("Page 1 · row 3 ·
+// left") and outlines its cell on the page, typing a university suggests the names in Universities and the first row of a cell fills
+// that cell's other rows. Save asks for every university read from a logo first (an empty one would mean every university).
 (function () {
   const P = () => window.Portal;
   const say = (t, bad) => window.NiecUI.toast(t, { type: bad ? 'error' : 'success' });
@@ -46,17 +51,106 @@
   }
   async function readPdf(file) {
     const lib = await loadReader();
-    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const doc = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
     const items = [];
+    const boxes = []; // the ruling lines and pictures of each page: a grid of logos and commission cells is read cell by cell
     const pages = Math.min(doc.numPages, 40);
     for (let n = 1; n <= pages; n += 1) {
       const page = await doc.getPage(n);
       const text = await page.getTextContent();
       text.items.forEach((it) => { if (it && typeof it.str === 'string') items.push({ str: it.str, transform: it.transform, width: it.width, height: it.height, page: n }); });
+      try {
+        const ops = await page.getOperatorList();
+        CP().geometryFromOps(ops.fnArray, ops.argsArray, lib.OPS).forEach((b) => boxes.push({ ...b, page: n }));
+      } catch (e) { /* no lines: the grid is read from the gaps */ }
     }
     try { await doc.destroy(); } catch (e) { /* already closed */ }
     const lines = CP().linesFromItems(items);
-    return { pages: doc.numPages, lines, ...CP().parseRows(lines) };
+    const grid = lines.length ? CP().gridRows(items, boxes) : null;
+    if (grid) return { pages: doc.numPages, lines, ...grid, bytes };
+    return { pages: doc.numPages, lines, ...CP().parseRows(lines), bytes };
+  }
+
+  // ---- the PDF's pages as pictures beside the table (a grid of logos is read by Admin from them) ----
+  // Drawn here, in the page, from the PDF already chosen (nothing is sent). A click on a page shows it larger; a row's place outlines
+  // its cell on the page.
+  function pictures(bytes, holder) {
+    const { el } = P();
+    const pagesBox = {};
+    let docP = null;
+    const open = () => { if (!docP) docP = loadReader().then((lib) => lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise); return docP; };
+    const draw = async (n, width) => {
+      const doc = await open();
+      const page = await doc.getPage(n);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(4, Math.max(0.5, (width * (window.devicePixelRatio || 1)) / base.width));
+      const vp = page.getViewport({ scale });
+      const canvas = el('canvas', 'cs-page-canvas');
+      canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const v = page.view;
+      return { canvas, view: { x: v[0], y: v[1], w: v[2] - v[0], h: v[3] - v[1] } };
+    };
+    const ready = open().then(async (doc) => {
+      const count = Math.min(doc.numPages, 20);
+      const width = Math.max(240, holder.clientWidth || 420);
+      for (let n = 1; n <= count; n += 1) {
+        const fig = el('figure', 'cs-page');
+        const cap = el('figcaption', 'cs-page-cap', `Page ${n} of ${doc.numPages}`);
+        const frame = el('button', 'cs-page-frame'); frame.type = 'button';
+        frame.setAttribute('aria-label', `Page ${n}: show larger`); frame.title = 'Show this page larger';
+        fig.append(cap, frame);
+        holder.append(fig);
+        const { canvas, view } = await draw(n, width);
+        frame.append(canvas);
+        pagesBox[n] = { fig, frame, view };
+        frame.addEventListener('click', () => zoom(n));
+      }
+      if (doc.numPages > count) holder.append(el('p', 'cs-page-more', `Pages ${count + 1} to ${doc.numPages}: open the PDF to see them.`));
+    }).catch(() => { holder.replaceChildren(el('p', 'cs-page-more', 'The pages could not be drawn here. Open the PDF beside this window to read the logos.')); });
+    // Outline a cell (PDF units) on its page and bring the page into view.
+    let mark = null;
+    const show = (place, scroll) => ready.then(() => {
+      if (mark) { mark.remove(); mark = null; }
+      const pg = place && pagesBox[place.page];
+      if (!pg) return;
+      if (place.box) {
+        const { x, y, w, h } = pg.view; const b = place.box;
+        mark = el('span', 'cs-page-mark');
+        mark.style.left = `${((b.x0 - x) / w) * 100}%`; mark.style.width = `${((b.x1 - b.x0) / w) * 100}%`;
+        mark.style.top = `${((y + h - b.y1) / h) * 100}%`; mark.style.height = `${((b.y1 - b.y0) / h) * 100}%`;
+        pg.frame.append(mark);
+      }
+      if (scroll) {
+        const target = mark || pg.fig;
+        const hb = holder.getBoundingClientRect(); const tb = target.getBoundingClientRect();
+        if (tb.top < hb.top || tb.bottom > hb.bottom) holder.scrollTop += tb.top - hb.top - (hb.height - Math.min(tb.height, hb.height)) / 2;
+      }
+    });
+    // A page larger, over the window's pictures and table; a click or Escape closes it.
+    let big = null;
+    const unzoom = () => { if (big) { big.remove(); big = null; } };
+    const zoom = async (n) => {
+      unzoom();
+      const area = holder.closest('.cs-split') || holder;
+      big = el('div', 'cs-zoom');
+      big.tabIndex = -1; big.setAttribute('role', 'dialog'); big.setAttribute('aria-label', `Page ${n}, larger`);
+      const bar = el('div', 'cs-zoom-bar');
+      bar.append(el('span', '', `Page ${n} · click the page or press Escape to close`));
+      big.append(bar);
+      area.append(big);
+      const mine = big;
+      const { canvas } = await draw(n, Math.max(600, (area.clientWidth || 900) - 40));
+      if (big !== mine) return;
+      big.append(canvas);
+      big.addEventListener('click', unzoom);
+      big.focus();
+    };
+    holder.closest('dialog').addEventListener('keydown', (e) => { if (e.key === 'Escape' && big) { e.preventDefault(); e.stopPropagation(); unzoom(); } }, true);
+    return { show, close: () => { unzoom(); if (docP) docP.then((d) => d.destroy()).catch(() => {}); } };
   }
 
   // ---- the window that checks the table before it is saved ----
@@ -74,11 +168,32 @@
       top.append(what, pick.wrap);
       body.append(top);
       const noText = read && !read.lines.length;
+      const grid = Boolean(read && read.grid);
       if (noText) body.append(el('p', 'cs-notice is-warn', 'This PDF has no text the portal can read: it is kept as the PDF. Type the rows below if you want them on the partner, or save the PDF alone.'));
-      else if (read) body.append(el('p', 'cs-notice', `Read from the PDF: ${read.rows.length} row${read.rows.length === 1 ? '' : 's'}. Check every row against the PDF and correct any cell. Nothing is kept until you press Save; Cancel keeps nothing (not the PDF either).`));
+      else if (grid) {
+        const n = read.rows.length; const c = read.grid.cells;
+        body.append(el('p', 'cs-notice', `Read from the PDF: ${n} row${n === 1 ? '' : 's'} from ${c} commission cell${c === 1 ? '' : 's'}. Its universities are logos: type each one from the pages beside the table (each row says its page, row and side; click it to outline the cell). Typing the university in the first row of a cell fills that cell's other rows. Nothing is kept until you press Save; Cancel keeps nothing (not the PDF either).`));
+      } else if (read) body.append(el('p', 'cs-notice', `Read from the PDF: ${read.rows.length} row${read.rows.length === 1 ? '' : 's'}. Check every row against the PDF and correct any cell. Nothing is kept until you press Save; Cancel keeps nothing (not the PDF either).`));
       else body.append(el('p', 'cs-notice', 'Correct any cell, remove or add rows. Nothing changes until you press Save.'));
       const unmatchedLine = el('p', 'cs-unmatched');
       body.append(unmatchedLine);
+      const toTypeLine = el('p', 'cs-totype');
+      toTypeLine.hidden = true;
+      if (grid) body.append(toTypeLine);
+      // A grid of logos: the pages as pictures beside the table (above it on a narrow window).
+      let split = null; let pics = null;
+      if (grid && read.bytes) {
+        dlg.classList.add('cs-grid');
+        split = el('div', 'cs-split');
+        const picsBox = el('div', 'cs-pics');
+        picsBox.setAttribute('aria-label', 'The pages of the PDF');
+        const main = el('div', 'cs-main');
+        split.append(picsBox, main);
+        body.append(split);
+        pics = pictures(read.bytes, picsBox);
+        dlg.addEventListener('close', () => pics.close());
+      }
+      const into = split ? split.querySelector('.cs-main') : body;
 
       const wrap = el('div', 'cs-table-wrap');
       const table = el('table', 'cs-table cs-edit');
@@ -88,38 +203,67 @@
       const tbody = el('tbody');
       table.append(thead, tbody);
       wrap.append(table);
-      body.append(wrap);
+      into.append(wrap);
       const listId = `cs-levels-${Math.random().toString(36).slice(2, 8)}`;
       const dl = el('datalist'); dl.id = listId; LEVELS.forEach((l) => { const o = el('option'); o.value = l; dl.append(o); }); body.append(dl);
+      // Typing a university suggests the names in Universities (the list this window already has).
+      const uniListId = `cs-unis-${Math.random().toString(36).slice(2, 8)}`;
+      const udl = el('datalist'); udl.id = uniListId;
+      [...new Set((ch.universities || []).map((u) => u.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)).forEach((n) => { const o = el('option'); o.value = n; udl.append(o); });
+      body.append(udl);
       const lines = [];
       const countUnmatched = () => {
         const n = lines.filter((x) => x.uni.value.trim() && !inUniversities(ch.universities, x.uni.value.trim())).length;
         unmatchedLine.textContent = n ? `${n} universit${n === 1 ? 'y is' : 'ies are'} not in Universities (marked): kept as typed. Correct the name if it is a spelling of one that is.` : '';
         unmatchedLine.hidden = !n;
+        const t = lines.filter((x) => x.needsUni && !x.uni.value.trim()).length;
+        toTypeLine.textContent = t ? `${t} row${t === 1 ? ' needs' : 's need'} a university typed from the pictures.` : '';
+        toTypeLine.hidden = !t;
       };
       const addRow = (r = {}, focus = false) => {
         const tr = el('tr');
         const box = (cls, value, label, max) => { const i = el('input', `cs-in ${cls}`); i.type = 'text'; i.value = value || ''; i.maxLength = max; i.setAttribute('aria-label', label); return i; };
         const uni = box('cs-uni', r.university, 'University', 200);
+        uni.setAttribute('list', uniListId); uni.autocomplete = 'off';
+        if (r.needsUniversity) uni.placeholder = 'Type the university (see the picture)';
         const level = box('cs-level', r.level, 'Level', 60); level.setAttribute('list', listId); level.placeholder = 'All';
         const com = box('cs-com', r.commission, 'Commission', 200); com.placeholder = 'e.g. 15% or £2,000';
         const notes = box('cs-notes', r.notes, 'Notes', 500);
         const uniMark = el('span', 'cs-mark', 'not in Universities');
         const comKind = el('span', 'cs-kind');
-        const showUni = () => { const v = uni.value.trim(); uniMark.hidden = !v || inUniversities(ch.universities, v); tr.classList.toggle('is-unmatched', !uniMark.hidden); countUnmatched(); };
+        const showUni = () => { const v = uni.value.trim(); if (v) uni.classList.remove('is-wrong'); tr.classList.toggle('is-totype', Boolean(r.needsUniversity) && !v); uniMark.hidden = !v || inUniversities(ch.universities, v); tr.classList.toggle('is-unmatched', !uniMark.hidden); countUnmatched(); };
         const showKind = () => {
           const v = com.value.trim();
           const k = v ? CP().readCommission(v) : null;
           comKind.textContent = !k ? '' : k.kind === 'percent' ? `Rate ${k.value}%` : k.kind === 'amount' ? `Amount ${k.currency || ''} ${Number(k.value).toLocaleString('en-GB')}`.replace('  ', ' ') : 'As written';
           com.classList.remove('is-wrong');
         };
-        uni.addEventListener('input', showUni); com.addEventListener('input', showKind);
+        // The first row of a cell fills the empty university of that cell's other rows (and keeps them in step while they are not
+        // typed in themselves).
+        const fillCell = () => {
+          if (!rec.cell) return;
+          const same = lines.filter((x) => x.cell === rec.cell);
+          if (same[0] !== rec) return;
+          same.slice(1).forEach((x) => { if (!x.uni.value.trim() || x.uni.dataset.auto === '1') { x.uni.value = uni.value; x.uni.dataset.auto = '1'; x.showUni(); } });
+        };
+        uni.addEventListener('input', (e) => { if (e.isTrusted !== false) delete uni.dataset.auto; showUni(); fillCell(); });
+        com.addEventListener('input', showKind);
         const td = (...n) => { const c = el('td'); c.append(...n); return c; };
         const remove = btn('cs-remove', '', () => { tr.remove(); lines.splice(lines.indexOf(rec), 1); countUnmatched(); });
         remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         remove.title = 'Remove this row'; remove.setAttribute('aria-label', 'Remove this row');
-        tr.append(td(uni, uniMark), td(level), td(com, comKind), td(notes), td(remove));
-        const rec = { tr, uni, level, com, notes };
+        const uniCell = td(uni, uniMark);
+        if (r.place && r.place.page) {
+          // Where the row is in the PDF ("Page 1 · row 3 · left"): a click outlines that cell on the page's picture.
+          const where = btn('cs-where', ['Page', r.place.page, '· row', r.place.row, r.place.side ? `· ${r.place.side}` : ''].join(' ').trim(), () => { if (pics) pics.show(r.place, true); });
+          where.title = 'Outline this cell on the page';
+          uniCell.append(where);
+          tr.addEventListener('focusin', () => { if (pics) pics.show(r.place, true); });
+        }
+        tr.append(uniCell, td(level), td(com, comKind), td(notes), td(remove));
+        const rec = { tr, uni, level, com, notes, cell: r.cell || '', needsUni: Boolean(r.needsUniversity), showUni };
+        if (r.cell && !lines.some((x) => x.cell === r.cell)) tr.classList.add('cs-cell-first');
+        if (r.cell) tr.classList.add('cs-in-cell');
         lines.push(rec); tbody.append(tr);
         showUni(); showKind();
         if (focus) setTimeout(() => uni.focus(), 0);
@@ -137,7 +281,7 @@
       });
       const tools = el('div', 'cs-tools');
       tools.append(btn('btn btn-sm cs-add', '+ Add a row', () => addRow({}, true)));
-      body.append(tools);
+      into.append(tools);
       if (read && read.extra && read.extra.length) {
         const more = el('details', 'cs-extra');
         more.append(el('summary', '', `${read.extra.length} line${read.extra.length === 1 ? '' : 's'} of the PDF not in the table (titles, general terms)`));
@@ -155,6 +299,15 @@
         const chosen = pick.input.value;
         if (!chosen) { window.NiecUI.fieldError(pick.input, 'Choose the intake.'); return; }
         const out = lines.map((x) => ({ university: x.uni.value.trim(), level: x.level.value.trim(), commission: x.com.value.trim(), notes: x.notes.value.trim(), x })).filter((r) => r.university || r.commission || r.notes);
+        // A row read from a logo still without its university would be saved as "All universities": it is typed first.
+        const noUni = out.filter((r) => r.x.needsUni && !r.university);
+        if (noUni.length) {
+          noUni.forEach((r) => { r.x.uni.classList.add('is-wrong'); });
+          window.NiecUI.fieldError(noUni[0].x.uni, 'Type the university from the picture, or remove the row.');
+          noUni[0].x.uni.focus();
+          msg.className = 'p-msg error'; msg.textContent = `${noUni.length} row${noUni.length === 1 ? ' has' : 's have'} no university yet: type it from the picture, or remove the row. Nothing was saved.`;
+          return;
+        }
         const missing = out.filter((r) => !r.commission);
         if (missing.length) {
           missing.forEach((r) => { r.x.com.classList.add('is-wrong'); window.NiecUI.fieldError(r.x.com, 'Write the commission, or remove the row.'); });

@@ -103,5 +103,49 @@ ${L} ${DL} .cs-extra li { border-bottom: 1px solid #f0f2f5; color: #3d434d; }
 ${A} ${DL} .cs-extra-add { flex: none; padding: 0; border: 0; background: none; font: 500 12px ${PLEX}; cursor: pointer; box-shadow: none; min-height: 0; height: auto; }
 ${L} ${DL} .cs-extra-add { color: #14532d; }
 ${A} ${DL} .p-msg:empty { display: none; }
+
+/* A grid of logos (a partner's PDF of 10 Dec 2026): the pages as pictures beside the table on a laptop (1280px and wider), above
+   it on a narrower window; the window grows to the screen's width, nothing scrolls sideways; a row's place outlines its cell. */
+${A} body dialog.p-dialog.cs-dialog.cs-grid { width: min(1640px, calc(100vw / var(--sr360-z, 1) - 40px)); }
+${A} ${DL}.cs-grid .cs-table th:nth-child(1) { width: 33%; }
+${A} ${DL}.cs-grid .cs-table th:nth-child(2) { width: 16%; }
+${A} ${DL}.cs-grid .cs-table th:nth-child(3) { width: 14%; }
+${A} ${DL} .cs-totype { margin: -4px 0 12px; font: 500 12px/1.4 ${PLEX}; }
+${L} ${DL} .cs-totype { color: #8a4b0c; }
+${A} ${DL} .cs-totype[hidden] { display: none; }
+${A} ${DL} .cs-split { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+${A} ${DL} .cs-main { min-width: 0; }
+${A} ${DL} .cs-pics { max-height: 240px; overflow: auto; overscroll-behavior: contain; padding: 8px; box-sizing: border-box; border-radius: 10px; display: flex; gap: 10px; flex-direction: column; min-width: 0; }
+${L} ${DL} .cs-pics { background: #f6f7f9; border: 1px solid #e7e9ee; }
+${A} ${DL} .cs-page { margin: 0; }
+${A} ${DL} .cs-page-cap { margin: 0 0 4px; font: 500 12px ${PLEX}; }
+${L} ${DL} .cs-page-cap { color: #69707c; }
+${A} ${DL} .cs-page-frame { position: relative; display: block; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; border-radius: 6px; overflow: hidden; cursor: zoom-in; box-shadow: none; }
+${L} ${DL} .cs-page-frame { background: #fff; border: 1px solid #e7e9ee; }
+${A} ${DL} .cs-page-frame canvas { display: block; width: 100%; height: auto; }
+${A} ${DL} .cs-page-mark { position: absolute; pointer-events: none; border-radius: 3px; }
+${L} ${DL} .cs-page-mark { border: 2px solid #166534; background: rgba(22, 101, 52, .08); box-shadow: 0 0 0 3px rgba(22, 101, 52, .18); }
+${A} ${DL} .cs-page-more { margin: 4px 0; font: 400 12px/1.4 ${PLEX}; }
+${L} ${DL} .cs-page-more { color: #69707c; }
+${A} ${DL} .cs-zoom { position: absolute; inset: 0; z-index: 5; overflow: auto; overscroll-behavior: contain; padding: 0 12px 12px; box-sizing: border-box; border-radius: 10px; cursor: zoom-out; outline: 0; }
+${L} ${DL} .cs-zoom { background: #f6f7f9; border: 1px solid #e7e9ee; }
+${A} ${DL} .cs-zoom-bar { position: sticky; top: 0; padding: 8px 0; font: 500 12px ${PLEX}; }
+${L} ${DL} .cs-zoom-bar { background: #f6f7f9; color: #3d434d; }
+${A} ${DL} .cs-zoom canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
+${L} ${DL} .cs-zoom canvas { border: 1px solid #e7e9ee; background: #fff; }
+${A} ${DL} .cs-where { display: block; width: max-content; max-width: 100%; height: auto; min-height: 0; margin: 3px 0 0 2px; padding: 0; border: 0; background: none; box-shadow: none; font: 400 11px/14px ${PLEX}; cursor: pointer; text-align: left; }
+${L} ${DL} .cs-where { color: #69707c; }
+${L} ${DL} .cs-where:hover { color: #14532d; text-decoration: underline; }
+${A} ${DL} .cs-table tr.cs-in-cell:not(.cs-cell-first) .cs-where { opacity: .6; }
+${L} ${DL} .cs-table tr.cs-cell-first:not(:first-child) td { border-top: 1px solid #d7dbe1; }
+${L} ${DL} .cs-table tr.is-totype td:first-child { box-shadow: inset 3px 0 0 #f0b45b; }
+${L} ${DL} .cs-table input.cs-uni::placeholder { color: #8a4b0c; opacity: .85; }
+${L} ${DL} .cs-table input.cs-uni.is-wrong { border-color: #b42318; }
+${A} ${DL}.cs-grid .cs-table-wrap { max-height: min(40vh, 360px); }
+@media (min-width: 1280px) {
+${A} ${DL} .cs-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+${A} ${DL} .cs-pics { max-height: min(60vh, 600px); height: min(60vh, 600px); }
+${A} ${DL}.cs-grid .cs-table-wrap { max-height: calc(min(60vh, 600px) - 44px); }
+}
 `;
 };

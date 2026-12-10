@@ -54,7 +54,9 @@ function cleanRow(r, universities) {
   const commission = str(r && r.commission, LIMITS.commission);
   const notes = str(r && r.notes, LIMITS.notes);
   const typedLevel = str(r && r.level, LIMITS.level);
-  const level = LEVELS.includes(typedLevel) ? typedLevel : (CP.levelOf(typedLevel) || typedLevel);
+  // A plain level is kept by its name ("UG" -> Undergraduate); a qualified one as typed ("Pathway UG", "MRes", "Nursing", "DBA"), so the
+  // partner's own split of its rates is not lost when saved.
+  const level = LEVELS.includes(typedLevel) ? typedLevel : (CP.plainLevel(typedLevel) || typedLevel);
   if (!university && !commission && !notes) return null;
   const read = CP.readCommission(commission);
   const page = university ? UniNames.find(universities || [], university) : null;
@@ -98,10 +100,13 @@ function ratesFor(entry, student, { direct = false, universities = [] } = {}) {
   const sameUni = (r) => (!r.university && direct) || (page && r.universityId && r.universityId === String(page.id)) || UniNames.same(r.university, student.university);
   let rows = entry.rows.filter(sameUni);
   const level = studentLevel(student.course);
-  const fits = (r) => !r.level || r.level === 'All' || !LEVELS.includes(r.level) || !level || r.level === level;
+  // A qualified level ("Pathway UG", "MRes") counts as the level it names (Undergraduate, Postgraduate); one that names none ("Nursing",
+  // "DBA") fits every student.
+  const family = (l) => (LEVELS.includes(l) ? l : CP.levelOf(l || ''));
+  const fits = (r) => { const f = family(r.level); return !f || f === 'All' || !level || f === level; };
   rows = rows.filter(fits);
   // A row for the student's own level comes before one for every level.
-  if (level && rows.some((r) => r.level === level)) rows = rows.filter((r) => r.level === level);
+  if (level && rows.some((r) => family(r.level) === level)) rows = rows.filter((r) => family(r.level) === level);
   return rows.slice(0, 4).map((r) => ({
     kind: r.kind, ...(r.kind === 'percent' ? { value: r.value } : {}), commission: r.commission, level: r.level || '', university: r.university, notes: r.notes || '', intake: entry.intake,
   }));
