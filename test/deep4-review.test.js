@@ -8,6 +8,8 @@
 //      university named on All Students as submitted (its Application Submission Date), but the tray counted the same course as
 //      "1 shortlisted" and offered "Assign to the Application Team", which would give an Apply task for an application already made.
 //      The tray now reads the sheet's days as the card does (nothing is written).
+//   5. Incentive, Payments Received: the date box had the 140px of the amount boxes, so "10 Dec 2026" showed as "10 Dec 20..." at
+//      every width. It now holds any day whole.
 //   4. Users, Add a person: a branch's access said "Its own students, every column", but a branch never sees the University Partner
 //      (answers 68 and 70). It now says so.
 // All students and accounts are made up (scripts/demo-data.js).
@@ -66,11 +68,11 @@ function demoFolder() {
   return { students, dir, paid, legacy };
 }
 
-test('in the browser: Users in Nepal time, the Follow-up progress whole at 910 px, the tray reads a submitted course as the card does',
+test('in the browser: Users in Nepal time, the Follow-up progress whole at 910 px, the tray reads a submitted course as the card does, the payment day whole',
   { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
     const { students, dir, paid, legacy } = demoFolder();
     const port = await freePort();
-    const env = { ...process.env, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: students, COUNSELOR_DATA_DIR: path.join(dir, 'counselor-incentive'), SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' };
+    const env = { ...process.env, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: students, COUNSELOR_DATA_DIR: path.join(dir, 'counselor-incentive'), INCENTIVE_PASSWORD: 'Made Up Incentive 1', SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' };
     delete env.ANTHROPIC_API_KEY;
     const server = spawn(process.execPath, ['server.js'], { cwd: path.join(ROOT, 'student-details'), env, stdio: 'ignore' });
     t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
@@ -119,5 +121,29 @@ test('in the browser: Users in Nepal time, the Follow-up progress whole at 910 p
     const steps = await track.evaluate((ol) => [...ol.children].map((li) => ({ text: li.textContent.trim(), cut: li.scrollWidth > li.clientWidth + 0.5 })));
     assert.strictEqual(steps.find((s) => /Payment/.test(s.text)).text.replace(/\s+/g, ' '), '✓ Payment', 'the payment is made: Payment is ticked');
     assert.deepStrictEqual(steps.filter((s) => s.cut).map((s) => s.text), [], 'every step is whole at 910 px');
+
+    // 5. Incentive, Payments Received, at 1366 and 910 px: the day in the date box is whole.
+    let inc = null;
+    for (const width of [1366, 910]) {
+      // (Leaving the page locks Incentive again: the last page is closed and its lock has arrived before the password is given.)
+      if (inc) { await inc.close({ runBeforeUnload: true }); await wait(800); }
+      assert.strictEqual((await owner.request.post(base + '/incentive/api/unlock', { data: { password: 'Made Up Incentive 1' } })).status(), 200);
+      inc = watch(await owner.newPage());
+      await inc.setViewportSize({ width, height: 768 });
+      await inc.goto(base + '/incentive/');
+      await inc.waitForSelector('#payForm .p-date .p-date-text', { state: 'attached', timeout: 20000 });
+      for (const day of ['2026-09-28', '2026-11-30', '']) {
+        const fit = await inc.evaluate((v) => {
+          const input = document.getElementById('payDate');
+          input.value = v;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          const text = input.parentElement.querySelector('.p-date-text');
+          return { words: text.textContent, need: text.scrollWidth, room: text.clientWidth };
+        }, day);
+        assert.ok(fit.words, `${width}: the date box says something (${day || 'empty'})`);
+        assert.ok(fit.need <= fit.room, `${width}: "${fit.words}" is whole in the date box (${fit.need} <= ${fit.room})`);
+      }
+    }
     assert.deepStrictEqual(errors, []);
   });
