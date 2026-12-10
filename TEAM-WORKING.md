@@ -42,7 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
-| 10 Dec 2026 | A | claude/a-intake | answer 78: Intake in the card's Profile Edit window (Admin and the Manager), moving the student to that intake with everything kept, both ways; a history line and Activity | being built |
+| 10 Dec 2026 | A | claude/a-intake | answer 78: Intake in the card's Profile Edit window (Admin and the Manager), moving the student to that intake with everything kept, both ways; a history line and Activity (test/answer-78.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | master | Both accounts built "Payment Date before CAS Stage" at once (B: answer 77; A review 6: "answer 76"). A merged badly (merge markers pushed in 5 test files, 2ebd72a repairs it): B's answer 77 kept, A's copy removed, review 6's other fixes kept. Lesson: before building an owner answer, check section 4 AND `git log origin/master` for the same work. | repaired |
 | 10 Dec 2026 | B (this cloud session, lucid-feynman) | claude/b-bd-agents | Business Development and Agent logins (answer 76, answered): being built in steps, demo only. No upload from B | being built |
 | 10 Dec 2026 | B | claude/b-a77 | answer 77: CAS Stage or later needs the Payment Date (1147 tests: the 4 old failures fixed, their files pass) | in master, ready for the uploader |

@@ -2709,7 +2709,7 @@ function createPortalApi({
       }
       return sendPlainJSON(to, status, b);
     };
-    const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
+    const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks|intake)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
     if (!m) return false;
     const [, rowId, part, sub, del] = m;
     let found = rowIndex().get(rowId);
@@ -2745,7 +2745,9 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user) },
+          // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager only.
+          ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
           // no branch); every other team as before.
           taskTeams: TASK_TEAMS(), // every team's name, for the labels of the tasks already given (the choices are the two below)
@@ -2775,6 +2777,41 @@ function createPortalApi({
       return true;
     }
     if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
+    // Answer 78 (the owner, 10 Dec 2026): Admin and the Manager move a student to another intake from the card's Edit profile, earlier
+    // or later. The row is taken off its sheet and put at the end of the other one as it is: every cell (also of a column the other
+    // intake does not have) and every mark, the card (kept by the row's id) untouched, the stage unchanged (unlike Defer, which brings
+    // the student back at Inquiry). `from` is the intake the window showed: a student moved meanwhile is not moved again (409).
+    if (part === 'intake') {
+      if (sub || del) { send(res, 404, 'Not found'); return true; }
+      if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: 'Only Admin and the Manager move a student to another intake.' }); return true; }
+      const body = await bodyOf(req, res);
+      if (!body) return true;
+      if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      const wb = getWorkbook();
+      const target = wb.sheets.find((s) => s.id === text(body.to));
+      if (!target) { sendJSON(res, 400, { error: 'Choose the intake.' }); return true; }
+      if (text(body.from) !== found.sheet.id) {
+        const seen = wb.sheets.find((s) => s.id === text(body.from));
+        sendJSON(res, 409, { error: `${nameOf(found.row) || 'This student'} is no longer on ${seen ? seen.name : 'that intake'}: someone moved the student to ${found.sheet.name} while this window was open. Nothing was changed. Close the window to see it.`, intake: found.sheet.name });
+        return true;
+      }
+      if (target.id === found.sheet.id) { sendJSON(res, 400, { error: `The student is already on ${target.name}.` }); return true; }
+      const moved = { ...found.row };
+      // A deferred student moved by hand stays where it is put (All Students moves a "Defer" student on to the next intake unless the
+      // row is marked as arrived there, app.js autoMoveDeferredRows); on any other stage the mark of an earlier Defer has no use.
+      if (text(found.row[STATUS]) === 'Defer') moved._deferredInto = target.id; else delete moved._deferredInto;
+      const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => {
+        if (sh.id === found.sheet.id) return { ...sh, rows: sh.rows.filter((r) => r._id !== rowId) };
+        if (sh.id === target.id) return { ...sh, rows: [...sh.rows, moved] };
+        return sh;
+      }) };
+      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[move intake]', e); sendJSON(res, 500, { error: 'The change could not be saved on the server. Please try again in a moment.' }); return true; }
+      const line = `Moved from ${found.sheet.name} to ${target.name}`;
+      try { cards.addNote(rowId, { kind: 'stage', text: line }, by(req)); } catch (e) { console.error('[move intake note]', e); }
+      note(req, [`${nameOf(found.row) || 'A student'}: moved from ${found.sheet.name} to ${target.name} (stage stays ${text(found.row[STATUS]) || 'empty'})`], 'Moved to another intake');
+      sendJSON(res, 200, { ok: true, from: { id: found.sheet.id, name: found.sheet.name }, to: { id: target.id, name: target.name }, revision: next.revision });
+      return true;
+    }
     // Tasks: Admin and the Manager give one to a team (and remove it); the team (or Admin and the Manager) marks it complete or not.
     if (part === 'tasks') {
       const body = await bodyOf(req, res);
