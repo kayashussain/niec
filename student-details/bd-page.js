@@ -21,9 +21,6 @@
     return out;
   }
   const head = (title, words, tools = '') => `<div class="ag-head"><div><h1>${esc(title)}</h1>${words ? `<p>${esc(words)}</p>` : ''}</div>${tools ? `<div class="ag-tools">${tools}</div>` : ''}</div>`;
-  // A day as people read it ("31 Dec 2026"), not as stored ("2026-12-31"; round 3).
-  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const dayOf = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? `${Number(m[3])} ${MON[Number(m[2]) - 1]} ${m[1]}` : String(v || ''); };
   const statusPill = (s) => `<span class="ag-pill ${s === 'Active' ? 'ok' : s === 'Ended' ? 'off' : s === 'Not on Agents' ? '' : 'warn'}">${esc(s)}</span>`;
 
   async function dashboard(intake) {
@@ -49,9 +46,9 @@
     const cols = d.stageLabels.filter((s) => ['application', 'mock', 'payment', 'cas', 'visa'].includes(s.key));
     const body = () => {
       if (tab === 'agents') {
-        return `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Agent</th><th>Status</th><th>City</th><th>Main contact</th><th>Logins</th><th class="num">Students</th>${cols.map((s) => `<th class="num">${esc(s.label)}</th>`).join('')}<th class="num">Payment made</th></tr></thead><tbody>`
-          + d.agents.map((a) => { const c = a.contacts[0] || {}; return `<tr><td>${a.id ? `<a class="bd-name" href="/bd/agent?id=${esc(a.id)}"><b>${esc(a.name)}</b></a>` : `<b>${esc(a.name)}</b>`}${a.about ? `<span class="ag-dim">${esc(a.about)}</span>` : ''}${a.agreementEnd ? `<span class="ag-dim">Agreement until ${esc(dayOf(a.agreementEnd))}</span>` : ''}</td><td>${statusPill(a.status)}</td><td>${esc(a.city)}</td><td>${esc(c.name || '')}<span class="ag-dim">${esc([c.email, c.phone].filter(Boolean).join(' · '))}</span>${a.contacts.length > 1 ? `<span class="ag-dim">and ${a.contacts.length - 1} more</span>` : ''}</td><td>${a.logins.length ? a.logins.map((l) => `${esc(l.name)}${l.owner ? ' (owner)' : ''}${l.disabled ? ' (off)' : ''}`).join('<br>') : '<span class="ag-no">No login</span>'}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${(a.stages || {})[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td></tr>`; }).join('')
-          + '</tbody></table></div>';
+        return `<div class="ag-frame bd-pagents"><table class="ag-table"><thead><tr><th>Agent</th><th>Status</th><th>City</th><th>Main contact</th><th>Logins</th><th class="num">Students</th>${cols.map((s) => `<th class="num" title="Students at ${esc(s.label)} now">At ${esc(s.label)}</th>`).join('')}<th class="num" title="A saved payment">Payment made</th></tr></thead><tbody>`
+          + d.agents.map((a) => { const c = a.contacts[0] || {}; return `<tr><td>${a.id ? `<a class="bd-name" href="/bd/agent?id=${esc(a.id)}"><b>${esc(a.name)}</b></a>` : `<b>${esc(a.name)}</b>`}${a.about ? `<span class="ag-dim">${esc(a.about)}</span>` : ''}</td><td>${statusPill(a.status)}</td><td>${esc(a.city)}</td><td>${esc(c.name || '')}<span class="ag-dim">${esc([c.email, c.phone].filter(Boolean).join(' · '))}</span>${a.contacts.length > 1 ? `<span class="ag-dim">and ${a.contacts.length - 1} more</span>` : ''}</td><td>${a.logins.length ? a.logins.map((l) => `<div class="bd-login">${esc(l.name)}${l.owner || l.disabled ? `<span class="ag-dim">${[l.owner ? 'Owner' : '', l.disabled ? 'Turned off' : ''].filter(Boolean).join(', ')}</span>` : ''}</div>`).join('') : '<span class="ag-no">No login</span>'}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${(a.stages || {})[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td></tr>`; }).join('')
+          + '</tbody></table></div><p class="ag-dim bd-foot">Every intake. "At" counts where the students are now; Payment made counts a saved payment. The Dashboard shows one intake at a time.</p>';
       }
       if (tab === 'requests') return '<section class="ag-card" id="bdReq"><p class="ag-empty">One moment...</p></section>';
       if (tab === 'direct') return `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Partner University</th><th>Status</th><th>Campuses</th></tr></thead><tbody>${d.direct.map((u) => `<tr><td><b>${esc(u.name)}</b></td><td>${statusPill(u.status)}</td><td>${u.campuses.map(esc).join('<br>') || '<span class="ag-no">None listed</span>'}</td></tr>`).join('')}</tbody></table></div>`;
@@ -69,14 +66,18 @@
     fetch('/api/agent-requests', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((x) => { if (!x) return; const n = x.requests.filter((r) => r.status === 'pending').length; const c = view().querySelector('[data-count="requests"]'); if (c) c.textContent = n ? String(n) : ''; }).catch(() => {});
   }
   // BD's Dashboard: Agent health (first) and Students by stage (the agents' performance of answer 76).
-  const dashTabs = (k) => `<div class="ag-tabs" role="tablist">${[['health', 'Agent health'], ['stages', 'Students by stage']].map(([key, label]) => `<button type="button" role="tab" data-dash="${key}" aria-selected="${key === k}">${label}</button>`).join('')}</div>`;
+  // Round 2 (11 Dec 2026, bd-perform.js): Funnel, Ranking and Universities beside them.
+  const DASH = [['health', 'Agent health'], ['funnel', 'Funnel'], ['ranking', 'Ranking'], ['universities', 'Universities'], ['stages', 'Students by stage']];
+  const dashTabs = (k) => `<div class="ag-tabs" role="tablist">${DASH.map(([key, label]) => `<button type="button" role="tab" data-dash="${key}" aria-selected="${key === k}">${label}</button>`).join('')}</div>`;
   function dashboardPage() {
-    const tab = location.hash === '#stages' ? 'stages' : 'health';
-    const go = tab === 'stages' ? dashboard() : window.BdHealth.list(view(), { title: 'Dashboard', tabs: dashTabs('health'), fail });
+    const asked = (location.hash || '').slice(1);
+    const tab = DASH.some(([k]) => k === asked) ? asked : 'health';
+    const opts = { title: 'Dashboard', tabs: dashTabs(tab), fail };
+    const go = tab === 'stages' ? dashboard() : tab === 'health' ? window.BdHealth.list(view(), opts) : window.BdPerform[tab](view(), opts);
     return go.then(() => {
       if (view().dataset.dashWired) return;
       view().dataset.dashWired = '1';
-      view().addEventListener('click', (e) => { const b = e.target.closest('[data-dash]'); if (!b) return; history.replaceState(null, '', b.dataset.dash === 'stages' ? '#stages' : location.pathname); dashboardPage().catch(fail); });
+      view().addEventListener('click', (e) => { const b = e.target.closest('[data-dash]'); if (!b) return; history.replaceState(null, '', b.dataset.dash === 'health' ? location.pathname : `#${b.dataset.dash}`); dashboardPage().catch(fail); });
     });
   }
   const fail = (e) => { view().innerHTML = `<div class="ag-card"><p class="ag-msg">${esc(e.message)}</p></div>`; };

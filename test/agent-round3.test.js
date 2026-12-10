@@ -221,7 +221,8 @@ test('round 3: the pages\' words and look (static)', () => {
   assert.match(css, /\.bd-health table\.ag-table \{ width: 100% !important; \}/);
   assert.match(css, /\.p-head > #bdHealthLink#bdHealthLink/);
   const bdPage = read('student-details/bd-page.js');
-  assert.match(bdPage, /Agreement until \$\{esc\(dayOf\(a\.agreementEnd\)\)\}/, 'a day as people read it');
+  // BD round 2 (11 Dec 2026): no agreement date on BD's Partners (agreements stay with Admin and the Manager); days read as people read them.
+  assert.doesNotMatch(bdPage, /Agreement until/);
   assert.match(bdPage, /<a class="bd-name" href="\/bd\/agent\?id=/);
   const today = read('student-details/today-page.js');
   assert.match(today, /d\.kind === 'bd'\)\); \/\/ Business Development: the teams' look/);

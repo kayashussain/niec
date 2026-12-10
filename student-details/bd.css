@@ -111,3 +111,32 @@
 #agp#agp#agp#agp#agp#agp a.bd-name { color: #14532d !important; text-decoration: none !important; }
 #agp#agp#agp#agp#agp#agp a.bd-name:hover { text-decoration: underline !important; }
 .p-head > #bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink { margin-left: auto !important; margin-right: 10px !important; } /* round 3: beside Add agent, never alone in the middle of the title row */
+/* Round 2 (11 Dec 2026, bd-perform.js): the Funnel, Ranking and Universities tabs of BD's Dashboard. A count, then its share of the
+   students added and the intake before at the same point, small and grey under it; the step that loses the most in amber. */
+#agp#agp#agp#agp#agp#agp p.bd-note { margin: 0 0 12px !important; font-size: 13px !important; font-weight: 400 !important; line-height: 1.5 !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .bd-login + .bd-login { margin-top: 6px !important; }
+#agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table, #agp#agp#agp#agp#agp#agp .bd-rankt table.ag-table { width: 100% !important; }
+#agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table td, #agp#agp#agp#agp#agp#agp .bd-rankt table.ag-table td { font-size: 13px !important; padding: 9px 8px !important; vertical-align: top !important; }
+#agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table th, #agp#agp#agp#agp#agp#agp .bd-rankt table.ag-table th { white-space: normal !important; padding: 9px 8px !important; vertical-align: bottom !important; }
+#agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table td:first-child, #agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table th:first-child { padding-left: 12px !important; min-width: 150px !important; }
+#agp#agp#agp#agp#agp#agp .bd-funnel tfoot td { border-top: 1px solid #e7e9ee !important; background: #fbfbfc !important; }
+#agp#agp#agp#agp#agp#agp b.bd-n { display: block !important; font-size: 15px !important; font-weight: 600 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp .bd-pct, #agp#agp#agp#agp#agp#agp .bd-was { display: block !important; font-size: 11px !important; line-height: 1.4 !important; color: #69707c !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .bd-pct { color: #14532d !important; font-weight: 500 !important; }
+#agp#agp#agp#agp#agp#agp .bd-leak { display: inline-block !important; padding: 2px 8px !important; border-radius: 6px !important; background: #fdf3e3 !important; color: #8a4b00 !important; font-size: 12px !important; font-weight: 500 !important; white-space: normal !important; }
+#agp#agp#agp#agp#agp#agp .bd-funnel td .ag-dim, #agp#agp#agp#agp#agp#agp .bd-rankt td .ag-dim { display: block !important; }
+#agp#agp#agp#agp#agp#agp .bd-flag { display: inline-block !important; padding: 2px 8px !important; border-radius: 6px !important; background: #fdf3e3 !important; color: #8a4b00 !important; font-size: 12px !important; font-weight: 500 !important; }
+#agp#agp#agp#agp#agp#agp .bd-rankt table.ag-table th:first-child { width: 56px !important; text-align: center !important; padding-left: 12px !important; }
+#agp#agp#agp#agp#agp#agp td.bd-rank { width: 56px !important; text-align: center !important; padding-left: 12px !important; font-size: 15px !important; font-weight: 600 !important; color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp .bd-uni-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px !important; }
+#agp#agp#agp#agp#agp#agp section.bd-uni { min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp section.bd-uni table.ag-table { width: 100% !important; }
+#agp#agp#agp#agp#agp#agp section.bd-uni table.ag-table td:first-child { overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp section.bd-uni h2 a.bd-name b { font-weight: 600 !important; }
+@media (max-width: 1100px) {
+  #agp#agp#agp#agp#agp#agp .bd-uni-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+#agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table td:last-child, #agp#agp#agp#agp#agp#agp .bd-funnel table.ag-table th:last-child { min-width: 118px !important; padding-right: 12px !important; }
+#agp#agp#agp#agp#agp#agp .bd-login { min-width: 112px !important; }
+#agp#agp#agp#agp#agp#agp .bd-pagents table.ag-table th { white-space: normal !important; min-width: 0 !important; vertical-align: bottom !important; }
+#agp#agp#agp#agp#agp#agp .bd-pagents table.ag-table td, #agp#agp#agp#agp#agp#agp .bd-pagents table.ag-table th { padding-left: 8px !important; padding-right: 8px !important; }

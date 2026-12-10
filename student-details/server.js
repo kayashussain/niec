@@ -238,6 +238,8 @@ const STATIC_FILES = {
   '/bd.html': 'text/html; charset=utf-8',
   '/bd-page.js': 'text/javascript; charset=utf-8',
   '/bd-health.js': 'text/javascript; charset=utf-8',
+  '/bd-perform.js': 'text/javascript; charset=utf-8',
+  '/bd-students.js': 'text/javascript; charset=utf-8',
   '/bd-today.js': 'text/javascript; charset=utf-8',
   '/bd-agent-panel.js': 'text/javascript; charset=utf-8',
   '/bd.css': 'text/css; charset=utf-8',
@@ -1793,7 +1795,7 @@ const agentPortal = require('./agent-portal').createAgentPortal({
 const agentShared = require('./agent-shared').createAgentShared({ agentPortal, portal, cards, activity, b2b, studentFiles, facts, getWorkbook: () => current });
 const agentSic = require('./agent-sic').createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir: DATA_DIR });
 // Proposed answer 85 (10 to 11 Dec 2026, bd-api.js): Business Development's tools (health list, attention lines, onboarding, contact log).
-const bdApi = require('./bd-api').createBdApi({ accounts, agents, portal, cards, getWorkbook: () => current, agentPortal, requests: agentRequests, activity, dataDir: DATA_DIR });
+const bdApi = require('./bd-api').createBdApi({ accounts, agents, portal, cards, getWorkbook: () => current, agentPortal, requests: agentRequests, activity, dataDir: DATA_DIR, waitingOn: (card) => agentShared.waitingOnYou(card) });
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.
 setInterval(() => { mockTeam.tick().catch((e) => console.error('[bookings]', e.message)); }, 5 * 60 * 1000).unref();
 // The student logins of before (Universities only) are deleted once (the owner, 20 Nov 2026): a student's login is now for their portal.

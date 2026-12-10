@@ -337,7 +337,8 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       // Agents: every detail but the commission, the agreement files and the notes, with each agent's students and performance.
       agents: agents.all().map((p) => {
         const f = perfOf.get(squash(p.name)) || { total: 0, stages: {}, paid: 0, visas: 0 };
-        return { id: p.id, name: p.name, status: p.status, city: p.city || '', about: p.about || '', contacts: p.contacts || [], agreementStart: p.agreementStart || '', agreementEnd: p.agreementEnd || '', endedAt: p.endedAt || '',
+        // No agreement (its dates included) for Business Development (round 2, 11 Dec 2026): agreements stay with Admin and the Manager.
+        return { id: p.id, name: p.name, status: p.status, city: p.city || '', about: p.about || '', contacts: p.contacts || [], endedAt: p.endedAt || '',
           logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })), total: f.total, stages: f.stages, paid: f.paid, visas: f.visas };
       }).sort((a, b) => a.name.localeCompare(b.name)),
       stageLabels: STAGE_LABELS,

@@ -279,7 +279,8 @@ test('answer 85: no agent-bd.json reads as empty; the stored data is backed up',
 
 test('answer 85: the pages are wired (BD Dashboard, Today, Partners > Agents) and BD stays off by default', () => {
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  assert.match(read('student-details/bd.html'), /<script src="bd-health\.js"><\/script>\s*<script src="bd-page\.js">/);
+  // Round 2 (11 Dec 2026): bd-perform.js (Funnel, Ranking, Universities) between them.
+  assert.match(read('student-details/bd.html'), /<script src="bd-health\.js"><\/script>\s*<script src="bd-perform\.js"><\/script>\s*<script src="bd-page\.js">/);
   assert.match(read('student-details/bd.html'), /href="bd\.css"/);
   assert.match(read('student-details/today.html'), /bd-today\.js/);
   assert.match(read('student-details/agents.html'), /bd-agent-panel\.js/);
