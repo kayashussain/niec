@@ -41,7 +41,10 @@
   // an empty detail being filled in is not asked about; a source, or a detail, already filled in and changed to another is. Returns null
   // when nothing needs asking, else { from, to, branch } in words; `branch` is the line about the branches' lists when the change moves
   // the student into or out of a branch (a branch finds its students by its source). `mine`: the branch sources of the person asking.
-  function sourceChange(before, after, mine = []) {
+  // `openTasks` (the review of 10 Dec 2026): the open tasks given to each branch on this student, by the branch's source value
+  // ({ 'Chitwan Branch': 5 }). When the student leaves that branch, the branch no longer sees them (answer 70, point 4), so the question
+  // says so (`tasks`): otherwise they would wait unseen until someone found them under "Details to check".
+  function sourceChange(before, after, mine = [], openTasks = {}) {
     const b = before || {}; const a = after || {};
     const v = (o, k) => String((o && o[k]) || '').trim();
     const changed = v(b, 'source') && (v(a, 'source') !== v(b, 'source')
@@ -59,7 +62,9 @@
       else if (bTo) branch = `The student will then show in ${whose(bTo)} list.`;
       else branch = `The student will no longer show in ${whose(bFrom)} list.`;
     }
-    return { from, to, branch };
+    const left = bFrom && bFrom !== bTo ? Number((openTasks || {})[bFrom]) || 0 : 0;
+    const tasks = left ? `${own(bFrom) ? 'Your branch has' : `${bFrom} has`} ${left === 1 ? 'an open task' : `${left} open tasks`} on this student, and will no longer see ${left === 1 ? 'it' : 'them'}: reassign ${left === 1 ? 'it' : 'them'} in Tasks after saving.` : '';
+    return { from, to, branch, tasks };
   }
   const SOURCE_DETAILS = {
     // The platforms students really come from (the owner, 14 Nov 2026: Messenger is Facebook; no leads from YouTube, LinkedIn or Viber).

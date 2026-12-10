@@ -1,0 +1,38 @@
+// The review of real daily work under answers 64 to 70 (10 Dec 2026), done in the browser as each person.
+//   1. Admin moving a student's source out of a branch (answer 70, point 3) is told about the open tasks still given to that branch:
+//      the branch no longer sees them (point 4), so the question says how many and to reassign them in Tasks after saving.
+//   2. "Not a partner" on B2B partners asks in plain words (it read "ARUC is not a B2B partner? It is hidden from the list.").
+// Words only; no right, workflow or stored data changes.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const F = require('../student-details/card-fields');
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'student-details', f), 'utf8');
+
+test('leaving a branch with open tasks given to it: the question says how many and to reassign them', () => {
+  const open = { 'Chitwan Branch': 5 };
+  assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Palpa Branch' }, [], open).tasks,
+    'Chitwan Branch has 5 open tasks on this student, and will no longer see them: reassign them in Tasks after saving.');
+  assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Visitor' }, ['Chitwan Branch'], { 'Chitwan Branch': 1 }).tasks,
+    'Your branch has an open task on this student, and will no longer see it: reassign it in Tasks after saving.');
+  // No line when the branch stays, when the old branch has no open task, or when the student comes into a branch from elsewhere.
+  assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Palpa Branch' }, [], {}).tasks, '');
+  assert.strictEqual(F.sourceChange({ source: 'Visitor' }, { source: 'Chitwan Branch' }, [], { 'Chitwan Branch': 2 }).tasks, '');
+  assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Chitwan Branch', detail: 'x' }, [], open), null);
+});
+
+test('the card counts the open tasks of each branch and shows the line in "Change the source?"', () => {
+  const page = read('student-page.js');
+  assert.match(page, /F\.sourceChange\(before, after, mine, openTasks\)/);
+  assert.match(page, /filter\(\(t\) => !t\.done\)/);
+  assert.match(page, /sc-source-tasks/);
+});
+
+test('"Not a partner" asks in plain words, naming the amber sign', () => {
+  const b2b = read('b2b-page.js');
+  assert.doesNotMatch(b2b, /is not \$\{KIND === 'agents' \? 'an agent' : 'a B2B partner'\}\? It is hidden from the list/);
+  assert.match(b2b, /title: `Mark \$\{x\.name\} as/);
+  assert.match(b2b, /show an amber ⚠ until the right partner is chosen/);
+});
