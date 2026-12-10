@@ -580,3 +580,12 @@ dialog.p-dialog .sc-agent-pick { list-style: none; margin: 12px 0; padding: 0; d
 dialog.p-dialog .sc-agent-pick label { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; cursor: pointer; }
 dialog.p-dialog .sc-agent-pick input { margin-top: 2px; accent-color: #166534; }
 dialog.p-dialog .sc-agent-words { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #e7e9ee; border-radius: 10px; background: #f8f9fb; font: 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* An agent's card, round 2 (10 Dec 2026): what NIEC fills in reads grey with how to send it; the Application documents still to send in
+   one line; each application's status history (saved events only, newest first) on the right of its line. */
+#view#view#view#view#view.nc .sc-agent-ask { margin-top: 12px !important; font: 400 13px/1.45 var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .sc-agent-tosend { margin: -4px 0 10px !important; font: 400 13px/1.45 var(--nc-font) !important; color: var(--nc-ink2) !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc ol.sc-app-history { list-style: none !important; margin: 0 !important; padding: 0 !important; display: grid !important; gap: 2px !important; }
+#view#view#view#view#view.nc ol.sc-app-history .nc-app-date.is-bad { color: #b42318 !important; }
+#view#view#view#view#view.nc .td-reply.is-waiting { color: #8a4a05 !important; }
+#view#view#view#view#view.nc .td-reply.is-answered { color: var(--nc-green) !important; }

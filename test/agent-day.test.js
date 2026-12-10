@@ -139,7 +139,7 @@ test('agent day: the pages\' faults stay fixed', () => {
   const page = read('agent-page.js');
   // A member's Commission and My team: said on the page, before any call the server would refuse.
   assert.match(page, /const OWNER_ONLY = \{ commission: .*team: /);
-  assert.match(page, /if \(OWNER_ONLY\[PAGE\] && !me\.owner\) \{ failPage\(OWNER_ONLY\[PAGE\]\); return null; \}/);
+  assert.match(page, /if \(OWNER_ONLY\[PAGE\] && !me\.owner\) \{ failPage\(OWNER_ONLY\[PAGE\], true\); return null; \}/);
   // A page that failed keeps its title and a way back.
   assert.match(page, /const fail = \(e\) => failPage\(e\.message\);/);
   assert.match(page, /Back to Today/);

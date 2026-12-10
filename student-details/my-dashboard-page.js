@@ -547,6 +547,8 @@
       const two = el('div', 'bd-two');
       two.append(funnelCard(it), ratiosCard(it));
       const out = [head, figures(it, d.branch.intakes), two, chartCard(d.branch), universitiesCard(it), growthCard(it)];
+      // An agent (round 2, research idea 3): what waits on the agent itself, every open intake, under the heading.
+      if (d.agent && window.AgentWaiting) out.splice(1, 0, window.AgentWaiting.box(d.waitingOnYou, { wide: true }));
       // The branch's Needs attention for the chosen intake only (its own students of that intake), so it and the figures describe
       // the same students (6 Dec 2026).
       if (it.todo && it.todo.length) out.splice(2, 0, todoCard(it.todo));

@@ -26,6 +26,7 @@ const Fields = require('./card-fields');
 const { sendJSON, readJSONBody } = require('../shared/server-utils');
 const { branchInsights } = require('./branch-insights');
 const { progressOf } = require('./dashboard-stats');
+const IntakeWindow = require('./intake-window');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
 const STATUS = Teams.STATUS;
@@ -35,6 +36,10 @@ const AGENT_KINDS = ['documents', 'other'];
 const NIEC = 'niec'; // the team id the agent's page shows for NIEC (Admin, or Business Development once it is on)
 const APPLY_LEAD = 'Please submit the application for:';
 const OPTION_ANSWERS = ['sent', 'applied', 'offer', 'refused', 'withdrawn', 'skipped'];
+// The agent's documents a student still needs (round 2, AGENT-PORTAL-RESEARCH.md idea 3): the Application tab's required types, counted
+// only while the application is being made (Inquiry, Application Stage) and only in the intakes still being worked.
+const AGENT_DOC_TYPES = Fields.DOCUMENT_TYPES.filter((t) => t.tab === 'application' && t.required);
+const DOC_STAGES = new Set(['Inquiry', 'Application Stage']);
 
 function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, now = () => new Date() }) {
   const today = () => cards.today();
@@ -78,6 +83,14 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const from = now().getTime() - 30 * 86400000;
     return out.filter((n) => n.isNew || Date.parse(n.at) >= from).sort((x, y) => String(y.at).localeCompare(String(x.at)));
   }
+  // NIEC's response time on a task the agent gave it (round 2, research idea 5), from saved dates only: when it was sent, and when NIEC
+  // first answered it (its first update by someone not of the agent, or Mark as done, whichever came first). Nothing is written.
+  function replyOf(t, card, mine) {
+    const firsts = (t.comments || []).filter((c) => c && text(c.text) && !c.handoff && !c.schedule && !A.fromAgent(c.by, card, mine)).map((c) => String(c.at || '')).filter(Boolean);
+    if (t.done && t.doneAt && !A.fromAgent(t.doneBy, card, mine)) firsts.push(String(t.doneAt));
+    const answeredAt = firsts.filter((x) => x >= String(t.at || '')).sort()[0] || '';
+    return { sentAt: String(t.at || ''), answeredAt };
+  }
   // One task as the agent's pages read it: its words (NIEC's for the agent, or the agent's own without the lines written for NIEC's
   // teams), its replies, and the team as the agent sees it ('agent' for the agent, 'niec' for NIEC). Nothing else of the stored task.
   const capital = (v) => String(v || '').replace(/^\s*[a-z]/, (c) => c.toUpperCase());
@@ -88,6 +101,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const history = historyOf(u, card, { ...t, _row: row._id }, seen);
     const stage = text(row[STATUS]);
     return {
+      ...(forAgent ? {} : { reply: replyOf(t, card, mine) }),
       id: t.id, text: forAgent ? partnerFree(t.text, row) : capital(A.agentWords(t.text, card)), tag: Fields.taskTag(t, stage), priority: Fields.taskPriorityOf(t),
       by: t.by || '', at: t.at || '', done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '', doneBy: t.done ? t.doneBy || '' : '',
       ...(t.doOn && forAgent ? { doOn: t.doOn } : {}),
@@ -112,11 +126,31 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
   const niecTeam = (card) => { const c = A.contactFor(card); return { id: NIEC, label: 'NIEC', members: [c && c.name ? `NIEC (your account manager ${c.name})` : 'NIEC'] }; };
   const teamsFor = (card) => [niecTeam(card), { id: 'agent', label: card.name, members: [] }];
 
+  // "Waiting on you" (round 2, research idea 3): the agent's students that wait on the agent itself, from what is saved: an open task NIEC
+  // gave the agent, or a required Application document type still empty while the application is being made. Nothing is written.
+  function waitingOnYou(card) {
+    const wb = getWorkbook();
+    const open = new Set(wb ? IntakeWindow.openSheets(wb.sheets.filter((sh) => !sh.hidden), now()).map((sh) => sh.id) : []);
+    const out = [];
+    A.ownRows(card).forEach(({ sheet, row }) => {
+      const stage = text(row[STATUS]);
+      const tasks = agentTasks(card, row).filter((t) => isFor(t, card) && !t.done).length;
+      let docs = [];
+      if (studentFiles && DOC_STAGES.has(stage) && open.has(sheet.id)) {
+        const have = new Set(studentFiles.listFor(row._id, ['application']).map((d) => d.key));
+        docs = AGENT_DOC_TYPES.filter((t) => !have.has(t.key)).map((t) => t.name.replace(/ Of /g, ' of '));
+      }
+      if (tasks || docs.length) out.push({ id: row._id, name: nameOf(row), intake: text(sheet.name), stage, tasks, docs });
+    });
+    out.sort((a, b) => (b.tasks - a.tasks) || (b.docs.length - a.docs.length) || a.name.localeCompare(b.name));
+    return { count: out.length, tasks: out.reduce((n, x) => n + x.tasks, 0), students: out };
+  }
+
   function todayAnswer(u, card) {
     return {
       today: today(), name: u.name, totals: {}, kind: 'agent', title: card.name, tagline: '', mockTeam: false, appTeam: false,
       branchTeam: 'agent', agent: true, agentName: card.name, tiles: [], missing: null, waiting: 0, sections: [], readOnly: false,
-      contact: A.contactFor(card),
+      contact: A.contactFor(card), waitingOnYou: waitingOnYou(card),
     };
   }
   function tasksAnswer(u, card) {
@@ -138,7 +172,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     // Only that each step happened (answer 38's rule, decision 2): never the day of a payment, a CAS or a visa.
     const hidden = { paid: '', cas: '', lodged: '', visa: '' };
     made.intakes.forEach((it) => { it.todo = []; if (Array.isArray(it.people)) it.people = it.people.map((p) => ({ ...p, ...hidden })); });
-    return { branch: { ...made, branchName: card.name }, kind: 'branch', agent: true, title: card.name, lead: '', name: u.name, today: today(), intake: cur ? cur.name : '', kpis: [], week: [], stages: [], tasks: { open: 0, doneWeek: 0 }, todo: [], upcoming: [], wins: [] };
+    return { branch: { ...made, branchName: card.name }, kind: 'branch', agent: true, title: card.name, lead: '', name: u.name, today: today(), intake: cur ? cur.name : '', kpis: [], week: [], stages: [], tasks: { open: 0, doneWeek: 0 }, todo: [], upcoming: [], wins: [], waitingOnYou: waitingOnYou(card) };
   }
 
   // ---- the student card ----
@@ -159,22 +193,29 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const notes = (c.notes || []).filter((n) => n && (A.fromAgent(n.by, card, mine) || n.kind === 'stage') && n.kind !== 'try')
       .map((n) => ({ id: n.id, at: n.at, by: n.by, kind: n.kind, text: A.fromAgent(n.by, card, mine) ? n.text : partnerFree(n.text, row) }));
     const options = (c.options || []).map((o) => { const { partner, ...rest } = o || {}; return rest; });
-    const r = progressOf(row, text(row[STATUS])).reached;
-    const docs = studentFiles ? studentFiles.listFor(row._id, ['application']) : [];
+    const prog = progressOf(row, text(row[STATUS]));
+    const r = prog.reached;
+    const d = prog.direct;
+    const docs = A.agentDocList(row._id, card);
     const requests = applyRequests(card, c);
     const asked = new Set(requests.filter((t) => !t.done).flatMap((t) => String(t.text).split('\n').map((l) => l.replace(/^\d+\.\s*/, '').trim())));
     const waiting = shortlisted(c);
+    const applied = Boolean(d.applied) || (c.options || []).some((o) => text(o && o.applied));
     return {
       student: { id: row._id, sheetId: sheet.id, intake: sheet.name, name: portal.nameOf(row) || 'Student with no name yet', stage: text(row[STATUS]), university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), email: text(row.EMAIL), phone: text(row['CONTACT NUMBER']), source: '', color: '', remarks: '', columns, row: Object.fromEntries(columns.map((col) => [col, shown[col] ?? ''])) },
       card: { profile, notes, tasks, options, messages: [], extraMocks: [], medical: {} },
       checks: [], mockInfo: [],
       steps: { paid: Boolean(r.paid), casAsked: Boolean(r.cas), cas: Boolean(r.cas), lodged: Boolean(r.lodged), visa: Boolean(r.visa) },
+      // Each application's status history (round 2, research idea 6): only the events saved (decision 2), and for payment, CAS and visa
+      // only that they happened, never their days (as the agent's Dashboard, answer 38's rule).
+      saved: { paid: Boolean(d.paid), cas: Boolean(d.cas), visa: Boolean(d.visa), refused: !d.visa && Boolean(text(row['VISA REFUSED DATE']) || text(row[STATUS]) === 'Visa Rejected') },
       tabs: Teams.cardTabs(u, row, false),
       documents: docs,
       can: { edit: false, agent: true, owner: u.agentOwner === true, note: true, removeAnyNote: false, source: false, cols: [], assign: true, sendCourses: true, withdraw: false, reasons: [], removeAnyTask: false, myTeams: ['agent'], readOnly: false, intake: false },
       // The agent's steps (answer 84): each ticked only by what is saved (decision 2): the student added, a course shortlisted, a document
       // uploaded, the application submission asked for.
-      agentSteps: { added: true, shortlisted: (c.options || []).length > 0, documents: docs.length > 0, requested: requests.length > 0, waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
+      // A student NIEC has already applied for (a saved submission day, on the card or on All Students) has had both steps done.
+      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docs.length > 0, requested: requests.length > 0 || applied, applied, waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
       taskTeams: teamsFor(card), handTeams: [], assignTeams: [niecTeam(card)],
       taskUnread: Object.fromEntries(tasks.filter((t) => t.unread > 0).map((t) => [t.id, t.unread])),
       me: { name: u.name, role: 'agent', branches: [] }, event: null, mail: null, today: today(), contact: A.contactFor(card),

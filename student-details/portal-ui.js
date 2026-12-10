@@ -1137,7 +1137,10 @@
     dated.append(el('span', 'td-when', t.at ? dateText(new Date(t.at), 'en-GB', { day: 'numeric', month: 'short' }) : ''));
     // How long an open task has waited, from the third day on, so nothing is quietly forgotten.
     const waited = Math.floor((Date.now() - Date.parse(t.at || 0)) / 86400000);
-    if (!t.done && waited >= 2 && waited < 400) dated.append(el('span', `td-waiting${waited >= 7 ? ' is-long' : ''}`, `Open ${waited} days`));
+    // An agent's own task to NIEC (round 2, research idea 5): NIEC's response time from the saved dates in its place ("Answered in 5 hours").
+    const said = t.reply && window.CardFields && window.CardFields.agentReply ? window.CardFields.agentReply(t.reply) : null;
+    if (said) dated.append(el('span', `td-reply${said.waiting ? ' is-waiting' : ' is-answered'}`, said.text));
+    else if (!t.done && waited >= 2 && waited < 400) dated.append(el('span', `td-waiting${waited >= 7 ? ' is-long' : ''}`, `Open ${waited} days`));
     if (t.editedAt) { const ed = el('span', 'td-edited', 'Edited'); ed.title = `Changed by ${t.editedBy || 'someone'}, ${when(t.editedAt)}`; dated.append(ed); }
     if (t.done) dated.append(el('span', 'td-donemark', t.doneBy ? `Done by ${t.doneBy}` : 'Done'));
     route.append(dated);

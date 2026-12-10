@@ -1,0 +1,53 @@
+// "Waiting on you" on an agent's Today and Dashboard (round 2 of the agent portal, AGENT-PORTAL-RESEARCH.md idea 3): how many of the
+// agent's students wait on the agent itself, from what is saved only: an open task NIEC gave the agent, or a required Application
+// document type still empty while the application is being made (agent-shared.js waitingOnYou). The number is red only above zero; a
+// press lists the students, each opening its card. Nothing is written, nothing is sent (decisions 2 and 3, answer 8).
+(function () {
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function box(w, opts = {}) {
+    const data = w && Array.isArray(w.students) ? w : { count: 0, tasks: 0, students: [] };
+    const sec = el('section', `aw-box${opts.wide ? ' is-wide' : ''}${data.count ? ' has-some' : ''}`);
+    sec.setAttribute('aria-label', 'Waiting on you');
+    const head = el('div', 'aw-head');
+    const words = el('div', 'aw-words');
+    words.append(el('h2', 'aw-title', 'Waiting on you'));
+    const n = el('span', `aw-n${data.count ? ' is-red' : ''}`, String(data.count));
+    const line = el('p', 'aw-line', data.count
+      ? `${plural(data.count, 'student needs', 'students need')} something from you${data.tasks ? `: ${plural(data.tasks, 'task', 'tasks')} from NIEC` : ''}${data.students.some((s) => s.docs.length) ? `${data.tasks ? ',' : ':'} documents to upload` : ''}.`
+      : 'Nothing waits on you: every task from NIEC is answered and the documents are in.');
+    words.append(line);
+    head.append(n, words);
+    sec.append(head);
+    if (!data.count) return sec;
+    const btn = el('button', 'aw-toggle', 'Show them');
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded', 'false');
+    const list = el('ul', 'aw-list');
+    list.hidden = true;
+    data.students.forEach((s) => {
+      const li = el('li', 'aw-row');
+      const a = el('a', 'aw-name', s.name);
+      a.href = '/student?id=' + encodeURIComponent(s.id);
+      const top = el('div', 'aw-row-top');
+      top.append(a, el('span', 'aw-row-sub', [s.stage, s.intake].filter(Boolean).join(' · ')));
+      li.append(top);
+      const why = el('ul', 'aw-why');
+      if (s.tasks) why.append(el('li', '', `${plural(s.tasks, 'task', 'tasks')} from NIEC to answer`));
+      if (s.docs.length) why.append(el('li', '', `Documents to upload: ${s.docs.join(', ')}`));
+      li.append(why);
+      list.append(li);
+    });
+    btn.addEventListener('click', () => {
+      list.hidden = !list.hidden;
+      btn.setAttribute('aria-expanded', String(!list.hidden));
+      btn.textContent = list.hidden ? 'Show them' : 'Hide them';
+    });
+    head.append(btn);
+    sec.append(list);
+    return sec;
+  }
+
+  window.AgentWaiting = { box };
+})();
