@@ -145,3 +145,15 @@ test('in the browser, as the Manager: the check window counts each university on
     assert.strictEqual(await p.locator('.bp-sheet textarea').first().inputValue(), '', 'nothing is filled in');
     assert.deepStrictEqual(errors, []);
   });
+
+test('Activity names an uploaded file by what it is: the commission structure PDF, the agreement, or the file', () => {
+  const { fileWords } = require('../student-details/direct');
+  assert.strictEqual(fileWords({ kind: 'commission' }), 'the commission structure PDF');
+  assert.strictEqual(fileWords({ kind: 'agreement' }), 'the agreement');
+  assert.strictEqual(fileWords({}), 'the file');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'student-details', f), 'utf8');
+  for (const f of ['server.js', 'portal-api.js']) {
+    assert.doesNotMatch(read(f), /Uploaded the agreement \$\{added/, `${f}: no upload is called an agreement whatever it is`);
+    assert.match(read(f), /Uploaded \$\{fileWords\(added\.agreement\)\} \$\{added\.agreement\.name\}/);
+  }
+});

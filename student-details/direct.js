@@ -156,6 +156,8 @@ const STARTERS = [
 // Answer 72 (10 Dec 2026): a file uploaded as an agreement says so (`kind: 'agreement'`, with the day it is valid from when one was
 // picked), because the B2B commission PDFs are kept in the same list; a file saved before then has no kind.
 const FILE_KINDS = ['agreement', 'commission'];
+// What Activity calls an uploaded file (deep review 5, 10 Dec 2026: a commission structure's PDF was written as "Uploaded the agreement").
+const fileWords = (entry) => (entry && entry.kind === 'commission' ? 'the commission structure PDF' : entry && entry.kind === 'agreement' ? 'the agreement' : 'the file');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const agreementsOf = (u) => (Array.isArray(u.agreements) ? u.agreements : []).filter((a) => a && /^[a-f0-9]{12}$/.test(a.id)).map((a) => ({
   id: a.id, name: fileName(a.name), size: Number(a.size) || 0, uploadedAt: a.uploadedAt || '', uploadedBy: a.uploadedBy || '', ext: Object.prototype.hasOwnProperty.call(FILE_TYPES, a.ext) ? a.ext : '',
@@ -371,4 +373,4 @@ function createDirect(dir, {
   };
 }
 
-module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, aboutOf, ABOUT_MAX, FILE_KINDS, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };
+module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, aboutOf, ABOUT_MAX, FILE_KINDS, fileWords, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };
