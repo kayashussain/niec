@@ -37,9 +37,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
-| 10 Dec 2026 | A | claude/a73 | answer 73: Payment made by Payment Date only, Activity clearing Admin only, Missing details every open intake, pages open on the current season | being built |
-| 10 Dec 2026 | A | claude/a75 | answer 75: commission tables as details with an Edit on each row; each panel part its own Edit | being built |
-| 10 Dec 2026 | A | claude/commission-tiers | commission reader for row-spanning tier tables (Awarded's PDF) | being built |
+| 10 Dec 2026 | A | master | wave 62 live (commit 9949a14, the first upload with scripts/live/upload.sh): answer 73 (Payment made by a saved payment only, Activity clearing Admin only, Missing details every open intake, every page opens on the current season), answer 75 (commission tables as details with an Edit on each rate; each panel part its own Edit), the reader for row-spanning tier tables | live |
 | 10 Dec 2026 | A | master | wave 61 live (commit dad6947): answer 74, West London's website, 600 rows a table; commission tables saved on live on the owner's word: Real Dreams Jan 2027 (83), Awarded Jan and April/May 2027 (114 each), Adventus Jan 2027 (380, read from its portal) | live |
 
 ## 5. Handing over

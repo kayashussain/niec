@@ -247,3 +247,7 @@ leaves pictures out, and live was restarted and checked: every page, four logins
 - Wave 59: commission PDFs whose universities are logos (grid reader, page pictures, type the university); levels kept as written; an interrupted refresh resumes after a restart; deep review 4 (six fixes).
 - Live data changed on the owner's word: Pabina Gurung's University Partner ARUC to Navitas; Real Dreams Jan Intake 2027 commission structure (83 rows, read by Claude from the logos of the owner's PDF) saved with the PDF.
 - Adventus: Help, Estimate Commission was opened with the card's login; its service answered Server Error (on Adventus's side); the commission notes are recorded in the session report.
+- Wave 60: deep review 5 (security and logic of the commission and partner work, the partner flows in the demo, a careful live check).
+- Wave 61: answer 74 (60 files a partner, PDF-only Partner University agreements, one commission part), a university's own website, 600 rows a table. On the owner's word: Awarded's commission (Jan and April/May 2027, 114 rates) and Adventus's (Jan 2027, 380 rates, read from its portal's Estimate Commission) saved; the B2B card Applyboard renamed Apply Board.
+- Wave 62 (commit 9949a14, the first with scripts/live/upload.sh): answer 73, answer 75, the reader for bordered tables with row-spanning universities and tier cells. TEAM-WORKING.md, scripts/live and the project skills (.claude/skills) added for the owner's second Claude account.
+
