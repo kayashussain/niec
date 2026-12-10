@@ -1092,19 +1092,23 @@
       const words = el('div', 'nc-doc-words');
       words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
       if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
-      else if (all.length > 1) all.forEach((f, n) => {
-        const line = el('div', 'nc-doc-meta nc-doc-file');
+      // With more than one file (the owner, 10 Dec 2026: "make it clean, clear, arranged, aligned"): each file is its own line under the
+      // name, its words on the left and its View and Change on the right, in the same column as every other document's.
+      const fileLines = [];
+      if (all.length > 1) all.forEach((f, n) => {
+        const line = el('div', 'nc-doc-file');
         // Numbered as listed (one kept under an older type has a file 1 of its own); an older type says what it is.
-        const older = f.key && f.key !== t.key ? ` (${(F.documentType(f.key) || {}).name || ''})`.replace(/ Of /g, ' of ') : '';
-        const w = el('span', '', `File ${n + 1}${older} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
-        line.append(w); fileLinks(f, line); words.append(line);
+        const older = f.key && f.key !== t.key ? ` · ${((F.documentType(f.key) || {}).name || '').replace(/ Of /g, ' of ')}` : '';
+        const w = el('span', 'nc-doc-meta nc-doc-file-words', `File ${n + 1}${older} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
+        const fa = el('div', 'nc-doc-acts nc-doc-file-acts'); fileLinks(f, fa);
+        line.append(w, fa); fileLines.push(line);
       });
-      else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
-      else if (!t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
+      if (!all.length && docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
+      else if (!all.length && !t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
       if (all.length === 1) fileLinks(d, acts);
       if (up && !d) acts.append(h('button', { class: 'nc-link', type: 'button', title: `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
-      li.append(ic, words, acts);
+      li.append(ic, words, acts, ...fileLines);
       list.append(li);
     });
     sec.append(list);

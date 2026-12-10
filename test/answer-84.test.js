@@ -208,7 +208,7 @@ test('the server: the intake asked of Admin and the Manager only, the move with 
   assert.strictEqual(now.sheet.id, jan28.id);
   assert.strictEqual(now.index, now.sheet.rows.length - 1, 'at the end of the intake');
   assert.strictEqual(now.row[S], 'Application Stage');
-  assert.deepStrictEqual(now.row._deferredFrom, { from: 'Jan Intake 2027', fromId: jan27.id, to: 'Jan Intake 2028', toId: jan28.id, on: today(), by: 'Chief Demo' });
+  assert.deepStrictEqual(now.row._deferredFrom, { from: 'Jan Intake 2027', fromId: jan27.id, to: 'Jan Intake 2028', toId: jan28.id, on: (await owner('GET', `/api/cards/${noApp._id}`)).json.today, by: 'Chief Demo' }); // the office's own day (Nepal), as the server writes it
   const { [S]: s1, _deferredFrom: d1, ...rest1 } = now.row;
   const { [S]: s0, ...rest0 } = was;
   assert.deepStrictEqual(rest1, rest0, 'every other cell and mark the same (the offer and payment days, the old column, the colour)');
@@ -223,7 +223,7 @@ test('the server: the intake asked of Admin and the Manager only, the move with 
   assert.match(line.text, /^Deferred from Jan Intake 2027 to Jan Intake 2028, kept at Application Stage \(was Payment Stage\)\./);
   assert.strictEqual(card1.card.follow.from, 'Jan Intake 2027', 'the figures tell the two intakes apart');
   // The banner's words and what the card asks.
-  assert.deepStrictEqual(card1.deferral, { from: 'Jan Intake 2027', to: 'Jan Intake 2028', on: today() });
+  assert.deepStrictEqual(card1.deferral, { from: 'Jan Intake 2027', to: 'Jan Intake 2028', on: card1.today }); // the office's own day
   assert.match(F.deferBanner(card1.deferral), /^Deferred from Jan Intake 2027 to Jan Intake 2028 on \d{1,2} [A-Z][a-z]{2} \d{4}$/);
   assert.strictEqual(card1.student.row[REQ], '', 'the column reaches the card');
   // Activity: one line.
