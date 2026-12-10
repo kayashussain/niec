@@ -2432,8 +2432,9 @@ ${A} ${FU} .fu-row { display: grid; gap: 0; align-items: center; padding: 0; bor
 ${A} ${FU} .fu-row > * { min-width: 0; padding: 10px 12px; box-sizing: border-box; }
 /* The heading row and the student rows are separate grids: the last column is a fixed width in both, so every heading stands over its column (an "auto" last column was 24px in the heading and 201px in a row, which pushed the headings right). */
 ${A} ${FU} .fu-row.live { grid-template-columns: 49px minmax(170px, 337fr) minmax(70px, 77fr) minmax(150px, 161fr) minmax(90px, 122fr) minmax(308px, 339fr) 208px; }
-${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(270px, 1.3fr) minmax(170px, 1fr) 80px; }
-/* Night review 4 (8 Dec 2026): at 910 px the progress column was 220px and "Payment" was cut to "Paymen" against CAS; 270px holds the five steps whole (the list already scrolls sideways there). */
+${A} ${FU} .fu-row.moved { grid-template-columns: 49px minmax(170px, .9fr) minmax(170px, 1.1fr) minmax(330px, 1.3fr) minmax(170px, 1fr) 80px; }
+/* Night review 4 (8 Dec 2026): at 910 px the progress column was 220px and "Payment" was cut to "Paymen" against CAS; 270px held the five steps whole (the list already scrolls sideways there).
+   Deep review 4 (10 Dec 2026): 270px held "Payment" as the step reached, not the ticked "Payment" once paid (cut to "Payme" at 910 px): 330px holds every step with its tick. */
 ${A} ${FU} .fu-row.stop { grid-template-columns: 49px minmax(170px, .9fr) minmax(80px, .5fr) minmax(200px, 1.8fr) minmax(120px, .7fr) 104px; }
 ${A} ${FU} .fu-row.all { grid-template-columns: 49px minmax(240px, 1.3fr) minmax(110px, .6fr) minmax(220px, 1.6fr) minmax(150px, auto); }
 /* Boards F1 to F3: the rows at the board's height (line-height normal, as drawn), the row numbers regular (Follow-up QA, 7 Dec). */

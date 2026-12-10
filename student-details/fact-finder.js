@@ -50,11 +50,26 @@
     try {
       const r = await api(`/api/cards/${encodeURIComponent(state.student.id)}`);
       state.options = (r.card && r.card.options) || [];
+      state.row = (r.student && r.student.row) || {};
+      sheetDaysOnOptions(state.options, state.row);
       // A Hold or Withdrawn student of the Follow-up Team: shortlisted, but sent on only after Admin brings them back (answer 41).
       state.canSend = !(r.can && r.can.sendCourses === false);
       state.student.email = (r.student && r.student.row && r.student.row.EMAIL) || '';
       if (r.student && r.student.name) state.student.name = r.student.name;
     } catch (e) { state.student = null; remember(null); state.options = []; }
+  }
+  // A student recorded before the days were kept per university: All Students' own application and offer days belong to the course
+  // of the university named there, as the student card shows it ("Submitted 29 Jul 2025", student-page.js sheetDaysOnOptions). The
+  // tray reads them the same way, so a course the card says is submitted is never offered here as shortlisted, nor assigned to the
+  // Application Team a second time (deep review 4, 10 Dec 2026). Only shown: nothing is written.
+  function sheetDaysOnOptions(options, row) {
+    if (options.some((x) => x.applied || x.offer)) return;
+    const squash = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const o = options.find((x) => squash(x.university) && squash(x.university) === squash(row['UNIVERSITY NAME']));
+    if (!o) return;
+    const iso = (v) => { const t = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ''; };
+    if (!o.applied && !o.skipped && iso(row['APPLICATION SUBMISSION DATE'])) o.applied = iso(row['APPLICATION SUBMISSION DATE']);
+    if (!o.offer && !o.refused && iso(row['OFFER RECEIVED DATE'])) o.offer = iso(row['OFFER RECEIVED DATE']);
   }
   // The courses not yet given to the Application Team, in the order chosen in the tray.
   function waiting() {
@@ -183,8 +198,7 @@
     try {
       const r = now ? await api(`/api/cards/${sid}/options/${now.id}/delete`, {})
         : await api(`/api/cards/${sid}/options`, { universityId: o.universityId, university: o.university, course: o.course, level: o.level || '', intake: o.intake || '' });
-      if (r && r.card && Array.isArray(r.card.options)) state.options = r.card.options;
-      else await loadOptions();
+      if (r && r.card && Array.isArray(r.card.options)) { state.options = r.card.options; sheetDaysOnOptions(state.options, state.row || {}); } else await loadOptions();
       say(now ? `Taken off ${state.student.name}'s shortlist` : `Shortlisted for ${state.student.name}`);
       saved();
     } catch (e) {

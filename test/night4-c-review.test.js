@@ -57,7 +57,7 @@ test('the Follow-up Team\'s Add email window: Upload tonal green, Close outlined
 });
 
 test('In Application at 910 px: the progress column holds "Payment" whole', () => {
-  assert.match(read('scripts/build-chrome.js'), /\.fu-row\.moved \{ grid-template-columns: 49px minmax\(170px, \.9fr\) minmax\(170px, 1\.1fr\) minmax\(270px, 1\.3fr\)/);
+  assert.match(read('scripts/build-chrome.js'), /\.fu-row\.moved \{ grid-template-columns: 49px minmax\(170px, \.9fr\) minmax\(170px, 1\.1fr\) minmax\(330px, 1\.3fr\)/);
 });
 
 test('one university\'s Courses below 1100 px: the columns share the room, Share over Shortlist, the list never scrolls sideways', () => {
