@@ -261,3 +261,31 @@ test('fix round 2: one university out of many failing at a partner stays in Acti
   const half = R.fromPartnerRefresh({ ok: true, read: 2, failed: [], sessionFailed: [], noLogin: [], shrunk: [], reads: { 'Real Dreams': { asked: 4, failed: 2, error: 'Route2Uni answered 404' } } });
   assert.match(half.items[0].text, /2 of the 4 universities asked could not be read/);
 });
+
+// 10 Dec 2026: Route2Uni's new sign-in answers 200 with the person's details and sets the session as an HttpOnly cookie
+// (access_token), with no token in the answer. The refresh reads with that cookie; a 200 with neither is "changed", not "refused".
+test('Route2Uni: the session cookie of the new sign-in is used; no session at all is a changed sign-in', async () => {
+  const R = require('../student-details/readings-health');
+  const seen = [];
+  const run = async (login) => {
+    const dir = tmp();
+    const facts = createFacts(dir);
+    const pages = facts.refreshable().filter((p) => p.source.partner === 'Real Dreams').slice(0, 1);
+    facts.refreshable = () => pages;
+    const b2b = { all: () => [{ name: 'Real Dreams', applyUser: 'made-up@example.org', applyPassword: 'made-up' }] };
+    const fetchImpl = async (url, opts = {}) => {
+      if (/auth\/login/.test(url)) return login();
+      seen.push((opts.headers || {}).Cookie || (opts.headers || {}).Authorization || '');
+      return new Response(JSON.stringify({ status: 'success', data: { courses: [], intakePeriods: [] } }), { status: 200 });
+    };
+    const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl }).run('test');
+    return { out, said: R.fromPartnerRefresh(out) };
+  };
+  const cookie = await run(() => new Response(JSON.stringify({ id: 1, email: 'made-up@example.org', role: 'agent', name: 'Made Up', mustChangePassword: false }), { status: 200, headers: { 'Set-Cookie': 'access_token=made-up-session; Path=/; HttpOnly' } }));
+  assert.strictEqual(cookie.out.loginFailed, false, 'not refused');
+  assert.deepStrictEqual(cookie.out.sessionFailed, []);
+  assert.ok(seen.some((h) => h === 'access_token=made-up-session'), 'the university is read with the session cookie');
+  const none = await run(() => new Response(JSON.stringify({ id: 1, email: 'made-up@example.org' }), { status: 200 }));
+  const s = none.out.sessionFailed[0];
+  assert.deepStrictEqual([s.login, s.changed], [false, true], 'a 200 with no session is a changed sign-in, never a refused login');
+});

@@ -170,15 +170,21 @@ async function route2uniSession(fetchImpl, user, pass) {
   // Version 1.6 (fix round 1): only an answer that turns the login down is marked as refused; a fault of the website (500 and up) is not,
   // so Admin is not told to check a password that was never the cause.
   if (r.status >= 500) throw new Error(`Route2Uni answered ${r.status} at its sign-in (a fault on its website).`);
-  // 10 Dec 2026: Route2Uni's own answer (its status and its words, never the login) is kept in the message, so Admin and the
-  // developer see why it was refused (a wrong password, a locked account, or a sign-in that changed).
-  if (!r.ok || !j.token) {
+  // 10 Dec 2026: Route2Uni changed its sign-in. It now answers 200 with the person's details and sends the session as a cookie
+  // (access_token, HttpOnly) in place of a token in the answer, so the refresh said "refused" every Thursday although the login was
+  // right. Both ways are taken: a token in the answer (as before), or the session cookies it sets.
+  const list = r.headers && r.headers.getSetCookie ? r.headers.getSetCookie() : String((r.headers && r.headers.get && r.headers.get('set-cookie')) || '').split(/,(?=\s*[A-Za-z0-9_.-]+=)/).filter(Boolean);
+  const jar = list.map((c) => String(c).split(';')[0].trim()).filter((kv) => kv.includes('=') && !/=(deleted)?$/i.test(kv)).join('; ');
+  const token = j.token || (j.data && j.data.token) || '';
+  if (r.status === 401 || r.status === 403 || r.status === 422 || (!r.ok)) {
     const said = String(j.message || j.error || j.msg || (j.errors && JSON.stringify(j.errors)) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
     throw Object.assign(new Error(`Route2Uni did not accept the login saved on the Real Dreams card (it answered ${r.status}${said ? `: "${said}"` : ''}).`), { loginRefused: true });
   }
-  const auth = `${j.type || 'Bearer'} ${j.token}`;
+  // Taken (200) but with neither a token nor a session cookie: the sign-in changed again; the login on the card is not the cause.
+  if (!token && !jar) throw Object.assign(new Error('Route2Uni took the login but gave no session (its sign-in has changed).'), { pageChanged: true });
+  const headers = { Accept: 'application/json', 'User-Agent': UA, ...(token ? { Authorization: `${j.type || 'Bearer'} ${token}` } : {}), ...(jar ? { Cookie: jar } : {}) };
   return async (id) => {
-    const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers: { Authorization: auth, Accept: 'application/json', 'User-Agent': UA } });
+    const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers });
     if (!res.ok) throw new Error(`Route2Uni answered ${res.status}`);
     return (await res.json()).data;
   };
