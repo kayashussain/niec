@@ -29,3 +29,6 @@ html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .tdx-meta .tdx-reply.is-answer
 @media (max-width: 1100px) {
   html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .td-agent-side { position: static; }
 }
+/* The agent's bell lines (round 3): an event saved on one of its students, green for good news, red for a refusal. */
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .td-note.kind-event .td-note-av { background: #e6f2ea !important; color: #14532d !important; font-weight: 600; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .td-note.kind-event.is-failing .td-note-av { background: #fdecea !important; color: #b42318 !important; }

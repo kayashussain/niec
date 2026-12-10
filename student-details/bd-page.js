@@ -21,13 +21,16 @@
     return out;
   }
   const head = (title, words, tools = '') => `<div class="ag-head"><div><h1>${esc(title)}</h1>${words ? `<p>${esc(words)}</p>` : ''}</div>${tools ? `<div class="ag-tools">${tools}</div>` : ''}</div>`;
+  // A day as people read it ("31 Dec 2026"), not as stored ("2026-12-31"; round 3).
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dayOf = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? `${Number(m[3])} ${MON[Number(m[2]) - 1]} ${m[1]}` : String(v || ''); };
   const statusPill = (s) => `<span class="ag-pill ${s === 'Active' ? 'ok' : s === 'Ended' ? 'off' : s === 'Not on Agents' ? '' : 'warn'}">${esc(s)}</span>`;
 
   async function dashboard(intake) {
     const d = await api('/api/bd/dashboard' + (intake ? `?intake=${encodeURIComponent(intake)}` : ''));
     const cols = d.stageLabels;
     const t = d.totals;
-    const row = (a) => `<tr><td><b>${esc(a.name)}</b></td><td>${statusPill(a.status)}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${a.stages[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td><td class="num">${a.visas}</td></tr>`;
+    const row = (a) => `<tr><td>${a.id ? `<a class="bd-name" href="/bd/agent?id=${esc(a.id)}"><b>${esc(a.name)}</b></a>` : `<b>${esc(a.name)}</b>`}</td><td>${statusPill(a.status)}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${a.stages[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td><td class="num">${a.visas}</td></tr>`;
     view().innerHTML = head('Dashboard', "NIEC's agents and their students: where each agent's students are now. Payment made counts a saved payment only.",
       `<label class="ag-dim">Intake <select class="ag-input" id="bdIntake"><option value="all"${d.intake === 'all' ? ' selected' : ''}>Every intake</option>${d.intakes.map((x) => `<option${x === d.intake ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`)
       + dashTabs('stages')
@@ -47,7 +50,7 @@
     const body = () => {
       if (tab === 'agents') {
         return `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Agent</th><th>Status</th><th>City</th><th>Main contact</th><th>Logins</th><th class="num">Students</th>${cols.map((s) => `<th class="num">${esc(s.label)}</th>`).join('')}<th class="num">Payment made</th></tr></thead><tbody>`
-          + d.agents.map((a) => { const c = a.contacts[0] || {}; return `<tr><td><b>${esc(a.name)}</b>${a.about ? `<span class="ag-dim">${esc(a.about)}</span>` : ''}${a.agreementEnd ? `<span class="ag-dim">Agreement until ${esc(a.agreementEnd)}</span>` : ''}</td><td>${statusPill(a.status)}</td><td>${esc(a.city)}</td><td>${esc(c.name || '')}<span class="ag-dim">${esc([c.email, c.phone].filter(Boolean).join(' · '))}</span>${a.contacts.length > 1 ? `<span class="ag-dim">and ${a.contacts.length - 1} more</span>` : ''}</td><td>${a.logins.length ? a.logins.map((l) => `${esc(l.name)}${l.owner ? ' (owner)' : ''}${l.disabled ? ' (off)' : ''}`).join('<br>') : '<span class="ag-no">No login</span>'}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${(a.stages || {})[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td></tr>`; }).join('')
+          + d.agents.map((a) => { const c = a.contacts[0] || {}; return `<tr><td>${a.id ? `<a class="bd-name" href="/bd/agent?id=${esc(a.id)}"><b>${esc(a.name)}</b></a>` : `<b>${esc(a.name)}</b>`}${a.about ? `<span class="ag-dim">${esc(a.about)}</span>` : ''}${a.agreementEnd ? `<span class="ag-dim">Agreement until ${esc(dayOf(a.agreementEnd))}</span>` : ''}</td><td>${statusPill(a.status)}</td><td>${esc(a.city)}</td><td>${esc(c.name || '')}<span class="ag-dim">${esc([c.email, c.phone].filter(Boolean).join(' · '))}</span>${a.contacts.length > 1 ? `<span class="ag-dim">and ${a.contacts.length - 1} more</span>` : ''}</td><td>${a.logins.length ? a.logins.map((l) => `${esc(l.name)}${l.owner ? ' (owner)' : ''}${l.disabled ? ' (off)' : ''}`).join('<br>') : '<span class="ag-no">No login</span>'}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${(a.stages || {})[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td></tr>`; }).join('')
           + '</tbody></table></div>';
       }
       if (tab === 'requests') return '<section class="ag-card" id="bdReq"><p class="ag-empty">One moment...</p></section>';

@@ -3754,6 +3754,7 @@ ${TBL} .td-note.kind-reading.is-failing .td-note-av { background: #fdecea; color
 ${TT} .tda-tasks { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
 ${TT} .tda-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
 ${TT} .tda-tiles.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${TT} .tda-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* Business Development's Today: no Missing details (round 3) */
 ${TT} .tda-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 14px 16px; border-radius: 12px; box-shadow: none; text-align: left; }
 ${TL} .tda-tile { background: #fff; border: 1px solid #e7e9ee; }
 ${TL} .tda-tile:hover { background: #f8f9fb; border-color: #e7e9ee; }
@@ -3930,7 +3931,7 @@ ${TT} .td-agent-am { position: static; }
 }
 /* Narrower windows (browser zoom in): the tiles go two by two and the search box gives way, nothing spills sideways. */
 @media (max-width: 1180px) {
-${TT} .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${TT} .tda-tiles:not(.is-three) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 ${TT} .tda-search input.td-search-input { width: 240px; }
 }
 `;

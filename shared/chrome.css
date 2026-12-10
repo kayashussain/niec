@@ -32264,6 +32264,7 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tasks { display: flex !important; flex-direction: column !important; gap: 16px !important; margin: 0 !important; padding: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tiles { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 12px !important; margin: 0 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tiles.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } /* Business Development's Today: no Missing details (round 3) */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tile { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 0 !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 14px 16px !important; border-radius: 12px !important; box-shadow: none !important; text-align: left !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tile { background: #fff !important; border: 1px solid #e7e9ee !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tile:hover { background: #f8f9fb !important; border-color: #e7e9ee !important; }
@@ -32560,7 +32561,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-
 }
 /* Narrower windows (browser zoom in): the tiles go two by two and the search box gives way, nothing spills sideways. */
 @media (max-width: 1180px) {
-html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-tiles:not(.is-three) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-search input.td-search-input { width: 240px !important; }
 }
 

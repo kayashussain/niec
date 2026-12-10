@@ -25,7 +25,8 @@ const Teams = require('../shared/teams');
 const Fields = require('./card-fields');
 const { sendJSON, readJSONBody } = require('../shared/server-utils');
 const { branchInsights } = require('./branch-insights');
-const { progressOf } = require('./dashboard-stats');
+const { progressOf, isoDate } = require('./dashboard-stats');
+const crypto = require('crypto');
 const IntakeWindow = require('./intake-window');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
@@ -146,6 +147,57 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     return { count: out.length, tasks: out.reduce((n, x) => n + x.tasks, 0), students: out };
   }
 
+  // ---- the agent's bell (round 3, 10 Dec 2026; answer 80.2: a bell counting what changed on the agent's students) ----
+  // One line per event saved on one of the agent's students in the last 30 days: an application submitted, an offer, a refusal (each
+  // with its day, which the agent's card already shows), and that a payment was made, the CAS issued, the visa received or refused (only
+  // that it happened: never their days, answer 38's rule, decision 2). The owner's login also hears that NIEC answered one of its payment
+  // requests (its status only; the amounts stay on Commission, which members never see). Only saved events count, never a stage move
+  // (decision 2). A line is read as the tasks are (cards.markSeen, the same "read" list keyed by a 12 character id made from the student,
+  // the event and the application), so nothing stored changes shape. Never a partner, NIEC's rate or the share.
+  const EVENT_DAYS = 30;
+  const eventId = (...parts) => crypto.createHash('sha1').update(parts.join('|')).digest('hex').slice(0, 12);
+  const firstDay = (row, cols) => cols.map((c) => isoDate(row[c])).filter(Boolean).sort()[0] || '';
+  function bellEvents(u, card) {
+    const seen = cards.seenBy(u.username);
+    const from = new Date(now().getTime() - EVENT_DAYS * 86400000).toISOString().slice(0, 10);
+    const todayIso = today();
+    const recent = (d) => Boolean(d) && d >= from && d <= todayIso;
+    const out = [];
+    const add = (id, kind, title, student, row, at) => out.push({ id, kind: 'event', event: kind, title, student, studentId: row ? row._id : '', at, isNew: !seen[id] });
+    A.ownRows(card).forEach(({ row }) => {
+      const c = studentCard(row);
+      const who = nameOf(row);
+      const opts = (c.options || []).filter((o) => o && o.university);
+      const line = (o) => [o.course, o.university].filter(Boolean).join(' at ');
+      opts.forEach((o) => {
+        if (recent(o.applied)) add(eventId(row._id, 'applied', o.id || line(o)), 'applied', `Application submitted: ${line(o)}`, who, row, o.applied);
+        if (recent(o.offer)) add(eventId(row._id, 'offer', o.id || line(o)), 'offer', `Offer received${o.offerType ? ` (${String(o.offerType).toLowerCase()})` : ''}: ${line(o)}`, who, row, o.offer);
+        if (recent(o.refused)) add(eventId(row._id, 'refused', o.id || line(o)), 'refused', `Application refused: ${line(o)}`, who, row, o.refused);
+      });
+      // An older student whose application is on All Students only (answer 68.4): its submission and offer days there.
+      const rowLine = [text(row['COURSE NAME']), text(row['UNIVERSITY NAME'])].filter(Boolean).join(' at ') || 'the application';
+      const sub = isoDate(row['APPLICATION SUBMISSION DATE']);
+      if (!opts.some((o) => o.applied) && recent(sub)) add(eventId(row._id, 'applied', 'row'), 'applied', `Application submitted: ${rowLine}`, who, row, sub);
+      const off = isoDate(row['OFFER RECEIVED DATE']);
+      if (!opts.some((o) => o.offer) && recent(off)) add(eventId(row._id, 'offer', 'row'), 'offer', `Offer received: ${rowLine}`, who, row, off);
+      // Payment, CAS and visa: that it happened, never the day (at is empty, so the bell shows no "when").
+      if (recent(firstDay(row, ['PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE']))) add(eventId(row._id, 'paid'), 'paid', 'Payment made', who, row, '');
+      if (recent(isoDate(row['CAS RECEIVED DATE']))) add(eventId(row._id, 'cas'), 'cas', 'CAS issued', who, row, '');
+      if (recent(isoDate(row['VISA RECEIVED DATE']))) add(eventId(row._id, 'visa'), 'visa', 'Visa received', who, row, '');
+      else if (recent(isoDate(row['VISA REFUSED DATE']))) add(eventId(row._id, 'visa-refused'), 'visa-refused', 'Visa refused', who, row, '');
+    });
+    if (u.agentOwner === true) {
+      const reqs = (card.agentPayments && Array.isArray(card.agentPayments.requests)) ? card.agentPayments.requests : [];
+      reqs.forEach((r) => {
+        if (!r || !TASK_ID.test(String(r.id || '')) || !r.decidedAt || !['Paid', 'Refused', 'Waiting'].includes(r.status)) return;
+        if (!recent(String(r.decidedAt).slice(0, 10))) return;
+        add(eventId('pay', r.id, r.decidedAt), 'payment-request', `NIEC answered your payment request: ${r.status === 'Waiting' ? 'still waiting' : r.status.toLowerCase()}`, '', null, String(r.decidedAt));
+      });
+    }
+    // Newest first: the events with a day by that day; those without (payment, CAS, visa) after the new ones of the same read state.
+    return out.sort((a, b) => (b.isNew - a.isNew) || String(b.at).localeCompare(String(a.at))).slice(0, 200);
+  }
+
   function todayAnswer(u, card) {
     return {
       today: today(), name: u.name, totals: {}, kind: 'agent', title: card.name, tagline: '', mockTeam: false, appTeam: false,
@@ -157,7 +209,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const list = allTasks(u, card);
     const keep = list.filter((t) => !t.done || t.unread > 0);
     const rest = list.filter((t) => !keep.includes(t)).slice(0, Math.max(0, 300 - keep.length));
-    return { tasks: [...keep, ...rest], notices: [], today: today(), mineFrom: { teams: [card.name], allTeams: 0, ownChosen: false, choices: [] }, noOwnTeam: [], canAssign: false, seesAll: false, me: u.name, headLabel: 'NIEC', isHead: false, teams: teamsFor(card), handTeams: [] };
+    return { tasks: [...keep, ...rest], notices: bellEvents(u, card), today: today(), mineFrom: { teams: [card.name], allTeams: 0, ownChosen: false, choices: [] }, noOwnTeam: [], canAssign: false, seesAll: false, me: u.name, headLabel: 'NIEC', isHead: false, teams: teamsFor(card), handTeams: [] };
   }
 
   // ---- the Dashboard: a branch's, of the agent's own students (branch-insights.js) ----
@@ -389,7 +441,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     if (req.method === 'GET') {
       if (urlPath === '/api/today') { sendJSON(res, 200, todayAnswer(u, card)); return true; }
       if (urlPath === '/api/tasks') { sendJSON(res, 200, tasksAnswer(u, card)); return true; }
-      if (urlPath === '/api/tasks/unread') { sendJSON(res, 200, { count: allTasks(u, card).reduce((n, t) => n + t.unread, 0) }); return true; }
+      if (urlPath === '/api/tasks/unread') { sendJSON(res, 200, { count: allTasks(u, card).reduce((n, t) => n + t.unread, 0) + bellEvents(u, card).filter((n) => n.isNew).length }); return true; }
       if (urlPath === '/api/my-dashboard') { sendJSON(res, 200, dashboardAnswer(u, card)); return true; }
       const f = urlPath.match(/^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})$/);
       if (f) return A.documentFile(req, res, card, f[1], f[2]);
@@ -408,7 +460,10 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       const body = await bodyOf(req, res, 64 * 1024); if (!body) return true;
       const own = new Set(allTasks(u, card).map((t) => t.id));
       const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => TASK_ID.test(x) && own.has(x));
-      if (ids.length) cards.markSeen(u.username, ids);
+      // The bell's event lines (round 3) are read the same way, only those of this login's own bell.
+      const ownEvents = new Set(bellEvents(u, card).map((n) => n.id));
+      const events = (Array.isArray(body.notices) ? body.notices.slice(0, 500) : []).map(String).filter((x) => TASK_ID.test(x) && ownEvents.has(x));
+      if (ids.length || events.length) cards.markSeen(u.username, [...ids, ...events]);
       sendJSON(res, 200, { ok: true });
       return true;
     }

@@ -208,6 +208,10 @@ test('answer 80.2 (answer 84): the account manager (Admin and the Manager) on th
   assert.strictEqual((await ag('GET', '/api/today')).json.contact, null);
 
   // What is new: a task for the agent, NIEC's reply on it and a request done count on the menu's Today (the portal's own count).
+  // Round 3: the bell also counts the events saved on the agent's students (the demo has some this month); read them first, so the
+  // count below is the tasks' alone.
+  const events = ((await ag('GET', '/api/tasks')).json.notices || []).map((n) => n.id);
+  if (events.length) assert.strictEqual((await ag('POST', '/api/tasks/seen', { ids: [], notices: events })).status, 200);
   assert.deepStrictEqual((await ag('GET', '/api/tasks/unread')).json, { count: 0 });
   const given = await asha('POST', `/api/cards/${mine._id}/tasks`, { team: 'agent', tag: 'documents', text: 'Please upload the transcript.' });
   const task = given.json.card.tasks.find((x) => x.team === 'agent');

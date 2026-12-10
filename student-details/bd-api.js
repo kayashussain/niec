@@ -191,7 +191,10 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     const fact = {
       share: card.commissionShare != null ? { at: text(card.commissionShareAt), by: text(card.commissionShareBy) } : null,
       manager: nc ? { at: text(nc.at), by: text(nc.by) } : null,
-      student: rows.length ? { at: studentDays.sort()[0] || '', by: '' } : null,
+      // A student was there by its first application at the latest (round 3: "First student 10 Feb 2026" read after "First
+      // application 7 Jun 2025" when an inquiry day was written later than the application day). Never a visa day: Business
+      // Development is sent none.
+      student: rows.length ? { at: [...studentDays, ...appDays].sort()[0] || '', by: '' } : null,
       application: anyApp ? { at: appDays.sort()[0] || '', by: '' } : null,
       visa: anyVisa ? { at: visaDays.sort()[0] || '', by: '' } : null,
     };
@@ -295,6 +298,10 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     const { intake, intakes } = intakeAsked(req);
     const full = Teams.hasAdminRights(req.user);
     const list = agents.all().map((card) => healthOf(card, intake, full));
+    // Per agent, this intake against the one before it (round 3): the students, applications and visas there, so the list says who is
+    // growing and who is slowing down. Only when one intake is chosen and an earlier one exists.
+    const prev = intake && intake !== 'all' ? intakes[intakes.indexOf(intake) + 1] || '' : '';
+    if (prev) list.forEach((h) => { const p = healthOf(agents.get(h.id), prev, full); h.trend = { intake: prev, students: p.students, applications: p.applications, visas: p.visas }; });
     list.sort((a, b) => (a.status === 'Ended') - (b.status === 'Ended') || byAttention(a, b));
     return { intake, intakes, agents: list, managers: [...new Set(list.map((a) => a.manager).filter(Boolean))].sort(), statuses: [...new Set(list.map((a) => a.status))].sort() };
   }
@@ -305,7 +312,29 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     const order = { request: 0, nextstep: 1, onboarding: 2, login: 3, student: 4 };
     lines.sort((a, b) => order[a.kind] - order[b.kind] || (b.days || 0) - (a.days || 0) || a.agent.localeCompare(b.agent));
     // Shown on Today to a Business Development login only (Admin's and the Manager's Today stay as approved, answer 53).
-    return { lines, today: isBd(req.user) && !Teams.hasAdminRights(req.user) };
+    return { lines, week: weekOf(), today: isBd(req.user) && !Teams.hasAdminRights(req.user) };
+  }
+  // "This week" on Business Development's Today (round 3): what the agents' students reached in the last 7 days, from saved days only
+  // (decision 2): students added, applications submitted, offers, visas received. Counts only, never a student's payment, CAS or visa day.
+  function weekOf() {
+    const out = { students: 0, applications: 0, offers: 0, visas: 0, agents: 0 };
+    const recent = (d) => { const n = d ? daysFrom(d) : null; return n !== null && n <= 6 && String(d).slice(0, 10) <= today(); };
+    agents.all().filter((card) => card.status !== 'Ended').forEach((card) => {
+      let any = false;
+      rowsOf(card).forEach(({ row }) => {
+        const c = studentCard(row);
+        const apps = portal.applicationsOf(row, c);
+        const hit = (k) => { out[k] += 1; any = true; };
+        if (recent(addedOf(row, c))) hit('students');
+        const applied = apps.filter((a) => recent(isoDate(a.applied))).length || (!apps.some((a) => a.applied) && recent(isoDate(row['APPLICATION SUBMISSION DATE'])) ? 1 : 0);
+        for (let i = 0; i < applied; i += 1) hit('applications');
+        const offers = apps.filter((a) => recent(isoDate(a.offer))).length || (!apps.some((a) => a.offer) && recent(isoDate(row['OFFER RECEIVED DATE'])) ? 1 : 0);
+        for (let i = 0; i < offers; i += 1) hit('offers');
+        if (recent(isoDate(row['VISA RECEIVED DATE']))) hit('visas');
+      });
+      if (any) out.agents += 1;
+    });
+    return out;
   }
 
   // An intake review (AGENT-PORTAL-RESEARCH.md 3.7): one page per agent per intake, printed from the browser.

@@ -162,6 +162,16 @@ function createPortalApi({
     const card = agents.list().find((p) => squash(p.name) === name);
     return card && card.status !== 'Ended' ? card : null;
   }
+  // Round 3 of the agent portal (10 Dec 2026): the agent a student belongs to, by the same reading that scopes the agent portal's own
+  // students (agentOfRow), for the card's "Which agent" when the Student Source's "Where exactly" is empty (the agent known from the
+  // Receiving Partner, or a student added by the agent's login). Only shown, never written (decision 3). Sent to Admin, the Manager and
+  // the Application Team (the accounts that see the University Partner) and to Business Development, which works with the agents (answer
+  // 76.4); never to an agent's own login nor to the other teams.
+  function agentShownTo(user, row) {
+    if (!user || Teams.isAgent(user) || Teams.isReadOnly(user) || !(Teams.seesPartner(user) || Teams.watchOnly(user))) return {};
+    const name = text(agentOfRow(row));
+    return name && name !== 'Agent' ? { agent: name } : {};
+  }
   const agentLoginsOf = (card) => (card && accounts && accounts.agentLogins ? accounts.agentLogins(card.id).filter((l) => !l.disabled) : []);
   // The choice "The agent: <name>" for this student, for an account that gives agent tasks; null when there is none to give.
   function agentTeamFor(user, row) {
@@ -2766,7 +2776,7 @@ function createPortalApi({
     if (req.method === 'GET') {
       if (!part) {
         sendJSON(res, 200, {
-          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: remarksFor(req.user, found.row), columns: cardColumns(req.user, found), row: (() => { const seen = Teams.stageRowFor(req.user, found.row); return Object.fromEntries(cardColumns(req.user, found).map((c) => [c, seen[c] ?? ''])); })() },
+          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: remarksFor(req.user, found.row), ...agentShownTo(req.user, found.row), columns: cardColumns(req.user, found), row: (() => { const seen = Teams.stageRowFor(req.user, found.row); return Object.fromEntries(cardColumns(req.user, found).map((c) => [c, seen[c] ?? ''])); })() },
           // Each option with its fee, scholarship, deposit and course page from Universities when the option has none of its own.
           card: { ...card, options: (card.options || []).map(withFacts) },
           checks: checksFor(req.user, found, card), // those of payment, CAS and visa only with those tabs
@@ -2781,7 +2791,7 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user) },
+          can: { edit: editable, ...(Teams.watchOnly(req.user) && !editable ? { note: true, watch: true } : {}), removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user) },
           // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager only.
           ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of

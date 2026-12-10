@@ -429,6 +429,7 @@
     const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').replace(/,\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}$/, '').trim();
     const out = [{ label: 'Student source', value: g === 'Branch' ? s.source : g }];
     if (g === 'Social Media' && (p.sourcePlatform || p.sourceWay)) out.push({ label: 'Platform', value: p.sourcePlatform });
+    else if (g === 'Agent' && !plain(p.sourceDetail) && s.agent) out.push({ label: F.SOURCE_DETAIL_LABEL[g], value: s.agent, hint: 'From the Receiving Partner' }); // round 3: the agent the portal itself reads (shown, never written)
     else if (g && g !== 'Branch') out.push({ label: F.SOURCE_DETAIL_LABEL[g] || 'Where exactly', value: g === 'Events' && data.event ? plain(data.event.name) : plain(p.sourceDetail) });
     return out;
   }
@@ -463,7 +464,7 @@
       });
     });
     // The Student source, as rows of the Profile (the owner, 22 Nov 2026: not a card of its own); changed in Edit profile.
-    sourceRows().forEach((r) => row(r.label, (dd) => { if (r.value) dd.textContent = r.value; else none(dd, true); }));
+    sourceRows().forEach((r) => row(r.label, (dd) => { if (r.value) { dd.textContent = r.value; if (r.hint) { dd.title = r.hint; dd.append(el('span', 'nc-hint', ` (${r.hint.toLowerCase()})`)); } } else none(dd, true); }));
     const p = profile();
     if (p.inquiryDate) row('First inquiry', (dd) => { dd.textContent = `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`; });
     sec.append(dl);
@@ -2672,6 +2673,9 @@
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `sc-tab-${currentTab}`);
     if (data.can.agent) panel.append(agentSteps());
+    // Business Development (answer 76.4): it watches the agents' students, writes notes and gives tasks, and changes nothing else (round 3:
+    // the card said "View only" above the note box it can use).
+    else if (!can() && data.can.watch) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'You follow this agent\'s student: write a note or give a task. The teams change the details and the stage.')); panel.append(vo); }
     else if (!can()) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
     panel.append(...top, ...tabCards(currentTab, tasksCard(), notes()));
     frag.append(tabStrip(), panel);

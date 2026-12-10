@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'Sa4xE4ReIf' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = '04f9xzAruC'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = '8JA3HxSw3e'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -416,6 +416,9 @@
     const branchOwn = ownTeamBranch(me);
     // An agent's pages are a branch's (answer 84).
     if (window.NiecApple && me.role === 'agent') window.NiecApple.on(location.pathname === '/today' ? 'today' : 'branch');
+    // Business Development's Today in the teams' canvas look (round 3 of the agent portal: it opened in the old Chrome blue); its other
+    // pages keep the look of a person in more than one team ('all'), as before.
+    else if (window.NiecApple && kindOf(me) === 'bd' && location.pathname === '/today') window.NiecApple.on('today');
     else if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
     const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).

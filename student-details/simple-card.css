@@ -125,6 +125,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-v a:hover { text-decoration: underline !important; }
 #view#view#view#view#view.nc .nc-v.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-none { color: var(--nc-faint) !important; }
+#view#view#view#view#view.nc .nc-hint { color: var(--nc-faint) !important; font-size: 12px; font-weight: 400; }
 #view#view#view#view#view.nc .is-good { color: var(--nc-green) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-bad { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-warn { color: var(--nc-amber) !important; font-weight: 500 !important; }

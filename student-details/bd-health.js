@@ -23,6 +23,18 @@
   const yes = (b) => (b ? '<span class="ag-tick">Yes</span>' : '<span class="ag-no">Not yet</span>');
   const num = (n) => (n == null ? '<span class="ag-no">None</span>' : String(n));
 
+  // This intake against the one before it (round 3): an arrow and the difference, green up, red down, grey level; its words when pointed at.
+  const trend = (a, k) => {
+    if (!a.trend) return '';
+    const was = a.trend[k]; const diff = a[k] - was;
+    const what = { students: 'students', applications: 'applications', visas: 'visas received' }[k];
+    const words = `${a.trend.intake}: ${was} ${what}`;
+    if (!diff) return `<span class="bd-trend" title="${esc(words)}" aria-label="The same as ${esc(words)}">=</span>`;
+    return `<span class="bd-trend ${diff > 0 ? 'is-up' : 'is-down'}" title="${esc(words)}" aria-label="${diff > 0 ? 'Up' : 'Down'} ${Math.abs(diff)} on ${esc(words)}">${diff > 0 ? '&#9650;' : '&#9660;'} ${Math.abs(diff)}</span>`;
+  };
+  // The onboarding step an agent waits at, in words ("since today" rather than "0 days").
+  const waitWords = (n) => (n == null ? '' : n === 0 ? 'since today' : `${n} day${n === 1 ? '' : 's'}`);
+
   // ---- the health list ----
   const state = { intake: '', manager: '', status: 'working' };
   async function list(view, opts = {}) {
@@ -35,10 +47,10 @@
     const row = (a) => `<tr class="ag-click" data-agent="${esc(a.id)}" tabindex="0"><td><a href="/bd/agent?id=${esc(a.id)}${from}"><b>${esc(a.name)}</b></a> ${a.status !== 'Active' ? pill(a.status) : ''}${a.city ? `<span class="ag-dim">${esc(a.city)}</span>` : ''}${a.attention.length ? `<ul class="bd-attn-mini">${a.attention.map((x) => `<li>${esc(x.words)}</li>`).join('')}</ul>` : ''}</td>`
       + `<td>${a.manager ? esc(a.manager) : '<span class="ag-no">None named</span>'}</td>`
       + `<td>${a.lastLogin ? `${esc(day(a.lastLogin))}<span class="ag-dim">${esc(ago(a.lastLogin))}</span>` : `<span class="ag-no">${a.logins ? 'Never' : 'No login'}</span>`}</td>`
-      + `<td class="num">${a.added30}</td><td class="num">${a.added90}</td><td class="num">${a.students}</td><td class="num">${a.applications}</td><td class="num">${a.paid}</td><td class="num">${a.visas}</td><td class="num">${a.refused}</td><td class="num">${a.withdrawn}</td>`
+      + `<td class="num">${a.added30}</td><td class="num">${a.added90}</td><td class="num">${a.students}${trend(a, 'students')}</td><td class="num">${a.applications}${trend(a, 'applications')}</td><td class="num">${a.paid}</td><td class="num">${a.visas}${trend(a, 'visas')}</td><td class="num">${a.refused}</td><td class="num">${a.withdrawn}</td>`
       + `<td class="num">${a.requests}${a.requests ? `<span class="ag-dim">oldest ${a.oldestRequestDays} day${a.oldestRequestDays === 1 ? '' : 's'}</span>` : ''}</td>`
       + `<td>${a.lastContact ? `${esc(day(a.lastContact))}<span class="ag-dim">${esc(a.lastContactType)}</span>` : '<span class="ag-no">None</span>'}</td>`
-      + `<td>${a.onboarding.done} of ${a.onboarding.total}${a.onboarding.current ? `<span class="ag-dim">${esc(a.onboarding.current)}${a.onboarding.waited != null ? `, ${a.onboarding.waited} day${a.onboarding.waited === 1 ? '' : 's'}` : ''}</span>` : '<span class="ag-dim">Done</span>'}</td></tr>`;
+      + `<td>${a.onboarding.done} of ${a.onboarding.total}${a.onboarding.current ? `<span class="ag-dim">Next: ${esc(a.onboarding.current)}${a.onboarding.waited != null ? `, waiting ${waitWords(a.onboarding.waited)}` : ''}</span>` : '<span class="ag-dim">Done</span>'}</td></tr>`;
     const draw = () => {
       const rows = shown();
       view.innerHTML = head(opts.title || 'Agent health', 'One row per agent, from saved data only (a payment is a saved payment, a visa a saved Visa Received Date). Agents needing attention come first.',
@@ -95,7 +107,7 @@
     const line = (s) => `<li class="bd-step${s.done ? ' is-done' : ''}${s.key === o.current ? ' is-current' : ''}" data-step="${esc(s.key)}"><span class="bd-box" aria-hidden="true">${s.done ? '&#10003;' : ''}</span>`
       + `<div class="bd-step-what"><b>${esc(s.label)}</b><small>${s.done ? `${s.auto ? 'From the saved data' : 'Ticked'}${s.by ? ` by ${esc(s.by)}` : ''}${s.at ? ` on ${esc(day(s.at))}` : ''}` : s.auto ? `Ticks by itself from the saved data${s.note ? `: ${esc(s.note)}` : ''}` : 'Not ticked yet'}</small></div>`
       + `${s.auto ? '' : `<button type="button" class="${btnClass}" data-act="${s.done ? 'untick' : 'tick'}">${s.done ? 'Untick' : 'Tick'}</button>`}</li>`;
-    return `<p class="ag-sub bd-wait">${o.current ? `${o.done} of ${o.total} done. Waiting at <b>${esc(o.steps.find((s) => s.key === o.current).label)}</b>${o.waited != null ? ` for ${o.waited} day${o.waited === 1 ? '' : 's'}${o.since ? ` (since ${esc(day(o.since))})` : ''}` : ''}.` : `All ${o.total} steps done.`}</p><ul class="bd-steps">${o.steps.map(line).join('')}</ul>`;
+    return `<p class="ag-sub bd-wait">${o.current ? `${o.done} of ${o.total} done. Next step: <b>${esc(o.steps.find((s) => s.key === o.current).label)}</b>${o.waited != null ? (o.waited === 0 ? ', waiting since today' : `, waiting ${o.waited} day${o.waited === 1 ? '' : 's'}${o.since ? ` (since ${esc(day(o.since))})` : ''}`) : ''}.` : `All ${o.total} steps done.`}</p><ul class="bd-steps">${o.steps.map(line).join('')}</ul>`;
   }
   function wireChecklist(box, agent, o, redraw) {
     box.addEventListener('click', async (e) => {
@@ -163,6 +175,21 @@
     });
   }
 
+  // Call, WhatsApp or Email the agent's main contact (round 3: the account manager's most used buttons), from the contacts saved on
+  // Partners > Agents (the first one is the owner who registered). Plain links: nothing is sent by itself (decision 3); after the call,
+  // "Add a contact" writes it in the log.
+  function reachHtml(a) {
+    const c = (a.contacts || []).find((x) => x.phone || x.email);
+    if (!c) return '<p class="ag-sub bd-reach">No phone or email saved for this agent (Admin or the Manager adds one on Partners &gt; Agents).</p>';
+    const digits = String(c.phone || '').replace(/\D/g, '');
+    const wa = digits.length === 10 && /^9[78]/.test(digits) ? `977${digits}` : digits;
+    const link = (href, words, extra = '') => `<a class="ag-btn ag-plain ag-small" href="${esc(href)}"${extra}>${words}</a>`;
+    return `<div class="bd-reach" aria-label="Reach ${esc(c.name || a.name)}"><span class="ag-dim">${esc(c.name || 'Main contact')}</span>`
+      + (digits ? link(`tel:${c.phone.replace(/[^\d+]/g, '')}`, 'Call', ` title="Call ${esc(c.phone)}"`) + link(`https://wa.me/${wa}`, 'WhatsApp', ` target="_blank" rel="noopener" title="WhatsApp ${esc(c.phone)}"`) : '')
+      + (c.email ? link(`mailto:${c.email}`, 'Email', ` title="Email ${esc(c.email)}"`) : '')
+      + '</div>';
+  }
+
   // ---- one agent's page ----
   async function agent(view, id, opts = {}) {
     let d;
@@ -179,6 +206,7 @@
       view.innerHTML = `<a class="ag-back bd-back" href="${back[0]}">&larr; ${esc(back[1])}</a>`
         + head(`${esc(a.name)} ${pill(a.status)}`, [a.city, a.manager && a.manager.name ? `Account manager: ${a.manager.name}` : 'No account manager named'].filter(Boolean).join(' · '),
           select('bdaIntake', 'Intake', d.intake, [['all', 'Every intake'], ...d.intakes.map((x) => [x, x])]) + '<button type="button" class="ag-btn ag-plain" id="bdaPrint">Print the intake review</button>')
+        + reachHtml(a)
         + (h.attention.length ? `<section class="ag-card bd-attn"><h2>Needs attention</h2><ul class="ag-list">${h.attention.map((x) => `<li><div class="ag-what"><b>${esc(x.words)}</b></div></li>`).join('')}</ul></section>` : '')
         + `<div class="ag-tiles"><div class="ag-tile"><span>Students</span><b>${h.students}</b></div><div class="ag-tile"><span>Applications</span><b>${h.applications}</b></div><div class="ag-tile"><span>Payment made</span><b>${h.paid}</b></div><div class="ag-tile"><span>Visa received</span><b>${h.visas}</b></div><div class="ag-tile"><span>Requests open</span><b>${h.requests}</b></div></div>`
         + `<div class="ag-grid2"><section class="ag-card"><h2>Details</h2>${a.about ? `<p class="bd-about">${esc(a.about)}</p>` : ''}<dl class="ag-kv">`
@@ -191,7 +219,7 @@
         + `<section class="ag-card"><h2>Quality signals</h2><p class="ag-sub">Of every intake, from saved data only.</p><dl class="ag-kv bd-q"><dt>Withdrawal rate</dt><dd>${rate(q.withdrawalRate)}<span class="ag-dim">${q.withdrawn} of ${q.students} student${q.students === 1 ? '' : 's'} withdrawn</span></dd>`
         + `<dt>Visa refusal rate</dt><dd>${rate(q.refusalRate)}<span class="ag-dim">${q.refused} refused of ${q.decided} visa${q.decided === 1 ? '' : 's'} decided</span></dd>`
         + `<dt>Possible duplicates</dt><dd>${q.duplicates.length ? q.duplicates.map((x) => `<a href="/student?id=${esc(x.studentId)}">${esc(x.student)}</a> (${esc(x.intake)})<span class="ag-dim">The same email or phone as ${x.with ? esc(x.with) : 'a student who is not an agent\'s'}${x.withAgent ? ', also this agent\'s' : ''}</span>`).join('') : '<span class="ag-no">None found</span>'}</dd></dl></section>`
-        + reviewHtml(a, r)
+        + reviewHtml(a, r, d.today)
         + `<section class="ag-card"><h2>Students</h2><p class="ag-sub">Every intake. Open a student to read the card, write a note or give a task.</p><div class="ag-frame"><table class="ag-table"><thead><tr><th>Student</th><th>Intake</th><th>Stage</th><th>Added</th><th>Applied</th><th>Offer</th><th>Payment made</th><th>CAS</th><th>Visa received</th></tr></thead><tbody>`
         + (d.students.map((s) => `<tr><td><a href="/student?id=${esc(s.id)}">${esc(s.name)}</a>${s.university ? `<span class="ag-dim">${esc(s.university)}</span>` : ''}</td><td>${esc(s.intake)}</td><td>${esc(s.stage)}</td><td>${s.added ? esc(day(s.added)) : '<span class="ag-no">Not known</span>'}</td><td>${yes(s.applied)}</td><td>${yes(s.offer)}</td><td>${yes(s.paid)}</td><td>${yes(s.cas)}</td><td>${yes(s.visa)}</td></tr>`).join('') || '<tr><td colspan="9" class="ag-dim">No student yet.</td></tr>')
         + '</tbody></table></div></section>';
@@ -206,15 +234,22 @@
     draw();
   }
 
-  function reviewHtml(a, r) {
+  // A request's words without the lead written for NIEC's teams ("Request from the agent <name>: "), which the line already says.
+  const plainAsk = (t, name) => {
+    const lead = /^(Request|New student) from the agent /;
+    let w = String(t || '');
+    if (lead.test(w) && w.replace(lead, '').startsWith(`${name}:`)) w = (w.startsWith('New') ? 'New student: ' : '') + w.replace(lead, '').slice(String(name).length + 1).trim();
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  };
+  function reviewHtml(a, r, todayIso) {
     const steps = [['Students', r.reached.students], ['Applied', r.reached.applied], ['Offer', r.reached.offer], ['Payment made', r.reached.paid], ['CAS received', r.reached.cas], ['Visa received', r.reached.visa]];
     const pct = (n) => (r.reached.students ? `${Math.round((n / r.reached.students) * 100)}%` : '');
     const issues = [...r.requests.map((x) => ({ ...x, kind: 'Request from the agent, waiting on NIEC' })), ...r.needs.map((x) => ({ ...x, kind: 'What NIEC needs from the agent' }))];
-    return `<section class="ag-card bd-review" id="bdReview"><div class="bd-card-head"><h2>Intake review: ${esc(r.intake === 'all' ? 'every intake' : r.intake)}</h2><span class="ag-dim bd-print-only">${esc(a.name)} · printed ${esc(day(new Date().toISOString()))}</span></div>
+    return `<section class="ag-card bd-review" id="bdReview"><div class="bd-card-head"><h2>Intake review: ${esc(r.intake === 'all' ? 'every intake' : r.intake)}</h2><span class="ag-dim bd-print-only">${esc(a.name)} · printed ${esc(day(todayIso || new Date().toISOString()))}</span></div>
       <p class="ag-sub">One page for the call with the agent's owner: where the students are, how far they got, refusals and what is still open.</p>
       <div class="bd-review-grid"><div><h3>Pipeline now</h3><table class="ag-table bd-small"><tbody>${r.pipeline.map((p) => `<tr><td>${esc(p.label)}</td><td class="num">${p.count}</td></tr>`).join('')}</tbody></table></div>
       <div><h3>How far they got</h3><table class="ag-table bd-small"><tbody>${steps.map(([l, n], i) => `<tr><td>${esc(l)}</td><td class="num">${n}</td><td class="num ag-dim">${i ? pct(n) : ''}</td></tr>`).join('')}<tr><td>Visa refused</td><td class="num">${r.refused}</td><td></td></tr><tr><td>Withdrawn</td><td class="num">${r.withdrawn}</td><td></td></tr></tbody></table></div></div>
-      <h3>Open issues</h3>${issues.length ? `<ul class="ag-list">${issues.map((x) => `<li><div class="ag-what"><b>${esc(x.student)}</b> <span class="ag-dim">${esc(x.kind)}, ${x.days} day${x.days === 1 ? '' : 's'}</span><small>${esc(x.text)}</small></div></li>`).join('')}</ul>` : '<p class="ag-empty">Nothing open.</p>'}</section>`;
+      <h3>Open issues</h3>${issues.length ? `<ul class="ag-list">${issues.map((x) => `<li><div class="ag-what"><b>${esc(x.student)}</b> <span class="ag-dim">${esc(x.kind)}, ${x.days} day${x.days === 1 ? '' : 's'}</span><small>${esc(plainAsk(x.text, a.name))}</small></div></li>`).join('')}</ul>` : '<p class="ag-empty">Nothing open.</p>'}</section>`;
   }
 
   window.BdHealth = { list, agent, checklistHtml, wireChecklist };

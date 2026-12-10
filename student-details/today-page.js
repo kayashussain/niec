@@ -597,7 +597,7 @@
   let appSegSlot = null;
   // The Mock Team gets the same screen (the owner, 23 Nov 2026, approved design): the server says so with `mockTeam`.
   // And a branch (the owner, 26 Nov 2026): the same screen, said with branchTeam.
-  const teamLook = (d) => Boolean(d && (d.appTeam || d.mockTeam || d.branchTeam));
+  const teamLook = (d) => Boolean(d && (d.appTeam || d.mockTeam || d.branchTeam || d.kind === 'bd')); // Business Development: the teams' look (round 3)
   const isAppToday = () => teamLook(todayData);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   function appGroup(title, items, refresh, late) {
@@ -635,6 +635,9 @@
     const VIEWS = branch
       ? [['mine', 'Assigned to you', open], ['gave', 'Assigned by you', gave]]
       : [['mine', 'Today', open.filter((x) => !later(x))], ['upcoming', 'Later', open.filter(later)], ['missing', 'Missing details', missingAll]];
+    // Business Development has no Missing details (it changes no profile, answer 76.4): its Today has Late, Today and Later (round 3).
+    const noMissing = Boolean(todayData && todayData.kind === 'bd');
+    if (noMissing) VIEWS.pop();
     if (!VIEWS.some((v) => v[0] === taskView)) taskView = 'mine';
     // The three tabs, at the right of the title.
     const seg = el('div', 'tda-seg');
@@ -703,10 +706,11 @@
     // Four numbers at the top (the Application Team's Apple look, the owner, 24 Nov 2026): what is late, what is for today, what waits
     // for a later day and who has details missing. Each opens its tab.
     const nLate = open.filter((x) => !later(x) && isLate(x)).length;
-    const tiles = el('div', `tda-tiles${branch ? ' is-two' : ''}`);
+    const tiles = el('div', `tda-tiles${branch ? ' is-two' : noMissing ? ' is-three' : ''}`);
     const four = branch
       ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, todayData && todayData.agent ? 'With NIEC' : 'With our teams', 'gave', '']]
       : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, nLate ? `Tasks for today, ${nLate} of them late` : 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
+    if (noMissing && !branch) four.pop();
     four.forEach(([label, n, line, view2, cls]) => {
       const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
       tile.append(el('span', 'tda-tile-k', label), el('span', 'tda-tile-n', String(n)), el('span', 'tda-tile-s', line));
@@ -1117,7 +1121,7 @@
     if (fresh.length) list.append(el('div', 'td-inbox-sec', 'New'));
     shown.forEach((n) => {
       if (!n.isNew && !earlier) { earlier = true; list.append(el('div', 'td-inbox-sec', 'Earlier')); }
-      if (n.notice) { list.append(readingNote(n.notice)); return; }
+      if (n.notice) { list.append(n.notice.kind === 'event' ? eventNote(n.notice, refresh) : readingNote(n.notice)); return; }
       const x = n.task;
       const b = h('button', { class: `td-note kind-${n.kind}${n.isNew ? ' is-new' : ''}`, type: 'button' });
       const av = el('span', 'td-note-av', initials(n.by));
@@ -1162,6 +1166,34 @@
     b.addEventListener('click', async () => {
       if (n.isNew) { try { await api('/api/tasks/seen', { ids: [], notices: [n.id] }); } catch (e) { /* opened all the same */ } }
       location.href = '/universities?readings=1';
+    });
+    return b;
+  }
+  // An agent's bell line (round 3, answer 80.2): something saved on one of its students (an application submitted, an offer, a
+  // refusal, a payment made, the CAS issued, the visa received or refused) or NIEC's answer to its payment request. Payment, CAS and visa
+  // come without a day (only that it happened). A press marks it read and opens the student's card (or Commission).
+  const EVENT_MARK = { applied: '\u2197', offer: '\u2713', refused: '\u00d7', paid: '\u00a3', cas: 'C', visa: '\u2713', 'visa-refused': '\u00d7', 'payment-request': '\u00a3' };
+  function eventNote(n, refresh) {
+    const bad = n.event === 'refused' || n.event === 'visa-refused';
+    const b = h('button', { class: `td-note kind-event is-${n.event}${bad ? ' is-failing' : ' is-working'}${n.isNew ? ' is-new' : ''}`, type: 'button' });
+    const av = el('span', 'td-note-av td-note-sys', EVENT_MARK[n.event] || '\u2022');
+    av.setAttribute('aria-hidden', 'true');
+    const words = el('div', 'td-note-words');
+    const line = el('div', 'td-note-line');
+    if (n.student) line.append(el('b', '', window.Portal.niceName(n.student)), document.createTextNode(' '));
+    line.append(document.createTextNode(n.title));
+    words.append(line);
+    const side = el('div', 'td-note-side');
+    if (n.at) side.append(el('span', 'td-note-when', ago(n.at)));
+    b.append(av, words, side);
+    b.addEventListener('click', async () => {
+      if (n.isNew) {
+        try { await api('/api/tasks/seen', { ids: [], notices: [n.id] }); n.isNew = false; window.dispatchEvent(new Event('sr360-tasks-read')); } catch (e) { /* opened all the same */ }
+      }
+      if (!n.studentId) { location.href = '/agent/commission'; return; }
+      if (closeInbox) closeInbox();
+      if (window.CardDrawer) window.CardDrawer.open(n.studentId, { onClose: () => refresh(true) });
+      else location.href = `/student?id=${encodeURIComponent(n.studentId)}`;
     });
     return b;
   }
@@ -1462,7 +1494,7 @@
     refresh();
     // The day at a glance, then the tasks. Needs attention stays for the other teams; for the Application Team its lists are the
     // Missing details switch (the owner, 21 Nov 2026), so nothing shows twice.
-    const needs = !d.missing && !dayLook && !d.agent; // a branch's Today is its tasks only; its Dashboard has Needs attention
+    const needs = !d.missing && !dayLook && !d.agent && d.kind !== 'bd'; // Business Development: its agents' lines instead (bd-today.js, round 3) // a branch's Today is its tasks only; its Dashboard has Needs attention
     // The work lists are no longer shown on Today (the owner, 5 Dec 2026: "remove"): Today is the two task columns only.
     // An agent (answer 84): the branch's Today, with its account manager at the side (Call, WhatsApp, Email).
     if (d.agent) {
