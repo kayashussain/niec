@@ -621,10 +621,16 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (nd) return answerNeed(req, res, card, nd[1], nd[2], body);
     if (urlPath === '/api/agent/students') {
       const out = portal.addAgentStudent(req, card.name, body);
-      if (out.status !== 200) { sendJSON(res, out.status, out.json); return true; }
-      const name = [text(body.fields && body.fields['FIRST NAME']), text(body.fields && body.fields['LAST NAME'])].filter(Boolean).join(' ');
-      activity.record(req, u, 'Added student', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) added ${name} to ${out.json.intake}`] });
-      portal.agentTask(req, out.json.id, `New student from the agent ${card.name}: ${name}. Please check the details and pass the student on to the right team.${text(body.note) ? ` The agent wrote: ${text(body.note).slice(0, 600)}` : ''}`);
+      if (out.status !== 200 || out.json.check) { sendJSON(res, out.status, out.json); return true; }
+      const field = (col) => (body.fields && typeof body.fields[col] === 'string' ? text(body.fields[col]) : '').replace(/\s+/g, ' ').slice(0, 300);
+      const name = [field('FIRST NAME'), field('LAST NAME')].filter(Boolean).join(' ');
+      // The course the agent chose in Add student's steps (answer 80), named in the task to NIEC with the intake it was chosen for.
+      const intake = text(body.intake).replace(/[^\w /-]+/g, '').slice(0, 40);
+      const uni = field('UNIVERSITY NAME');
+      const course = uni ? field('COURSE NAME') : '';
+      const wanted = uni ? ` The course the agent chose: ${course ? `${course} at ` : ''}${uni}${intake ? `, ${intake} intake` : ''}.` : '';
+      activity.record(req, u, 'Added student', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) added ${name} to ${out.json.intake}${uni ? ` (${[uni, course].filter(Boolean).join(', ')})` : ''}`] });
+      portal.agentTask(req, out.json.id, `New student from the agent ${card.name}: ${name}.${wanted} Please check the details and pass the student on to the right team.${text(body.note) ? ` The agent wrote: ${text(body.note).slice(0, 600)}` : ''}`);
       sendJSON(res, 200, { ok: true, id: out.json.id });
       return true;
     }

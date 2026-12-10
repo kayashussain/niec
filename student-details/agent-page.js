@@ -205,16 +205,6 @@
       document.querySelectorAll('#agRows tr.ag-click').forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a')) return; location.href = '/agent/student?id=' + encodeURIComponent(tr.dataset.id); }));
     };
     view().innerHTML = head('All Students', 'Your students only. NIEC moves each one from stage to stage; you see where they are.', '<button type="button" class="ag-btn" id="agAdd">Add student</button>')
-      + `<section class="ag-card" id="agAddBox" hidden><h2>Add student</h2><p class="ag-sub">The student is added as yours, at Inquiry, on the newest intake. NIEC checks the details and takes the student on.</p>
-        <form id="agAddForm" class="ag-form" novalidate>
-          <label>First name<input class="ag-input" name="first" maxlength="120" required /></label>
-          <label>Last name<input class="ag-input" name="last" maxlength="120" required /></label>
-          <label>Email<input class="ag-input" name="email" type="email" maxlength="160" /></label>
-          <label>Phone<input class="ag-input" name="phone" type="tel" maxlength="40" placeholder="98..." /></label>
-          <label class="ag-wide">What the student wants (optional)<textarea class="ag-input" name="note" maxlength="2000" placeholder="For example: a Masters in Business in London, January intake"></textarea></label>
-        </form>
-        <p class="ag-msg" id="agAddMsg"></p>
-        <div class="ag-actions"><button type="button" class="ag-btn ag-plain" id="agAddCancel">Cancel</button><button type="button" class="ag-btn" id="agAddSave">Add student</button></div></section>`
       + `<div class="ag-tools" style="margin:0 0 12px"><input class="ag-input" id="agQ" type="search" placeholder="Search name, email, phone, university" aria-label="Search your students" style="width:320px" />
         <select class="ag-input" id="agIntake" aria-label="Intake"><option value="all">Every intake</option>${d.intakes.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
         <select class="ag-input" id="agStage" aria-label="Stage"><option value="all">Every stage</option>${stages.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
@@ -242,23 +232,417 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       toast(`${list.length} student${list.length === 1 ? '' : 's'} exported.`);
     });
-    const box = document.getElementById('agAddBox');
-    const open = () => { box.hidden = false; box.querySelector('input').focus(); };
+    // Answer 80: Add student is a window of four steps (addStudentWindow below).
+    const open = () => addStudentWindow();
     document.getElementById('agAdd').addEventListener('click', open);
-    document.getElementById('agAddCancel').addEventListener('click', () => { box.hidden = true; });
-    document.getElementById('agAddSave').addEventListener('click', async () => {
-      const f = document.getElementById('agAddForm');
-      const msg = document.getElementById('agAddMsg');
-      msg.textContent = '';
-      const btn = document.getElementById('agAddSave');
-      btn.disabled = true;
-      try {
-        const out = await api('/api/agent/students', { fields: { 'FIRST NAME': f.first.value, 'LAST NAME': f.last.value, EMAIL: f.email.value, 'CONTACT NUMBER': f.phone.value }, note: f.note.value });
-        toast('Student added. NIEC will check the details and take the student on.');
-        location.href = '/agent/student?id=' + encodeURIComponent(out.id);
-      } catch (e) { msg.textContent = e.message; btn.disabled = false; }
-    });
     if (location.hash === '#add') open();
+  }
+
+  // ---- Add student, in four steps (answer 80, after Route2Uni's): 1 Student details, 2 Course (may be skipped), 3 Documents (may be
+  // skipped), 4 Review. Nothing is written before "Send to NIEC" (answer 8). The student is then made as before (the agent's own, its
+  // task to NIEC naming the course chosen) and the documents chosen go up one by one through the student's own documents route; a file
+  // that fails is said and can be uploaded again here or on the student's page. Never a partner, a commission or Apply through. ----
+  const STEPS = ['Student details', 'Course', 'Documents', 'Review'];
+  const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  // The start months an intake of Universities holds (intake-window.js, answer 59): January = January to March, April/May = April to
+  // August, September = September to December.
+  const intakeMonths = (code) => { const m = /^(\d{4})-(\d{2})$/.exec(code || ''); if (!m) return null; const k = Number(m[2]); return { year: Number(m[1]), from: k <= 3 ? 1 : k <= 8 ? 4 : 9, to: k <= 3 ? 3 : k <= 8 ? 8 : 12 }; };
+  const inIntake = (start, w) => { const m = /([a-z]+)\s+(\d{4})/i.exec(String(start || '')); if (!m || !w) return false; const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1; return Number(m[2]) === w.year && mo >= w.from && mo <= w.to; };
+  const words = (v) => String(v || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (name, q) => { const n = String(name || '').toLowerCase(); return words(q).every((w) => n.includes(w)); };
+  const X_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function addStudentWindow() {
+    if (document.getElementById('agAddWin')) return;
+    const types = ((window.CardFields && window.CardFields.DOCUMENT_TYPES) || []).filter((t) => t.tab === 'application');
+    const state = { step: 0, reached: 0, checked: '', busy: false, sent: null, intakes: [], intake: '', unis: {}, uni: null, courses: [], files: {} };
+    const dlg = document.createElement('dialog');
+    dlg.className = 'ag-win';
+    dlg.id = 'agAddWin';
+    dlg.setAttribute('aria-labelledby', 'agAddTitle');
+    dlg.innerHTML = `<div class="ag-win-head"><div><h2 id="agAddTitle">Add student</h2><p>Added as yours, at Inquiry, on the newest intake. NIEC checks the details and takes the student on.</p></div><button type="button" class="ag-x" id="agAddX" aria-label="Close" title="Close (Esc)">${X_ICON}</button></div>
+      <ol class="ag-stepper" id="agAddSteps">${STEPS.map((w, i) => `<li><button type="button" data-go="${i}"><span class="ag-step-n">${i + 1}</span><span class="ag-step-w">${w}${i === 1 || i === 2 ? '<small>Optional</small>' : ''}</span></button></li>`).join('')}</ol>
+      <div class="ag-win-body">
+        <section class="ag-pane" data-pane="0">
+          <form id="agAddForm" class="ag-form" novalidate autocomplete="off">
+            <label>First name<input class="ag-input" name="first" maxlength="120" required /></label>
+            <label>Last name<input class="ag-input" name="last" maxlength="120" required /></label>
+            <label>Email<input class="ag-input" name="email" type="email" maxlength="160" /></label>
+            <label>Phone<input class="ag-input" name="phone" type="tel" maxlength="40" placeholder="98..." /></label>
+            <label class="ag-wide">What the student wants (optional)<textarea class="ag-input" name="note" maxlength="2000" placeholder="For example: a Masters in Business in London, January intake"></textarea></label>
+          </form>
+          <p class="ag-hint">The first and last name, and an email or a phone number, are needed.</p>
+        </section>
+        <section class="ag-pane" data-pane="1" hidden>
+          <div class="ag-form">
+            <label class="ag-wide">Intake<select class="ag-input" id="agAddIntake"><option value="">Loading the intakes...</option></select></label>
+            <div class="ag-wide ag-combo"><label for="agAddUni">University</label><input class="ag-input" id="agAddUni" maxlength="160" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="agAddUniList" placeholder="Type to search the universities" /><ul class="ag-combo-list" id="agAddUniList" role="listbox" aria-label="Universities" hidden></ul></div>
+            <div class="ag-wide ag-combo"><label for="agAddCourse">Course</label><input class="ag-input" id="agAddCourse" maxlength="240" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="agAddCourseList" placeholder="Choose the university first" disabled /><ul class="ag-combo-list" id="agAddCourseList" role="listbox" aria-label="Courses" hidden></ul></div>
+          </div>
+          <p class="ag-hint">Choose from the list, or type a university or course that is not listed. NIEC checks it and finds the right way to apply.</p>
+        </section>
+        <section class="ag-pane" data-pane="2" hidden>
+          <p class="ag-hint ag-hint-top">The student's documents for the application. Each file is named "Document Type_Student Name" and made 5 MB or smaller on this computer; it is uploaded when you send the student to NIEC.</p>
+          <ul class="ag-list ag-docs" id="agAddDocs"></ul>
+          <input type="file" id="agAddFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png" hidden />
+        </section>
+        <section class="ag-pane" data-pane="3" hidden><div id="agAddReview"></div></section>
+        <section class="ag-pane" data-pane="sent" hidden><div id="agAddSent" aria-live="polite"></div></section>
+      </div>
+      <div class="ag-win-foot"><p class="ag-msg" id="agAddMsg" role="alert"></p><div class="ag-win-btns"><button type="button" class="ag-btn ag-plain" id="agAddBack">Back</button><span class="ag-grow"></span><button type="button" class="ag-btn ag-plain" id="agAddSkip">Skip</button><button type="button" class="ag-btn" id="agAddNext">Next</button></div></div>`;
+    document.body.append(dlg);
+    const $ = (sel) => dlg.querySelector(sel);
+    const f = $('#agAddForm');
+    const msg = $('#agAddMsg');
+    const say = (m, ok) => { msg.className = ok ? 'ag-msg ok' : 'ag-msg'; msg.textContent = m || ''; };
+    const details = () => ({ 'FIRST NAME': f.first.value.trim(), 'LAST NAME': f.last.value.trim(), EMAIL: f.email.value.trim(), 'CONTACT NUMBER': f.phone.value.trim() });
+    const fullName = () => [f.first.value.trim(), f.last.value.trim()].filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    const uniIn = $('#agAddUni');
+    const courseIn = $('#agAddCourse');
+    const intakeSel = $('#agAddIntake');
+    const intakeTitle = () => { const x = state.intakes.find((i) => i.code === state.intake); return x ? x.title || x.label : ''; };
+    const dirty = () => Boolean(fullName() || f.email.value.trim() || f.phone.value.trim() || f.note.value.trim() || uniIn.value.trim() || courseIn.value.trim() || Object.keys(state.files).length);
+    const docName = (t, ext) => (window.CardFields ? window.CardFields.documentName(t.name, fullName() || 'Student', ext) : t.name);
+    const mb = (n) => (window.DocShrink ? window.DocShrink.mb(n) : '');
+    const shownType = (t) => t.name.replace(/ Of /g, ' of ');
+
+    // ---- moving between the steps ----
+    function draw() {
+      const sent = Boolean(state.sent);
+      dlg.classList.toggle('is-sent', sent);
+      dlg.querySelectorAll('.ag-pane').forEach((p) => { p.hidden = sent ? p.dataset.pane !== 'sent' : p.dataset.pane !== String(state.step); });
+      $('#agAddSteps').hidden = sent;
+      dlg.querySelectorAll('#agAddSteps li').forEach((li, i) => {
+        li.className = i === state.step ? 'is-on' : i <= state.reached ? 'is-done' : '';
+        const b = li.querySelector('button');
+        b.disabled = i > state.reached || state.busy;
+        if (i === state.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+      $('#agAddBack').hidden = sent || state.step === 0;
+      $('#agAddSkip').hidden = sent || !(state.step === 1 || state.step === 2);
+      const next = $('#agAddNext');
+      next.hidden = sent;
+      next.textContent = state.step === 3 ? 'Send to NIEC' : 'Next';
+      next.disabled = state.busy;
+      $('#agAddBack').disabled = state.busy;
+      $('#agAddSkip').disabled = state.busy;
+      if (!sent && state.step === 2) drawDocs();
+      if (!sent && state.step === 3) drawReview();
+    }
+    function focusStep() {
+      const pane = dlg.querySelector(`.ag-pane[data-pane="${state.step}"]`);
+      const first = state.step === 3 ? $('#agAddNext') : pane && pane.querySelector('input:not([type=file]):not([disabled]), select, button');
+      if (first) first.focus();
+    }
+    // The first step asks the server the same checks as before (names, email or phone, the duplicate check that names nobody): nothing
+    // is written.
+    async function checkDetails() {
+      const d = details();
+      const key = JSON.stringify(d);
+      if (key === state.checked) return true;
+      if (!d['FIRST NAME'] || !d['LAST NAME']) { say("Please enter the student's first and last name."); (d['FIRST NAME'] ? f.last : f.first).focus(); return false; }
+      if (!d.EMAIL && !d['CONTACT NUMBER']) { say("Please enter the student's email or phone number."); f.email.focus(); return false; }
+      try { await api('/api/agent/students', { fields: d, check: true }); } catch (e) { say(e.message); (/email/i.test(e.message) ? f.email : /phone/i.test(e.message) ? f.phone : f.first).focus(); return false; }
+      state.checked = key;
+      return true;
+    }
+    async function go(to) {
+      if (state.busy || state.sent || to === state.step || to < 0 || to > 3) return;
+      say('');
+      if (to > state.step) {
+        state.busy = true; draw();
+        const ok = await checkDetails();
+        state.busy = false;
+        if (!ok) { draw(); if (state.step !== 0) { state.step = 0; draw(); focusStep(); } return; }
+        if (state.step <= 1 && to > 1 && courseIn.value.trim() && !uniIn.value.trim()) { state.step = 1; draw(); say('Choose the university of the course too.'); uniIn.focus(); return; }
+      }
+      closeLists();
+      state.step = to;
+      state.reached = Math.max(state.reached, to);
+      draw();
+      if (to === 1) loadIntakes();
+      focusStep();
+    }
+    $('#agAddSteps').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) go(Number(b.dataset.go)); });
+    $('#agAddBack').addEventListener('click', () => go(state.step - 1));
+    $('#agAddNext').addEventListener('click', () => (state.step === 3 ? send() : go(state.step + 1)));
+    $('#agAddSkip').addEventListener('click', () => {
+      // Skip leaves the step out: what was chosen in it is not sent.
+      if (state.step === 1) { uniIn.value = ''; courseIn.value = ''; state.uni = null; state.courses = []; courseIn.disabled = true; courseIn.placeholder = 'Choose the university first'; }
+      if (state.step === 2) state.files = {};
+      go(state.step + 1);
+    });
+
+    // ---- closing: Esc and the cross ask first when something was typed; once the student is sent they open the student ----
+    let asking = false;
+    async function close() {
+      if (state.busy || asking) return;
+      if (state.sent) { openStudent(); return; }
+      if (dirty() && window.NiecUI) {
+        asking = true;
+        const ok = await window.NiecUI.confirm('What you typed and the files you chose are not kept. Nothing has been sent to NIEC.', { title: 'Close without sending?', confirmText: 'Close', cancelText: 'Keep working', focusCancel: true });
+        asking = false;
+        if (!ok) return;
+      }
+      shutting = true;
+      dlg.close();
+    }
+    let shutting = false;
+    // The new student's page; the window is shut first (a page change with a window open stops the browser's page transition).
+    function openStudent() {
+      shutting = true;
+      if (dlg.open) dlg.close();
+      location.href = '/agent/student?id=' + encodeURIComponent(state.sent);
+    }
+    dlg.addEventListener('close', () => {
+      // The browser may close a window itself on a repeated Esc (it does not always let the page ask first): it is opened again and
+      // asked, so nothing typed is lost; after the student is sent it opens the student.
+      if (!shutting) {
+        if (state.sent) { openStudent(); return; }
+        if (dirty() || state.busy) { dlg.showModal(); if (!state.busy) close(); return; }
+      }
+      dlg.remove();
+      if (location.hash === '#add') history.replaceState(null, '', location.pathname + location.search);
+      const b = document.getElementById('agAdd');
+      if (b) b.focus();
+    });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (!e.cancelable) return; if (openList()) { closeLists(); return; } close(); });
+    $('#agAddX').addEventListener('click', close);
+    // Enter moves to the next step when the step is right (not in the note, not on a button, not while a list is open).
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest('textarea, button, a, .ag-combo-list') || openList() || state.sent || state.step === 3) return;
+      e.preventDefault();
+      go(state.step + 1);
+    });
+
+    // ---- step 2: the intake, then a university and a course from Universities (search as you type; anything may be typed) ----
+    let intakesLoaded = false;
+    async function loadIntakes() {
+      if (intakesLoaded) return;
+      intakesLoaded = true;
+      try {
+        const d = await api('/api/facts/intakes');
+        state.intakes = (d.intakes || []).filter((i) => i && i.code);
+        state.intake = state.intakes.some((i) => i.code === d.suggested) ? d.suggested : (state.intakes[0] || {}).code || '';
+        intakeSel.innerHTML = state.intakes.map((i) => `<option value="${esc(i.code)}">${esc(i.title || i.label)}</option>`).join('') || '<option value="">No intake listed</option>';
+        intakeSel.value = state.intake;
+        loadUnis();
+      } catch (e) { intakesLoaded = false; intakeSel.innerHTML = '<option value="">The intakes did not load</option>'; say(e.message); }
+    }
+    async function loadUnis() {
+      if (!state.intake) return [];
+      if (state.unis[state.intake]) return state.unis[state.intake];
+      try {
+        const list = await api('/api/facts?intake=' + encodeURIComponent(state.intake));
+        state.unis[state.intake] = (Array.isArray(list) ? list : []).map((u) => ({ id: u.id, name: u.name, city: u.city || u.profileCity || '', courses: Number(u.courseCount) || 0 }));
+      } catch (e) { return []; }
+      return state.unis[state.intake];
+    }
+    intakeSel.addEventListener('change', async () => {
+      state.intake = intakeSel.value;
+      await loadUnis();
+      if (state.uni) loadCourses(state.uni);
+    });
+    // One list under each box: the arrows move, Enter or a click chooses, Esc closes the list only.
+    const lists = { uni: $('#agAddUniList'), course: $('#agAddCourseList') };
+    const inputOf = (kind) => (kind === 'uni' ? uniIn : courseIn);
+    const openList = () => Object.values(lists).find((l) => !l.hidden) || null;
+    function closeLists() { Object.keys(lists).forEach((k) => { lists[k].hidden = true; inputOf(k).setAttribute('aria-expanded', 'false'); inputOf(k).removeAttribute('aria-activedescendant'); }); }
+    function showList(kind, items, render, pick) {
+      const list = lists[kind];
+      const input = inputOf(kind);
+      input.removeAttribute('aria-activedescendant');
+      if (!items.length || document.activeElement !== input) { list.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
+      list.innerHTML = items.map((x, i) => `<li role="option" id="ag-${kind}-${i}" data-i="${i}" aria-selected="false">${render(x)}</li>`).join('');
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      list.items = items;
+      list.pick = pick;
+      list.scrollTop = 0;
+      list.scrollIntoView({ block: 'nearest' });
+    }
+    function moveIn(kind, by) {
+      const list = lists[kind];
+      const opts = [...list.querySelectorAll('li')];
+      if (!opts.length) return;
+      let i = opts.findIndex((o) => o.getAttribute('aria-selected') === 'true');
+      i = i < 0 ? (by > 0 ? 0 : opts.length - 1) : (i + by + opts.length) % opts.length;
+      opts.forEach((o, k) => o.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+      inputOf(kind).setAttribute('aria-activedescendant', opts[i].id);
+      opts[i].scrollIntoView({ block: 'nearest' });
+    }
+    function comboKeys(kind) {
+      return (e) => {
+        const list = lists[kind];
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) (kind === 'uni' ? suggestUnis : suggestCourses)(); else moveIn(kind, e.key === 'ArrowDown' ? 1 : -1); return; }
+        if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); closeLists(); return; }
+        if (e.key === 'Enter' && !list.hidden) {
+          const on = list.querySelector('li[aria-selected="true"]');
+          e.preventDefault(); e.stopPropagation();
+          if (on) list.pick(list.items[Number(on.dataset.i)]); else closeLists();
+        }
+      };
+    }
+    Object.keys(lists).forEach((kind) => {
+      const input = inputOf(kind);
+      input.addEventListener('keydown', comboKeys(kind));
+      lists[kind].addEventListener('mousedown', (e) => { const li = e.target.closest('li[data-i]'); if (!li) return; e.preventDefault(); lists[kind].pick(lists[kind].items[Number(li.dataset.i)]); });
+      input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) { lists[kind].hidden = true; input.setAttribute('aria-expanded', 'false'); } }, 120));
+    });
+    async function suggestUnis() {
+      const all = await loadUnis();
+      const q = uniIn.value.trim();
+      const hits = all.filter((u) => matches(u.name, q)).sort((a, b) => (b.courses > 0) - (a.courses > 0) || a.name.localeCompare(b.name)).slice(0, 40);
+      showList('uni', hits, (u) => `<b>${esc(u.name)}</b><small>${esc([u.city, u.courses ? `${u.courses} course${u.courses === 1 ? '' : 's'} for this intake` : 'No courses listed for this intake yet'].filter(Boolean).join(' · '))}</small>`, (u) => {
+        uniIn.value = u.name;
+        closeLists();
+        loadCourses(u);
+        courseIn.focus();
+      });
+    }
+    uniIn.addEventListener('input', () => {
+      // A university typed by hand: its courses are not listed, and any course may be typed.
+      if (state.uni && uniIn.value.trim() !== state.uni.name) { state.uni = null; state.courses = []; }
+      courseIn.disabled = !uniIn.value.trim();
+      courseIn.placeholder = courseIn.disabled ? 'Choose the university first' : 'Type the course';
+      suggestUnis();
+    });
+    uniIn.addEventListener('focus', () => { if (uniIn.value.trim()) suggestUnis(); });
+    async function loadCourses(u) {
+      state.uni = u;
+      state.courses = [];
+      courseIn.disabled = false;
+      courseIn.placeholder = 'Loading the courses...';
+      try {
+        const d = await api(`/api/facts/${encodeURIComponent(u.id)}/choices`);
+        if (state.uni !== u) return;
+        const w = intakeMonths(state.intake);
+        const all = (d.courses || []).map((c) => ({ name: String(c.name || ''), level: c.level || '', campus: c.campus || '', start: c.start || '' })).filter((c) => c.name);
+        const here = all.filter((c) => inIntake(c.start, w));
+        state.courses = here.length ? here : all;
+        courseIn.placeholder = state.courses.length ? `Type to search ${state.courses.length} course${state.courses.length === 1 ? '' : 's'}` : 'No courses listed: type the course';
+        if (document.activeElement === courseIn) suggestCourses();
+      } catch (e) { courseIn.placeholder = 'Type the course'; }
+    }
+    function suggestCourses() {
+      const q = courseIn.value.trim();
+      const hits = state.courses.filter((c) => matches(`${c.name} ${c.level}`, q)).slice(0, 60);
+      showList('course', hits, (c) => `<b>${esc(c.name)}</b><small>${esc([c.level, c.campus, c.start].filter(Boolean).join(' · '))}</small>`, (c) => { courseIn.value = c.name; closeLists(); });
+    }
+    courseIn.addEventListener('input', suggestCourses);
+    courseIn.addEventListener('focus', () => { if (state.courses.length) suggestCourses(); });
+
+    // ---- step 3: the documents chosen, kept on this computer until the student is sent ----
+    const fileIn = $('#agAddFile');
+    let fileKey = '';
+    function drawDocs() {
+      $('#agAddDocs').innerHTML = types.map((t) => {
+        const c = state.files[t.key];
+        return `<li class="ag-doc${c ? ' is-up' : ''}"><div class="ag-what"><b>${esc(shownType(t))}</b><small>${c ? `${esc(docName(t, c.ext))} · ${esc(mb(c.blob.size))}` : 'No file chosen'}</small></div><div class="ag-doc-acts">${c ? `<button type="button" class="ag-link" data-drop="${esc(t.key)}" aria-label="Remove ${esc(shownType(t))}">Remove</button>` : ''}<button type="button" class="ag-btn ag-plain ag-small" data-pick="${esc(t.key)}" aria-label="${c ? 'Change' : 'Choose'} ${esc(shownType(t))}">${c ? 'Change' : 'Choose file'}</button></div></li>`;
+      }).join('');
+    }
+    $('#agAddDocs').addEventListener('click', (e) => {
+      if (state.busy) return;
+      const pick = e.target.closest('[data-pick]');
+      const drop = e.target.closest('[data-drop]');
+      if (pick) { fileKey = pick.dataset.pick; fileIn.value = ''; fileIn.click(); }
+      if (drop) { delete state.files[drop.dataset.drop]; drawDocs(); const b = $(`[data-pick="${drop.dataset.drop}"]`); if (b) b.focus(); }
+    });
+    fileIn.addEventListener('change', async () => {
+      const file = fileIn.files && fileIn.files[0];
+      if (!file || !fileKey) return;
+      const key = fileKey;
+      if (!window.DocShrink) { say('The page did not load fully: refresh it and choose the file again.'); return; }
+      say(file.size > window.DocShrink.MAX ? `${mb(file.size)}: making it 5 MB or smaller...` : '', true);
+      state.busy = true; draw();
+      const ready = await window.DocShrink.prepare(file, {});
+      state.busy = false; draw();
+      if (!ready.ok) { say(ready.error); return; }
+      say('');
+      state.files[key] = { blob: ready.blob, ext: ready.ext };
+      drawDocs();
+      const b = $(`[data-pick="${key}"]`);
+      if (b) b.focus();
+    });
+
+    // ---- step 4: everything shown before it is sent (answer 8) ----
+    function drawReview() {
+      const d = details();
+      const edit = (i, what) => `<button type="button" class="ag-link" data-go="${i}" aria-label="Edit ${what}">Edit</button>`;
+      const chosen = types.filter((t) => state.files[t.key]);
+      const uni = uniIn.value.trim();
+      const course = courseIn.value.trim();
+      $('#agAddReview').innerHTML = '<p class="ag-hint ag-hint-top">Check everything. Nothing is saved until you press Send to NIEC.</p>'
+        + `<div class="ag-rv"><div class="ag-rv-head"><h3>Student details</h3>${edit(0, 'the student details')}</div><dl class="ag-kv"><dt>Name</dt><dd>${esc(fullName())}</dd><dt>Email</dt><dd>${esc(d.EMAIL) || '<span class="ag-no">Not given</span>'}</dd><dt>Phone</dt><dd>${esc(d['CONTACT NUMBER']) || '<span class="ag-no">Not given</span>'}</dd>${f.note.value.trim() ? `<dt>What the student wants</dt><dd>${esc(f.note.value.trim())}</dd>` : ''}</dl></div>`
+        + `<div class="ag-rv"><div class="ag-rv-head"><h3>Course</h3>${edit(1, 'the course')}</div>${uni ? `<dl class="ag-kv"><dt>Intake</dt><dd>${esc(intakeTitle()) || '<span class="ag-no">Not chosen</span>'}</dd><dt>University</dt><dd>${esc(uni)}</dd><dt>Course</dt><dd>${esc(course) || '<span class="ag-no">Not chosen</span>'}</dd></dl>` : '<p class="ag-empty">No course chosen. NIEC can choose it with the student.</p>'}</div>`
+        + `<div class="ag-rv"><div class="ag-rv-head"><h3>Documents</h3>${edit(2, 'the documents')}</div>${chosen.length ? `<ul class="ag-rv-files">${chosen.map((t) => `<li><span>${esc(docName(t, state.files[t.key].ext))}</span><small>${esc(mb(state.files[t.key].blob.size))}</small></li>`).join('')}</ul>` : '<p class="ag-empty">No documents chosen. You can upload them on the student\'s page later.</p>'}</div>`;
+      $('#agAddReview').querySelectorAll('button[data-go]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
+    }
+
+    // ---- Send to NIEC: the student first, then each document, one by one ----
+    async function send() {
+      if (state.busy) return;
+      say('');
+      state.busy = true; draw();
+      const uni = uniIn.value.trim();
+      const fields = { ...details(), ...(uni ? { 'UNIVERSITY NAME': uni, 'COURSE NAME': courseIn.value.trim() } : {}) };
+      let out;
+      try {
+        const res = await fetch('/api/agent/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields, note: f.note.value, ...(uni && intakeTitle() ? { intake: intakeTitle() } : {}) }) });
+        out = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          state.busy = false;
+          // A detail the server refused: back to the step it belongs to, with its words.
+          if (res.status === 400 || res.status === 409) { state.checked = ''; state.step = /university|course/i.test(out.error || '') ? 1 : 0; draw(); say(out.error || 'Please check the details.'); focusStep(); return; }
+          draw(); say(out.error || 'The student was not saved. Please try again.'); return;
+        }
+      } catch (e) { state.busy = false; draw(); say('The student was not saved: the connection failed. Please try again.'); return; }
+      state.sent = out.id;
+      const queue = types.filter((t) => state.files[t.key]).map((t) => ({ t, file: state.files[t.key], status: 'wait', error: '' }));
+      if (!queue.length) { toast('Student added. NIEC will check the details and take the student on.'); openStudent(); return; }
+      await upload(queue);
+    }
+    function drawSent(queue, doing) {
+      const done = queue.filter((q) => q.status === 'ok').length;
+      const failed = queue.filter((q) => q.status === 'fail').length;
+      const label = { wait: 'Waiting', up: 'Uploading...', ok: 'Uploaded', fail: 'Not uploaded' };
+      const tone = { wait: '', up: 'warn', ok: 'ok', fail: 'off' };
+      const words2 = doing ? `Uploading the documents: ${done} of ${queue.length} done.`
+        : failed ? `${done} of ${queue.length} documents uploaded. ${failed === 1 ? 'One was' : `${failed} were`} not uploaded: press Try again, or upload ${failed === 1 ? 'it' : 'them'} on the student's page.` : 'Every document is uploaded.';
+      $('#agAddSent').innerHTML = `<div class="ag-sent-top"><span class="ag-pill ok">Student added</span><p>${esc(fullName())} is sent to NIEC. ${esc(words2)}</p></div>`
+        + `<div class="ag-progress" role="progressbar" aria-label="Documents uploaded" aria-valuemin="0" aria-valuemax="${queue.length}" aria-valuenow="${done}"><span style="width:${Math.round((done / queue.length) * 100)}%"></span></div>`
+        + `<ul class="ag-list ag-up">${queue.map((q) => `<li><div class="ag-what"><b>${esc(shownType(q.t))}</b>${q.error ? `<small class="ag-doc-miss">${esc(q.error)}</small>` : `<small>${esc(docName(q.t, q.file.ext))}</small>`}</div><span class="ag-pill ${tone[q.status]}">${label[q.status]}</span></li>`).join('')}</ul>`
+        + (doing ? '' : `<div class="ag-actions">${failed ? '<button type="button" class="ag-btn ag-plain" id="agAddRetry">Try again</button>' : ''}<a class="ag-btn" id="agAddOpen" href="/agent/student?id=${encodeURIComponent(state.sent)}">Open the student's page</a></div>`);
+      const retry = $('#agAddRetry');
+      if (retry) retry.addEventListener('click', () => upload(queue));
+      const go2 = $('#agAddOpen');
+      if (go2) go2.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); openStudent(); });
+    }
+    async function upload(queue) {
+      state.busy = true; draw();
+      for (const q of queue) {
+        if (q.status === 'ok') continue;
+        q.status = 'up'; q.error = '';
+        drawSent(queue, true);
+        try {
+          const res = await fetch(`/api/agent/students/${encodeURIComponent(state.sent)}/documents/${encodeURIComponent(q.t.key)}?ext=${encodeURIComponent(q.file.ext)}&slot=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: q.file.blob });
+          const o = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(o.error || 'The file was not saved.');
+          q.status = 'ok';
+        } catch (e) { q.status = 'fail'; q.error = e instanceof TypeError ? 'The connection failed.' : e.message; }
+      }
+      state.busy = false;
+      draw();
+      if (!queue.some((q) => q.status === 'fail')) { toast('Student added with the documents. NIEC will check the details and take the student on.'); openStudent(); return; }
+      drawSent(queue, false);
+      const r = $('#agAddRetry');
+      if (r) r.focus();
+    }
+
+    draw();
+    dlg.showModal();
+    f.first.focus();
   }
 
   // ---- One student ----
