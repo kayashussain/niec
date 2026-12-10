@@ -451,6 +451,8 @@
     if (!viewer() && !settingUp()) page.append(PL.viewBar(API, p, { after: async () => { justSaved = id; closeEditor(); await load(); }, word: WORD.one, ...(PT ? { editWords: 'Edit name and status', edit: () => PT.edit({ kind: 'b2b', api: `${API}/${id}`, part: 'name', statuses: data.statuses, after: afterPart }) } : { edit: () => edit(id) }) }));
     $('editor').replaceChildren(page);
     PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' });
+    // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), for Admin and the Manager.
+    if (KIND === 'agents' && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(page, p, () => view(id));
   }
 
   async function edit(id) {

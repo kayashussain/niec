@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<base href="/">
+<title>Register as an agent</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="stylesheet" href="book.css" />
+<link rel="stylesheet" href="agent-register.css" />
+</head>
+<body class="bk-body">
+  <main class="bk-page" id="view">
+    <div class="bk-card ar-card">
+      <aside class="bk-about">
+        <div class="bk-logo"><span class="bk-mark" aria-hidden="true">SR</span><span class="bk-brand">Student Recruit 360</span></div>
+        <h1>Register as an agent</h1>
+        <p class="bk-dim">For agent companies that want to send their students to NIEC.</p>
+        <ol class="ar-steps">
+          <li>Fill in your company and your own details.</li>
+          <li>NIEC checks the registration.</li>
+          <li>Once it is approved, log in with the username and password you choose here.</li>
+        </ol>
+        <p class="bk-dim">Nothing logs in before NIEC approves it.</p>
+      </aside>
+      <form class="bk-main ar-form" id="form" novalidate>
+        <h2 class="ar-h">Your company</h2>
+        <div class="bk-form ar-grid">
+          <label class="ar-wide">Company name <b>*</b><input name="company" required maxlength="120" autocomplete="organization" /></label>
+          <label>City and country <b>*</b><input name="place" required maxlength="120" placeholder="Pokhara, Nepal" /></label>
+          <label>Website<input name="website" maxlength="300" placeholder="https://" autocomplete="url" /></label>
+          <label class="ar-wide">Office address <b>*</b><input name="address" required maxlength="300" autocomplete="street-address" /></label>
+        </div>
+        <h2 class="ar-h">The owner</h2>
+        <div class="bk-form ar-grid">
+          <label class="ar-wide">Owner's name <b>*</b><input name="owner" required maxlength="120" autocomplete="name" /></label>
+          <label>Email <b>*</b><input name="email" type="email" required maxlength="160" autocomplete="email" /></label>
+          <label>Phone <b>*</b><input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+977 98..." /></label>
+        </div>
+        <h2 class="ar-h">Your login</h2>
+        <div class="bk-form ar-grid">
+          <label>Username <b>*</b><input name="username" required maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+          <label>Password <b>*</b><input name="password" type="password" required maxlength="200" autocomplete="new-password" /></label>
+          <label>Password again <b>*</b><input name="password2" type="password" required maxlength="200" autocomplete="new-password" /></label>
+          <label class="ar-trap" aria-hidden="true">Leave this empty<input name="homepage" tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <p class="bk-dim ar-hint">The password needs at least 12 characters. Do not use your username, your company's name or a phone number.</p>
+        <p class="bk-msg" id="msg" role="alert"></p>
+        <div class="bk-go-row"><button class="bk-go" type="submit" id="send">Send the registration</button></div>
+      </form>
+    </div>
+  </main>
+<script src="agent-register.js"></script>
+</body>
+</html>

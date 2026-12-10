@@ -1,0 +1,13 @@
+/* The agent company's registration page (the owner, 10 Dec 2026, CLAUDE.md answer 76.1): /agent-register, no login. In the canvas look of
+   the public booking page (book.css, board K4BookingPage): IBM Plex Sans on #f4f5f7, one white card with a hairline, the green mark at the
+   left, 40px fields with 10px corners and the green button at the right. Only what differs from book.css is here. */
+.ar-card { grid-template-columns: 300px minmax(0, 1fr); }
+.ar-steps { margin: 6px 0 0; padding: 0 0 0 18px; color: #3d434d; font-size: 14px; line-height: 1.6; }
+.ar-form { gap: 14px; }
+.ar-h { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: #16181d; }
+.ar-grid { padding-top: 0; border-top: 0; }
+.ar-grid .ar-wide { grid-column: span 2; }
+.ar-hint { margin: 0; font-size: 13px; }
+.ar-trap { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+.ar-done { display: flex; flex-direction: column; gap: 14px; }
+.ar-done .bk-go { align-self: flex-start; }
