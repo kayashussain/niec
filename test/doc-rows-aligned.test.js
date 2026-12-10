@@ -18,3 +18,11 @@ test('"Missing" and "Optional" only on a document with no file kept', () => {
   assert.match(page, /if \(!all\.length && docDue\(t\)\) words\.append\(el\('div', 'nc-doc-meta is-missing', 'Missing'\)\)/);
   assert.match(page, /else if \(!all\.length && !t\.required\)/);
 });
+
+// The owner, 11 Dec 2026: the viewer "cuts documents, we couldn't see the full document". It fills the screen (sized by the screen,
+// allowing for the page's 80% zoom) and opens a PDF fitted to the width with the page list closed.
+test('the viewer fills the screen and fits a PDF to its width', () => {
+  assert.match(page, /src: `\$\{open\}#navpanes=0&view=FitH`/);
+  assert.match(page, /d\.style\.setProperty\('--vz'/);
+  assert.match(css, /dialog\.p-dialog\.lg-viewer[^{]*\{ width: calc\(min\(1500px, 100vw - 32px\) \/ var\(--vz, 1\)\) !important;/);
+});

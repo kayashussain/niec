@@ -1326,13 +1326,16 @@
     dialog(f.name, (body, close) => {
       const d = body.closest('dialog');
       d.classList.add('lg-viewer');
+      // The page is drawn at about 80% (decision 14): the window is sized by the screen itself, so the document gets the room it needs.
+      d.style.setProperty('--vz', String((window.sr360Pos && window.sr360Pos.zoom()) || parseFloat(getComputedStyle(document.documentElement).zoom) || 1));
       const head = d.querySelector('.p-dialog-head');
       const bar = el('div', 'lg-viewer-bar');
       bar.append(h('a', { class: 'btn', href: url, download: f.name }, 'Download'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'));
       const x = head.querySelector('.p-x'); if (x) x.remove();
       head.append(bar);
       if (f.ext === '.pdf') {
-        const frame = h('iframe', { class: 'lg-file-view', title: f.name, src: open });
+        // Fitted to the width, the page list closed (the owner, 11 Dec 2026: "it cuts documents, we couldn't see the full document").
+        const frame = h('iframe', { class: 'lg-file-view', title: f.name, src: `${open}#navpanes=0&view=FitH` });
         body.append(frame);
       } else if (f.ext === '.jpg' || f.ext === '.png') {
         const pic = el('div', 'lg-pic-view'); pic.append(h('img', { src: open, alt: f.name })); body.append(pic);
