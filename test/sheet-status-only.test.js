@@ -201,7 +201,9 @@ test('the server: every column All Students changed has a card editor, with the 
   const columns = [...new Set(wb.sheets.flatMap((sh) => sh.columns))];
   const any = rows.find((r) => r[S] === 'Visa Lodge') || rows[0];
   // Admin could change every column on All Students: each one now has a card editor (can.cols), the source its own window (can.source).
-  const NOT_TYPED = new Set([S, 'FEE AFTER SCHOLARSHIP', 'REMAINING TUITION FEE', 'STUDENT SOURCE']);
+  const NOT_TYPED = new Set([S, 'FEE AFTER SCHOLARSHIP', 'REMAINING TUITION FEE', 'STUDENT SOURCE',
+    // Answer 84: never All Students' cells; their card editor is the Deferred offer window, on a deferred student only (can.deferDates).
+    'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']);
   const adminCard = (await owner('GET', `/api/cards/${any._id}`)).json;
   const missing = columns.filter((c) => !NOT_TYPED.has(c) && !adminCard.can.cols.includes(c));
   assert.deepStrictEqual(missing, [], 'every column has a card editor for Admin');

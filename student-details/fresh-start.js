@@ -6,7 +6,7 @@
 // A stage is not an event: the stage is kept, so the saved day of each event behind it is kept too. Without them a student kept at
 // Visa Issued would read as having no visa (Incentive counts only a Visa Received Date) and the Dashboard would lose every step.
 const EVENT_DATES = ['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE'];
+  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE'];
 const KEEP = ['STUDENT SOURCE', 'FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'NOC NUMBER', 'APPLICATION STATUS', ...EVENT_DATES];
 const TEST_NAME = /^(test|testing|tester|demo|dummy|sample|asdf)$/i;
 const text = (v) => (v === null || v === undefined ? '' : String(v).trim());

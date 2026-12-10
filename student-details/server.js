@@ -877,7 +877,8 @@ function cellValueError(cells, sheet, user) {
   return null;
 }
 const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']); // version 1.6, task J: the new days
+  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE', // version 1.6, task J: the new days
+  'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']); // answer 84
 
 // Admin's save of the whole sheet gets the same cell checks as a team's save (cellValueError), but only on the cells it changes: a
 // value the server already holds (in the revision the page started from, or now) is never checked again, so an older cell never

@@ -7,6 +7,7 @@
   const DATE_COLS = new Set([
     'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'LANGUAGE TEST DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
     'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE',
+    'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE', // answer 84
     'MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4',
   ]);
   // Version 1.2: the days missing for a move to `stage`: the step the stage is past (CAS Stage: the payment; CAS Issued: the CAS; Visa
@@ -27,7 +28,8 @@
   }
   // Version 1.2: the days of the events the figures count (a stage is not an event: the saved day is). Only a real date goes in.
   const EVENT_DATE_COLS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']);
+    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE',
+    'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']); // answer 84
   // Free-text notes: a wider (but still fixed) column than other text.
   const LONG_TEXT_COLS = new Set(['REMARKS', 'FEEDBACK 1', 'FEEDBACK 2', 'FEEDBACK 3', 'FEEDBACK 4']);
   const BADGE_COLS = new Set([
@@ -151,7 +153,8 @@
   // these two columns stays in the file and keeps working (branch students, the Dashboard, Incentive): the sheet just does not show them.
   // The application and offer days too (the owner, 17 Nov 2026): a student applies to many universities, so the days are kept per
   // university on the card (Applications); the two columns stay in the file, filled by Student Recruit 360 with the first application and offer.
-  const CARD_COLUMNS = new Set(['REMARKS', 'STUDENT SOURCE', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE']);
+  // Answer 84: the Defer Offer days of a deferred student are kept beside them and asked on the card (its Application tab), the same way.
+  const CARD_COLUMNS = new Set(['REMARKS', 'STUDENT SOURCE', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']);
   // Only columns whose values are a short list of choices get a filter. Dates, numbers, ids, names, emails and feedback do not.
   // The name, email and phone columns have one too (the owner, 14 Nov 2026): its search box finds a student among the values.
   const FILTER_COLUMNS = new Set(['APPLICATION STATUS', 'FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UNIVERSITY NAME', 'COURSE NAME', 'RECEIVING PARTNER', 'UNIVERSITY PARTNER', 'NOC', 'MEDICAL REPORT', 'E-VISA']);
@@ -912,6 +915,30 @@
     return true;
   }
 
+  // Answer 84 (the owner, 10 Dec 2026): Defer on a student who has an application, by Admin or the Manager. The server says whether the
+  // student has one (an applied course or an offer on the card too, which this sheet does not hold) and which intakes come later; with
+  // one, "Defer to which intake?" (portal-ui.js deferDialog) moves the student on the server. null: no application (deferred as before);
+  // true: moved; false: cancelled or not possible.
+  async function deferWithApplication(student) {
+    let info;
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(student._id)}/defer`, { cache: 'no-store' });
+      if (!res.ok) return window.CardFields.hasApplication(student, []) ? (NiecUI.toast('The student could not be checked. Please try again in a moment.'), false) : null;
+      info = await res.json();
+    } catch (e) { return window.CardFields.hasApplication(student, []) ? false : null; }
+    if (!info || !info.application) return null;
+    const name = [student['FIRST NAME'], student['LAST NAME']].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+    if (!(info.intakes || []).length) {
+      await NiecUI.alert(`${name || 'This student'} has an application, so a deferral keeps it and moves the student to a later intake. There is no later intake than ${info.from.name} yet: add it first (+ beside the intake picker), then choose Defer again.`, { title: 'No later intake yet' });
+      return false;
+    }
+    const to = await window.Portal.deferDialog({ rowId: student._id, name: info.name || name, stage: info.stage, from: info.from, intakes: info.intakes, next: info.next });
+    if (!to) return false;
+    NiecUI.toast(`${name || 'The student'} deferred to ${to.name}, at Application Stage`, { type: 'success' });
+    syncPresence();
+    return true;
+  }
+
   // Standing rule: any row on this sheet marked "Defer" gets moved into the next
   // sheet (by tab order) as soon as one exists. Runs on every redraw after a change to the data (see renderBody) so
   // it stays true whether a row was just set to Defer, or the next sheet was only just added.
@@ -927,7 +954,9 @@
     if (!getDeferTargetSheet()) return;
     let moved = false;
     for (let i = rows.length - 1; i >= 0; i -= 1) {
-      if (rows[i]['APPLICATION STATUS'] === 'Defer' && !rows[i]._deferredInto && tryMoveRowToDeferSheet(i)) moved = true;
+      // Answer 84: a student with an application is not brought back at Inquiry by itself: Admin or the Manager chooses its intake
+      // ("Defer to which intake?", the flag in its stage cell) and it keeps its progress there.
+      if (rows[i]['APPLICATION STATUS'] === 'Defer' && !rows[i]._deferredInto && !window.CardFields.hasApplication(rows[i], []) && tryMoveRowToDeferSheet(i)) moved = true;
     }
     if (moved) {
       selectedRows = new Set(); // indices shifted; drop any stale selection
@@ -2252,7 +2281,26 @@
       } else if (SELECT_COLS[col]) {
         td.appendChild(selectFace(rowIdx, col, val));
         if (col === PARTNER_COL) npFlag(td, val);
-        if (col === 'APPLICATION STATUS' && val === 'Defer' && !getDeferTargetSheet()) {
+        if (col === 'APPLICATION STATUS' && val === 'Defer' && !rows[rowIdx]._deferredInto && window.CardFields.hasApplication(rows[rowIdx], [])) {
+          // Answer 84: a Defer student with an application (set by a team, or saved before) waits for Admin or the Manager to choose
+          // its intake; it keeps its progress there. For a team the flag only says so.
+          tr.classList.add('defer-warning-row');
+          const student = rows[rowIdx];
+          const flag = document.createElement(isTeam() ? 'span' : 'button');
+          flag.className = 'defer-warning-flag defer-choose';
+          flag.textContent = '⚠';
+          if (isTeam()) {
+            flag.title = 'Admin or the Manager chooses the intake this student is deferred to.';
+            flag.setAttribute('aria-label', flag.title);
+          } else {
+            flag.type = 'button';
+            flag.title = 'Defer to which intake? Choose it to move the student with the application kept.';
+            flag.setAttribute('aria-label', 'Defer to which intake?');
+            ['mousedown', 'pointerdown'].forEach((ev) => flag.addEventListener(ev, (e) => e.stopPropagation()));
+            flag.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); deferWithApplication(student); });
+          }
+          td.appendChild(flag);
+        } else if (col === 'APPLICATION STATUS' && val === 'Defer' && !getDeferTargetSheet()) {
           tr.classList.add('defer-warning-row');
           const warn = document.createElement('span');
           warn.className = 'defer-warning-flag';
@@ -2406,6 +2454,14 @@
           syncPresence();
         }
         return;
+      }
+      // Answer 84: Defer by Admin or the Manager on a student with an application asks "Defer to which intake?" and moves the student
+      // there on the server, at Application Stage, everything kept. A student with no application is deferred as before (below).
+      if (isStatus && newVal === 'Defer' && !isTeam() && student._id) {
+        select.value = shown;
+        const handled = await deferWithApplication(student);
+        if (handled !== null) return;
+        select.value = newVal;
       }
       // Every account's move is checked (version 1.6: Admin too, by what each stage needs; a team also by its own moves).
       if (isStatus) {

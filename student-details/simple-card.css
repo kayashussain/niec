@@ -584,3 +584,9 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .np-flag { display: inline-block; margin-left: 4px; color: #b45309; font-size: 13px; line-height: 1; cursor: help; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-hint { margin: 4px 0 0 !important; color: #69707c !important; font-size: 12.5px !important; font-weight: 400 !important; line-height: 1.4 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-hint.is-warn { color: #8a4a05 !important; }
+
+/* Answer 84 (the owner, 10 Dec 2026): a deferred student's card says so on top ("Deferred from Sep Intake 2026 to Jan Intake 2027 on
+   10 Dec 2026"), in the canvas's pale green, under the name and above the tabs. */
+#view#view#view#view#view.nc .nc-note.sc-deferred { margin: 0 48px 16px !important; background: var(--nc-pale) !important; color: var(--nc-green) !important; font-weight: 500 !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-note.sc-deferred .sc-deferred-ico { color: var(--nc-green) !important; }
+@media (max-width: 900px) { #view#view#view#view#view.nc .nc-note.sc-deferred { margin: 0 20px 14px !important; } }

@@ -40,7 +40,7 @@ function keepOldMoi(dir, rowId) {
 }
 
 test('3: one document in the Application tab; an older Medium Of Instruction is read in it, a new file goes under the one key', (t) => {
-  assert.deepStrictEqual(Fields.documentTypesOf('application').map((d) => d.name), ['Academics', 'Passport', 'English Test Report / Medium Of Instruction', 'Curriculum Vitae', 'Letter Of Recommendation', 'Statement Of Purpose', 'Additional / Supporting Document']);
+  assert.deepStrictEqual(Fields.documentTypesOf('application').map((d) => d.name), ['Academics', 'Passport', 'English Test Report / Medium Of Instruction', 'Curriculum Vitae', 'Letter Of Recommendation', 'Statement Of Purpose', 'Offer Letter', 'Deferred Offer Letter', 'Additional / Supporting Document']); // answer 84: the two offer letters
   const one = Fields.documentType('english-test-report');
   assert.strictEqual(one.name, 'English Test Report / Medium Of Instruction', 'the English Test Report\'s key, so its files stay where they are');
   assert.strictEqual(one.required, true);
@@ -207,7 +207,7 @@ test('in the browser: All Students, the Visa tab\'s Edit and the one document', 
   await page.getByRole('tab', { name: /^Application/ }).click();
   const docs = page.locator('.lg-docs');
   const names = (await docs.locator('.nc-doc-name').allTextContents()).map((x) => x.trim());
-  assert.deepStrictEqual(names, ['Academics', 'Passport', 'English Test Report / Medium of Instruction', 'Curriculum Vitae', 'Letter of Recommendation', 'Statement of Purpose', 'Additional / Supporting Document']);
+  assert.deepStrictEqual(names, ['Academics', 'Passport', 'English Test Report / Medium of Instruction', 'Curriculum Vitae', 'Letter of Recommendation', 'Statement of Purpose', 'Offer Letter', 'Additional / Supporting Document']); // answer 84: the Offer Letter (the Deferred Offer Letter only on a deferred student)
   const one = docs.locator('.nc-doc', { hasText: 'English Test Report / Medium of Instruction' });
   assert.match(await one.getAttribute('class'), /is-up/, 'complete');
   assert.strictEqual(await one.locator('.is-missing').count(), 0, 'not missing');
