@@ -549,7 +549,8 @@
   let unread = 0;
   try { unread = Number(sessionStorage.getItem('sr360Unread')) || 0; } catch (e) { /* asked below */ }
   const showUnread = () => {
-    const link = header.querySelector('.niec-nav a[href="/today"]');
+    // An agent's Today is /agent (answer 80.3: the agent's bell counts what changed on its students, agent-news.js).
+    const link = header.querySelector('.niec-nav a[href="/today"]') || header.querySelector('.niec-nav a[href="/agent"]');
     if (!link) return;
     let b = link.querySelector('.niec-badge');
     if (!unread) { if (b) b.remove(); return; }
@@ -558,7 +559,10 @@
     b.setAttribute('aria-label', `${unread} new on your tasks`);
     link.title = `Today: ${unread} new on your tasks`;
   };
-  const askUnread = () => (studentLogin ? Promise.resolve() : fetch('/api/tasks/unread', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  // An agent's count is worked out on its own pages (agent-news.js keeps, in this browser, what the person has seen) and told here.
+  const agentLogin = () => { try { return JSON.parse(sessionStorage.getItem('sr360Me') || '{}').role === 'agent'; } catch (e) { return false; } };
+  window.addEventListener('sr360-agent-news', (e) => { unread = Number(e.detail && e.detail.count) || 0; showUnread(); });
+  const askUnread = () => (studentLogin || agentLogin() ? Promise.resolve() : fetch('/api/tasks/unread', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d) return;
     const was = unread;
     unread = Number(d.count) || 0;

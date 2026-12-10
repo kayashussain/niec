@@ -230,6 +230,8 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   agents[0].commissionShare = 80;
   agents[0].commissionShareAt = stamp;
   agents[0].commissionShareBy = 'Owner Demo';
+  // Answer 80.2: the first agent's contact at NIEC, set by Admin on its card (made up).
+  agents[0].niecContact = { name: 'Asha Demo, Application Team', phone: '+977 9800000101', email: 'asha.demo@example.com', whatsapp: '+977 9800000101', at: stamp, by: 'Owner Demo' };
   // Made-up commission structures (answer 72), so an agent's Commission page shows its share of them (numbers invented for the demo).
   const rate = (university, level, value, kind = 'percent') => ({ university, level, commission: kind === 'percent' ? `${value}% of the first year tuition fee` : `£${value} per student`, kind, value, notes: '' });
   const structures = (rows) => ['Jan Intake 2027', 'May Intake 2027'].map((intake) => ({ intake, fileId: '', rows, savedAt: stamp, savedBy: 'Owner Demo' }));
@@ -268,6 +270,19 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
       ? { id: `dbd${String(i).padStart(9, '0')}`, team: BD, text: `Request from the agent ${PARTNERS[0]}: please tell us when the offer letter is expected.`, by: 'Hari Agent (demo)', at, done: false, doneBy: '', doneAt: '', comments: [] }
       : { id: `dbd${String(i).padStart(9, '0')}`, team: i === 1 ? BD : 'application', text: i === 1 ? 'Call the agent about the missing transcript' : 'Submit the application the agent asked for', by: 'Owner Demo', at, done: false, doneBy: '', doneAt: '', comments: [] }];
     if (i === 0) cards[r._id].notes = [...(cards[r._id].notes || []), { id: `nag${String(i).padStart(9, '0')}`, text: 'The student prefers a January start in London.', by: 'Hari Agent (demo)', at, kind: 'note' }];
+  });
+  // Answer 80.1: what NIEC needs from the first agent (made up): two open tasks for the agent, one with a reply each way, and one done.
+  const needs = [
+    { tag: 'documents', text: 'Please upload the passport (all pages) and the latest academic transcript.', by: 'Asha Demo', reply: [['Hari Agent (demo) (' + PARTNERS[0] + ')', 'The passport is coming tomorrow; the transcript is with the college.'], ['Asha Demo', 'Thank you. The transcript is needed before Friday.']] },
+    { tag: 'other', text: 'Please confirm the student can attend the mock interview on Thursday at 11:30.', by: 'Owner Demo', reply: [] },
+    { tag: 'documents', text: 'Please send the English test report.', by: 'Asha Demo', reply: [['Gita Agent Team (demo) (' + PARTNERS[0] + ')', 'Uploaded under Documents.']], done: true },
+  ];
+  agentRows.slice(0, 3).forEach((r, i) => {
+    const n = needs[i];
+    const at = new Date(now - (1 + i) * DAY + 10 * 3600000).toISOString();
+    const comments = n.reply.map(([by, text], k) => ({ id: `dec${i}${k}0000000`.slice(0, 12), by, at: new Date(Date.parse(at) + (k + 1) * 3 * 3600000).toISOString(), text }));
+    cards[r._id].tasks = [...(cards[r._id].tasks || []), { id: `dae${String(i).padStart(9, '0')}`, team: 'agent', agent: agents[0].id, text: n.text, tag: n.tag, priority: 'high', by: n.by, at,
+      done: Boolean(n.done), doneBy: n.done ? 'Gita Agent Team (demo) (' + PARTNERS[0] + ')' : '', doneAt: n.done ? new Date(Date.parse(at) + 8 * 3600000).toISOString() : '', comments }];
   });
   return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS, agentName: PARTNERS[0] };
 }

@@ -144,7 +144,39 @@ function createPortalApi({
   // A team nobody (working) belongs to: a task given or handed to it would reach no one's Today. Only known when the accounts are there.
   const nobodyIn = (id) => Boolean(accounts && accounts.people) && membersOf(id).length === 0;
   const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id), ...(d.source ? { branch: true } : {}) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
-  const teamLabel = (id) => (id === HEAD ? headLabel() : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
+  const teamLabel = (id) => (id === HEAD ? headLabel() : id === AGENT_TEAM ? 'the agent' : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
+  // ---- "What NIEC needs from you" (the owner, 10 Dec 2026, CLAUDE.md answer 80.1) ----
+  // Admin, the Manager and the Application Team give the student's own agent a task: a card task { team: 'agent', agent: <agent card
+  // id> }, offered in "Who should do it?" only on that agent's students. The agent's logins (owner and team) see it on their Today and
+  // answer it there (agent-portal.js); nobody at NIEC has the team 'agent', so it reaches no NIEC Today but Admin's, the Manager's and
+  // the giver's. Other teams' tasks never reach an agent.
+  const AGENT_TEAM = 'agent';
+  const givesAgentTasks = (user) => Boolean(user) && !Teams.isReadOnly(user) && (Teams.hasAdminRights(user) || teamsOf(user).includes('application'));
+  // The agent card (Partners > Agents) that owns this student, working (not Ended); null for a student of no agent or of an agent that
+  // has no card.
+  function agentCardOfRow(row) {
+    const name = squash(agentOfRow(row));
+    if (!name || !agents) return null;
+    const card = agents.list().find((p) => squash(p.name) === name);
+    return card && card.status !== 'Ended' ? card : null;
+  }
+  const agentLoginsOf = (card) => (card && accounts && accounts.agentLogins ? accounts.agentLogins(card.id).filter((l) => !l.disabled) : []);
+  // The choice "The agent: <name>" for this student, for an account that gives agent tasks; null when there is none to give.
+  function agentTeamFor(user, row) {
+    if (!givesAgentTasks(user)) return null;
+    const card = agentCardOfRow(row);
+    if (!card) return null;
+    return { id: AGENT_TEAM, label: `The agent: ${card.name}`, members: agentLoginsOf(card).map((l) => l.name), agent: true };
+  }
+  // Words that would tell an agent NIEC's University Partner (the student's own, or any B2B partner's name) are refused before they are
+  // written on a task the agent reads (answer 76: no partner name ever reaches an agent).
+  function agentWordsProblem(row, words) {
+    const said = ` ${String(words || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+    const names = [text(row && row[PARTNER]), ...(b2b ? b2b.list().map((p) => p.name) : [])]
+      .filter((n) => n && n.length >= 3 && !/^direct$/i.test(n) && squash(n) !== squash(row && row['UNIVERSITY NAME']));
+    const hit = names.find((n) => { const k = n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); return k.length >= 3 && said.includes(` ${k} `); });
+    return hit ? `Agents never see NIEC's partners: write this without naming ${hit}.` : '';
+  }
   // Who gives, changes, retags and removes any task: Admin and the Manager (Admin's rights, version 1.6).
   const canAssign = (user) => Teams.hasAdminRights(user);
   const AUTO_BY = 'Student Recruit 360 (automatic)'; // the name Student Recruit 360's own lines are written with (student-page.js AUTO)
@@ -2752,9 +2784,11 @@ function createPortalApi({
           ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
           // no branch); every other team as before.
-          taskTeams: TASK_TEAMS(), // every team's name, for the labels of the tasks already given (the choices are the two below)
+          // Answer 80.1: a task given to the student's agent is labelled with the agent's name.
+          taskTeams: [...TASK_TEAMS(), { id: AGENT_TEAM, label: (() => { const c = agentCardOfRow(found.row); return c ? `The agent: ${c.name}` : 'The agent'; })() }], // every team's name, for the labels of the tasks already given (the choices are the two below)
           handTeams: Teams.taskTeamsForRow(handTeamsFor(req.user), found.row),
-          assignTeams: Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row),
+          // Answer 80.1: "The agent: <name>" for Admin, the Manager and the Application Team, on the agent's own students only.
+          assignTeams: [...Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row), ...(stoppedViewOnly(req.user, found) ? [] : [agentTeamFor(req.user, found.row)].filter(Boolean))],
           taskUnread: Object.fromEntries((card.tasks || []).map((t) => [t.id, unreadOf(req.user, t, cards.seenBy(req.user.username))]).filter(([, n]) => n > 0)),
           me: { name: req.user.name, role: req.user.role, branches: (() => { const tm = Teams.teamOf(req.user); return tm && tm.sources ? [...tm.sources] : []; })() }, // the branch sources that are this person's (answer 64: "your branch's list")
           event: (() => { const e = eventOf(card.profile.sourceDetail); return e ? { name: e.name, kind: e.kind || 'Event', type: e.type, place: e.place, date: e.date, endDate: e.endDate } : null; })(),
@@ -2825,6 +2859,17 @@ function createPortalApi({
         if (stoppedViewOnly(req.user, found)) { sendJSON(res, 403, { error: 'This student is stopped and view only for your team. Only Admin can bring the student back.' }); return true; }
         // The Follow-up Team gives tasks only on its own students (answer 40, 4 Dec 2026).
         if (!Teams.followupGivesTask(req.user, found.row)) { sendJSON(res, 403, { error: Teams.FOLLOWUP_TASK_REFUSAL }); return true; }
+        if (text(body.team) === AGENT_TEAM) {
+          // Answer 80.1: the student's own agent, from Admin, the Manager and the Application Team only.
+          if (!givesAgentTasks(req.user)) { sendJSON(res, 403, { error: 'Only Admin, the Manager and the Application Team give the agent a task.' }); return true; }
+          const agentCard = agentCardOfRow(found.row);
+          if (!agentCard) { sendJSON(res, 403, { error: 'This student is not an agent\'s student, so there is no agent to give the task to.' }); return true; }
+          if (!agentLoginsOf(agentCard).length) { sendJSON(res, 400, { error: `${agentCard.name} has no login yet, so the task would reach no one.` }); return true; }
+          const problem = agentWordsProblem(found.row, `${text(body.text)} ${body.app && typeof body.app === 'object' ? Object.values(body.app).join(' ') : ''}`);
+          if (problem) { sendJSON(res, 400, { error: problem }); return true; }
+          out = cards.addTask(rowId, { text: body.text, tag: body.tag, priority: body.priority, team: AGENT_TEAM, agent: agentCard.id }, by(req));
+          if (!out.error) note(req, [`${who2}: gave the agent ${agentCard.name} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task');
+        } else {
         const allowedTeams = assignTeamsFor(req.user).map((t) => t.id);
         if (!allowedTeams.length) { sendJSON(res, 403, { error: 'Your account cannot give tasks.' }); return true; }
         if (!allowedTeams.includes(text(body.team))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
@@ -2833,6 +2878,7 @@ function createPortalApi({
         if (nobodyIn(text(body.team))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.team))} yet, so the task would reach no one. Give it to another team, or add someone to this team on Users.` }); return true; }
         out = cards.addTask(rowId, body, by(req));
         if (!out.error) note(req, [`${who2}: gave ${teamLabel(out.task.team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task');
+        }
       } else {
         const task = (card.tasks || []).find((t) => t.id === sub);
         if (!task) { sendJSON(res, 404, { error: 'No such task.' }); return true; }
@@ -2903,7 +2949,10 @@ function createPortalApi({
           if (!out.error) note(req, [`${who2}: the task for ${teamLabel(task.team)} is now ${[change.tag && label(Fields.TASK_TAGS, out.task.tag), change.priority && label(Fields.TASK_PRIORITIES, out.task.priority)].filter(Boolean).join(', ')}`], 'Task');
         } else if (body.comment !== undefined) {
           // The team, whoever gave the task (Admin, the Manager, or the branch that gave it) and the teams it was with talk it through here.
-          if (!canAssign(req.user) && !gaveIt(req.user, task) && !forMe(req.user, task) && !hadIt(req.user, task)) { sendJSON(res, 403, { error: 'This task is for another team.' }); return true; }
+          // Answer 80.1: on a task with the agent, the Application Team writes too, and never a partner's name (the agent reads it).
+          const agentTask = task.team === AGENT_TEAM;
+          if (!canAssign(req.user) && !gaveIt(req.user, task) && !forMe(req.user, task) && !hadIt(req.user, task) && !(agentTask && givesAgentTasks(req.user))) { sendJSON(res, 403, { error: 'This task is for another team.' }); return true; }
+          if (agentTask) { const problem = agentWordsProblem(found.row, body.comment); if (problem) { sendJSON(res, 400, { error: problem }); return true; } }
           out = cards.commentTask(rowId, sub, body.comment, by(req));
           if (!out.error) cards.markSeen(req.user.username, [task.id]);
           if (!out.error) note(req, [`${who2}: commented on the task for ${teamLabel(task.team)}: ${String(body.comment).slice(0, 120)}`], 'Task comment');
@@ -5218,7 +5267,7 @@ function createPortalApi({
       shown.sort((a, b) => (a.done - b.done) || lastWord(b).localeCompare(lastWord(a)));
       // Version 1.6 (D4): Admin's bell also holds the Data readings notifications (a reading that stopped working, or works again).
       const notices = readings && Teams.isAdmin(req.user) ? readings.notices(req.user.username) : [];
-      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: TASK_TEAMS(), handTeams: handTeamsFor(req.user) });
+      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: [...TASK_TEAMS(), { id: AGENT_TEAM, label: 'The agent' }], handTeams: handTeamsFor(req.user) });
       return true;
     }
     // How much is new on the tasks for this person (the red dot on Today in the menu): new comments, and tasks just given to them.
@@ -5530,7 +5579,7 @@ function createPortalApi({
   }
 
   // factsForOption: what a shortlisted course carries by itself (read only; also run by the tests).
-  return { agentOfRow, addAgentStudent, agentTask, agentNamed, nameOf, currentIntake, workedIntake, partnerPerformance, teamLabel, nobodyIn, handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
+  return { agentOfRow, addAgentStudent, agentTask, partnerFreeWords, AGENT_TEAM, agentNamed, nameOf, currentIntake, workedIntake, partnerPerformance, teamLabel, nobodyIn, handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };

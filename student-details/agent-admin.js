@@ -56,13 +56,56 @@
       bar.append(editBtn);
       s.append(bar);
     }
+    // The agent's contact at NIEC (answer 80.2): the person NIEC names for the agent, shown on the agent's Today with Call, WhatsApp and
+    // Email. Admin and the Manager set it; the agent only reads it.
+    const contact = document.createElement('section');
+    contact.className = 'bp-panel ag-niec-contact';
+    const c = d.contact || null;
+    const say = c ? [c.name, c.phone, c.email, c.whatsapp ? `WhatsApp ${c.whatsapp}` : ''].filter(Boolean) : [];
+    contact.innerHTML = `<div class="bp-panel-head"><h3>Contact at NIEC</h3></div>${c ? `<p class="bp-notes">${say.map(esc).join('<br>')}</p>${c.by ? `<p class="bp-hero-sub">Set by ${esc(c.by)}${c.at ? `, ${esc(window.Portal && window.Portal.day ? window.Portal.day(c.at.slice(0, 10)) : c.at.slice(0, 10))}` : ''}</p>` : ''}` : '<p class="bp-notes">Not set. The agent sees no contact card on its Today.</p>'}
+      <p class="bp-hero-sub">The person the agent calls at NIEC: shown on the agent's Today with Call, WhatsApp and Email.</p>
+      <div data-role="form" class="ag-contact-form" hidden>
+        <label class="ag-dim">Name <input class="ag-input" data-role="name" maxlength="80" value="${esc(c ? c.name : '')}"></label>
+        <label class="ag-dim">Phone <input class="ag-input" data-role="phone" type="tel" maxlength="40" value="${esc(c ? c.phone : '')}"></label>
+        <label class="ag-dim">Email <input class="ag-input" data-role="email" type="email" maxlength="160" value="${esc(c ? c.email : '')}"></label>
+        <label class="ag-dim">WhatsApp <input class="ag-input" data-role="whatsapp" type="tel" maxlength="40" value="${esc(c ? c.whatsapp : '')}"></label>
+        <p class="ag-msg" data-role="msg"></p></div>`;
+    if (d.canSetContact) {
+      const bar = document.createElement('div');
+      bar.className = 'ag-actions';
+      const form = contact.querySelector('[data-role="form"]');
+      const val = (k) => contact.querySelector(`[data-role="${k}"]`).value.trim();
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button'; editBtn.className = 'btn btn-sm'; editBtn.textContent = c ? 'Edit' : 'Set the contact';
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button'; clearBtn.className = 'btn btn-sm'; clearBtn.textContent = 'Clear'; clearBtn.hidden = !c;
+      const send = async (value) => {
+        const msg = contact.querySelector('[data-role="msg"]');
+        msg.textContent = '';
+        editBtn.disabled = true; clearBtn.disabled = true;
+        try { await api(`/api/agents/${agent.id}/niec-contact`, { contact: value }); if (window.NiecUI) window.NiecUI.toast(value ? 'Contact at NIEC saved.' : 'Contact at NIEC cleared.', { type: 'success' }); reopen(); } catch (e) { msg.textContent = e.message; form.hidden = false; editBtn.disabled = false; clearBtn.disabled = false; }
+      };
+      editBtn.addEventListener('click', async () => {
+        if (form.hidden) { form.hidden = false; editBtn.textContent = 'Save'; contact.querySelector('[data-role="name"]').focus(); return; }
+        const value = { name: val('name'), phone: val('phone'), email: val('email'), whatsapp: val('whatsapp') };
+        if (!value.name && !value.phone && !value.email && !value.whatsapp) { contact.querySelector('[data-role="msg"]').textContent = 'Write at least the name and one way to reach them, or press Clear.'; return; }
+        if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will see this contact on its Today: ${[value.name, value.phone, value.email, value.whatsapp ? `WhatsApp ${value.whatsapp}` : ''].filter(Boolean).join(', ')}. Save it?`, { title: 'Contact at NIEC', confirmText: 'Save' }))) return;
+        send(value);
+      });
+      clearBtn.addEventListener('click', async () => {
+        if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will no longer see a contact at NIEC on its Today.`, { title: 'Clear the contact?', confirmText: 'Clear', danger: true }))) return;
+        send(null);
+      });
+      bar.append(clearBtn, editBtn);
+      contact.append(bar);
+    }
     const logins = document.createElement('section');
     logins.className = 'bp-panel ag-logins';
     logins.innerHTML = `<div class="bp-panel-head"><h3>Logins</h3></div>${d.logins.length
       ? `<div class="bp-people">${d.logins.map((l) => `<div class="bp-person"><div class="bp-lines"><span class="bp-strong">${esc(l.name)}${l.owner ? ' (owner)' : ''}</span><span>${esc(l.username)}${l.email ? ` · ${esc(l.email)}` : ''}</span><span>${l.disabled ? 'Turned off' : l.notSetUp ? 'Not logged in yet' : 'Active'}</span></div></div>`).join('')}</div><p class="bp-hero-sub">Turn a login off on Users. Ending the agent stops every login of it.</p>`
       : '<p class="bp-notes">No login yet. An agent gets one when its registration is approved.</p>'}`;
     const bar = page.querySelector('.bp-viewbar, .pl-viewbar');
-    if (bar) { bar.before(s); bar.before(logins); } else page.append(s, logins);
+    if (bar) { bar.before(s); bar.before(contact); bar.before(logins); } else page.append(s, contact, logins);
   }
 
   window.AgentAdmin = { mount, requestsBox };
