@@ -17,7 +17,7 @@ test('leaving a branch with open tasks given to it: the question says how many a
   assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Palpa Branch' }, [], open).tasks,
     'Chitwan Branch has 5 open tasks on this student, and will no longer see them: reassign them in Tasks after saving.');
   assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Visitor' }, ['Chitwan Branch'], { 'Chitwan Branch': 1 }).tasks,
-    'Your branch has an open task on this student, and will no longer see it: reassign it in Tasks after saving.');
+    'Your branch has an open task on this student, and will no longer see it: press Cancel and reassign it in Tasks first.', 'the branch loses the card on saving');
   // No line when the branch stays, when the old branch has no open task, or when the student comes into a branch from elsewhere.
   assert.strictEqual(F.sourceChange({ source: 'Chitwan Branch' }, { source: 'Palpa Branch' }, [], {}).tasks, '');
   assert.strictEqual(F.sourceChange({ source: 'Visitor' }, { source: 'Chitwan Branch' }, [], { 'Chitwan Branch': 2 }).tasks, '');

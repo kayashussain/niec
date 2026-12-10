@@ -63,7 +63,11 @@
       else branch = `The student will no longer show in ${whose(bFrom)} list.`;
     }
     const left = bFrom && bFrom !== bTo ? Number((openTasks || {})[bFrom]) || 0 : 0;
-    const tasks = left ? `${own(bFrom) ? 'Your branch has' : `${bFrom} has`} ${left === 1 ? 'an open task' : `${left} open tasks`} on this student, and will no longer see ${left === 1 ? 'it' : 'them'}: reassign ${left === 1 ? 'it' : 'them'} in Tasks after saving.` : '';
+    // The branch itself loses the card on saving, so it reassigns first; Admin still sees the card, so after saving is fine.
+    const it = left === 1 ? 'it' : 'them';
+    const tasks = !left ? '' : own(bFrom)
+      ? `Your branch has ${left === 1 ? 'an open task' : `${left} open tasks`} on this student, and will no longer see ${it}: press Cancel and reassign ${it} in Tasks first.`
+      : `${bFrom} has ${left === 1 ? 'an open task' : `${left} open tasks`} on this student, and will no longer see ${it}: reassign ${it} in Tasks after saving.`;
     return { from, to, branch, tasks };
   }
   const SOURCE_DETAILS = {
