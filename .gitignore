@@ -103,3 +103,4 @@ student-details/brand-logo.png
 .mockup-tmp/
 .tmp-test/
 isr-code-*.zip
+__pycache__/
