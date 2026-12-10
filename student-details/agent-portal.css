@@ -298,3 +298,7 @@ section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: f
 :is(#agReqs, #agp) .ag-bulk .ag-msg:empty { display: none !important; }
 :is(#agReqs, #agp) .ag-bulk button.ag-btn.ag-danger { display: inline-flex !important; align-items: center !important; height: 36px !important; padding: 0 14px !important; border: 1px solid #f3c7c2 !important; border-radius: 10px !important; background: #ffffff !important; color: #b42318 !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
 :is(#agReqs, #agp) .ag-bulk button.ag-btn:disabled { opacity: .55 !important; cursor: default !important; }
+
+/* A student's name in Today's request lists: the canvas green, no underline (review of 10 Dec 2026). */
+#agp#agp#agp#agp#agp#agp .ag-list .ag-what a { color: #14532d !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-list .ag-what a:hover { text-decoration: underline !important; }

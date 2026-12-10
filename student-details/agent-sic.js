@@ -25,6 +25,7 @@ const { writeFileAtomic } = require('../shared/server-utils');
 const { looksLike } = require('./direct');
 const { intakeKey } = require('./commission-structure');
 const UniNames = require('./uni-names');
+const Levels = require('./levels');
 const { progressOf } = require('./dashboard-stats');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
@@ -143,12 +144,21 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
   function ratesFor(card) {
     try { return typeof card.commissionShare === 'number' ? agentPortal.commissionFor(card.commissionShare) : []; } catch (e) { return []; }
   }
-  function rateOf(rates, intake, university) {
+  // The student's own level only (review of 10 Dec 2026: "Undergraduate: 12%; Postgraduate: 12%" on a Masters student): the course's
+  // level from its name (levels.js); every level's rate only when the level cannot be read or has no rate of its own.
+  function rateOf(rates, intake, university, course) {
     if (!university) return '';
     const k = intakeKey(intake);
     const it = rates.find((x) => intakeKey(x.intake) === k);
     const u = it && it.universities.find((x) => UniNames.same(x.university, university));
-    return u ? u.rates.map((r) => (u.rates.length > 1 ? `${r.level}: ${r.rate}` : r.rate)).join('; ') : '';
+    if (!u) return '';
+    let level = '';
+    try { level = String(Levels.levelOf(course || '') || '').toLowerCase(); } catch (e) { level = ''; }
+    const pg = /postgrad|master|pre-?masters|phd/.test(level); const ug = /undergrad|foundation|ifp|iy1|year one/.test(level);
+    const mine = (pg || ug) ? u.rates.filter((r) => { const l = String(r.level || '').toLowerCase(); return pg ? /post|master|pg\b/.test(l) : /under|bachelor|ug\b/.test(l); }) : [];
+    const any = u.rates.filter((r) => /every level|^all/i.test(String(r.level || '')));
+    const list = mine.length ? mine : any.length ? any : u.rates;
+    return list.map((r) => (list.length > 1 ? `${r.level}: ${r.rate}` : r.rate)).join('; ');
   }
   // The agent's students with a saved Visa Received Date (answer 9: only they earn).
   const visaRows = (card) => ownRows(card).filter(({ row }) => dated(row, 'VISA RECEIVED DATE'));
@@ -170,7 +180,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     const students = visaRows(card).map(({ sheet, row }) => {
       const e = pay.earned.find((x) => x.studentId === row._id);
       return { id: row._id, name: portal.nameOf(row), university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), intake: sheet.name,
-        rate: rateOf(rates, sheet.name, text(row['UNIVERSITY NAME'])),
+        rate: rateOf(rates, sheet.name, text(row['UNIVERSITY NAME']), text(row['COURSE NAME'])),
         amount: e ? e.amount : null, currency: e ? e.currency : '', ...(forAdmin && e ? { at: e.at, by: e.by } : {}) };
     }).sort((a, b) => a.name.localeCompare(b.name));
     // An amount entered for a student who is no longer the agent's (or lost the visa date) still counts: it stays listed.

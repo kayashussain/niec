@@ -176,6 +176,7 @@ test('answer 81.4: Your earnings and Payments to the agent', async (t) => {
   assert.strictEqual(e.json.students[0].amount, null);
   assert.match(e.json.students[0].rate, /12% of the tuition fee/, 'the agent\'s own rate (its share of NIEC\'s)');
   assert.ok(!/15%/.test(e.json.students[0].rate), 'never NIEC\'s own rate');
+  assert.ok(!/;/.test(e.json.students[0].rate), `the student's own level only, not every level: ${e.json.students[0].rate}`);
   assert.strictEqual((await member('GET', '/api/agent/earnings')).status, 403, 'members never see the money');
   // Admin enters the amount earned (GBP) and a payment (NPR); the Manager may too.
   assert.strictEqual((await admin('POST', `${base}/earned`, { studentId: refused._id, amount: 100, currency: 'GBP' })).status, 400, 'only a student with the visa');
