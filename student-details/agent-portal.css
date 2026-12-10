@@ -130,3 +130,5 @@
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request .ag-request-top { display: flex !important; justify-content: space-between !important; gap: 12px !important; flex-wrap: wrap !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request p { margin: 6px 0 0 !important; font-size: 14px !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request .ag-actions { margin-top: 10px !important; }
+/* The page is drawn at 80% (answer 14), so 100vh of the page ends above the window's foot: the body itself is white too. */
+html body#agp.p-body, html:has(body#agp) { background: #ffffff !important; }
