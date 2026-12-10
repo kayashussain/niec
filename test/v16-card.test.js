@@ -253,7 +253,7 @@ test('J1: the new choices, the order of the new days, and Visa Rejected needs th
   const pairs = Teams.DATE_ORDER.map((p) => p.slice(0, 2).join(' < '));
   ['PAYMENT DATE < 2ND INSTALLMENT DATE', '2ND INSTALLMENT DATE < 3RD INSTALLMENT DATE', '3RD INSTALLMENT DATE < 4TH INSTALLMENT DATE', 'VISA LODGE DATE < VISA REFUSED DATE']
     .forEach((p) => assert.ok(pairs.includes(p), p));
-  const lodged = { [S]: 'Visa Lodge', 'CAS RECEIVED DATE': '2025-10-20', 'VISA LODGE DATE': '2025-10-25' };
+  const lodged = { [S]: 'Visa Lodge', 'PAYMENT DATE': '2025-10-10', 'CAS RECEIVED DATE': '2025-10-20', 'VISA LODGE DATE': '2025-10-25' }; // a Payment Date: answer 76
   assert.ok(Teams.stageNeeds(lodged, 'Visa Rejected', 'Visa Lodge').missing.includes('VISA REFUSED DATE'), 'Visa Rejected needs the Visa Refused Date');
   assert.ok(!Teams.stageNeeds({ ...lodged, 'VISA REFUSED DATE': '2025-11-10' }, 'Visa Rejected', 'Visa Lodge').missing.length);
   assert.ok(!Teams.stageNeeds(lodged, 'Visa Lodge', 'CAS Issued').missing.includes('VISA REFUSED DATE'), 'only Visa Rejected');

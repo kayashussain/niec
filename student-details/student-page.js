@@ -861,6 +861,15 @@
   const cell = (c) => String(rowOf()[c] || '').trim();
   const amountOf = (v) => { const n = parseFloat(String(v || '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
   const instPaid = (i) => Boolean(cell(i.date)) || amountOf(cell(i.amount)) > 0;
+  // The tab strip's tick and words count an event only by a real day, as the Dashboard does (dashboard-stats.js isoDate; answer 73,
+  // decision 2): "pending" typed in Payment Date is no payment there, and the card said "Paid" with a tick (review 6, 10 Dec 2026).
+  // instPaid stays as it is for Add payment and the receipts, which go by what is written in the cell, as the server does.
+  const realDay = (c) => {
+    const v = cell(c); let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); let y; let mo; let d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v))) { y = +m[3]; mo = +m[1]; d = +m[2]; } else return false;
+    const t = new Date(Date.UTC(y, mo - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  };
+  const instDone = (i) => realDay(i.date) || amountOf(cell(i.amount)) > 0;
   const pounds = (n) => F.pounds(n); // two decimals, the minus before the pound sign (card-fields.js)
   const sizeOf = (n) => (window.DocShrink ? window.DocShrink.mb(n) : `${Math.max(1, Math.round(n / 1024))} KB`);
   // Up to three files of a type (the owner, 5 Dec 2026): docsOf lists them in order (1, 2, 3); docOf is the first, as before.
@@ -893,7 +902,7 @@
     const ap = t === 'application' ? appStats() : null;
     const pre = cell('PRE CAS INTERVIEW');
     const f = data.fees || {};
-    const paidAny = INSTALLMENTS.some(instPaid);
+    const paidAny = INSTALLMENTS.some(instDone);
     const stage = data.student.stage || '';
     // Done: the event of the step is recorded.
     const done = {
@@ -901,8 +910,8 @@
       application: Boolean(ap && ap.offers),
       mock: /^pass/i.test(pre),
       payment: paidAny,
-      cas: Boolean(cell('CAS RECEIVED DATE')),
-      visa: Boolean(cell('VISA RECEIVED DATE')),
+      cas: realDay('CAS RECEIVED DATE'),
+      visa: realDay('VISA RECEIVED DATE'),
     }[t];
     let text = '';
     let bad = false;
@@ -914,10 +923,10 @@
       else if (/^fail/i.test(pre) || stage === 'PCI Failed') { text = 'Failed'; bad = true; }
       else text = held ? `${held} ${held === 1 ? 'mock' : 'mocks'} done` : 'Not yet';
     } else if (t === 'payment') text = !paidAny ? 'Not paid yet' : f.hasFee ? (f.remaining > 0 ? `${pounds(f.remaining)} left` : 'Paid in full') : 'Paid';
-    else if (t === 'cas') text = cell('CAS RECEIVED DATE') ? 'Received' : cell('CAS REQUESTED DATE') ? 'Requested' : 'Not yet';
+    else if (t === 'cas') text = realDay('CAS RECEIVED DATE') ? 'Received' : cell('CAS REQUESTED DATE') ? 'Requested' : 'Not yet';
     else if (t === 'visa') {
       if (cell('VISA REFUSED DATE') || stage === 'Visa Rejected') { text = 'Refused'; bad = true; }
-      else text = cell('VISA RECEIVED DATE') ? 'Issued' : cell('VISA LODGE DATE') ? 'Lodged' : 'Not yet';
+      else text = realDay('VISA RECEIVED DATE') ? 'Issued' : cell('VISA LODGE DATE') ? 'Lodged' : 'Not yet';
     }
     const miss = missingOn(t);
     if (miss) { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`; bad = true; }

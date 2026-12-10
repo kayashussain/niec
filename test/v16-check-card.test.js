@@ -148,7 +148,7 @@ test('findings 9 and 10: Additional Discount takes £ or %; money with two decim
 });
 
 test('finding 12: the Interview Result and the visa decision must agree, on All Students as on the card', { timeout: 120000 }, async (t) => {
-  const lodged = { [S]: 'Visa Lodge', 'CAS RECEIVED DATE': '2025-10-20', 'VISA LODGE DATE': '2025-10-25' };
+  const lodged = { [S]: 'Visa Lodge', 'PAYMENT DATE': '2025-10-10', 'CAS RECEIVED DATE': '2025-10-20', 'VISA LODGE DATE': '2025-10-25' }; // a Payment Date: answer 76
   const yes = { ...lodged, 'UKVI INTERVIEW': 'Yes' };
   assert.match(Teams.rowProblem(lodged, { ...yes, 'UKVI INTERVIEW RESULT': 'Pass', 'VISA REFUSED DATE': '2025-11-20' }), /Result is Pass, so the visa cannot have a Visa Refused Date/);
   assert.match(Teams.rowProblem(lodged, { ...yes, 'UKVI INTERVIEW RESULT': 'Pass', 'VISA REFUSED DATE': '2025-11-20', [S]: 'Visa Rejected' }), /Result is Pass/);
