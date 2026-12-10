@@ -74,3 +74,5 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 When an account stops (credit, end of day), it pushes its branch as it is, adds a line above ("stopped at ..., next step ..."),
 and the other account carries on from there. Unfinished branches are never merged into master by the other account without
 reading them and running the full tests.
+
+- **Worktrees by absolute path, outside the working copy** (11 Dec 2026): `git -C <w2> worktree add <dir>` reads a relative `<dir>` from w2, so the copy landed inside w2; `node --test` then ran every test twice and the upload's clean-tree check would stop. Always give the full path in the scratchpad, never inside the repository.
