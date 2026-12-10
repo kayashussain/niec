@@ -289,3 +289,27 @@ test('Route2Uni: the session cookie of the new sign-in is used; no session at al
   const s = none.out.sessionFailed[0];
   assert.deepStrictEqual([s.login, s.changed], [false, true], 'a 200 with no session is a changed sign-in, never a refused login');
 });
+
+// 10 Dec 2026: a run cut off by a host restart (its mark left, nothing written) is run again by the next server, once the mark is
+// older than 40 minutes, at most 3 tries in a row; a finished run removes the mark.
+test('a refresh cut off by a restart is run again, at most 3 times', async () => {
+  const dir = tmp();
+  const facts = createFacts(dir);
+  facts.refreshable = () => [];
+  const b2b = { all: () => [] };
+  let t = Date.parse('2026-12-10T08:00:00Z');
+  const mk = () => createPartnerRefresh({ dir, facts, b2b, fetchImpl: async () => new Response('{}', { status: 200 }), now: () => new Date(t) });
+  const file = path.join(dir, 'partner-refresh.json');
+  fs.writeFileSync(file, JSON.stringify({ runs: [], inProgress: { started: '2026-12-10T07:41:00Z', by: 'admin', tries: 1 } }));
+  const a = mk();
+  t = Date.parse('2026-12-10T08:00:00Z');
+  assert.strictEqual(a.interrupted(), false, 'not yet 40 minutes: another copy may still be reading');
+  t = Date.parse('2026-12-10T08:30:00Z');
+  assert.strictEqual(a.interrupted(), true);
+  await a.run('resume');
+  const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.strictEqual(after.inProgress, undefined, 'the finished run removes the mark');
+  assert.strictEqual(after.runs[0].by, 'resume');
+  fs.writeFileSync(file, JSON.stringify({ runs: [], inProgress: { started: '2026-12-10T07:00:00Z', by: 'resume', tries: 3 } }));
+  assert.strictEqual(mk().interrupted(), false, 'three tries in a row: not tried again');
+});
