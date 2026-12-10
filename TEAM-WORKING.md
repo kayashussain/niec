@@ -43,7 +43,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
 | 10 Dec 2026 | B (this cloud session, lucid-feynman) | claude/b-bd-agents | Business Development and Agent logins: reading the code, then the owner's questions; nothing built before the answers. No upload from B | asking |
-| 10 Dec 2026 | A | claude/a-speed | speed: All Students (7.8 s on live), Partners (9 s), Dashboard, the card; no change in behaviour | being built |
+| 10 Dec 2026 | A | claude/a-speed | speed: All Students (7.8 s on live), Partners (9 s), Dashboard, the card; no change in behaviour. Built: partners' commission tables no longer cleaned on every list (server), style lists filed by their last part (css-buckets), All Students' measuring font fetched early; full npm test passed | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-review6 | review of answers 73 and 75 as every team in the demo (payments, Missing details, opening season, commission row edits, part edits) | being built |
 | 10 Dec 2026 | A | (none) | live read-only check of wave 62 and a list of students with a CAS or visa date but no Payment Date, for the owner | being checked |
 | 10 Dec 2026 | A | master | wave 62 live (commit 9949a14, the first upload with scripts/live/upload.sh; account B then uploaded the same code again as 4e6f758, which live-commit.txt now holds: only upload.sh differs, which is never uploaded): answer 73 (Payment made by a saved payment only, Activity clearing Admin only, Missing details every open intake, every page opens on the current season), answer 75 (commission tables as details with an Edit on each rate; each panel part its own Edit), the reader for row-spanning tier tables | live |

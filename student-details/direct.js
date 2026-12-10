@@ -203,6 +203,8 @@ function createDirect(dir, {
 } = {}) {
   const file = path.join(dir, storeFile);
   const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  // The list (speed, 10 Dec 2026): a summary never shows the commission tables, so they are not worked out for it.
+  const forList = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   let cache = null; // { mtimeMs, size, data }
   // The portal password is sealed in the file (the owner, 28 Nov 2026) and open in memory, so every page and the Thursday refresh read
   // it as before. One that cannot be opened (the key file is missing) stays sealed: it is never emptied.
@@ -251,7 +253,7 @@ function createDirect(dir, {
   const filesDir = (id) => path.join(dir, filesFolder, id);
 
   return {
-    list() { return load().universities.map(full).map(summaryOf).sort((a, b) => a.name.localeCompare(b.name)); },
+    list() { return load().universities.map(forList).map(summaryOf).sort((a, b) => a.name.localeCompare(b.name)); },
     all() { return load().universities.map(full); },
     get(id) { const u = load().universities.find((x) => x.id === id); return u ? full(u) : null; },
     create(name, by) {

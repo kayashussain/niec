@@ -519,7 +519,11 @@ function earlyFetches(html) {
   // Roboto is no longer named (speed, 7 Dec 2026): since the canvas look (IBM Plex Sans) no page draws a word in it (checked on every
   // menu page of Admin, the Application, Mock and Follow-up Teams and a branch), yet its 44 KB were fetched beside chrome.css on every
   // first visit. A word that is still set in Roboto anywhere fetches it as before (its @font-face is unchanged).
-  ['/fonts/ibm-plex-sans-latin.woff2'].forEach((f) => {
+  // All Students measures its columns in Roboto (app.js bodyFont: the font of the page itself in the Chrome look), so the sheet's page
+  // fetches it early again (speed, 10 Dec 2026): it arrived after the students were drawn, and the whole sheet was styled and measured
+  // a second time when it came.
+  const fonts = ['/fonts/ibm-plex-sans-latin.woff2', ...(/data-early="sheet"/.test(html) ? ['/fonts/roboto-latin.woff2'] : [])];
+  fonts.forEach((f) => {
     if (!html.includes(`href="${f}"`)) out.push(`<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin />`);
   });
   return out.join('\n') + '\n';

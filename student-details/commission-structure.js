@@ -69,7 +69,18 @@ function cleanRow(r, universities) {
   };
 }
 // The whole list as stored (also used when a record is read, so a hand-edited file never shows more than this).
+// Speed (10 Dec 2026): a partner's tables are read on every page that lists partners (All Students' partner list, Partners, the
+// Dashboard...), and cleaning 380 rows with their text checks took most of the server's time of those pages. The clean form of a
+// stored list is worked out once and kept beside it (the stores never change a stored list in place: a save writes a new list, and a
+// list read again from the file is a new list), and every caller gets its own copy of it, so nothing one caller does can reach another.
+const cleanedLists = new WeakMap(); // the stored list -> its clean form
 function cleanStructures(list) {
+  if (!Array.isArray(list)) return [];
+  let done = cleanedLists.get(list);
+  if (!done) { done = cleanStructuresNow(list); cleanedLists.set(list, done); }
+  return done.map((e) => ({ ...e, rows: e.rows.map((r) => ({ ...r })) }));
+}
+function cleanStructuresNow(list) {
   return (Array.isArray(list) ? list : []).slice(0, LIMITS.intakes).filter((e) => e && typeof e === 'object' && str(e.intake, LIMITS.intake)).map((e) => ({
     intake: str(e.intake, LIMITS.intake),
     fileId: /^[a-f0-9]{12}$/.test(String(e.fileId || '')) ? e.fileId : '',
