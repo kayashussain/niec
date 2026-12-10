@@ -146,7 +146,7 @@ test('answer 80.1: What NIEC needs from you, given by Admin, the Manager and the
   assert.strictEqual(replied.status, 200, replied.text);
   // NIEC sees the reply on the card's task, signed with the person and the agent; its reply goes back to the agent.
   const after = (await asha('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => x.id === task.id);
-  assert.deepStrictEqual(after.comments.map((c) => [c.by, c.text]), [[`Agentowner Demo (${agent.name})`, 'The passport is coming tomorrow.']]);
+  assert.deepStrictEqual(after.comments.map((c) => [c.by, c.text]), [[`Agentowner Demo, ${agent.name}`, 'The passport is coming tomorrow.']]);
   assert.strictEqual((await asha('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'Adventus needs it by Friday.' })).status, 400, 'no partner name in a reply to the agent');
   assert.strictEqual((await asha('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'Thank you, by Friday please.' })).status, 200);
   const bikram = await client('bikram');
@@ -158,7 +158,7 @@ test('answer 80.1: What NIEC needs from you, given by Admin, the Manager and the
   assert.strictEqual(done.status, 200, done.text);
   assert.strictEqual((await member('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { done: true, confirmed: true })).status, 409);
   const closed = (await asha('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => x.id === task.id);
-  assert.ok(closed.done && closed.doneBy === `Agentmember Demo (${agent.name})` && closed.comments.length === 3);
+  assert.ok(closed.done && closed.doneBy === `Agentmember Demo, ${agent.name}` && closed.comments.length === 3);
   const t2 = await ag('GET', '/api/agent/today');
   assert.strictEqual(t2.json.needs.length, 1);
   assert.ok(t2.json.needsDone.some((n) => n.id === task.id));

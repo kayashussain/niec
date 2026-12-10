@@ -273,7 +273,7 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   });
   // Answer 80.1: what NIEC needs from the first agent (made up): two open tasks for the agent, one with a reply each way, and one done.
   const needs = [
-    { tag: 'documents', text: 'Please upload the passport (all pages) and the latest academic transcript.', by: 'Asha Demo', reply: [['Hari Agent (demo) (' + PARTNERS[0] + ')', 'The passport is coming tomorrow; the transcript is with the college.'], ['Asha Demo', 'Thank you. The transcript is needed before Friday.']] },
+    { tag: 'documents', text: 'Please upload the passport (all pages) and the latest academic transcript.', by: 'Asha Demo', reply: [['Hari Agent (demo), ' + PARTNERS[0], 'The passport is coming tomorrow; the transcript is with the college.'], ['Asha Demo', 'Thank you. The transcript is needed before Friday.']] },
     { tag: 'other', text: 'Please confirm the student can attend the mock interview on Thursday at 11:30.', by: 'Owner Demo', reply: [] },
     { tag: 'documents', text: 'Please send the English test report.', by: 'Asha Demo', reply: [['Gita Agent Team (demo) (' + PARTNERS[0] + ')', 'Uploaded under Documents.']], done: true },
   ];

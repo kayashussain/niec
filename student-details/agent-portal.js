@@ -106,9 +106,9 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   };
   // ---- "What NIEC needs from you" (answer 80.1): the card tasks given to this agent ----
   const isNeed = (t, card) => Boolean(t) && t.team === portal.AGENT_TEAM && t.agent === card.id;
-  // A reply written from the agent's login is signed "<person> (<agent>)", so NIEC knows who answered.
-  const signed = (u, card) => `${u.name} (${card.name})`;
-  const fromAgent = (by, card, mine) => mine.has(by) || String(by || '').endsWith(` (${card.name})`);
+  // A reply written from the agent's login is signed "<person>, <agent>", so NIEC knows who answered (earlier "<person> (<agent>)").
+  const signed = (u, card) => `${u.name}, ${card.name}`;
+  const fromAgent = (by, card, mine) => mine.has(by) || [`, ${card.name}`, ` (${card.name})`].some((end) => String(by || '').endsWith(end));
   const needOf = ({ sheet, row }, t) => ({
     id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, stage: text(row[STATUS]), text: portal.partnerFreeWords(t.text), kind: NEED_KINDS[t.tag] || '',
     by: t.by || '', at: t.at || '', done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '', doneBy: t.done ? t.doneBy || '' : '',

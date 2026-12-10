@@ -67,7 +67,7 @@ if (!keep) {
     if (row) {
       const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
       const files = require('../student-details/student-files').createStudentFiles({ dir: studentsDir });
-      files.save(row._id, 'passport', [row['FIRST NAME'], row['LAST NAME']].filter(Boolean).join(' '), '.pdf', pdf, `Hari Agent (demo) (${demo.agentName})`);
+      files.save(row._id, 'passport', [row['FIRST NAME'], row['LAST NAME']].filter(Boolean).join(' '), '.pdf', pdf, `Hari Agent (demo), ${demo.agentName}`);
     }
   } catch (e) { console.error('[demo document]', e.message); }
   console.log('Made a fresh demo folder with', demo.workbook.sheets.reduce((n, s) => n + s.rows.length, 0), 'made-up students.');
