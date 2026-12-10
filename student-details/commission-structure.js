@@ -26,7 +26,7 @@ const Levels = require('./levels');
 const { samePartner } = require('./partner-names');
 const { plainPartner } = require('./card-fields');
 
-const LIMITS = { intakes: 40, rows: 300, university: 200, level: 60, commission: 200, notes: 500, intake: 80 };
+const LIMITS = { intakes: 40, rows: 600, university: 200, level: 60, commission: 200, notes: 500, intake: 80 };
 const LEVELS = CP.LEVEL_NAMES;
 const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 

@@ -98,7 +98,7 @@ function createPartnerProfile({ facts, applyThrough, logoOf = () => '' }) {
     const prof = (page.profile && page.profile.website) || '';
     if (page.website) return page.website;
     if (own(prof)) return prof;
-    if (hosts.length) return UW.websiteOf(page);
+    if (hosts.length) return UW.websiteOf(page) + '/';
     return prof;
   };
 

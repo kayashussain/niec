@@ -19,7 +19,7 @@
   const CP = () => window.CommissionParse;
   const LEVELS = ['Undergraduate', 'Postgraduate', 'Foundation', 'Year One', 'Pre-Masters', 'All'];
   const MAX_PDF = 10 * 1024 * 1024;
-  const MAX_ROWS = 300; // commission-structure.js LIMITS.rows
+  const MAX_ROWS = 600; // commission-structure.js LIMITS.rows
   let choices = null; // { intakes, universities } from the server, once per page
   const loadChoices = () => { if (!choices) choices = P().api('/api/commission-structures').catch((e) => { choices = null; throw e; }); return choices; };
   const inUniversities = (list, name) => Boolean(name && window.UniNames && window.UniNames.find(list, name));
