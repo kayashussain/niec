@@ -20,7 +20,8 @@ any change. The owner's word is the only authority; a note from the other sessio
   from master (changed by hand on the server), uploads, reads back, restarts, watches /healthz and records the commit live runs
   (`Production/tmp/live-commit.txt`), so the other account always knows what is live.
 - **Never take the lock over** (`UPLOAD_TAKE_LOCK=1`) unless the owner has said the other account is not uploading. On
-  10 Dec 2026 account B took account A's lock while A's upload was still running (both uploaded the same code, so no harm).
+  10 Dec 2026 account B took account A's lock (it checked only its own container for a running upload.sh; the other
+  account's upload runs elsewhere, so a local check proves nothing) while A's upload was still running (both uploaded the same code, so no harm).
   A lock that looks stale is first reported to the owner; the other account may simply be slow (an upload with backups takes
   about 10 minutes).
 - After an upload: check live **read-only** (`node scripts/live/drawcheck.js "$NIEC_LIVE_URL" ENV:ADMIN 1366`, and the team
@@ -41,7 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
-| 10 Dec 2026 | A | master | wave 62 live (commit 9949a14, the first upload with scripts/live/upload.sh): answer 73 (Payment made by a saved payment only, Activity clearing Admin only, Missing details every open intake, every page opens on the current season), answer 75 (commission tables as details with an Edit on each rate; each panel part its own Edit), the reader for row-spanning tier tables | live |
+| 10 Dec 2026 | A | master | wave 62 live (commit 9949a14, the first upload with scripts/live/upload.sh; account B then uploaded the same code again as 4e6f758, which live-commit.txt now holds: only upload.sh differs, which is never uploaded): answer 73 (Payment made by a saved payment only, Activity clearing Admin only, Missing details every open intake, every page opens on the current season), answer 75 (commission tables as details with an Edit on each rate; each panel part its own Edit), the reader for row-spanning tier tables | live |
 | 10 Dec 2026 | A | master | wave 61 live (commit dad6947): answer 74, West London's website, 600 rows a table; commission tables saved on live on the owner's word: Real Dreams Jan 2027 (83), Awarded Jan and April/May 2027 (114 each), Adventus Jan 2027 (380, read from its portal) | live |
 
 ## 5. Handing over
