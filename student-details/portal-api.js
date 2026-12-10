@@ -3574,11 +3574,14 @@ function createPortalApi({
     if (!name) return { status: 403, json: { error: 'Your agent is not set up.' } };
     const given = body && body.fields && typeof body.fields === 'object' ? body.fields : {};
     const fields = {};
-    ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER'].forEach((col) => {
+    // The details, and (answer 80, the steps of Add student) the university and course the student wants, chosen from Universities or
+    // typed. Nothing else an agent sends is written: never a University Partner, a Student Source or a stage.
+    ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UNIVERSITY NAME', 'COURSE NAME'].forEach((col) => {
       const v = typeof given[col] === 'string' ? given[col].replace(/\s+/g, ' ').trim().slice(0, 300) : '';
       if (v) fields[col] = col === 'EMAIL' ? v.toLowerCase() : v;
     });
     if (!fields['FIRST NAME'] || !fields['LAST NAME']) return { status: 400, json: { error: "Please enter the student's first and last name." } };
+    if (fields['COURSE NAME'] && !fields['UNIVERSITY NAME']) return { status: 400, json: { error: 'Choose the university of the course too.' } };
     if (!fields.EMAIL && !fields['CONTACT NUMBER']) return { status: 400, json: { error: "Please enter the student's email or phone number." } };
     if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
     if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
@@ -3586,6 +3589,8 @@ function createPortalApi({
     if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. Use Request on one of your students, or ask Business Development.' } };
     const sheet = currentIntake();
     if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
+    // The first step of Add student asks the same checks before the agent goes on (`check`): nothing is written.
+    if (body && body.check === true) return { status: 200, json: { ok: true, check: true } };
     const rowId = 'row-' + Date.now().toString(36) + require('crypto').randomBytes(4).toString('hex');
     const row = { _id: rowId };
     sheet.columns.forEach((c) => { row[c] = ''; });
