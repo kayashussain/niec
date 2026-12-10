@@ -403,7 +403,8 @@
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-ic-row > b { font-weight: 600 !important; color: #16181d !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-dl { height: 20px !important; padding: 0 6px !important; border-radius: 6px !important; background: #e6f2ea !important; color: #14532d !important; font-size: 12px !important; font-weight: 600 !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-dl.is-down { background: #fdecea !important; color: #b42318 !important; }
-#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-dl.is-run { background: #f0f2f5 !important; color: #69707c !important; }
+/* The agent round 4 (10 Dec 2026, axe): #69707c on #f0f2f5 was 4.44:1; #5c636e is 5.5:1 (every Dashboard of this look, answer 20). */
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-dl.is-run { background: #f0f2f5 !important; color: #5c636e !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-dl.is-none { background: transparent !important; color: transparent !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-quiet { font-size: 13px !important; color: #69707c !important; }
 

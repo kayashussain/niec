@@ -44,7 +44,9 @@
   const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
   // Who shortlists: every account but a read-only Manager (shared/teams.js); a backup is read only. (A student's own login and its
   // shortlist were removed in version 1.1; their last calls here went in version 1.6.)
-  const team = () => !BACKUP && me.role && !(window.TeamRules && window.TeamRules.isReadOnly(me));
+  // An agent shortlists for its own students (answer 84), as on the list (universities-page.js): the agent round 4 found that one
+  // university's page had no Shortlist for an agent, so Find course from the agent's card ended at a page it could not use.
+  const team = () => !BACKUP && me.role && (me.role === 'agent' || !(window.TeamRules && window.TeamRules.isReadOnly(me)));
   // The intake chosen (version 1.6, the owner, 4 Dec 2026, answer 26): intake-choice.js asks for it before the page is drawn.
   let season = null;
   const IC = window.IntakeChoice;

@@ -28,9 +28,12 @@
     if (!a.trend) return '';
     const was = a.trend[k]; const diff = a[k] - was;
     const what = { students: 'students', applications: 'applications', visas: 'visas received' }[k];
-    const words = `${a.trend.intake}: ${was} ${what}`;
-    if (!diff) return `<span class="bd-trend" title="${esc(words)}" aria-label="The same as ${esc(words)}">=</span>`;
-    return `<span class="bd-trend ${diff > 0 ? 'is-up' : 'is-down'}" title="${esc(words)}" aria-label="${diff > 0 ? 'Up' : 'Down'} ${Math.abs(diff)} on ${esc(words)}">${diff > 0 ? '&#9650;' : '&#9660;'} ${Math.abs(diff)}</span>`;
+    // The agent round 4: the last intake at the same point (as many days before its start as today is before this one's).
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const at = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a.trend.asOf || '');
+    const words = at ? `${a.trend.intake} at the same point (${Number(at[3])} ${MON[Number(at[2]) - 1]} ${at[1]}): ${was} ${what}` : `${a.trend.intake}: ${was} ${what}`;
+    if (!diff) return `<span class="bd-trend" role="img" title="${esc(words)}" aria-label="The same as ${esc(words)}">=</span>`;
+    return `<span class="bd-trend ${diff > 0 ? 'is-up' : 'is-down'}" role="img" title="${esc(words)}" aria-label="${diff > 0 ? 'Up' : 'Down'} ${Math.abs(diff)} on ${esc(words)}">${diff > 0 ? '&#9650;' : '&#9660;'} ${Math.abs(diff)}</span>`;
   };
   // The onboarding step an agent waits at, in words ("since today" rather than "0 days").
   const waitWords = (n) => (n == null ? '' : n === 0 ? 'since today' : `${n} day${n === 1 ? '' : 's'}`);

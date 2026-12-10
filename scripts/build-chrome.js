@@ -3470,6 +3470,9 @@ ${L}${PT_TODAY} body .dw-page .dt-col .tdx-task { color: #3d434d; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task .tdx-kind { display: none; }
 /* Manager QA of 7 Dec, board D1: the task's words regular (a shared Chrome rule made its inner span 500). */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { font-weight: 400; }
+/* The agent round 4 (10 Dec 2026): the task line is a flex box, so its own ellipsis never showed; a long task was cut mid-word under the
+   waiting time. The words' item shrinks and ends in "..." itself (Admin's Today and the teams' Today alike, answer 20). */
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 ${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { display: inline; margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta::after { content: ""; display: inline; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who::before { content: " · "; }
@@ -3803,6 +3806,7 @@ ${TEAM_ROWS}
 ${TT} .tda-panel :is(.tdx-name-line, .tdx-name, .tdx-task, .tdx-meta) { line-height: normal; }
 ${TT} .tda-panel .tdx-main { line-height: normal; }
 ${TT} .tda-panel .tdx-task + .tdx-meta, ${TT} .tda-panel .tdx-meta { display: block; margin: 2px 0 0; }
+${TT} .tda-panel .tdx-task > span:not(.tdx-kind) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 ${TL} .tda-panel .tdx-chev::before { border-color: #69707c; }
 ${TT} .tda-panel .tdx-chev::before { width: 6.5px; height: 6.5px; border-width: 1.4px; }
 ${TT} .tda-panel .tdx-miss.is-open > .tdx-head { border-radius: 0; }

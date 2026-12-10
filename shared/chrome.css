@@ -30634,6 +30634,9 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-task .tdx-kind { display: none !important; }
 /* Manager QA of 7 Dec, board D1: the task's words regular (a shared Chrome rule made its inner span 500). */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { font-weight: 400 !important; }
+/* The agent round 4 (10 Dec 2026): the task line is a flex box, so its own ellipsis never showed; a long task was cut mid-word under the
+   waiting time. The words' item shrinks and ends in "..." itself (Admin's Today and the teams' Today alike, answer 20). */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col :is(.tdx-meta, .dt-who) { display: inline !important; margin: 0 !important; font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-meta::after { content: "" !important; display: inline !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .dt-col .tdx-meta + .dt-who::before { content: " · " !important; }
@@ -32330,6 +32333,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-task { color: #3d434d !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-task .tdx-kind { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-task > span:not(.tdx-kind) { font-weight: 400 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-task > span:not(.tdx-kind) { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel :is(.tdx-meta, .dt-who) { display: inline !important; margin: 0 !important; font-size: 12px !important; line-height: 18px !important; font-weight: 400 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-meta::after { content: "" !important; display: inline !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-meta + .dt-who::before { content: " · " !important; }
@@ -32433,6 +32437,7 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel :is(.tdx-name-line, .tdx-name, .tdx-task, .tdx-meta) { line-height: normal !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-main { line-height: normal !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-task + .tdx-meta, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-meta { display: block !important; margin: 2px 0 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-task > span:not(.tdx-kind) { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-chev::before { border-color: #69707c !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-chev::before { width: 6.5px !important; height: 6.5px !important; border-width: 1.4px !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-only body:not(#tt9) .tda-page .tda-panel .tdx-miss.is-open > .tdx-head { border-radius: 0 !important; }
