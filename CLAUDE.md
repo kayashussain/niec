@@ -509,3 +509,18 @@ Read this before proposing or building any change. README.md explains the system
     (partner-names.js; stored values are not rewritten). A branch-to-branch move in two steps (via no branch) stays allowed: each step
     is recorded. Also on 10 Dec: Admin's **Try again now** on Universities, Data readings, for the Thursday partner refresh, and the
     weekly course page check warns only about what is gone from a page (an added intake or fee is remembered quietly).
+
+## The owner's answers (10 Dec 2026, answer 72: Partners, agreements and commission structures)
+
+72. **Partners is for Admin and the Manager only** (no other team, the Application Team included: it keeps choosing a student's
+    partner on the card, answer 70). **Universities is for everyone.** Each partner (B2B partners and Partner Universities) shows its
+    logo and **Website** (from its own site), a short **About**, **How to submit** (portal link or email), its **Campuses** and its
+    **Current intakes**; an intake opens that university's page in Universities at that intake. **Agreements:** Upload agreement (PDF)
+    on every partner, each renewal kept with its date, newest first, View and Download. **Commission structure per intake:** Admin
+    uploads the PDF; the portal reads its text (in the page, free), puts each university (matched to Universities by name), level and
+    commission (% or amount, bonus, minimum students) in a table; Admin checks and corrects it and saves; nothing is saved before that
+    (a scanned PDF is kept as the PDF only). **Incentive** shows the partner's rate for that university and intake beside a student's
+    Commission % with "Use this"; nothing is filled in by itself. Admin uploads, the Manager has Admin's rights (answer 35). The new
+    stored data (About, dated agreements, commission tables) is approved. Also on 10 Dec: "Suva Consultancy" is read as Suva
+    Education Consultancy (partner-names.js ALSO; nothing stored rewritten).
+
