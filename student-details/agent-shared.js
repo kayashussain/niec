@@ -138,9 +138,11 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
 
   // "Waiting on you" (round 2, research idea 3): the agent's students that wait on the agent itself, from what is saved: an open task NIEC
   // gave the agent, or a required Application document type still empty while the application is being made. Nothing is written.
+  // The intakes still being worked (IntakeWindow.openSheets): the Application documents are asked for only there, and only while the
+  // application is being made (DOC_STAGES). Review 8 (11 Dec 2026): the card's steps ask by the same rule as "Waiting on you".
+  const openSheetIds = () => { const wb = getWorkbook(); return new Set(wb ? IntakeWindow.openSheets(wb.sheets.filter((sh) => !sh.hidden), now()).map((sh) => sh.id) : []); };
   function waitingOnYou(card) {
-    const wb = getWorkbook();
-    const open = new Set(wb ? IntakeWindow.openSheets(wb.sheets.filter((sh) => !sh.hidden), now()).map((sh) => sh.id) : []);
+    const open = openSheetIds();
     const out = [];
     A.ownRows(card).forEach(({ sheet, row }) => {
       const stage = text(row[STATUS]);
@@ -290,7 +292,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       // The agent's steps (answer 84): each ticked only by what is saved (decision 2): the student added, a course shortlisted, every required document
       // type of the Application tab sent (docsSent of docsNeeded), the application submission asked for.
       // A student NIEC has already applied for (a saved submission day, on the card or on All Students) has had both steps done.
-      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docsHave === AGENT_DOC_TYPES.length, docsSent: docsHave, docsNeeded: AGENT_DOC_TYPES.length, requested: requests.length > 0 || applied, applied, ended: ENDED_WORDS[text(row[STATUS])] || '', waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
+      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docsHave === AGENT_DOC_TYPES.length, docsSent: docsHave, docsNeeded: AGENT_DOC_TYPES.length, docsAsked: DOC_STAGES.has(text(row[STATUS])) && openSheetIds().has(sheet.id), requested: requests.length > 0 || applied, applied, ended: ENDED_WORDS[text(row[STATUS])] || '', waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
       taskTeams: teamsFor(card), handTeams: [], assignTeams: [niecTeam(card)],
       taskUnread: Object.fromEntries(tasks.filter((t) => t.unread > 0).map((t) => [t.id, t.unread])),
       me: { name: u.name, role: 'agent', branches: [] }, event: null, mail: null, today: today(), contact: A.contactFor(card),

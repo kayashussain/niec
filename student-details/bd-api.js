@@ -606,6 +606,10 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
       const c = cleanContact(body);
       if (c.error) { sendJSON(res, 400, { error: c.error }); return true; }
       if (entry.contacts.length >= LIMITS.contacts) { sendJSON(res, 400, { error: `This agent's contact log is full (${LIMITS.contacts} entries).` }); return true; }
+      // Review 8 (11 Dec 2026): the same entry again from the same person within a minute (Save pressed again after a lost answer) is not
+      // written twice, as a payment to an agent is not (agent-sic.js).
+      const twin = entry.contacts.find((x) => x.byId === u.id && x.type === c.contact.type && x.date === c.contact.date && x.said === c.contact.said && x.next === c.contact.next && x.nextDate === c.contact.nextDate && now().getTime() - Date.parse(x.at) < 60000);
+      if (twin) { sendJSON(res, 409, { error: 'This entry was saved a moment ago: it is in the contact log.' }); return true; }
       const item = { id: crypto.randomBytes(6).toString('hex'), ...c.contact, by: u.name || u.username || '', byId: u.id, at: now().toISOString() };
       store.put(card.id, { ...entry, contacts: [...entry.contacts, item] });
       record(req, `${card.name}: ${item.type.toLowerCase()} on ${item.date} written in the contact log${item.nextDate ? ` (next step on ${item.nextDate})` : ''}`);

@@ -465,6 +465,13 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
       return true;
     }
+    // Review 8 (11 Dec 2026): checked again once the file has arrived. An upload takes seconds; a file NIEC added meanwhile to the same
+    // place was replaced (and deleted) by the agent's, and a student moved away from the agent meanwhile still took the agent's file.
+    const fresh = agents.get(card.id);
+    if (!fresh || fresh.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
+    if (!ownRow(fresh, rowId)) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
+    const heldNow = studentFiles.index(f.row._id)[slot > 1 ? `${key}#${slot}` : key];
+    if (heldNow && !uploadedByAgent(heldNow.uploadedBy, card)) { sendJSON(res, 409, { error: 'NIEC has just added this document. Add it as another file or ask NIEC.' }); return true; }
     const who = portal.nameOf(f.row) || 'Student';
     const out = studentFiles.save(f.row._id, key, who, text(q.get('ext')).toLowerCase(), bytes, signed(u, card), slot);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }

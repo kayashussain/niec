@@ -2218,7 +2218,9 @@
     const steps = [
       ['Student added', true, null],
       ['Course shortlisted', Boolean(st.shortlisted), () => h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course')],
-      [docsLabel, docs, () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
+      // Review 8 (11 Dec 2026): past the Application Stage, or in an intake no longer worked, the documents are not asked for (as "Waiting
+      // on you" and Business Development's list say): the step shows its count but is not the next step to press.
+      [docsLabel, docs, st.docsAsked === false ? null : () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
       ['Application submission requested', Boolean(st.requested), () => requestButton(true)],
     ];
     const box2 = el('section', 'sc-agent-steps');
