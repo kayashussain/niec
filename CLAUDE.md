@@ -564,3 +564,18 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     changes that row only (`POST .../commission-structure/row`), one Activity line each. Each part of the panel (About, How to submit,
     Campuses, Contacts, Agreement started, Payment terms, Notes) has its own small Edit; the bottom button is "Edit name and status".
     A part's Save sends the whole card read fresh with only that part changed. Admin and the Manager only. See `test/answer-75.test.js`.
+
+## The owner's answers (10 Dec 2026, answer 76: Agents and Business Development; answer 77: payment before CAS)
+
+76. **Agents get their own login; Business Development (BD) is a new internal team** (the owner, 10 Dec 2026, to the second session).
+    1. **An agent registers itself** from a link NIEC gives it; the registration arrives in the portal as a request; Admin sees it and
+       approves it; only then is it NIEC's agent and its owner can log in. (Who else approves, and the form: still to be asked.)
+    2. **An agent's students are its own automatically,** as a branch's are: a student added from the agent's account belongs to that
+       agent; the agent does not choose or change a Student Source (the Student Source is for NIEC's teams).
+    3. **The agent's owner** (the person who registered) sees the commission structure and the agreement; **the agent's team members**
+       (added by the owner) do not: they see the applications, submit applications and make requests. (Which commission: still to be
+       asked; NIEC's own commission from its partners is never shown to an agent until the owner says so.)
+    4. **BD on agents' students: watch, give tasks and write notes;** no stage moves, no profile edits.
+    Nothing is built before the follow-up questions are answered; the new stored data is asked for first.
+77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
+    date alone no longer counts as the payment (decision 2, answer 73).
