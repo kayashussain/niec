@@ -171,6 +171,19 @@
       fieldBox('nationality', 'Nationality', pick(profile().nationality || 'Nepali', F.NATIONALITIES));
       fieldBox('gender', 'Gender', pick(profile().gender, F.GENDERS, true));
       fieldBox('address', 'Address (as in the passport)', text(profile().address, 200), true);
+      // Answer 78 (the owner, 10 Dec 2026): Admin and the Manager choose the student's intake here (the intakes as All Students lists
+      // them, newest first). Saving a new one asks first, then moves the student with everything on it; the stage stays.
+      const intakeStart = data.student.sheetId || '';
+      const intakeList = (data.can.intake && Array.isArray(data.intakes) ? data.intakes : []);
+      if (intakeList.length > 1 && intakeStart) {
+        group('Intake');
+        const sel = document.createElement('select');
+        intakeList.forEach((x) => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; sel.append(o); });
+        sel.value = intakeStart;
+        fieldBox('intake', 'Intake', sel);
+      }
+      const intakeName = (sid) => (intakeList.find((x) => x.id === sid) || {}).name || '';
+      const intakeChanged = () => Boolean(inputs.intake) && inputs.intake.value !== intakeStart;
       if (mayEdit('REMARKS')) { group('Remarks'); const rm = document.createElement('textarea'); rm.rows = 3; rm.maxLength = 5000; rm.value = row.REMARKS || ''; fieldBox('REMARKS', 'Remarks', rm, true); }
       // The Student source is part of the Profile, changed here with the rest (the owner, 22 Nov 2026).
       group('Source');
@@ -194,7 +207,7 @@
       const changedKeys = () => { const v = now(); return Object.keys(v).filter((k) => v[k] !== before[k] && k in LABEL); };
       // What will change, said plainly before saving (the owner, 21 Nov 2026: so the team trusts that the details are right).
       const note = el('p', 'lg-form-note');
-      const showChanges = () => { const c = [...changedKeys().map((k) => LABEL[k]), ...(srcChanged() ? ['Student source'] : [])]; note.textContent = c.length ? `Will change: ${c.join(', ')}.` : 'Nothing changed yet.'; };
+      const showChanges = () => { const c = [...changedKeys().map((k) => LABEL[k]), ...(srcChanged() ? ['Student source'] : []), ...(intakeChanged() ? ['Intake'] : [])]; note.textContent = c.length ? `Will change: ${c.join(', ')}.` : 'Nothing changed yet.'; };
       form.addEventListener('input', showChanges); form.addEventListener('change', showChanges);
       showChanges();
       form.append(note);
@@ -209,7 +222,8 @@
         const v = now(); const c = changedKeys();
         const bad = (msg, k) => { say(msg, true); if (k && inputs[k]) inputs[k].focus(); };
         const srcC = srcChanged();
-        if (!c.length && !srcC) { close(); return; }
+        const inC = intakeChanged();
+        if (!c.length && !srcC && !inC) { close(); return; }
         if (srcC) { const missing = picker.check(); if (missing) return bad(missing); }
         if (!v['FIRST NAME'] && !v['LAST NAME']) return bad('A student needs a name.', 'FIRST NAME');
         if (v.EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.EMAIL)) return bad('That email does not look right.', 'EMAIL');
@@ -219,8 +233,13 @@
         // Answer 70 (9 Dec 2026): never from one branch to another branch, except by Admin (who is asked as for any source change).
         if (srcC) { const moved = branchMoveRefusal(srcStart.source, srcValue().source); if (moved) return bad(moved); }
         if (srcC && !(await askSourceChange(srcBase, srcValue(), srcStart))) return;
+        const inTo = inC ? inputs.intake.value : '';
+        if (inC && !(await window.NiecUI.confirm(`Move ${data.student.name || 'this student'} from ${intakeName(intakeStart) || data.student.intake} to ${intakeName(inTo)}? Everything on the student stays: stage, details, applications, tasks and notes.`, { title: 'Move to another intake?', confirmText: 'Yes, move', cancelText: 'Cancel', focusCancel: true }))) return;
         ok.disabled = true; ok.textContent = 'Saving...';
         try {
+          // The move first: a refusal (the student was moved meanwhile) leaves nothing of the window saved.
+          if (inC) await api(`/api/cards/${encodeURIComponent(id)}/intake`, { from: intakeStart, to: inTo });
+          if (inC && !c.length && !srcC) { data = await api('/api/cards/' + encodeURIComponent(id)); close(); render(); say(`Moved to ${intakeName(inTo)}`); return; }
           // Two people on one student (the workflow review of 8 Dec 2026): a source someone else changed while this window was open is
           // not overwritten (the question above named the source as it was): said before anything of the window is saved, and the
           // server refuses it too (`seen`).
@@ -248,7 +267,7 @@
             if (r && r.gone) { close(); say('Saved. The student is no longer in your list.'); setTimeout(closeCard, 1500); return; }
           }
           data = await api('/api/cards/' + encodeURIComponent(id));
-          close(); render(); savedWithUndo('Profile saved', was, now2);
+          close(); render(); savedWithUndo(inC ? `Profile saved, moved to ${intakeName(inTo)}` : 'Profile saved', was, now2);
         } catch (err) { ok.disabled = false; ok.textContent = 'Save changes'; say(err.message, true); }
       });
       body.append(form);

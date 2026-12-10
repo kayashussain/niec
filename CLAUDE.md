@@ -586,8 +586,22 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        registration requests are approved by Admin, the Manager and BD; an agent's new student and its requests go as a task to BD,
        who passes them to the Application Team. Stored data for this (registration requests, the agent link and owner flag on a user,
        the commission share on the agent) is the owner's own design above; built in the demo first.
+    7. **The agent portal first** (the owner, 10 Dec 2026: "let's first properly make the agent login only"): the agent's registration,
+       Admin's approval, and the agent's own login and pages are finished and released first; **Business Development is switched off
+       until the owner asks for it** (not offered on Users, its pages and routes refused). Until then an agent's requests and new
+       students go as a task to Admin (the Head of Recruitment).
 77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
     date alone no longer counts as the payment (decision 2, answer 73).
+
+## The owner's answer (10 Dec 2026, answer 78: the student's intake on the card)
+
+78. **"Give me the option to select the intake of the student in the Profile section's edit option."** Edit profile on the card has
+    an **Intake** (the intakes as All Students lists them, newest first) for **Admin and the Manager only** (no team sees it; the server
+    refuses). A new intake asks first ("Move <name> from <intake> to <intake>? Everything on the student stays ...") and then moves the
+    student, earlier or later: the row goes to the end of the other intake with every cell and mark, the card untouched, **the stage
+    unchanged** (unlike Defer, which comes back at Inquiry); one line in Notes and history ("Moved from April/May 2027 to Jan Intake
+    2027") and one in Activity. A student moved meanwhile is not moved again. A Defer student moved by hand keeps Defer and stays where
+    it is put. Nothing stored changes shape. `POST /api/cards/:id/intake`; see `test/answer-78.test.js`.
 
 ## The owner's answers (10 Dec 2026, answer 79: commission tables and Add student follow the season worked now)
 
