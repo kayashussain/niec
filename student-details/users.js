@@ -6,6 +6,8 @@
     application: { label: 'Application Team', help: 'Application Stage students, up to NOC Number and the Medical Report.' },
     mock: { label: 'Mock Team', help: 'Mock Stage students: mock interviews and Pre-CAS.' },
     followup: { label: 'Follow-up Team', help: 'Inquiry, Defer, Hold and Withdrawn students: remarks, notes, shortlists and tasks; moving Inquiry and Defer students on.' },
+    // Answer 76 (10 Dec 2026): grows and follows NIEC's agents.
+    bd: { label: 'Business Development', help: "The agents' students: watches them, writes notes and gives tasks; no stage moves or profile edits. Its Dashboard of the agents, Partners without commission or agreements, and the agents' registrations." },
   };
   // A branch team for each branch in the one list (card-fields.js).
   window.CardFields.BRANCHES.forEach((name) => {
@@ -80,9 +82,14 @@
         <div class="check-group">
           ${boxes}
           <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except the Incentive page and changing, locking or deleting an Admin account.</small></span></label>
+          <label class="check check-agent"><input type="checkbox" name="${name}-agent"><span><b>Agent login</b><small>For an agent company on Partners > Agents: its own students only, Add student, requests and mock booking. The owner also sees its commission share and manages its team.</small></span></label>
           <label class="check check-student" hidden><input type="checkbox" name="${name}-student"><span><b>Student (own portal)</b><small>For a student: their own portal only (their applications, where they are, mock interviews and the interview guides). Sees nothing else, no other student.</small></span></label>
         </div>
         <small class="us-owner-note">Admin is the owner account only.</small>
+        <div class="agent-pick" hidden>
+          <label><span><b>Which agent is this login for?</b></span><select name="${name}-agent-card"><option value="">Choose the agent...</option></select></label>
+          <label class="check"><input type="checkbox" name="${name}-agent-owner"><span><b>The agent's owner</b><small>Sees the commission share and the agreement, and adds or turns off the agent's team members. Leave it off for a team member.</small></span></label>
+        </div>
         <div class="student-pick" hidden>
           <span><b>Which student is this login for?</b><small>Their choices go to this student's University options, and the Application Team gets a task.</small></span>
           <input type="search" name="${name}-student-q" placeholder="Type the student's name, email or phone" autocomplete="off" aria-label="Find the student" />
@@ -132,6 +139,22 @@
     container.querySelector('.student-pick').hidden = !on;
     if (on) drawTaskTeam(container, name, '');
   }
+  // An agent's login (answer 76): ticking Agent login clears the teams and Manager, and asks which agent it is for and whether it is
+  // the owner. The agents are those on Partners > Agents that are not Ended.
+  let agentCards = null;
+  async function loadAgents(container, name, keep) {
+    const select = container.querySelector(`select[name="${name}-agent-card"]`);
+    if (!agentCards) { try { agentCards = ((await api('/api/agent-requests')).agents || []); } catch (e) { agentCards = []; } }
+    const was = keep !== undefined ? keep : select.value;
+    select.innerHTML = '<option value="">Choose the agent...</option>' + agentCards.filter((a) => a.status !== 'Ended' || a.id === was).map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+    select.value = was || '';
+  }
+  function drawAgent(container, name) {
+    const on = container.querySelector(`input[name="${name}-agent"]`).checked;
+    container.querySelectorAll(`input[name="${name}-dept"], input[name="${name}-manager"]`).forEach((c) => { if (on) c.checked = false; c.disabled = on; });
+    container.querySelector('.agent-pick').hidden = !on;
+    if (on) { drawTaskTeam(container, name, ''); loadAgents(container, name); }
+  }
   function chooseStudent(container, name, s) {
     container.querySelector(`input[name="${name}-student-row"]`).value = s ? s.id : '';
     container.querySelector('.student-chosen').innerHTML = s ? `For: <b>${esc(s.name)}</b>${s.sub ? ` <span class="muted">${esc(s.sub)}</span>` : ''}` : '';
@@ -141,6 +164,7 @@
     container.innerHTML = accessFields(name);
     container.querySelectorAll(`input[name="${name}-dept"]`).forEach((c) => c.addEventListener('change', () => drawTaskTeam(container, name)));
     container.querySelector(`input[name="${name}-student"]`).addEventListener('change', () => drawStudent(container, name));
+    container.querySelector(`input[name="${name}-agent"]`).addEventListener('change', () => drawAgent(container, name));
     const q = container.querySelector(`input[name="${name}-student-q"]`);
     const results = container.querySelector('.student-results');
     let timer;
@@ -159,7 +183,9 @@
     drawTaskTeam(container, name, '');
   }
 
-  const readAccess = (container, name) => (container.querySelector(`input[name="${name}-student"]`).checked
+  const readAccess = (container, name) => (container.querySelector(`input[name="${name}-agent"]`).checked
+    ? { role: 'agent', departments: [], agent: container.querySelector(`select[name="${name}-agent-card"]`).value, agentOwner: container.querySelector(`input[name="${name}-agent-owner"]`).checked }
+    : container.querySelector(`input[name="${name}-student"]`).checked
     ? { role: 'student', studentRow: container.querySelector(`input[name="${name}-student-row"]`).value, departments: [] }
     : {
       role: '',
@@ -172,6 +198,10 @@
     container.querySelector(`input[name="${name}-student"]`).checked = person.role === 'student';
     drawStudent(container, name);
     chooseStudent(container, name, person.role === 'student' && person.studentRow ? { id: person.studentRow, name: person.studentName || 'the linked student', sub: '' } : null);
+    container.querySelector(`input[name="${name}-agent"]`).checked = person.role === 'agent';
+    container.querySelector(`input[name="${name}-agent-owner"]`).checked = person.role === 'agent' && person.agentOwner === true;
+    drawAgent(container, name);
+    if (person.role === 'agent') loadAgents(container, name, person.agent || '');
     container.querySelector(`input[name="${name}-manager"]`).checked = person.role === 'manager';
     container.querySelectorAll(`input[name="${name}-dept"]`).forEach((c) => { c.checked = (person.departments || []).includes(c.value); });
     drawTaskTeam(container, name, person.taskTeam || '');
@@ -230,6 +260,7 @@
   function accessChips(u) {
     if (u.role === 'admin') return '<span class="chip chip-admin">Admin</span>';
     // Version 1.1: student logins are switched off (no student access for now); an old one shows as such, and Admin can remove it.
+    if (u.role === 'agent') return `<span class="chip chip-agent">${u.agentOwner ? 'Agent owner' : 'Agent team member'}</span> <span class="muted">${esc(u.agentName || '')}</span>`;
     if (u.role === 'student') return `<span class="chip chip-student">Student login, switched off</span>${u.studentName ? ` <span class="muted">${esc(u.studentName)}</span>` : ''}`;
     const depts = u.departments || [];
     const label = (d) => esc((DEPARTMENTS[d] || { label: d }).label);
@@ -243,15 +274,16 @@
 
   // Which of the filters a person belongs to, and the colour of their round mark (their own team's).
   const BRANCH_IDS = window.CardFields.BRANCHES.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, ''));
-  const GROUPS = [['', 'Everyone'], ['admin', 'Admin'], ['manager', 'Manager'], ['application', 'Application'], ['mock', 'Mock'], ['followup', 'Follow-up'], ['branch', 'Branches']];
+  const GROUPS = [['', 'Everyone'], ['admin', 'Admin'], ['manager', 'Manager'], ['application', 'Application'], ['mock', 'Mock'], ['followup', 'Follow-up'], ['bd', 'Business Development'], ['branch', 'Branches'], ['agent', 'Agents']];
   function groupsOf(u) {
     if (u.role === 'admin') return ['admin'];
+    if (u.role === 'agent') return ['agent'];
     const out = (u.departments || []).map((d) => (BRANCH_IDS.includes(d) ? 'branch' : d));
     if (u.role === 'manager') out.unshift('manager');
     return [...new Set(out)];
   }
   const toneOf = (u) => {
-    if (u.role === 'admin' || u.role === 'student') return u.role;
+    if (u.role === 'admin' || u.role === 'student' || u.role === 'agent') return u.role;
     const own = u.taskTeam || (u.departments || [])[0] || '';
     return u.role === 'manager' ? 'manager' : BRANCH_IDS.includes(own) ? 'branch' : own || 'none';
   };

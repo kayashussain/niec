@@ -255,7 +255,7 @@
       const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([key, href, label]) => ({ kind: 'Page', key, title: label, href }));
       let people = [];
       if (q.length >= 2 && !studentLogin) {
-        try { const r = await (await fetch('/api/students/search?wide=1&q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: '/student?id=' + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
+        try { const r = await (await fetch('/api/students/search?wide=1&q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: (r.agent ? '/agent/student?id=' : '/student?id=') + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
       }
       // Only the latest search is drawn (the deep review of 9 Dec 2026): "ra" answering after "ram" replaced its students, and Enter
       // then opened a student of the earlier search.
@@ -301,13 +301,19 @@
     // A student's own login: nothing (version 1.1, the owner, 29 Nov 2026: no student access; such a login is refused anyway).
     student: [],
     branch: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulkadd', '/bulk-add', 'Add many students'], ['factfile', '/universities', 'Universities']],
+    // Business Development (answer 76): the agents' students, its Dashboard of the agents and its own view of Partners.
+    bd: [['today', '/today', 'Today'], ['dashboard', '/bd/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/bd/partners', 'Partners'], ['factfile', '/universities', 'Universities']],
+    // An agent's own login (answer 76): its own pages; Commission and My team are the owner's (render below).
+    agent: [['today', '/agent', 'Today'], ['dashboard', '/agent/dashboard', 'Dashboard'], ['sheet', '/agent/students', 'All Students'], ['bookings', '/agent/booking', 'Booking'], ['factfile', '/universities', 'Universities'], ['commission', '/agent/commission', 'Commission'], ['team', '/agent/team', 'My team']],
   };
   // The menu of an account: Admin and Manager have their own; a team gets the pages its work needs (a branch adds students, the Follow-up Team follows up).
   const kindOf = (me) => {
     if (me.role === 'student') return 'student';
+    if (me.role === 'agent') return 'agent';
     const deps = me.departments || [];
     if (me.role === 'admin' || me.role === 'manager') return me.role; // the Manager has Admin's menu, teams or not (version 1.6)
-    if (deps.some((d) => !['application', 'mock', 'followup'].includes(d))) return 'branch';
+    if (deps.length && deps.every((d) => d === 'bd')) return 'bd';
+    if (deps.some((d) => !['application', 'mock', 'followup', 'bd'].includes(d))) return 'branch';
     return deps.includes('followup') ? 'followup' : 'staff';
   };
 
@@ -331,7 +337,7 @@
   // The pages a person may open besides their own. Partners (the same rules as student-details/partner-access.js) is in Admin's and the
   // Manager's own menu only (answer 72, 10 Dec 2026); no team has it.
   function sharedLinks(me) {
-    if (me.role === 'student') return { before: [], after: [] };
+    if (me.role === 'student' || me.role === 'agent') return { before: [], after: [] };
     // Interview guidelines, in place of Mock interviews (the owner, 26 Nov 2026), for every team to read (the owner, 27 Nov 2026).
     const after = [['guidelines', '/interview-guidelines', 'Interview guidelines']];
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
@@ -363,7 +369,7 @@
   const ownTeamBranch = (me) => {
     if (!me || me.role === 'admin' || me.role === 'manager') return false;
     const deps = me.departments || [];
-    const branch = (d) => !['application', 'mock', 'followup'].includes(d);
+    const branch = (d) => !['application', 'mock', 'followup', 'bd'].includes(d); // Business Development is no branch (answer 76)
     return me.taskTeam ? branch(me.taskTeam) && deps.includes(me.taskTeam) : deps.length > 0 && deps.every(branch);
   };
   // The same for the Mock Team (the server's ownTeamMock): Today, Bookings, All Students, Universities and Interview guidelines, with no
@@ -393,6 +399,9 @@
     events: chromeSvg('<path d="M3 10v4l11 5V5zM14 8a4 4 0 0 1 0 8"/>'),
     users: chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
     activity: chromeSvg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+    // An agent's own pages (answer 76): Commission (a percent sign in a circle) and My team (a person with a plus).
+    commission: chromeSvg('<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 15l6-6M9.5 9.5h.01M14.5 14.5h.01"/>'),
+    team: chromeSvg('<path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a7 7 0 0 1 12-4.9M19 14v6M16 17h6"/>'),
   });
   const PAL_PERSON = chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'); // a student in the quick search
   function render(me) {
@@ -409,7 +418,7 @@
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
       : mockOwn ? [['today', '/today', 'Today'], ['bookings', '/bookings', 'Bookings'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities'], ['guidelines', '/interview-guidelines', 'Interview guidelines']]
-        : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard'));
+        : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard') && !(me.role === 'agent' && ['commission', 'team'].includes(id) && me.agentOwner !== true));
     const shared0 = sharedLinks(me);
     const extra = mockOwn || branchOwn ? { before: [], after: [] } :appOwn ? { before: shared0.before.filter(([id]) => id !== 'partners'), after: shared0.after } : shared0;
     // Partners goes before Events and marketing where the menu has it, so the Manager's menu is in Admin's order (the owner, 3 Dec 2026),
@@ -453,7 +462,7 @@
     };
     if (window.ResizeObserver) { const once = new ResizeObserver(() => { once.disconnect(); fit(); }); once.observe(nav); } else requestAnimationFrame(fit);
     // The logo goes home: the dashboard for the Manager, All Students for everyone else.
-    header.querySelector('#niecHome').setAttribute('href', fuOwn ? '/students' : '/today');
+    header.querySelector('#niecHome').setAttribute('href', fuOwn ? '/students' : me.role === 'agent' ? '/agent' : '/today');
     studentLogin = me.role === 'student';
     const initials = String(me.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const account = header.querySelector('.niec-account');
@@ -466,8 +475,8 @@
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
         ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}${id === 'incentive' ? '<span class="niec-menu-note">Own password</span>' : ''}</a>`).join('')}
-        ${me.role === 'student' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
-        ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
+        ${me.role === 'student' || me.role === 'agent' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
+        ${me.role === 'student' || me.role === 'agent' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-logout">Log out</button>
       </div>`;
     const btn = account.querySelector('.niec-account-btn');

@@ -171,6 +171,10 @@ const agreementsOf = (u) => (Array.isArray(u.agreements) ? u.agreements : []).fi
 // The commission structure of each intake (answer 72, 10 Dec 2026; commission-structure.js): kept on the record, never sent to a team
 // (partner-access.js), and only when there is one, so an older record reads exactly as before.
 const structuresOf = (u) => { const list = require('./commission-structure').cleanStructures(u && u.commissionStructures); return list.length ? { commissionStructures: list } : {}; };
+// An agent's Commission share (answer 76.5, 10 Dec 2026): the percent of NIEC's commission the agent gets (80 = 80% to the agent, 20% to
+// the head office), set by Admin only on the agent's card. Kept only when set, so an older record reads exactly as before.
+const shareOk = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100 && Math.round(v * 100) === v * 100;
+const shareOf = (u) => (u && shareOk(u.commissionShare) ? { commissionShare: u.commissionShare, ...(typeof u.commissionShareAt === 'string' ? { commissionShareAt: u.commissionShareAt.slice(0, 40) } : {}), ...(typeof u.commissionShareBy === 'string' ? { commissionShareBy: u.commissionShareBy.slice(0, 120) } : {}) } : {});
 const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
 const summary = (u) => ({
   id: u.id, name: u.name, status: u.status, type: u.type, via: u.via,
@@ -202,7 +206,7 @@ function createDirect(dir, {
   pdfOnly = true,
 } = {}) {
   const file = path.join(dir, storeFile);
-  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), ...shareOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   let cache = null; // { mtimeMs, size, data }
   // The portal password is sealed in the file (the owner, 28 Nov 2026) and open in memory, so every page and the Thursday refresh read
   // it as before. One that cannot be opened (the key file is missing) stays sealed: it is never emptied.
@@ -274,7 +278,7 @@ function createDirect(dir, {
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
       if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
-      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
+      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), ...shareOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
@@ -329,6 +333,18 @@ function createDirect(dir, {
       const { commissionStructures, ...rest } = data.universities[i];
       const universities = [...data.universities];
       universities[i] = { ...rest, ...(kept.length ? { commissionStructures: kept } : {}), updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
+    // An agent's Commission share (answer 76.5): a percent above 0 and at most 100 (two decimals at most), or null to clear it.
+    setCommissionShare(id, value, by) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      if (value !== null && !shareOk(value)) return { error: 'Write the share as a percent above 0 and at most 100, for example 80.' };
+      const { commissionShare, commissionShareAt, commissionShareBy, ...rest } = data.universities[i];
+      const universities = [...data.universities];
+      universities[i] = { ...rest, ...(value === null ? {} : { commissionShare: value, commissionShareAt: now().toISOString(), commissionShareBy: str(by, 120) }), updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },

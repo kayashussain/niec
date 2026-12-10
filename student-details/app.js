@@ -206,7 +206,8 @@
   // backup, nothing is saved, and nothing is polled or sent to the server.
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const isTeam = () => Boolean(Teams.teamOf(me)); // anyone but Admin
-  const isViewOnly = () => Teams.isReadOnly(me);
+  // Business Development watches the agents' students (answer 76.4): the sheet is to look at, like a view-only account's.
+  const isViewOnly = () => Teams.isReadOnly(me) || Boolean(Teams.watchOnly && Teams.watchOnly(me));
   let scrolledToYours = false;
   const isBranchAccount = () => Boolean(me && (me.departments || []).some((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source));
   // The Application Team changes a student on the student card, not in the sheet (the owner, 22 Nov 2026). Only Status stays
@@ -1021,7 +1022,7 @@
         me = BACKUP ? { ...who, role: 'manager', departments: [] } : who; // a backup is looked at, never changed
         if (BACKUP) document.body.dataset.backup = '1';
         document.body.dataset.role = me.role;
-        $('#viewOnly').hidden = !Teams.isReadOnly(me);
+        $('#viewOnly').hidden = !isViewOnly();
         { const note = $('#teamNote'); if (note && me.role !== 'admin' && (me.departments || []).length) { const labels = me.departments.map((d) => (Teams.DEPARTMENTS[d] || { label: d }).label); note.textContent = isBranchAccount() ? `${labels.join(' and ')}: your students, every column` : `${labels.join(' and ')}: the highlighted columns are yours to fill in`; note.hidden = true; } quietSaved();
           // 🔴 CSS CHANGED (2026-11-26): All Students for a branch | from: "your students, every column" note, "All changes saved", a row count under the sheet | to: all three hidden, so the students get the whole height (the owner, 26 Nov 2026)
           document.body.toggleAttribute('data-branch', branchOwn());
@@ -1029,7 +1030,10 @@
           // 🔴 CSS CHANGED (2026-11-22): the bar under the sheet (rows count, Shortcuts, colour key), for the Application Team only | from: shown | to: hidden (the owner, 22 Nov 2026)
           const foot = document.querySelector('.footbar'); if (foot) foot.style.display = (appOwn() || mockOwn() || isOffice() || branchOwn()) ? 'none' : ''; } // no rows count, Shortcuts or colour key under the sheet for the Application and Mock Teams (the owner, 25 Nov 2026) and for Admin and the Manager (the owner, 26 Nov 2026); Add student, Colour rows, Delete rows, Undo and Redo stay Teams, so the students get the whole height (the owner, 22 and 25 Nov 2026)
         if (cameFromEl) { if (sheetLocked() || branchOwn()) { cameFrom = ''; cameFromEl.value = ''; } cameFromEl.hidden = sheetLocked() || branchOwn() || !sourceListReady; }
-        document.body.toggleAttribute('data-viewonly', Teams.isReadOnly(me));
+        document.body.toggleAttribute('data-viewonly', isViewOnly());
+        // Business Development (answer 76.4): nothing to add, colour, delete or undo on the sheet; set on the buttons themselves, so no
+        // team look's rule draws them again.
+        if (Teams.watchOnly && Teams.watchOnly(me)) ['addRow', 'colorRow', 'delRow', 'undoBtn', 'redoBtn'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.setProperty('display', 'none', 'important'); });
         document.body.toggleAttribute('data-candelete', Teams.canDelete(me));
         // 🔴 CSS CHANGED (2026-11-22): Add student, Colour rows, Delete rows, Undo and Redo for the Mock Team | from: shown | to: hidden (the sheet is to look at, the owner, 22 Nov 2026)
       }

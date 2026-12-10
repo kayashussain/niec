@@ -227,6 +227,18 @@ const STATIC_FILES = {
   '/book.html': 'text/html; charset=utf-8',
   '/book-page.js': 'text/javascript; charset=utf-8',
   '/book.css': 'text/css; charset=utf-8',
+  // Agents and Business Development (answer 76, 10 Dec 2026): the agent's registration page (no login), the agent's own pages, Business
+  // Development's Dashboard and Partners, and the agent's part of its card on Partners > Agents (Admin and the Manager).
+  '/agent-register.html': 'text/html; charset=utf-8',
+  '/agent-register.js': 'text/javascript; charset=utf-8',
+  '/agent-register.css': 'text/css; charset=utf-8',
+  '/agent.html': 'text/html; charset=utf-8',
+  '/agent-page.js': 'text/javascript; charset=utf-8',
+  '/agent-portal.css': 'text/css; charset=utf-8',
+  '/bd.html': 'text/html; charset=utf-8',
+  '/bd-page.js': 'text/javascript; charset=utf-8',
+  '/agent-admin.js': 'text/javascript; charset=utf-8',
+  '/agent-requests-box.js': 'text/javascript; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
   '/all-students.css': 'text/css; charset=utf-8', // All Students' own look (the owner, 6 Dec 2026)
   // Version 1.6, task J: the card's documents. doc-shrink.js makes a picture or a PDF 5 MB or smaller in the browser; the PDF reader
@@ -266,7 +278,9 @@ const accounts = createAccounts({ dir: DATA_DIR, activity,
   studentName: (rowId) => {
   for (const sh of (current && current.sheets) || []) { const r = sh.rows.find((x) => x._id === rowId); if (r) return [r['FIRST NAME'], r['LAST NAME']].filter(Boolean).join(' ') || 'A student without a name'; }
   return '';
-}, companyName: () => messages.signature().company });
+}, companyName: () => messages.signature().company,
+  // An agent's logins (answer 76) belong to its card on Partners > Agents; a card that is gone or Ended logs none of them in.
+  agentCard: (id) => { const c = agents.get(id); return c ? { id: c.id, name: c.name, status: c.status } : null; } });
 const { requireAuth } = accounts;
 const earlyAnswers = require('./early-answers');
 const facts = createFacts(DATA_DIR);
@@ -412,7 +426,8 @@ const advisorWrite = createAdvisorWrite({
 // login. The Claude connector above does not go through any of this: it reads the same data folder with its own secret address.
 const incentiveLock = createIncentiveLock();
 const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/universities', '/admin',
-  '/student', '/my-email', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/bookings', '/interview-guidelines']);
+  '/student', '/my-email', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/bookings', '/interview-guidelines',
+  '/agent', '/bd/dashboard', '/bd/partners']);
 const incentive = createIncentive({ dataDir: INCENTIVE_DIR, studentDataFile: DATA_FILE, getWorkbook: () => current, activity });
 
 async function handleIncentive(req, res, urlPath) {
@@ -1744,6 +1759,13 @@ const mockTeam = createMockTeamApi({
   siteUrlOf: (req) => { const set = siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl); if (set) return set; const host = /^[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.headers.host || '')) ? req.headers.host : 'localhost'; const https = (req.socket && req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'; return siteWithBase(`${https ? 'https' : 'http'}://${host}`); },
 });
 portalBookings = mockTeam;
+// Agents and Business Development (answer 76, 10 Dec 2026; agent-portal.js): the registration requests (agent-requests.json) and the
+// agents' own answers.
+const agentRequests = require('./agent-requests').createAgentRequests(DATA_DIR);
+const agentPortal = require('./agent-portal').createAgentPortal({
+  accounts, agents, b2b, direct, applyThrough, facts, planning, activity, portal, cards, getWorkbook: () => current,
+  mockTeam: () => portalBookings, requests: agentRequests, partnerProfile,
+});
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.
 setInterval(() => { mockTeam.tick().catch((e) => console.error('[bookings]', e.message)); }, 5 * 60 * 1000).unref();
 // The student logins of before (Universities only) are deleted once (the owner, 20 Nov 2026): a student's login is now for their portal.
@@ -1859,6 +1881,7 @@ function b2bPartnerNames() {
 
 // Whether a person's own team is the Application Team: the one rule in shared/teams.js (the menu in shared/header.js keeps the same).
 const { ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch, who } = require('../shared/teams');
+const Teams = require('../shared/teams'); // answer 76: isAgent, watchOnly, ownTeamBd
 
 // Start fresh (the owner, 25 Nov 2026): see fresh-start.js. One function for the Admin button and for the one-time run at start-up.
 function startFresh(by) {
@@ -2048,6 +2071,40 @@ async function studentGate(req, res, urlPath) {
   return true;
 }
 
+// An agent's own login (answer 76, 10 Dec 2026): an outside company. It reaches its own pages (/agent, agent-portal.js), Universities
+// (course pages: no partner, no Apply through, no commission) and the files those pages load; every other page sends it to /agent and
+// every other answer is 404, so no other student, no partner list, no Incentive, Users or Activity is ever looked at for it.
+// Returns true when it answered.
+const AGENT_PAGES = new Set(['/agent', '/agent/today', '/agent/dashboard', '/agent/students', '/agent/student', '/agent/booking', '/agent/commission', '/agent/team']);
+const AGENT_API = [/^\/api\/agent\//, /^\/api\/(me|demo|brand|partner-access|readings|media|fact-courses|eligibility)$/, /^\/api\/facts(\/intakes|\/english|\/[a-f0-9]{12}(\/deadlines|\/choices)?)?$/, /^\/api\/apply-through\/find$/, /^\/api\/security\/automation$/];
+async function agentGate(req, res, urlPath) {
+  const q = () => new URL(req.url, 'http://x').searchParams;
+  if (urlPath.startsWith('/api/')) {
+    // The menu's numbers and quick search, answered for the agent's own students only.
+    if (urlPath === '/api/tasks/unread' && req.method === 'GET') { sendJSON(res, 200, { count: 0 }); return true; }
+    if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: agentPortal.search(req.user, (q().get('q') || '').slice(0, 100)), agent: true }); return true; }
+    if ((urlPath === '/api/course-watch' || urlPath === '/api/branch-universities') && req.method === 'GET') { sendJSON(res, 200, {}); return true; }
+    const writes = urlPath.startsWith('/api/agent/') || urlPath === '/api/eligibility' || urlPath === '/api/security/automation';
+    if (AGENT_API.some((r) => r.test(urlPath)) && (req.method === 'GET' || writes)) return false;
+    sendJSON(res, 404, { error: 'Not found' });
+    return true;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'Method not allowed'); return true; }
+  if (urlPath === '/' || urlPath === '/today' || urlPath === '/students') { send(res, 302, '', { Location: urlPath === '/students' ? '/agent/students' : '/agent' }); return true; }
+  if (urlPath === '/student') { send(res, 302, '', { Location: '/agent/student?' + q().toString() }); return true; }
+  if (AGENT_PAGES.has(urlPath)) { servePlain(req, res, '/agent.html'); return true; }
+  if (urlPath === '/universities' || urlPath === '/fact-file') return false;
+  // The files every page loads (scripts, styles, pictures, fonts), never a page of the portal's own.
+  if (!/\.html$/i.test(urlPath) && (STATIC_FILES[urlPath] || SHARED_FILES[urlPath] || /^\/(fonts|partner-logos|vendor)\//.test(urlPath) || /^\/[bc]-[\w-]+\.(js|css)$/.test(urlPath))) return false;
+  send(res, 302, '', { Location: '/agent' });
+  return true;
+}
+// What Business Development (watching only, answer 76.4) may write: a note or a task on a student card, its own task reading, its
+// own mailbox, phone and team choice, and the agents' registration requests (agent-portal.js checks each).
+const WATCH_WRITES = [/^\/api\/cards\/[\w-]{1,64}\/(notes|tasks)(\/[a-z0-9]{6,32})?(\/delete)?$/, /^\/api\/tasks\/seen$/, /^\/api\/my-team$/, /^\/api\/my-mail(\/|$)/,
+  /^\/api\/push\//, /^\/api\/security\/automation$/, /^\/api\/presence$/, /^\/api\/eligibility$/, /^\/api\/agent-requests\/[a-f0-9]{12}\/(approve|refuse)$/, /^\/api\/export-log$/];
+function servePlain(req, res, file) { req.url = file; return serveStatic(req, res); }
+
 // For /healthz: how long the server lately kept requests waiting (the 99th percentile of the event-loop delay, over the last five
 // minutes or so), and when the newest daily copy was made. A slow page can then be told apart from a slow server or a stopped backup.
 const loopDelay = require('perf_hooks').monitorEventLoopDelay({ resolution: 20 });
@@ -2173,6 +2230,8 @@ const handle = async (req, res) => {
     if (PUBLIC_SHARED.has(urlPath)) return serveShared(req, res); // the logo, for the login page
     // The student's booking page and its data (the owner, 22 Nov 2026): no login, only free times (mock-team-api.js).
     if (await mockTeam.handlePublic(req, res, urlPath, serveStatic)) return;
+    // An agent company's registration page and its form (answer 76.1): no login; a request waits for approval (agent-portal.js).
+    if (await agentPortal.handlePublic(req, res, urlPath, serveStatic)) return;
     // The Advisor connector checks its own secret in the address, so it answers before the login.
     if (await advisor.handle(req, res, urlPath)) return;
     if (await advisorWrite.handle(req, res, urlPath)) return;
@@ -2182,6 +2241,11 @@ const handle = async (req, res) => {
     // A student's own login (the owner, 20 Nov 2026) opens their own portal, and nothing else: every other page
     // and every other piece of data is refused here, before any of it is looked at (see studentGate).
     if (isStudent(req.user) && await studentGate(req, res, urlPath)) return;
+    // An agent's own login (answer 76) reaches its own pages and answers only, and Universities; everything else is refused here,
+    // before any of it is looked at (see agentGate).
+    if (Teams.isAgent(req.user) && await agentGate(req, res, urlPath)) return;
+    // Business Development (answer 76.4) watches the agents' students: of what writes, only notes, tasks and its own settings.
+    if (Teams.watchOnly(req.user) && req.method !== 'GET' && req.method !== 'HEAD' && !WATCH_WRITES.some((r) => r.test(urlPath))) return sendJSON(res, 403, { error: Teams.WATCH_REFUSAL });
     // Security S1 and S2: reading counted; slowed past the soft limit, refused once the login was paused.
     {
       const g = readGuard.check(req, urlPath, new URL(req.url, 'http://x').searchParams);
@@ -2246,6 +2310,17 @@ const handle = async (req, res) => {
       // the account menu) are open to them (the owner, 3 Dec 2026: the same account menu for every team).
       if (ownTeamBranch(req.user) && ['/bulk-add', '/partners', '/partner-universities', '/b2b-partners', '/agents',
         '/bulk-add.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
+      // Business Development (answer 76): Today, its Dashboard of the agents, All Students (the agents' students), its Partners view
+      // and Universities. No Add many students, no team Dashboard, no full Partners pages.
+      const bdOwn = Teams.ownTeamBd(req.user);
+      if (bdOwn && ['/dashboard', '/my-dashboard', '/dashboard.html', '/my-dashboard.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/dashboard' });
+      if (bdOwn && ['/partners', '/partners.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/partners' });
+      if (bdOwn && ['/bulk-add', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
+      if (urlPath === '/bd/dashboard' || urlPath === '/bd/partners') {
+        if (!(bdOwn || hasAdminRights(req.user) || who(req.user).departments.includes('bd'))) return send(res, 302, '', { Location: home + '?notice=admin' });
+        return servePlain(req, res, '/bd.html');
+      }
+      if (urlPath === '/agent' || urlPath.startsWith('/agent/')) return send(res, 302, '', { Location: home }); // an agent's own pages
       // Partners: one place for Partner Universities, B2B Partners and Agents (the owner, 17 Nov 2026). It opens the first of the three
       // this account may see; a switch at the top of each moves between them (partners-switch.js).
       if (urlPath === '/partners') {
@@ -2479,6 +2554,7 @@ const handle = async (req, res) => {
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')
       || ['/api/events', '/api/presence', '/api/data', '/api/revision'].includes(urlPath);
     if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
+    if (await agentPortal.handle(req, res, urlPath)) return; // answer 76: agents, their registrations and Business Development (agent-portal.js)
     if (await commissionStructures.handle(req, res, urlPath)) return; // answer 72: commission structures (commission-structure.js)
     if (await mockTeam.handle(req, res, urlPath)) return;
     if (await portal.handle(req, res, urlPath)) return;

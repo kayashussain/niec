@@ -2061,6 +2061,8 @@ function createPortalApi({
     application: { title: 'Application Team', tagline: 'Applications to submit, to chase and to complete.', sections: ['check', 'apply', 'passport', 'noUni', 'noOffer', 'offers'], tiles: ['toSubmit', 'waitingOffer', 'applied'] },
     mock: { title: 'Mock Team', tagline: 'Mocks to schedule and feedback to write.', sections: ['mock', 'mockFeedback', 'preCas'], tiles: ['atMock', 'toSchedule', 'feedbackMissing'] },
     followup: { title: 'Follow-up Team', tagline: 'Inquiries that have gone quiet and students who deferred.', sections: ['inquiries', 'noSource', 'defer'], tiles: ['inquiries', 'toFollow', 'deferred'] },
+    // Business Development (answer 76): the agents' students it follows.
+    bd: { title: 'Business Development', tagline: "The agents' students: tasks about them, and where each one has got to.", sections: ['apply', 'noOffer', 'mock', 'offers'], tiles: ['active', 'applied', 'visas'] },
     branch: { title: 'Your branch', tagline: 'Your branch students: who to call, what to submit and who is close to a visa.', sections: ['inquiries', 'apply', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
     team: { title: 'Your teams', tagline: 'The work of all your teams in one place.', sections: ['inquiries', 'apply', 'mock', 'mockFeedback', 'defer'], tiles: ['active', 'applied', 'visas'] },
   };
@@ -2790,6 +2792,7 @@ function createPortalApi({
         if (!allowedTeams.length) { sendJSON(res, 403, { error: 'Your account cannot give tasks.' }); return true; }
         if (!allowedTeams.includes(text(body.team))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
         if (Teams.taskCrossesBranch(text(body.team), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
+        if (Teams.isWatchTeam(text(body.team)) && !Teams.isAgentRow(found.row)) { sendJSON(res, 403, { error: 'Business Development takes tasks about agents\' students only.' }); return true; } // answer 76
         if (nobodyIn(text(body.team))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.team))} yet, so the task would reach no one. Give it to another team, or add someone to this team on Users.` }); return true; }
         out = cards.addTask(rowId, body, by(req));
         if (!out.error) note(req, [`${who2}: gave ${teamLabel(out.task.team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task');
@@ -2825,6 +2828,7 @@ function createPortalApi({
           if (!TASK_TEAMS().some((t) => t.id === text(body.handTo))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
           if (!handTeamsFor(req.user).some((t) => t.id === text(body.handTo))) { sendJSON(res, 403, { error: 'Your account cannot give a task to that team.' }); return true; }
           if (Teams.taskCrossesBranch(text(body.handTo), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
+          if (Teams.isWatchTeam(text(body.handTo)) && !Teams.isAgentRow(found.row)) { sendJSON(res, 403, { error: 'Business Development takes tasks about agents\' students only.' }); return true; } // answer 76
           if (nobodyIn(text(body.handTo))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.handTo))} yet, so the task would reach no one. Choose another team.` }); return true; }
           const from = task.team;
           out = cards.handTask(rowId, sub, { team: text(body.handTo), reason: body.reason }, by(req));
@@ -2954,14 +2958,16 @@ function createPortalApi({
       sendJSON(res, 200, { ok: true, card: out.card });
       return true;
     }
-    if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
+    // Business Development (answer 76) writes notes on the agents' students it watches, and nothing else here (tasks are above).
+    const watchNote = () => part === 'notes' && !sub && !del && Teams.watchOnly(req.user);
+    if (!editable && !watchNote()) { sendJSON(res, 403, { error: Teams.watchOnly(req.user) ? Teams.WATCH_REFUSAL : Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
     const who = nameOf(found.row) || 'a student';
 
     if (part === 'messages' && (sub === 'preview' || sub === 'send')) { await handleMessages(req, res, found, card, sub); return true; }
     const body = await bodyOf(req, res);
     if (!body) return true;
     if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
-    if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
+    if (!editable && !watchNote()) { sendJSON(res, 403, { error: Teams.watchOnly(req.user) ? Teams.WATCH_REFUSAL : Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
     // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only. The Follow-up
     // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer, Hold, Withdrawn: answer 40):
     // adding a course, taking one off and giving them to the Application Team; it never records an application, an offer or a refusal.
@@ -3467,6 +3473,53 @@ function createPortalApi({
     if (!saved.error && text(body.note)) cards.addNote(rowId, { text: body.note, kind: 'note' }, by(req));
     tagReceiving(req, rowId, profile.sourceDetail);
     return { status: 200, json: { ok: true, id: rowId, sheetId: sheet.id, revision: getWorkbook().revision } };
+  }
+
+  // A student added from an agent's own login (answer 76.2, 10 Dec 2026): the agent's own automatically, as a branch's are. The server
+  // writes the Student Source "Agent", the agent's name as its "Where exactly" and as the Receiving Partner; the agent never chooses
+  // them. The student starts at Inquiry on the newest intake. A student already in Student Recruit 360 is never shown to the agent
+  // (it may be another agent's or NIEC's own): the agent is told only that NIEC already has the student.
+  function addAgentStudent(req, agentName, body) {
+    const wb = getWorkbook();
+    if (!wb) return { status: 500, json: { error: 'Could not read the data file' } };
+    const name = text(agentName).slice(0, 120);
+    if (!name) return { status: 403, json: { error: 'Your agent is not set up.' } };
+    const given = body && body.fields && typeof body.fields === 'object' ? body.fields : {};
+    const fields = {};
+    ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER'].forEach((col) => {
+      const v = typeof given[col] === 'string' ? given[col].replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+      if (v) fields[col] = col === 'EMAIL' ? v.toLowerCase() : v;
+    });
+    if (!fields['FIRST NAME'] || !fields['LAST NAME']) return { status: 400, json: { error: "Please enter the student's first and last name." } };
+    if (!fields.EMAIL && !fields['CONTACT NUMBER']) return { status: 400, json: { error: "Please enter the student's email or phone number." } };
+    if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
+    if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
+    if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
+    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. Use Request on one of your students, or ask Business Development.' } };
+    const sheet = currentIntake();
+    if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
+    const rowId = 'row-' + Date.now().toString(36) + require('crypto').randomBytes(4).toString('hex');
+    const row = { _id: rowId };
+    sheet.columns.forEach((c) => { row[c] = ''; });
+    Object.keys(fields).forEach((c) => { if (sheet.columns.includes(c)) row[c] = fields[c]; });
+    if (sheet.columns.includes('STUDENT SOURCE')) row['STUDENT SOURCE'] = 'Agent';
+    if (sheet.columns.includes('RECEIVING PARTNER')) row['RECEIVING PARTNER'] = name;
+    if (sheet.columns.includes(STATUS)) row[STATUS] = 'Inquiry';
+    const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((s) => (s.id === sheet.id ? { ...s, rows: [...s.rows, row] } : s)) };
+    try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[agent student]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
+    recordChanges(req, wb, next);
+    cards.setProfile(rowId, { sourceDetail: name, sourceRemarks: '', inquiryDate: cards.today() }, by(req));
+    if (text(body && body.note)) cards.addNote(rowId, { text: text(body.note).slice(0, 2000), kind: 'note' }, by(req));
+    return { status: 200, json: { ok: true, id: rowId, intake: sheet.name } };
+  }
+  // A task from an agent's login (answer 76.6): a new student or a Request goes to Business Development, which passes it on. Given in
+  // the agent person's own name, by the task system every team uses.
+  function agentTask(req, rowId, words, tag = '') {
+    // Nobody in Business Development yet: the task goes to Admin, so it reaches someone.
+    const team = nobodyIn('bd') ? HEAD : 'bd';
+    const out = cards.addTask(rowId, { team, text: text(words).slice(0, 2000), ...(tag ? { tag } : {}) }, by(req));
+    if (!out.error) { const f = rowIndex().get(rowId); note(req, [`${(f && nameOf(f.row)) || 'a student'}: gave ${teamLabel(team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task'); }
+    return out;
   }
 
   // A student already in Student Recruit 360, with what was typed for them again (Add student found them by email or phone): only what is blank on
@@ -4401,6 +4454,23 @@ function createPortalApi({
   const otherSpellingOfAgent = (name) => { const k = squash(name); const card = agentNamed(name); return Boolean(k) && squash(card) !== k && (agents ? agents.list() : []).some((p) => squash(p.name) === squash(card)); };
   // The names marked "Not an agent" on Agents, without the other spellings of an agent card (that card's own name wins).
   const hiddenAgents = () => (planning.all().settings.notAgents || []).filter((n) => !otherSpellingOfAgent(n));
+  // The agent a student belongs to (answer 76, 10 Dec 2026), by the recognition the Agents page has always counted with
+  // (partnerPerformance): a Receiving Partner that is not the head office or a branch names the agent; else an Agent Student Source
+  // names it in its "Where exactly". A name marked "Not an agent" on Agents is no agent. '' for a student of no agent; an Agent source
+  // with no name yet reads 'Agent' (Business Development still follows that student). Business Development (shared/teams.js) and an
+  // agent's own login (agent-portal.js) see exactly these students.
+  function agentOfRow(row) {
+    if (!row) return '';
+    const rp = text(row['RECEIVING PARTNER']);
+    let name = '';
+    if (rp && !isOffice(rp)) name = agentNamed(rp);
+    else if (text(row['STUDENT SOURCE']) === 'Agent') { const c = cards.has(row._id) ? cards.get(row._id) : null; name = (c && c.profile && text(c.profile.sourceDetail)) ? agentNamed(c.profile.sourceDetail) : 'Agent'; }
+    if (!name) return '';
+    const k = squash(name);
+    if ((planning.all().settings.notAgents || []).some((n) => squash(n) === k)) return '';
+    return name;
+  }
+  Teams.setAgentOf(agentOfRow);
   // The agents named in the Receiving Partner column that are not set up on Agents yet and not marked as not an agent.
   function sheetAgents() {
     const wb = getWorkbook();
@@ -5075,6 +5145,8 @@ function createPortalApi({
       const seesP = Teams.seesPartner(req.user);
       const out = [];
       const branchUser = isBranchUser(req.user);
+      // Business Development (answer 76) also sees every task about an agent's student, whichever team it was given to (it watches them).
+      const watcher = Boolean((Teams.teamOf(req.user) || {}).watches);
       for (const { sheet, row } of rowIndex().values()) {
         const c = all[row._id];
         if (!c || !Array.isArray(c.tasks) || !c.tasks.length) continue;
@@ -5088,7 +5160,7 @@ function createPortalApi({
           const had = !mine && hadIt(req.user, t);
           // A task handed on to another team leaves this team's Today (the owner, 20 Nov 2026): it is the other team's now, and comes back
           // only if it is handed back. It stays on the student card.
-          if (!everyone && !mine && !gaveIt(req.user, t)) return;
+          if (!everyone && !mine && !gaveIt(req.user, t) && !(watcher && Teams.isAgentRow(row))) return;
           const tag = Fields.taskTag(t, text(row[STATUS]));
           out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, studentBranch: Teams.branchTeamOf(row), student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
         });
@@ -5421,7 +5493,7 @@ function createPortalApi({
   }
 
   // factsForOption: what a shortlisted course carries by itself (read only; also run by the tests).
-  return { handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
+  return { agentOfRow, addAgentStudent, agentTask, agentNamed, nameOf, currentIntake, workedIntake, partnerPerformance, teamLabel, nobodyIn, handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };

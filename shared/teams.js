@@ -70,6 +70,17 @@
       statuses: ['Inquiry', 'Defer', 'Hold', 'Withdrawn'],
       editable: new Set(['REMARKS']),
     },
+    // Business Development (the owner, 10 Dec 2026, CLAUDE.md answer 76): an internal team that grows and follows NIEC's agents. It
+    // watches the agents' students (isAgentRow below) on every intake: it sees them, writes notes and gives and takes tasks on them, but
+    // moves no stage, edits no profile, adds nobody and never sees the University Partner (answers 68 and 70) or the Payment, CAS and
+    // Visa columns. `watch` marks such a team; a person only in watching teams is `watchOnly` (teamOf).
+    bd: {
+      label: 'Business Development',
+      start: '',
+      statuses: [],
+      editable: new Set(),
+      watch: 'agents',
+    },
     // A branch works on its own students, whatever their stage: the ones whose Student Source is the branch.
     // They can fill in and change every column (except the Student Source itself, which is what makes the
     // student theirs), and the students they add are tagged with the branch.
@@ -107,7 +118,25 @@
   const taskCrossesBranch = (teamId, row) => isBranchTeam(teamId) && branchTeamOf(row) !== teamId;
   // The teams offered in "Who should do it?" (and Reassign) for this student: every team as before, and of the branches only the
   // student's own branch (none for a student of no branch).
-  const taskTeamsForRow = (list, row) => (list || []).filter((t) => !isBranchTeam(t.id) || t.id === branchTeamOf(row));
+  // Business Development is offered only on an agent's student, the only students it works with (answer 76).
+  const taskTeamsForRow = (list, row) => (list || []).filter((t) => (!isBranchTeam(t.id) || t.id === branchTeamOf(row)) && (!isWatchTeam(t.id) || isAgentRow(row)));
+  // ---- The agents' students (answer 76, 10 Dec 2026) ----
+  // An agent's student is one whose Receiving Partner names an agent (any name that is not the head office or a branch), or whose
+  // Student Source is "Agent" (its "Where exactly" names the agent): the recognition the Agents page has always counted by (portal-api.js
+  // partnerPerformance). The server replaces the test below with the full one (setAgentOf: the other spellings of an agent card, the
+  // names marked "Not an agent", the card's Where exactly); a page only ever receives the rows the server chose. The answer is the
+  // agent's name ('' for a student of no agent; 'Agent' for an Agent source with no name yet).
+  const OFFICE_NAMES = new Set(['head office', ...BRANCH_LIST.flatMap((b) => [b.toLowerCase(), `${b.toLowerCase()} branch`])]);
+  function defaultAgentOf(row) {
+    const rp = String((row && row['RECEIVING PARTNER']) || '').replace(/\s+/g, ' ').trim();
+    if (rp && !OFFICE_NAMES.has(rp.toLowerCase())) return rp;
+    return String((row && row[SOURCE]) || '').trim().toLowerCase() === 'agent' ? 'Agent' : '';
+  }
+  let agentOfRow = defaultAgentOf;
+  const setAgentOf = (fn) => { agentOfRow = typeof fn === 'function' ? fn : defaultAgentOf; };
+  const agentOf = (row) => { try { return String(agentOfRow(row) || ''); } catch (e) { return ''; } };
+  const isAgentRow = (row) => Boolean(row) && agentOf(row) !== '';
+  const isWatchTeam = (id) => Boolean(DEPARTMENTS[id] && DEPARTMENTS[id].watch);
   const BRANCH_TASK_REFUSAL = "A task about a student goes only to the student's own branch: tasks never go to another branch.";
   // A student's Student Source moved from one branch to another branch (Palpa Branch to Chitwan Branch): only Admin, for a real mistake.
   // Into a branch from a source that is not a branch, or out of a branch to one that is not, stays as answer 64 allows.
@@ -360,6 +389,9 @@
     if (role === 'admin') return { role, departments: [] };
     // A student's own login sees no student on the sheet and changes nothing (it opens its own portal only, see server.js).
     if (role === 'student') return { role, departments: [] };
+    // An agent's own login (answer 76): an outside company, in no team. It sees no student through these rules: the server gives it its
+    // own pages and answers only (student-details/agent-portal.js), and every rule here treats it as view only.
+    if (role === 'agent') return { role, departments: [] };
     const listed = typeof x === 'object' && Array.isArray(x.departments) ? x.departments : (DEPARTMENTS[role] ? [role] : []);
     // A Manager can also work in teams (their tasks then come from those teams); their rights are Admin's either way (version 1.6).
     return { role: role === 'manager' ? 'manager' : 'staff', departments: [...new Set(listed.filter((d) => DEPARTMENTS[d]))] };
@@ -371,6 +403,7 @@
     const w = who(x);
     if (w.role === 'admin') return 'admin';
     if (w.role === 'student') return 'student';
+    if (w.role === 'agent') return 'agent';
     if (w.role === 'manager' || !w.departments.length) return 'manager';
     if (w.departments.some((d) => DEPARTMENTS[d].source)) return 'branch';
     return w.departments.length === 1 ? w.departments[0] : 'team';
@@ -382,18 +415,23 @@
   // to the head of the consultancy, the office mailbox).
   const hasAdminRights = (x) => isAdmin(x) || isManager(x);
   const isStudent = (x) => who(x).role === 'student';
-  // Only a student's own login is view only (the Manager could only view before version 1.6).
-  const isReadOnly = (x) => isStudent(x);
+  // An agent's own login (answer 76): an outside company, with its own pages only (student-details/agent-portal.js).
+  const isAgent = (x) => who(x).role === 'agent';
+  // A student's own login and an agent's login are view only here (the Manager could only view before version 1.6).
+  const isReadOnly = (x) => isStudent(x) || isAgent(x);
 
   // null for Admin and the Manager (no limits, version 1.6); otherwise what this account may see and do.
   function teamOf(x) {
     const w = who(x);
     if (w.role === 'admin' || w.role === 'manager') return null;
-    if (w.role === 'student') return { role: 'student', readOnly: true, departments: [], statuses: new Set(), editable: new Set(), sources: new Set() };
+    if (w.role === 'student' || w.role === 'agent') return { role: w.role, readOnly: true, departments: [], statuses: new Set(), editable: new Set(), sources: new Set(), watches: false, watchOnly: false };
     const depts = w.departments.map((d) => DEPARTMENTS[d]);
     return {
       role: w.role,
       readOnly: false,
+      // Business Development (answer 76) watches the agents' students; a person only in such teams changes nothing on a student.
+      watches: depts.some((d) => d.watch),
+      watchOnly: depts.length > 0 && depts.every((d) => d.watch),
       departments: w.departments,
       statuses: new Set(depts.flatMap((d) => d.statuses)),
       editable: new Set(depts.flatMap((d) => [...d.editable])),
@@ -417,8 +455,11 @@
   // The same, from a team already worked out (teamOf builds its sets each time: once per list, not once per student).
   function seesRowOf(team, row) {
     if (!team || !team.statuses) return true; // Admin and the Manager see every student
-    return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row);
+    return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row) || (Boolean(team.watches) && isAgentRow(row));
   }
+  // Whether this account only watches (Business Development alone, answer 76): notes and tasks, nothing else (server.js refuses the rest).
+  const watchOnly = (x) => { const team = teamOf(x); return Boolean(team && team.watchOnly); };
+  const WATCH_REFUSAL = "Business Development watches the agents' students: it writes notes and gives tasks, and changes nothing else.";
 
   // `row` (optional): the student, so someone can also edit the basics of students their department added.
   function canEdit(x, col, row = null) {
@@ -427,6 +468,7 @@
     const team = teamOf(x);
     if (!team) return true;
     if (team.readOnly) return false;
+    if (team.watchOnly) return false; // Business Development (answer 76): no stage moves, no profile edits
     // Every team sets or changes the Student Source of a student it may change on its card (the owner, 8 Dec 2026, CLAUDE.md answer 64),
     // a branch student too, and a branch on its own students: the card asks first when a source already there is changed. Who may
     // change the student at all is the caller's (portal-api.js canChange and the card's Profile tab); view-only accounts never.
@@ -448,7 +490,7 @@
   function canColor(x, row = null) {
     const team = teamOf(x);
     if (!team) return true;
-    if (team.readOnly) return false;
+    if (team.readOnly || team.watchOnly) return false; // Business Development changes nothing on All Students (answer 76)
     return true;
   }
 
@@ -485,7 +527,8 @@
   }
 
   // The departments a person can add a new student for (Admin adds without a department).
-  const addableDepartments = (x) => who(x).departments;
+  // Business Development adds nobody (answer 76: it watches the agents' students; an agent's new student comes from the agent).
+  const addableDepartments = (x) => who(x).departments.filter((d) => !DEPARTMENTS[d].watch);
 
   // The status a new student starts with when this department adds one (the person's only department
   // unless one is named).
@@ -585,6 +628,7 @@
   function seesRowOnEarlierOf(team, row) {
     if (!team) return true;
     if (ownedByBranch(team, row)) return true;
+    if (team.watches && isAgentRow(row)) return true; // Business Development: the agents' students of every intake (answer 76)
     const stage = String((row && row[STATUS]) || '').trim();
     // Only a stage with work keeps an earlier intake open (version 1.6: a PCI Failed student has ended, and would keep it open for ever).
     // The Follow-up Team keeps all its own students of earlier intakes, Withdrawn too (the owner, 4 Dec 2026: "Yes, every intake"), to win them back.
@@ -717,6 +761,7 @@
             : team.departments.includes(row._addedByTeam) ? row._addedByTeam
               : (team.departments.length === 1 ? team.departments[0] : null);
           if (!dept) { errors.push('Choose which team the new student is for.'); return; }
+          if (DEPARTMENTS[dept].watch) { errors.push('Your team does not add students.'); return; } // Business Development (answer 76)
           const start = DEPARTMENTS[dept].start;
           const status = String(row[STATUS] ?? '').trim() || start;
           if (status !== start) { errors.push(`A student your team adds starts at ${start}.`); return; }
@@ -793,6 +838,13 @@
     const branch = (d) => Boolean(DEPARTMENTS[d] && DEPARTMENTS[d].source);
     return u.taskTeam ? branch(u.taskTeam) && deps.includes(u.taskTeam) : deps.length > 0 && deps.every(branch);
   }
+  // Whether a person's own team is Business Development (answer 76), by the same rule: Today, its Dashboard of the agents, All Students
+  // (the agents' students), Agents (its own view of Partners) and Universities.
+  function ownTeamBd(u) {
+    if (!u || u.role === 'admin' || u.role === 'manager') return false;
+    const deps = Array.isArray(u.departments) ? u.departments : [];
+    return u.taskTeam ? u.taskTeam === 'bd' && deps.includes('bd') : deps.length === 1 && deps[0] === 'bd';
+  }
   function ownTeamMock(u) {
     if (!u || u.role === 'admin' || u.role === 'manager') return false;
     const deps = Array.isArray(u.departments) ? u.departments : [];
@@ -830,6 +882,8 @@
     const all = (yes) => Object.fromEntries(CARD_TABS.map((t) => [t, yes]));
     if (!team || (row && ownedByBranch(team, row) && !team.readOnly)) return { tabs: CARD_TABS.slice(), edit: all(Boolean(changes)), upload: all(Boolean(changes)), shortlist: Boolean(changes) };
     const tabs = ['profile', 'application', 'mock'];
+    // Business Development (answer 76) looks at the three tabs and changes none of them (notes and tasks are not tabs).
+    if (team.watchOnly) return { tabs, edit: { profile: false, application: false, mock: false }, upload: { profile: false, application: false, mock: false }, shortlist: false };
     const may = (dept) => Boolean(changes) && !team.readOnly && team.departments.includes(dept);
     // A person only in the Follow-up Team changes only the students it works on (Inquiry, Defer, Hold, Withdrawn); every other student is view only.
     const followOnly = team.departments.length > 0 && team.departments.every((d) => d === 'followup');
@@ -943,6 +997,7 @@
   }
 
   return {
+    isAgent, isAgentRow, agentOf, setAgentOf, isWatchTeam, watchOnly, WATCH_REFUSAL, ownTeamBd,
     PARTNER, UNI_COLUMNS, seesPartner, setsPartner, PARTNER_REFUSAL, isBranchTeam, branchTeamOf, taskCrossesBranch, taskTeamsForRow, BRANCH_TASK_REFUSAL, branchMoveRefusal,
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, maskAnswer, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,

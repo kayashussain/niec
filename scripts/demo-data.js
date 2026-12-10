@@ -226,7 +226,19 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   const common = { status: 'Active', agreementStart: '2026-01-01', commissions: [{ intake: 'Jan Intake 2027', link: 'https://example.org/commission-demo', note: 'Demo link' }], notes: '', agreements: [], updatedAt: stamp, updatedBy: 'Demo Admin' };
   // Agents send you their students; B2B partners are the ones you send applications to.
   const agents = PARTNERS.map((name, i) => ({ ...common, id: `a00000000${i}a0`, name, city: ['Pokhara', 'Butwal', 'Biratnagar'][i], agreementEnd: ['2026-12-31', '2027-06-30', ''][i], contacts: [{ name: `${pick(FIRST)} ${pick(LAST)} (demo)`, email: `agent${i}@example.com`, phone: `98000990${i}0` }] }));
-  const b2b = [{ ...common, id: 'b2b000000009', name: 'Adventus', city: 'Online', agreementStart: '2025-06-01', agreementEnd: '2027-01-31', contacts: [{ name: 'Partner manager (demo)', email: 'manager@example.com', phone: '9800099999' }] }];
+  // Answer 76.5: the first agent's Commission share (80% to the agent, 20% to the head office), set by Admin on its card.
+  agents[0].commissionShare = 80;
+  agents[0].commissionShareAt = stamp;
+  agents[0].commissionShareBy = 'Owner Demo';
+  // Made-up commission structures (answer 72), so an agent's Commission page shows its share of them (numbers invented for the demo).
+  const rate = (university, level, value, kind = 'percent') => ({ university, level, commission: kind === 'percent' ? `${value}% of the first year tuition fee` : `£${value} per student`, kind, value, notes: '' });
+  const structures = (rows) => ['Jan Intake 2027', 'May Intake 2027'].map((intake) => ({ intake, fileId: '', rows, savedAt: stamp, savedBy: 'Owner Demo' }));
+  const b2b = [
+    { ...common, id: 'b2b000000009', name: 'Adventus', city: 'Online', agreementStart: '2025-06-01', agreementEnd: '2027-01-31', contacts: [{ name: 'Partner manager (demo)', email: 'manager@example.com', phone: '9800099999' }],
+      commissionStructures: structures([rate('University of West London', 'Undergraduate', 15), rate('University of West London', 'Postgraduate', 15), rate('University of Greenwich', 'Undergraduate', 18), rate('Ulster University', 'Postgraduate', 1500, 'amount')]) },
+    { ...common, id: 'b2b000000008', name: 'Awarded', city: 'Online', agreementStart: '2025-09-01', agreementEnd: '2027-08-31', contacts: [{ name: 'Partner desk (demo)', email: 'desk@example.com', phone: '9800099998' }],
+      commissionStructures: structures([rate('University of Greenwich', 'Undergraduate', 20), rate('University of Greenwich', 'Postgraduate', 20)]) },
+  ];
   // A few made-up tasks Admin gave the teams about students of the current intake (some late, some for today, some done), so
   // Today and each team's Dashboard show what a task list looks like. Only students that already have a card get one.
   const TASK_PLAN = [
@@ -246,7 +258,16 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
       }];
     });
   });
-  return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS };
+  // Answer 76: Business Development's tasks about agents' students, an agent owner's request and a note from the agent (all made up).
+  const agentRows = current.rows.filter((r) => r['RECEIVING PARTNER'] === PARTNERS[0] && cards[r._id]);
+  agentRows.slice(0, 3).forEach((r, i) => {
+    const at = new Date(now - (2 + i) * DAY + 9 * 3600000).toISOString();
+    cards[r._id].tasks = [...(cards[r._id].tasks || []), i === 0
+      ? { id: `dbd${String(i).padStart(9, '0')}`, team: 'bd', text: `Request from the agent ${PARTNERS[0]}: please tell us when the offer letter is expected.`, by: 'Hari Agent (demo)', at, done: false, doneBy: '', doneAt: '', comments: [] }
+      : { id: `dbd${String(i).padStart(9, '0')}`, team: i === 1 ? 'bd' : 'application', text: i === 1 ? 'Call the agent about the missing transcript' : 'Submit the application the agent asked for', by: 'Owner Demo', at, done: false, doneBy: '', doneAt: '', comments: [] }];
+    if (i === 0) cards[r._id].notes = [...(cards[r._id].notes || []), { id: `nag${String(i).padStart(9, '0')}`, text: 'The student prefers a January start in London.', by: 'Hari Agent (demo)', at, kind: 'note' }];
+  });
+  return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS, agentName: PARTNERS[0] };
 }
 
 // Version 1.6: Universities asks for the intake first and shows that intake only (the owner, 4 Dec 2026). The partner pages the code

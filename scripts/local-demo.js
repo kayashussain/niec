@@ -13,6 +13,7 @@
 //   chief   Manager (Admin's rights everywhere since version 1.6; never an Admin account or Admin's password)
 //   asha    Application Team      bikram   Mock Team      sunita   Follow-up Team
 //   chitwan Chitwan Branch        palpa    Palpa Branch
+//   bd      Business Development  agentowner  an agent's owner   agentmember  an agent's team member
 //   password for all of them: Demo-Password-2026
 
 const fs = require('fs');
@@ -46,7 +47,14 @@ if (!keep) {
   write('users.json', { users: [
     person('owner', 'Owner Demo', 'admin', []), person('chief', 'Chief Demo', 'manager', []),
     person('asha', 'Asha Demo', 'staff', ['application']), bikram, person('sunita', 'Sunita Demo', 'staff', ['followup']), person('chitwan', 'Chitwan Branch Demo', 'staff', ['chitwan']), person('palpa', 'Palpa Branch Demo', 'staff', ['palpa']),
+    // Answer 76: Business Development, and the first demo agent's owner and one of its team members (all made up).
+    person('bd', 'Bina BD Demo', 'staff', ['bd']),
+    { ...person('agentowner', 'Hari Agent (demo)', 'agent', []), agent: demo.agents[0].id, agentOwner: true },
+    { ...person('agentmember', 'Gita Agent Team (demo)', 'agent', []), agent: demo.agents[0].id, agentOwner: false },
   ] });
+  // One agent registration waiting for approval (answer 76.1; made up, its password is the demo password).
+  write('agent-requests.json', { requests: [{ id: 'a9e000000001', company: 'Everest Pathways (demo)', owner: 'Mina Sherpa (demo)', email: 'mina@example.com', phone: '+977 9800011122', place: 'Kathmandu, Nepal',
+    address: 'Putalisadak, Kathmandu (demo)', website: 'https://example.com', username: 'everestdemo', passwordHash: hash, status: 'pending', at: new Date(Date.now() - 2 * 3600000).toISOString() }] });
   // The Mock Team's Bookings (made up): Bikram's link set up, slots Sunday to Friday, and a few mocks booked by made-up students at
   // Mock Stage (one already over and not answered, so the window after a mock shows).
   write('mock-bookings.json', demoBookings(demo.workbook, bikram.id));
@@ -72,7 +80,7 @@ function demoBookings(workbook, owner) {
   return { people: { [owner]: { slug: 'bikram', shown: 'Bikram, Mock Team', teams: 'https://teams.live.com/meet/9300000000000?p=DemoOnly', email: '', minutes: 30, weekly, dates: {}, ahead: 30, notice: 60 } }, bookings };
 }
 
-console.log(`\nStarting the system at http://localhost:${port}\nLog in as owner (Admin), chief (Manager), asha, bikram, sunita, chitwan or palpa. Password: Demo-Password-2026\nPress Ctrl+C to stop.\n`);
+console.log(`\nStarting the system at http://localhost:${port}\nLog in as owner (Admin), chief (Manager), asha, bikram, sunita, chitwan, palpa, bd, agentowner or agentmember. The agent registration page is /agent-register. Password: Demo-Password-2026\nPress Ctrl+C to stop.\n`);
 const env = { ...process.env, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: port, STUDENT_DETAILS_DATA_DIR: studentsDir, COUNSELOR_DATA_DIR: path.join(dir, 'counselor-incentive'), INCENTIVE_PASSWORD: process.env.INCENTIVE_PASSWORD || 'Demo Incentive 1' };
 const child = spawn(process.execPath, [path.join(root, 'student-details', 'server.js')], { env, stdio: 'inherit' });
 child.on('exit', (code) => process.exit(code || 0));
