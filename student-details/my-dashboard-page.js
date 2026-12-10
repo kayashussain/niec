@@ -230,7 +230,7 @@
   };
   const intakeName = (label) => { const s = seasonOf(label); return s ? s.name : String(label || ''); };
   const shortLabel = (label) => { const x = /^([A-Za-z]{3}) \d{2}(\d{2})$/.exec(label); return x ? x[1][0] + x[2] : label; };
-  function miniBars(values, labels) {
+  function miniBars(values, labels, names) {
     const NS = 'http://www.w3.org/2000/svg';
     const w = 10; const gap = 3; const ht = 30; // board B2: bars 10px wide, 3px apart, 30px tall, corners 2px
     const top = Math.max(1, ...values);
@@ -250,6 +250,8 @@
     });
     const box = el('span', 'bd-mini');
     box.setAttribute('aria-hidden', 'true');
+    // "J26 S26 J27" under bars with no numbers: pointing at them says each intake in full with its number (polish, 10 Dec 2026).
+    if (names) box.title = names.map((n, i) => `${n}: ${num(values[i])}`).join(' · ');
     const words = el('em');
     labels.forEach((l) => words.append(el('span', '', l)));
     box.append(svg, words);
@@ -275,9 +277,9 @@
     const strip = el('div', 'bd-strip');
     list.forEach(([key, value, label, note]) => {
       const inner = [el('span', 'bd-fig-label', label), el('b', '', num(value)), el('small', '', note)];
-      if (trend.length > 1) inner.push(miniBars(trend.map((i) => i.m[KEY[key]] || 0), trend.map((i) => shortLabel(i.label))));
+      if (trend.length > 1) inner.push(miniBars(trend.map((i) => i.m[KEY[key]] || 0), trend.map((i) => shortLabel(i.label)), trend.map((i) => intakeName(i.label))));
       if (!it.people) { const box = el('div', `bd-fig bd-fig-${key}`); box.append(...inner); strip.append(box); return; }
-      const box = h('button', { type: 'button', class: `bd-fig bd-fig-${key}`, title: `${label}: who`, 'aria-label': `${label}: ${value}. Show who` });
+      const box = h('button', { type: 'button', class: `bd-fig bd-fig-${key}`, title: `${label}: show who`, 'aria-label': `${label}: ${value}. Show who` });
       box.append(...inner);
       box.addEventListener('click', () => sheet(label, (body, kept) => listBody(body, kept, BEHIND[key](it.people))));
       strip.append(box);

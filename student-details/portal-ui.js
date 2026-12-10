@@ -289,7 +289,8 @@
   // the words back instead of starting empty.
   const threadDrafts = new Map();
   // A name typed all in capitals (or all small) reads "Sanjip Kumar Mahto" on tasks and notifications; the sheet keeps it as typed.
-  const niceName = (name) => String(name || '').split(/\s+/).map((w) => (w.length > 1 && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w)).join(' ');
+  // A short surname of capitals only with no vowel (KC, BK, GC) is kept as it is written: "Dipak KC", never "Dipak Kc".
+  const niceName = (name) => String(name || '').split(/\s+/).map((w) => (/^[B-DF-HJ-NP-TV-Z]{2,3}$/.test(w) ? w : w.length > 1 && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w)).join(' ');
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   // A day as people say it: "Today", "Tomorrow", else "Wed 18 Nov". `today`: YYYY-MM-DD.
   function dayLabel(iso, today) {

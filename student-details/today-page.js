@@ -651,7 +651,8 @@
     if (t.tasks.length || missingAll.length) {
       const field = el('label', 'tda-search');
       const q = el('input', 'td-search-input');
-      q.type = 'search'; q.placeholder = view[0] === 'missing' || (window.matchMedia && window.matchMedia('(max-width: 480px)').matches) ? 'Search a student' : 'Search a student or a task'; // a phone: the short words (full check, branches 7) q.value = searchQ;
+      q.type = 'search'; q.placeholder = view[0] === 'missing' || (window.matchMedia && window.matchMedia('(max-width: 480px)').matches) ? 'Search a student' : 'Search a student or a task'; // a phone: the short words (full check, branches 7)
+      q.value = searchQ; // the words typed stay in the box when the list redraws (polish, 10 Dec 2026: it emptied after each letter)
       q.setAttribute('aria-label', 'Search a student or a task');
       let timer = null;
       q.addEventListener('input', () => {
@@ -672,7 +673,26 @@
         bar.append(el('span', 'td-search-n', n ? `${n} open task${n === 1 ? '' : 's'} found` : 'No open task found'));
       }
     }
+    // Built for every tab, Missing details too (polish, 10 Dec 2026: the four numbers went away on that tab, and the tabs jumped up
+    // from under the pointer).
+    const tiles = () => {
+      // Four numbers at the top (the Application Team's Apple look, the owner, 24 Nov 2026): what is late, what is for today, what waits
+      // for a later day and who has details missing. Each opens its tab.
+      const nLate = open.filter((x) => !later(x) && isLate(x)).length;
+      const box2 = el('div', `tda-tiles${branch ? ' is-two' : ''}`);
+      const four = branch
+        ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, 'With our teams', 'gave', '']]
+        : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, nLate ? `Tasks for today, ${nLate} of them late` : 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
+      four.forEach(([label, n, line, view2, cls]) => {
+        const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
+        tile.append(el('span', 'tda-tile-k', label), el('span', 'tda-tile-n', String(n)), el('span', 'tda-tile-s', line));
+        tile.addEventListener('click', () => { taskView = view2; tagFilter = 'all'; refresh(); });
+        box2.append(tile);
+      });
+      return box2;
+    };
     if (view[0] === 'missing') {
+      if (teamLook(todayData)) box.append(tiles());
       box.append(bar, appMissingPanel(refresh));
       return box;
     }
@@ -694,20 +714,7 @@
       pill('all', 'All', pool.length);
       ((window.CardFields && window.CardFields.TASK_TAGS) || []).forEach(([k, label]) => { if (count[k] || tagFilter === k || (todayData && todayData.mockTeam && /^mock/.test(k))) pill(k, label, count[k] || 0); }); // the Mock Team always sees its four kinds (the owner, 25 Nov 2026)
     }
-    // Four numbers at the top (the Application Team's Apple look, the owner, 24 Nov 2026): what is late, what is for today, what waits
-    // for a later day and who has details missing. Each opens its tab.
-    const nLate = open.filter((x) => !later(x) && isLate(x)).length;
-    const tiles = el('div', `tda-tiles${branch ? ' is-two' : ''}`);
-    const four = branch
-      ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, 'With our teams', 'gave', '']]
-      : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, nLate ? `Tasks for today, ${nLate} of them late` : 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
-    four.forEach(([label, n, line, view2, cls]) => {
-      const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
-      tile.append(el('span', 'tda-tile-k', label), el('span', 'tda-tile-n', String(n)), el('span', 'tda-tile-s', line));
-      tile.addEventListener('click', () => { taskView = view2; tagFilter = 'all'; refresh(); });
-      tiles.append(tile);
-    });
-    if (teamLook(todayData)) box.append(tiles); // the Application Team and, the same four numbers, the Mock Team (the owner, 24 Nov 2026)
+    if (teamLook(todayData)) box.append(tiles()); // the Application Team and, the same four numbers, the Mock Team (the owner, 24 Nov 2026)
     box.append(bar);
     const list = (tagFilter === 'all' ? pool : pool.filter((x) => tagOf(x, x.stage) === tagFilter));
     if (!list.length) {
