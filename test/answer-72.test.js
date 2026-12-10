@@ -157,7 +157,7 @@ test('answer 72 on the server: no team reaches Partners, the card\'s partner box
   // ---- 2. A partner's own page: logo, Website, About, offices or campuses, current intakes ----
   for (const call of [owner, chief]) {
     const p = (await call('GET', `/api/partner-profile/b2b/${adventus.id}`)).json;
-    assert.strictEqual(p.logo, '/partner-logos/adventus-mark.svg');
+    assert.strictEqual(p.logo, 'partner-logos/adventus-mark.svg');
     assert.strictEqual(p.website, 'https://adventus.io/');
     assert.strictEqual(p.about, Brands.brandOf('Adventus').about, 'the About kept in the code');
     assert.strictEqual(p.aboutOwn, false);
@@ -177,7 +177,7 @@ test('answer 72 on the server: no team reaches Partners, the card\'s partner box
   assert.ok(m.intakes.every((s) => s.universities.length === 1 && /Middlesex/.test(s.universities[0].name)), 'its own intakes');
   if (oieg) {
     const o = (await owner('GET', `/api/partner-profile/direct/${oieg.id}`)).json;
-    assert.strictEqual(o.logo, '/partner-logos/oieg-mark.svg', 'OIEG (no page of its own in Universities) shows the mark in the code');
+    assert.strictEqual(o.logo, 'partner-logos/oieg-mark.svg', 'relative, so it loads under /niec/ on live (10 Dec 2026); OIEG (no page of its own in Universities) shows the mark in the code');
     assert.strictEqual(o.website, 'https://www.oxfordinternational.com/');
   }
   // About written on the card (Admin, and the Manager with Admin's rights) replaces the default; emptied, the default comes back.

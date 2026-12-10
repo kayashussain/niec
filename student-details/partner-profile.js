@@ -64,13 +64,13 @@ function createPartnerProfile({ facts, applyThrough, logoOf = () => '' }) {
       // A group with no page of its own (Navitas, OIEG) shows the places Apply through lists it for.
       const pages = page ? [page] : placesOf(card.name).map(pageOf);
       return {
-        kind, logo: logoOf(card.name) || (brand ? '/partner-logos/' + brand.logo : ''), website: (/^https?:\/\//i.test(websiteOfPage(page)) ? websiteOfPage(page) : '') || (brand ? brand.website : ''),
+        kind, logo: logoOf(card.name) || (brand ? 'partner-logos/' + brand.logo /* relative: the page adds the portal's own address (/niec/ on live) */ : ''), website: (/^https?:\/\//i.test(websiteOfPage(page)) ? websiteOfPage(page) : '') || (brand ? brand.website : ''),
         about, aboutOwn: Boolean(own), campuses, intakes: intakesOf(pages, date), agreements: agreementsOf(card, kind),
       };
     }
     const offices = String(card.city || '').split(/\s*[,;/]\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
     return {
-      kind, logo: brand ? '/partner-logos/' + brand.logo : '', website: brand ? brand.website : '',
+      kind, logo: brand ? 'partner-logos/' + brand.logo /* relative: the page adds the portal's own address (/niec/ on live) */ : '', website: brand ? brand.website : '',
       about, aboutOwn: Boolean(own), offices, intakes: intakesOf(placesOf(card.name).map(pageOf), date), agreements: agreementsOf(card, kind),
     };
   }
