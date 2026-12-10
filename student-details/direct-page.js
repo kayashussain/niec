@@ -279,7 +279,7 @@
       if (prof && prof.website) words.append(openLink('Website \u2197', prof.website, 'bp-website'));
       if (u.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(u)));
       const nums = el('div', 'bp-hero-nums');
-      [[st.students, 'students'], [st.applied, 'applied'], [st.offers, 'offers'], [st.visas, 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', label)); nums.append(d); });
+      [[st.students, 'student', 'students'], [st.applied, 'applied', 'applied'], [st.offers, 'offer', 'offers'], [st.visas, 'visa', 'visas']].forEach(([n, one, many]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', (n || 0) === 1 ? one : many)); nums.append(d); }); // "1 visa", as a B2B partner's panel (deep live check 5)
       hero.append(mark, words, nums);
       page.append(hero);
       const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); };
