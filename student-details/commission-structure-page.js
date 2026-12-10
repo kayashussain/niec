@@ -31,6 +31,7 @@
     const f = (partner.agreements || []).find((a) => a.id === fileId);
     if (!f) return null;
     const a = P().el('a', 'bp-link cs-pdf', `${f.name} ↗`);
+    a.title = `Open the PDF: ${f.name}`;
     a.href = kind === 'b2b' ? `/api/b2b/${partner.id}/files/${f.id}?open=1` : `/api/direct/${partner.id}/files/${f.id}`;
     a.target = '_blank'; a.rel = 'noopener noreferrer';
     return a;
@@ -434,79 +435,262 @@
     return `${plural(entry.rows.length, 'rate', 'rates')}, ${plural(unis, 'university', 'universities')}`;
   };
 
-  // The details of one intake: the table grouped by university, with a search when it is long.
-  function details(entry, { list, own, canEdit, onEdit, onRemove, view = { open: false, q: '' } }) {
+  // ---- reading a rate for the eye (display only: nothing stored changes; the commission as written stays in .cs-com-text) ----
+  // The owner (11 Dec 2026): "how it shows the commission structure". A rate is drawn by what it is: a percentage ("15%"), a fixed amount
+  // ("£1,500", marked "fixed"), or a small ladder of tiers by number of students ("1-6 students 18%", "7+ students 20%"); anything else
+  // as written. Whatever a figure does not cover ("+ £500 bonus", "applicable from the 1st student") stays under it in grey.
+  const FAMS = ['Undergraduate', 'Postgraduate', 'Foundation', 'Year One', 'Pre-Masters'];
+  const FAM_WORDS = { Undergraduate: 'ug undergraduate', Postgraduate: 'pg postgraduate masters', Foundation: 'foundation ifp', 'Year One': 'year one iy1', 'Pre-Masters': 'pre-masters premasters pmp', Other: '', All: 'all levels ug pg' };
+  // The levels a rate's level names (a rate may name several: "Foundation / Year One / Pre-Masters"); none named or "All": every level.
+  function familiesOf(level) {
+    const t = String(level || '').trim().toLowerCase();
+    if (!t || /^(all|all levels|any|any level|ug\s*(&|and|\/|,)\s*pg|undergraduate\s*(&|and|\/|,)\s*postgraduate)$/.test(t)) return ['All'];
+    const out = new Set();
+    const s = ` ${t.replace(/pre[\s-]?masters?|\bpmp\b/g, () => { out.add('Pre-Masters'); return ' '; })} `;
+    if (/\b(foundation|ifp|ify)\b/.test(s)) out.add('Foundation');
+    if (/\b(year\s*(one|1)|iy1|iyo)\b/.test(s)) out.add('Year One');
+    if (/\b(under\s*-?\s*graduate|ug|bachelors?|ba|bsc|beng|llb|top[\s-]?up)\b/.test(s)) out.add('Undergraduate');
+    if (/\b(post\s*-?\s*graduate|pg|pgt|pgr|masters?|msc|ma|mba|mres|llm|meng|phd|doctor\w*|dba|research)\b/.test(s)) out.add('Postgraduate');
+    return out.size ? FAMS.filter((f) => out.has(f)) : ['Other'];
+  }
+  const SYMBOL = { GBP: '£', USD: '$', EUR: '€' };
+  const money = (value, currency) => { const n = Number(value).toLocaleString('en-GB', { maximumFractionDigits: 2 }); const c = currency || 'GBP'; return SYMBOL[c] ? `${SYMBOL[c]}${n}` : `${c} ${n}`; };
+  const pct = (v) => `${Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%`;
+  const PCT_RE = /(\d{1,3}(?:\.\d+)?)\s*%/;
+  const AMOUNT_RE = /(?:£|GBP|USD|EUR|AUD|CAD|NZD|\$|€)\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:GBP|USD|EUR|AUD|CAD|NZD)\b/i;
+  const TIER_RE = /(\d{1,3}(?:st|nd|rd|th)?\s*(?:[-\u2013]|to)\s*\d{1,3}(?:st|nd|rd|th)?|\d{1,3}\s*\+|\d{1,3}(?:st|nd|rd|th)?\s*(?:students?\s*)?(?:onwards|and above|or more))\s*(?:students?|enrol(?:l)?ments?)?\s*[:=]?\s*(\d{1,3}(?:\.\d+)?\s*%|(?:£|GBP\s*)\d[\d,]*)/gi;
+  // "1-6", "1st to 5th", "7 +", "6th student onwards", "21 students and above" -> "1-6 students", "1-5 students", "7+ students"...
+  const whoOf = (range) => { const t = range.replace(/\s+/g, '').toLowerCase(); const m = /^(\d+)(?:st|nd|rd|th)?(?:[-\u2013]|to)(\d+)/.exec(t); return m ? `${m[1]}-${m[2]} students` : `${/^\d+/.exec(t)[0]}+ students`; };
+  const leftOf = (text) => text.replace(/\s+/g, ' ').replace(/^[\s;,:.]+|[\s;,:]+$/g, '').replace(/\(\s*\)/g, '').trim();
+  function rateView(r) {
+    const text = String(r.commission || '');
+    const steps = [];
+    let rest = text.replace(TIER_RE, (m, range, rate) => { steps.push({ who: whoOf(range), rate: rate.replace(/\s+/g, '').replace(/^GBP/i, '£') }); return ' '; });
+    if (steps.length >= 2) return { kind: 'ladder', steps, rest: leftOf(rest) };
+    if (r.kind === 'percent' && typeof r.value === 'number') { rest = text.replace(PCT_RE, ' '); return { kind: 'percent', main: pct(r.value), rest: leftOf(rest) }; }
+    if (r.kind === 'amount' && typeof r.value === 'number') { rest = text.replace(AMOUNT_RE, ' '); return { kind: 'amount', main: money(r.value, r.currency), rest: leftOf(rest) }; }
+    return { kind: 'text' };
+  }
+  function commissionCell(r) {
+    const { el } = P();
+    const c = el('td', 'cs-c');
+    const v = rateView(r);
+    const written = el('span', `cs-com-text is-${r.kind}`, r.commission);
+    c.title = `${kindWords(r)}: ${r.commission}`;
+    c.dataset.shape = v.kind;
+    if (v.kind === 'text') { c.append(written); return c; }
+    if ((v.kind === 'percent' || v.kind === 'amount') && v.main === r.commission.trim() && !v.rest) {
+      written.classList.add('cs-val');
+      c.append(written);
+      if (v.kind === 'amount') c.append(el('span', 'cs-unit', 'fixed'));
+      return c;
+    }
+    written.classList.add('cs-sr');
+    const view = el('span', 'cs-com-view'); view.setAttribute('aria-hidden', 'true');
+    if (v.kind === 'ladder') {
+      const lad = el('span', 'cs-ladder');
+      v.steps.forEach((s) => { const step = el('span', 'cs-step'); step.append(el('span', 'cs-step-who', s.who), el('span', 'cs-step-rate', s.rate)); lad.append(step); });
+      view.append(lad);
+    } else {
+      view.append(el('span', 'cs-val', v.main));
+      if (v.kind === 'amount') view.append(el('span', 'cs-unit', 'fixed'));
+    }
+    if (v.rest) view.append(el('span', 'cs-com-rest', v.rest));
+    c.append(written, view);
+    return c;
+  }
+  // "Rates 10% to 22% · Fixed £1,500 to £3,000 · 40 tiered by students": the units and the range of an intake at a glance.
+  function glanceWords(rows) {
+    const range = (xs, f) => { const lo = Math.min(...xs); const hi = Math.max(...xs); return lo === hi ? f(lo) : `${f(lo)} to ${f(hi)}`; };
+    const p = rows.filter((r) => r.kind === 'percent' && typeof r.value === 'number').map((r) => r.value);
+    const a = rows.filter((r) => r.kind === 'amount' && typeof r.value === 'number');
+    const cur = a.length && a.every((r) => (r.currency || 'GBP') === (a[0].currency || 'GBP')) ? (a[0].currency || 'GBP') : '';
+    const t = rows.filter((r) => rateView(r).kind === 'ladder').length;
+    const out = [];
+    if (p.length) out.push(`${p.length === 1 ? 'Rate' : 'Rates'} ${range(p, pct)}`);
+    if (a.length) out.push(cur ? `Fixed ${range(a.map((r) => r.value), (v) => money(v, cur))}` : `${a.length} fixed amounts`);
+    if (t) out.push(`${t} tiered by students`);
+    return out;
+  }
+  // A note written on most rates (a portal's "From the Adventus portal, 10 Dec 2026; ...") is said once above the table, not on every row.
+  function commonNotes(rows) {
+    if (rows.length < 6) return [];
+    const count = new Map();
+    rows.forEach((r) => new Set(String(r.notes || '').split(/\s*;\s*/).filter(Boolean)).forEach((s) => count.set(s, (count.get(s) || 0) + 1)));
+    return [...count.entries()].filter(([s, n]) => n >= rows.length * 0.6 && s.length > 3).map(([s, n]) => ({ text: s, n }));
+  }
+
+  // The details of one intake: the table grouped by university (or by level), a search, a level choice, the header and the university
+  // staying in sight while a long table scrolls.
+  function details(entry, { list, own, canEdit, onEdit, onRemove, view = { open: false, q: '', level: '', by: 'university' } }) {
     const { el } = P();
     const box = el('div', 'cs-block-table');
     if (!entry.rows.length) { box.append(el('p', 'cs-none', canEdit ? 'Kept as the PDF only (no rates). Add a rate to write one.' : 'Kept as the PDF only (no rates).')); return box; }
-    const t = el('table', 'cs-table cs-read');
-    const cols = el('colgroup');
-    ['cs-col-l', 'cs-col-c', 'cs-col-n', ...(canEdit ? ['cs-col-a'] : [])].forEach((c) => cols.append(el('col', c)));
-    const head = el('tr');
-    ['Level', 'Commission', 'Notes'].forEach((x) => { const th = el('th', '', x); th.scope = 'col'; head.append(th); });
-    if (canEdit) { const th = el('th', 'cs-a'); th.append(el('span', 'cs-sr', 'Change')); head.append(th); }
-    const thead = el('thead'); thead.append(head);
-    t.append(cols, thead);
-    const span = canEdit ? 4 : 3;
-    const all = [];
-    groups(entry, own).forEach((g) => {
-      const tb = el('tbody', 'cs-group');
-      const gh = el('tr', 'cs-group-head');
-      const th = el('th', 'cs-u'); th.colSpan = span; th.scope = 'rowgroup';
-      th.append(el('span', 'cs-u-name', g.name));
-      if (g.university && !g.universityId && !inUniversities(list, g.university)) th.append(el('span', 'cs-mark', 'not in Universities'));
-      if (g.rows.length > 1) th.append(el('span', 'cs-u-count', plural(g.rows.length, 'level', 'levels')));
-      gh.append(th);
-      tb.append(gh);
-      const trs = g.rows.map(({ r, index }) => {
-        const tr = el('tr', 'cs-rate');
-        const c = el('td', 'cs-c'); c.append(el('span', `cs-com-text is-${r.kind}`, r.commission)); c.title = kindWords(r);
-        tr.append(el('td', 'cs-l', r.level || 'All levels'), c, el('td', 'cs-n', r.notes || ''));
-        if (canEdit) {
-          const a = el('td', 'cs-a');
-          const what = `${g.name}, ${r.level || 'All levels'}`;
-          a.append(iconBtn('cs-row-edit', 'pencil', `Edit ${what}`, () => onEdit(r, index)), iconBtn('cs-row-remove', 'cross', `Remove ${what}`, () => onRemove(r, index, g.name)));
-          tr.append(a);
-        }
-        tr.dataset.find = [g.name, r.level, r.commission, r.notes].join(' ').toLowerCase();
-        tb.append(tr);
-        return tr;
-      });
-      t.append(tb);
-      all.push({ tb, trs });
+    if (!view.by) view.by = 'university';
+    const common = commonNotes(entry.rows);
+    const lifted = new Set(common.map((c) => c.text));
+    const recs = entry.rows.map((r, index) => {
+      const fams = familiesOf(r.level);
+      const uni = r.university || own || 'All universities';
+      const ownNotes = lifted.size ? String(r.notes || '').split(/\s*;\s*/).filter((s) => s && !lifted.has(s)).join('; ') : (r.notes || '');
+      const words = [uni, r.level, r.commission, r.notes, ...fams.map((f) => `${f} ${FAM_WORDS[f] || ''}`)].join(' ').toLowerCase();
+      return { r, index, fams, uni, ownNotes, words };
     });
-    // A long table (a partner's 380 rates) opens with its first universities, about FIRST rates, and "Show all"; a search looks
-    // through every rate.
-    let seen = 0;
-    all.forEach((g) => { g.later = seen >= FIRST; seen += g.trs.length; });
-    let open = view.open || !all.some((g) => g.later);
-    const more = el('button', 'btn btn-sm cs-show-all');
-    more.type = 'button';
-    const hiddenRates = all.filter((g) => g.later).reduce((n, g) => n + g.trs.length, 0);
-    more.textContent = `Show all ${entry.rows.length} rates (${hiddenRates} more, ${all.filter((g) => g.later).length} more universities)`;
-    const limit = () => { all.forEach((g) => { g.tb.hidden = !open && g.later; }); more.hidden = open; };
-    more.addEventListener('click', () => { open = true; view.open = true; limit(); });
-    limit();
-    if (entry.rows.length > 8) {
-      const find = el('input', 'cs-find'); find.type = 'search';
-      find.placeholder = 'Search a university, level or note';
-      find.setAttribute('aria-label', `Search the commission structure of ${entry.intake}`);
-      const shown = el('p', 'cs-shown'); shown.hidden = true; shown.setAttribute('aria-live', 'polite');
-      const none = el('p', 'cs-none', 'No rate matches.'); none.hidden = true;
-      const filter = () => {
-        view.q = find.value;
-        const q = find.value.trim().toLowerCase();
-        let n = 0;
-        all.forEach(({ tb, trs }) => { let any = 0; trs.forEach((tr) => { const on = !q || tr.dataset.find.includes(q); tr.hidden = !on; if (on) any += 1; }); tb.hidden = !any; n += any; });
-        if (!q) limit(); else more.hidden = true;
-        none.hidden = n > 0;
-        shown.hidden = !q || !n;
-        shown.textContent = `${plural(n, 'rate', 'rates')} of ${entry.rows.length} match.`;
-      };
-      find.addEventListener('input', filter);
-      if (view.q) { find.value = view.q; filter(); }
-      box.append(find, shown, t, none, more);
-    } else box.append(t, more);
+    if (common.length) {
+      const note = el('div', 'cs-common');
+      const byCount = new Map(); common.forEach((c) => byCount.set(c.n, [...(byCount.get(c.n) || []), c.text]));
+      [...byCount.entries()].sort((x, y) => y[0] - x[0]).forEach(([n, texts]) => { const p = el('p', 'cs-common-line'); p.append(el('span', 'cs-common-who', n === entry.rows.length ? 'On every rate' : `On ${n} of ${entry.rows.length} rates`), el('span', 'cs-common-text', texts.join('; '))); note.append(p); });
+      box.append(note);
+    }
+    const long = entry.rows.length > 8;
+    // The tools: a search (each word must match: "sunderland pg"), the level, and the grouping.
+    const bar = el('div', 'cs-tools-bar');
+    const find = el('input', 'cs-find'); find.type = 'search';
+    find.placeholder = 'Search a university or level';
+    find.setAttribute('aria-label', `Search the commission structure of ${entry.intake}`);
+    const famCount = (f) => recs.filter((x) => x.fams.includes(f) || (f !== 'Other' && x.fams.includes('All'))).length;
+    const levelPick = el('select', 'cs-level-pick'); levelPick.setAttribute('aria-label', 'Level');
+    [['', `All levels (${recs.length})`], ...[...FAMS, 'Other'].map((f) => [f, `${f} (${famCount(f)})`]).filter(([f]) => recs.some((x) => x.fams.includes(f)))].forEach(([v, words]) => { const o = el('option', '', words); o.value = v; levelPick.append(o); });
+    const byPick = el('select', 'cs-by-pick'); byPick.setAttribute('aria-label', 'Group the rates');
+    [['university', 'By university'], ['level', 'By level']].forEach(([v, words]) => { const o = el('option', '', words); o.value = v; byPick.append(o); });
+    const shown = el('p', 'cs-shown'); shown.hidden = true; shown.setAttribute('aria-live', 'polite');
+    const tools = el('div', 'cs-tools-row');
+    if (long) tools.append(find);
+    if (long && levelPick.options.length > 2) tools.append(levelPick);
+    if (long) tools.append(byPick);
+    if (tools.children.length) bar.append(tools, shown);
+    const none = el('p', 'cs-none', 'No rate matches.'); none.hidden = true;
+    const more = el('button', 'btn btn-sm cs-show-all'); more.type = 'button';
+    const t = el('table', 'cs-table cs-read');
+    let all = [];
+    let open = view.open;
+    let mark = () => {}; // marks the university band to keep in sight (set once the table is on the page)
+    const span = canEdit ? 3 : 2;
+    const draw = () => {
+      t.replaceChildren();
+      t.classList.toggle('is-by-level', view.by === 'level');
+      const cols = el('colgroup');
+      ['cs-col-l', 'cs-col-c', ...(canEdit ? ['cs-col-a'] : [])].forEach((c) => cols.append(el('col', c)));
+      const head = el('tr');
+      [[view.by === 'level' ? 'University' : 'Level', 'cs-h-l'], ['Commission', 'cs-h-c']].forEach(([x, cls]) => { const th = el('th', cls, x); th.scope = 'col'; head.append(th); });
+      if (canEdit) { const th = el('th', 'cs-a'); th.append(el('span', 'cs-sr', 'Change')); head.append(th); }
+      const thead = el('thead'); thead.append(head);
+      t.append(cols, thead);
+      // The groups: by university in the PDF's order; or by level (each rate under the first level it names), universities A to Z.
+      let gs;
+      if (view.by === 'level') {
+        const order = [...FAMS, 'Other', 'All'];
+        gs = order.map((f) => ({ name: f === 'All' ? 'Every level' : f, recs: recs.filter((x) => x.fams[0] === f).sort((a, b) => a.uni.localeCompare(b.uni)) })).filter((g) => g.recs.length);
+      } else {
+        gs = groups(entry, own).map((g) => ({ name: g.name, university: g.university, universityId: g.universityId, recs: g.rows.map(({ index }) => recs[index]) }));
+      }
+      all = gs.map((g) => {
+        const tb = el('tbody', 'cs-group');
+        const gh = el('tr', 'cs-group-head');
+        const th = el('th', 'cs-u'); th.colSpan = span; th.scope = 'rowgroup';
+        th.append(el('span', 'cs-u-name', g.name));
+        if (view.by !== 'level' && g.university && !g.universityId && !inUniversities(list, g.university)) th.append(el('span', 'cs-mark', 'not in Universities'));
+        const cnt = el('span', 'cs-u-count');
+        th.append(cnt);
+        gh.append(th);
+        tb.append(gh);
+        // A Partner University's own rates (no university named) need no band naming it again.
+        if (view.by !== 'level' && gs.length === 1 && own && !g.university) tb.classList.add('is-solo');
+        const trs = g.recs.map((x) => {
+          const { r, index } = x;
+          const tr = el('tr', 'cs-rate');
+          const l = el('td', 'cs-l');
+          if (view.by === 'level') {
+            l.append(el('span', 'cs-l-name', x.uni));
+            if (r.level && r.level !== g.name) l.append(el('span', 'cs-l-sub', r.level));
+          } else l.append(el('span', 'cs-l-name', r.level || 'All levels'));
+          if (x.ownNotes) l.append(el('span', 'cs-n', x.ownNotes));
+          tr.append(l, commissionCell(r));
+          if (canEdit) {
+            const a = el('td', 'cs-a');
+            const what = `${x.uni}, ${r.level || 'All levels'}`;
+            a.append(iconBtn('cs-row-edit', 'pencil', `Edit ${what}`, () => onEdit(r, index)), iconBtn('cs-row-remove', 'cross', `Remove ${what}`, () => onRemove(r, index, x.uni)));
+            tr.append(a);
+          }
+          tr.dataset.find = x.words;
+          tb.append(tr);
+          return { tr, x };
+        });
+        t.append(tb);
+        return { tb, trs, cnt, unit: view.by === 'level' ? ['rate', 'rates'] : ['level', 'levels'] };
+      });
+      // A long table (a partner's 380 rates) opens with its first groups, about FIRST rates, and "Show all"; a search or a level looks
+      // through every rate.
+      let seen = 0;
+      all.forEach((g) => { g.later = seen >= FIRST; seen += g.trs.length; });
+      if (!all.some((g) => g.later)) open = true;
+      const hiddenRates = all.filter((g) => g.later).reduce((n, g) => n + g.trs.length, 0);
+      const hiddenGroups = all.filter((g) => g.later).length;
+      more.textContent = `Show all ${entry.rows.length} rates (${hiddenRates} more, ${hiddenGroups} more ${view.by === 'level' ? plural(hiddenGroups, 'level', 'levels').replace(/^\d+ /, '') : plural(hiddenGroups, 'university', 'universities').replace(/^\d+ /, '')})`;
+      filter();
+    };
+    const filter = () => {
+      view.q = find.value; view.level = levelPick.value;
+      const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const lv = levelPick.value;
+      const narrowed = Boolean(words.length || lv);
+      let n = 0;
+      all.forEach((g) => {
+        let any = 0;
+        g.trs.forEach(({ tr, x }) => {
+          const on = words.every((w) => x.words.includes(w)) && (!lv || x.fams.includes(lv) || (lv !== 'Other' && x.fams.includes('All')));
+          tr.hidden = !on; if (on) any += 1;
+        });
+        g.tb.hidden = !any || (!narrowed && !open && g.later);
+        g.cnt.textContent = narrowed && any !== g.trs.length ? `${any} of ${plural(g.trs.length, ...g.unit)}` : (g.trs.length > 1 ? plural(g.trs.length, ...g.unit) : '');
+        n += any;
+      });
+      more.hidden = narrowed || open;
+      none.hidden = n > 0;
+      shown.hidden = !narrowed;
+      shown.textContent = n ? `${plural(n, 'rate', 'rates')} of ${entry.rows.length} match.` : `No rate of ${entry.rows.length} matches.`;
+      mark();
+    };
+    more.addEventListener('click', () => { open = true; view.open = true; filter(); });
+    find.addEventListener('input', filter);
+    levelPick.addEventListener('change', filter);
+    byPick.addEventListener('change', () => { view.by = byPick.value; draw(); });
+    if (view.q) find.value = view.q;
+    if (view.level && [...levelPick.options].some((o) => o.value === view.level)) levelPick.value = view.level;
+    byPick.value = view.by;
+    draw();
+    // The tools stay at the top of the panel while a long table scrolls, the column names under them and each university's band under
+    // those (sticky, measured here so nothing overlaps whatever the zoom).
+    const place = () => {
+      // The bar sticks above the panel's top padding (its own top is negative), so the column names go under the part of it in sight.
+      const top = bar.isConnected && bar.children.length ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0) : 0;
+      const th = t.tHead ? t.tHead.offsetHeight : 0;
+      t.style.setProperty('--cs-top', `${top}px`);
+      t.style.setProperty('--cs-th', `${th}px`);
+    };
+    // Only the band of the university being read sticks (a sticky cell is held by the whole table, so every band passed would pile up
+    // there, a taller one showing under a shorter one): the last band whose group has reached the line under the column names.
+    let scroller = null; let ticking = false;
+    const current = () => {
+      ticking = false;
+      if (!t.isConnected) { if (scroller) scroller.removeEventListener('scroll', onScroll); scroller = null; return; }
+      const line = (t.tHead && t.tHead.rows[0] ? t.tHead.rows[0].cells[0].getBoundingClientRect().bottom : 0) + 1;
+      let now = null;
+      // A band reaching the one in sight takes its place (it never slides under it).
+      all.forEach((g) => { if (!g.tb.hidden && g.tb.getBoundingClientRect().top <= line + (g.tb.rows[0] ? g.tb.rows[0].offsetHeight : 0)) now = g.tb; });
+      all.forEach((g) => g.tb.classList.toggle('is-current', g.tb === now));
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(current); } };
+    const watch = () => {
+      if (scroller || !t.isConnected) return;
+      scroller = t.closest('.bp-sheet-body') || document.scrollingElement;
+      (scroller === document.scrollingElement ? window : scroller).addEventListener('scroll', onScroll, { passive: true });
+    };
+    mark = onScroll;
+    const settle = () => { place(); watch(); onScroll(); };
+    if (window.ResizeObserver) { const ro = new ResizeObserver(settle); ro.observe(bar); ro.observe(t); } else setTimeout(settle, 0);
+    if (bar.children.length) box.append(bar);
+    box.append(t, none, more);
     return box;
   }
 
@@ -653,6 +837,9 @@
         const top = el('div', 'cs-block-head');
         const words = el('div', 'cs-block-words');
         words.append(el('span', 'cs-intake-name', entry.intake), el('span', 'cs-meta', [countWords(entry), entry.savedAt ? `saved ${dayOf(entry.savedAt)}${entry.savedBy ? ` by ${entry.savedBy}` : ''}` : ''].filter(Boolean).join(' · ')));
+        // The units and the range at a glance ("Rates 10% to 22% · Fixed £1,500 to £3,000 · 40 tiered by students").
+        const glance = glanceWords(entry.rows);
+        if (glance.length) { const g = el('span', 'cs-glance'); glance.forEach((w) => g.append(el('span', 'cs-glance-part', w))); words.append(g); }
         top.append(words);
         const acts = el('div', 'cs-block-acts');
         const pdf = fileLink(kind, partner, entry.fileId); if (pdf) acts.append(pdf);
@@ -668,7 +855,7 @@
         }
         top.append(acts);
         block.append(top, details(entry, {
-          list: (ch && ch.universities) || [], own, canEdit, view: views[`${key}|${entry.intake}`] || (views[`${key}|${entry.intake}`] = { open: false, q: '' }),
+          list: (ch && ch.universities) || [], own, canEdit, view: views[`${key}|${entry.intake}`] || (views[`${key}|${entry.intake}`] = { open: false, q: '', level: '', by: 'university' }),
           onEdit: (row, index) => rateWindow({ kind, partner, entry, row, index, done }).catch((e) => say(e.message, true)),
           onRemove: async (row, index, uniName) => {
             const yes = await window.NiecUI.confirm(`${uniName}, ${row.level || 'All levels'}: ${row.commission}. Only this rate is removed from ${entry.intake}; the other rates stay.`, { title: 'Remove this rate?', confirmText: 'Remove', danger: true });
@@ -680,6 +867,8 @@
           },
         }));
       };
+      // The Universities names come first (to mark a university not there); until then the block says it is loading.
+      block.append(el('p', 'cs-loading', 'Loading the rates…'));
       ready.then(draw);
       blocks.push({ key: keyOf(list[0].intake), block });
     }
@@ -689,5 +878,6 @@
     return sec;
   }
 
-  window.CommissionStructure = { mount, readPdf };
+  // `view`: how a rate is read for the eye (for the tests; display only).
+  window.CommissionStructure = { mount, readPdf, view: { familiesOf, rateView, glanceWords, commonNotes } };
 }());
