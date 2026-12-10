@@ -125,7 +125,8 @@
     const canEdit = !viewer() && !BACKUP;
     actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? openEditor(u.id) : openOne(u.id))));
     return {
-      id: u.id, name: u.name, avatar: logoMark(u), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
+      // A university with no logo of its own in Universities shows its company's mark (Oxford International, Navitas; answer 72).
+      id: u.id, name: u.name, avatar: logoMark(u.logo ? u : (() => { const br = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(u.name); return br ? { ...u, logo: 'partner-logos/' + br.logo } : u; })()), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
       sub: u.status === 'Ended' ? PL.endedLine(u) : u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : 'Direct agreement',
       cells: {
         place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
