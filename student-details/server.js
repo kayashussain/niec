@@ -312,7 +312,9 @@ setInterval(() => { try { media.prune(); } catch (e) { /* tried again tomorrow *
 const sourceOptions = createSourceOptions(DATA_DIR);
 const b2b = createB2b(DATA_DIR);
 const AgentNames = require('../shared/agent-names');
-const agents = createB2b(DATA_DIR, { file: 'agents.json', filesFolder: 'agent-files', what: 'agent', nameProblem: (n) => (AgentNames.reservedAgentName(n) ? AgentNames.AGENT_NAME_REFUSAL(n) : '') });
+const agents = createB2b(DATA_DIR, { file: 'agents.json', filesFolder: 'agent-files', what: 'agent', nameProblem: (n) => (AgentNames.reservedAgentName(n) ? AgentNames.AGENT_NAME_REFUSAL(n) : ''),
+  // An agent's students are matched by this key (agent-portal.js): no two agents share it (the review of 10 Dec 2026, second round).
+  nameKey: (n) => require('./agent-portal').ownerKey(n) });
 // The commission structure of each intake on a partner (answer 72, 10 Dec 2026): read in the page, checked and saved by Admin or the Manager.
 const commissionStructures = require('./commission-structure').createCommissionStructure({
   direct, b2b, facts, activity, getWorkbook: () => current, partnerAccess, Teams: require('../shared/teams'), readJSONBody, sendJSON,

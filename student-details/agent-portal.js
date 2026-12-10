@@ -757,4 +757,4 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   return { handle, handlePublic, search, openRequests, isAgentUser, commissionFor, ownRows };
 }
 
-module.exports = { createAgentPortal, STAGE_GROUPS };
+module.exports = { createAgentPortal, STAGE_GROUPS, ownerKey };

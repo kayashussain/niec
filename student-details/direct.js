@@ -221,7 +221,11 @@ function createDirect(dir, {
   pdfOnly = true,
   // A check of a new name ('' when it is fine): agents refuse the words Student Recruit 360 itself uses (shared/agent-names.js).
   nameProblem = () => '',
+  // The key two names are the same by ('' when a name has none). Agents pass the key their students are matched by (agent-portal.js),
+  // so a card is never named so like another that its logins would see that agent's students (the review of 10 Dec 2026, second round).
+  nameKey = () => '',
 } = {}) {
+  const sameName = (a, b) => { if (a.toLowerCase() === b.toLowerCase()) return true; const k = nameKey(a); return Boolean(k) && nameKey(b) === k; };
   const file = path.join(dir, storeFile);
   const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), ...shareOf(u), ...contactOf(u), ...extrasOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   // The list (speed, 10 Dec 2026): a summary never shows the commission tables, so they are not worked out for it.
@@ -282,7 +286,7 @@ function createDirect(dir, {
       const cleaned = cleanOne({ name });
       if (!cleaned.name) return { error: `Please enter the ${what} name.` };
       { const problem = nameProblem(cleaned.name); if (problem) return { error: problem }; }
-      if (data.universities.some((u) => u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `That ${what} is already in the list.` };
+      if (data.universities.some((u) => sameName(u.name, cleaned.name))) return { error: `That ${what} is already in the list.` };
       if (data.universities.length >= LIMITS.items) return { error: 'The list is full.' };
       const uni = { ...cleaned, id: newId(), updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities: [...data.universities, uni] });
@@ -294,7 +298,8 @@ function createDirect(dir, {
       if (i === -1) return { error: `No such ${what}.` };
       const cleaned = cleanOne(input, data.universities[i]);
       if (cleaned.name !== data.universities[i].name) { const problem = nameProblem(cleaned.name); if (problem) return { error: problem }; }
-      if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `Another ${what} already has that name.` };
+      // The key is asked of a new name only: two cards already that alike (from before) can still be edited.
+      { const renamed = cleaned.name !== data.universities[i].name; const twin = data.universities.find((u, k) => k !== i && (renamed ? sameName(u.name, cleaned.name) : u.name.toLowerCase() === cleaned.name.toLowerCase())); if (twin) return { error: twin.name.toLowerCase() === cleaned.name.toLowerCase() ? `Another ${what} already has that name.` : `That name reads as ${twin.name}, already in the list. Choose a name that is clearly different.` }; }
       // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does, when it
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
       if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });

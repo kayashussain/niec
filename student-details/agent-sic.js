@@ -38,6 +38,7 @@ const REQUEST_STATUSES = ['Waiting', 'Paid', 'Refused'];
 const INVOICE_MAX = 5 * 1024 * 1024;
 const LIMITS = { earned: 2000, paid: 2000, requests: 500, waiting: 20, recent: 400 };
 const DAY = 86400000;
+const TWIN_MS = 60000; // the same payment or request again within a minute is a double press, not a second one
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 const dated = (row, col) => isDay(text(row && row[col]).slice(0, 10));
 const newId = () => crypto.randomBytes(6).toString('hex');
@@ -177,6 +178,8 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     const rates = ratesFor(card);
     const own = new Map(ownRows(card).map((f) => [f.row._id, f]));
     const nameOf = (id) => { const f = own.get(id); return f ? portal.nameOf(f.row) : ''; };
+    // The agent is sent the id of its own students only (the review): one no longer its own (moved, deleted) goes without it.
+    const ownId = (id) => (forAdmin || own.has(id) ? id : '');
     const students = visaRows(card).map(({ sheet, row }) => {
       const e = pay.earned.find((x) => x.studentId === row._id);
       return { id: row._id, name: portal.nameOf(row), university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), intake: sheet.name,
@@ -184,10 +187,10 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
         amount: e ? e.amount : null, currency: e ? e.currency : '', ...(forAdmin && e ? { at: e.at, by: e.by } : {}) };
     }).sort((a, b) => a.name.localeCompare(b.name));
     // An amount entered for a student who is no longer the agent's (or lost the visa date) still counts: it stays listed.
-    pay.earned.filter((e) => !students.some((s) => s.id === e.studentId)).forEach((e) => students.push({ id: e.studentId, name: nameOf(e.studentId) || 'A student no longer in your list', university: '', course: '', intake: '', rate: '', amount: e.amount, currency: e.currency, gone: true, ...(forAdmin ? { at: e.at, by: e.by } : {}) }));
-    const paid = pay.paid.map((p) => ({ id: p.id, date: p.date, amount: p.amount, currency: p.currency, studentId: p.studentId, student: p.studentId ? nameOf(p.studentId) : '', note: p.note, ...(forAdmin ? { at: p.at, by: p.by } : {}) }))
+    pay.earned.filter((e) => !students.some((s) => s.id === e.studentId)).forEach((e) => students.push({ id: ownId(e.studentId), name: nameOf(e.studentId) || 'A student no longer in your list', university: '', course: '', intake: '', rate: '', amount: e.amount, currency: e.currency, gone: true, ...(forAdmin ? { at: e.at, by: e.by } : {}) }));
+    const paid = pay.paid.map((p) => ({ id: p.id, date: p.date, amount: p.amount, currency: p.currency, studentId: ownId(p.studentId), student: p.studentId ? nameOf(p.studentId) : '', note: p.note, ...(forAdmin ? { at: p.at, by: p.by } : {}) }))
       .sort((a, b) => b.date.localeCompare(a.date));
-    const requests = pay.requests.map((r) => ({ id: r.id, amount: r.amount, currency: r.currency, studentId: r.studentId, student: r.studentId ? nameOf(r.studentId) : '', note: r.note, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null,
+    const requests = pay.requests.map((r) => ({ id: r.id, amount: r.amount, currency: r.currency, studentId: ownId(r.studentId), student: r.studentId ? nameOf(r.studentId) : '', note: r.note, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null,
       at: r.at, by: r.by, status: r.status, decidedAt: r.decidedAt, decidedBy: forAdmin ? r.decidedBy : (r.decidedBy ? 'NIEC' : ''), answer: r.answer })).sort((a, b) => b.at.localeCompare(a.at));
     return { students, paid, requests, balance: balanceOf(pay), currencies: CURRENCIES };
   }
@@ -207,11 +210,16 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
   }
 
   // ---- the agent's payment request (owner only): amount, currency, the student, a note, an invoice PDF as the body ----
-  async function paymentRequest(req, res, card) {
+  async function paymentRequest(req, res, cardAsked) {
+    let card = cardAsked;
     const u = req.user;
     const q = new URL(req.url, 'http://x').searchParams;
     let bytes;
     try { bytes = await readRawBody(req, INVOICE_MAX); } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'The invoice is bigger than 5 MB. Save it as a smaller PDF and try again.' : e.message }); return true; }
+    // The security review (10 Dec 2026, second round): the agent's card is read again once the invoice has arrived. An upload takes
+    // seconds; a payment Admin saved meanwhile was lost when the card read before it was written back.
+    card = agents.get(card.id);
+    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
     const amount = amountOf(q.get('amount'));
     if (amount === null) { sendJSON(res, 400, { error: 'Write the amount as a number above 0, for example 1250 or 1250.50.' }); return true; }
     const currency = text(q.get('currency')).toUpperCase();
@@ -227,6 +235,11 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     }
     const pay = paymentsOf(card);
     if (pay.requests.filter((r) => r.status === 'Waiting').length >= LIMITS.waiting) { sendJSON(res, 409, { error: `You have ${LIMITS.waiting} requests waiting already. NIEC answers them first.` }); return true; }
+    // A full list is refused (the review): a request past it was answered "sent" and then left out when the record was cleaned.
+    if (pay.requests.length >= LIMITS.requests) { sendJSON(res, 409, { error: 'Your list of payment requests is full. Please contact NIEC.' }); return true; }
+    // The same request again within a minute (a double press, or Send pressed again after a lost answer) is not sent twice.
+    const twin = pay.requests.find((r) => r.status === 'Waiting' && r.amount === amount && r.currency === currency && r.studentId === f.row._id && r.note === note && now().getTime() - Date.parse(r.at) < TWIN_MS);
+    if (twin) { sendJSON(res, 409, { error: 'This payment request was sent a moment ago. NIEC has it: see Your payment requests.' }); return true; }
     const rid = newId();
     if (invoice) { fs.mkdirSync(invoiceDir(card.id), { recursive: true }); writeFileAtomic(invoicePath(card.id, rid), bytes); }
     pay.requests.push({ id: rid, amount, currency, studentId: f.row._id, note, invoice, at: now().toISOString(), by: `${u.name}, ${card.name}`, status: 'Waiting', decidedAt: '', decidedBy: '', answer: '' });
@@ -241,7 +254,8 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
   }
 
   // ---- Admin's and the Manager's part on Partners > Agents ----
-  async function adminPayments(req, res, card, rest) {
+  async function adminPayments(req, res, cardAsked, rest) {
+    let card = cardAsked;
     const u = req.user;
     if (req.method === 'GET' && !rest) {
       const link = signupOf(card);
@@ -258,6 +272,9 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     if (req.method !== 'POST') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
     let body = {};
     try { body = (await readJSONBody(req, 8 * 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
+    // Read again after the body (the review): another save meanwhile (the agent's request, the Manager) is never written over.
+    card = agents.get(card.id);
+    if (!card) { sendJSON(res, 404, { error: 'No such agent.' }); return true; }
     const pay = paymentsOf(card);
     const own = new Map(ownRows(card).map((f) => [f.row._id, f]));
     const nameOf = (id) => { const f = own.get(id); return f ? portal.nameOf(f.row) : 'a student'; };
@@ -275,6 +292,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
         const currency = text(body.currency).toUpperCase();
         if (amount === null) { sendJSON(res, 400, { error: 'Write the amount as a number above 0, for example 1250 or 1250.50.' }); return true; }
         if (!CURRENCIES.includes(currency)) { sendJSON(res, 400, { error: 'Choose the currency: GBP or NPR.' }); return true; }
+        if (!was && pay.earned.length >= LIMITS.earned) { sendJSON(res, 409, { error: 'The list of amounts earned is full.' }); return true; }
         pay.earned = [...pay.earned.filter((e) => e.studentId !== sid), { studentId: sid, amount, currency, at: now().toISOString(), by: u.name }];
         line = `${card.name}: amount earned by the agent for ${nameOf(sid)} set to ${money(amount, currency)}${was ? ` (was ${money(was.amount, was.currency)})` : ''}`;
       }
@@ -288,6 +306,9 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
       if (!CURRENCIES.includes(currency)) { sendJSON(res, 400, { error: 'Choose the currency: GBP or NPR.' }); return true; }
       if (sid && !(ROW.test(sid) && own.has(sid))) { sendJSON(res, 400, { error: 'That student is not this agent\'s.' }); return true; }
       if (pay.paid.length >= LIMITS.paid) { sendJSON(res, 409, { error: 'The list of payments is full.' }); return true; }
+      // A double press is not a second payment (the review): the same payment saved less than a minute ago is refused with the reason.
+      const twinPaid = pay.paid.find((p) => p.date === date && p.amount === amount && p.currency === currency && p.studentId === sid && p.note === str(body.note, 500) && now().getTime() - Date.parse(p.at) < TWIN_MS);
+      if (twinPaid) { sendJSON(res, 409, { error: `The same payment (${money(amount, currency)} on ${date}) was saved less than a minute ago. If this really is a second payment, save it again in a minute.` }); return true; }
       pay.paid.push({ id: newId(), date, amount, currency, studentId: sid, note: str(body.note, 500), at: now().toISOString(), by: u.name });
       line = `${card.name}: payment to the agent of ${money(amount, currency)} on ${date}${sid ? ` for ${nameOf(sid)}` : ''}${str(body.note, 500) ? ` (${str(body.note, 120)})` : ''}`;
     } else if (/^\/paid\/[a-f0-9]{12}\/delete$/.test(rest)) {
@@ -409,8 +430,9 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
       if (req.method !== 'POST') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
       let body = {};
       try { body = (await readJSONBody(req, 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
-      if (!signupOf(card)) { sendJSON(res, 409, { error: `${card.name} has not made its sign-up link yet.` }); return true; }
-      const out = setSignup(card, body.on === true, u.name);
+      const fresh = agents.get(card.id);
+      if (!fresh || !signupOf(fresh)) { sendJSON(res, 409, { error: `${card.name} has not made its sign-up link yet.` }); return true; }
+      const out = setSignup(fresh, body.on === true, u.name);
       if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
       record(req, u, 'Edited partners', `${card.name}: student sign-up link switched ${out.link.on ? 'on' : 'off'}`);
       sendJSON(res, 200, { ok: true, signupLink: { url: `/apply/${out.link.token}`, on: out.link.on, at: out.link.at, by: out.link.by } });
@@ -444,7 +466,9 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
       if (!owner) { sendJSON(res, 403, { error: "Only your agent's owner switches the sign-up link on or off." }); return true; }
       let body = {};
       try { body = (await readJSONBody(req, 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
-      const out = setSignup(card, body.on === true, u.name);
+      const fresh = agents.get(card.id); // read again after the body: a sign-up meanwhile stays counted
+      if (!fresh || fresh.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
+      const out = setSignup(fresh, body.on === true, u.name);
       if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
       record(req, u, 'Agent sign-up link', `${u.name} (agent ${card.name}) switched the student sign-up link ${out.link.on ? 'on' : 'off'}`);
       sendJSON(res, 200, { ok: true, ...linkView(out.link, owner) });
