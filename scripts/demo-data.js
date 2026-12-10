@@ -284,6 +284,16 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
     cards[r._id].tasks = [...(cards[r._id].tasks || []), { id: `dae${String(i).padStart(9, '0')}`, team: 'agent', agent: agents[0].id, text: n.text, tag: n.tag, priority: 'high', by: n.by, at,
       done: Boolean(n.done), doneBy: n.done ? 'Gita Agent Team (demo) (' + PARTNERS[0] + ')' : '', doneAt: n.done ? new Date(Date.parse(at) + 8 * 3600000).toISOString() : '', comments }];
   });
+  // Answer 81: the first agent's earnings (made up): the amount earned for two of its students with the visa, one payment NIEC made and
+  // one payment request waiting; and its student sign-up link, switched on.
+  const visaRows = sheets.flatMap((s) => s.rows).filter((r) => r['RECEIVING PARTNER'] === PARTNERS[0] && r['VISA RECEIVED DATE']);
+  const earnedAt = new Date(now - 5 * DAY).toISOString();
+  agents[0].agentPayments = {
+    earned: visaRows.slice(0, 2).map((r, i) => ({ studentId: r._id, amount: [1200, 950][i], currency: 'GBP', at: earnedAt, by: 'Owner Demo' })),
+    paid: visaRows.length ? [{ id: 'da0000000001', date: dayIso(-3), amount: 600, currency: 'GBP', studentId: visaRows[0]._id, note: 'Bank transfer (demo), half of the first student', at: new Date(now - 3 * DAY).toISOString(), by: 'Owner Demo' }] : [],
+    requests: visaRows.length > 1 ? [{ id: 'db0000000001', amount: 950, currency: 'GBP', studentId: visaRows[1]._id, note: 'The commission of the second student (demo)', invoice: null, at: new Date(now - DAY).toISOString(), by: `Hari Agent (demo), ${PARTNERS[0]}`, status: 'Waiting', decidedAt: '', decidedBy: '', answer: '' }] : [],
+  };
+  agents[0].signupLink = { token: '5160000000000000000000a1', on: true, at: stamp, by: 'Hari Agent (demo)', recent: [] };
   return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS, agentName: PARTNERS[0] };
 }
 

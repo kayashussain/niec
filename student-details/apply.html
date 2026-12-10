@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<base href="/">
+<title>Study in the UK: sign up</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="stylesheet" href="book.css" />
+<link rel="stylesheet" href="agent-apply.css" />
+</head>
+<body class="bk-body">
+  <main class="bk-page" id="view">
+    <div class="bk-card ap-card" id="card">
+      <aside class="bk-about">
+        <div class="bk-logo"><span class="bk-mark" aria-hidden="true">SR</span><span class="bk-brand">Student Recruit 360</span></div>
+        <h1>Study in the UK</h1>
+        <p class="bk-dim" id="agentLine">Loading...</p>
+        <ol class="ap-steps">
+          <li>Tell us who you are and what you would like to study.</li>
+          <li>Your counsellor contacts you by phone or email.</li>
+          <li>Together you choose the university and the course, and apply.</li>
+        </ol>
+      </aside>
+      <form class="bk-main ap-form" id="form" novalidate hidden>
+        <h2 class="ap-h">Your details</h2>
+        <div class="bk-form ap-grid">
+          <label><span>First name <b>*</b></span><input name="first" required maxlength="120" autocomplete="given-name" /></label>
+          <label><span>Last name <b>*</b></span><input name="last" required maxlength="120" autocomplete="family-name" /></label>
+          <label><span>Email <b>*</b></span><input name="email" type="email" required maxlength="160" autocomplete="email" /></label>
+          <label><span>Phone <b>*</b></span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+977 98..." /></label>
+        </div>
+        <h2 class="ap-h">What you would like to study</h2>
+        <div class="bk-form ap-grid">
+          <label><span>Intake</span><select name="intake" id="intake"></select></label>
+          <label><span>Course or subject</span><input name="course" maxlength="200" placeholder="For example: Masters in Business" /></label>
+          <label class="ap-trap" aria-hidden="true"><span>Leave this empty</span><input name="website" tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <label class="ap-consent"><input type="checkbox" name="consent" /><span>I agree that my counsellor and NIEC may contact me about studying abroad and keep these details for that <b>*</b></span></label>
+        <p class="bk-msg" id="msg" role="alert"></p>
+        <div class="bk-go-row"><button class="bk-go" type="submit" id="send">Sign up</button></div>
+      </form>
+    </div>
+  </main>
+<script src="agent-apply.js"></script>
+</body>
+</html>
