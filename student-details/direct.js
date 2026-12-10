@@ -31,7 +31,8 @@ const MAGIC = {
 };
 const looksLike = (ext, bytes) => (MAGIC[ext] || []).some((m) => bytes.length >= m.length && bytes.subarray(0, m.length).equals(m));
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const MAX_FILES = 20;
+// Answer 74 (the owner, 10 Dec 2026): a partner keeps up to 60 files, its agreements and commission PDFs together (20 before).
+const MAX_FILES = 60;
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').slice(0, max) : '');
 const newId = () => crypto.randomBytes(6).toString('hex');
@@ -84,7 +85,9 @@ function clean(input, old = {}) {
     city: str(c && c.city, LIMITS.short).trim(),
   })).filter((c) => c.name || c.city);
   // The slabs: one row per band, e.g. level "UG", students "1 to 5", commission "15% of the first year fee".
-  const slabs = (Array.isArray(input.slabs) ? input.slabs : []).slice(0, LIMITS.slabs).map((s) => ({
+  // Answer 74: the typed slabs are no longer asked in the Edit window; a save without them keeps the ones stored (read in the commission
+  // structure part as "Earlier commission (typed)"). Sent on purpose, they are read as before.
+  const slabs = (Array.isArray(input.slabs) ? input.slabs : Array.isArray(old.slabs) ? old.slabs : []).slice(0, LIMITS.slabs).map((s) => ({
     level: str(s && s.level, LIMITS.short).trim(),
     students: str(s && s.students, LIMITS.short).trim(),
     commission: str(s && s.commission, LIMITS.short).trim(),
@@ -195,6 +198,8 @@ const viewDirect = (universities) => ({
 function createDirect(dir, {
   now = () => new Date(), starters = STARTERS, file: storeFile = 'direct-universities.json', filesFolder = 'direct-files',
   clean: cleanOne = clean, summary: summaryOf = summary, what = 'university',
+  // Answer 74: every file of a Partner University is a PDF (agreements and commission structures); B2B partners pass false.
+  pdfOnly = true,
 } = {}) {
   const file = path.join(dir, storeFile);
   const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
@@ -336,12 +341,12 @@ function createDirect(dir, {
       const ext = path.extname(shown).toLowerCase();
       if (!shown || !Object.prototype.hasOwnProperty.call(FILE_TYPES, ext)) return { error: 'Please upload a PDF, Word document (.doc, .docx) or an image (.png, .jpg).' };
       const kind = FILE_KINDS.includes(extra && extra.kind) ? extra.kind : '';
-      if (kind === 'agreement' && ext !== '.pdf') return { error: 'Please upload the agreement as a PDF.' };
+      if ((kind === 'agreement' || pdfOnly) && ext !== '.pdf') return { error: kind === 'agreement' ? 'Please upload the agreement as a PDF.' : 'Please upload a PDF.' };
       if (!bytes || !bytes.length) return { error: 'That file is empty.' };
       if (bytes.length > MAX_FILE_BYTES) return { error: 'That file is too large (the limit is 10 MB).' };
       if (!looksLike(ext, bytes)) return { error: 'That file is not really a ' + ext.slice(1).toUpperCase() + ' document. Please upload the original PDF, Word document or image.' };
       const current = agreementsOf(data.universities[i]);
-      if (current.length >= MAX_FILES) return { error: `This ${what} already has the most files allowed.` };
+      if (current.length >= MAX_FILES) return { error: `This ${what} already has ${MAX_FILES} files, the most allowed.` };
       const fid = newId();
       fs.mkdirSync(filesDir(id), { recursive: true });
       writeFileAtomic(path.join(filesDir(id), fid + ext), bytes);
@@ -378,4 +383,4 @@ function createDirect(dir, {
   };
 }
 
-module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, aboutOf, ABOUT_MAX, FILE_KINDS, fileWords, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, LIMITS, looksLike };
+module.exports = { createDirect, viewDirect, clean, applyRoute, endedNote, aboutOf, ABOUT_MAX, FILE_KINDS, fileWords, cleanPortal, cleanApplyEmail, STATUSES, TYPES, STARTERS, FILE_TYPES, MAX_FILE_BYTES, MAX_FILES, LIMITS, looksLike };

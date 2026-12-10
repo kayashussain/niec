@@ -410,7 +410,9 @@
     }
     // The Manager also sees the commission list of each intake and the notes; a team never receives them.
     if (data.access === 'commission' || (!viewer() && !settingUp())) {
-      section('Commission by intake', (p.commissions || []).length ? (() => {
+      // Answer 74 (10 Dec 2026): a B2B partner has one commission part, "Commission structure by intake" below, which also shows an
+      // old link or PDF of an intake; the old list shows on its own for Agents only.
+      if (KIND === 'agents') section('Commission by intake', (p.commissions || []).length ? (() => {
         const list = el('div', 'bp-people');
         p.commissions.forEach((c) => {
           const d = el('div', 'bp-person'); const w = el('div', 'bp-lines'); w.append(el('span', 'bp-strong', c.intake || 'Intake'));
@@ -483,9 +485,12 @@
     s3.append(contacts.node); steps.push(s3);
 
     const full = !settingUp();
-    const s4 = step(++n, 'Commission list by intake', 'A link or the PDF for each intake.');
-    const commissions = commissionEditor(id, p);
-    s4.append(commissions.node); if (full) steps.push(s4); else n -= 1;
+    // Answer 74: a B2B partner's commission is uploaded per intake in the panel ("Commission structure by intake"); the old step (a
+    // link or a PDF per intake) is offered for Agents only. A B2B save sends no list, so the stored one stays (b2b.js).
+    const oldCommission = KIND === 'agents' && full;
+    const s4 = oldCommission ? step(++n, 'Commission list by intake', 'A link or the PDF for each intake.') : null;
+    const commissions = oldCommission ? commissionEditor(id, p) : null;
+    if (s4) { s4.append(commissions.node); steps.push(s4); }
 
     const byIntake = Object.entries(st.intakes || {});
     const s6 = step(++n, 'Visas by intake', '');
@@ -505,11 +510,12 @@
 
     const bar = el('div', 'bp-savebar');
     const save = btn('btn btn-primary', 'Save', async () => {
-      if (wrongBoxes({ apply, applyCc, contacts, commissions: full ? commissions : null })) return;
+      if (wrongBoxes({ apply, applyCc, contacts, commissions })) return;
       try {
         // The end date is no longer asked; one kept in an older record stays as it was.
         const body = { name: name.input.value, status: status.input.value, city: city.input.value, agreementStart: start.input.value || (isoDay(p.agreementStart) ? '' : p.agreementStart || ''), agreementEnd: p.agreementEnd || '', contacts: contacts.values(), ...(about ? { about: about.input.value } : {}) };
-        if (full) Object.assign(body, { commissions: commissions.values(), notes: notes.input.value });
+        if (full) Object.assign(body, { notes: notes.input.value });
+        if (commissions) Object.assign(body, { commissions: commissions.values() });
         if (apply) Object.assign(body, { apply: apply.input.value, applyUser: applyUser.input.value, applyPassword: applyPassword.input.value, applyCc: applyCc.input.value });
         const saved = await api(`${API}/${id}`, body);
         // Saved: straight back to the list, where the card glows once (the owner, 15 Nov 2026: no "Back to the list" to press).

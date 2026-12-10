@@ -314,12 +314,9 @@
       if (prof) section('Agreements', PP.agreements(prof, { api: `/api/direct/${u.id}`, canUpload: level === 'full', after: () => { openView(u.id); loadList(); } }));
       // Admin and the Manager also see the commission and the agreement files; a team never receives them.
       if (level === 'commission' || level === 'full') {
-        if ((u.slabs || []).length || u.paymentTerms) {
-          const l = el('div', 'bp-people');
-          (u.slabs || []).forEach((x) => { const d = el('div', 'bp-person'); const w = el('div', 'bp-lines'); w.append(el('span', 'bp-strong', x.commission || ''), el('span', 'bp-muted', [x.level, x.students ? x.students + ' students' : ''].filter(Boolean).join(' · '))); d.append(w); l.append(d); });
-          if (u.paymentTerms) l.append(el('p', 'bp-notes', u.paymentTerms));
-          section('Commission', l);
-        }
+        // Answer 74 (10 Dec 2026): one commission part, "Commission structure by intake" below; the commission typed by hand before
+        // (the slabs) is read inside it as "Earlier commission (typed)". The payment terms keep their own part.
+        if (u.paymentTerms) section('Payment terms', el('p', 'bp-notes', u.paymentTerms));
         // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
         if (window.CommissionStructure && !BACKUP) window.CommissionStructure.mount(page, { kind: 'direct', partner: u, canEdit: level === 'full', reopen: () => openView(u.id) });
         if (u.notes) section('Notes', el('p', 'bp-notes', u.notes));
@@ -414,13 +411,13 @@
     const contacts = repeater([['name', 'Name', 'e.g. Sam Taylor (Regional Manager)'], ['phone', 'Phone', 'e.g. +44 7700 900000'], ['email', 'Email', 'name@university.ac.uk']], uni.contacts, 'Add a contact');
     s3.append(contacts.node);
 
-    // 4. Commission and payment
-    const s5 = step(4, 'Commission', '');
-    const slabs = repeater([['level', 'Level', 'UG, PG or All'], ['students', 'Students enrolled', 'e.g. 1 to 10'], ['commission', 'Commission', 'e.g. 15% or £1,500']], uni.slabs, 'Add a commission band');
+    // 4. Payment terms. Answer 74: the commission is uploaded per intake in the panel ("Commission structure by intake"); the bands
+    // typed by hand before are no longer asked here, and a save sends none, so the stored ones stay (direct.js clean).
+    const s5 = step(4, 'Payment terms', '');
     f.paymentTerms = area(uni.paymentTerms, 'When and how commission is paid.');
-    const pay = el('div', 'pu-fields'); pay.style.marginTop = '16px';
+    const pay = el('div', 'pu-fields');
     pay.append(field('Payment terms', f.paymentTerms, { wide: true }));
-    s5.append(slabs.node, pay);
+    s5.append(pay);
 
     // 6. Agreement files: uploaded and removed at once (they are not part of Save).
     const s6 = step(5, 'Agreement files', '');
@@ -436,7 +433,7 @@
         const row = el('div', 'pu-file');
         const link = BACKUP ? el('span', '', a.name) : el('a', 'pu-link', a.name);
         if (!BACKUP) { link.href = `/api/direct/${uni.id}/files/${a.id}`; link.setAttribute('download', a.name); }
-        const info = el('span', 'pu-hint', `${size(a.size)} · uploaded ${new Date(a.uploadedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep')}${a.uploadedBy ? ' by ' + a.uploadedBy : ''}`);
+        const info = el('span', 'pu-hint', `${size(a.size)} · uploaded ${new Date(a.uploadedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep')}${a.uploadedBy ? ' by ' + a.uploadedBy : ''}${a.validFrom ? ' · valid from ' + dayOf(a.validFrom) : ''}`);
         const rm = btn('pu-remove', 'Remove', async () => {
           if (!(await window.NiecUI.confirm(`Remove the agreement file ${a.name}?`, { title: 'Remove this file?', confirmText: 'Remove', danger: true }))) return;
           try { uni.agreements = (await api(`/api/direct/${uni.id}/files/${a.id}/delete`, {})).agreements; drawFiles(); loadList(); } catch (e) { say('editMsg', e.message, true); }
@@ -446,21 +443,28 @@
       }));
     }
     drawFiles();
-    const pick = el('input'); pick.type = 'file'; pick.accept = '.pdf,.doc,.docx,.png,.jpg,.jpeg'; pick.setAttribute('aria-label', 'Agreement file');
-    const up = btn('btn btn-sm', 'Upload', async () => {
+    // Answer 74 (10 Dec 2026): a PDF only, marked as an agreement, with the day it is valid from if wanted (as the panel's Upload
+    // agreement, partner-panel.js). Files uploaded before (Word, pictures) stay in the list above.
+    const pick = el('input'); pick.type = 'file'; pick.accept = '.pdf,application/pdf'; pick.setAttribute('aria-label', 'The agreement (PDF)');
+    const pickWrap = el('label', 'p-field pu-agree-pick');
+    pickWrap.append(el('span', 'p-label', 'The agreement (PDF, 10 MB at most)'), pick);
+    const valid = window.Portal.field('Valid from (optional)', { kind: 'date', hint: 'The day this agreement or renewal starts.' });
+    const up = btn('btn btn-sm', 'Upload agreement', async () => {
       const file = pick.files && pick.files[0];
-      if (!file) { say('editMsg', 'Choose the agreement file first.', true); return; }
+      if (!file) { say('editMsg', 'Choose the agreement PDF first.', true); return; }
+      if (!/\.pdf$/i.test(file.name)) { say('editMsg', 'Please choose a PDF.', true); return; }
       if (file.size > 10 * 1024 * 1024) { say('editMsg', 'That file is too large (the limit is 10 MB).', true); return; }
       say('editMsg', 'Uploading...'); up.disabled = true;
       try {
-        const res = await fetch(`/api/direct/${uni.id}/files?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        const q = `name=${encodeURIComponent(file.name)}&kind=agreement${valid.input.value ? '&validFrom=' + encodeURIComponent(valid.input.value) : ''}`;
+        const res = await fetch(`/api/direct/${uni.id}/files?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || 'Could not upload it.');
-        uni.agreements = json.agreements; pick.value = ''; drawFiles(); loadList(); say('editMsg', ''); window.NiecUI.toast('Agreement uploaded', { type: 'success' });
+        uni.agreements = json.agreements; pick.value = ''; valid.input.value = ''; drawFiles(); loadList(); say('editMsg', ''); window.NiecUI.toast('Agreement uploaded', { type: 'success' });
       } catch (e) { say('editMsg', e.message, true); }
       up.disabled = false;
     });
-    const picker = el('div', 'bar'); picker.append(pick, up);
+    const picker = el('div', 'pu-agree-up'); picker.append(pickWrap, valid.wrap, up);
     s6.append(fileList, picker);
 
     form.append(s1, s2, s3, s5, s6);
@@ -485,7 +489,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const body = Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value]));
-      Object.assign(body, { campuses: campuses.values(), slabs: slabs.values(), contacts: contacts.values() });
+      Object.assign(body, { campuses: campuses.values(), contacts: contacts.values() });
       // An older day typed by hand that the calendar cannot read is kept until a day is chosen.
       if (!body.agreementStart && uni.agreementStart && !isoDay(uni.agreementStart)) body.agreementStart = uni.agreementStart;
       // What the page no longer asks is sent back as it was, so nothing stored is lost; the status changes only with Stop working with

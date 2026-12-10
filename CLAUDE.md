@@ -524,3 +524,13 @@ Read this before proposing or building any change. README.md explains the system
     stored data (About, dated agreements, commission tables) is approved. Also on 10 Dec: "Suva Consultancy" is read as Suva
     Education Consultancy (partner-names.js ALSO; nothing stored rewritten).
 
+
+## The owner's answer (10 Dec 2026, answer 74: partner files and one commission part)
+
+74. **A partner keeps up to 60 files** (agreements and commission PDFs together; 20 before). **Partner Universities take PDFs only**,
+    the Edit window's Agreement files too, marked as an agreement with an optional Valid from (files uploaded before stay and show).
+    **One commission part: "Commission structure by intake".** The old B2B "Commission by intake" (link or PDF) and the Partner
+    Universities' typed Commission are no longer separate parts nor asked in Edit (Agents keep theirs); an old intake with no structure
+    shows inside it with "Link ↗" / "PDF ↗" and Upload commission structure, an old link beside a saved one, and the typed bands as
+    "Earlier commission (typed)" until a structure is saved. Stored data unchanged: a save without the old lists keeps them.
+    See `test/answer-74.test.js`.

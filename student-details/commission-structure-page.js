@@ -342,7 +342,7 @@
           say(`The commission structure of ${chosen} is saved for ${partner.name}.`);
           if (after) after();
         } catch (e) {
-          // Deep review 5: a table the server refused leaves no PDF behind (it would fill the partner's files, 20 at most, unseen).
+          // Deep review 5: a table the server refused leaves no PDF behind (it would fill the partner's files, 60 at most since answer 74, unseen).
           if (uploaded) {
             try { const r = await fetch(`/api/${kind}/${partner.id}/files/${uploaded}/delete`, { method: 'POST' }); const j = await r.json().catch(() => ({})); if (r.ok && j.agreements) partner.agreements = j.agreements; } catch (err) { /* kept among the files */ }
           }
@@ -357,7 +357,7 @@
   }
 
   // ---- choosing the intake and the PDF ----
-  function upload({ kind, partner, after }) {
+  function upload({ kind, partner, after, intake }) {
     const { el, dialog } = P();
     return loadChoices().then((ch) => dialog('Upload commission structure (PDF)', (body, close) => {
       const dlg = body.closest('dialog'); if (dlg) dlg.classList.add('cs-dialog', 'cs-pick');
@@ -365,7 +365,9 @@
       // The next intake that has no table yet is offered first (December: January of the next year).
       const nowKey = keyOf(new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }));
       const next = ch.intakes.find((n) => !saved.includes(n) && keyOf(n) > nowKey) || ch.intakes.find((n) => keyOf(n) > nowKey) || ch.intakes[ch.intakes.length - 1];
-      const pick = P().field('Intake', { kind: 'select', choices: ch.intakes, value: next, required: true });
+      // Answer 74: from an old intake's "Upload commission structure", that intake is chosen (offered even when it is no longer listed).
+      const offered = intake && !ch.intakes.includes(intake) ? [intake, ...ch.intakes] : ch.intakes;
+      const pick = P().field('Intake', { kind: 'select', choices: offered, value: intake || next, required: true });
       body.append(el('p', 'cs-notice', `The PDF is read on this computer and shown as a table to check. Nothing is kept until you press Save in the next window.`), pick.wrap);
       const replaces = el('p', 'cs-replaces');
       const showReplaces = () => { replaces.textContent = saved.includes(pick.input.value) ? `${pick.input.value} already has a commission structure: saving replaces its table (the old PDF stays among the files).` : ''; replaces.hidden = !replaces.textContent; };
@@ -436,8 +438,62 @@
     if (canEdit) hd.append(btn('btn btn-sm cs-upload', 'Upload commission structure (PDF)', () => upload({ kind, partner, after }).catch((e) => say(e.message, true))));
     sec.append(hd);
     const list = (partner.commissionStructures || []).slice().sort((a, b) => keyOf(b.intake).localeCompare(keyOf(a.intake)));
-    if (!list.length) sec.append(el('p', 'bp-none', canEdit ? 'None uploaded yet. Upload an intake\'s PDF: the portal reads it into a table for you to check.' : 'None uploaded yet.'));
+    // Answer 74 (the owner, 10 Dec 2026): one commission part. A B2B partner's old "Commission by intake" (a link or a PDF per intake)
+    // is read here: an intake with no saved structure shows its old Link and PDF with Upload commission structure; where both exist,
+    // the old link shows inside that intake. Nothing stored is changed.
+    const sameIntake = (a, b) => keyOf(a).toLowerCase() === keyOf(b).toLowerCase();
+    const oldOf = {};
+    (partner.commissions || []).forEach((c) => {
+      if (!c || !(c.link || c.fileId)) return;
+      const name = String(c.intake || '').trim() || 'Intake not named';
+      const key = Object.keys(oldOf).find((k) => sameIntake(k, name)) || name;
+      const o = oldOf[key] || (oldOf[key] = { intake: key, link: '', fileId: '' });
+      if (!o.link && c.link) o.link = c.link;
+      if (!o.fileId && c.fileId) o.fileId = c.fileId;
+    });
+    const oldFor = (intake) => Object.values(oldOf).find((o) => sameIntake(o.intake, intake));
+    const oldOnly = Object.values(oldOf).filter((o) => !list.some((e) => sameIntake(e.intake, o.intake)));
+    const outLink = (words, href, label) => { const a = el('a', 'bp-link cs-old-link', words); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', label); return a; };
+    const oldLinks = (o, onlyLink) => {
+      const out = [];
+      if (o.link) out.push(outLink('Link ↗', o.link, `The commission link of ${o.intake}`));
+      const f = !onlyLink && o.fileId && (partner.agreements || []).find((a) => a.id === o.fileId);
+      if (f) out.push(outLink('PDF ↗', kind === 'b2b' ? `/api/b2b/${partner.id}/files/${f.id}?open=1` : `/api/direct/${partner.id}/files/${f.id}`, `The commission PDF of ${o.intake}`));
+      return out;
+    };
+    // A Partner University's commission typed by hand before (level, commission, students), for reading until a structure is saved.
+    const typed = !list.length ? (partner.slabs || []).filter((x) => x && (x.level || x.commission || x.students)) : [];
+    if (!list.length && !oldOnly.length && !typed.length) sec.append(el('p', 'bp-none', canEdit ? 'None uploaded yet. Upload an intake\'s PDF: the portal reads it into a table for you to check.' : 'None uploaded yet.'));
     const ready = loadChoices().catch(() => ({ universities: [] })); // the Universities names, to mark a university that is not there
+    const blocks = [];
+    oldOnly.forEach((o) => {
+      const block = el('div', 'cs-block cs-block-old');
+      const top = el('div', 'cs-block-head');
+      const words = el('div', 'cs-block-words');
+      words.append(el('span', 'cs-intake-name', o.intake), el('span', 'cs-meta', 'Kept from before: no table yet'));
+      const acts = el('div', 'cs-block-acts');
+      acts.append(...oldLinks(o, false));
+      if (canEdit) acts.append(btn('btn btn-sm cs-upload-old', 'Upload commission structure', () => upload({ kind, partner, intake: o.intake === 'Intake not named' ? '' : o.intake, after }).catch((e) => say(e.message, true))));
+      top.append(words, acts);
+      block.append(top);
+      blocks.push({ key: keyOf(o.intake), block });
+    });
+    if (typed.length) {
+      const block = el('div', 'cs-block cs-block-old cs-typed');
+      const top = el('div', 'cs-block-head');
+      const words = el('div', 'cs-block-words');
+      words.append(el('span', 'cs-intake-name', 'Earlier commission (typed)'), el('span', 'cs-meta', 'Typed by hand before; for reading until a commission structure is saved'));
+      top.append(words);
+      const t = el('table', 'cs-table');
+      const head = el('tr'); ['Level', 'Commission', 'Students'].forEach((x) => head.append(el('th', '', x)));
+      const thead = el('thead'); thead.append(head);
+      const tbody = el('tbody');
+      typed.forEach((x) => { const tr = el('tr'); tr.append(el('td', 'cs-l', x.level || 'All'), el('td', 'cs-c', x.commission || ''), el('td', 'cs-n', x.students || '')); tbody.append(tr); });
+      t.append(thead, tbody);
+      const box = el('div', 'cs-block-table'); box.append(t);
+      block.append(top, box);
+      blocks.push({ key: '', block });
+    }
     list.forEach((entry) => {
       const block = el('div', 'cs-block');
       const top = el('div', 'cs-block-head');
@@ -446,6 +502,7 @@
       top.append(words);
       const acts = el('div', 'cs-block-acts');
       const pdf = fileLink(kind, partner, entry.fileId); if (pdf) acts.append(pdf);
+      const was = oldFor(entry.intake); if (was) acts.append(...oldLinks(was, true));
       if (canEdit) {
         acts.append(btn('btn btn-sm', 'Correct', () => review({ kind, partner, intake: entry.intake, rows: entry.rows, fileId: entry.fileId, after }).catch((e) => say(e.message, true))));
         acts.append(btn('btn btn-sm cs-remove-intake', 'Remove', async () => {
@@ -459,8 +516,10 @@
       const slot = el('div');
       block.append(slot);
       ready.then((ch) => slot.replaceChildren(table(entry, (ch && ch.universities) || [], kind === 'direct' ? partner.name : '')));
-      sec.append(block);
+      blocks.push({ key: keyOf(entry.intake), block });
     });
+    // Newest intake first, the saved ones and the old ones together; the typed commission (no intake) last.
+    blocks.sort((a, b) => (!a.key) - (!b.key) || b.key.localeCompare(a.key)).forEach((b) => sec.append(b.block));
     page.append(sec);
     return sec;
   }

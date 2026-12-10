@@ -21847,6 +21847,9 @@ html.app-chrome:not([data-theme="dark"]):root body.p-student #view .lg-pay-block
 .app-chrome :where(body.sr360-admin) td[data-label]::before {
   font-size: 12px;
 }
+.app-chrome:not([data-theme="dark"]) :where(body.sr360-admin) table.cs-table tr {
+  border-bottom: 0;
+}
 }
 .app-chrome:not([data-theme="dark"]) .activity-entry {
   border-bottom: 1px solid var(--border);

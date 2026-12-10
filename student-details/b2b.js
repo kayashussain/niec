@@ -13,7 +13,9 @@ function cleanPartner(input, old = {}) {
     name: str(c && c.name, LIMITS.short).trim(), email: str(c && c.email, LIMITS.short).trim(), phone: str(c && c.phone, LIMITS.short).trim(),
   })).filter((c) => c.name || c.email || c.phone);
   // The commission structure of each intake: a link to where it is written (the PDF files are uploaded beside it).
-  const commissions = (Array.isArray(input.commissions) ? input.commissions : []).slice(0, 40).map((c) => {
+  // Answer 74 (10 Dec 2026): the Edit window no longer asks for these (the commission structure part reads them); a save without them
+  // keeps the ones stored. Sent on purpose, they are read as before.
+  const commissions = (Array.isArray(input.commissions) ? input.commissions : Array.isArray(old.commissions) ? old.commissions : []).slice(0, 40).map((c) => {
     const link = str(c && c.link, 500).trim();
     // The PDF of the intake's commission list is one of the files uploaded for the partner (named by its id).
     const fileId = /^[a-f0-9]{12}$/.test(String(c && c.fileId)) && (old.agreements || []).some((a) => a.id === c.fileId) ? c.fileId : '';
@@ -71,7 +73,7 @@ const summary = (p) => ({
 });
 
 const createB2b = (dir, options = {}) => createDirect(dir, {
-  starters: [], file: 'b2b-partners.json', filesFolder: 'b2b-files', clean: cleanPartner, summary, what: 'partner', ...options,
+  starters: [], file: 'b2b-partners.json', filesFolder: 'b2b-files', clean: cleanPartner, summary, what: 'partner', pdfOnly: false, ...options,
 });
 
 module.exports = { createB2b, cleanPartner, partnerProblem };

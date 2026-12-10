@@ -103,6 +103,14 @@ td[data-label="Last login"], td[data-label="Logged in"], td[data-label="Last act
   td { padding: 4px 0; border: none; display: flex; gap: 10px; }
   td[data-label]::before { content: attr(data-label); flex: 0 0 96px; color: var(--dim); font-size: 12px; }
   .actions { justify-content: flex-start; }
+  /* 🔴 CSS CHANGED (2026-12-10): answer 74, the commission structure tables | from: on Partner Universities below 1180px each table of
+     "Commission structure by intake" (and its Upload and Correct window) fell apart into unlabelled lines, as on no B2B partner | to: they
+     stay tables, as on B2B partners */
+  table.cs-table { display: table; }
+  table.cs-table thead { display: table-header-group; }
+  table.cs-table tbody { display: table-row-group; }
+  table.cs-table tr { display: table-row; width: auto; padding: 0; border-bottom: 0; }
+  table.cs-table td { display: table-cell; width: auto; }
 }
 
 /* Activity */

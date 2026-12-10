@@ -55,6 +55,10 @@
   .pu-remove:hover { text-decoration: underline; }
   .pu-add-row { margin-top: 12px; }
   .pu-files { display: grid; gap: 10px; margin-bottom: 14px; }
+  /* Answer 74 (2026-12-10): the Edit window's Upload agreement: the PDF, Valid from (optional) and the button on one line, wrapping on a narrow window */
+  .pu-agree-up { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; }
+  .pu-agree-up > .p-field { flex: 1 1 220px; min-width: 0; margin: 0; }
+  .pu-agree-up input[type="file"] { max-width: 100%; }
   .pu-file { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; }
   .pu-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px -4px 0; padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 -10px 30px -24px rgba(29, 47, 82, .5); }
   .pu-savebar .grow { flex: 1 1 auto; }
