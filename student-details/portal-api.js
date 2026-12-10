@@ -146,7 +146,7 @@ function createPortalApi({
   const nobodyIn = (id) => Boolean(accounts && accounts.people) && membersOf(id).length === 0;
   const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id), ...(d.source ? { branch: true } : {}) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
   const teamLabel = (id) => (id === HEAD ? headLabel() : id === AGENT_TEAM ? 'the agent' : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
-  // ---- "What NIEC needs from you" (the owner, 10 Dec 2026, CLAUDE.md answer 80.1) ----
+  // ---- NIEC's tasks for an agent (the owner, 10 Dec 2026, CLAUDE.md answers 80.1 and 84: simply tasks, as between NIEC's teams) ----
   // Admin, the Manager and the Application Team give the student's own agent a task: a card task { team: 'agent', agent: <agent card
   // id> }, offered in "Who should do it?" only on that agent's students. The agent's logins (owner and team) see it on their Today and
   // answer it there (agent-portal.js); nobody at NIEC has the team 'agent', so it reaches no NIEC Today but Admin's, the Manager's and
@@ -3578,19 +3578,18 @@ function createPortalApi({
     if (!name) return { status: 403, json: { error: 'Your agent is not set up.' } };
     const given = body && body.fields && typeof body.fields === 'object' ? body.fields : {};
     const fields = {};
-    // The details, and (answer 80, the steps of Add student) the university and course the student wants, chosen from Universities or
-    // typed. Nothing else an agent sends is written: never a University Partner, a Student Source or a stage.
-    ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UNIVERSITY NAME', 'COURSE NAME'].forEach((col) => {
+    // The student's details only (answer 84: step by step, Add student first; the course is found and shortlisted on the card after).
+    // Nothing else an agent sends is written: never a course, a University Partner, a Student Source or a stage.
+    ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER'].forEach((col) => {
       const v = typeof given[col] === 'string' ? given[col].replace(/\s+/g, ' ').trim().slice(0, 300) : '';
       if (v) fields[col] = col === 'EMAIL' ? v.toLowerCase() : v;
     });
     if (!fields['FIRST NAME'] || !fields['LAST NAME']) return { status: 400, json: { error: "Please enter the student's first and last name." } };
-    if (fields['COURSE NAME'] && !fields['UNIVERSITY NAME']) return { status: 400, json: { error: 'Choose the university of the course too.' } };
     if (!fields.EMAIL && !fields['CONTACT NUMBER']) return { status: 400, json: { error: "Please enter the student's email or phone number." } };
     if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
     if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
     if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
-    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. If the student is yours, tell your contact at NIEC (shown on Today).', exists: true } };
+    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. If the student is yours, tell your account manager (shown on Today).', exists: true } };
     const sheet = currentIntake();
     if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
     // The first step of Add student asks the same checks before the agent goes on (`check`): nothing is written.

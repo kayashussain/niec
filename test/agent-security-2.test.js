@@ -149,8 +149,9 @@ test('an agent is never named so like another that its logins see the other agen
   assert.strictEqual(r.status, 400, r.text);
   assert.match(r.json.error, /reads as/);
   const owner = await client('agentowner');
-  const list = await owner('GET', '/api/agent/students');
-  assert.ok(!list.json.students.some((s) => s.id === theirs._id), 'the other agent\'s student never reaches this agent');
+  const list = await owner('GET', '/api/data');
+  assert.ok(!list.json.sheets.some((sh) => sh.rows.some((x) => x._id === theirs._id)), 'the other agent\'s student never reaches this agent');
+  assert.strictEqual((await owner('GET', `/api/cards/${theirs._id}`)).status, 404);
   // A new agent with such a name is refused too; a clearly different name and a change of its own spelling are fine.
   assert.strictEqual((await admin('POST', '/api/agents', { name: `${lookAlike}.` })).status, 400);
   assert.strictEqual((await admin('POST', `/api/agents/${agent.id}`, { ...card, name: agent.name.toLowerCase() })).status, 200);

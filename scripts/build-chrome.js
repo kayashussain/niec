@@ -3909,6 +3909,25 @@ ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-a
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary { background: #166534; color: #fff; border: 0; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary:hover { background: #14532d; }
+/* An agent's Today (the owner, 10 Dec 2026, answer 84): the branch's Today, its tasks on the left and "Your account manager" at the
+   side, a white card with a hairline, the canvas green for its buttons. */
+${TT} .td-agent-two { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+${TT} .td-agent-two > * { min-width: 0; }
+${TT} .td-agent-am { position: sticky; top: 16px; padding: 18px 18px 16px; border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; }
+${TT} .td-agent-am h2 { margin: 0 0 12px; font-size: 15px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${TT} .td-agent-am-who { display: flex; align-items: center; gap: 12px; }
+${TT} .td-agent-am-who b { display: block; font-size: 15px; font-weight: 600; color: #16181d; }
+${TT} .td-agent-am-who small { display: block; margin-top: 2px; font-size: 13px; color: #69707c; }
+${TT} .td-agent-am-av { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #e6f2ea; color: #14532d; font-size: 14px; font-weight: 600; }
+${TT} .td-agent-am-lines { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid #eef0f3; display: grid; gap: 6px; font-size: 14px; color: #3c4149; overflow-wrap: anywhere; }
+${TT} .td-agent-am-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+${TT} .td-agent-am-acts .btn { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #14532d; font-size: 14px; font-weight: 500; text-decoration: none; }
+${TT} .td-agent-am-acts .btn:hover { background: #f0f7f2; }
+${TT} .td-agent-am-none { margin: 0; font-size: 14px; line-height: 1.5; color: #69707c; }
+@media (max-width: 1100px) {
+${TT} .td-agent-two { grid-template-columns: minmax(0, 1fr); }
+${TT} .td-agent-am { position: static; }
+}
 /* Narrower windows (browser zoom in): the tiles go two by two and the search box gives way, nothing spills sideways. */
 @media (max-width: 1180px) {
 ${TT} .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

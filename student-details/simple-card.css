@@ -561,3 +561,22 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .np-flag { display: inline-block; margin-left: 4px; color: #b45309; font-size: 13px; line-height: 1; cursor: help; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-hint { margin: 4px 0 0 !important; color: #69707c !important; font-size: 12.5px !important; font-weight: 400 !important; line-height: 1.4 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-hint.is-warn { color: #8a4a05 !important; }
+
+/* An agent's card (the owner, 10 Dec 2026, answer 84: step by step): its four steps under the tabs, each ticked only by what is saved
+   (decision 2), the next one with its button; and the Request application submission window. */
+#view#view#view#view#view.nc .sc-agent-steps { margin: 0 0 16px !important; padding: 12px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .sc-agent-step-list { display: flex !important; flex-wrap: wrap !important; gap: 8px 22px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+#view#view#view#view#view.nc .sc-agent-step { display: inline-flex !important; align-items: center !important; gap: 8px !important; font-size: 14px !important; color: #69707c !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-done, #view#view#view#view#view.nc .sc-agent-step.is-next { color: #16181d !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-next .sc-agent-step-name { font-weight: 600 !important; }
+#view#view#view#view#view.nc .sc-agent-dot { display: inline-grid !important; place-items: center !important; flex: none !important; width: 22px !important; height: 22px !important; border-radius: 50% !important; border: 1.5px solid #c9ced6 !important; background: #fff !important; font-size: 12px !important; font-weight: 600 !important; color: #69707c !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-next .sc-agent-dot { border-color: #166534 !important; color: #166534 !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-done .sc-agent-dot { border-color: #166534 !important; background: #166534 !important; color: #fff !important; }
+#view#view#view#view#view.nc .sc-agent-dot svg { width: 13px !important; height: 13px !important; }
+#view#view#view#view#view.nc .sc-agent-req { display: inline-flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .sc-agent-why { font-size: 13px !important; color: #69707c !important; }
+#view#view#view#view#view.nc button[disabled].nc-btn, #view#view#view#view#view.nc button[disabled].nc-link { opacity: .55 !important; cursor: not-allowed !important; }
+dialog.p-dialog .sc-agent-pick { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+dialog.p-dialog .sc-agent-pick label { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+dialog.p-dialog .sc-agent-pick input { margin-top: 2px; accent-color: #166534; }
+dialog.p-dialog .sc-agent-words { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #e7e9ee; border-radius: 10px; background: #f8f9fb; font: 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }

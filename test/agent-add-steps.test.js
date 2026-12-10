@@ -1,7 +1,6 @@
-// The agent's Add student in four steps (the owner, 10 Dec 2026, CLAUDE.md answer 80): Student details, Course, Documents, Review.
-// The server side: the first step's check writes nothing; the student is the agent's own; the university and course chosen are written
-// as the student's University and Course (no partner ever from the agent; NIEC's rules for the partner unchanged) and named in the task
-// to NIEC; the documents go up through the agent's own documents route: the owner and a team member may, another agent never.
+// The agent's step by step (the owner, 10 Dec 2026, CLAUDE.md answer 84): Add student (the details only), then Find course and Shortlist
+// on the card, then the Documents, then Request application submission (one task to NIEC with the shortlisted courses, confirmed first).
+// The student is the agent's own; no partner, course, source or stage is ever written from the agent; nothing moves by itself.
 // Made-up students and accounts only.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -82,16 +81,16 @@ async function demoServer(t) {
 }
 
 
-test('answer 80: Add student in steps: the check writes nothing, the course is written and named, no partner from the agent, documents by the owner and a member only', async (t) => {
+test('answer 84: step by step: Add student writes the details only, then the card shortlists, takes the documents and asks NIEC to submit', async (t) => {
   const { agent, mine, client } = await demoServer(t);
   const ag = await client('agentowner');
   const member = await client('agentmember');
   const otherAgent = await client('otheragent');
   const owner = await client('owner');
-  const count = async () => (await ag('GET', '/api/agent/students')).json.students.length;
+  const count = async () => (await ag('GET', '/api/data')).json.sheets.reduce((n, sh) => n + sh.rows.length, 0);
   const before = await count();
 
-  // Step 1's check: the same checks, nothing written, and the duplicate check names nobody.
+  // The check: the same checks, nothing written, and the duplicate check names nobody.
   const fields = { 'FIRST NAME': 'Stepwise', 'LAST NAME': 'Madeup', EMAIL: 'stepwise.madeup@example.com' };
   const ok = await ag('POST', '/api/agent/students', { fields, check: true });
   assert.strictEqual(ok.status, 200, ok.text);
@@ -101,51 +100,71 @@ test('answer 80: Add student in steps: the check writes nothing, the course is w
   const dup = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'X', 'LAST NAME': 'Y', EMAIL: mine.EMAIL }, check: true });
   assert.strictEqual(dup.status, 409);
   assert.ok(!dup.text.includes(mine['FIRST NAME']), 'the duplicate is not named');
-  // A course needs its university.
-  assert.strictEqual((await ag('POST', '/api/agent/students', { fields: { ...fields, 'COURSE NAME': 'MSc Data Science' } })).status, 400);
-  assert.strictEqual(await count(), before);
 
-  // Send: the university and course chosen are written; a partner, a source, a stage or a receiving partner sent by hand are not.
+  // Step 1, Add student: the details only. A university, course, partner, source, stage or receiving partner sent by hand is not written.
   const add = await member('POST', '/api/agent/students', {
     fields: { ...fields, 'UNIVERSITY NAME': 'Sheffield Hallam University', 'COURSE NAME': 'BA (Hons) Business Management', [UP]: 'Adventus', 'STUDENT SOURCE': 'Visitor', [RP]: 'Head Office', [S]: 'CAS Stage' },
-    universityPartner: 'Adventus', partner: 'Adventus', intake: 'January 2027', note: 'Wants Sheffield.',
+    universityPartner: 'Adventus', partner: 'Adventus', intake: 'January 2027',
   });
   assert.strictEqual(add.status, 200, add.text);
   const id = add.json.id;
   assert.strictEqual(await count(), before + 1);
   const card = await owner('GET', `/api/cards/${id}`);
   const row = card.json.student.row;
-  assert.strictEqual(row['UNIVERSITY NAME'], 'Sheffield Hallam University');
-  assert.strictEqual(row['COURSE NAME'], 'BA (Hons) Business Management');
+  assert.strictEqual(row['UNIVERSITY NAME'] || '', '', 'no university from Add student');
+  assert.strictEqual(row['COURSE NAME'] || '', '', 'no course from Add student');
   assert.strictEqual(row[UP] || '', '', 'no partner is written from the agent');
   assert.strictEqual(row[RP], agent.name, "the agent's own student");
   assert.strictEqual(card.json.student.source, 'Agent');
   assert.strictEqual(row[S], 'Inquiry');
-  // The task to NIEC (Admin while Business Development is off) names the course chosen and the intake.
   const task = card.json.card.tasks.find((x) => /New student from the agent/.test(x.text));
-  assert.ok(task, 'a task to NIEC');
-  assert.strictEqual(task.team, 'head');
-  assert.match(task.text, /The course the agent chose: BA \(Hons\) Business Management at Sheffield Hallam University, January 2027 intake\./);
-  assert.match(task.text, /The agent wrote: Wants Sheffield\./);
-  // The agent sees the university and course on its student, never a partner.
-  const seen = await ag('GET', `/api/agent/students/${id}`);
-  assert.strictEqual(seen.json.student.university, 'Sheffield Hallam University');
-  assert.strictEqual(seen.json.student.course, 'BA (Hons) Business Management');
-  assert.ok(!/Adventus/.test(seen.text));
-  // Details only, as before: no university written and no course line in the task.
-  const plain = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Plain', 'LAST NAME': 'Madeup', 'CONTACT NUMBER': '9800000777' } });
-  assert.strictEqual(plain.status, 200, plain.text);
-  const plainCard = await owner('GET', `/api/cards/${plain.json.id}`);
-  assert.strictEqual(plainCard.json.student.row['UNIVERSITY NAME'] || '', '');
-  assert.ok(!/course the agent chose/.test(plainCard.json.card.tasks.map((x) => x.text).join(' ')));
+  assert.ok(task && task.team === 'head', 'a task to NIEC (Admin while Business Development is off)');
+  assert.ok(!/course the agent chose/.test(task.text));
+  // The agent's card shows step 1 done and nothing else ticked by itself (decision 2).
+  const c1 = (await ag('GET', `/api/cards/${id}`)).json;
+  assert.deepStrictEqual({ ...c1.agentSteps, waiting: undefined }, { added: true, shortlisted: false, documents: false, requested: false, waiting: undefined });
+  assert.strictEqual((await otherAgent('GET', `/api/cards/${id}`)).status, 404);
 
-  // The documents of the new student: the owner and the team member upload, another agent never.
-  assert.strictEqual((await member('POST', `/api/agent/students/${id}/documents/passport?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${id}/documents/academics?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
-  assert.strictEqual((await otherAgent('POST', `/api/agent/students/${id}/documents/english-test-report?ext=.pdf&slot=1`, undefined, PDF)).status, 404);
-  assert.strictEqual((await otherAgent('GET', `/api/agent/students/${id}`)).status, 404);
-  const docs = (await ag('GET', `/api/agent/students/${id}`)).json.student.documents;
-  assert.deepStrictEqual(docs.map((d) => d.key).sort(), ['academics', 'passport']);
-  assert.ok(docs.every((d) => /_Stepwise Madeup\.pdf$/.test(d.name)), 'named Document Type_Student Name');
-  assert.ok(!docs.some((d) => d.key === 'english-test-report'));
+  // Step 2, Find course and Shortlist: a course from Universities, never a partner, a day or an answer.
+  const short = await ag('POST', `/api/cards/${id}/options`, { universityId: 'u1', university: 'Sheffield Hallam University', course: 'BA (Hons) Business Management', intake: 'January 2027', partner: 'Adventus', applied: '2026-12-01', sent: '2026-12-01' });
+  assert.strictEqual(short.status, 200, short.text);
+  const opt = (await owner('GET', `/api/cards/${id}`)).json.card.options.find((o) => o.course === 'BA (Hons) Business Management');
+  assert.ok(opt && !opt.partner && !opt.applied && !opt.sent, JSON.stringify(opt));
+  assert.strictEqual((await otherAgent('POST', `/api/cards/${id}/options`, { university: 'X University', course: 'BSc X' })).status, 404);
+  assert.strictEqual((await ag('GET', `/api/cards/${id}`)).json.agentSteps.shortlisted, true);
+
+  // Step 3, Documents: the owner and the team member upload, another agent never.
+  assert.strictEqual((await member('POST', `/api/cards/${id}/files/passport?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
+  assert.strictEqual((await ag('POST', `/api/cards/${id}/files/academics?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
+  assert.strictEqual((await otherAgent('POST', `/api/cards/${id}/files/english-test-report?ext=.pdf&slot=1`, undefined, PDF)).status, 404);
+  const c3 = (await ag('GET', `/api/cards/${id}`)).json;
+  assert.deepStrictEqual(c3.documents.map((d) => d.key).sort(), ['academics', 'passport']);
+  assert.ok(c3.documents.every((d) => /_Stepwise Madeup\.pdf$/.test(d.name)), 'named Document Type_Student Name');
+  assert.strictEqual(c3.agentSteps.documents, true);
+
+  // Step 4, Request application submission: confirmed first (answer 8), the shortlisted courses only, one task to NIEC, not twice.
+  const w = c3.agentSteps.waiting;
+  assert.strictEqual(w.length, 1);
+  assert.strictEqual((await ag('POST', `/api/agent/students/${id}/apply`, { options: [w[0].id] })).status, 400, 'not without the confirmation');
+  assert.strictEqual((await ag('POST', `/api/agent/students/${id}/apply`, { options: ['nope'], confirmed: true })).status, 400, 'only a shortlisted course');
+  assert.strictEqual((await otherAgent('POST', `/api/agent/students/${id}/apply`, { options: [w[0].id], confirmed: true })).status, 404);
+  const asked = await ag('POST', `/api/agent/students/${id}/apply`, { options: [w[0].id], confirmed: true, note: 'He prefers Sheffield.' });
+  assert.strictEqual(asked.status, 200, asked.text);
+  const niec = (await owner('GET', `/api/cards/${id}`)).json.card.tasks.filter((x) => /Please submit the application for:/.test(x.text));
+  assert.strictEqual(niec.length, 1);
+  assert.strictEqual(niec[0].team, 'head');
+  assert.strictEqual(niec[0].tag, 'application');
+  assert.match(niec[0].text, /^Request from the agent .+: Please submit the application for:\n1\. BA \(Hons\) Business Management at Sheffield Hallam University\nThe agent wrote: He prefers Sheffield\.$/);
+  assert.ok(!/Adventus/.test(niec[0].text));
+  assert.strictEqual((await ag('POST', `/api/agent/students/${id}/apply`, { options: [w[0].id], confirmed: true })).status, 409, 'not asked twice');
+  const c4 = (await ag('GET', `/api/cards/${id}`)).json;
+  assert.strictEqual(c4.agentSteps.requested, true);
+  assert.strictEqual(c4.agentSteps.waiting[0].asked, true);
+  // The request is a task the agent gave: "Assigned by you", to NIEC.
+  const given = (await ag('GET', '/api/tasks')).json.tasks.find((x) => x.id === niec[0].id);
+  assert.ok(given && given.given && given.team === 'niec' && /^Please submit the application for:/.test(given.text), JSON.stringify(given));
+  // Nothing moved by itself: the stage stays Inquiry and no course is given to the Application Team.
+  const after = (await owner('GET', `/api/cards/${id}`)).json;
+  assert.strictEqual(after.student.row[S], 'Inquiry');
+  assert.ok(after.card.options.every((o) => !o.sent));
 });

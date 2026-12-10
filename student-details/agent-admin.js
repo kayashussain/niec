@@ -56,14 +56,14 @@
       bar.append(editBtn);
       s.append(bar);
     }
-    // The agent's contact at NIEC (answer 80.2): the person NIEC names for the agent, shown on the agent's Today with Call, WhatsApp and
-    // Email. Admin and the Manager set it; the agent only reads it.
+    // The agent's account manager (answers 80.2 and 84): the person at NIEC (Business Development) who looks after the agent, shown on the
+    // agent's Today with Call, WhatsApp and Email. Admin and the Manager set it; the agent only reads it.
     const contact = document.createElement('section');
     contact.className = 'bp-panel ag-niec-contact';
     const c = d.contact || null;
     const say = c ? [c.name, c.phone, c.email, c.whatsapp ? `WhatsApp ${c.whatsapp}` : ''].filter(Boolean) : [];
-    contact.innerHTML = `<div class="bp-panel-head"><h3>Contact at NIEC</h3></div>${c ? `<p class="bp-notes">${say.map(esc).join('<br>')}</p>${c.by ? `<p class="bp-hero-sub">Set by ${esc(c.by)}${c.at ? `, ${esc(window.Portal && window.Portal.day ? window.Portal.day(c.at.slice(0, 10)) : c.at.slice(0, 10))}` : ''}</p>` : ''}` : '<p class="bp-notes">Not set. The agent sees no contact card on its Today.</p>'}
-      <p class="bp-hero-sub">The person the agent calls at NIEC: shown on the agent's Today with Call, WhatsApp and Email.</p>
+    contact.innerHTML = `<div class="bp-panel-head"><h3>Account manager</h3></div>${c ? `<p class="bp-notes">${say.map(esc).join('<br>')}</p>${c.by ? `<p class="bp-hero-sub">Set by ${esc(c.by)}${c.at ? `, ${esc(window.Portal && window.Portal.day ? window.Portal.day(c.at.slice(0, 10)) : c.at.slice(0, 10))}` : ''}</p>` : ''}` : '<p class="bp-notes">Not set. The agent sees no account manager on its Today.</p>'}
+      <p class="bp-hero-sub">The person at NIEC (Business Development) who looks after this agent: shown on the agent's Today with Call, WhatsApp and Email.</p>
       <div data-role="form" class="ag-contact-form" hidden>
         <label class="ag-dim">Name <input class="ag-input" data-role="name" maxlength="80" value="${esc(c ? c.name : '')}"></label>
         <label class="ag-dim">Phone <input class="ag-input" data-role="phone" type="tel" maxlength="40" value="${esc(c ? c.phone : '')}"></label>
@@ -76,24 +76,24 @@
       const form = contact.querySelector('[data-role="form"]');
       const val = (k) => contact.querySelector(`[data-role="${k}"]`).value.trim();
       const editBtn = document.createElement('button');
-      editBtn.type = 'button'; editBtn.className = 'btn btn-sm'; editBtn.textContent = c ? 'Edit' : 'Set the contact';
+      editBtn.type = 'button'; editBtn.className = 'btn btn-sm'; editBtn.textContent = c ? 'Edit' : 'Set the account manager';
       const clearBtn = document.createElement('button');
       clearBtn.type = 'button'; clearBtn.className = 'btn btn-sm'; clearBtn.textContent = 'Clear'; clearBtn.hidden = !c;
       const send = async (value) => {
         const msg = contact.querySelector('[data-role="msg"]');
         msg.textContent = '';
         editBtn.disabled = true; clearBtn.disabled = true;
-        try { await api(`/api/agents/${agent.id}/niec-contact`, { contact: value }); if (window.NiecUI) window.NiecUI.toast(value ? 'Contact at NIEC saved.' : 'Contact at NIEC cleared.', { type: 'success' }); reopen(); } catch (e) { msg.textContent = e.message; form.hidden = false; editBtn.disabled = false; clearBtn.disabled = false; }
+        try { await api(`/api/agents/${agent.id}/niec-contact`, { contact: value }); if (window.NiecUI) window.NiecUI.toast(value ? 'Account manager saved.' : 'Account manager cleared.', { type: 'success' }); reopen(); } catch (e) { msg.textContent = e.message; form.hidden = false; editBtn.disabled = false; clearBtn.disabled = false; }
       };
       editBtn.addEventListener('click', async () => {
         if (form.hidden) { form.hidden = false; editBtn.textContent = 'Save'; contact.querySelector('[data-role="name"]').focus(); return; }
         const value = { name: val('name'), phone: val('phone'), email: val('email'), whatsapp: val('whatsapp') };
         if (!value.name && !value.phone && !value.email && !value.whatsapp) { contact.querySelector('[data-role="msg"]').textContent = 'Write at least the name and one way to reach them, or press Clear.'; return; }
-        if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will see this contact on its Today: ${[value.name, value.phone, value.email, value.whatsapp ? `WhatsApp ${value.whatsapp}` : ''].filter(Boolean).join(', ')}. Save it?`, { title: 'Contact at NIEC', confirmText: 'Save' }))) return;
+        if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will see this account manager on its Today: ${[value.name, value.phone, value.email, value.whatsapp ? `WhatsApp ${value.whatsapp}` : ''].filter(Boolean).join(', ')}. Save it?`, { title: 'Account manager', confirmText: 'Save' }))) return;
         send(value);
       });
       clearBtn.addEventListener('click', async () => {
-        if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will no longer see a contact at NIEC on its Today.`, { title: 'Clear the contact?', confirmText: 'Clear', danger: true }))) return;
+        if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will no longer see an account manager on its Today.`, { title: 'Clear the account manager?', confirmText: 'Clear', danger: true }))) return;
         send(null);
       });
       bar.append(clearBtn, editBtn);

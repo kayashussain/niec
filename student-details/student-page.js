@@ -422,6 +422,7 @@
   // The Student source rows of the Profile table ({ label, value }): the source, then where exactly (or the platform). An empty one is
   // marked "Missing" and counted in the Profile tab's badge (the full check of version 1.6, finding 8: the badge and the marks agree).
   function sourceRows() {
+    if (data.can.agent) return []; // an agent's students are its own: the Student Source is NIEC's (answer 76.2), never sent to it
     const p = profile();
     const s = data.student;
     const g = F.sourceGroup(s.source);
@@ -603,7 +604,7 @@
     const up = String(r['UNIVERSITY PARTNER'] || '').trim();
     sec.append(detailsList([
       ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ...(seesPartnerHere() ? [['University partner', up ? partnerShown(up) : '']] : []),
-      ['Receiving partner', r['RECEIVING PARTNER']], ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
+      ...(data.can.agent ? [] : [['Receiving partner', r['RECEIVING PARTNER']]]), ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
       ['NOC', r.NOC], ['NOC number', r['NOC NUMBER']], ['Medical report', r['MEDICAL REPORT']], ['Medical booking date', med ? day(med) : ''],
     ], edits ? editApplicationDetails : null));
     return sec;
@@ -876,7 +877,7 @@
   const tabsOf = () => data.tabs || { tabs: ['profile', 'application', 'mock'], edit: {}, upload: {} };
   const shownTabs = () => TAB_LIST.filter(([t]) => tabsOf().tabs.includes(t));
   const tabEdit = (t) => can() && Boolean(tabsOf().edit[t]);
-  const tabUpload = (t) => can() && Boolean(tabsOf().upload[t]);
+  const tabUpload = (t) => (can() || Boolean(data.can.agent)) && Boolean(tabsOf().upload[t]); // an agent uploads its student's documents (answer 84)
   const cell = (c) => String(rowOf()[c] || '').trim();
   const amountOf = (v) => { const n = parseFloat(String(v || '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
   const instPaid = (i) => Boolean(cell(i.date)) || amountOf(cell(i.amount)) > 0;
@@ -1520,6 +1521,19 @@
       const mine = data.can.removeAnyTask || forMe;
       const had = (t.route || []).some((x) => (data.can.myTeams || []).includes(x) || (x === 'head' && (data.me || {}).role === 'admin'));
       const reload = async () => { data = await api('/api/cards/' + encodeURIComponent(id)); render(); };
+      // An agent (answer 84): it replies on every task, marks done a task NIEC gave it (the "Mark as done?" window first, answer 8) and
+      // removes a request it gave while NIEC has not finished it. It never reschedules, edits or reassigns a task.
+      if (data.can.agent) {
+        list.append(window.Portal.taskCard(t, {
+          rowId: id, me, fold: true, teams: data.taskTeams || [], stage: data.student.stage, unread: unread[t.id] || 0, today: data.today,
+          canWrite: true, mayTick: Boolean(t.forMe), canChange: false, student: null,
+          fromName: t.forMe ? (t.by || 'NIEC') : 'You', toName: t.forMe ? 'you' : 'NIEC',
+          actions: [t.given && !t.done && ['Remove the task', async () => { if (await window.NiecUI.confirm('Its updates go with it. Notes and history keeps a line saying who removed it.', { title: 'Remove this task?', danger: true, confirmText: 'Remove' })) { await save(`tasks/${t.id}/delete`, {}, 'Task removed'); render(); } }, true]],
+          onTick: async (done, folded, finish) => { await save(`tasks/${t.id}`, { done, ...(finish ? { finish } : {}) }, done ? window.Portal.cheer() : 'Marked as not done'); await folded; data = await api('/api/cards/' + encodeURIComponent(id)); render(); },
+          onChanged: reload,
+        }));
+        return;
+      }
       list.append(window.Portal.taskCard(t, {
         rowId: id, me, fold: true, teams: data.taskTeams || [], stage: data.student.stage, unread: unread[t.id] || 0, today: data.today,
         canWrite: !data.can.readOnly && (mine || t.by === me || had), mayTick: mine, canChange: !data.can.readOnly && (Boolean(data.can.removeAnyTask) || t.by === me), // the tag: whoever gave it, Admin or the Manager
@@ -1615,7 +1629,7 @@
       const key = `sr360Seen:${meName}:${id}`;
       try { tlLastSeen = localStorage.getItem(key) || ''; localStorage.setItem(key, new Date().toISOString()); } catch (e) { tlLastSeen = ''; }
     }
-    if (can()) {
+    if (can() || data.can.note) {
       const box2 = el('div', 'lg-compose nc-compose');
       const text = el('textarea', 'nc-input sc-tl-input');
       text.placeholder = 'Write a note';
@@ -1753,7 +1767,9 @@
         if (r && r.undone && r.undone.length) say(`Reopened. Put back: ${r.undone.join('; ')}${r.left && r.left.length ? `. ${r.left.join('; ')}` : ''}`);
         data = await api('/api/cards/' + encodeURIComponent(id)); render();
       }]);
-      const n = e.note;
+      let n = e.note;
+      // An agent's note is written as "Name, Agent" (answer 84): its writer may remove it too.
+      if (n && data.can.agent && String(n.by || '').startsWith(meName + ', ')) n = { ...n, by: meName };
       if (n && !data.can.readOnly && (n.by === meName || data.can.removeAnyNote)) items.push(['Remove the note', async () => { if (await window.NiecUI.confirm('The note disappears from Notes and history.', { title: 'Remove this note?', danger: true, confirmText: 'Remove' })) { await save('notes/' + n.id + '/delete', {}, 'Note removed'); render(); } }, true]);
       if (items.length) { moreMenu(more, items); top.append(more); }
       const by = el('div', 'nc-tl-by', `${e.kind === 'auto' ? 'Student Recruit 360' : e.by || 'Someone'}, ${whenText(e.at)}`);
@@ -1809,7 +1825,7 @@
   // Manager, a branch on its own students, the Application Team); the shortlist also by the Follow-up Team on the students it works on
   // (Inquiry, Defer, Hold and Withdrawn: answer 40), who shortlist from Universities. The server gives the answer (shared/teams.js cardTabs `shortlist`).
   const canApp = () => tabEdit('application');
-  const canShort = () => can() && Boolean(tabsOf().shortlist);
+  const canShort = () => (can() || Boolean(data.can.agent)) && Boolean(tabsOf().shortlist); // an agent shortlists on its own students (answer 84)
   // One shortlisted or applied course: its name, university, partner and what Universities says.
   function optionItem(o, waiting) {
     const item = el('li', 'p-chosen-item');
@@ -1827,7 +1843,7 @@
     if (courseLine) title.append(el('p', 'p-chosen-course', courseLine));
     header.append(title);
     const tools = el('div', 'p-chosen-tools');
-    if (mayHere() && i >= 0 && waiting.length > 1) {
+    if (mayHere() && i >= 0 && waiting.length > 1 && !data.can.agent) {
       const move = (d) => () => { const j = i + d; if (j < 0 || j >= sendOrder.length) return; [sendOrder[i], sendOrder[j]] = [sendOrder[j], sendOrder[i]]; render(); };
       tools.append(h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Move up', disabled: i === 0, onclick: move(-1) }, '↑'), h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Move down', disabled: i === waiting.length - 1, onclick: move(1) }, '↓'));
     }
@@ -2158,6 +2174,100 @@
     } catch (e) { say(e.message, true); }
   }
 
+  // ---- an agent's steps (the owner, 10 Dec 2026, answer 84: "step by step, not in a single step") ----
+  // 1 Student added, 2 Course shortlisted, 3 Documents uploaded, 4 Application submission requested: each ticked only by what is saved
+  // (decision 2: a shortlisted course, an uploaded file, a request task), never by a stage. The next step to do has its button.
+  function agentSteps() {
+    const st = data.agentSteps || {};
+    const docs = (data.documents || []).length > 0 || Boolean(st.documents);
+    const steps = [
+      ['Student added', true, null],
+      ['Course shortlisted', Boolean(st.shortlisted), () => h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course')],
+      ['Documents uploaded', docs, () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
+      ['Application submission requested', Boolean(st.requested), () => requestButton(true)],
+    ];
+    const box2 = el('section', 'sc-agent-steps');
+    box2.setAttribute('aria-label', 'Steps for this student');
+    const list = el('ol', 'sc-agent-step-list');
+    let nextShown = false;
+    steps.forEach(([label, done, act], i) => {
+      const li = el('li', `sc-agent-step${done ? ' is-done' : ''}`);
+      const dot = el('span', 'sc-agent-dot');
+      if (done) dot.append(icon('check')); else dot.textContent = String(i + 1);
+      li.append(dot, el('span', 'sc-agent-step-name', label));
+      if (!done && act && !nextShown) { nextShown = true; li.classList.add('is-next'); li.append(act()); }
+      list.append(li);
+    });
+    box2.append(list);
+    return box2;
+  }
+  // "Request application submission": the shortlisted courses not asked for yet, chosen with ticks, as one task to NIEC (Admin while
+  // Business Development is off, answer 76.7), shown and confirmed before it is sent (answer 8). University and course only (answer 70).
+  function requestButton(small) {
+    const waiting = ((data.agentSteps || {}).waiting || []);
+    const open = waiting.filter((w) => !w.asked);
+    const why = !waiting.length ? 'Shortlist a course first: press "Find course".' : !open.length ? 'Every shortlisted course is asked for already: see Tasks.' : '';
+    const b = h('button', { class: small ? 'nc-link' : 'nc-btn is-primary', type: 'button', title: why || 'Ask NIEC to submit the application for the shortlisted courses' }, 'Request application submission');
+    if (why) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    b.addEventListener('click', () => { if (!b.disabled) requestSubmission(); });
+    if (!why || small) return b;
+    const wrap = el('span', 'sc-agent-req');
+    wrap.append(b, el('span', 'sc-agent-why', why));
+    return wrap;
+  }
+  async function requestSubmission() {
+    const open = ((data.agentSteps || {}).waiting || []).filter((w) => !w.asked);
+    if (!open.length) return;
+    const sent = await dialog('Request application submission', (body, close) => {
+      const intro = el('p', 'p-hint', 'NIEC gets one task with the courses you tick, and submits the applications. You can follow it in Tasks.');
+      const list = el('ul', 'sc-agent-pick');
+      const boxes = open.map((w) => {
+        const li = el('li');
+        const lab = el('label');
+        const cb = h('input', { type: 'checkbox' });
+        cb.checked = true;
+        lab.append(cb, el('span', '', w.line));
+        li.append(lab);
+        list.append(li);
+        return { w, cb };
+      });
+      const note = window.Portal.field('A note for NIEC (optional)', { kind: 'area', max: 600 });
+      const msg = el('p', 'p-msg');
+      msg.setAttribute('role', 'status');
+      const foot = el('div', 'p-dialog-foot');
+      const cancel = h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => close() }, 'Cancel');
+      const next = h('button', { class: 'btn btn-primary', type: 'button' }, 'Check before sending');
+      foot.append(cancel, next);
+      body.append(intro, list, note.wrap, msg, foot);
+      next.addEventListener('click', () => {
+        const chosen = boxes.filter((x) => x.cb.checked).map((x) => x.w);
+        if (!chosen.length) { msg.className = 'p-msg error'; msg.textContent = 'Tick at least one course.'; return; }
+        // The check (answer 8): exactly what NIEC will read, then Send or Back.
+        const words = ['Please submit the application for:', ...chosen.map((w, i) => `${i + 1}. ${w.line}`)].join('\n');
+        const check = el('div', 'sc-agent-check');
+        check.append(el('p', 'p-hint', 'NIEC will get this task:'));
+        const pre = el('pre', 'sc-agent-words', words + (note.input.value.trim() ? `\nThe agent wrote: ${note.input.value.trim()}` : ''));
+        check.append(pre);
+        const foot2 = el('div', 'p-dialog-foot');
+        const back = h('button', { class: 'btn btn-secondary', type: 'button' }, 'Back');
+        const send = h('button', { class: 'btn btn-primary', type: 'button' }, 'Send to NIEC');
+        foot2.append(back, send);
+        const kept = [...body.childNodes];
+        body.replaceChildren(check, msg, foot2);
+        back.addEventListener('click', () => body.replaceChildren(...kept));
+        send.addEventListener('click', async () => {
+          send.disabled = true; body.closest('dialog').dataset.busy = '1';
+          try {
+            await api(`/api/agent/students/${encodeURIComponent(id)}/apply`, { options: chosen.map((w) => w.id), note: note.input.value.trim(), confirmed: true });
+            close(true);
+          } catch (e) { msg.className = 'p-msg error'; msg.textContent = e.message; send.disabled = false; delete body.closest('dialog').dataset.busy; }
+        });
+        send.focus();
+      });
+    });
+    if (sent) { say('Sent to NIEC. The request is under Tasks.'); await refreshCard(); }
+  }
+
   function chosenOptions() {
     const box = el('section', 'nc-sub nc-shortlist');
     const head = el('div', 'nc-sec-head');
@@ -2170,7 +2280,9 @@
     // Share options: only for those who may change the student, and only the options still open (never a refused, withdrawn or not
     // submitted university under "the options we have shortlisted for you").
     const openOpts = data.card.options.filter((o) => !o.refused && !o.withdrawn && !o.skipped);
-    if (canShort() && openOpts.length) {
+    // An agent (answer 84) asks NIEC to submit the applications: one task with the shortlisted courses, confirmed first.
+    if (data.can.agent) acts.append(requestButton());
+    else if (canShort() && openOpts.length) {
       acts.append(h('button', { class: 'nc-link', type: 'button', title: 'Email these options to the student', onclick: () => window.OptionActions.email(studentRef(), waiting.length ? waiting : openOpts).then((r) => { if (r) refreshCard(); }) }, 'Share options'));
       // A Hold or Withdrawn student is brought back by Admin before the Follow-up Team sends courses on (answer 40): the button says why.
       if (waiting.length && canShort() && data.can.sendCourses === false) acts.append(h('button', { class: 'nc-link', type: 'button', disabled: true, title: 'Ask Admin to bring the student back to Inquiry or Defer first.' }, 'Assign to the Application Team (bring back first)'));
@@ -2178,7 +2290,7 @@
     }
     if (acts.children.length) head.append(acts);
     box.append(head);
-    if (!waiting.length) box.append(el('p', 'nc-empty', 'No course waiting to be assigned.')); // fewer words (the live copy, 6 Dec 2026)
+    if (!waiting.length) box.append(el('p', 'nc-empty', data.can.agent ? 'No course shortlisted yet. Press "Find course" to choose the courses for this student.' : 'No course waiting to be assigned.')); // fewer words (the live copy, 6 Dec 2026)
     else { const list = el('ol', 'p-chosen'); waiting.forEach((o) => list.append(optionItem(o, waiting))); box.append(list); }
     return box;
   }
@@ -2229,6 +2341,7 @@
       // read as if it were lost (fresh eyes, 8 Dec 2026: a branch gave one and the card said nothing was assigned).
       const asked = [...new Set((data.card.tasks || []).filter((t) => !t.done && t.tag === 'application' && t.app && t.app.university).map((t) => t.app.university))];
       const hint = asked.length ? `Nothing assigned here yet. An application task is open for ${asked.join(', ')}: see Tasks.` : (canApp() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team", or press Add application for one made outside the portal.'
+        : data.can.agent ? 'No application yet. Shortlist with "Find course", upload the documents, then press "Request application submission".'
         : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.');
       box.append(el('p', 'nc-empty', hint)); return box;
     }
@@ -2502,7 +2615,8 @@
     panel.id = 'sc-panel';
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `sc-tab-${currentTab}`);
-    if (!can()) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
+    if (data.can.agent) panel.append(agentSteps());
+    else if (!can()) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
     panel.append(...top, ...tabCards(currentTab, tasksCard(), notes()));
     frag.append(tabStrip(), panel);
     view.replaceChildren(frag);

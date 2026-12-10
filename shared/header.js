@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'Sa4xE4ReIf' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'UZQ1hj_6G6'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = '04f9xzAruC'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -255,7 +255,7 @@
       const pages = links.filter(([, , label]) => !q || label.toLowerCase().includes(q)).map(([key, href, label]) => ({ kind: 'Page', key, title: label, href }));
       let people = [];
       if (q.length >= 2 && !studentLogin) {
-        try { const r = await (await fetch('/api/students/search?wide=1&q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: (r.agent ? '/agent/student?id=' : '/student?id=') + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
+        try { const r = await (await fetch('/api/students/search?wide=1&q=' + encodeURIComponent(q), { cache: 'no-store' })).json(); people = (r.students || []).slice(0, 8).map((s) => ({ kind: 'Student', title: s.name, sub: [s.stage, s.intake, s.university].filter(Boolean).join(' · '), card: s.id, href: '/student?id=' + encodeURIComponent(s.id) })); } catch (e) { /* only the pages are shown */ }
       }
       // Only the latest search is drawn (the deep review of 9 Dec 2026): "ra" answering after "ram" replaced its students, and Enter
       // then opened a student of the earlier search.
@@ -304,7 +304,8 @@
     // Business Development (answer 76): the agents' students, its Dashboard of the agents and its own view of Partners.
     bd: [['today', '/today', 'Today'], ['dashboard', '/bd/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/bd/partners', 'Partners'], ['factfile', '/universities', 'Universities']],
     // An agent's own login (answer 76): its own pages; Commission and My team are the owner's (render below).
-    agent: [['today', '/agent', 'Today'], ['dashboard', '/agent/dashboard', 'Dashboard'], ['sheet', '/agent/students', 'All Students'], ['bookings', '/agent/booking', 'Booking'], ['factfile', '/universities', 'Universities'], ['commission', '/agent/commission', 'Commission'], ['team', '/agent/team', 'My team']],
+    // Answer 84: Today, Dashboard and All Students are the portal's own pages, as a branch has them, at the same addresses.
+    agent: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bookings', '/agent/booking', 'Booking'], ['factfile', '/universities', 'Universities'], ['commission', '/agent/commission', 'Commission'], ['team', '/agent/team', 'My team']],
   };
   // The menu of an account: Admin and Manager have their own; a team gets the pages its work needs (a branch adds students, the Follow-up Team follows up).
   const kindOf = (me) => {
@@ -413,7 +414,9 @@
     // The look of each kind of account (NiecApple.on above): the Application Team, the Mock Team, the Follow-up Team, Admin, the Manager,
     // a branch, and anyone else ('all', a person in more than one team). Every kind is in the Chrome look; the kind picks the touches.
     const branchOwn = ownTeamBranch(me);
-    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
+    // An agent's pages are a branch's (answer 84).
+    if (window.NiecApple && me.role === 'agent') window.NiecApple.on(location.pathname === '/today' ? 'today' : 'branch');
+    else if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
     const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
@@ -462,7 +465,7 @@
     };
     if (window.ResizeObserver) { const once = new ResizeObserver(() => { once.disconnect(); fit(); }); once.observe(nav); } else requestAnimationFrame(fit);
     // The logo goes home: the dashboard for the Manager, All Students for everyone else.
-    header.querySelector('#niecHome').setAttribute('href', fuOwn ? '/students' : me.role === 'agent' ? '/agent' : '/today');
+    header.querySelector('#niecHome').setAttribute('href', fuOwn ? '/students' : '/today');
     studentLogin = me.role === 'student';
     const initials = String(me.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const account = header.querySelector('.niec-account');
@@ -549,8 +552,7 @@
   let unread = 0;
   try { unread = Number(sessionStorage.getItem('sr360Unread')) || 0; } catch (e) { /* asked below */ }
   const showUnread = () => {
-    // An agent's Today is /agent (answer 80.3: the agent's bell counts what changed on its students, agent-news.js).
-    const link = header.querySelector('.niec-nav a[href="/today"]') || header.querySelector('.niec-nav a[href="/agent"]');
+    const link = header.querySelector('.niec-nav a[href="/today"]');
     if (!link) return;
     let b = link.querySelector('.niec-badge');
     if (!unread) { if (b) b.remove(); return; }
@@ -559,10 +561,7 @@
     b.setAttribute('aria-label', `${unread} new on your tasks`);
     link.title = `Today: ${unread} new on your tasks`;
   };
-  // An agent's count is worked out on its own pages (agent-news.js keeps, in this browser, what the person has seen) and told here.
-  const agentLogin = () => { try { return JSON.parse(sessionStorage.getItem('sr360Me') || '{}').role === 'agent'; } catch (e) { return false; } };
-  window.addEventListener('sr360-agent-news', (e) => { unread = Number(e.detail && e.detail.count) || 0; showUnread(); });
-  const askUnread = () => (studentLogin || agentLogin() ? Promise.resolve() : fetch('/api/tasks/unread', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  const askUnread = () => (studentLogin ? Promise.resolve() : fetch('/api/tasks/unread', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d) return;
     const was = unread;
     unread = Number(d.count) || 0;

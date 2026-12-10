@@ -1300,6 +1300,33 @@
     return box;
   }
 
+  // An agent's account manager (answer 84: "Your account manager", the Business Development person at NIEC who looks after the agent),
+  // set by Admin and the Manager on the agent's card on Partners > Agents.
+  function accountManager(c) {
+    const box = el('aside', 'td-agent-am');
+    box.setAttribute('aria-label', 'Your account manager');
+    box.append(el('h2', '', 'Your account manager'));
+    if (!c) { box.append(el('p', 'td-agent-am-none', 'NIEC has not named your account manager yet. Give NIEC a task with Assign a task, and NIEC answers on Today.')); return box; }
+    const who = el('div', 'td-agent-am-who');
+    who.append(el('span', 'td-agent-am-av', initials(c.name || 'NIEC')));
+    const words = el('div');
+    words.append(el('b', '', c.name || 'NIEC'), el('small', '', 'Business Development, NIEC'));
+    who.append(words);
+    box.append(who);
+    const lines = el('ul', 'td-agent-am-lines');
+    if (c.phone) lines.append(el('li', '', c.phone));
+    if (c.email) lines.append(el('li', '', c.email));
+    if (c.whatsapp && c.whatsapp !== c.phone) lines.append(el('li', '', `WhatsApp ${c.whatsapp}`));
+    if (lines.children.length) box.append(lines);
+    const acts = el('div', 'td-agent-am-acts');
+    const wa = window.CardFields && c.whatsapp ? window.CardFields.whatsappNumber(c.whatsapp) : '';
+    if (c.phone) acts.append(h('a', { class: 'btn', href: `tel:${String(c.phone).replace(/[^\d+]/g, '')}` }, 'Call'));
+    if (wa) acts.append(h('a', { class: 'btn', href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'));
+    if (c.email) acts.append(h('a', { class: 'btn', href: `mailto:${c.email}` }, 'Email'));
+    if (acts.children.length) box.append(acts);
+    return box;
+  }
+
   // Today and its tasks are asked for together (the tasks used to be asked for only once Today had come back).
   const firstTasks = api('/api/tasks');
   firstTasks.catch(() => { /* the rest of Today still shows */ });
@@ -1429,9 +1456,14 @@
     refresh();
     // The day at a glance, then the tasks. Needs attention stays for the other teams; for the Application Team its lists are the
     // Missing details switch (the owner, 21 Nov 2026), so nothing shows twice.
-    const needs = !d.missing && !dayLook; // a branch's Today is its tasks only; its Dashboard has Needs attention
+    const needs = !d.missing && !dayLook && !d.agent; // a branch's Today is its tasks only; its Dashboard has Needs attention
     // The work lists are no longer shown on Today (the owner, 5 Dec 2026: "remove"): Today is the two task columns only.
-    page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
+    // An agent (answer 84): the branch's Today, with its account manager at the side (Call, WhatsApp, Email).
+    if (d.agent) {
+      const two = el('div', 'td-agent-two');
+      two.append(slot, accountManager(d.contact));
+      page.append(head, top, two);
+    } else page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
     view.replaceChildren(page);
     if (window.Motion && needs) window.Motion.reveal(page, '.td-attn-row');
 

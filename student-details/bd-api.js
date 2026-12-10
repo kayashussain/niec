@@ -37,7 +37,7 @@ const STEPS = [
   { key: 'registration', label: 'Registration checked', auto: false },
   { key: 'agreement', label: 'Agreement signed', auto: false },
   { key: 'share', label: 'Commission share set', auto: true, note: 'Admin sets it on Partners > Agents' },
-  { key: 'manager', label: 'Account manager named', auto: true, note: 'Admin or the Manager names the contact at NIEC on Partners > Agents' },
+  { key: 'manager', label: 'Account manager named', auto: true, note: 'Admin or the Manager names the account manager on Partners > Agents' },
   { key: 'training', label: 'First training given', auto: false },
   { key: 'student', label: 'First student', auto: true },
   { key: 'application', label: 'First application', auto: true },
