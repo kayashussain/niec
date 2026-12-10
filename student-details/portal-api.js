@@ -1738,6 +1738,19 @@ function createPortalApi({
       else if (c !== 'REMARKS') left.push(valueHidden(c) ? `${Fields.columnLabel(c)} was changed since: left as it is` : `${Fields.columnLabel(c)} was changed since (${shown(found.row[c])}): left as it is`);
     });
     if (stageKept) left.push('Payment, CAS and Visa details were left as they are (your team does not change them)');
+    // The stage is put back only by a move this account may make (Teams.checkMove), and never away from the Payment, CAS or Visa day the
+    // task recorded and the account leaves as it is (deep review A, 10 Dec 2026): the Application Team reopening a visa task Admin
+    // finished moved the student from Visa Issued back to Visa Lodge, a move that is Admin's (answer 1), and the Visa Received Date stayed.
+    if (STATUS in back && !Teams.hasAdminRights(req.user)) {
+      const { [STATUS]: to, ...rest } = back;
+      const move = Teams.checkMove(req.user, { ...found.row, ...rest }, text(to), text(found.row[STATUS]));
+      if (stageKept || !move.ok) {
+        delete back[STATUS];
+        const i = undone.findIndex((u) => u.startsWith(`${Fields.columnLabel(STATUS)}: back to`));
+        if (i >= 0) undone.splice(i, 1);
+        left.push(`${Fields.columnLabel(STATUS)} stays at ${text(found.row[STATUS]) || 'no stage'} (your team does not make that move)`);
+      }
+    }
     // Version 1.6: what the stage the student will be at keeps needing stays (teams.js heldBy): a Pre-CAS task reopened after the
     // student was moved to PCI Failed leaves the Fail, and a CAS or visa received day stays while the stage needs it.
     const stageThen = text((STATUS in back ? back : found.row)[STATUS]);
@@ -3175,6 +3188,9 @@ function createPortalApi({
       // Manager and the Application Team change it afterwards on the card, where it is theirs to change.)
       const setsP = Teams.isAdmin(req.user);
       const partners = body.partners && typeof body.partners === 'object' ? body.partners : {};
+      // A team that does not see the partner (answer 68) sends none at all: were the route accepted, the answer would tell it whether its
+      // guess was the partner set for the course (deep review A, 10 Dec 2026). The Manager and the Application Team may send the route.
+      if (!Teams.setsPartner(req.user) && chosen.some((o) => clean(partners[o.id]))) { sendJSON(res, 403, { error: 'Assign sends the university and the course only: each course goes through the partner set on Apply through.' }); return true; }
       if (!setsP && chosen.some((o) => clean(partners[o.id]) && clean(partners[o.id]).toLowerCase() !== routeOf(o).toLowerCase())) { sendJSON(res, 403, { error: 'Assign sends the university and the course only: each course goes through the partner set on Apply through.' }); return true; }
       const via = (o) => (setsP ? clean(partners[o.id]) || routeOf(o) : routeOf(o));
       const through = (o) => (!via(o) ? 'through no partner yet (set it on Partners, Apply through)' : /^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
@@ -3222,7 +3238,9 @@ function createPortalApi({
         if (before.sent && body.sent !== undefined && !text(body.sent) && assignedOf(card).some((a) => a.id === sub) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 400, { error: 'This course was given to the team and has no answer yet: answer it instead of taking it back.' }); return true; }
       }
       // Answer 70: the partner an application goes through is changed by Admin, the Manager and the Application Team only.
-      if (before && body.partner !== undefined && !Teams.setsPartner(req.user) && text(body.partner) !== text(before.partner)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
+      // Any partner sent is refused, the saved one too (deep review A, 10 Dec 2026): refused only when it differed, the answer told a team
+      // that never sees the partner whether its guess was the saved one.
+      if (before && body.partner !== undefined && !Teams.setsPartner(req.user)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
       // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
       // the offer never before the application (cards.js optionProblem, on what this save changes).
       if (before) { const refused = optionProblem(before, cleanOption(body, before)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } }
@@ -3232,6 +3250,17 @@ function createPortalApi({
         const after = (cards.get(rowId).options || []).find((o) => o.id === sub) || {};
         const changed = Object.keys(after).filter((k) => !['updatedAt', 'updatedBy', 'at', 'by'].includes(k) && JSON.stringify(after[k] ?? '') !== JSON.stringify(before[k] ?? ''));
         if (changed.length) note(req, [`${who}: changed the option ${[before.university, before.course].filter(Boolean).join(', ')} (${changed.join(', ')})`]);
+        // The University, the Course and the University partner of an application changed in its own window: one line in Notes and history,
+        // as Application details writes (answer 68.1: "every change writes a line in Notes and history and in Activity"; deep review A,
+        // 10 Dec 2026: only Activity had it). Under the column's own label, so the teams that do not see the partner read "Application
+        // details: changed" (partnerFreeNote).
+        const pairs = [['university', 'UNIVERSITY NAME'], ['course', 'COURSE NAME'], ['partner', PARTNER]]
+          .filter(([k]) => text(after[k]) !== text(before[k])).map(([k, col]) => ({ label: Fields.columnLabel(col), from: text(before[k]), to: text(after[k]) }));
+        if (pairs.length) {
+          const said = (v) => (v ? `"${v.length > 160 ? v.slice(0, 157) + '...' : v}"` : '(empty)');
+          const which = [before.university, before.course].filter(Boolean).join(', ') || 'An application';
+          cards.addNote(rowId, { kind: 'note', text: `Changed on the student card: ${which}: ${pairs.map((c) => `${c.label}: ${said(c.from)} \u2192 ${said(c.to)}`).join('; ')}.`, changes: pairs }, by(req));
+        }
       }
       // What the Application Team records on the card (the day submitted, the answer) is also a note, so the student's timeline shows
       // every step day by day (the owner, 17 Nov 2026).
