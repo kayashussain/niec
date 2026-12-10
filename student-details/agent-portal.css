@@ -135,7 +135,7 @@
 #agp#agp#agp#agp#agp#agp .ag-contact-links { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 12px 0 0 !important; }
 #agp#agp#agp#agp#agp#agp ol.ag-journey { list-style: none !important; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 0 !important; margin: 6px 0 0 !important; padding: 0 !important; counter-reset: none !important; }
 #agp#agp#agp#agp#agp#agp ol.ag-journey li { position: relative !important; display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; padding: 12px 18px 12px 14px !important; border-top: 3px solid #166534 !important; }
-#agp#agp#agp#agp#agp#agp ol.ag-journey li + li { border-left: 1px solid #f0f2f5 !important; }
+#agp#agp#agp#agp#agp#agp ol.ag-journey li:not(:first-child) { border-left: 1px solid #f0f2f5 !important; }
 #agp#agp#agp#agp#agp#agp ol.ag-journey li:not(:last-child)::after { content: "" !important; position: absolute !important; top: -8px !important; right: -6px !important; z-index: 1 !important; width: 11px !important; height: 11px !important; border-top: 3px solid #166534 !important; border-right: 3px solid #166534 !important; transform: rotate(45deg) !important; background: transparent !important; }
 #agp#agp#agp#agp#agp#agp .ag-j-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; }
 #agp#agp#agp#agp#agp#agp .ag-j-n { font-size: 28px !important; font-weight: 600 !important; line-height: 1.1 !important; color: #16181d !important; }
