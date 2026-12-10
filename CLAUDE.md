@@ -4,7 +4,9 @@ Read this before proposing or building any change. README.md explains the system
 
 **Two Claude accounts work on this repository** (the owner, 10 Dec 2026). Before any change read TEAM-WORKING.md: master is the truth, one
 uploader at a time (`bash scripts/live/upload.sh`, which locks, backs up, uploads, reads back and records the live commit), and
-section 4 there says who is doing what.
+section 4 there says who is doing what. The project skills in `.claude/skills` hold how the work is done here: `niec-owner-way` (how the owner
+works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, read only, within the read guard),
+`niec-review-round` (deep reviews with parallel agents), `niec-partner-commission` (commission PDFs and partner portals).
 
 ## The owner's decisions (29 Nov 2026)
 
