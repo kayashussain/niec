@@ -15,6 +15,9 @@ Follow TEAM-WORKING.md (two Claude accounts; master is the truth; one uploader a
   - `CLAUDE.md`: keep BOTH sides (each branch adds its own numbered answer), in number order.
   - Anything else: read both sides and keep both changes; never drop the other account's work.
 - After any style change or merge touching styles, run the two build scripts and commit the result.
+- **After every merge, before committing:** `git diff --name-only --diff-filter=U` must be empty and
+  `git grep -nE '^(<<<<<<<|>>>>>>>) '` must find nothing. Never run a merge inside a background command whose output you do not
+  read (on 10 Dec 2026 a conflict went unseen and merge markers reached master).
 
 ## 2. Test
 - `npm i axe-core@4.14.1 --no-save` once per checkout, then `npm test > ../npmtest.log 2>&1` (about 20 minutes, ~1,140 tests;
