@@ -1128,6 +1128,18 @@
         it.addEventListener('click', () => { closeMenu(); b.focus({ preventScroll: true }); Promise.resolve().then(fn).catch(() => { /* said already */ }); });
         m.append(it);
       });
+      // Review 7, by keyboard: arrow Up and Down move between the items (round), Home and End to the first and last; Escape closes the
+      // menu and gives the keyboard back to "Change" (the Escape of every menu, below, reads `opener`); Tab closes it and goes on from
+      // "Change", as from any button. The items are left out of the Tab order: the arrows move between them.
+      const list = () => [...m.querySelectorAll('[role="menuitem"]')];
+      m.querySelectorAll('[role="menuitem"]').forEach((it) => { it.tabIndex = -1; });
+      m.addEventListener('keydown', (e) => {
+        const all = list(); const at = all.indexOf(document.activeElement);
+        const to = { ArrowDown: (at + 1) % all.length, ArrowUp: (at - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
+        if (to !== undefined && all.length) { e.preventDefault(); all[to].focus({ preventScroll: true }); return; }
+        if (e.key === 'Tab') { closeMenu(); b.focus({ preventScroll: true }); } // the Tab itself then moves on from "Change"
+      });
+      m.opener = b;
       wrap.append(m); openMenu = m; b.setAttribute('aria-expanded', 'true');
       new MutationObserver((_, o) => { if (!m.isConnected) { b.setAttribute('aria-expanded', 'false'); o.disconnect(); } }).observe(wrap, { childList: true });
       // Near the foot of the window the whole menu is brought into sight (at 1366 x 768 its last line fell below the screen).
@@ -1350,7 +1362,27 @@
         const frame = h('iframe', { class: 'lg-file-view', title: f.name, src: `${open}#navpanes=0&view=FitH` });
         body.append(frame);
       } else if (f.ext === '.jpg' || f.ext === '.png') {
-        const pic = el('div', 'lg-pic-view'); pic.append(h('img', { src: open, alt: f.name })); body.append(pic);
+        // Review 7: a tall picture is fitted whole into the viewer (no scrolling); a click (or Enter) on a picture larger than the viewer
+        // shows it at its actual size, scrolled inside the viewer, and a second click fits it again. The pointer says which (zoom in, out).
+        const pic = el('div', 'lg-pic-view');
+        const img = h('img', { src: open, alt: f.name });
+        const big = () => img.naturalWidth > pic.clientWidth - 32 || img.naturalHeight > pic.clientHeight - 32; // 16px padding each side
+        const toggle = () => {
+          if (!pic.classList.contains('is-actual') && !big()) return;
+          const actual = pic.classList.toggle('is-actual');
+          img.title = actual ? 'Click to fit the picture in the window' : 'Click to see the picture at its actual size';
+          img.setAttribute('aria-pressed', String(actual));
+          if (!actual) pic.scrollTo(0, 0);
+        };
+        img.addEventListener('load', () => {
+          if (!big()) return;
+          pic.classList.add('can-zoom');
+          img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-pressed', 'false');
+          img.title = 'Click to see the picture at its actual size';
+        });
+        img.addEventListener('click', toggle);
+        img.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && pic.classList.contains('can-zoom')) { e.preventDefault(); toggle(); } });
+        pic.append(img); body.append(pic);
       } else {
         const wait = el('p', 'lg-form-note', 'Opening the document...');
         body.append(wait);
@@ -1760,7 +1792,7 @@
   let openMenu = null;
   const closeMenu = () => { if (openMenu) { openMenu.remove(); openMenu = null; } };
   document.addEventListener('click', (e) => { if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.lg-more, .nc-doc-change')) closeMenu(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); closeMenu(); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); const back = openMenu.opener; closeMenu(); if (back && back.isConnected) back.focus({ preventScroll: true }); } }, true);
   function moreMenu(cell, items) {
     const b = h('button', { class: 'lg-more', type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'More for this event', title: 'More' }, '...');
     b.addEventListener('click', () => {
