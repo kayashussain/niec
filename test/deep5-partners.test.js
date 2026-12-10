@@ -131,5 +131,17 @@ test('in the browser, as the Manager: the check window counts each university on
     const after = await (await ctx.request.get(`${base}/api/b2b/${partner.id}`)).json();
     const entry = (after.commissionStructures || []).find((e) => e.intake === 'May Intake 2027');
     assert.strictEqual(entry.rows.length, 5, 'nothing was saved: the row is still there');
+    await p.keyboard.press('Escape');
+    // A Partner University with no About of its own: the panel shows its page's, and its Edit window shows the same words in grey.
+    await p.goto(base + '/partner-universities');
+    await p.locator('.bp-row-name', { hasText: 'Bangor University' }).first().click();
+    await p.waitForSelector('.bp-sheet .pp-about');
+    assert.strictEqual((await p.locator('.bp-sheet .pp-note').innerText()).trim(), 'From its page in Universities. Admin can write its own About in Edit.');
+    const words = (await p.locator('.bp-sheet .pp-about-text').innerText()).trim();
+    assert.ok(words.length > 20, words);
+    await p.locator('.bp-sheet').getByRole('button', { name: 'Edit' }).click();
+    await p.waitForSelector('.bp-sheet textarea');
+    assert.strictEqual(await p.locator('.bp-sheet textarea').first().getAttribute('placeholder'), words);
+    assert.strictEqual(await p.locator('.bp-sheet textarea').first().inputValue(), '', 'nothing is filled in');
     assert.deepStrictEqual(errors, []);
   });
