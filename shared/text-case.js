@@ -150,9 +150,14 @@
     // A short note is a few words ("not interested"); a short sentence ("Documents complete.", "Sent. Waiting.") is written as one.
     if (words.length <= 4 && !/[.!?]["')\]]*$/.test(value.trim())) {
       let prevWord = '';
+      let firstWord = true;
       return pieces.map((tok, i) => {
         if (i % 2 === 1 || !tok) return tok;
         const before = prevWord; prevWord = tok;
+        const isFirst = firstWord; firstWord = false;
+        // A joining word stays small after the first word, as in a name ("Moved to CAS Stage", "Out of Office"; the overnight check of
+        // 11 Dec 2026 found the portal's own stage notes turning into "Moved To CAS Stage").
+        if (!isFirst && JOIN.has(tok) && !JOIN_PERSON.has(tok)) return tok;
         if (HAS_DIGIT.test(tok) || looksLikeLink(tok)) return tok;
         const [, lead, w, tail] = core(tok);
         if (!w || !LETTERS.test(w.replace(/['’-]/g, ''))) return tok;

@@ -200,7 +200,7 @@ test('the server writes names, places and notes properly on every save (Add stud
   assert.strictEqual(row['CONTACT NUMBER'], '9800000861');
   let card = (await owner('GET', `/api/cards/${id}`)).json.card;
   assert.strictEqual(card.profile.address, 'Lakeside, Pokhara');
-  assert.ok(card.notes.some((x) => x.text === 'Came With Her Brother'), JSON.stringify(card.notes.map((x) => x.text)));
+  assert.ok(card.notes.some((x) => x.text === 'Came with Her Brother'), JSON.stringify(card.notes.map((x) => x.text)));
 
   // The card's own details (All Students changes only the stage; its cells are edited on the card): the changed cells only.
   const wb0 = (await owner('GET', '/api/data')).json;
@@ -242,7 +242,7 @@ test('the server writes names, places and notes properly on every save (Add stud
   r = await owner('POST', `/api/cards/${id}/notes`, { kind: 'note', text: 'she wants ielts first. see https://example.com/Path for the form' });
   r = await owner('POST', `/api/cards/${id}/tasks`, { team: 'application', tag: 'other', text: 'check the passport copy' });
   assert.strictEqual(r.status, 200, r.text);
-  const task = r.json.card.tasks.find((x) => x.text === 'Check The Passport Copy');
+  const task = r.json.card.tasks.find((x) => x.text === 'Check the Passport Copy');
   assert.ok(task, JSON.stringify(r.json.card.tasks.map((x) => x.text)));
   r = await owner('POST', `/api/cards/${id}/tasks/${task.id}`, { comment: 'the copy is on the drive, i will check it on friday' });
   assert.strictEqual(r.status, 200, r.text);
@@ -325,4 +325,16 @@ test('the page loads the same rules (All Students shows what is saved)', () => {
   assert.ok(html.indexOf('<script src="text-case.js"></script>') !== -1 && html.indexOf('text-case.js') < html.indexOf('app.js'));
   assert.ok(require('../shared/server-utils').SHARED_FILES['/text-case.js']);
   assert.match(fs.readFileSync(path.join(ROOT, 'student-details', 'app.js'), 'utf8'), /NiecTextCase\.forColumn\(col, val\)/);
+});
+
+// The overnight check of 11 Dec 2026 ran the note rule over the 630 notes on live: the portal's own stage notes ("Moved to CAS Stage")
+// came out as "Moved To CAS Stage". A joining word stays small after the first word of a short note, as in a name.
+test('a short note keeps its joining words small after the first word', () => {
+  const TC = require('../shared/text-case.js');
+  assert.strictEqual(TC.note('Moved to CAS Stage'), 'Moved to CAS Stage');
+  assert.strictEqual(TC.note('moved to mock stage'), 'Moved to Mock Stage');
+  assert.strictEqual(TC.note('out of office'), 'Out of Office');
+  assert.strictEqual(TC.note('to be called'), 'To Be Called');
+  assert.strictEqual(TC.note('not interested'), 'Not Interested');
+  assert.strictEqual(TC.note('on hold'), 'On Hold');
 });

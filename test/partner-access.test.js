@@ -134,11 +134,11 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
   const card = (await chitwan('GET', `/api/cards/${id}`)).json;
   assert.deepStrictEqual(card.assignTeams.map((x) => x.id), ['application', 'mock', 'head']);
   assert.strictEqual((await chitwan('POST', `/api/cards/${id}/tasks`, { team: 'followup', text: 'x' })).status, 400);
-  const given = await chitwan('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Submit To Example University' });
+  const given = await chitwan('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Submit to Example University' });
   assert.strictEqual(given.status, 200);
   const taskId = given.json.card.tasks[0].id;
-  assert.ok((await asha('GET', '/api/tasks')).json.tasks.some((x) => x.text === 'Submit To Example University'), 'the Application Team sees it on Today');
-  assert.ok((await chitwan('GET', '/api/tasks')).json.tasks.some((x) => x.given && x.text === 'Submit To Example University'), 'the branch sees the task it gave');
+  assert.ok((await asha('GET', '/api/tasks')).json.tasks.some((x) => x.text === 'Submit to Example University'), 'the Application Team sees it on Today');
+  assert.ok((await chitwan('GET', '/api/tasks')).json.tasks.some((x) => x.given && x.text === 'Submit to Example University'), 'the branch sees the task it gave');
   assert.strictEqual((await chitwan('POST', `/api/cards/${id}/tasks/${taskId}`, { done: true, finish: { note: 'Done and checked.', next: 'none' } })).status, 403, 'the team ticks it, not the branch');
   assert.strictEqual((await asha('POST', `/api/cards/${id}/tasks/${taskId}`, { done: true, finish: { note: 'Done and checked.', next: 'none' } })).status, 200); // a tracking task closed with words only needs a next day
   assert.strictEqual((await asha('POST', `/api/cards/${id}/tasks/${taskId}/delete`, {})).status, 403);
