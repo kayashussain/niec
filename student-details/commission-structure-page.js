@@ -167,7 +167,7 @@
         try {
           let id = fileId || '';
           if (file) {
-            const res = await fetch(`/api/${kind}/${partner.id}/files?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+            const res = await fetch(`/api/${kind}/${partner.id}/files?name=${encodeURIComponent(file.name)}&kind=commission`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
             const j = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(j.error || 'The PDF could not be uploaded. Nothing was saved.');
             const known = new Set((partner.agreements || []).map((a) => a.id));

@@ -24,7 +24,7 @@ function isAgreement(file, card, kind) {
   if (!file) return false;
   if (file.kind) return file.kind === 'agreement';
   if (kind !== 'direct') return false;
-  return !(card.commissions || []).some((c) => c && c.fileId === file.id);
+  return ![...(card.commissions || []), ...(card.commissionStructures || [])].some((c) => c && c.fileId === file.id); // nor a commission structure's PDF
 }
 const agreementsOf = (card, kind) => (card.agreements || []).filter((a) => isAgreement(a, card, kind))
   .map((a) => ({ id: a.id, name: a.name, size: a.size, uploadedAt: a.uploadedAt, uploadedBy: a.uploadedBy || '', ...(a.validFrom ? { validFrom: a.validFrom } : {}), ext: a.ext }))

@@ -225,3 +225,16 @@ test('answer 72 on the server: no team reaches Partners, the card\'s partner box
   assert.strictEqual((await asha('GET', `/api/direct/${mdx.id}/files/${ml[0].id}`)).status, 403);
   assert.strictEqual((await asha('POST', `/api/b2b/${adventus.id}/files?name=x.pdf&kind=agreement`, undefined, PDF)).status, 403);
 });
+
+// The merge of the two halves of answer 72 (10 Dec 2026): a commission structure's PDF is never listed as an agreement, whether it
+// was uploaded marked as a commission or before marks existed (a Partner University's older file named by a structure).
+test('answer 72 merge: commission structure PDFs are not agreements', () => {
+  const { isAgreement } = require('../student-details/partner-profile');
+  const card = { commissionStructures: [{ intake: 'Sep Intake 2027', fileId: 'f2', rows: [] }], commissions: [{ fileId: 'f3' }] };
+  assert.strictEqual(isAgreement({ id: 'f1', kind: 'agreement' }, card, 'direct'), true);
+  assert.strictEqual(isAgreement({ id: 'f4', kind: 'commission' }, card, 'direct'), false);
+  assert.strictEqual(isAgreement({ id: 'f2' }, card, 'direct'), false);
+  assert.strictEqual(isAgreement({ id: 'f3' }, card, 'direct'), false);
+  assert.strictEqual(isAgreement({ id: 'f5' }, card, 'direct'), true, 'an older Partner University file is an agreement');
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'student-details', 'commission-structure-page.js'), 'utf8'), /&kind=commission`/);
+});
