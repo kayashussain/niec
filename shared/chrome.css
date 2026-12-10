@@ -32937,3 +32937,79 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialo
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog .cs-pics { max-height: min(60vh, 600px) !important; height: min(60vh, 600px) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-grid .cs-table-wrap { max-height: calc(min(60vh, 600px) - 44px) !important; }
 }
+/* Answer 75 (the owner, 10 Dec 2026): each saved intake reads first as details. An intake switch (newest first), the count and the day
+   saved, a search, and the table grouped by university (the university once, in a grey band, its levels under it); Edit and Remove on
+   each rate for Admin and the Manager, quiet until the row is pointed at. Fixed columns: the table never scrolls sideways in the panel. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; margin: 0 0 12px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-btn { display: inline-flex !important; align-items: center !important; gap: 6px !important; height: 30px !important; min-height: 30px !important; padding: 0 10px 0 12px !important; border-radius: 15px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; box-shadow: none !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-btn { background: #fff !important; border: 1px solid #e7e9ee !important; color: #3d434d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-btn:hover { background: #f6f7f9 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-btn.is-on { background: #e6f2ea !important; border-color: #b7d8c2 !important; color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-n { min-width: 18px !important; padding: 0 5px !important; border-radius: 9px !important; font: 500 11px/18px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; text-align: center !important; box-sizing: border-box !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-n { background: #f0f2f5 !important; color: #69707c !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-switch-btn.is-on .cs-switch-n { background: #fff !important; color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-saved .cs-intake-name { font-size: 15px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-shown { margin: -2px 0 8px !important; font: 400 12px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-shown { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-shown[hidden] { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-table.cs-read { table-layout: fixed !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read col.cs-col-l { width: 30% !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read col.cs-col-c { width: 24% !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read col.cs-col-a { width: 64px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read td.cs-c { white-space: normal !important; overflow-wrap: anywhere !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read td.cs-l { white-space: normal !important; overflow-wrap: anywhere !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read tbody.cs-group[hidden] { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read tr.cs-group-head th { padding: 8px 8px 6px !important; font: 600 13px/1.35 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; white-space: normal !important; text-align: left !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read tr.cs-group-head th { background: #f6f7f9 !important; color: #16181d !important; border-bottom: 1px solid #eceef2 !important; border-top: 1px solid #e7e9ee !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read tbody.cs-group:first-of-type tr.cs-group-head th { border-top: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-u-count { margin-left: 8px !important; font: 400 12px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; white-space: nowrap !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-u-count { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read td.cs-a, html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read th.cs-a { padding: 3px 4px !important; text-align: right !important; white-space: nowrap !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-sr { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read :is(.cs-row-edit, .cs-row-remove) { display: inline-grid !important; place-items: center !important; width: 28px !important; height: 28px !important; min-height: 28px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; cursor: pointer !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read :is(.cs-row-edit, .cs-row-remove) svg { width: 15px !important; height: 15px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-row-edit { color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-row-edit:hover { background: #e6f2ea !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-row-remove { color: #8a9099 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read .cs-row-remove:hover { background: #fef3f2 !important; color: #b42318 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-read tr.cs-rate:hover td { background: #fafbfc !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-block-acts .cs-add-rate { font-weight: 500 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-block-acts .cs-add-rate { background: #e6f2ea !important; border-color: #e6f2ea !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-block-acts .cs-add-rate:hover { background: #d4eadc !important; }
+
+/* The small window of one rate: University, Level, Commission and Notes only. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog { width: min(520px, calc(100vw - 32px)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-where { margin: 0 0 12px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-where { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-form { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-form .p-wide { grid-column: 1 / -1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-form .cs-mark { margin-top: 4px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-form input { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+
+/* Answer 75: the small Edit beside a part's title in a partner's panel (partner-parts.js), and the day the agreement started. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-panel-head .pp-part-edit { flex: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; height: 28px !important; min-height: 28px !important; margin-left: auto !important; padding: 0 10px !important; border-radius: 8px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; box-shadow: none !important; white-space: nowrap !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-panel-head .pp-part-edit { background: transparent !important; border: 0 !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-panel-head .pp-part-edit:hover { background: #e6f2ea !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-panel-head .pp-part-edit svg { width: 14px !important; height: 14px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.8 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .bp-panel-head .cs-upload { margin-left: auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-panel .pp-started { margin-top: 0 !important; margin-bottom: 10px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .bp-panel .pp-started { color: #16181d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog { width: min(560px, calc(100vw - 32px)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog:is(.pp-part-contacts, .pp-part-campuses) { width: min(720px, calc(100vw / var(--sr360-z, 1) - 40px)) !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-part-form { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px 14px !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-part-form > :is(.p-wide, .pp-part-who, .pp-rows, .pp-login, .p-hint, .p-field:only-of-type) { grid-column: 1 / -1 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-part-who { margin: 0 !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-part-who { color: #69707c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-login { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px 14px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-login[hidden], html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .p-field[hidden] { display: none !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-pass { display: flex !important; gap: 6px !important; align-items: center !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-pass input { flex: 1 !important; min-width: 0 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-rows-list { display: flex !important; flex-direction: column !important; gap: 10px !important; max-height: min(46vh, 380px) !important; overflow: auto !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-row { display: grid !important; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)) auto !important; gap: 8px !important; align-items: end !important; padding: 0 0 10px !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-row { border-bottom: 1px solid #f0f2f5 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-row-remove { height: 32px !important; min-height: 32px !important; padding: 0 8px !important; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; font: 500 12px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; cursor: pointer !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-row-remove { color: #b42318 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-row-remove:hover { background: #fef3f2 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-rows-add { margin-top: 10px !important; height: 30px !important; min-height: 30px !important; padding: 0 12px !important; border-radius: 8px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .pp-rows-add { background: #e6f2ea !important; border: 0 !important; color: #14532d !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.pp-part-dialog .p-msg:empty { display: none !important; }

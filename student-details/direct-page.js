@@ -263,7 +263,7 @@
   // the agreements (partner-panel.js, from /api/partner-profile).
   function openView(id) {
     const PP = window.PartnerPanel;
-    Promise.all([api(API + '/' + id), PP && !BACKUP ? PP.load('direct', id) : null]).then(([u, prof]) => {
+    return Promise.all([api(API + '/' + id), PP && !BACKUP ? PP.load('direct', id) : null]).then(([u, prof]) => {
       shownProfile = { id: u.id, prof };
       const ed = $('editor');
       const st = statOf(u);
@@ -282,13 +282,30 @@
       [[st.students, 'student', 'students'], [st.applied, 'applied', 'applied'], [st.offers, 'offer', 'offers'], [st.visas, 'visa', 'visas']].forEach(([n, one, many]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', (n || 0) === 1 ? one : many)); nums.append(d); }); // "1 visa", as a B2B partner's panel (deep live check 5)
       hero.append(mark, words, nums);
       page.append(hero);
-      const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); };
+      const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); return { sec, hd }; };
+      const none = (t) => el('p', 'bp-none', t);
+      // Answer 75 (the owner, 10 Dec 2026): the panel stays the details; each part has its own small Edit beside its title
+      // (partner-parts.js), with only that part in a small window, and Save keeps everything else. Admin and the Manager.
+      const PT = level === 'full' && !BACKUP && window.PartnerParts;
+      const brand = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(u.name);
+      const afterPart = async () => {
+        const body = document.querySelector('.bp-sheet-body'); const top = body ? body.scrollTop : 0;
+        await openView(u.id);
+        const again = document.querySelector('.bp-sheet-body'); if (again) again.scrollTop = top;
+        loadList();
+      };
+      const partEdit = (part, what) => (s) => {
+        if (PT && s) s.hd.append(PT.editButton('Edit', () => PT.edit({ kind: 'direct', api: `/api/direct/${u.id}`, part, about: (brand && brand.about) || (prof && !prof.aboutOwn ? prof.about : ''), after: afterPart }), `Edit ${what}`));
+        return s;
+      };
       const aboutPart = PP && PP.about(prof);
-      if (aboutPart) section('About', aboutPart);
-      section('How to submit', submitBox(u)); // board R2's "Application submission" (answer 42), named as answer 72 names it
+      if (aboutPart || PT) partEdit('about', 'About')(section('About', aboutPart || none('Not written yet.')));
+      partEdit('submit', 'how to submit')(section('How to submit', submitBox(u))); // board R2's "Application submission" (answer 42), named as answer 72 names it
       const placesPart = PP && PP.places(prof);
-      if (placesPart) section('Campuses', placesPart);
-      else if (campuses.length) { const l = el('div', 'pp-chips'); campuses.forEach((c) => l.append(el('span', 'pp-chip', c))); section('Campuses', l); }
+      // Answer 75: Edit changes the campuses kept on the card (the chips may come from its page in Universities).
+      if (placesPart) partEdit('campuses', 'the campuses')(section('Campuses', placesPart));
+      else if (campuses.length) { const l = el('div', 'pp-chips'); campuses.forEach((c) => l.append(el('span', 'pp-chip', c))); partEdit('campuses', 'the campuses')(section('Campuses', l)); }
+      else if (PT) partEdit('campuses', 'the campuses')(section('Campuses', none('Not entered yet')));
       if (prof) section('Current intakes', PP.intakes(prof) || el('p', 'bp-none', 'No courses open on Universities for the intakes now.'));
       const people = (u.contacts || []).filter((c) => c.name || c.phone || c.email);
       if (people.length) {
@@ -308,21 +325,25 @@
           row.append(av, w);
           list.append(row);
         });
-        section('Contacts', list);
-      }
+        partEdit('contacts', 'the contacts')(section('Contacts', list));
+      } else if (PT) partEdit('contacts', 'the contacts')(section('Contacts', none('Not entered yet')));
       // Agreements (answer 72): every agreement and renewal, newest first, View and Download; Admin and the Manager upload.
-      if (prof) section('Agreements', PP.agreements(prof, { api: `/api/direct/${u.id}`, canUpload: level === 'full', after: () => { openView(u.id); loadList(); } }));
+      // Answer 75: the day the agreement started at the top, with its own Edit.
+      const startLine = PT ? el('p', 'pp-started', u.agreementStart ? `Agreement started ${dayOf(isoDay(u.agreementStart)) || u.agreementStart}` : 'Agreement start not entered yet') : null;
+      if (prof) partEdit('agreement', 'the day the agreement started')(section('Agreements', ...[startLine, PP.agreements(prof, { api: `/api/direct/${u.id}`, canUpload: level === 'full', after: () => { openView(u.id); loadList(); } })].filter(Boolean)));
+      else if (startLine) partEdit('agreement', 'the day the agreement started')(section('Agreement', startLine));
       // Admin and the Manager also see the commission and the agreement files; a team never receives them.
       if (level === 'commission' || level === 'full') {
         // Answer 74 (10 Dec 2026): one commission part, "Commission structure by intake" below; the commission typed by hand before
         // (the slabs) is read inside it as "Earlier commission (typed)". The payment terms keep their own part.
-        if (u.paymentTerms) section('Payment terms', el('p', 'bp-notes', u.paymentTerms));
+        if (u.paymentTerms || PT) partEdit('payment', 'the payment terms')(section('Payment terms', u.paymentTerms ? el('p', 'bp-notes', u.paymentTerms) : none('Not entered yet')));
         // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
         if (window.CommissionStructure && !BACKUP) window.CommissionStructure.mount(page, { kind: 'direct', partner: u, canEdit: level === 'full', reopen: () => openView(u.id) });
-        if (u.notes) section('Notes', el('p', 'bp-notes', u.notes));
+        if (u.notes || PT) partEdit('notes', 'the notes')(section('Notes', u.notes ? el('p', 'bp-notes', u.notes) : none('No notes yet.')));
       }
-      // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit.
-      if (!viewer() && !BACKUP) page.append(PL.viewBar(API, u, { after: async () => { justSaved = u.id; closeEditor(); await loadList(); }, word: 'university', edit: () => openEditor(u.id) }));
+      // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit. Answer 75: "Edit name and
+      // status" (every other part has its own Edit).
+      if (!viewer() && !BACKUP) page.append(PL.viewBar(API, u, { after: async () => { justSaved = u.id; closeEditor(); await loadList(); }, word: 'university', ...(PT ? { editWords: 'Edit name and status', edit: () => PT.edit({ kind: 'direct', api: `/api/direct/${u.id}`, part: 'name', after: afterPart }) } : { edit: () => openEditor(u.id) }) }));
       ed.replaceChildren(page);
       PL.open({ title: 'University' });
     }).catch((e) => say('listMsg', e.message, true));

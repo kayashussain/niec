@@ -1,8 +1,8 @@
 // The commission structure of each intake, on a B2B partner and on a Partner University (answer 72, the owner, 10 Dec 2026).
 //
 // On the opened partner (b2b-page.js and direct-page.js call CommissionStructure.mount): a section "Commission structure by intake",
-// each intake's table (compact, with a search when it is long) and its PDF; for Admin and the Manager (answer 35) "Upload commission
-// structure (PDF)", "Correct" and "Remove".
+// each intake's details (answer 75: grouped by university, a search, the count, the PDF, the day saved and by whom; an intake switch) and
+// for Admin and the Manager (answer 35) "Upload commission structure (PDF)", Edit and Remove on each rate, "Add a rate" and "Remove table".
 // Upload: choose the intake and the PDF. The PDF is read here, in the browser (pdf.js, vendor/, loaded only now): its text with
 // positions becomes lines and cells (commission-parse.js linesFromItems), then the table (parseRows). A window shows every row to
 // check: each cell can be changed, rows removed and added, a university that is not in Universities is marked. Nothing is kept until
@@ -401,32 +401,145 @@
   }
 
   // ---- the section on the opened partner ----
-  function table(entry, list, own) {
+  // Answer 75 (the owner, 10 Dec 2026, on a partner's Jan Intake 2027 of 83 rows): "Don't show me the edit version. Give me the details
+  // and give me the option to edit: if I want to edit a particular row, I can edit it." Each saved intake reads first as details: a table
+  // grouped by university (the university once, its levels under it), a search, the count ("83 rates, 42 universities"), the PDF, and the
+  // day saved and by whom; with several intakes, a small switch (newest first). Admin and the Manager edit one rate at a time (Edit on its
+  // row: a small window with only that rate), add a rate and remove one (asked first); the server changes only that row.
+  const chosen = {}; // the intake shown on each opened partner ("b2b:ID" -> intake), kept while the page is open
+  const uniKey = (name) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const ICONS = {
+    pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+    cross: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  };
+  const iconBtn = (cls, icon, label, onClick) => { const b = btn(cls, '', onClick); b.innerHTML = ICONS[icon]; b.title = label; b.setAttribute('aria-label', label); return b; };
+  // The rows of an intake by university, in the order of the table (the PDF's order), each row with its place in the saved list.
+  function groups(entry, own) {
+    const out = [];
+    const at = new Map();
+    entry.rows.forEach((r, index) => {
+      const k = uniKey(r.university);
+      if (!at.has(k)) { at.set(k, out.length); out.push({ name: r.university || own || 'All universities', university: r.university, universityId: r.universityId, rows: [] }); }
+      out[at.get(k)].rows.push({ r, index });
+    });
+    return out;
+  }
+  const countWords = (entry) => {
+    const unis = new Set(entry.rows.map((r) => uniKey(r.university))).size;
+    return `${plural(entry.rows.length, 'rate', 'rates')}, ${plural(unis, 'university', 'universities')}`;
+  };
+
+  // The details of one intake: the table grouped by university, with a search when it is long.
+  function details(entry, { list, own, canEdit, onEdit, onRemove }) {
     const { el } = P();
     const box = el('div', 'cs-block-table');
-    const t = el('table', 'cs-table');
-    const head = el('tr'); ['University', 'Level', 'Commission', 'Notes'].forEach((x) => head.append(el('th', '', x)));
+    if (!entry.rows.length) { box.append(el('p', 'cs-none', canEdit ? 'Kept as the PDF only (no rates). Add a rate to write one.' : 'Kept as the PDF only (no rates).')); return box; }
+    const t = el('table', 'cs-table cs-read');
+    const cols = el('colgroup');
+    ['cs-col-l', 'cs-col-c', 'cs-col-n', ...(canEdit ? ['cs-col-a'] : [])].forEach((c) => cols.append(el('col', c)));
+    const head = el('tr');
+    ['Level', 'Commission', 'Notes'].forEach((x) => { const th = el('th', '', x); th.scope = 'col'; head.append(th); });
+    if (canEdit) { const th = el('th', 'cs-a'); th.append(el('span', 'cs-sr', 'Change')); head.append(th); }
     const thead = el('thead'); thead.append(head);
-    const tbody = el('tbody');
-    const trs = entry.rows.map((r) => {
-      const tr = el('tr');
-      const u = el('td', 'cs-u'); u.append(document.createTextNode(r.university || own || 'All universities'));
-      if (r.university && !r.universityId && !inUniversities(list, r.university)) { tr.classList.add('is-unmatched'); u.append(el('span', 'cs-mark', 'not in Universities')); }
-      const c = el('td', 'cs-c'); c.append(el('span', `cs-com-text is-${r.kind}`, r.commission)); c.title = kindWords(r);
-      tr.append(u, el('td', 'cs-l', r.level || 'All'), c, el('td', 'cs-n', r.notes || ''));
-      tr.dataset.find = [r.university, r.level, r.commission, r.notes].join(' ').toLowerCase();
-      tbody.append(tr);
-      return tr;
+    t.append(cols, thead);
+    const span = canEdit ? 4 : 3;
+    const all = [];
+    groups(entry, own).forEach((g) => {
+      const tb = el('tbody', 'cs-group');
+      const gh = el('tr', 'cs-group-head');
+      const th = el('th', 'cs-u'); th.colSpan = span; th.scope = 'rowgroup';
+      th.append(el('span', 'cs-u-name', g.name));
+      if (g.university && !g.universityId && !inUniversities(list, g.university)) th.append(el('span', 'cs-mark', 'not in Universities'));
+      if (g.rows.length > 1) th.append(el('span', 'cs-u-count', plural(g.rows.length, 'level', 'levels')));
+      gh.append(th);
+      tb.append(gh);
+      const trs = g.rows.map(({ r, index }) => {
+        const tr = el('tr', 'cs-rate');
+        const c = el('td', 'cs-c'); c.append(el('span', `cs-com-text is-${r.kind}`, r.commission)); c.title = kindWords(r);
+        tr.append(el('td', 'cs-l', r.level || 'All levels'), c, el('td', 'cs-n', r.notes || ''));
+        if (canEdit) {
+          const a = el('td', 'cs-a');
+          const what = `${g.name}, ${r.level || 'All levels'}`;
+          a.append(iconBtn('cs-row-edit', 'pencil', `Edit ${what}`, () => onEdit(r, index)), iconBtn('cs-row-remove', 'cross', `Remove ${what}`, () => onRemove(r, index, g.name)));
+          tr.append(a);
+        }
+        tr.dataset.find = [g.name, r.level, r.commission, r.notes].join(' ').toLowerCase();
+        tb.append(tr);
+        return tr;
+      });
+      t.append(tb);
+      all.push({ tb, trs });
     });
-    t.append(thead, tbody);
     if (entry.rows.length > 8) {
-      const find = el('input', 'cs-find'); find.type = 'search'; find.placeholder = `Search ${entry.rows.length} rows`; find.setAttribute('aria-label', `Search the commission structure of ${entry.intake}`);
-      const none = el('p', 'cs-none', 'No row matches.'); none.hidden = true;
-      find.addEventListener('input', () => { const q = find.value.trim().toLowerCase(); let n = 0; trs.forEach((tr) => { const on = !q || tr.dataset.find.includes(q); tr.hidden = !on; if (on) n += 1; }); none.hidden = n > 0; });
-      box.append(find, t, none);
+      const find = el('input', 'cs-find'); find.type = 'search';
+      find.placeholder = 'Search a university, level or note';
+      find.setAttribute('aria-label', `Search the commission structure of ${entry.intake}`);
+      const shown = el('p', 'cs-shown'); shown.hidden = true; shown.setAttribute('aria-live', 'polite');
+      const none = el('p', 'cs-none', 'No rate matches.'); none.hidden = true;
+      find.addEventListener('input', () => {
+        const q = find.value.trim().toLowerCase();
+        let n = 0;
+        all.forEach(({ tb, trs }) => { let any = 0; trs.forEach((tr) => { const on = !q || tr.dataset.find.includes(q); tr.hidden = !on; if (on) any += 1; }); tb.hidden = !any; n += any; });
+        none.hidden = n > 0;
+        shown.hidden = !q || !n;
+        shown.textContent = `${plural(n, 'rate', 'rates')} of ${entry.rows.length} match.`;
+      });
+      box.append(find, shown, t, none);
     } else box.append(t);
-    if (!entry.rows.length) box.replaceChildren(el('p', 'cs-none', 'Kept as the PDF only (no rows).'));
     return box;
+  }
+
+  // The small window of one rate (Edit on its row, or Add a rate): only that row's University, Level, Commission and Notes. Nothing is
+  // kept until Save (the rule of 16 Nov 2026); Cancel keeps nothing.
+  function rateWindow({ kind, partner, entry, row, index, done }) {
+    const { el, dialog, field, api } = P();
+    const adding = !row;
+    return loadChoices().then((ch) => dialog(adding ? 'Add a rate' : 'Edit the rate', (body, close) => {
+      const dlg = body.closest('dialog'); if (dlg) dlg.classList.add('cs-dialog', 'cs-rate-dialog');
+      const r = row || {};
+      body.append(el('p', 'cs-rate-where', `${partner.name} · ${entry.intake}`));
+      const form = el('div', 'p-form cs-rate-form');
+      const uniList = `cs-rate-unis-${Math.random().toString(36).slice(2, 8)}`;
+      const lvList = `cs-rate-levels-${Math.random().toString(36).slice(2, 8)}`;
+      const uni = field('University', { value: r.university, max: 200, wide: true, list: uniList, placeholder: kind === 'direct' ? `Leave empty for ${partner.name}` : 'Leave empty for every university' });
+      uni.input.autocomplete = 'off';
+      const udl = el('datalist'); udl.id = uniList;
+      [...new Set((ch.universities || []).map((u) => u.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)).forEach((n) => { const o = el('option'); o.value = n; udl.append(o); });
+      const mark = el('span', 'cs-mark', 'not in Universities: kept as typed');
+      const showMark = () => { const v = uni.input.value.trim(); mark.hidden = !v || inUniversities(ch.universities, v); };
+      uni.input.addEventListener('input', showMark); uni.wrap.append(mark); showMark();
+      const level = field('Level', { value: r.level, max: 60, list: lvList, placeholder: 'All levels' });
+      level.input.autocomplete = 'off';
+      const ldl = el('datalist'); ldl.id = lvList; LEVELS.forEach((l) => { const o = el('option'); o.value = l; ldl.append(o); });
+      const com = field('Commission', { value: r.commission, max: 200, required: true, placeholder: 'e.g. 15% or GBP 2,000' });
+      const kindLine = el('span', 'p-hint cs-kind');
+      const showKind = () => { const v = com.input.value.trim(); const k = v ? CP().readCommission(v) : null; kindLine.textContent = !k ? '' : k.kind === 'percent' ? `Read as a rate of ${k.value}%` : k.kind === 'amount' ? `Read as an amount, ${`${k.currency || ''} ${Number(k.value).toLocaleString('en-GB')}`.trim()}` : 'Kept as written'; };
+      com.input.addEventListener('input', showKind); com.wrap.append(kindLine); showKind();
+      const notes = field('Notes', { kind: 'area', value: r.notes, max: 500, wide: true });
+      notes.input.rows = 3;
+      form.append(uni.wrap, level.wrap, com.wrap, notes.wrap, udl, ldl);
+      body.append(form);
+      const msg = el('p', 'p-msg'); msg.setAttribute('role', 'alert');
+      const foot = el('div', 'p-dialog-foot');
+      const save = btn('btn btn-primary', adding ? 'Add' : 'Save', async () => {
+        msg.textContent = ''; msg.className = 'p-msg';
+        if (!com.input.value.trim()) { window.NiecUI.fieldError(com.input, 'Write the commission.'); com.input.focus(); return; }
+        save.disabled = true; dlg.dataset.busy = '1';
+        const next = { university: uni.input.value.trim(), level: level.input.value.trim(), commission: com.input.value.trim(), notes: notes.input.value.trim() };
+        try {
+          const was = row ? { university: row.university, level: row.level, commission: row.commission, notes: row.notes } : undefined;
+          const j = await api(`/api/${kind}/${partner.id}/commission-structure/row`, { intake: entry.intake, action: adding ? 'add' : 'edit', ...(adding ? {} : { index, was }), row: next });
+          delete dlg.dataset.busy;
+          close(true);
+          say(j.unchanged ? 'Nothing was changed.' : adding ? `The rate is added to ${entry.intake}.` : 'The rate is saved.');
+          done(j.commissionStructures);
+        } catch (e) { delete dlg.dataset.busy; save.disabled = false; msg.className = 'p-msg error'; msg.textContent = e.message; }
+      });
+      foot.append(btn('btn', 'Cancel', () => close()), save);
+      body.append(msg, foot);
+      setTimeout(() => (adding ? uni.input : com.input).focus(), 0);
+    }));
   }
 
   function mount(page, { kind, partner, canEdit, reopen }) {
@@ -494,30 +607,60 @@
       block.append(top, box);
       blocks.push({ key: '', block });
     }
-    list.forEach((entry) => {
-      const block = el('div', 'cs-block');
-      const top = el('div', 'cs-block-head');
-      const words = el('div', 'cs-block-words');
-      words.append(el('span', 'cs-intake-name', entry.intake), el('span', 'cs-meta', [`${entry.rows.length} row${entry.rows.length === 1 ? '' : 's'}`, entry.savedAt ? `saved ${dayOf(entry.savedAt)}${entry.savedBy ? ` by ${entry.savedBy}` : ''}` : ''].filter(Boolean).join(' · ')));
-      top.append(words);
-      const acts = el('div', 'cs-block-acts');
-      const pdf = fileLink(kind, partner, entry.fileId); if (pdf) acts.append(pdf);
-      const was = oldFor(entry.intake); if (was) acts.append(...oldLinks(was, true));
-      if (canEdit) {
-        acts.append(btn('btn btn-sm', 'Correct', () => review({ kind, partner, intake: entry.intake, rows: entry.rows, fileId: entry.fileId, after }).catch((e) => say(e.message, true))));
-        acts.append(btn('btn btn-sm cs-remove-intake', 'Remove', async () => {
-          const yes = await window.NiecUI.confirm(`The table of ${entry.intake} is removed from ${partner.name}. Its PDF stays among the partner's files.`, { title: 'Remove this commission structure?', confirmText: 'Remove', danger: true });
-          if (!yes) return;
-          try { await api(`/api/${kind}/${partner.id}/commission-structure/delete`, { intake: entry.intake }); say(`The commission structure of ${entry.intake} is removed.`); after(); } catch (e) { say(e.message, true); }
+    // The saved intakes (answer 75): a switch when there are several, newest first, and the chosen one's details.
+    if (list.length) {
+      const block = el('div', 'cs-block cs-saved');
+      const own = kind === 'direct' ? partner.name : '';
+      const key = `${kind}:${partner.id}`;
+      const draw = (ch) => {
+        const entries = (partner.commissionStructures || []).slice().sort((a, b) => keyOf(b.intake).localeCompare(keyOf(a.intake)));
+        if (!entries.length) { after(); return; }
+        const entry = entries.find((e) => e.intake === chosen[key]) || entries[0];
+        chosen[key] = entry.intake;
+        block.replaceChildren();
+        if (entries.length > 1) {
+          const sw = el('div', 'cs-switch'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Intake');
+          entries.forEach((e) => {
+            const b = btn(`cs-switch-btn${e === entry ? ' is-on' : ''}`, e.intake, () => { chosen[key] = e.intake; draw(ch); });
+            b.setAttribute('aria-pressed', String(e === entry));
+            b.append(el('span', 'cs-switch-n', String(e.rows.length)));
+            sw.append(b);
+          });
+          block.append(sw);
+        }
+        const top = el('div', 'cs-block-head');
+        const words = el('div', 'cs-block-words');
+        words.append(el('span', 'cs-intake-name', entry.intake), el('span', 'cs-meta', [countWords(entry), entry.savedAt ? `saved ${dayOf(entry.savedAt)}${entry.savedBy ? ` by ${entry.savedBy}` : ''}` : ''].filter(Boolean).join(' · ')));
+        top.append(words);
+        const acts = el('div', 'cs-block-acts');
+        const pdf = fileLink(kind, partner, entry.fileId); if (pdf) acts.append(pdf);
+        const was = oldFor(entry.intake); if (was) acts.append(...oldLinks(was, true));
+        const done = (structures) => { if (structures) partner.commissionStructures = structures; draw(ch); };
+        if (canEdit) {
+          acts.append(btn('btn btn-sm cs-add-rate', 'Add a rate', () => rateWindow({ kind, partner, entry, done }).catch((e) => say(e.message, true))));
+          acts.append(btn('btn btn-sm cs-remove-intake', 'Remove table', async () => {
+            const yes = await window.NiecUI.confirm(`The whole table of ${entry.intake} (${countWords(entry)}) is removed from ${partner.name}. Its PDF stays among the partner's files.`, { title: 'Remove this commission structure?', confirmText: 'Remove', danger: true });
+            if (!yes) return;
+            try { await api(`/api/${kind}/${partner.id}/commission-structure/delete`, { intake: entry.intake }); say(`The commission structure of ${entry.intake} is removed.`); after(); } catch (e) { say(e.message, true); }
+          }));
+        }
+        top.append(acts);
+        block.append(top, details(entry, {
+          list: (ch && ch.universities) || [], own, canEdit,
+          onEdit: (row, index) => rateWindow({ kind, partner, entry, row, index, done }).catch((e) => say(e.message, true)),
+          onRemove: async (row, index, uniName) => {
+            const yes = await window.NiecUI.confirm(`${uniName}, ${row.level || 'All levels'}: ${row.commission}. Only this rate is removed from ${entry.intake}; the other rates stay.`, { title: 'Remove this rate?', confirmText: 'Remove', danger: true });
+            if (!yes) return;
+            try {
+              const j = await api(`/api/${kind}/${partner.id}/commission-structure/row`, { intake: entry.intake, action: 'remove', index, was: { university: row.university, level: row.level, commission: row.commission, notes: row.notes } });
+              say('The rate is removed.'); done(j.commissionStructures);
+            } catch (e) { say(e.message, true); }
+          },
         }));
-      }
-      top.append(acts);
-      block.append(top);
-      const slot = el('div');
-      block.append(slot);
-      ready.then((ch) => slot.replaceChildren(table(entry, (ch && ch.universities) || [], kind === 'direct' ? partner.name : '')));
-      blocks.push({ key: keyOf(entry.intake), block });
-    });
+      };
+      ready.then(draw);
+      blocks.push({ key: keyOf(list[0].intake), block });
+    }
     // Newest intake first, the saved ones and the old ones together; the typed commission (no intake) last.
     blocks.sort((a, b) => (!a.key) - (!b.key) || b.key.localeCompare(a.key)).forEach((b) => sec.append(b.block));
     page.append(sec);

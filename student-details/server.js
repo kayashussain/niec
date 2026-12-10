@@ -207,6 +207,7 @@ const STATIC_FILES = {
   '/uni-names.js': 'text/javascript; charset=utf-8', // the one-name rule, to mark a university that is not in Universities
   '/partners-switch.js': 'text/javascript; charset=utf-8',
   '/partner-brands.js': 'text/javascript; charset=utf-8', // the known partners' marks, websites and About (answer 72)
+  '/partner-parts.js': 'text/javascript; charset=utf-8', // one part of an opened partner edited at a time (answer 75)
   '/partner-panel.js': 'text/javascript; charset=utf-8', // a partner's About, campuses, current intakes and agreements in Partners (answer 72)
   '/readings-line.js': 'text/javascript; charset=utf-8', // Data readings on Universities, Admin only (version 1.6)
   '/partners-list.js': 'text/javascript; charset=utf-8', // the Partners pages' compact list and side panel (version 1.6)

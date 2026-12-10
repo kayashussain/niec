@@ -147,5 +147,81 @@ ${A} ${DL} .cs-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); ali
 ${A} ${DL} .cs-pics { max-height: min(60vh, 600px); height: min(60vh, 600px); }
 ${A} ${DL}.cs-grid .cs-table-wrap { max-height: calc(min(60vh, 600px) - 44px); }
 }
+/* Answer 75 (the owner, 10 Dec 2026): each saved intake reads first as details. An intake switch (newest first), the count and the day
+   saved, a search, and the table grouped by university (the university once, in a grey band, its levels under it); Edit and Remove on
+   each rate for Admin and the Manager, quiet until the row is pointed at. Fixed columns: the table never scrolls sideways in the panel. */
+${A} body ${SH} .cs-panel .cs-switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+${A} body ${SH} .cs-panel .cs-switch-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; min-height: 30px; padding: 0 10px 0 12px; border-radius: 15px; font: 500 13px ${PLEX}; box-shadow: none; cursor: pointer; }
+${L} body ${SH} .cs-panel .cs-switch-btn { background: #fff; border: 1px solid #e7e9ee; color: #3d434d; }
+${L} body ${SH} .cs-panel .cs-switch-btn:hover { background: #f6f7f9; }
+${L} body ${SH} .cs-panel .cs-switch-btn.is-on { background: #e6f2ea; border-color: #b7d8c2; color: #14532d; }
+${A} body ${SH} .cs-panel .cs-switch-n { min-width: 18px; padding: 0 5px; border-radius: 9px; font: 500 11px/18px ${PLEX}; text-align: center; box-sizing: border-box; }
+${L} body ${SH} .cs-panel .cs-switch-n { background: #f0f2f5; color: #69707c; }
+${L} body ${SH} .cs-panel .cs-switch-btn.is-on .cs-switch-n { background: #fff; color: #14532d; }
+${A} body ${SH} .cs-panel .cs-saved .cs-intake-name { font-size: 15px; }
+${A} body ${SH} .cs-panel .cs-shown { margin: -2px 0 8px; font: 400 12px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-shown { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-shown[hidden] { display: none; }
+${A} body ${SH} .cs-panel .cs-table.cs-read { table-layout: fixed; }
+${A} body ${SH} .cs-panel .cs-read col.cs-col-l { width: 30%; }
+${A} body ${SH} .cs-panel .cs-read col.cs-col-c { width: 24%; }
+${A} body ${SH} .cs-panel .cs-read col.cs-col-a { width: 64px; }
+${A} body ${SH} .cs-panel .cs-read td.cs-c { white-space: normal; overflow-wrap: anywhere; }
+${A} body ${SH} .cs-panel .cs-read td.cs-l { white-space: normal; overflow-wrap: anywhere; }
+${A} body ${SH} .cs-panel .cs-read tbody.cs-group[hidden] { display: none; }
+${A} body ${SH} .cs-panel .cs-read tr.cs-group-head th { padding: 8px 8px 6px; font: 600 13px/1.35 ${PLEX}; white-space: normal; text-align: left; }
+${L} body ${SH} .cs-panel .cs-read tr.cs-group-head th { background: #f6f7f9; color: #16181d; border-bottom: 1px solid #eceef2; border-top: 1px solid #e7e9ee; }
+${A} body ${SH} .cs-panel .cs-read tbody.cs-group:first-of-type tr.cs-group-head th { border-top: 0; }
+${A} body ${SH} .cs-panel .cs-read .cs-u-count { margin-left: 8px; font: 400 12px ${PLEX}; white-space: nowrap; }
+${L} body ${SH} .cs-panel .cs-read .cs-u-count { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-read td.cs-a, ${A} body ${SH} .cs-panel .cs-read th.cs-a { padding: 3px 4px; text-align: right; white-space: nowrap; }
+${A} body ${SH} .cs-panel .cs-read .cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+${A} body ${SH} .cs-panel .cs-read :is(.cs-row-edit, .cs-row-remove) { display: inline-grid; place-items: center; width: 28px; height: 28px; min-height: 28px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; cursor: pointer; }
+${A} body ${SH} .cs-panel .cs-read :is(.cs-row-edit, .cs-row-remove) svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+${L} body ${SH} .cs-panel .cs-read .cs-row-edit { color: #14532d; }
+${L} body ${SH} .cs-panel .cs-read .cs-row-edit:hover { background: #e6f2ea; }
+${L} body ${SH} .cs-panel .cs-read .cs-row-remove { color: #8a9099; }
+${L} body ${SH} .cs-panel .cs-read .cs-row-remove:hover { background: #fef3f2; color: #b42318; }
+${L} body ${SH} .cs-panel .cs-read tr.cs-rate:hover td { background: #fafbfc; }
+${A} body ${SH} .cs-panel .cs-block-acts .cs-add-rate { font-weight: 500; }
+${L} body ${SH} .cs-panel .cs-block-acts .cs-add-rate { background: #e6f2ea; border-color: #e6f2ea; color: #14532d; }
+${L} body ${SH} .cs-panel .cs-block-acts .cs-add-rate:hover { background: #d4eadc; }
+
+/* The small window of one rate: University, Level, Commission and Notes only. */
+${A} body dialog.p-dialog.cs-dialog.cs-rate-dialog { width: min(520px, calc(100vw - 32px)); }
+${A} ${DL}.cs-rate-dialog .cs-rate-where { margin: 0 0 12px; font: 500 13px ${PLEX}; }
+${L} ${DL}.cs-rate-dialog .cs-rate-where { color: #69707c; }
+${A} ${DL}.cs-rate-dialog .cs-rate-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; }
+${A} ${DL}.cs-rate-dialog .cs-rate-form .p-wide { grid-column: 1 / -1; }
+${A} ${DL}.cs-rate-dialog .cs-rate-form .cs-mark { margin-top: 4px; }
+${A} ${DL}.cs-rate-dialog .cs-rate-form input { font-family: ${PLEX}; }
+
+/* Answer 75: the small Edit beside a part's title in a partner's panel (partner-parts.js), and the day the agreement started. */
+${A} body ${SH} .bp-panel-head .pp-part-edit { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 28px; margin-left: auto; padding: 0 10px; border-radius: 8px; font: 500 13px ${PLEX}; box-shadow: none; white-space: nowrap; cursor: pointer; }
+${L} body ${SH} .bp-panel-head .pp-part-edit { background: transparent; border: 0; color: #14532d; }
+${L} body ${SH} .bp-panel-head .pp-part-edit:hover { background: #e6f2ea; }
+${A} body ${SH} .bp-panel-head .pp-part-edit svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+${A} body ${SH} .cs-panel .bp-panel-head .cs-upload { margin-left: auto; }
+${A} body ${SH} .bp-panel .pp-started { margin-top: 0; margin-bottom: 10px; font: 500 13px ${PLEX}; }
+${L} body ${SH} .bp-panel .pp-started { color: #16181d; }
+${A} body dialog.p-dialog.pp-part-dialog { width: min(560px, calc(100vw - 32px)); }
+${A} body dialog.p-dialog.pp-part-dialog:is(.pp-part-contacts, .pp-part-campuses) { width: min(720px, calc(100vw / var(--sr360-z, 1) - 40px)); }
+${A} body dialog.p-dialog.pp-part-dialog .pp-part-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; font-family: ${PLEX}; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-part-form > :is(.p-wide, .pp-part-who, .pp-rows, .pp-login, .p-hint, .p-field:only-of-type) { grid-column: 1 / -1; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-part-who { margin: 0; font: 500 13px ${PLEX}; }
+${L} body dialog.p-dialog.pp-part-dialog .pp-part-who { color: #69707c; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-login[hidden], ${A} body dialog.p-dialog.pp-part-dialog .p-field[hidden] { display: none; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-pass { display: flex; gap: 6px; align-items: center; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-pass input { flex: 1; min-width: 0; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-rows-list { display: flex; flex-direction: column; gap: 10px; max-height: min(46vh, 380px); overflow: auto; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-row { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)) auto; gap: 8px; align-items: end; padding: 0 0 10px; }
+${L} body dialog.p-dialog.pp-part-dialog .pp-row { border-bottom: 1px solid #f0f2f5; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-row-remove { height: 32px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; box-shadow: none; font: 500 12px ${PLEX}; cursor: pointer; }
+${L} body dialog.p-dialog.pp-part-dialog .pp-row-remove { color: #b42318; }
+${L} body dialog.p-dialog.pp-part-dialog .pp-row-remove:hover { background: #fef3f2; }
+${A} body dialog.p-dialog.pp-part-dialog .pp-rows-add { margin-top: 10px; height: 30px; min-height: 30px; padding: 0 12px; border-radius: 8px; font: 500 13px ${PLEX}; box-shadow: none; }
+${L} body dialog.p-dialog.pp-part-dialog .pp-rows-add { background: #e6f2ea; border: 0; color: #14532d; }
+${A} body dialog.p-dialog.pp-part-dialog .p-msg:empty { display: none; }
 `;
 };

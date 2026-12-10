@@ -334,11 +334,27 @@
     page.append(hero);
     const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); page.append(s); return { s, hd }; };
     const none = (t = 'Not entered yet') => el('p', 'bp-none', t);
+    // Answer 75 (the owner, 10 Dec 2026): the panel stays the details; each part has its own small Edit beside its title (partner-parts.js),
+    // with only that part in a small window, and Save keeps everything else. Admin and the Manager, on a B2B partner.
+    const PT = KIND === 'b2b' && data.access === 'full' && window.PartnerParts;
+    const brand = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(p.name);
+    const partEdit = (sec, part, what) => {
+      if (!PT || !sec) return;
+      sec.hd.append(PT.editButton('Edit', () => PT.edit({ kind: 'b2b', api: `${API}/${id}`, part, statuses: data.statuses, about: (brand && brand.about) || (prof && !prof.aboutOwn ? prof.about : ''), after: afterPart }), `Edit ${what}`));
+    };
+    // After a part is saved: the panel is drawn again where it was, and the list behind it follows.
+    const afterPart = async () => {
+      const body = document.querySelector('.bp-sheet-body'); const top = body ? body.scrollTop : 0;
+      await view(id);
+      const again = document.querySelector('.bp-sheet-body'); if (again) again.scrollTop = top;
+      load().catch(() => {});
+    };
     // Answer 72: logo and Website (the hero above), About, How to submit, the offices, Current intakes, in that order.
     const aboutPart = PP && PP.about(prof);
-    if (aboutPart) section('About', aboutPart);
+    if (aboutPart || PT) partEdit(section('About', aboutPart || none('Not written yet.')), 'about', 'About');
     if (KIND === 'b2b') {
       const sec = section('How to submit', submitBox(p)); // board R2's "Application submission" (answer 42), named as answer 72 names it
+      partEdit(sec, 'submit', 'how to submit');
       // The Application Team changes the portal link (or email), its username and its password here, and nothing else.
       if (settingUp()) {
         const form = () => {
@@ -397,9 +413,12 @@
       row.append(el('span', 'bp-avatar', initialsOf(nameOnly || c.email || '?')), w); // a contact person: initials only, never a company mark
       cl.append(row);
     });
-    section('Contacts', contacts.length ? cl : none());
+    partEdit(section('Contacts', contacts.length ? cl : none()), 'contacts', 'the contacts');
     // Agreements (answer 72): every agreement and renewal uploaded, newest first, View and Download; Admin and the Manager upload.
-    if (PP && prof) section('Agreements', PP.agreements(prof, { api: `${API}/${id}`, canUpload: data.access === 'full', after: () => view(id) }));
+    // Answer 75: the day the agreement started at the top, with its own Edit.
+    const startLine = PT ? el('p', 'pp-started', p.agreementStart ? `Agreement started ${window.Portal.day(isoDay(p.agreementStart)) || p.agreementStart}` : 'Agreement start not entered yet') : null;
+    if (PP && prof) partEdit(section('Agreements', ...[startLine, PP.agreements(prof, { api: `${API}/${id}`, canUpload: data.access === 'full', after: () => view(id) })].filter(Boolean)), 'agreement', 'the day the agreement started');
+    else if (startLine) partEdit(section('Agreement', startLine), 'agreement', 'the day the agreement started');
     // The visas each intake brought (moved here from the edit form: it is not typed in).
     const byIntake = Object.entries(st.intakes || {});
     if (byIntake.length) {
@@ -425,10 +444,11 @@
       })() : none());
       // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
       if (KIND === 'b2b' && window.CommissionStructure) window.CommissionStructure.mount(page, { kind: 'b2b', partner: p, canEdit: data.access === 'full', reopen: () => view(id) });
-      if (p.notes) section('Notes', el('p', 'bp-notes', p.notes));
+      if (p.notes || PT) partEdit(section('Notes', p.notes ? el('p', 'bp-notes', p.notes) : none('No notes yet.')), 'notes', 'the notes');
     }
-    // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit.
-    if (!viewer() && !settingUp()) page.append(PL.viewBar(API, p, { after: async () => { justSaved = id; closeEditor(); await load(); }, word: WORD.one, edit: () => edit(id) }));
+    // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit. Answer 75: on a B2B partner it
+    // is "Edit name and status" (the name, the status and the city), every other part having its own Edit.
+    if (!viewer() && !settingUp()) page.append(PL.viewBar(API, p, { after: async () => { justSaved = id; closeEditor(); await load(); }, word: WORD.one, ...(PT ? { editWords: 'Edit name and status', edit: () => PT.edit({ kind: 'b2b', api: `${API}/${id}`, part: 'name', statuses: data.statuses, after: afterPart }) } : { edit: () => edit(id) }) }));
     $('editor').replaceChildren(page);
     PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' });
   }

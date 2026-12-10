@@ -16,6 +16,9 @@
 //   GET  /api/commission-structures                       the intakes to choose from and the Universities names to match against
 //   POST /api/(b2b|direct)/:id/commission-structure        { intake, fileId, rows } saves that intake's table
 //   POST /api/(b2b|direct)/:id/commission-structure/delete { intake } removes it (the PDF stays among the partner's files)
+//   POST /api/(b2b|direct)/:id/commission-structure/row    { intake, action: 'edit' | 'add' | 'remove', index, was, row } changes one
+//        rate of a saved intake (answer 75, the owner, 10 Dec 2026): the other rows, their kinds and the other intakes stay as they are;
+//        `was` is the row as the page showed it, so a row changed meanwhile by someone else is never overwritten. One Activity line.
 //   GET  /api/commission-structures/suggestions            Admin only (the Incentive page, answer 65): each visa student's partner rate
 const CP = require('./commission-parse');
 const UniNames = require('./uni-names');
@@ -120,7 +123,7 @@ function createCommissionStructure({ direct, b2b, facts, activity, getWorkbook, 
   const record = (req, line, kind) => activity.record(req, req.user, kind === 'b2b' ? 'Edited partners' : 'Edited partner universities', { app: kind === 'b2b' ? 'B2B Partners' : 'Student Details', changes: [line] });
 
   async function handle(req, res, urlPath) {
-    const one = /^\/api\/(b2b|direct)\/([a-f0-9]{12})\/commission-structure(\/delete)?$/.exec(urlPath);
+    const one = /^\/api\/(b2b|direct)\/([a-f0-9]{12})\/commission-structure(\/delete|\/row)?$/.exec(urlPath);
     const top = urlPath === '/api/commission-structures' || urlPath === '/api/commission-structures/suggestions';
     if (!one && !top) return false;
     // Admin only, for the Incentive page (answer 65: not the Manager).
@@ -149,6 +152,7 @@ function createCommissionStructure({ direct, b2b, facts, activity, getWorkbook, 
     if (!intake) { sendJSON(res, 400, { error: 'Choose the intake of this commission structure. Nothing was saved.' }); return true; }
     const now = cleanStructures(partner.commissionStructures);
     const others = now.filter((e) => intakeKey(e.intake) !== intakeKey(intake));
+    if (one[3] === '/row') return oneRow(req, res, { kind, id, partner, store, now, intake, body });
     if (one[3]) {
       if (others.length === now.length) { sendJSON(res, 404, { error: `${partner.name} has no commission structure for ${intake}.` }); return true; }
       const saved = store.setCommissionStructures(id, others, req.user.label);
@@ -174,6 +178,58 @@ function createCommissionStructure({ direct, b2b, facts, activity, getWorkbook, 
     if (saved.error) { sendJSON(res, 400, { error: saved.error }); return true; }
     const changed = others.length !== now.length;
     record(req, `${changed ? 'Replaced' : 'Saved'} the commission structure of ${entry.intake} for ${partner.name} (${what(kind)}): ${rows.length} row${rows.length === 1 ? '' : 's'}${fileId ? ' with its PDF' : ''}`, kind);
+    sendJSON(res, 200, { commissionStructures: cleanStructures(saved.university.commissionStructures) });
+    return true;
+  }
+
+  // Answer 75 (the owner, 10 Dec 2026): one rate of a saved intake changed, added or removed from the details of the opened partner.
+  // Only that row changes; the rest of the intake (its rows with their kinds, its PDF) and every other intake are kept as stored. Nothing
+  // is written until the page's Save (or Remove, after its question): the rule of 16 Nov 2026.
+  function oneRow(req, res, { kind, id, partner, store, now, intake, body }) {
+    const entry = now.find((e) => intakeKey(e.intake) === intakeKey(intake));
+    if (!entry) { sendJSON(res, 404, { error: `${partner.name} has no commission structure for ${intake}. Nothing was saved.` }); return true; }
+    const action = ['edit', 'add', 'remove'].includes(body && body.action) ? body.action : '';
+    if (!action) { sendJSON(res, 400, { error: 'Say what to do with the rate. Nothing was saved.' }); return true; }
+    const rows = entry.rows.slice();
+    const index = Number(body.index);
+    const sameText = (a, b) => ['university', 'level', 'commission', 'notes'].every((k) => str(a && a[k], 600) === str(b && b[k], 600));
+    if (action !== 'add') {
+      if (!Number.isInteger(index) || index < 0 || index >= rows.length) { sendJSON(res, 404, { error: 'That rate is no longer in the table. Open the partner again. Nothing was saved.' }); return true; }
+      if (!sameText(rows[index], body.was)) { sendJSON(res, 409, { error: 'That rate was changed by someone else after you opened it. Open the partner again to see it. Nothing was saved.' }); return true; }
+    }
+    let row = null;
+    if (action !== 'remove') {
+      row = cleanRow(body.row, universities());
+      if (!row) { sendJSON(res, 400, { error: 'The rate is empty. Write at least the commission. Nothing was saved.' }); return true; }
+      if (!row.commission) { sendJSON(res, 400, { error: 'Write the commission of this rate. Nothing was saved.' }); return true; }
+      if (action === 'add' && rows.length >= LIMITS.rows) { sendJSON(res, 400, { error: `A commission structure holds at most ${LIMITS.rows} rows. Nothing was saved.` }); return true; }
+    }
+    const uniWord = (r) => r.university || (kind === 'direct' ? partner.name : 'All universities');
+    const levelWord = (r) => r.level || 'All levels';
+    const head = `${partner.name}, ${entry.intake}: `;
+    let line;
+    if (action === 'edit') {
+      const was = rows[index];
+      if (sameText(was, row)) { sendJSON(res, 200, { commissionStructures: now, unchanged: true }); return true; }
+      const parts = [];
+      if (was.university !== row.university) parts.push(`university ${uniWord(was)} to ${uniWord(row)}`);
+      if (was.level !== row.level) parts.push(`level ${levelWord(was)} to ${levelWord(row)}`);
+      if (was.commission !== row.commission) parts.push(`${was.commission} to ${row.commission}`);
+      if (was.notes !== row.notes) parts.push(row.notes ? `notes "${row.notes.slice(0, 80)}"` : 'notes cleared');
+      line = `${head}${uniWord(was)}, ${levelWord(was)} ${parts.join(', ')}`;
+      rows[index] = row;
+    } else if (action === 'add') {
+      line = `${head}added ${uniWord(row)}, ${levelWord(row)} ${row.commission}`;
+      rows.push(row);
+    } else {
+      const was = rows[index];
+      line = `${head}removed ${uniWord(was)}, ${levelWord(was)} ${was.commission}`;
+      rows.splice(index, 1);
+    }
+    const next = { ...entry, rows, savedAt: new Date().toISOString(), savedBy: str(req.user.label, 120) };
+    const saved = store.setCommissionStructures(id, now.map((e) => (e === entry ? next : e)), req.user.label);
+    if (saved.error) { sendJSON(res, 400, { error: saved.error }); return true; }
+    record(req, line, kind);
     sendJSON(res, 200, { commissionStructures: cleanStructures(saved.university.commissionStructures) });
     return true;
   }
