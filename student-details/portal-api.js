@@ -2684,13 +2684,16 @@ function createPortalApi({
     const record = (action, line) => activity.record(req, req.user, action, { app: 'Student documents', changes: [line] });
     // Which of the type's three files (the owner, 5 Dec 2026): ?slot=2 or 3; the first when not given.
     const slotAsked = new URL(req.url, 'http://x').searchParams.get('slot');
+    // Review 7: the upload time of the file the card showed in that place ("none": empty), so a file moved or changed by someone else
+    // meanwhile is never removed or replaced by mistake (409). Not sent (an older page): as before.
+    const atAsked = new URL(req.url, 'http://x').searchParams.get('at');
     const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
     if (removing) {
       // Remove one file (answer 83): whoever may upload on the tab. The index first, then the file; the later files move down. One Activity
       // line naming what went. Nothing else changes: no stage, no date (decision 2).
       if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
       if (!tabs.upload[type.tab]) { sendJSON(res, 403, { error: 'Your account can view and download this document, not remove it.' }); return true; }
-      const out = studentFiles.remove(rowId, key, slotAsked === null ? 1 : slotAsked, nameOf(found.row) || 'Student');
+      const out = studentFiles.remove(rowId, key, slotAsked === null ? 1 : slotAsked, nameOf(found.row) || 'Student', atAsked || null);
       if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
       const g = out.removed;
       const on = (() => { const d = g.uploadedAt ? officeDay(g.uploadedAt) : ''; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return p ? `${Number(p[3])} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p[2]) - 1]} ${p[1]}` : 'an unknown day'; })();
@@ -2724,7 +2727,7 @@ function createPortalApi({
     const same = studentFiles.sameAs(rowId, key, bytes);
     const confirmed = new URL(req.url, 'http://x').searchParams.get('confirm') === '1';
     if (same && !confirmed) { sendJSON(res, 409, { error: `This is the same file as the ${same.type} (${same.name}).`, warning: 'same-file', other: same.type, otherName: same.name }); return true; }
-    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0);
+    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0, atAsked || null);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error, ...(out.full ? { full: true } : {}) }); return true; }
     record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}${same ? `; uploaded although it matched ${same.type} (${same.name})` : ''}`);
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: out.replaced, documents: studentFiles.listFor(rowId, tabs.tabs) });

@@ -127,6 +127,28 @@ function withAnswers(html, answers) {
   return at < 0 ? html : html.slice(0, at) + blocks + html.slice(at);
 }
 
+// Speed round 3 (10 Dec 2026): the questions All Students asks the server the moment session.js runs (its students and its Source list)
+// are named at the top of the page as well (<link rel="preload" as="fetch">), so the browser asks them as soon as the page arrives. Before,
+// session.js could only run once the style sheets and the scripts above it had come: on a first visit over the office line that held the
+// students back 1 to 1.5 s, while the server sat idle (live, 10 Dec 2026: the list asked for at 2.4 s, the page at 0.9 s). The answers are
+// the same, asked with the same login; session.js hands the page the one the browser asked (the same address, asked the same way).
+// Not with ?backup= (an old copy is read from elsewhere) and not for an answer already written into the page.
+const FETCH_EARLY = { sheet: ['/api/data', '/api/event-tags'] };
+function fetchesFor(page, search) {
+  const q = new URLSearchParams(search || '');
+  if (q.get('backup')) return [];
+  return FETCH_EARLY[page] || [];
+}
+function withEarlyFetches(html, page, search) {
+  const urls = fetchesFor(page, search).filter((u) => !html.includes(`data-early-url="${u}"`));
+  if (!urls.length) return html;
+  const links = urls.map((u) => `<link rel="preload" href="${u}" as="fetch" crossorigin data-early-fetch />`).join('\n');
+  const m = /<meta charset="[^"]*" \/>\n?/i.exec(html);
+  if (!m) return html;
+  const at = m.index + m[0].length;
+  return html.slice(0, at) + links + '\n' + html.slice(at);
+}
+
 // The page's HTML with its first answers in it, or null to send it as it is.
 // `more(page)`: questions this person's page asks too (the Mock Team's All Students asks for its four numbers).
 async function pageWithAnswers(handle, req, html, search, file, more) {
@@ -155,7 +177,7 @@ async function pageWithAnswers(handle, req, html, search, file, more) {
     }
   }
   if (!texts.some((t) => t != null)) return null;
-  return withAnswers(html, urls.map((u, i) => [u, texts[i]]));
+  return withEarlyFetches(withAnswers(html, urls.map((u, i) => [u, texts[i]])), page, search);
 }
 
-module.exports = { questionsFor, pageWithAnswers, withAnswers, askInside };
+module.exports = { questionsFor, pageWithAnswers, withAnswers, askInside, withEarlyFetches, fetchesFor };

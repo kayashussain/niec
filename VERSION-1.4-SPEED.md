@@ -521,3 +521,19 @@ Needs the owner (not built):
   is a look question page by page, not a speed change.
 - **A first visit in a new browser draws Today in Google Sans for a moment** (and fetches it, 37 KB) until the account's kind is known;
   the account comes inside the page, so it could be set before the first picture. A look change for one moment; left as it is.
+
+## All Students: the students asked for as the page arrives (10 Dec 2026: speed round 3)
+
+Live, read only (Admin, 1366 x 768, 383 students, Jan Intake 2027 342): All Students drew in 4.0 to 5.3 s in three openings tonight
+(drawcheck had printed 8.0 s on waves 66 and 67, 4.9 s on wave 65; waves 66 and 67 changed nothing on this page's path, and the CPU
+work is 0.3 s, so the 8 s was the line and the host). The waterfall: the page at 0.9 s; then its own style sheet and scripts (first
+visit 1.4 to 1.8 s); only then could session.js run and ask for the students (`/api/data`, 1.2 s more); the drawing 0.3 to 0.4 s.
+The display placeholders (answer 80), settleSheet, presence and the security post were each a few ms or ran beside the list.
+
+| # | Change | Code |
+|---|---|---|
+| S1 | All Students names `/api/data` and `/api/event-tags` at the top of the page (`<link rel="preload" as="fetch" crossorigin>`), so the browser asks them as the page arrives, beside the style sheets and scripts. session.js asks the same addresses and is handed that one answer (one request each; Chrome's own log shows no unused preload). Not with `?backup=`, not for an answer already inside the page; the Follow-up Team's page is not touched. | `student-details/early-answers.js` (withEarlyFetches) |
+
+Demo at 342 students of one intake, live-like line (850 ms a trip, 6 Mbit/s), first visit after Today, median of 5 alternating runs:
+3.05 s before, 2.54 s after; processor slowed four times, median of 3: 3.71 s before, 3.63 s after. Nothing on the page changes.
+Guarded by `test/speed-round3.test.js`; `test/speed-1-5-early.test.js` accepts a question asked from the top of the page.
