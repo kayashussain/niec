@@ -586,6 +586,10 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        registration requests are approved by Admin, the Manager and BD; an agent's new student and its requests go as a task to BD,
        who passes them to the Application Team. Stored data for this (registration requests, the agent link and owner flag on a user,
        the commission share on the agent) is the owner's own design above; built in the demo first.
+    7. **The agent portal first** (the owner, 10 Dec 2026: "let's first properly make the agent login only"): the agent's registration,
+       Admin's approval, and the agent's own login and pages are finished and released first; **Business Development is switched off
+       until the owner asks for it** (not offered on Users, its pages and routes refused). Until then an agent's requests and new
+       students go as a task to Admin (the Head of Recruitment).
 77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
     date alone no longer counts as the payment (decision 2, answer 73).
 
