@@ -284,7 +284,7 @@ test('the card: the Defer Offer days by those who change the Application tab, ch
 
   // The two documents are kept as the others: "Offer Letter_<name>.pdf", "Deferred Offer Letter_<name>.pdf".
   for (const key of ['offer-letter', 'deferred-offer-letter']) {
-    const up = await asha('POST', `/api/cards/${withApp._id}/files/${key}?ext=.pdf`, undefined, PDF);
+    const up = await asha('POST', `/api/cards/${withApp._id}/files/${key}?ext=.pdf&confirm=1`, undefined, PDF); // the same test file twice: answer 85 asks first
     assert.strictEqual(up.status, 200, `${key}: ${up.text}`);
     const name = [withApp['FIRST NAME'], withApp['LAST NAME']].filter(Boolean).join(' ');
     assert.strictEqual(up.json.document.name, `${F.documentType(key).name}_${name}.pdf`);
@@ -326,6 +326,8 @@ test('in the browser: Admin defers a student with an application to the chosen i
     const at = await page.$$eval('#headerRow th', (ths, c) => ths.findIndex((th) => th.dataset.col === c), S);
     const cell = rowOf(r).locator('td').nth(at);
     await cell.locator('.sel-face, select').first().click();
+    // The first click may only select the cell; a second opens the list.
+    if (!(await cell.locator('select').count())) await cell.locator('.sel-face').first().click();
     if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) await cell.locator(`select option[value="${value}"]`).click();
     else await cell.locator('select').selectOption(value);
   };
