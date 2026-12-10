@@ -609,3 +609,14 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     the switch for the other intakes (the newest when that season has no table). **Admin's Add student puts the new student on
     the intake shown** (the season worked now unless Admin switches), as it does since answer 73; the window names the intake.
 
+
+## The owner's answer (10 Dec 2026, answer 80: the agent portal, the best of our partners' portals)
+
+80. **"Take the reference ... make it the best ... should not be drastically changed."** After a read-only look at the agent portals
+    of Route2Uni, Adventus and Apply Board (AGENT-PORTAL-BENCHMARK.md), the agent portal keeps its pages and look and gains, chosen by
+    Claude on the owner's word: (1) **What NIEC needs from you** (chosen by the owner): Admin, the Manager and the Application Team give
+    the agent a task on one of its students; the agent sees it on Today, answers it (shown and confirmed before it is written,
+    answer 8) and NIEC sees the answer on the card's task; (2) **Your contact at NIEC** (a person Admin names on the agent) and a
+    bell counting what changed on the agent's students; (3) **documents**: the agent uploads its student's documents into the card's
+    fixed document types (answer 34); (4) **each application on its own line** with offer, payment, CAS and visa (saved events only,
+    decision 2), the journey line with what waits on the agent, filters and Export. Built in the demo first, shown before live.
