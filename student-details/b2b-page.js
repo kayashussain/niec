@@ -455,6 +455,8 @@
     if (KIND === 'agents' && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(page, p, () => view(id));
     // Answer 81: Payments to the agent (agent-pay-admin.js), for Admin and the Manager.
     if (KIND === 'agents' && window.AgentPayAdmin && !viewer()) window.AgentPayAdmin.mount(page, p, () => view(id));
+    // Proposed answer 85: the agent's Onboarding and a link to its page (bd-agent-panel.js), for Admin and the Manager.
+    if (KIND === 'agents' && window.BdAgentPanel && !viewer()) window.BdAgentPanel.mount(page, p);
   }
 
   async function edit(id) {

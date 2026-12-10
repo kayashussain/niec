@@ -5,9 +5,13 @@
 // portal login or notes reach this page. Admin and the Manager may open it too.
 (function () {
   const PATH = location.pathname.replace(/\/+$/, '');
-  const PAGE = PATH === '/bd/partners' ? 'partners' : 'dashboard';
+  // Proposed answer 85 (bd-health.js): /bd/agents is the agent health list for Admin and the Manager (from Partners > Agents), /bd/agent
+  // one agent's page; Business Development's Dashboard opens on the health list, with its students by stage beside it.
+  const PAGE = PATH === '/bd/partners' ? 'partners' : PATH === '/bd/agents' ? 'agents' : PATH === '/bd/agent' ? 'agent' : 'dashboard';
+  const QS = new URLSearchParams(location.search);
+  const FROM = QS.get('from') === 'partners' ? 'partners' : '';
   const header = document.querySelector('.niec-header');
-  if (header) header.dataset.page = PAGE;
+  if (header) header.dataset.page = PAGE === 'agents' || (PAGE === 'agent' && FROM) ? 'partners' : PAGE === 'agent' ? 'dashboard' : PAGE;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const view = () => document.getElementById('view');
   async function api(url) {
@@ -26,6 +30,7 @@
     const row = (a) => `<tr><td><b>${esc(a.name)}</b></td><td>${statusPill(a.status)}</td><td class="num">${a.total}</td>${cols.map((s) => `<td class="num">${a.stages[s.key] || 0}</td>`).join('')}<td class="num">${a.paid}</td><td class="num">${a.visas}</td></tr>`;
     view().innerHTML = head('Dashboard', "NIEC's agents and their students: where each agent's students are now. Payment made counts a saved payment only.",
       `<label class="ag-dim">Intake <select class="ag-input" id="bdIntake"><option value="all"${d.intake === 'all' ? ' selected' : ''}>Every intake</option>${d.intakes.map((x) => `<option${x === d.intake ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`)
+      + dashTabs('stages')
       + `<div class="ag-tiles"><div class="ag-tile"><span>Agents working with NIEC</span><b>${d.count}</b></div><div class="ag-tile"><span>Agents' students</span><b>${t.total}</b></div><div class="ag-tile"><span>At Application</span><b>${t.stages.application}</b></div><div class="ag-tile"><span>At Mock</span><b>${t.stages.mock}</b></div><div class="ag-tile"><span>Payment made</span><b>${t.paid}</b></div><div class="ag-tile"><span>Visas issued</span><b>${t.visas}</b></div></div>`
       + `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Agent</th><th>Status</th><th class="num">Students</th>${cols.map((s) => `<th class="num">${esc(s.label)}</th>`).join('')}<th class="num" title="A saved Payment Date">Payment made</th><th class="num" title="A saved Visa Received Date">Visa received</th></tr></thead>`
       + `<tbody>${d.agents.map(row).join('') || `<tr><td colspan="${cols.length + 5}" class="ag-dim">No agent yet.</td></tr>`}</tbody>`
@@ -60,8 +65,22 @@
     // The number waiting, on the tab, without opening it.
     fetch('/api/agent-requests', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((x) => { if (!x) return; const n = x.requests.filter((r) => r.status === 'pending').length; const c = view().querySelector('[data-count="requests"]'); if (c) c.textContent = n ? String(n) : ''; }).catch(() => {});
   }
+  // BD's Dashboard: Agent health (first) and Students by stage (the agents' performance of answer 76).
+  const dashTabs = (k) => `<div class="ag-tabs" role="tablist">${[['health', 'Agent health'], ['stages', 'Students by stage']].map(([key, label]) => `<button type="button" role="tab" data-dash="${key}" aria-selected="${key === k}">${label}</button>`).join('')}</div>`;
+  function dashboardPage() {
+    const tab = location.hash === '#stages' ? 'stages' : 'health';
+    const go = tab === 'stages' ? dashboard() : window.BdHealth.list(view(), { title: 'Dashboard', tabs: dashTabs('health'), fail });
+    return go.then(() => {
+      if (view().dataset.dashWired) return;
+      view().dataset.dashWired = '1';
+      view().addEventListener('click', (e) => { const b = e.target.closest('[data-dash]'); if (!b) return; history.replaceState(null, '', b.dataset.dash === 'stages' ? '#stages' : location.pathname); dashboardPage().catch(fail); });
+    });
+  }
   const fail = (e) => { view().innerHTML = `<div class="ag-card"><p class="ag-msg">${esc(e.message)}</p></div>`; };
-  document.title = `${PAGE === 'partners' ? 'Partners' : 'Dashboard'} · Student Recruit 360`;
-  const start = () => (PAGE === 'partners' ? partners() : dashboard()).catch(fail);
+  document.title = `${PAGE === 'partners' ? 'Partners' : PAGE === 'agents' ? 'Agent health' : PAGE === 'agent' ? 'Agent' : 'Dashboard'} · Student Recruit 360`;
+  const start = () => (PAGE === 'partners' ? partners()
+    : PAGE === 'agents' ? window.BdHealth.list(view(), { title: 'Agent health', from: 'partners', fail, tabs: '<p class="ag-dim bd-from"><a href="/agents">&larr; Partners &gt; Agents</a></p>' })
+      : PAGE === 'agent' ? window.BdHealth.agent(view(), QS.get('id') || '', { from: FROM, fail })
+        : dashboardPage()).catch(fail);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

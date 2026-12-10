@@ -238,6 +238,10 @@ const STATIC_FILES = {
   '/agent-portal.css': 'text/css; charset=utf-8',
   '/bd.html': 'text/html; charset=utf-8',
   '/bd-page.js': 'text/javascript; charset=utf-8',
+  '/bd-health.js': 'text/javascript; charset=utf-8',
+  '/bd-today.js': 'text/javascript; charset=utf-8',
+  '/bd-agent-panel.js': 'text/javascript; charset=utf-8',
+  '/bd.css': 'text/css; charset=utf-8',
   '/agent-admin.js': 'text/javascript; charset=utf-8',
   '/agent-requests-box.js': 'text/javascript; charset=utf-8',
   // Answer 81 (10 Dec 2026, agent-sic.js): All Students' outcome tabs and Applications view, the Commission download and Your earnings
@@ -335,6 +339,8 @@ const backups = createBackups(DATA_DIR, () => ({
   mockBookings: mockBookings.all(), mockGuidelines: mockGuidelines.all(),
   // Admin's Apply through choices.
   applyThrough: applyThrough.stored(),
+  // Proposed answer 85: Business Development's onboarding ticks and contact log (agent-bd.json).
+  agentBd: (() => { try { return bdApi.store.all(); } catch (e) { return null; } })(),
   // The words of the messages sent to students (message-log.jsonl as it is now; the files it was set aside in never change, and the
   // off-site copy takes each of them once). Kept so they can be found again; a restore does not put them back.
   messageLog: cards.messageLogEntries(),
@@ -436,7 +442,7 @@ const advisorWrite = createAdvisorWrite({
 const incentiveLock = createIncentiveLock();
 const PAGE_PATHS = new Set(['/', '/students', '/dashboard', '/users', '/activity', '/partner-universities', '/fact-file', '/universities', '/admin',
   '/student', '/my-email', '/bulk-add', '/today', '/my-dashboard', '/wa', '/b2b-partners', '/agents', '/partners', '/apply-through', '/events', '/bookings', '/interview-guidelines',
-  '/agent', '/bd/dashboard', '/bd/partners']);
+  '/agent', '/bd/dashboard', '/bd/partners', '/bd/agents', '/bd/agent']);
 const incentive = createIncentive({ dataDir: INCENTIVE_DIR, studentDataFile: DATA_FILE, getWorkbook: () => current, activity });
 
 async function handleIncentive(req, res, urlPath) {
@@ -1780,6 +1786,8 @@ const agentPortal = require('./agent-portal').createAgentPortal({
 // Answer 81 (10 Dec 2026, agent-sic.js): the agent's outcomes and applications, its earnings and payment requests, Payments to the agent
 // on Partners > Agents. The student sign-up link of answer 81 is removed (answer 82: no student access).
 const agentSic = require('./agent-sic').createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir: DATA_DIR });
+// Proposed answer 85 (10 to 11 Dec 2026, bd-api.js): Business Development's tools (health list, attention lines, onboarding, contact log).
+const bdApi = require('./bd-api').createBdApi({ accounts, agents, portal, cards, getWorkbook: () => current, agentPortal, requests: agentRequests, activity, dataDir: DATA_DIR });
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.
 setInterval(() => { mockTeam.tick().catch((e) => console.error('[bookings]', e.message)); }, 5 * 60 * 1000).unref();
 // The student logins of before (Universities only) are deleted once (the owner, 20 Nov 2026): a student's login is now for their portal.
@@ -2118,7 +2126,8 @@ async function agentGate(req, res, urlPath) {
 // What Business Development (watching only, answer 76.4) may write: a note or a task on a student card, its own task reading, its
 // own mailbox, phone and team choice, and the agents' registration requests (agent-portal.js checks each).
 const WATCH_WRITES = [/^\/api\/cards\/[\w-]{1,64}\/(notes|tasks)(\/[a-z0-9]{6,32})?(\/delete)?$/, /^\/api\/tasks\/seen$/, /^\/api\/my-team$/, /^\/api\/my-mail(\/|$)/,
-  /^\/api\/push\//, /^\/api\/security\/automation$/, /^\/api\/presence$/, /^\/api\/eligibility$/, /^\/api\/agent-requests\/[a-f0-9]{12}\/(approve|refuse)$/, /^\/api\/export-log$/];
+  /^\/api\/push\//, /^\/api\/security\/automation$/, /^\/api\/presence$/, /^\/api\/eligibility$/, /^\/api\/agent-requests\/[a-f0-9]{12}\/(approve|refuse)$/, /^\/api\/export-log$/,
+  /^\/api\/bd\/agents\/[a-f0-9]{12}\/(checks|contacts)(\/[a-f0-9]{12}(\/delete)?)?$/]; // proposed answer 85: its own onboarding ticks and contact log (bd-api.js)
 function servePlain(req, res, file) { req.url = file; return serveStatic(req, res); }
 
 // For /healthz: how long the server lately kept requests waiting (the 99th percentile of the event-loop delay, over the last five
@@ -2332,7 +2341,7 @@ const handle = async (req, res) => {
       if (bdOwn && ['/dashboard', '/my-dashboard', '/dashboard.html', '/my-dashboard.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/dashboard' });
       if (bdOwn && ['/partners', '/partners.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/partners' });
       if (bdOwn && ['/bulk-add', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
-      if (urlPath === '/bd/dashboard' || urlPath === '/bd/partners') {
+      if (urlPath === '/bd/dashboard' || urlPath === '/bd/partners' || urlPath === '/bd/agents' || urlPath === '/bd/agent') {
         if (!(bdOwn || hasAdminRights(req.user) || who(req.user).departments.includes('bd'))) return send(res, 302, '', { Location: home + '?notice=admin' });
         return servePlain(req, res, '/bd.html');
       }
@@ -2571,6 +2580,7 @@ const handle = async (req, res) => {
       || ['/api/events', '/api/presence', '/api/data', '/api/revision'].includes(urlPath);
     if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
     if (await agentSic.handle(req, res, urlPath)) return; // answer 81: earnings, payments, outcomes, applications (agent-sic.js)
+    if (await bdApi.handle(req, res, urlPath)) return; // proposed answer 85: Business Development's tools (bd-api.js)
     if (await agentPortal.handle(req, res, urlPath)) return; // answer 76: agents, their registrations and Business Development (agent-portal.js)
     if (await commissionStructures.handle(req, res, urlPath)) return; // answer 72: commission structures (commission-structure.js)
     if (await mockTeam.handle(req, res, urlPath)) return;

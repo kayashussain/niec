@@ -656,3 +656,12 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
 ## The owner's answer (10 Dec 2026, answer 82: no student sign-up)
 
 82. **No student sign-up link.** "Why should an agent's student sign up? ... We are making it for our team and partners, not students." The agent's public student sign-up link and QR code of answer 81 (point 5) are removed completely (decision 5: no student access); an agent adds its students itself with Add student. The Mock Team's booking page stays (answer 11). An old `signupLink` stored on an agent is ignored, not rewritten.
+
+## Built overnight for the owner to approve (10 to 11 Dec 2026, answer 85 proposed: Business Development's tools)
+
+85. *(Proposed, not yet approved by the owner.)* Business Development's tools, from AGENT-PORTAL-RESEARCH.md section 3: an **agent health list** (saved events only), **attention lines** on BD's Today (never automatic messages), an **onboarding checklist** per agent, a **contact log**, an agent's page with quality signals and a printable **intake review**. Admin and the Manager see the health list and checklist under Partners > Agents even while BD is switched off (answer 76.7). New stored data: the checklist ticks and the contact log (agent-bd.json or the agent's entry). Built in the demo; not live until the owner approves.
+    Built: `student-details/bd-api.js` (routes `/api/bd/health`, `/api/bd/attention`, `/api/bd/agents/:id`, its `checks` and `contacts`),
+    `bd-health.js` (BD's Dashboard opens on Agent health, beside Students by stage; `/bd/agents` and `/bd/agent?id=`), `bd-today.js` (the
+    lines on a BD login's Today only), `bd-agent-panel.js` (Partners > Agents: an "Agent health" button beside Add agent, and Onboarding in
+    an opened agent), `bd.css`. Stored in `agent-bd.json` (`{ agents: { <id>: { checks, contacts } } }`, daily copy `agent-bd-*.json.gz`,
+    `agentBd` in every daily backup). See `test/bd-85.test.js`.
