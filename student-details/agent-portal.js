@@ -666,7 +666,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       // knows an email or phone, so it is counted too).
       if (overLimit(card, 'exists')) return tooMuch(res, 'exists');
       if (body.check !== true && overLimit(card, 'student')) return tooMuch(res, 'student');
-      const out = portal.addAgentStudent(req, card.name, body);
+      const out = portal.addAgentStudent(req, card.name, body, { isOwn: (row) => sameAgent(row, card) });
       if (out.status === 409 && out.json && out.json.exists) { counted(card, 'exists'); const json = { ...out.json }; delete json.exists; sendJSON(res, 409, json); return true; }
       if (out.status !== 200 || out.json.check) { sendJSON(res, out.status, out.json); return true; }
       counted(card, 'student');

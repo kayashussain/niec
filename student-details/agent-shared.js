@@ -41,6 +41,14 @@ const OPTION_ANSWERS = ['sent', 'applied', 'offer', 'refused', 'withdrawn', 'ski
 // only while the application is being made (Inquiry, Application Stage) and only in the intakes still being worked.
 const AGENT_DOC_TYPES = Fields.DOCUMENT_TYPES.filter((t) => t.tab === 'application' && t.required);
 const DOC_STAGES = new Set(['Inquiry', 'Application Stage']);
+// Round 5: a student whose journey has ended (Withdrawn, a refused visa, a failed pre-CAS interview) or who has the visa is not asked for
+// again: the card says where the student stands, and Request application submission is refused with what to do instead.
+const ENDED_WORDS = {
+  Withdrawn: 'This student is withdrawn. If the student wants to start again, give NIEC a task: NIEC brings the student back.',
+  'Visa Rejected': 'The visa was refused. If the student wants to apply again, give NIEC a task: NIEC decides the next step.',
+  'PCI Failed': 'The pre-CAS interview was not passed. If the student wants to try another university, give NIEC a task.',
+  'Visa Issued': 'The visa is received: nothing more to ask for this student.',
+};
 
 function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, now = () => new Date() }) {
   const today = () => cards.today();
@@ -144,7 +152,8 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       if (tasks || docs.length) out.push({ id: row._id, name: nameOf(row), intake: text(sheet.name), stage, tasks, docs });
     });
     out.sort((a, b) => (b.tasks - a.tasks) || (b.docs.length - a.docs.length) || a.name.localeCompare(b.name));
-    return { count: out.length, tasks: out.reduce((n, x) => n + x.tasks, 0), students: out };
+    // `total`: how many students the agent has at all (round 5), so an agent with none yet is shown the first step, Add student.
+    return { count: out.length, tasks: out.reduce((n, x) => n + x.tasks, 0), students: out, total: A.ownRows(card).length };
   }
 
   // ---- the agent's bell (round 3, 10 Dec 2026; answer 80.2: a bell counting what changed on the agent's students) ----
@@ -249,6 +258,9 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const r = prog.reached;
     const d = prog.direct;
     const docs = A.agentDocList(row._id, card);
+    // Round 5 (Maya Pandey's card read "Documents uploaded" with 1 of 7 sent): the step is ticked only when every required type of the
+    // Application tab holds a file (answer 34's fixed types; decision 2, only what is saved). Each type counts once, however many files.
+    const docsHave = new Set(docs.map((x) => x.key).filter((k) => AGENT_DOC_TYPES.some((t) => t.key === k))).size;
     const requests = applyRequests(card, c);
     const asked = new Set(requests.filter((t) => !t.done).flatMap((t) => String(t.text).split('\n').map((l) => l.replace(/^\d+\.\s*/, '').trim())));
     const waiting = shortlisted(c);
@@ -264,10 +276,10 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       tabs: Teams.cardTabs(u, row, false),
       documents: docs,
       can: { edit: false, agent: true, owner: u.agentOwner === true, note: true, removeAnyNote: false, source: false, cols: [], assign: true, sendCourses: true, withdraw: false, reasons: [], removeAnyTask: false, myTeams: ['agent'], readOnly: false, intake: false },
-      // The agent's steps (answer 84): each ticked only by what is saved (decision 2): the student added, a course shortlisted, a document
-      // uploaded, the application submission asked for.
+      // The agent's steps (answer 84): each ticked only by what is saved (decision 2): the student added, a course shortlisted, every required document
+      // type of the Application tab sent (docsSent of docsNeeded), the application submission asked for.
       // A student NIEC has already applied for (a saved submission day, on the card or on All Students) has had both steps done.
-      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docs.length > 0, requested: requests.length > 0 || applied, applied, waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
+      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docsHave === AGENT_DOC_TYPES.length, docsSent: docsHave, docsNeeded: AGENT_DOC_TYPES.length, requested: requests.length > 0 || applied, applied, ended: ENDED_WORDS[text(row[STATUS])] || '', waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
       taskTeams: teamsFor(card), handTeams: [], assignTeams: [niecTeam(card)],
       taskUnread: Object.fromEntries(tasks.filter((t) => t.unread > 0).map((t) => [t.id, t.unread])),
       me: { name: u.name, role: 'agent', branches: [] }, event: null, mail: null, today: today(), contact: A.contactFor(card),
@@ -409,6 +421,8 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
   async function applyRequest(req, res, u, card, found) {
     const body = await bodyOf(req, res); if (!body) return true;
     const c = studentCard(found.row);
+    const ended = ENDED_WORDS[text(found.row[STATUS])];
+    if (ended) { sendJSON(res, 409, { error: ended }); return true; }
     const waiting = shortlisted(c);
     if (!waiting.length) { sendJSON(res, 400, { error: 'Shortlist a course first: press Find course.' }); return true; }
     const ids = Array.isArray(body.options) ? body.options.map(String) : [];

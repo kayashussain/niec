@@ -2210,15 +2210,21 @@
   // (decision 2: a shortlisted course, an uploaded file, a request task), never by a stage. The next step to do has its button.
   function agentSteps() {
     const st = data.agentSteps || {};
-    const docs = (data.documents || []).length > 0 || Boolean(st.documents);
+    // Ticked only when every required document type of the Application tab is sent (round 5): until then the step says how many are,
+    // "Documents: 1 of 7 sent", never "uploaded" for one file.
+    const docs = Boolean(st.documents);
+    const need = Number(st.docsNeeded) || 0;
+    const docsLabel = docs || !need ? 'Documents uploaded' : `Documents: ${Number(st.docsSent) || 0} of ${need} sent`;
     const steps = [
       ['Student added', true, null],
       ['Course shortlisted', Boolean(st.shortlisted), () => h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course')],
-      ['Documents uploaded', docs, () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
+      [docsLabel, docs, () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
       ['Application submission requested', Boolean(st.requested), () => requestButton(true)],
     ];
     const box2 = el('section', 'sc-agent-steps');
     box2.setAttribute('aria-label', 'Steps for this student');
+    // Round 5: a withdrawn or refused student, or one with the visa, shows where the student stands, not a next step to press.
+    if (st.ended) { box2.classList.add('is-ended'); box2.append(el('p', 'sc-agent-ended', st.ended)); return box2; }
     const list = el('ol', 'sc-agent-step-list');
     let nextShown = false;
     steps.forEach(([label, done, act], i) => {

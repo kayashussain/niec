@@ -36,6 +36,8 @@
   async function booking() {
     const d = await api('/api/agent/booking');
     if (!d.links.length) { view().innerHTML = head('Booking', 'Book a mock interview for one of your students.') + '<div class="ag-card"><p class="ag-empty">No booking link is open at the moment. Please ask NIEC.</p></div>'; return; }
+    // Round 5: no student to book for yet (none added, or every one withdrawn, refused or with the visa): the next step, never an empty list.
+    if (!d.students.length) { view().innerHTML = head('Booking', "Book a mock interview with NIEC's Mock Team for one of your students.") + '<div class="ag-card"><p class="ag-empty">You have no student to book a mock interview for yet. Add your student first on All Students; a student who is withdrawn, refused or already has the visa is not listed here.</p><p><a class="ag-btn" href="/students?add=1">Add student</a></p></div>'; return; }
     view().innerHTML = head('Booking', "Book a mock interview with NIEC's Mock Team for one of your students: choose the student, then open the booking page with the student's details filled in.")
       + `<section class="ag-card"><div class="ag-form"><label>Student<select class="ag-input" id="agBStu"><option value="">Choose the student...</option>${d.students.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.stage)}, ${esc(s.intake)})</option>`).join('')}</select></label>
         <label>With<select class="ag-input" id="agBLink">${d.links.map((l) => `<option value="${esc(l.slug)}">${esc(l.with)}</option>`).join('')}</select></label></div>
@@ -100,16 +102,21 @@
     const box = document.getElementById('agTBox');
     document.getElementById('agTAdd').addEventListener('click', () => { box.hidden = false; document.getElementById('agTName').focus(); });
     document.getElementById('agTCancel').addEventListener('click', () => { box.hidden = true; });
-    document.getElementById('agTSave').addEventListener('click', async () => {
+    const saveBtn = document.getElementById('agTSave');
+    saveBtn.addEventListener('click', async () => {
+      // Round 5: a double press adds the person once (the button waits for the answer).
+      if (saveBtn.disabled) return;
       const m = document.getElementById('agTMsg');
       m.textContent = '';
       const name = document.getElementById('agTName').value;
+      saveBtn.disabled = true;
       try {
         const out = await api('/api/agent/team', { name, username: document.getElementById('agTUser').value, email: document.getElementById('agTEmail').value });
         box.hidden = true;
+        ['agTName', 'agTUser', 'agTEmail'].forEach((k) => { document.getElementById(k).value = ''; });
         draw(out.team, out.temporaryPassword ? { who: name, password: out.temporaryPassword } : null);
         toast(out.temporaryPassword ? 'Added. Give them the temporary password.' : 'Added. The login details were emailed.');
-      } catch (e) { m.textContent = e.message; }
+      } catch (e) { m.textContent = e.message; } finally { saveBtn.disabled = false; }
     });
   }
 

@@ -307,6 +307,9 @@ function createAccounts({
   // Ended (Stop working with on Partners) cannot log in or keep a session, so stopping the agent stops all of its logins at once.
   agentCard = () => null,
 }) {
+  // Round 5: what an agent's login is told when it cannot go on (login.html shows the first on /login?closed=agent too).
+  const AGENT_ENDED = 'NIEC has stopped working with your agency for now, so this login is closed. Your students stay with NIEC. Please contact NIEC.';
+  const AGENT_OFF = "Your login is turned off. Ask your agency's owner (or NIEC) to turn it back on.";
   const agentOk = (u) => !u || u.role !== 'agent' || (() => { const c = u.agent ? agentCard(u.agent) : null; return Boolean(c && c.status !== 'Ended'); })();
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const usersStore = createStore(path.join(dir, 'users.json'), () => ({ users: [] }),
@@ -383,6 +386,15 @@ function createAccounts({
     if (!user || user.disabled || user.role === 'student') return null; // version 1.1: student logins are switched off
     if (!agentOk(user)) return null; // answer 76: an agent that was stopped (Ended) logs nobody in
     return { key, session: s, user };
+  }
+  // Round 5: a request whose session is still there but whose agent was stopped (Ended) meanwhile is told so, not "log in again".
+  function closedAgentSession(req) {
+    const token = readCookie(req, SESSION_COOKIE);
+    if (!/^[a-f0-9]{64}$/.test(token)) return false;
+    const s = sessionsMap()[sha256(token)];
+    if (!s || s.expires <= now()) return false;
+    const user = findUser(s.userId);
+    return Boolean(user && !user.disabled && user.role === 'agent' && !agentOk(user));
   }
   // The person behind a login that was checked earlier (a live update stream): their current account, or null once the
   // login has ended, expired, or the account was removed or disabled. Their role and teams are read afresh each time.
@@ -461,13 +473,20 @@ function createAccounts({
       return true;
     }
     const wantsPage = req.method === 'GET' && String(req.headers.accept || '').includes('text/html');
+    const closed = closedAgentSession(req);
+    if (closed) {
+      if (wantsPage) send(res, 302, '', { Location: '/login?closed=agent', 'Cache-Control': 'no-store' });
+      else send(res, 401, JSON.stringify({ error: AGENT_ENDED, closed: true }), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Login-Closed': 'agent' });
+      return false;
+    }
     if (wantsPage) {
       // The login page never names the Incentive page, not even in its address (the owner: the login says nothing about incentives).
       const back = homePath(req);
       const hidden = /^\/(incentive|commission)(\/|$)/i.test(String(back));
       send(res, 302, '', { Location: hidden ? '/login' : '/login?next=' + encodeURIComponent(back), 'Cache-Control': 'no-store' });
     } else {
-      sendJSON(res, 401, { error: 'Please log in again.' });
+      // Round 5: a save sent after the login ended says plainly that nothing was saved (the session expired mid-form).
+      sendJSON(res, 401, { error: req.method === 'GET' || req.method === 'HEAD' ? 'You are logged out. Please log in again.' : 'Not saved: you are logged out. Please log in again (reload the page), then try once more.' });
     }
     return false;
   }
@@ -698,12 +717,15 @@ function createAccounts({
         bad(res, 403, 'Your login is paused because it opened far more students than usual. Ask Admin to turn it back on (Users).');
         return true;
       }
+      // Round 5 of the agent portal: an agent's login with the right password is told plainly why it cannot log in (its agency was
+      // stopped on Partners, or its owner turned this login off), never "Wrong username or password", which sent it round in circles.
+      const agentClosed = user && passOk && user.role === 'agent' ? (!agentOk(user) ? AGENT_ENDED : user.disabled ? AGENT_OFF : '') : '';
       if (!user || !passOk || off) {
         record(req, user && !off ? publicUser(user) : null, 'Failed login', {
           // The typed name is only written down when it is a real account: a password typed into the name box must never reach the record.
           note: user && user.role === 'student' ? `student login "${user.username}" tried to log in (student access is switched off)` : user && !user.disabled && !agentOk(user) ? `agent login "${user.username}" tried to log in (its agent is stopped or removed)` : user && user.disabled ? `disabled account "${user.username}" tried to log in` : user ? 'wrong password' : 'wrong username or password',
         });
-        bad(res, 401, 'Wrong username or password.');
+        bad(res, 401, agentClosed || 'Wrong username or password.');
         return true;
       }
       unfail(ipFailures, ip);

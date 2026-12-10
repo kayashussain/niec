@@ -8,6 +8,8 @@
 
   function box(w, opts = {}) {
     const data = w && Array.isArray(w.students) ? w : { count: 0, tasks: 0, students: [] };
+    // An agent with no students yet (round 5): the first step, never a row of zeros with nothing to do.
+    if (data.total === 0) return firstStep(opts);
     const sec = el('section', `aw-box${opts.wide ? ' is-wide' : ''}${data.count ? ' has-some' : ''}`);
     sec.setAttribute('aria-label', 'Waiting on you');
     const head = el('div', 'aw-head');
@@ -49,5 +51,19 @@
     return sec;
   }
 
-  window.AgentWaiting = { box };
+  // "No students yet": what to do first, with the button that does it (All Students opens Add student).
+  function firstStep(opts = {}) {
+    const sec = el('section', `aw-box aw-first${opts.wide ? ' is-wide' : ''}`);
+    sec.setAttribute('aria-label', 'Your first student');
+    const words = el('div', 'aw-words');
+    words.append(el('h2', 'aw-title', 'No students yet'), el('p', 'aw-line', 'Start with Add student. Then, on the student card: Find course and Shortlist, upload the documents, and Request application submission.'));
+    const go = el('a', 'aw-go', 'Add student');
+    go.href = '/students?add=1';
+    const head = el('div', 'aw-head');
+    head.append(words, go);
+    sec.append(head);
+    return sec;
+  }
+
+  window.AgentWaiting = { box, firstStep };
 })();

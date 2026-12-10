@@ -115,11 +115,12 @@ test('agent day: requests read in the agent\'s own words, and a payment request 
     assert.ok(!/777/.test(JSON.stringify((await call('GET', '/api/today')).json)), `${who}: none on Today`);
   }
   assert.ok((await owner('GET', '/api/agent/earnings')).json.requests.some((r) => r.amount === 777), 'the owner reads it on Commission');
-  // 3. A student NIEC already has: no Business Development (switched off) in the answer; the agent is sent to its account manager.
+  // 3. A student the agent already has: no Business Development (switched off) in the answer.
   const again = await owner('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Daytest', 'LAST NAME': 'Again', EMAIL: 'daytest.student@example.com' } });
   assert.strictEqual(again.status, 409);
   assert.ok(!/Business Development/.test(again.json.error), again.json.error);
-  assert.ok(/account manager/.test(again.json.error), again.json.error);
+  // Round 5: the agent's own student is named to it (test/agent-round5.test.js); another's never is, and NIEC is told on a task.
+  assert.ok(/already one of your students/.test(again.json.error), again.json.error);
 });
 
 test('agent day: the demo names, on each agent student\'s card, the agent its row was received through', () => {

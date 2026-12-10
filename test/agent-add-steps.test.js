@@ -82,7 +82,7 @@ async function demoServer(t) {
 
 
 test('answer 84: step by step: Add student writes the details only, then the card shortlists, takes the documents and asks NIEC to submit', async (t) => {
-  const { agent, mine, client } = await demoServer(t);
+  const { agent, mine, theirs, client } = await demoServer(t);
   const ag = await client('agentowner');
   const member = await client('agentmember');
   const otherAgent = await client('otheragent');
@@ -97,9 +97,10 @@ test('answer 84: step by step: Add student writes the details only, then the car
   assert.deepStrictEqual(ok.json, { ok: true, check: true });
   assert.strictEqual(await count(), before, 'the check writes no student');
   assert.strictEqual((await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Only' }, check: true })).status, 400);
-  const dup = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'X', 'LAST NAME': 'Y', EMAIL: mine.EMAIL }, check: true });
+  // Another agent's student is never named (round 5: the agent's own student is, test/agent-round5.test.js).
+  const dup = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'X', 'LAST NAME': 'Y', EMAIL: theirs.EMAIL }, check: true });
   assert.strictEqual(dup.status, 409);
-  assert.ok(!dup.text.includes(mine['FIRST NAME']), 'the duplicate is not named');
+  assert.ok(!dup.text.includes(theirs['FIRST NAME']), 'the duplicate is not named');
 
   // Step 1, Add student: the details only. A university, course, partner, source, stage or receiving partner sent by hand is not written.
   const add = await member('POST', '/api/agent/students', {
@@ -122,7 +123,7 @@ test('answer 84: step by step: Add student writes the details only, then the car
   assert.ok(!/course the agent chose/.test(task.text));
   // The agent's card shows step 1 done and nothing else ticked by itself (decision 2).
   const c1 = (await ag('GET', `/api/cards/${id}`)).json;
-  assert.deepStrictEqual({ ...c1.agentSteps, waiting: undefined }, { added: true, shortlisted: false, documents: false, requested: false, applied: false, waiting: undefined });
+  assert.deepStrictEqual({ ...c1.agentSteps, waiting: undefined }, { added: true, shortlisted: false, documents: false, docsSent: 0, docsNeeded: 7, requested: false, applied: false, ended: '', waiting: undefined });
   assert.strictEqual((await otherAgent('GET', `/api/cards/${id}`)).status, 404);
 
   // Step 2, Find course and Shortlist: a course from Universities, never a partner, a day or an answer.
@@ -140,7 +141,9 @@ test('answer 84: step by step: Add student writes the details only, then the car
   const c3 = (await ag('GET', `/api/cards/${id}`)).json;
   assert.deepStrictEqual(c3.documents.map((d) => d.key).sort(), ['academics', 'passport']);
   assert.ok(c3.documents.every((d) => /_Stepwise Madeup\.pdf$/.test(d.name)), 'named Document Type_Student Name');
-  assert.strictEqual(c3.agentSteps.documents, true);
+  // Round 5: two of the seven required types sent is not "Documents uploaded": the step says 2 of 7 until every one is in.
+  assert.strictEqual(c3.agentSteps.documents, false);
+  assert.strictEqual(c3.agentSteps.docsSent, 2);
 
   // Step 4, Request application submission: confirmed first (answer 8), the shortlisted courses only, one task to NIEC, not twice.
   const w = c3.agentSteps.waiting;

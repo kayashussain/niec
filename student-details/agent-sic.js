@@ -167,6 +167,8 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     if (!CURRENCIES.includes(currency)) { sendJSON(res, 400, { error: 'Choose the currency: GBP or NPR.' }); return true; }
     const studentId = text(q.get('student'));
     const f = studentId && ROW.test(studentId) ? visaRows(card).find((x) => x.row._id === studentId) : null;
+    // Round 5: one of the agent's own students without a saved Visa Received Date is told why (answer 9: a student earns with the visa).
+    if (!f && studentId && ownRows(card).some((x) => x.row._id === studentId)) { sendJSON(res, 400, { error: 'This student has no Visa Received Date saved yet. A payment can be asked for once NIEC saves the visa.' }); return true; }
     if (!f) { sendJSON(res, 400, { error: 'Choose the student the payment is for (one of your students with the visa).' }); return true; }
     const note = str(q.get('note') || '', 500);
     let invoice = null;

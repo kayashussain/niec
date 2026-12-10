@@ -38,6 +38,8 @@
 #agp#agp#agp#agp#agp#agp .ag-list .ag-what b { font-weight: 600 !important; }
 #agp#agp#agp#agp#agp#agp .ag-list small, #agp#agp#agp#agp#agp#agp .ag-dim { display: block !important; margin: 2px 0 0 !important; font-size: 13px !important; color: #69707c !important; }
 #agp#agp#agp#agp#agp#agp .ag-frame { overflow-x: auto !important; max-width: 100% !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; }
+/* Round 5: a card under a table (My team's "Your company" under the team) keeps the cards' own gap, never touching the table's frame. */
+#agp#agp#agp#agp#agp#agp .ag-frame + .ag-card { margin-top: 16px !important; }
 #agp#agp#agp#agp#agp#agp table.ag-table { width: 100% !important; border-collapse: collapse !important; font-size: 14px !important; }
 #agp#agp#agp#agp#agp#agp table.ag-table th { position: sticky !important; top: 0 !important; padding: 10px 12px !important; border-bottom: 1px solid #e7e9ee !important; background: #f7f8fa !important; text-align: left !important; font-size: 12px !important; font-weight: 600 !important; color: #3d434d !important; white-space: nowrap !important; }
 #agp#agp#agp#agp#agp#agp table.ag-table td { padding: 10px 12px !important; border-bottom: 1px solid #f0f2f5 !important; vertical-align: top !important; color: #16181d !important; }

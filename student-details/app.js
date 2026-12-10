@@ -211,6 +211,7 @@
   // An agent's login (the owner, 10 Dec 2026, answer 84): the same All Students as a branch, its own students only (the server sends no
   // other row and no partner column). It changes no cell (Application Status is NIEC's, decision 1); Add student stays, details only.
   const agentOwn = () => Boolean(me && me.role === 'agent');
+  let agentAddAsked = false; // ?add=1 opens an agent's Add student once (round 5)
   let scrolledToYours = false;
   const isBranchAccount = () => Boolean(me && (me.departments || []).some((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source));
   // The Application Team changes a student on the student card, not in the sheet (the owner, 22 Nov 2026). Only Status stays
@@ -1042,6 +1043,12 @@
           $('#viewOnly').hidden = true;
           ['colorRow', 'delRow', 'undoBtn', 'redoBtn', 'addSheet', 'exportExcel'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.setProperty('display', 'none', 'important'); });
           $('#addRow').title = "Add a new student: the student's name, email and phone";
+          // Round 5: "Add student" on an agent's Today or Dashboard (no students yet) opens All Students with the window open, once.
+          if (!agentAddAsked && new URLSearchParams(location.search).get('add') === '1') {
+            agentAddAsked = true;
+            history.replaceState(null, '', location.pathname);
+            setTimeout(() => addAgentStudent(), 50);
+          }
         }
         // Business Development (answer 76.4): nothing to add, colour, delete or undo on the sheet; set on the buttons themselves, so no
         // team look's rule draws them again.
@@ -1920,6 +1927,7 @@
     emptyEl.querySelector('strong').textContent = narrowed ? 'No students match' : 'No students on this sheet yet';
     emptyEl.querySelector('.ui-empty-text').textContent = narrowed
       ? 'Try a different search, or press Clear all filters above.'
+      : agentOwn() ? 'Press "Add student" to add your first student. Then, on the student card: Find course, upload the documents, Request application submission.'
       : (isViewOnly() ? 'Students will appear here once they are added.' : 'Click “+ Add student” to add the first one.');
     // The bar above already has Clear all filters whenever a search or a filter is on: never a second button for the same thing.
     const barShows = Object.keys(columnFilters).length > 0 || searchEl.value.trim() !== '' || Boolean(cameFrom) || Boolean(officeFilter);
@@ -2249,7 +2257,9 @@
       } else if (SELECT_COLS[col]) {
         td.appendChild(selectFace(rowIdx, col, val));
         if (col === PARTNER_COL) npFlag(td, val);
-        if (col === 'APPLICATION STATUS' && val === 'Defer' && !getDeferTargetSheet()) {
+        // Not for an agent (round 5): it sees only the intakes that hold its own students, so the next intake looked missing, and the
+        // move is NIEC's work in any case: a red row it could do nothing about.
+        if (col === 'APPLICATION STATUS' && val === 'Defer' && !agentOwn() && !getDeferTargetSheet()) {
           tr.classList.add('defer-warning-row');
           const warn = document.createElement('span');
           warn.className = 'defer-warning-flag';

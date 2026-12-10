@@ -3581,7 +3581,7 @@ function createPortalApi({
   // writes the Student Source "Agent", the agent's name as its "Where exactly" and as the Receiving Partner; the agent never chooses
   // them. The student starts at Inquiry on the newest intake. A student already in Student Recruit 360 is never shown to the agent
   // (it may be another agent's or NIEC's own): the agent is told only that NIEC already has the student.
-  function addAgentStudent(req, agentName, body) {
+  function addAgentStudent(req, agentName, body, opts = {}) {
     const wb = getWorkbook();
     if (!wb) return { status: 500, json: { error: 'Could not read the data file' } };
     const name = text(agentName).slice(0, 120);
@@ -3599,7 +3599,14 @@ function createPortalApi({
     if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
     if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
     if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
-    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. If the student is yours, tell your account manager (shown on Today).', exists: true } };
+    const twin = existingStudent(fields.EMAIL, fields['CONTACT NUMBER']);
+    if (twin) {
+      // Round 5: one of the agent's own students is named to it (nothing of anyone else's); another agent's or NIEC's own student is never
+      // named, nothing is merged or added, and NIEC is told on that student's card so it can sort it out with the agent.
+      if (opts.isOwn && opts.isOwn(twin)) return { status: 409, json: { error: `${nameOf(twin) || 'This student'} is already one of your students. Open the student from All Students.`, own: twin._id, exists: true } };
+      tellNiecOfTwin(req, name, twin, fields);
+      return { status: 409, json: { error: 'NIEC already has a student with this email or phone number, so the student was not added. NIEC has been told and will contact you to sort it out.', exists: true } };
+    }
     const sheet = currentIntake();
     if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
     // The first step of Add student asks the same checks before the agent goes on (`check`): nothing is written.
@@ -3617,6 +3624,22 @@ function createPortalApi({
     cards.setProfile(rowId, { sourceDetail: name, sourceRemarks: '', inquiryDate: cards.today() }, by(req));
     if (text(body && body.note)) cards.addNote(rowId, { text: text(body.note).slice(0, 2000), kind: 'note' }, by(req));
     return { status: 200, json: { ok: true, id: rowId, intake: sheet.name } };
+  }
+  // An agent typed the email or phone of a student NIEC already has (another agent's or NIEC's own): one task to NIEC on that student's card
+  // (Admin while Business Development is off), given by Student Recruit 360 itself so no agent ever sees it, and not again while one is
+  // open for the same agent. Which detail matched is said; nothing of the student is changed.
+  const TWIN_LEAD = 'An agent tried to add this student again:';
+  function tellNiecOfTwin(req, agentName, twin, fields) {
+    try {
+      const c = cards.has(twin._id) ? cards.get(twin._id) : { tasks: [] };
+      const mark = `${TWIN_LEAD} ${agentName} `;
+      if ((c.tasks || []).some((t) => t && !t.done && String(t.text || '').startsWith(mark))) return;
+      const same = [fields.EMAIL && text(twin.EMAIL).toLowerCase() === fields.EMAIL ? 'email' : '', fields['CONTACT NUMBER'] && phoneKey(twin['CONTACT NUMBER']) === phoneKey(fields['CONTACT NUMBER']) ? 'phone number' : ''].filter(Boolean).join(' and ') || 'email or phone number';
+      const typed = [fields['FIRST NAME'], fields['LAST NAME']].filter(Boolean).join(' ');
+      const team = process.env.SR360_BD !== 'on' || nobodyIn('bd') ? HEAD : 'bd';
+      const out = cards.addTask(twin._id, { team, text: `${mark}(${req.user.name}) typed ${typed} with the same ${same} on ${cards.today()}. Nothing was added or merged, and the agent was not told who this student is. Please check with the agent whether this is the same student and who should work with them.` }, AUTO_BY);
+      if (!out.error) note(req, [`${nameOf(twin) || 'a student'}: the agent ${agentName} typed the same ${same}; NIEC was given a task to sort it out (nothing added)`], 'Gave a task');
+    } catch (e) { console.error('[agent twin]', e.message); }
   }
   // A task from an agent's login (answer 76.6): a new student or a Request goes to Business Development, which passes it on. Given in
   // the agent person's own name, by the task system every team uses.

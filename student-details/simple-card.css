@@ -566,6 +566,7 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 /* An agent's card (the owner, 10 Dec 2026, answer 84: step by step): its four steps under the tabs, each ticked only by what is saved
    (decision 2), the next one with its button; and the Request application submission window. */
 #view#view#view#view#view.nc .sc-agent-steps { margin: 0 0 16px !important; padding: 12px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .sc-agent-ended { margin: 0 !important; font-size: 14px !important; line-height: 1.45 !important; color: #3d434d !important; overflow-wrap: anywhere !important; }
 #view#view#view#view#view.nc .sc-agent-step-list { display: flex !important; flex-wrap: wrap !important; gap: 8px 22px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
 #view#view#view#view#view.nc .sc-agent-step { display: inline-flex !important; align-items: center !important; gap: 8px !important; font-size: 14px !important; color: #69707c !important; min-width: 0 !important; }
 #view#view#view#view#view.nc .sc-agent-step.is-done, #view#view#view#view#view.nc .sc-agent-step.is-next { color: #16181d !important; }
