@@ -2615,6 +2615,12 @@
       const gone = [['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address]].filter(([, v]) => !v).map(([k]) => k);
       step = { title: 'Add the passport details', why: `Missing: ${gone.join(', ')}`, edit: true };
     }
+    // Only a step this account may do (the overnight live check, 11 Dec 2026: the Mock Team, which cannot change the Application tab,
+    // was offered "Record offer"): applications need the Application tab's edit, the passport details the Profile's, a day its column.
+    const ed = (data.tabs && data.tabs.edit) || {};
+    if (step && step.apps && ed.application === false) step = null;
+    else if (step && step.edit && ed.profile === false) step = null;
+    else if (step && step.col && Array.isArray(data.can.cols) && !data.can.cols.includes(step.col)) step = null;
     if (!step) return null;
     const box = el('section', 'sc-next');
     const ic = el('span', 'sc-next-ico'); ic.append(icon('arrow'));
