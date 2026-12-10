@@ -177,7 +177,7 @@ test('admin 8: the Manager is not offered Log out on an Admin account\'s device'
   assert.ok((await owner('GET', '/api/sessions')).json.every((s) => !s.adminOwn), 'Admin is offered every Log out');
   assert.match(read('student-details/users.js'), /s\.adminOwn \? '<span class="muted"/);
   assert.match(read('student-details/users.js'), /Log out everyone except you and Admin\?/);
-  assert.match(read('student-details/users.js'), /Admin's rights everywhere, except changing, locking or deleting an Admin account\./);
+  assert.match(read('student-details/users.js'), /Admin's rights everywhere, except the Incentive page and changing, locking or deleting an Admin account\./);
 });
 
 test('teams 1: All Students opens an earlier intake only for a student the team still works on', () => {

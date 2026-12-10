@@ -9,24 +9,30 @@
   };
   // A branch team for each branch in the one list (card-fields.js).
   window.CardFields.BRANCHES.forEach((name) => {
-    DEPARTMENTS[name.toLowerCase().replace(/[^a-z0-9]+/g, '')] = { label: `${name} Branch`, help: `Its own students, every column. Adds students.` };
+    DEPARTMENTS[name.toLowerCase().replace(/[^a-z0-9]+/g, '')] = { label: `${name} Branch`, help: `Its own students (Student Source: ${name} Branch): the whole card except the University Partner. Adds students.` };
   });
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   // Last login as the board S1 writes it (the owner, 6 Dec 2026): "Today, 9:12 am", "Yesterday, 5:20 pm", "4 Dec, 3:02 pm"; another year adds it.
+  // In Nepal time, as Activity shows the same logins (deep review 4, 10 Dec 2026: a computer set to another time zone showed a login
+  // at 7:32 am here and 1:17 pm on Activity, and "Today" or "Yesterday" by that computer's day). The record itself keeps UTC.
+  const NPT = 'Asia/Kathmandu';
+  const nepalDay = (d) => d.toLocaleDateString('en-CA', { timeZone: NPT }); // "2026-12-10"
   const lastLogin = (iso) => {
     if (!iso) return 'Never';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return 'Never';
     const now = new Date();
-    const time = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
-    const sameDay = (x, y) => x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
-    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    if (sameDay(d, now)) return `Today, ${time}`;
-    if (sameDay(d, yesterday)) return `Yesterday, ${time}`;
-    return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? '' : ' ' + d.getFullYear()}, ${time}`;
+    const time = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: NPT });
+    const day = nepalDay(d);
+    const today = nepalDay(now);
+    const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+    if (day === today) return `Today, ${time}`;
+    if (day === yesterday) return `Yesterday, ${time}`;
+    const [y, m, dd] = day.split('-').map(Number);
+    return `${dd} ${MON[m - 1]}${y === Number(today.slice(0, 4)) ? '' : ' ' + y}, ${time}`;
   };
   // Logged-in devices (board S3): "Just now" under a minute, else as Last login ("Today, 9:12 am", "Yesterday, ...", the date).
   const seen = (iso) => { const t = new Date(iso).getTime(); return iso && Date.now() - t >= 0 && Date.now() - t < 60000 ? 'Just now' : lastLogin(iso); };
@@ -73,7 +79,7 @@
         <legend>Access: tick all that apply</legend>
         <div class="check-group">
           ${boxes}
-          <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except changing, locking or deleting an Admin account.</small></span></label>
+          <label class="check"><input type="checkbox" name="${name}-manager"><span><b>Manager</b><small>Admin's rights everywhere, except the Incentive page and changing, locking or deleting an Admin account.</small></span></label>
           <label class="check check-student" hidden><input type="checkbox" name="${name}-student"><span><b>Student (own portal)</b><small>For a student: their own portal only (their applications, where they are, mock interviews and the interview guides). Sees nothing else, no other student.</small></span></label>
         </div>
         <small class="us-owner-note">Admin is the owner account only.</small>

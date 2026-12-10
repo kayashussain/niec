@@ -133,6 +133,9 @@
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-fields .pay-date, #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-fields .pay-note { text-align: left !important; font-weight: 400 !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-fields .p-date { display: inline-flex !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-fields .p-date .p-date-text { font-size: 14px !important; color: #16181d !important; }
+/* Deep review 4 (10 Dec 2026): the payment's date box took the 140px of every amount box, which left 81px for its words beside the
+   calendar: "10 Dec 2026" showed as "10 Dec 20..." at every width. 164px holds any day, and "Choose a date". */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-fields .pay-date { width: 164px !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-add { display: inline-flex !important; align-items: center !important; height: 36px !important; padding: 0 14px !important; border: 0 !important; border-radius: 10px !important; background: #166534 !important; color: #fff !important; font-size: 14px !important; font-weight: 500 !important; box-shadow: none !important; white-space: nowrap !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-add:hover { background: #14532d !important; }
 #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap .pay-add:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
