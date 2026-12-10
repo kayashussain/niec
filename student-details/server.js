@@ -39,6 +39,7 @@ const {
   rowProblem, addProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
+const caps = require('./caps'); // answer 86: proper capitals on every save
 const { createFacts, viewFacts, clean: cleanFact, partnerLogos } = require('./facts');
 const { createDirect, viewDirect, MAX_FILE_BYTES, fileWords } = require('./direct');
 const { createOffsite, settingsFrom } = require('./offsite');
@@ -717,7 +718,15 @@ function dataFileNow() {
   return fs.readFileSync(DATA_FILE);
 }
 
+// Answer 86 (11 Dec 2026): a person's save writes the names, places and notes it changed in proper capitals (caps.js, shared/text-case.js);
+// Student Recruit 360's own tidy-ups and a restore (no `by`) write exactly what they are given. How many cells were changed this way is
+// kept for the save's answer, so the page fetches what was really saved.
+let lastCaseFixes = 0;
 function writeWorkbook(workbook, by = null) {
+  lastCaseFixes = 0;
+  if (by && workbook && workbook !== current) {
+    try { lastCaseFixes = caps.fixChangedCells(current, workbook, caps.knownLists(DATA_DIR, current)); } catch (e) { console.error('[capitals]', e.message); }
+  }
   // Only a file that was read fine is copied into the backups, so a damaged one never replaces a good copy.
   if (current && fs.existsSync(DATA_FILE)) {
     snapshotDaily(DATA_FILE, DATA_DIR, 'data');
@@ -1181,7 +1190,7 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   // Version 1.6 (full check, branches 5): a move that leaves the student in this account's view exactly as the page holds them (a
   // branch's own student, at any stage) needs no fresh view, so the page keeps its Undo; a student who leaves the view, or whose
   // row reads differently at the new stage, still makes the page fetch its fresh view.
-  const reload = behind || dropped || notSaved.length > 0 || adds.length > 0 || deletes.length > 0
+  const reload = behind || dropped || notSaved.length > 0 || adds.length > 0 || deletes.length > 0 || lastCaseFixes > 0
     || (changes.some((c) => c.col === 'APPLICATION STATUS') && !movesStayAsSent(req.user, next, mineView, changes, fromSheet));
   return { status: 200, body: { ok: true, revision: next.revision, reload, ...(notSaved.length ? { notSaved: notSaved.slice(0, 20) } : {}) } };
 }
@@ -1254,7 +1263,7 @@ async function handleSave(req, res) {
       const next = ensureRowIds({ revision, sheets: mine.sheets, activeSheetId: mine.activeSheetId });
       writeWorkbook(next, req.user && req.user.id);
       recordChanges(req, before, next);
-      return sendJSON(res, 200, { ok: true, revision });
+      return sendJSON(res, 200, { ok: true, revision, ...(lastCaseFixes ? { reload: true } : {}) });
     }
     const base = history.get(parsed.baseRevision);
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
@@ -1739,6 +1748,7 @@ const portal = createPortalApi({
   userMail, push, courseSitemaps, officeMailSettings: () => require('../shared/mailer').loadConfig(DATA_DIR),
   safetyCopy: () => backups.create('manual'),
   mockTeam: () => portalBookings,
+  caseLists: () => caps.knownLists(DATA_DIR, current),
   offsiteOn: () => offsite.enabled(),
   // Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json and its daily copies.
   studentFiles,

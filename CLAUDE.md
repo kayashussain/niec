@@ -678,3 +678,16 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     **"Deferred Offer Letter"**; the first offer's days stay as history. **"Offer Letter"** is a new Application tab document, optional
     until an offer is recorded. Who edits: as the Offer received day (the Application Team, Admin, the Manager, a branch on its own
     students). Nothing moves a stage by itself. `GET|POST /api/cards/:id/defer`, `POST /api/cards/:id/deferral`; see `test/answer-84.test.js`.
+
+## The owner's answer (11 Dec 2026, answer 86: proper capitals)
+
+86. **Whatever a team types and saves is written in proper capitals** (approved as multiple choice: "clean and organized data rather than
+    mess"). On every save, server side (`shared/text-case.js`, `student-details/caps.js`): names and places (first and last name,
+    university, course, Receiving and University Partner, the card's address, Where in the UK, subject, "Where exactly", platform;
+    university options; partners, their towns and contacts; events and their places) get a capital on each word, small joining words
+    (of, and, the ...) inside, the known short forms (UK, BSc, (Hons), IELTS, KC ...), Mc / O' / hyphens; a known university, course or
+    partner name takes its list's spelling; only words typed all small or ALL CAPITALS change ("McDonald", "LSBU" stay); emails, phones,
+    IDs, dates, money, dropdowns and words with digits never change. Notes, remarks, feedback and task words: up to 4 words every word
+    capital ("Not Interested"), longer as sentences (I, countries, months, days, short forms). Only what a save changes is touched;
+    what was saved before is tidied once by `scripts/tidy-capitals.js <data folder> [--write]` (names and places only, never notes,
+    "Where exactly" or the platform; a dated copy first and a change list). See `test/answer-86-capitals.test.js`.

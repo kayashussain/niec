@@ -47,7 +47,7 @@ test('an event: the same inquiries everywhere, and a list upload is not a contac
   // Made-up students: two already applying, one organic social media inquiry, then a campaign list of 30.
   for (let i = 0; i < 2; i += 1) await api('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': `Early${i}`, 'LAST NAME': 'Demo', 'CONTACT NUMBER': `98000000${10 + i}`, 'STUDENT SOURCE': 'Social Media' }, profile: { sourceDetail: 'Facebook page' } });
   await api('POST', '/api/students/new', { stage: 'Inquiry', fields: { 'FIRST NAME': 'Organic', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000099', 'STUDENT SOURCE': 'Social Media' }, profile: { sourceDetail: 'Facebook page', sourceWay: 'Organic' } });
-  await api('POST', '/api/planning/events', { name: 'Demo campaign', channel: 'Social media', date: '2026-11-06', cost: '30000' });
+  await api('POST', '/api/planning/events', { name: 'Demo Campaign', channel: 'Social media', date: '2026-11-06', cost: '30000' });
   const id = (await api('GET', '/api/activities')).activities[0].id;
   const rows = [{ first: 'Early0', last: 'Demo', phone: '9800000010' }, { first: 'Early1', last: 'Demo', phone: '9800000011' }];
   for (let i = 0; i < 28; i += 1) rows.push({ first: `New${i}`, last: 'Demo', phone: `9811${100000 + i}` });
@@ -96,8 +96,8 @@ test('an event: the same inquiries everywhere, and a list upload is not a contac
   let ev = got.activities.find((x) => x.id === id);
   assert.deepStrictEqual([ev.intake, ev.intakeHow, ev.chosenIntake], [first.id, 'students', ''], 'not chosen: the intake of its students');
   // An event with no students and no intake belongs to no intake.
-  await api('POST', '/api/planning/events', { name: 'Empty fair', channel: 'Our office', date: '2026-12-01' });
-  ev = (await api('GET', '/api/activities')).activities.find((x) => x.name === 'Empty fair');
+  await api('POST', '/api/planning/events', { name: 'Empty Fair', channel: 'Our office', date: '2026-12-01' });
+  ev = (await api('GET', '/api/activities')).activities.find((x) => x.name === 'Empty Fair');
   assert.deepStrictEqual([ev.intake, ev.intakeHow], ['', 'none']);
   // Chosen: it moves to that intake, whatever its students; the figures stay the whole event's.
   const camp = (await api('GET', '/api/activities')).activities.find((x) => x.id === id);

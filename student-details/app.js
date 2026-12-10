@@ -2800,7 +2800,8 @@
   }
 
   // Emails are always small letters, whoever typed them.
-  const normaliseTyped = (col, val) => (col === 'EMAIL' ? val.toLowerCase() : val);
+  // Answer 86: names, places and notes shown as the server saves them (shared/text-case.js).
+  const normaliseTyped = (col, val) => (col === 'EMAIL' ? val.toLowerCase() : window.NiecTextCase ? window.NiecTextCase.forColumn(col, val) : val);
 
   function commitEdit({ move = null, refocus = true } = {}) {
     if (!editing) return;

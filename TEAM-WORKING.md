@@ -42,6 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 11 Dec 2026 | A | claude/a-caps | answer 86: names and places in proper capitals on every save (server side, shared/text-case.js), notes as sentences, scripts/tidy-capitals.js for saved data (dry run unless --write); not accounts, users, teams rights or header.js (B); app.js kept minimal (a-speed3) | being built |
 | 10 Dec 2026 | A | claude/a-speed3 | speed round 3: All Students asks its students (/api/data, /api/event-tags) as the page arrives (preload in early-answers.js), not after its style sheets and scripts; demo 3.05 to 2.54 s; test/speed-round3.test.js; not accounts, teams, users or header.js (B) | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-defer | answer 84: a deferred student with an application keeps its progress (Application Stage on the chosen intake), Defer Offer dates and "Deferred Offer Letter" on the card, "Offer Letter" document; not accounts, users, teams rights or the menu (B works there) | being built |
 | 10 Dec 2026 | A | claude/a-backup | answer 81: the daily backup also holds course-links.json and the students' documents lists (the cards were already in it); Restore offers the student cards (with All Students or alone, asked in plain words, before-restore copy, Activity); test/answer-81-backup-cards.test.js | pushed, not merged |

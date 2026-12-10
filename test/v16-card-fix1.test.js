@@ -130,8 +130,8 @@ test('no Payment, CAS or Visa value reaches the teams that do not see those tabs
   assert.strictEqual(r.status, 200, r.text);
   r = await owner('POST', '/api/cards/pay1/sheet', { fields: { 'PAYMENT DATE': '2026-11-20', 'PAID THROUGH (1ST INSTALLMENT)': 'Flywire', 'TUITION FEE DEPOSIT(1st Installment)': '2750' }, addPayment: 1, confirmed: true });
   assert.strictEqual(r.status, 200, r.text);
-  r = await owner('POST', '/api/cards/pay1/tasks', { team: 'application', text: 'Record the second payment', tag: 'payment', priority: 'high' });
-  const task = r.json.card.tasks.find((x) => x.text === 'Record the second payment');
+  r = await owner('POST', '/api/cards/pay1/tasks', { team: 'application', text: 'Record The Second Payment', tag: 'payment', priority: 'high' });
+  const task = r.json.card.tasks.find((x) => x.text === 'Record The Second Payment');
   const asha = await client('asha');
   // The Application Team is not asked for the payment: its finish window has no payment block and no Payment labels.
   const st = (await asha('POST', `/api/cards/pay1/tasks/${task.id}`, { finishState: true })).json.state;

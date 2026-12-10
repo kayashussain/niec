@@ -42,7 +42,7 @@ test('a done task says what was done and what comes next; the setup and the word
   const add = (n) => new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
   const id = (await admin('POST', '/api/students/new', { stage: 'Inquiry', fields: { 'FIRST NAME': 'Rina', 'LAST NAME': 'Demo', EMAIL: 'rina@example.org', 'CONTACT NUMBER': '9800000081' } })).json.id;
-  const give = async (text) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'followup', text, tag: 'other' })).json.card.tasks.find((x) => x.text === text).id;
+  const give = async (text) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'followup', text, tag: 'other' })).json.card.tasks.find((x) => x.text === require('../shared/text-case').note(text)) /* answer 86: saved as a note is */.id;
   const tick = (tid, finish) => fu('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, ...(finish ? { finish } : {}) });
   const tasks = async () => (await admin('GET', `/api/cards/${id}`)).json.card.tasks;
 

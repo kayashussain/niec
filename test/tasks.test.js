@@ -50,14 +50,14 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await mock('GET', `/api/cards/${id}`)).status, 200, 'the mock team fills in its details at any stage (1 Dec 2026)');
   assert.ok((await mock('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'x' })).status >= 400, 'a team cannot give tasks');
   assert.strictEqual((await admin('POST', `/api/cards/${id}/tasks`, { team: 'nobody', text: 'x' })).status, 400);
-  const given = await admin('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'Book the mock interview', due: '2026-11-20' });
+  const given = await admin('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'Book The Mock Interview', due: '2026-11-20' });
   assert.strictEqual(given.status, 200);
   const taskId = given.json.card.tasks[0].id;
   assert.strictEqual(given.json.card.tasks[0].due, undefined, 'a task has no date to do it by (the owner, 14 Nov 2026)');
   assert.strictEqual((await mock('GET', `/api/cards/${id}`)).status, 200, 'the mock team sees the student while the task is open');
   assert.strictEqual((await app('GET', `/api/cards/${id}`)).status, 200, 'the Application Team opens the card too, for its own details (1 Dec 2026)');
   const mine = (await mock('GET', '/api/tasks')).json.tasks;
-  assert.deepStrictEqual(mine.map((x) => x.text), ['Book the mock interview']);
+  assert.deepStrictEqual(mine.map((x) => x.text), ['Book The Mock Interview']);
   assert.strictEqual((await app('GET', '/api/tasks')).json.tasks.length, 0);
   assert.strictEqual((await mock('POST', `/api/cards/${id}/tasks/${taskId}/delete`, {})).status, 403, 'a team cannot remove a task');
   // The team and whoever gave the task talk it through in its comments, with or without ticking it; another team cannot.
@@ -81,7 +81,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await mock('GET', '/my-dashboard')).location, '/today');
   assert.strictEqual((await admin('GET', '/my-dashboard')).location, '/dashboard', 'Admin keeps the full Dashboard');
   assert.strictEqual((await admin('GET', '/api/my-dashboard')).status, 403);
-  await admin('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'Another one' });
+  await admin('POST', `/api/cards/${id}/tasks`, { team: 'mock', text: 'Another One' });
   const dash = (await mock('GET', '/api/my-dashboard')).json;
   assert.strictEqual(dash.kind, 'mock');
   assert.strictEqual(dash.kpis.length, 4);
@@ -98,7 +98,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks`, { team: 'application', text: 'x' })).status, 400, 'not to its own team');
   assert.match(appCard.assignTeams.find((x) => x.id === 'head').label, /^Owner \(Head of Recruitment\)$/);
   assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks`, { team: 'nobody', text: 'x' })).status, 400, 'not to a team that does not exist');
-  const toHead = await app('POST', `/api/cards/${sita}/tasks`, { team: 'head', text: 'Approve the scholarship letter' });
+  const toHead = await app('POST', `/api/cards/${sita}/tasks`, { team: 'head', text: 'Approve The Scholarship Letter' });
   assert.strictEqual(toHead.status, 200);
   const headTask = toHead.json.card.tasks.find((x) => x.team === 'head');
   const forOwner = (await admin('GET', '/api/tasks')).json.tasks.find((x) => x.id === headTask.id);
@@ -130,7 +130,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   // A task handed on to another team in the same task (the owner, 14 Nov 2026): one thread, the hand-on with its reason in the
   // comments, the route kept; the team it was with still sees it and comments; another team cannot hand it on.
   const relay = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Ram', 'LAST NAME': 'Thapa', 'CONTACT NUMBER': '9800000021' }); // version 1.6: with the proof Mock Stage needs
-  const given2 = (await admin('POST', `/api/cards/${relay}/tasks`, { team: 'mock', text: 'Run the mock interview' })).json.card.tasks[0];
+  const given2 = (await admin('POST', `/api/cards/${relay}/tasks`, { team: 'mock', text: 'Run The Mock Interview' })).json.card.tasks[0];
   // The Application Team may open a Mock Stage student's card (Missing details, the owner, 21 Nov 2026) but not another team's task.
   assert.strictEqual((await app('POST', `/api/cards/${relay}/tasks/${given2.id}`, { handTo: 'application', reason: 'x' })).status, 403, 'a team that never had it cannot hand it on');
   assert.strictEqual((await mock('POST', `/api/cards/${relay}/tasks/${given2.id}`, { handTo: 'application', reason: '' })).status, 400, 'a reason is needed');
@@ -147,20 +147,20 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await mock('POST', `/api/cards/${relay}/tasks/${given2.id}`, { comment: 'Feedback is on the card' })).status, 200, 'and comments');
   assert.strictEqual((await mock('POST', `/api/cards/${relay}/tasks/${given2.id}`, { done: true, finish: { note: 'Done and checked.', next: 'none' } })).status, 403, 'only the team it is with ticks it');
   assert.strictEqual((await app('POST', `/api/cards/${relay}/tasks/${given2.id}`, { handTo: 'application', reason: 'x' })).status, 403, 'not to the team it is already with (its own team)');
-  assert.strictEqual((await app('POST', `/api/cards/${relay}/tasks/${given2.id}`, { handTo: 'head', reason: 'Needs your approval' })).status, 200, 'on to Admin');
+  assert.strictEqual((await app('POST', `/api/cards/${relay}/tasks/${given2.id}`, { handTo: 'head', reason: 'Needs Your Approval' })).status, 200, 'on to Admin');
   assert.deepStrictEqual((await admin('GET', '/api/tasks')).json.tasks.find((x) => x.id === given2.id).route, ['mock', 'application']);
 
   // A person in both the Application and the Mock Team (to follow every student) gets only the tasks of the team chosen under "Gets
   // the tasks of" (the owner, 15 Nov 2026); they still see and work on the students of both teams.
   const both = await login('maya', ['application', 'mock']);
   const mockStudent = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Hari', 'LAST NAME': 'KC', 'CONTACT NUMBER': '9800000031' });
-  const appTask = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'application', text: 'Check the offer letter' })).json.card.tasks[0];
-  const mockTask = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'mock', text: 'Run the second mock' })).json.card.tasks.find((x) => x.text === 'Run the second mock');
+  const appTask = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'application', text: 'Check The Offer Letter' })).json.card.tasks[0];
+  const mockTask = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'mock', text: 'Run The Second Mock' })).json.card.tasks.find((x) => x.text === 'Run The Second Mock');
   const seenBy = async () => (await both('GET', '/api/tasks')).json.tasks.filter((x) => x.forMe && x.studentId === mockStudent).map((x) => x.text).sort();
-  assert.deepStrictEqual(await seenBy(), ['Check the offer letter', 'Run the second mock'], 'with nothing chosen, the tasks of both teams');
+  assert.deepStrictEqual(await seenBy(), ['Check The Offer Letter', 'Run The Second Mock'], 'with nothing chosen, the tasks of both teams');
   const mayaId = (await admin('GET', '/api/users')).json.find((u) => u.username === 'maya').id;
   assert.strictEqual((await admin('POST', `/api/users/${mayaId}`, { action: 'update-person', departments: ['application', 'mock'], taskTeam: 'application' })).status, 200);
-  assert.deepStrictEqual(await seenBy(), ['Check the offer letter'], 'only the Application Team\'s tasks once chosen');
+  assert.deepStrictEqual(await seenBy(), ['Check The Offer Letter'], 'only the Application Team\'s tasks once chosen');
   assert.strictEqual((await both('GET', '/api/my-dashboard')).json.kind, 'application', 'their dashboard and Today are their own team\'s');
   assert.strictEqual((await admin('GET', '/api/users')).json.find((u) => u.username === 'maya').roleLabel, 'Application Team', 'the account menu names their own team');
   assert.strictEqual((await both('GET', `/api/cards/${mockStudent}`)).status, 200, 'the Mock Stage student is still open to them');
@@ -173,11 +173,11 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await both('POST', `/api/cards/${mockStudent}/tasks/${appTask.id}`, { seen: true })).status, 200);
   assert.deepStrictEqual((await both('GET', '/api/tasks')).json.tasks.find((x) => x.id === appTask.id).news, [], 'read: nothing new');
   // The task is edited by whoever gave it (here Admin), never by the team; the team is told it changed.
-  assert.strictEqual((await both('POST', `/api/cards/${mockStudent}/tasks/${appTask.id}`, { text: 'Changed by the team' })).status, 403, 'the team does not edit the task');
-  const edited = await admin('POST', `/api/cards/${mockStudent}/tasks/${appTask.id}`, { text: 'Check the offer letter and the conditions', priority: 'super' });
+  assert.strictEqual((await both('POST', `/api/cards/${mockStudent}/tasks/${appTask.id}`, { text: 'Changed By The Team' })).status, 403, 'the team does not edit the task');
+  const edited = await admin('POST', `/api/cards/${mockStudent}/tasks/${appTask.id}`, { text: 'Check The Offer Letter and the conditions', priority: 'super' });
   assert.strictEqual(edited.status, 200);
   const after = edited.json.card.tasks.find((x) => x.id === appTask.id);
-  assert.deepStrictEqual([after.text, after.priority, after.editedBy, Boolean(after.editedAt)], ['Check the offer letter and the conditions', 'super', 'Owner', true]);
+  assert.deepStrictEqual([after.text, after.priority, after.editedBy, Boolean(after.editedAt)], ['Check The Offer Letter and the conditions', 'super', 'Owner', true]);
   assert.strictEqual((await admin('POST', `/api/cards/${mockStudent}/tasks/${appTask.id}`, { text: '   ' })).status, 400, 'a task cannot be emptied');
   assert.deepStrictEqual((await both('GET', '/api/tasks')).json.tasks.find((x) => x.id === appTask.id).news.map((n) => [n.kind, n.by]), [['edited', 'Owner']], 'the team is told');
   // Notifications keep their history once read (the owner, 15 Nov 2026: they vanished once read), and whoever gave a task hears when it
@@ -189,7 +189,7 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   const toGiver = (await admin('GET', '/api/tasks')).json.tasks.find((x) => x.id === appTask.id);
   assert.deepStrictEqual([toGiver.news[0].kind, toGiver.news[0].by], ['done', 'maya'], 'Admin is told the task is done');
   // Today and Later (the owner, 15 and 21 Nov 2026): the team moves a task to a later day with a reason; whoever gave it is told.
-  const later = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'application', text: 'Collect the bank statement' })).json.card.tasks.find((x) => x.text === 'Collect the bank statement');
+  const later = (await admin('POST', `/api/cards/${mockStudent}/tasks`, { team: 'application', text: 'Collect The Bank Statement' })).json.card.tasks.find((x) => x.text === 'Collect The Bank Statement');
   const today = (await both('GET', '/api/tasks')).json.today;
   const in3 = new Date(Date.parse(today + 'T00:00:00Z') + 3 * 86400000).toISOString().slice(0, 10);
   assert.strictEqual((await both('POST', `/api/cards/${mockStudent}/tasks/${later.id}`, { schedule: '2001-01-01' })).status, 400, 'not a day in the past');
@@ -221,13 +221,13 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   assert.strictEqual((await admin('POST', `/api/users/${mayaId}`, { action: 'update-person', departments: ['application'], taskTeam: 'mock' })).status, 200);
   assert.strictEqual((await admin('GET', '/api/users')).json.find((u) => u.username === 'maya').taskTeam, '');
   // The Application Team gives the Mock Team a task, with the tag chosen by hand (the owner, 15 Nov 2026).
-  const toMock = await app('POST', `/api/cards/${sita}/tasks`, { team: 'mock', text: 'Run the first mock', tag: 'mock' });
+  const toMock = await app('POST', `/api/cards/${sita}/tasks`, { team: 'mock', text: 'Run The First Mock', tag: 'mock' });
   assert.strictEqual(toMock.status, 200, 'the Application Team gives the Mock Team a task');
-  const mockGot = (await mock('GET', '/api/tasks')).json.tasks.find((x) => x.text === 'Run the first mock');
+  const mockGot = (await mock('GET', '/api/tasks')).json.tasks.find((x) => x.text === 'Run The First Mock');
   assert.ok(mockGot && mockGot.forMe && mockGot.tag === 'mock', 'and the Mock Team has it, tagged as chosen');
   assert.ok(!(await mock('GET', `/api/cards/${sita}`)).json.assignTeams.some((x) => x.id === 'mock'), 'the Mock Team does not give itself a task');
   assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'mock', reason: 'x' })).status, 403, 'a task is not reassigned to the team it is with');
-  assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'application', reason: 'Back to us' })).status, 403, 'nor by a team to itself');
+  assert.strictEqual((await app('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'application', reason: 'Back To Us' })).status, 403, 'nor by a team to itself');
   // Answer 70 (9 Dec 2026): a task never goes to a branch the student does not belong to (this student is of no branch yet).
   assert.strictEqual((await mock('POST', `/api/cards/${sita}/tasks/${mockGot.id}`, { handTo: 'chitwan', reason: 'The branch meets the student' })).status, 403, 'not the student\'s branch');
   assert.strictEqual((await admin('POST', `/api/cards/${sita}/source`, { source: 'Chitwan Branch' })).status, 200, 'Admin makes the student Chitwan Branch\'s');
@@ -239,8 +239,8 @@ test('tasks: given by Admin, seen and ticked by that team only, listed for Admin
   const ravi = await login('ravi', ['application', 'followup']);
   const raviId = (await admin('GET', '/api/users')).json.find((u) => u.username === 'ravi').id;
   assert.strictEqual((await admin('POST', `/api/users/${raviId}`, { action: 'update-person', departments: ['application', 'followup'], taskTeam: 'application' })).status, 200);
-  const fu = await admin('POST', `/api/cards/${sita}/tasks`, { team: 'followup', text: 'Call the parents', tag: 'other' });
+  const fu = await admin('POST', `/api/cards/${sita}/tasks`, { team: 'followup', text: 'Call The Parents', tag: 'other' });
   assert.strictEqual(fu.status, 200);
   assert.ok(fu.json && (await admin('GET', `/api/cards/${sita}`)).json.taskTeams.find((x) => x.id === 'followup').members.includes('ravi'), 'Goes to ravi, the only one in the Follow-up Team');
-  assert.ok((await ravi('GET', '/api/tasks')).json.tasks.find((x) => x.text === 'Call the parents').forMe, 'and ravi gets it');
+  assert.ok((await ravi('GET', '/api/tasks')).json.tasks.find((x) => x.text === 'Call The Parents').forMe, 'and ravi gets it');
 });

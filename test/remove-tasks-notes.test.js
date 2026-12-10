@@ -65,7 +65,7 @@ test('the server: whoever wrote a note removes it; nobody else but Admin and the
   const sunita = await login('sunita', { departments: ['followup'] });
   const chief = await login('chief', { role: 'manager' });
   const id = await addAt(admin, 'Inquiry', { 'FIRST NAME': 'Nora', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800012001', 'STUDENT SOURCE': 'Visitor' });
-  const write = async (who, words) => { const r = await who('POST', `/api/cards/${id}/notes`, { text: words }); assert.strictEqual(r.status, 200, JSON.stringify(r.json)); return r.json.card.notes.find((n) => n.text === words).id; };
+  const write = async (who, words) => { const r = await who('POST', `/api/cards/${id}/notes`, { text: words }); assert.strictEqual(r.status, 200, JSON.stringify(r.json)); return r.json.card.notes.find((n) => n.text === require('../shared/text-case').note(words)).id /* answer 86 */; };
   const remove = (who, nid) => who('POST', `/api/cards/${id}/notes/${nid}/delete`, {});
   const notes = async () => (await admin('GET', `/api/cards/${id}`)).json.card.notes;
 
@@ -87,7 +87,7 @@ test('the server: whoever wrote a note removes it; nobody else but Admin and the
   const wb = (await admin('GET', '/api/data')).json;
   wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id) r[S] = 'Application Stage'; }));
   assert.strictEqual((await admin('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId })).status, 200);
-  assert.strictEqual((await sunita('POST', `/api/cards/${id}/notes`, { text: 'not now' })).status, 403, 'view only now');
+  assert.strictEqual((await sunita('POST', `/api/cards/${id}/notes`, { text: 'Not Now' })).status, 403, 'view only now');
   assert.strictEqual((await remove(sunita, s1)).status, 200, 'but its own note it removes');
 });
 
@@ -98,7 +98,7 @@ test('the server: whoever gave a task removes it, the team it went to does not, 
   const chitwan = await login('chitwan', { departments: ['chitwan'] });
   const chief = await login('chief', { role: 'manager' });
   const id = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Tika', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800012002', 'STUDENT SOURCE': 'Chitwan Branch' });
-  const give = async (who, team, words) => { const r = await who('POST', `/api/cards/${id}/tasks`, { team, tag: 'other', text: words }); assert.strictEqual(r.status, 200, `${words}: ${JSON.stringify(r.json)}`); return r.json.card.tasks.find((x) => x.text === words).id; };
+  const give = async (who, team, words) => { const r = await who('POST', `/api/cards/${id}/tasks`, { team, tag: 'other', text: words }); assert.strictEqual(r.status, 200, `${words}: ${JSON.stringify(r.json)}`); return r.json.card.tasks.find((x) => x.text === require('../shared/text-case').note(words)).id; /* answer 86 */ };
   const remove = (who, tid) => who('POST', `/api/cards/${id}/tasks/${tid}/delete`, {});
   const card = async () => (await admin('GET', `/api/cards/${id}`)).json.card;
 
