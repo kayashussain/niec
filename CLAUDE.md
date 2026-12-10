@@ -620,3 +620,12 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     has the **UK contact number** (same column, 40 characters, same rights as Edit profile). The Application tab has **one document
     "English Test Report / Medium Of Instruction"** (the English Test Report's key): either kind of file completes it; a Medium Of
     Instruction kept before shows in it and stays readable under its own key (`olderOf`), never uploaded to again. See `test/answer-80.test.js`.
+
+## The owner's answer (10 Dec 2026, backups)
+
+81. **Back up and restore the cards too.** The daily backup (same gzip, same 30 days, one dated set per day) holds the student cards,
+    the course links (course-links.json) and each student's documents list (the files themselves stay in their folders, as before);
+    accounts, sessions, mailbox passwords and keys are never in it. Admin's Restore (the Manager too, as Admin) offers "Student cards"
+    beside Students, Universities and Partner Universities: with All Students or alone, asked first in plain words ("Bring back the
+    student cards as they were on 9 Dec 2026? Today's cards are kept aside as a copy first."); today's data is saved as a "before
+    restore" copy first, and Activity records it. See `test/answer-81-backup-cards.test.js`.

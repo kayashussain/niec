@@ -9,7 +9,7 @@
 //
 // On the Activity page the same helpers describe what a restore would change (window.NiecBackup).
 (function () {
-  const NAMES = { students: 'students', facts: 'Universities', partners: 'Partner Universities' };
+  const NAMES = { students: 'students', facts: 'Universities', partners: 'Partner Universities', cards: 'student cards' };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
   // What restoring one part would do, in words: { text, warn, names }.

@@ -205,6 +205,19 @@ function createCourseLinks(dir) {
   }
   return {
     all,
+    // The links as kept (no starting links), for the daily backup (answer 81, 10 Dec 2026).
+    stored: () => ({ ...load() }),
+    // Puts back the links of a backup, whole (answer 81). Anything that is not a list of links leaves the file as it is.
+    restoreAll(saved) {
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return false;
+      const next = {};
+      Object.entries(saved).slice(0, 20000).forEach(([k, v]) => { if (typeof v === 'string' && /^https?:\/\/[^\s<>"']+$/i.test(v)) next[k] = v.slice(0, 500); });
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeFileAtomic(file, JSON.stringify(next, null, 1));
+      const stat = fs.statSync(file);
+      cache = { mtimeMs: stat.mtimeMs, size: stat.size, data: next };
+      return true;
+    },
     // Many links at once (the sitemaps, course-sitemap.js): [[universityId, course, link]], written in one go; a link already kept
     // for a course is never replaced. Returns how many were added.
     rememberMany(list) {

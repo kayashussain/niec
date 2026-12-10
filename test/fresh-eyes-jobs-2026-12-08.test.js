@@ -48,7 +48,7 @@ test('the code: each friction fixed where it lives', () => {
   assert.match(users, /result\.temporaryPassword && !\(result\.email && result\.email\.status === 'sent'\)/, '5 only when the email did not go');
   const act = read('student-details/activity.js');
   assert.match(act, /td\.append\(el\('b', '', `Restore from \$\{named\}`\)\);/, '6 the restore panel names the day');
-  assert.match(act, /will be replaced with the copy saved on \$\{named\}\./);
+  assert.match(act, /as they were on \$\{b\.day \|\| named\}\?/, 'the question names the day in words (answer 81 asks "as they were on 9 Dec 2026?")');
   assert.doesNotMatch(act, /Restore from \$\{b\.id\}/);
   assert.match(chrome, /\.niec-header \.niec-account-name \{ max-width: 100%( !important)?; \}/, '7 the account name fits the menu');
   assert.match(read('shared/header.js'), /<span class="niec-account-name" title="\$\{esc\(me\.name\)\}">/, '7 the whole name on hover');

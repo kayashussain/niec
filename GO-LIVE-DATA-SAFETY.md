@@ -69,8 +69,9 @@ start after it. It does not protect changes typed during a restart, so **still d
   fresh copy in turn.
 - **Restore and Start fresh are all or nothing (7 Dec 2026).** If a part cannot be written (a full disk), every part already changed is
   put back from the "before restore" copy and the page says nothing was restored (or deleted). From the page, Restore offers the
-  students, Universities and Partner Universities; the student cards (notes, tasks) and the other records can be put back by the
-  server, but not yet from the page (see the night report of 7 Dec 2026).
+  students, Universities, Partner Universities and (answer 81, 10 Dec 2026) the student cards: notes, applications, tasks, history,
+  with the course links and each student's documents list of that day (a list only gains back an entry whose file is still there).
+  The other records can be put back by the server, but not yet from the page (see the night report of 7 Dec 2026).
 - **Starter university pages.** Added 28 November 2026. A starter page nobody has edited gets the usual application steps back
   (Application submitted, Offer letter received, ...) if it lost them. Nothing else on it changes.
 
