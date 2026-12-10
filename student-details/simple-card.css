@@ -157,6 +157,8 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-money-row.is-total dt, #view#view#view#view#view.nc .nc-money-row.is-total dd { font-weight: 600 !important; font-size: 15px !important; color: var(--nc-ink) !important; }
 #view#view#view#view#view.nc .nc-inst-row { display: grid !important; grid-template-columns: 180px minmax(0, 1fr) auto !important; gap: 16px !important; align-items: baseline !important; padding: 9px 0 !important; }
 #view#view#view#view#view.nc .nc-inst-amt { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; font-variant-numeric: tabular-nums !important; }
+/* 🔴 CSS CHANGED (2026-12-10, answer 80): an installment not paid yet | from: no amount (a blank) | to: £0.00 in the faint grey of "Not paid yet" | why: the card looks complete, nothing written */
+#view#view#view#view#view.nc .nc-inst-amt.is-none { color: var(--nc-faint) !important; }
 
 /* Universities: the star, the university and course, the days on the right. The priority one on a soft grey ground. */
 #view#view#view#view#view.nc .nc-app-list { display: block !important; }

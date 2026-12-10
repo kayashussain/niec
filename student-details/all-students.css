@@ -372,3 +372,9 @@ html[data-theme="dark"]:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main 
    after a partner marked "Not a partner" on B2B partners, for the accounts that see the partner; pointing at it says "Not a partner.
    Choose the right University Partner." It goes when the partner is changed to a working one. */
 :root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main #sheet td .np-flag { display: inline-block; margin-left: 4px; color: #b45309; font-size: 13px; font-weight: 400; line-height: 1; vertical-align: middle; cursor: help; }
+/* 🔴 CSS CHANGED (2026-12-10): empty cells of All Students (the owner, CLAUDE.md answer 80) | from: a blank cell (or "NA", "N/A", "-")
+   in a number or text column, so the sheet looked half filled | to: 0 in a number column and "Not provided" in a text column, in the
+   grey of the other placeholders ("Select") | why: "All Students looks complete". Drawn from data-ph (app.js showPlain) by the style
+   sheet only: the cell keeps what it holds, nothing is written, and the words are never searched, selected or copied. Hidden while
+   a cell is typed in. */
+:root:not(#as0):not(#as1):not(#as2):not(#as3):not(#as4) #main #sheet td.ph:not(.editing)::before { content: attr(data-ph); color: var(--as-mute); font-weight: 400; user-select: none; -webkit-user-select: none; pointer-events: none; }

@@ -701,6 +701,23 @@
   // An amount typed into a fee column is shown as the worked-out ones are (14,200.00), so one column never mixes 17200 and 14,200.00
   // (live polish, 7 Dec 2026). Only the words on the sheet change: the cell keeps what was typed (editing, copying, the Excel export
   // and every sum read the stored value), and anything that is not a plain number (10%, a note) is shown as it is.
+  // Answer 80 (the owner, 10 Dec 2026): All Students looks complete, not half filled. A number cell with nothing in it shows 0, a text
+  // cell with nothing in it (or only "NA", "N/A" or "-") shows "Not provided", both in grey. Only the words on the screen: the cell
+  // keeps what it holds (decision 2), so search, filters, sorting, copying, Excel, Show numbers and every count read it as before. The
+  // words are drawn by the style sheet from `data-ph` (all-students.css), never put into the cell's text: they cannot be found by a
+  // search, selected or copied. Date cells and dropdowns keep their own look.
+  const NOT_GIVEN_RE = /^(n\/?a|-)$/i;
+  function cellPlaceholder(col, val) {
+    const t = String(val == null ? '' : val).trim();
+    if (t && !NOT_GIVEN_RE.test(t)) return '';
+    return NUM_COLS.has(col) ? '0' : 'Not provided';
+  }
+  // A plain cell's words (the text and number cells of buildRow, and a cell put back after an edit).
+  function showPlain(td, col, val) {
+    const ph = DATE_COLS.has(col) || SELECT_COLS[col] || col === LANGUAGE_TEST_COL ? '' : cellPlaceholder(col, val);
+    td.textContent = ph ? '' : moneyText(col, val);
+    if (ph) { td.dataset.ph = ph; td.classList.add('ph'); } else if (td.dataset.ph) { delete td.dataset.ph; td.classList.remove('ph'); }
+  }
   function moneyText(col, val) {
     if (!NUM_COLS.has(col) || CALC_COLS[col]) return val;
     const t = String(val == null ? '' : val).trim();
@@ -1531,7 +1548,8 @@
     const font = cellFont();
     // Long sheets: measuring every value of every column is slow on an older PC and gains nothing. The widest values are
     // among the longest in characters, so those (plus an even spread of the rest) are measured, not all of them.
-    let values = Array.from(new Set(rows.map((r) => String(r[col] || '').trim()).filter(Boolean))).sort((x, y) => x.length - y.length);
+    // A cell that shows "Not provided" (answer 80) is measured as those words, so they are never cut off.
+    let values = Array.from(new Set(rows.map((r) => (cellPlaceholder(col, r[col]) || String(r[col] || '').trim())).filter(Boolean))).sort((x, y) => x.length - y.length);
     if (values.length > 160) {
       const step = Math.ceil((values.length - 40) / 120);
       values = values.filter((v, i) => i >= values.length - 40 || i % step === 0);
@@ -2225,6 +2243,7 @@
         rows[rowIdx][col] = formatted;
         td.textContent = formatted;
         td.className = 'num calculated';
+        if (!formatted) { td.dataset.ph = '0'; td.classList.add('ph'); } // answer 80: 0 in grey, the cell itself stays empty
         td.title = col === 'REMAINING TUITION FEE'
           ? 'Auto-calculated: Fee After Scholarship − Early Bird Discount − Additional Discount − 1st Installment − 2nd Installment − 3rd Installment − 4th Installment'
           : 'Gross Fee minus Scholarship';
@@ -2261,7 +2280,7 @@
       } else {
         // Plain text cells keep a fixed size whatever they hold: long text is cut off with "…" and
         // shown in full on hover (or by double-clicking to edit), so rows never grow taller.
-        td.textContent = moneyText(col, val);
+        showPlain(td, col, val); // answer 80: 0 or "Not provided" in grey when there is nothing to show
         td.classList.add(NUM_COLS.has(col) ? 'num' : 'text');
         if (col === 'FIRST NAME' || col === 'LAST NAME') td.classList.add('name'); // the columns people look people up by: bolder
         if (LONG_TEXT_COLS.has(col)) td.classList.add('long-text');
@@ -2789,7 +2808,7 @@
 
   function restoreCell(td, rowIdx, col, original) {
     if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
-    else td.textContent = moneyText(col, original);
+    else showPlain(td, col, original);
   }
 
   function cancelEdit() {
@@ -2801,7 +2820,7 @@
     td.classList.remove('editing');
     const rowIdx = rows.indexOf(liveRow(row));
     if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
-    else td.textContent = moneyText(col, original);
+    else showPlain(td, col, original);
     focusActiveCell({ scroll: false });
   }
 

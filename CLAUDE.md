@@ -605,3 +605,14 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     the switch for the other intakes (the newest when that season has no table). **Admin's Add student puts the new student on
     the intake shown** (the season worked now unless Admin switches), as it does since answer 73; the window names the intake.
 
+
+## The owner's answer (10 Dec 2026, answer 80: All Students looks complete)
+
+80. **All Students looks complete; the UK contact number in the Visa tab's Edit; one English test / MOI document** (the owner, 10 Dec
+    2026). Display only, nothing written (decision 2): on All Students an empty number cell shows **0** and an empty text cell (or one
+    holding only "NA", "N/A" or "-") **"Not provided"**, in grey, drawn from `data-ph` by the style sheet (`showPlain` in app.js,
+    all-students.css), so search, filters, sorting, copying, Excel and every count read the cell as before; dates and dropdowns keep their
+    look. The card says "Not provided" for such a detail and the UK contact number, £0.00 for an installment not paid. The Visa tab's Edit
+    has the **UK contact number** (same column, 40 characters, same rights as Edit profile). The Application tab has **one document
+    "English Test Report / Medium Of Instruction"** (the English Test Report's key): either kind of file completes it; a Medium Of
+    Instruction kept before shows in it and stays readable under its own key (`olderOf`), never uploaded to again. See `test/answer-80.test.js`.

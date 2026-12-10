@@ -124,6 +124,8 @@
   // window's "Replace file 1 (8 Dec 2026)" (night review C, 7 Dec 2026: the window read the UTC day off the stored time, so a file
   // uploaded before 5:45 am in Nepal was "7 Dec" there and "8 Dec" in the list beside it).
   const fileDay = (iso) => { const x = new Date(iso); return iso && !Number.isNaN(x.getTime()) ? window.Portal.dateText(x, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : day(String(iso || '').slice(0, 10)); };
+  // Answer 80 (the owner, 10 Dec 2026): a detail kept as "NA", "N/A" or "-" is shown as "Not provided" (only the words; the cell keeps it).
+  const notGiven = (v) => /^(n\/?a|-)$/i.test(String(v == null ? '' : v).trim());
   const FIELDS = [
     { key: 'EMAIL', on: 'sheet', label: 'Email', type: 'email', get: () => data.student.email, link: (v) => 'mailto:' + v, max: 120 },
     { key: 'CONTACT NUMBER', on: 'sheet', label: 'WhatsApp', type: 'tel', get: () => data.student.phone, wa: true, max: 40 },
@@ -588,6 +590,7 @@
       const dd = el('dd', 'nc-v');
       if (value instanceof Node) dd.append(value);
       else if (!value) { dd.classList.add('is-missing'); dd.textContent = 'Missing'; }
+      else if (notGiven(value)) { dd.classList.add('is-none'); dd.textContent = 'Not provided'; } // answer 80: "NA", "N/A" or "-" kept in the cell
       else dd.textContent = value;
       r.append(el('dt', 'nc-k', label), dd);
       dl.append(r);
@@ -892,8 +895,12 @@
   const pounds = (n) => F.pounds(n); // two decimals, the minus before the pound sign (card-fields.js)
   const sizeOf = (n) => (window.DocShrink ? window.DocShrink.mb(n) : `${Math.max(1, Math.round(n / 1024))} KB`);
   // Up to three files of a type (the owner, 5 Dec 2026): docsOf lists them in order (1, 2, 3); docOf is the first, as before.
+  // The files kept under one key (Upload's "Add as file 2" and "Replace file 1" count these).
   const docsOf = (key) => (data.documents || []).filter((d) => d.key === key).sort((a, b) => (a.slot || 1) - (b.slot || 1));
-  const docOf = (key) => docsOf(key)[0] || null;
+  // The files a listed document shows: its own, then those of an older type joined into it (answer 80: a Medium Of Instruction kept
+  // before shows in "English Test Report / Medium Of Instruction" and completes it). `docOf`: whether the document has a file.
+  const docsShown = (key) => F.documentKeysOf(key).flatMap(docsOf);
+  const docOf = (key) => docsShown(key)[0] || null;
   // When a required document counts as missing (the tab's badge, and "Missing" on its line): the application documents always; the
   // Pre-CAS Interview Result once the interview has a result; a payment receipt once its installment is recorded; the CAS Letter once
   // the CAS is received; the E-Visa and Share Code once the visa is received. Additional / Supporting Document is never required.
@@ -912,7 +919,7 @@
   function missingOn(tab) {
     // (Every detail the Profile table marks "Missing": an optional one, Gender, is shown as "Not added" and not counted.)
     if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + sourceRows().filter((r) => !r.value).length;
-    return F.DOCUMENT_TYPES.filter((t) => t.tab === tab && docDue(t) && !docOf(t.key)).length;
+    return F.documentTypesOf(tab).filter((t) => docDue(t) && !docOf(t.key)).length;
   }
 
   // The Simple card (the owner, 6 Dec 2026): what each tab says under its name. Missing details or documents first, in red; then where
@@ -1018,7 +1025,7 @@
 
   // ---- the documents of a tab: one line per document type, each with View, Download and Upload (no Remove: a new upload replaces) ----
   function documentsBox(tab) {
-    const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
+    const types = F.documentTypesOf(tab);
     const up = tabUpload(tab);
     const have = types.filter((t) => docOf(t.key)).length;
     // The Simple card: "Documents" with "6 of 8 added"; each document a line with its icon (green when added), its name, when it was
@@ -1030,9 +1037,10 @@
       // Up to three files of a type (the owner, 5 Dec 2026): one file shows as one line, as on the board; with more, each file has its
       // own small line ("File 2 · Added 6 Dec 2026") with its own View and Download. The day is the office's own day (the QA review
       // of 6 Dec 2026). A Word (.docx) document opens in a window, read in the browser (mammoth.js, the owner, 6 Dec 2026).
-      const all = docsOf(t.key);
+      const all = docsShown(t.key);
       const shown = t.name.replace(/ Of /g, ' of '); // shown in sentence style; the stored type name stays as it is
-      const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
+      // Each file by its own key (an older Medium Of Instruction is fetched under its own, answer 80).
+      const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${f.key || t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
       const fileLinks = (f, into) => {
         const url = fileUrl(f); const join = (f.slot || 1) > 1 ? '&' : '?';
         if (['.pdf', '.jpg', '.png'].includes(f.ext)) into.append(h('a', { class: 'nc-link', href: `${url}${join}open=1`, target: '_blank', rel: 'noopener' }, 'View'));
@@ -1045,9 +1053,11 @@
       const words = el('div', 'nc-doc-words');
       words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
       if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
-      else if (all.length > 1) all.forEach((f) => {
+      else if (all.length > 1) all.forEach((f, n) => {
         const line = el('div', 'nc-doc-meta nc-doc-file');
-        const w = el('span', '', `File ${f.slot || 1} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
+        // Numbered as listed (one kept under an older type has a file 1 of its own); an older type says what it is.
+        const older = f.key && f.key !== t.key ? ` (${(F.documentType(f.key) || {}).name || ''})`.replace(/ Of /g, ' of ') : '';
+        const w = el('span', '', `File ${n + 1}${older} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
         line.append(w); fileLinks(f, line); words.append(line);
       });
       else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
@@ -1098,7 +1108,7 @@
   // `slot` (the owner, 5 Dec 2026: up to three files of a type): which file, 1 to 3. Not given: the next free one; with all three kept,
   // the window asks which one the new file replaces.
   function uploadWindow(tab, key, slot) {
-    const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
+    const types = F.documentTypesOf(tab);
     if (!types.length || !tabUpload(tab)) return;
     dialog('Upload a document', (body, close) => {
       const form = el('form', 'lg-form');
@@ -1245,6 +1255,7 @@
           [['', 'Not set'], ...s.choices.map((v) => [v, v]), ...(kept && !s.choices.includes(kept) ? [[kept, kept]] : [])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; input.append(o); });
           input.value = kept;
         } else if (s.kind === 'text') input = h('input', { type: 'text', value: kept, maxlength: String(s.max || 120) }); // words (the E-Visa)
+        else if (s.kind === 'tel') input = h('input', { type: 'tel', value: kept, maxlength: String(s.max || 40) }); // a phone number (answer 80)
         else input = h('input', { type: 'text', value: kept, maxlength: '40', inputmode: 'decimal', placeholder: s.hint || '' });
         input.id = 'te-' + s.col.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
         if (!mayEdit(s.col)) input.disabled = true;
@@ -1299,12 +1310,12 @@
   }
   const DATE_LIST = (rows) => {
     const dl = el('dl', 'nc-rows');
-    rows.forEach(([label, value, chip, tone]) => {
+    rows.forEach(([label, value, chip, tone, none]) => {
       const r = el('div', 'nc-row');
       const dd = el('dd', 'nc-v');
       if (chip && value) { dd.textContent = value; if (/is-done/.test(chip)) dd.classList.add('is-good'); if (/is-fail/.test(chip)) dd.classList.add('is-bad'); }
       else if (value) { dd.textContent = isoDay(value) ? day(value) : value; if (tone) dd.classList.add(tone); }
-      else { dd.textContent = 'Not recorded'; dd.classList.add('is-none'); }
+      else { dd.textContent = none || 'Not recorded'; dd.classList.add('is-none'); }
       r.append(el('dt', 'nc-k', label), dd);
       dl.append(r);
     });
@@ -1358,7 +1369,7 @@
       r.append(el('span', 'nc-k', i.label));
       const d = cell(i.date); const via = cell(i.via); const amt = (f.paidEach || [])[k] || amountOf(cell(i.amount));
       if (paid) r.append(el('span', 'nc-v', [d ? (isoDay(d) ? day(d) : d) : 'Paid, day not recorded', via].filter(Boolean).join(', ')), el('span', 'nc-inst-amt', amt ? pounds(amt) : 'Amount not recorded'));
-      else r.append(el('span', 'nc-v is-none', 'Not paid yet'), el('span', 'nc-inst-amt', ''));
+      else r.append(el('span', 'nc-v is-none', 'Not paid yet'), el('span', 'nc-inst-amt is-none', pounds(0))); // answer 80: 0, not a blank
       ul.append(r);
     });
     sec.append(ul);
@@ -1461,6 +1472,9 @@
     { col: 'VISA REFUSED DATE', label: 'Visa Refused Date', kind: 'date', when: (v) => !(v['UKVI INTERVIEW'] === 'Yes' && v['UKVI INTERVIEW RESULT'] !== 'Fail') },
     // Typed on All Students until answer 66 (the owner, 8 Dec 2026): changed here now, with the window's Check before saving.
     { col: 'E-VISA', label: 'E-Visa', kind: 'text', max: 120 },
+    // Answer 80 (the owner, 10 Dec 2026): the UK contact number here too, with the visa details: the same column, box and rights as in
+    // Edit profile (40 characters; who may change it there may change it here: the server's can.cols and its card save).
+    { col: 'UK CONTACT NUMBER', label: 'UK contact number', kind: 'tel', max: 40 },
   ];
   const editVisa = () => checkedEdit('Visa', VISA_FIELDS(), { savedText: 'Visa saved', help: 'UKVI Interview Yes asks the Interview Result: Pass, then the Visa Received Date; Fail, then the Visa Refused Date. No: the Visa Received Date (or the Visa Refused Date, for a visa refused without an interview). Saving never moves the stage.' });
   function visaBox() {
@@ -1475,7 +1489,9 @@
     if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa refused', cell('VISA REFUSED DATE'), '', 'is-bad']);
     // The E-Visa (changed in this window since answer 66) and the UK contact number (changed in Edit profile): shown when there is something.
     if (cell('E-VISA')) rows.push(['E-Visa', cell('E-VISA')]);
-    if (cell('UK CONTACT NUMBER')) rows.push(['UK contact number', cell('UK CONTACT NUMBER')]);
+    // Answer 80: the UK contact number always has its line, "Not provided" in grey when there is none (or only "NA" or "-").
+    const uk = notGiven(cell('UK CONTACT NUMBER')) ? '' : cell('UK CONTACT NUMBER');
+    rows.push(['UK contact number', uk, '', '', 'Not provided']);
     sec.append(DATE_LIST(rows));
     return sec;
   }

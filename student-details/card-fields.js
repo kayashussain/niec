@@ -311,17 +311,26 @@
   // A fixed list of types per tab of the student card, in the owner's words and capitals; nothing is typed. Each type holds one
   // file; a new upload replaces it (View, Download, Upload; no Remove). Every type but Additional / Supporting Document counts as
   // needed, so a tab's badge shows how many of its documents are still missing.
+  // Answer 80 (the owner, 10 Dec 2026): one document "English Test Report / Medium Of Instruction" in place of the two (a student who
+  // applied with an MOI showed "English Test Report" missing). Either kind of file completes it. It keeps the English Test Report's key,
+  // so every file kept under it stays where it is; a Medium Of Instruction kept before stays readable under its own key (`olderOf`:
+  // shown in the one slot, never listed or uploaded on its own). A new upload is kept under the one key.
   const DOCUMENT_TYPES = Object.freeze([
-    ...['Academics', 'Passport', 'English Test Report', 'Curriculum Vitae', 'Letter Of Recommendation', 'Medium Of Instruction', 'Statement Of Purpose', 'Additional / Supporting Document']
-      .map((name) => ({ name, tab: 'application' })),
+    ...['Academics', 'Passport', ['English Test Report / Medium Of Instruction', 'english-test-report'], 'Curriculum Vitae', 'Letter Of Recommendation',
+      ['Medium Of Instruction', 'medium-of-instruction', 'english-test-report'], 'Statement Of Purpose', 'Additional / Supporting Document']
+      .map((x) => (Array.isArray(x) ? { name: x[0], key: x[1], tab: 'application', ...(x[2] ? { olderOf: x[2] } : {}) } : { name: x, tab: 'application' })),
     { name: 'Pre-CAS Interview Result', tab: 'mock' },
     ...['1st', '2nd', '3rd', '4th'].map((n) => ({ name: `Payment Receipt ${n} Installment`, tab: 'payment' })),
     // The CAS tab also holds what the university asks for before the CAS (the owner, 5 Dec 2026): the medical report and the
     // education loan or bank statement.
     { name: 'CAS Letter', tab: 'cas' }, { name: 'Medical Report', tab: 'cas' }, { name: 'Education Loan / Bank Statement', tab: 'cas' },
     { name: 'E-Visa', tab: 'visa' }, { name: 'Share Code', tab: 'visa' },
-  ].map((d) => Object.freeze({ ...d, key: d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), required: d.name !== 'Additional / Supporting Document' })));
+  ].map((d) => Object.freeze({ ...d, key: d.key || d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), required: d.name !== 'Additional / Supporting Document' && !d.olderOf })));
   const documentType = (key) => DOCUMENT_TYPES.find((d) => d.key === key || d.name === key) || null;
+  // The document types a tab lists (an older type kept only to be read, `olderOf`, is shown inside the type it was joined into).
+  const documentTypesOf = (tab) => DOCUMENT_TYPES.filter((d) => d.tab === tab && !d.olderOf);
+  // The keys whose files fill one listed type: its own, then the older ones joined into it (answer 80).
+  const documentKeysOf = (key) => [key, ...DOCUMENT_TYPES.filter((d) => d.olderOf === key).map((d) => d.key)];
   // The name a document is saved under: "<Document Type>_<Student Name>.<ext>" (the owner: "Academics_Sarita Adhikari.pdf"), the
   // student's name with its own spaces and no underscore in it. A character no file name may hold (a slash, a colon ...) becomes a dash.
   // Up to three files of one type (the owner, 5 Dec 2026): the 2nd and 3rd are "<Type>_<Name> (2).pdf" and "(3)".
@@ -343,7 +352,7 @@
   return {
     pounds, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource, sourceWords, sourceChange,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
-    DOCUMENT_TYPES, documentType, documentName, MAX_DOCUMENT_FILES,
+    DOCUMENT_TYPES, documentType, documentTypesOf, documentKeysOf, documentName, MAX_DOCUMENT_FILES,
     OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,
   };
 });

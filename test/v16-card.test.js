@@ -263,8 +263,9 @@ test('J1: the new choices, the order of the new days, and Visa Rejected needs th
   assert.match(Teams.rowProblem(lodged, { ...lodged, 'UKVI INTERVIEW': 'No', 'UKVI INTERVIEW RESULT': 'Pass' }), /UKVI Interview is Yes/);
   assert.strictEqual(Teams.rowProblem(lodged, { ...lodged, 'UKVI INTERVIEW': 'Yes', 'UKVI INTERVIEW RESULT': 'Fail' }), '');
   // The documents' fixed names, and the name a file is saved under.
-  assert.deepStrictEqual(Fields.DOCUMENT_TYPES.filter((d) => d.tab === 'application').map((d) => d.name), ['Academics', 'Passport', 'English Test Report', 'Curriculum Vitae', 'Letter Of Recommendation', 'Medium Of Instruction', 'Statement Of Purpose', 'Additional / Supporting Document']);
-  assert.deepStrictEqual(Fields.DOCUMENT_TYPES.filter((d) => !d.required).map((d) => d.name), ['Additional / Supporting Document']);
+  // (Answer 80: English Test Report and Medium Of Instruction are one document; test/answer-80.test.js.)
+  assert.deepStrictEqual(Fields.documentTypesOf('application').map((d) => d.name), ['Academics', 'Passport', 'English Test Report / Medium Of Instruction', 'Curriculum Vitae', 'Letter Of Recommendation', 'Statement Of Purpose', 'Additional / Supporting Document']);
+  assert.deepStrictEqual(Fields.DOCUMENT_TYPES.filter((d) => !d.required && !d.olderOf).map((d) => d.name), ['Additional / Supporting Document']);
   assert.strictEqual(Fields.documentName('Academics', 'Sarita Adhikari', '.pdf'), 'Academics_Sarita Adhikari.pdf');
   assert.strictEqual(Fields.documentName('Passport', 'Ram_Bahadur  Thapa', '.JPG'), 'Passport_Ram Bahadur Thapa.jpg');
 });

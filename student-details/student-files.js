@@ -60,6 +60,9 @@ function createStudentFiles({ dir }) {
     if (!ID_RE.test(String(rowId || ''))) return { error: 'No such student.', status: 404 };
     const t = Fields.documentType(key);
     if (!t || t.key !== key) return { error: 'Choose the document type from the list.', status: 400 };
+    // A type joined into another (answer 80: Medium Of Instruction into "English Test Report / Medium Of Instruction") is only read now:
+    // a new file goes under the one type, so each document has one place.
+    if (t.olderOf) { const into = Fields.documentType(t.olderOf); return { error: `Upload it as "${into ? into.name : t.olderOf}".`, status: 400 }; }
     const kind = String(ext || '').toLowerCase();
     if (!KINDS.includes(kind)) return { error: 'Please upload a PDF, a picture (JPG or PNG) or a Word document (.doc, .docx).', status: 400 };
     if (!Buffer.isBuffer(bytes) || !bytes.length) return { error: 'The file is empty.', status: 400 };

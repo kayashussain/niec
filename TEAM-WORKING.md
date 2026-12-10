@@ -42,7 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
-| 10 Dec 2026 | A | claude/a-a80 | answer 80: All Students shows 0 in empty number cells and "Not provided" in empty text cells (display only); UK contact number in the Visa tab's Edit; one document "English test report / Medium of instruction" in the Application tab | being built |
+| 10 Dec 2026 | A | claude/a-a80 | answer 80: All Students shows 0 in empty number cells and "Not provided" in empty text cells (display only); UK contact number in the Visa tab's Edit; one document "English test report / Medium of instruction" in the Application tab (test/answer-80.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | master | wave 63 (7e67b2d) and wave 64 (59ffdb1) live: answers 77, 78, 79, review 6, speed round 1. Next: claude/a-speed2 (style cost of All Students) | live |
 | 10 Dec 2026 | A | claude/a-intake | answer 78: Intake in the card's Profile Edit window (Admin and the Manager), moving the student to that intake with everything kept, both ways; a history line and Activity (test/answer-78.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | master | Both accounts built "Payment Date before CAS Stage" at once (B: answer 77; A review 6: "answer 76"). A merged badly (merge markers pushed in 5 test files, 2ebd72a repairs it): B's answer 77 kept, A's copy removed, review 6's other fixes kept. Lesson: before building an owner answer, check section 4 AND `git log origin/master` for the same work. | repaired |
