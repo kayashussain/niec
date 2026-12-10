@@ -499,3 +499,13 @@ Read this before proposing or building any change. README.md explains the system
        but this student is Palpa Branch's ... Reassign it"), and the server counts them for Admin in `/api/today` (`work`, key
        `crossBranch`: the count, the students, which branch, how many open; Today no longer draws the work lists, 5 Dec 2026). The demo
        has none. See `test/rules-70.test.js`.
+
+## The owner's answers (10 Dec 2026, answer 71: the partner lists)
+
+71. **The partner lists are closed to the teams that do not see the University Partner** (the Mock Team, the branches, the Follow-up
+    Team): no Apply through list, B2B, Direct or partner-choices names reach them, and Universities' "Apply now" is gone for the Mock
+    Team. **Update fills the partner** when a shortlisted course first gets an application day or answer and has no partner, from
+    Apply through as Add application does (never over a partner already set). **"Apply Board" and "Applyboard" are one partner**
+    (partner-names.js; stored values are not rewritten). A branch-to-branch move in two steps (via no branch) stays allowed: each step
+    is recorded. Also on 10 Dec: Admin's **Try again now** on Universities, Data readings, for the Thursday partner refresh, and the
+    weekly course page check warns only about what is gone from a page (an added intake or fee is remembered quietly).
