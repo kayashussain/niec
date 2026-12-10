@@ -1,0 +1,89 @@
+/* Business Development's tools (proposed answer 85, 10 to 11 Dec 2026; bd-health.js, bd-today.js, bd-agent-panel.js), in the canvas
+   look of the agents' pages (agent-portal.css): IBM Plex Sans on a white page, hairline #e7e9ee, 12px corners, ink #16181d, muted
+   #69707c, one green #166534 (text #14532d, tint #e6f2ea), amber #8a4b00 on #fdf3e3 for what needs attention. Hand-written, NOT in
+   scripts/build-chrome.js or build-dark.js; linked after agent-portal.css; every rule behind an id six times, so no Chrome rule beats
+   it. Light only, laptop first (answer 44): the content stays inside the window from 910 to 2040 CSS pixels wide; the health table
+   scrolls inside its own frame. */
+#agp#agp#agp#agp#agp#agp .bd-pick { display: inline-flex !important; align-items: center !important; gap: 6px !important; margin: 0 !important; font-size: 13px !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .bd-pick select.ag-input { height: 36px !important; max-width: 220px !important; }
+#agp#agp#agp#agp#agp#agp .bd-health table.ag-table td { font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp .bd-health table.ag-table td:first-child { min-width: 200px !important; max-width: 320px !important; }
+#agp#agp#agp#agp#agp#agp .bd-health table.ag-table td:last-child { min-width: 150px !important; }
+#agp#agp#agp#agp#agp#agp .bd-health table.ag-table th { white-space: normal !important; min-width: 64px !important; vertical-align: bottom !important; }
+#agp#agp#agp#agp#agp#agp ul.bd-attn-mini { list-style: none !important; margin: 6px 0 0 !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp ul.bd-attn-mini li { display: block !important; margin: 3px 0 0 !important; padding: 2px 8px !important; border-radius: 6px !important; background: #fdf3e3 !important; color: #8a4b00 !important; font-size: 12px !important; font-weight: 500 !important; line-height: 1.4 !important; }
+#agp#agp#agp#agp#agp#agp .bd-foot { margin: 10px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp .bd-from { margin: -8px 0 16px !important; }
+#agp#agp#agp#agp#agp#agp .bd-from a, #agp#agp#agp#agp#agp#agp a.bd-back { color: #14532d !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp a.bd-back { display: inline-block !important; margin: 0 0 12px !important; }
+#agp#agp#agp#agp#agp#agp .ag-head h1 .ag-pill { vertical-align: middle !important; margin-left: 6px !important; }
+#agp#agp#agp#agp#agp#agp .bd-attn { border-color: #f1d9b0 !important; background: #fffaf2 !important; }
+#agp#agp#agp#agp#agp#agp .bd-attn .ag-list li b { color: #8a4b00 !important; font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .bd-card-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 4px !important; }
+#agp#agp#agp#agp#agp#agp .bd-card-head h2 { margin: 0 !important; }
+#agp#agp#agp#agp#agp#agp .bd-about { margin: 0 0 10px !important; font-size: 14px !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-kv dd .ag-dim { margin: 0 0 4px !important; }
+#agp#agp#agp#agp#agp#agp ul.bd-steps { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step { display: flex !important; align-items: center !important; gap: 12px !important; padding: 9px 0 !important; border-top: 1px solid #f0f2f5 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step:first-child { border-top: 0 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step .bd-box { flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 22px !important; height: 22px !important; border: 1.5px solid #c9cdd4 !important; border-radius: 6px !important; color: #ffffff !important; font-size: 13px !important; font-weight: 700 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step.is-done .bd-box { border-color: #166534 !important; background: #166534 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step.is-current .bd-box { border-color: #8a4b00 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step .bd-step-what { flex: 1 1 auto !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step .bd-step-what b { display: block !important; font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step.is-current .bd-step-what b { color: #8a4b00 !important; }
+#agp#agp#agp#agp#agp#agp li.bd-step .bd-step-what small { display: block !important; margin: 2px 0 0 !important; font-size: 12px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp p.bd-wait b { color: #8a4b00 !important; }
+#agp#agp#agp#agp#agp#agp .bd-acts { display: flex !important; gap: 6px !important; flex: 0 0 auto !important; }
+#agp#agp#agp#agp#agp#agp p.bd-said { margin: 4px 0 0 !important; font-size: 14px !important; color: #16181d !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp form.bd-cform { margin: 10px 0 12px !important; padding: 14px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fbfbfc !important; }
+#agp#agp#agp#agp#agp#agp .ag-list li form.bd-cform { flex-basis: 100% !important; }
+#agp#agp#agp#agp#agp#agp .bd-clist li { flex-wrap: wrap !important; }
+#agp#agp#agp#agp#agp#agp .bd-clist li .ag-what { flex: 1 1 260px !important; }
+#agp#agp#agp#agp#agp#agp .bd-review h3 { margin: 14px 0 6px !important; font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp .bd-review-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table.bd-small td { padding: 6px 10px !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table.bd-small td:first-child { min-width: 120px !important; }
+#agp#agp#agp#agp#agp#agp .bd-print-only { display: none !important; }
+#agp#agp#agp#agp#agp#agp dl.bd-q dd a { color: #14532d !important; font-weight: 500 !important; text-decoration: none !important; }
+@media (max-width: 1100px) {
+  #agp#agp#agp#agp#agp#agp .ag-grid2 { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* The intake review, printed from the browser (Print the intake review): only that card, on one page. */
+@media print {
+  body#agp#agp#agp#agp#agp#agp.bd-print-review .niec-header, body#agp#agp#agp#agp#agp#agp.bd-print-review nav, body#agp#agp#agp#agp#agp#agp.bd-print-review #view > :not(#bdReview) { display: none !important; }
+  body#agp#agp#agp#agp#agp#agp.bd-print-review main.ag-page { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  body#agp#agp#agp#agp#agp#agp.bd-print-review #bdReview { border: 0 !important; padding: 0 !important; break-inside: avoid !important; }
+  body#agp#agp#agp#agp#agp#agp.bd-print-review .bd-print-only { display: inline !important; }
+}
+
+/* Business Development's Today: the lines to act on (bd-today.js), above the page's own lists. */
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn { box-sizing: border-box !important; margin: 0 8px 16px !important; padding: 16px 20px !important; border: 1px solid #f1d9b0 !important; border-radius: 12px !important; background: #fffaf2 !important; font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important; color: #16181d !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn h2 { margin: 0 0 2px !important; font-size: 16px !important; font-weight: 600 !important; color: #16181d !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn p { margin: 0 0 8px !important; font-size: 13px !important; color: #69707c !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn ul { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn li { display: flex !important; align-items: baseline !important; gap: 10px !important; padding: 7px 0 !important; border-top: 1px solid #f5e6cc !important; font-size: 14px !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn li:first-child { border-top: 0 !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn li a { flex: 0 0 auto !important; color: #14532d !important; font-weight: 600 !important; text-decoration: none !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn li span { min-width: 0 !important; color: #8a4b00 !important; overflow-wrap: anywhere !important; }
+#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn#bdAttn li small { margin-left: auto !important; flex: 0 0 auto !important; font-size: 12px !important; color: #69707c !important; }
+
+/* Partners > Agents (Admin and the Manager): the Onboarding part of an opened agent and the Agent health link (bd-agent-panel.js). */
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel ul.bd-steps { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel li.bd-step { display: flex !important; align-items: center !important; gap: 10px !important; padding: 7px 0 !important; border-top: 1px solid #f0f2f5 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel li.bd-step:first-child { border-top: 0 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-box { flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; height: 20px !important; border: 1.5px solid #c9cdd4 !important; border-radius: 6px !important; color: #ffffff !important; font-size: 12px !important; font-weight: 700 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel li.is-done .bd-box { border-color: #166534 !important; background: #166534 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel li.is-current .bd-box { border-color: #8a4b00 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-step-what { flex: 1 1 auto !important; min-width: 0 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-step-what b { display: block !important; font-size: 13px !important; font-weight: 600 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel li.is-current .bd-step-what b, #bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel p.bd-wait b { color: #8a4b00 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-step-what small { display: block !important; font-size: 12px !important; color: #69707c !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel p.bd-wait { margin: 0 0 6px !important; font-size: 13px !important; color: #3d434d !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-attn-mini { list-style: none !important; margin: 0 0 8px !important; padding: 0 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-attn-mini li { margin: 3px 0 0 !important; padding: 2px 8px !important; border-radius: 6px !important; background: #fdf3e3 !important; color: #8a4b00 !important; font-size: 12px !important; font-weight: 500 !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel a.bd-open { color: #14532d !important; font-weight: 500 !important; text-decoration: none !important; }
+#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel#bdPanel .bd-pbody { padding: 2px 3px 10px !important; }
+.p-head > .bd-head-tools { display: flex !important; align-items: center !important; gap: 10px !important; margin-left: auto !important; flex: 0 0 auto !important; }
+#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink { display: inline-flex !important; align-items: center !important; height: 40px !important; padding: 0 16px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; color: #14532d !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap !important; box-shadow: none !important; }
+#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink#bdHealthLink:hover { border-color: #c9cdd4 !important; background: #f7f8fa !important; }

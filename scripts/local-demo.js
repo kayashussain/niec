@@ -57,6 +57,19 @@ if (!keep) {
   const papers = require('./demo-data').seedAgentPapers(studentsDir, { agentId: demo.agents[0].id, agentName: demo.agents[0].name, requestId: 'a9e000000001', requestCompany: 'Everest Pathways' });
   write('agent-requests.json', { requests: [{ id: 'a9e000000001', company: 'Everest Pathways (demo)', owner: 'Mina Sherpa (demo)', email: 'mina@example.com', phone: '+977 9800011122', place: 'Kathmandu, Nepal',
     address: 'Putalisadak, Kathmandu (demo)', website: 'https://example.com', username: 'everestdemo', passwordHash: hash, ...(papers || {}), status: 'pending', at: new Date(Date.now() - 2 * 3600000).toISOString() }] });
+  // Proposed answer 85: Business Development's onboarding ticks and contact log for the first demo agent (made up): two steps ticked,
+  // a call and a visit, the visit's next step due yesterday (so it shows on Business Development's Today).
+  {
+    const ago = (n) => new Date(Date.now() - n * 86400000);
+    const ymd = (n) => localDate(ago(n));
+    write('agent-bd.json', { agents: { [demo.agents[0].id]: {
+      checks: { registration: { at: ago(40).toISOString(), by: 'Owner Demo', byId: 'demo' }, agreement: { at: ago(35).toISOString(), by: 'Owner Demo', byId: 'demo' } },
+      contacts: [
+        { id: 'dbc000000001', type: 'Call', date: ymd(20), said: 'Talked through the January intake and the documents each student needs (demo).', next: '', nextDate: '', by: 'Owner Demo', byId: 'demo', at: ago(20).toISOString() },
+        { id: 'dbc000000002', type: 'Visit', date: ymd(6), said: 'Visited the office; two counsellors there want a short training on the portal (demo).', next: 'Give the first training on the portal', nextDate: ymd(1), by: 'Owner Demo', byId: 'demo', at: ago(6).toISOString() },
+      ],
+    } } });
+  }
   // The Mock Team's Bookings (made up): Bikram's link set up, slots Sunday to Friday, and a few mocks booked by made-up students at
   // Mock Stage (one already over and not answered, so the window after a mock shows).
   write('mock-bookings.json', demoBookings(demo.workbook, bikram.id));
