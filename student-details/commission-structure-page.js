@@ -406,6 +406,7 @@
   // grouped by university (the university once, its levels under it), a search, the count ("83 rates, 42 universities"), the PDF, and the
   // day saved and by whom; with several intakes, a small switch (newest first). Admin and the Manager edit one rate at a time (Edit on its
   // row: a small window with only that rate), add a rate and remove one (asked first); the server changes only that row.
+  const FIRST = 50; // the rates shown before "Show all" on a long table
   const chosen = {}; // the intake shown on each opened partner ("b2b:ID" -> intake), kept while the page is open
   const uniKey = (name) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -471,6 +472,18 @@
       t.append(tb);
       all.push({ tb, trs });
     });
+    // A long table (a partner's 380 rates) opens with its first universities, about FIRST rates, and "Show all"; a search looks
+    // through every rate.
+    let seen = 0;
+    all.forEach((g) => { g.later = seen >= FIRST; seen += g.trs.length; });
+    let open = !all.some((g) => g.later);
+    const more = el('button', 'btn btn-sm cs-show-all');
+    more.type = 'button';
+    const hiddenRates = all.filter((g) => g.later).reduce((n, g) => n + g.trs.length, 0);
+    more.textContent = `Show all ${entry.rows.length} rates (${hiddenRates} more, ${all.filter((g) => g.later).length} more universities)`;
+    const limit = () => { all.forEach((g) => { g.tb.hidden = !open && g.later; }); more.hidden = open; };
+    more.addEventListener('click', () => { open = true; limit(); });
+    limit();
     if (entry.rows.length > 8) {
       const find = el('input', 'cs-find'); find.type = 'search';
       find.placeholder = 'Search a university, level or note';
@@ -481,12 +494,13 @@
         const q = find.value.trim().toLowerCase();
         let n = 0;
         all.forEach(({ tb, trs }) => { let any = 0; trs.forEach((tr) => { const on = !q || tr.dataset.find.includes(q); tr.hidden = !on; if (on) any += 1; }); tb.hidden = !any; n += any; });
+        if (!q) limit(); else more.hidden = true;
         none.hidden = n > 0;
         shown.hidden = !q || !n;
         shown.textContent = `${plural(n, 'rate', 'rates')} of ${entry.rows.length} match.`;
       });
-      box.append(find, shown, t, none);
-    } else box.append(t);
+      box.append(find, shown, t, none, more);
+    } else box.append(t, more);
     return box;
   }
 

@@ -32978,6 +32978,10 @@ html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-block-acts .cs-add-rate:hover { background: #d4eadc !important; }
 
 /* The small window of one rate: University, Level, Commission and Notes only. */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-show-all { display: block !important; width: 100% !important; height: 34px !important; min-height: 34px !important; margin: 10px 0 0 !important; border-radius: 8px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; box-shadow: none !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-show-all { background: #e6f2ea !important; border: 0 !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-show-all:hover { background: #d4eadc !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body .bp-sheet-wrap .cs-panel .cs-show-all[hidden] { display: none !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog { width: min(520px, calc(100vw - 32px)) !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-where { margin: 0 0 12px !important; font: 500 13px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog.cs-dialog.cs-rate-dialog .cs-rate-where { color: #69707c !important; }

@@ -188,6 +188,10 @@ ${L} body ${SH} .cs-panel .cs-block-acts .cs-add-rate { background: #e6f2ea; bor
 ${L} body ${SH} .cs-panel .cs-block-acts .cs-add-rate:hover { background: #d4eadc; }
 
 /* The small window of one rate: University, Level, Commission and Notes only. */
+${A} body ${SH} .cs-panel .cs-show-all { display: block; width: 100%; height: 34px; min-height: 34px; margin: 10px 0 0; border-radius: 8px; font: 500 13px ${PLEX}; box-shadow: none; }
+${L} body ${SH} .cs-panel .cs-show-all { background: #e6f2ea; border: 0; color: #14532d; }
+${L} body ${SH} .cs-panel .cs-show-all:hover { background: #d4eadc; }
+${A} body ${SH} .cs-panel .cs-show-all[hidden] { display: none; }
 ${A} body dialog.p-dialog.cs-dialog.cs-rate-dialog { width: min(520px, calc(100vw - 32px)); }
 ${A} ${DL}.cs-rate-dialog .cs-rate-where { margin: 0 0 12px; font: 500 13px ${PLEX}; }
 ${L} ${DL}.cs-rate-dialog .cs-rate-where { color: #69707c; }

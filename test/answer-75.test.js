@@ -194,6 +194,7 @@ test('the pages: details first, Edit on each rate and each part, "Edit name and 
   assert.match(cs, /Add a rate/);
   assert.match(cs, /Remove this rate\?/, 'Remove asks first');
   assert.match(cs, /cs-switch/, 'an intake switch');
+  assert.match(cs, /const FIRST = 50;/, 'a long table opens with its first rates and Show all');
   assert.match(cs, /'rate', 'rates'/, 'the count ("83 rates, 42 universities")');
   for (const f of ['student-details/b2b-page.js', 'student-details/direct-page.js']) {
     const page = read(f);
