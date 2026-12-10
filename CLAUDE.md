@@ -588,3 +588,10 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        the commission share on the agent) is the owner's own design above; built in the demo first.
 77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
     date alone no longer counts as the payment (decision 2, answer 73).
+
+## The owner's answer (10 Dec 2026, answer 76: the stage move asks for the payment)
+
+76. **Moving a student to CAS Stage or later needs a saved payment** (a Payment Date, or an installment amount as answer 73
+    counts a payment), for every account; a CAS day is no longer taken as the payment, and the move writes nothing (decision 2).
+    On live all 20 students past Payment had a Payment Date, so nobody was blocked. See `test/review6.test.js`.
+

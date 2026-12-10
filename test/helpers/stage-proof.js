@@ -1,13 +1,17 @@
 // Version 1.6 (strict data, the owner, 4 Dec 2026): a stage needs its proof for every account, Admin included (shared/teams.js
 // stageNeeds): past Application Stage the university, course, application day and offer; CAS Issued and later the CAS received day;
-// Visa Issued the visa received day; PCI Failed the Pre-CAS Interview recorded as Fail. Tests that need a made-up student at a later
+// Visa Issued the visa received day (answer 76, 10 Dec 2026: CAS Stage and later a payment day too); PCI Failed the Pre-CAS Interview recorded as Fail. Tests that need a made-up student at a later
 // stage give it that proof here, as a person would have to. All values are made up.
 'use strict';
 const Teams = require('../../shared/teams');
 
 const MADE_UP = {
   'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'MSc Test', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-09-20',
+<<<<<<< HEAD
   'PAYMENT DATE': '2026-10-05', 'CAS RECEIVED DATE': '2026-10-20', 'VISA RECEIVED DATE': '2026-11-20',
+=======
+  'PAYMENT DATE': '2026-10-05', 'CAS RECEIVED DATE': '2026-10-20', 'VISA RECEIVED DATE': '2026-11-20', // the Payment Date: answer 76
+>>>>>>> origin/claude/a-review6
 };
 
 // What `row` still needs before `stage` (only the cells that are empty), filled with made-up values.

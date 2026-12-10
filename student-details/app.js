@@ -17,7 +17,8 @@
     const visa = has('VISA RECEIVED DATE');
     const lodged = has('VISA LODGE DATE') || has('VFS ATTENDED DATE') || visa;
     const cas = has('CAS RECEIVED DATE') || lodged;
-    const paid = has('PAYMENT DATE') || has('2ND INSTALLMENT DATE') || has('3RD INSTALLMENT DATE') || has('4TH INSTALLMENT DATE') || has('CAS REQUESTED DATE') || cas || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)'].some((c) => parseNum(row[c]) > 0);
+    // Answer 76 (10 Dec 2026): a CAS or visa day is no longer taken as the payment (answer 73 counts only a saved payment).
+    const paid = has('PAYMENT DATE') || has('2ND INSTALLMENT DATE') || has('3RD INSTALLMENT DATE') || has('4TH INSTALLMENT DATE') || ['TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)'].some((c) => parseNum(row[c]) > 0);
     const need = { 'CAS Stage': [[paid, 'Payment Date']],
       'Visa Lodge': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date']],
       'Visa Issued': [[paid, 'Payment Date'], [cas, 'CAS Received Date'], [lodged, 'Visa Lodge Date'], [visa, 'Visa Received Date']],
