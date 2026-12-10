@@ -479,6 +479,10 @@
   }
   // The line under a partner box: the university's own partners come first; Apply through sets the one each university goes through.
   const partnerHint = () => {
+    // Apply through (which partner each university normally goes through) is changed by Admin and the Manager only (the owner, 10 Dec
+    // 2026); the Application Team changes one student's partner here, e.g. when a partner's portal is down.
+    const role = ((data && data.me) || {}).role;
+    if (role !== 'admin' && role !== 'manager') return el('p', 'lg-form-hint', 'The partners that represent this university come first; any other partner can be chosen for this student.');
     const p = el('p', 'lg-form-hint', 'The partners that represent this university come first; any other partner can be chosen. Each university\'s own partner is set on ');
     p.append(h('a', { href: '/apply-through', target: '_top' }, 'Apply through'), document.createTextNode('.'));
     return p;

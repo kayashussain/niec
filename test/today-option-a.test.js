@@ -241,12 +241,11 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
 
   // The Application Team works from Today, All Students and Universities (the owner, 21 Nov 2026): Dashboard, Partners and Mock
   // interviews send it back to Today; Apply now on a university still finds the partner.
-  for (const page of ['/my-dashboard', '/dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/bulk-add']) {
+  for (const page of ['/my-dashboard', '/dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add']) {
     assert.strictEqual((await app('GET', page)).status, 302, page);
   }
-  // Apply through is theirs to change with Admin and the Manager (answer 70 as clarified, 9 Dec 2026).
-  assert.strictEqual((await app('GET', '/apply-through')).status, 200, 'Apply through');
-  assert.strictEqual((await app('GET', '/api/apply-through')).json.canChange, true);
+  // Apply through stays Admin's and the Manager's (the owner, 10 Dec 2026).
+  assert.strictEqual((await app('GET', '/api/apply-through')).json.canChange, false);
   assert.strictEqual((await app('GET', '/my-email')).status, 200, 'Add email (their own email and signature) is open to them (the owner, 3 Dec 2026)');
   assert.strictEqual((await app('GET', '/bulk')).status, 302, 'the old address leads to it');
   assert.strictEqual((await app('GET', '/today')).status, 200);

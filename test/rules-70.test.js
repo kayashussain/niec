@@ -178,24 +178,22 @@ test('the server: the partner, Assign with no partner, the source between branch
   assert.strictEqual(shortOnly.status, 200, shortOnly.text);
   assert.strictEqual(((await card(owner, chitwanRow._id)).json.card.options.find((o) => o.course === 'Shortlist Only').partner || ''), '');
 
-  // ---- 1d. Partners, Apply through: changed by Admin, the Manager and the Application Team; nobody else ----
+  // ---- 1d. Partners, Apply through: changed by Admin and the Manager only (the owner, 10 Dec 2026); the Application Team changes one
+  //      student's partner on the card, not the university's route ----
   const AT = 'aston-university';
   const atList = async (call) => (await call('GET', '/api/apply-through')).json;
-  for (const [name, call] of [['owner', owner], ['chief', chief], ['asha', asha]]) {
+  for (const [name, call] of [['owner', owner], ['chief', chief]]) {
     assert.strictEqual((await atList(call)).canChange, true, name);
     const r = await call('POST', `/api/apply-through/${AT}`, { partner: 'Adventus' });
     assert.strictEqual(r.status, 200, `${name}: ${r.text}`);
     assert.strictEqual((await call('POST', `/api/apply-through/${AT}`, { partner: 'Real Dreams Educational Consultancy' })).status, 200, name);
   }
   assert.strictEqual((await atList(bikram)).canChange, false, 'the Mock Team looks');
-  for (const [name, call] of [['bikram', bikram], ['sunita', sunita], ['chitwan', chitwan], ['palpa', palpa]]) {
+  for (const [name, call] of [['asha', asha], ['bikram', bikram], ['sunita', sunita], ['chitwan', chitwan], ['palpa', palpa]]) {
     const r = await call('POST', `/api/apply-through/${AT}`, { partner: 'Adventus' });
     assert.strictEqual(r.status, 403, `${name}: ${r.text}`);
   }
-  assert.strictEqual((await asha('GET', '/apply-through')).status, 200, 'the Application Team opens the page');
-  assert.strictEqual((await asha('GET', '/b2b-partners')).status, 302, 'but not the other Partners pages');
-  assert.deepStrictEqual((await asha('GET', '/api/partner-access')).json.pages, ['applyThrough']);
-  for (const call of [sunita, chitwan]) assert.strictEqual((await call('GET', '/apply-through')).status, 302);
+  for (const call of [asha, sunita, chitwan]) assert.strictEqual((await call('GET', '/apply-through')).status, 302, 'no Apply through page');
   // A team that does not change the partner still changes the University and the Course: the partner then follows the new university's
   // application (the partner it was given).
   const uniChange = await chitwan('POST', `/api/cards/${chitwanRow._id}/sheet`, { fields: { 'UNIVERSITY NAME': ASTON, 'COURSE NAME': 'Pre-Masters Test' } });
@@ -455,14 +453,12 @@ test('the windows (answer 70 as clarified): the Application Team chooses among t
     await page.context().close();
   }
   assert.strictEqual((await owner('GET', `/api/cards/${chitwanRow._id}`)).json.card.options.find((o) => o.course === 'Branch Window Test').partner, 'Apply Board');
-  // Apply through for the Application Team: the page opens, each place has its dropdown, no other Partners list is offered.
+  // Apply through stays Admin's and the Manager's (the owner, 10 Dec 2026): the Application Team is sent back to Today, and its card
+  // has no link to it (it changes one student's partner there).
   {
     const { page, errors } = await open('asha');
     await page.goto('/apply-through');
-    await page.locator('#rows select').first().waitFor();
-    assert.strictEqual(await page.locator('#chip').isVisible(), false, 'not view only');
-    await page.waitForTimeout(500);
-    assert.strictEqual(await page.locator('.pt-switch a').count(), 0, 'no switch to pages the team does not open');
+    await page.waitForURL(/\/today/);
     assert.deepStrictEqual(errors, []);
     await page.context().close();
   }

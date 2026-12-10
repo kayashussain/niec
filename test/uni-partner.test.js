@@ -291,7 +291,7 @@ test('the card: the amber sign for those who see the partner, the write-only box
     assert.deepStrictEqual(errors, []);
     await page.context().close();
   }
-  // The Application Team (answer 70 as clarified): the partner shown and changed, from a list, with Apply through named.
+  // The Application Team (answer 70 as clarified): the partner shown and changed, from a list, without a link to Apply through (Admin's and the Manager's).
   {
     const { page, errors } = await open('asha');
     await page.goto(`/student?id=${aruc._id}#options`);
@@ -304,7 +304,7 @@ test('the card: the amber sign for those who see the partner, the write-only box
     await box.click();
     await win.locator('.p-pick .p-pick-i').first().waitFor();
     assert.ok(await win.locator('.p-pick .p-pick-i').count() > 1, 'every partner offered, not only the one written');
-    assert.strictEqual(await win.getByRole('link', { name: 'Apply through' }).count(), 1);
+    assert.strictEqual(await win.getByRole('link', { name: 'Apply through' }).count(), 0, 'Apply through is Admin\'s and the Manager\'s (the owner, 10 Dec 2026)');
     await win.getByRole('button', { name: 'Cancel' }).click();
     assert.deepStrictEqual(errors, []);
     await page.context().close();

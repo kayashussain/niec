@@ -472,9 +472,10 @@ Read this before proposing or building any change. README.md explains the system
        sent nothing about the partner (answer 68's hiding). **Add application fills the partner by itself** from the partner set for that
        university on Apply through (its chosen partner; else the B2B partner its Partner University goes through, or Direct), for every team
        that adds an application: the server fills it when none is sent; Admin, the Manager and the Application Team see it filled in the
-       window and may change it then or afterwards; the other teams never see what was filled. **Partners → Apply through is changed by
-       Admin, the Manager and the Application Team** (`partner-access.js` 'full'; the Application Team opens Apply through only of the
-       Partners pages, by its address or the link under the partner box, not from its menu); the Mock Team's own people look; nobody else.
+       window and may change it then or afterwards; the other teams never see what was filled. **Partners → Apply through (which partner
+       each university normally goes through) is changed by Admin and the Manager only** (the owner, 10 Dec 2026: the Application Team does
+       not decide that for the company; it changes one student's partner on the card, e.g. when a partner's portal does not work). The
+       Application Team has no Apply through page, no Partners menu entry and no link to it under the partner box.
        University name and Course name stay editable as in answer 68; when a team that does not change the partner changes the University
        name, the partner follows that university's application, written by Student Recruit 360 itself, as before.
     2. **"Assign to the Application Team" sends the university and the course only** (Universities' tray, the card's shortlist). No team

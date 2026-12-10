@@ -2192,9 +2192,8 @@ const handle = async (req, res) => {
       // Also by the file's own address ("/bulk.html"), so a page closed to the team cannot be opened by typing it (review, 22 Nov 2026).
       // Their own email, signature and WhatsApp number (/bulk, "Your email and signature" in the account menu) are open to them (the owner,
       // 3 Dec 2026), so the card's Email button sends from their own mailbox; Add many students stays closed.
-      // Apply through stays open to them (answer 70 as clarified, 9 Dec 2026: the Application Team changes it with Admin and the Manager).
-      if (ownTeamApplication(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/bulk-add',
-        '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
+      if (ownTeamApplication(req.user) && ['/dashboard', '/my-dashboard', '/partners', '/partner-universities', '/b2b-partners', '/agents', '/apply-through', '/bulk-add',
+        '/dashboard.html', '/my-dashboard.html', '/partners.html', '/direct.html', '/b2b.html', '/agents.html', '/apply-through.html', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       // The Mock Team works from Today, Bookings, All Students, Universities and Interview guidelines (the owner, 22 Nov 2026): no
       // Dashboard, no Partners pages, no Add many students. Their own email, signature and WhatsApp number (/bulk, "Your email and
       // signature" in the account menu) are open to them (the owner, 3 Dec 2026), so the card's Email button sends from their mailbox.
@@ -2251,8 +2250,7 @@ const handle = async (req, res) => {
     }
     // What this account sees of the partner pages (the pages hide what is not theirs to change).
     if (urlPath === '/api/partner-access' && req.method === 'GET') return sendJSON(res, 200, partnerAccess(req.user));
-    // Apply through (apply-through.js): the list for Admin, the Manager and the Application Team, who change a partner (answer 70 as
-    // clarified, 9 Dec 2026); the Mock Team's own people look.
+    // Apply through (apply-through.js): the list for Admin and the Application Team; only Admin changes a partner.
     if (urlPath === '/api/apply-through' || urlPath.startsWith('/api/apply-through/')) {
       const level = partnerAccess(req.user).applyThrough;
       // A university's page asks where it is applied through for everyone who opens it; an account that may not see Apply through (a
@@ -2283,7 +2281,7 @@ const handle = async (req, res) => {
       }
       const id = (urlPath.match(/^\/api\/apply-through\/([a-z0-9-]{1,160})$/) || [])[1];
       if (id && req.method === 'POST') {
-        if (level !== 'full') return sendJSON(res, 403, { error: 'Only Admin, the Manager and the Application Team change Apply through.' });
+        if (level !== 'full') return sendJSON(res, 403, { error: 'Only Admin changes the partner.' });
         let body;
         try { body = await readJSONBody(req, 4096); } catch (e) { return sendJSON(res, 400, { error: 'Could not read the request.' }); }
         const out = applyThrough.choose(id, body.partner, req.user.label, b2bPartnerNames());
