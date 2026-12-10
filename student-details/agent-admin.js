@@ -104,8 +104,99 @@
     logins.innerHTML = `<div class="bp-panel-head"><h3>Logins</h3></div>${d.logins.length
       ? `<div class="bp-people">${d.logins.map((l) => `<div class="bp-person"><div class="bp-lines"><span class="bp-strong">${esc(l.name)}${l.owner ? ' (owner)' : ''}</span><span>${esc(l.username)}${l.email ? ` · ${esc(l.email)}` : ''}</span><span>${l.disabled ? 'Turned off' : l.notSetUp ? 'Not logged in yet' : 'Active'}</span></div></div>`).join('')}</div><p class="bp-hero-sub">Turn a login off on Users. Ending the agent stops every login of it.</p>`
       : '<p class="bp-notes">No login yet. An agent gets one when its registration is approved.</p>'}`;
+    const papers = await papersParts(agent, reopen);
     const bar = page.querySelector('.bp-viewbar, .pl-viewbar');
-    if (bar) { bar.before(s); bar.before(contact); bar.before(logins); } else page.append(s, contact, logins);
+    if (bar) { bar.before(s); bar.before(contact); papers.forEach((x) => bar.before(x)); bar.before(logins); } else page.append(s, contact, ...papers, logins);
+  }
+
+  // Answer 83: "Bank details" and "Registration documents" of the agent, for Admin and the Manager (the server sends them to no one
+  // else). The bank details have their own small Edit (answer 75); a new logo or certificate is uploaded beside the old one, which is
+  // kept with its date. Each change is written in Activity by the server, never the account number.
+  async function papersParts(agent, reopen) {
+    const P = window.AgentPapers;
+    if (!P) return [];
+    let d;
+    try { d = await api(`/api/agents/${agent.id}/papers`); } catch { return []; }
+    const toast = (m, type = 'success') => { if (window.NiecUI) window.NiecUI.toast(m, { type }); };
+    const head = (title) => { const h = P.el('div', 'bp-panel-head'); h.append(P.el('h3', '', title)); return h; };
+    // Bank details.
+    const bank = P.el('section', 'bp-panel agp-panel agp-bank');
+    bank.append(head('Bank details'), P.bank(d.bank, { open: true }));
+    if (d.bank && d.bank.at) bank.append(P.el('p', 'bp-hero-sub', `${d.bank.by ? `Set by ${d.bank.by}, ` : ''}${P.day(d.bank.at)}`));
+    bank.append(P.el('p', 'bp-hero-sub', "NIEC pays the agent's commission to this account. The agent's owner sees it with the account number hidden but for its last 4 characters, and cannot change it."));
+    const form = P.el('div', 'agp-form');
+    form.hidden = true;
+    const b = d.bank || {};
+    const box = (label, key, value, extra = {}) => { const l = P.el('label', 'ag-dim', label); const i = P.el('input', 'ag-input'); i.dataset.role = key; i.maxLength = extra.max || 120; i.value = value || ''; i.autocomplete = 'off'; i.spellcheck = false; l.append(i); if (extra.help) l.append(P.el('small', 'agp-help', extra.help)); form.append(l); return i; };
+    box('Account holder name', 'holder', b.holder);
+    box('Bank name', 'bank', b.bank);
+    box('Branch', 'branch', b.branch);
+    box('Account number', 'account', typeof b.account === 'string' ? b.account : '', { max: 60, help: 'Digits, letters and spaces, 6 to 34 characters.' });
+    box('SWIFT / BIC code', 'swift', b.swift, { max: 20, help: '8 or 11 letters and digits, or empty.' });
+    const msg = P.el('p', 'ag-msg');
+    form.append(msg);
+    bank.append(form);
+    const bar = P.el('div', 'ag-actions');
+    const cancel = P.el('button', 'btn btn-sm', 'Cancel'); cancel.type = 'button'; cancel.hidden = true;
+    const edit = P.el('button', 'btn btn-sm', d.bank ? 'Edit' : 'Add bank details'); edit.type = 'button';
+    cancel.addEventListener('click', () => { form.hidden = true; cancel.hidden = true; edit.textContent = d.bank ? 'Edit' : 'Add bank details'; msg.textContent = ''; });
+    edit.addEventListener('click', async () => {
+      if (form.hidden) { form.hidden = false; cancel.hidden = false; edit.textContent = 'Save'; form.querySelector('input').focus(); return; }
+      const v = (k) => form.querySelector(`[data-role="${k}"]`).value.trim();
+      const value = { holder: v('holder'), bank: v('bank'), branch: v('branch'), account: v('account'), swift: v('swift') };
+      msg.textContent = '';
+      if (!value.holder || !value.bank || !value.branch || !value.account) { msg.textContent = 'Write the account holder, the bank, the branch and the account number.'; return; }
+      if (window.NiecUI && !(await window.NiecUI.confirm(`Save these bank details for ${agent.name}? NIEC pays its commission to this account.`, { title: 'Bank details', confirmText: 'Save' }))) return;
+      edit.disabled = true;
+      try { await api(`/api/agents/${agent.id}/papers/bank`, { bank: value }); toast('Bank details saved.'); reopen(); } catch (e) { msg.textContent = e.message; edit.disabled = false; }
+    });
+    bar.append(cancel, edit);
+    bank.append(bar);
+    // Registration documents.
+    const docs = P.el('section', 'bp-panel agp-panel agp-docs-panel');
+    docs.append(head('Registration documents'));
+    const legal = P.el('p', 'bp-notes'); legal.append(P.el('span', 'agp-label', 'Company legal name '), P.el('b', '', agent.name)); docs.append(legal);
+    const list = P.el('div', 'agp-docs');
+    const url = (kind, f) => `/api/agents/${agent.id}/papers/${kind}${f ? `/${encodeURIComponent(f.id)}` : ''}`;
+    [['logo', 'Company logo', d.logos], ['certificate', 'Business registration certificate', d.certificates]].forEach(([kind, label, files]) => {
+      const newest = files[0] || null;
+      list.append(P.doc(label, newest, url(kind, newest), { logo: kind === 'logo', note: newest && newest.from === 'registration' ? 'sent with the registration' : '' }));
+      if (files.length > 1) {
+        const older = P.el('details', 'agp-older');
+        older.append(P.el('summary', 'ag-dim', `Earlier ${kind === 'logo' ? 'logos' : 'certificates'} (${files.length - 1})`));
+        files.slice(1).forEach((f) => older.append(P.doc(label, f, url(kind, f))));
+        list.append(older);
+      }
+    });
+    docs.append(list);
+    docs.append(P.el('p', 'bp-hero-sub', 'A new file is added beside the old one, which is kept with its date. Logo: PNG, JPG or WEBP, 2 MB. Certificate: PDF, JPG or PNG, 5 MB.'));
+    const dmsg = P.el('p', 'ag-msg');
+    docs.append(dmsg);
+    const dbar = P.el('div', 'ag-actions');
+    [['logo', 'Upload a new logo', 'image/png,image/jpeg,image/webp', 2], ['certificate', 'Upload a new certificate', 'application/pdf,image/png,image/jpeg', 5]].forEach(([kind, words, accept, mb]) => {
+      const input = P.el('input'); input.type = 'file'; input.accept = accept; input.hidden = true;
+      const go = P.el('button', 'btn btn-sm', words); go.type = 'button';
+      go.addEventListener('click', () => input.click());
+      input.addEventListener('change', async () => {
+        const f = input.files[0];
+        input.value = '';
+        if (!f) return;
+        dmsg.textContent = '';
+        if (f.size > mb * 1048576) { dmsg.textContent = `That file is larger than ${mb} MB.`; return; }
+        if (window.NiecUI && !(await window.NiecUI.confirm(`Add ${f.name} as ${agent.name}'s ${kind === 'logo' ? 'company logo' : 'business registration certificate'}? The one before is kept with its date.`, { title: words, confirmText: 'Upload' }))) return;
+        go.disabled = true;
+        try {
+          const res = await fetch(`/api/agents/${agent.id}/papers/${kind}?name=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(out.error || 'The file could not be uploaded.');
+          toast(kind === 'logo' ? 'New logo added.' : 'New certificate added.');
+          reopen();
+        } catch (e) { dmsg.textContent = e.message; go.disabled = false; }
+      });
+      dbar.append(input, go);
+    });
+    docs.append(dbar);
+    return [bank, docs];
   }
 
   window.AgentAdmin = { mount, requestsBox };

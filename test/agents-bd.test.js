@@ -20,6 +20,7 @@ const { spawn } = require('node:child_process');
 const { hashPassword } = require('../shared/accounts');
 const { buildDemo, seedDemoUniversities } = require('../scripts/demo-data');
 const { tempDir } = require('./helpers/temp-dir');
+const { REG_EXTRA } = require('./helpers/agent-reg');
 const { freePort } = require('./helpers/free-port');
 const Teams = require('../shared/teams');
 
@@ -178,7 +179,7 @@ test('Business Development: the agents\' students only, notes and tasks only, a 
 
 test('registration: a request waits for approval, nothing logs in before; Admin, the Manager or BD approves or refuses', async (t) => {
   const { client, anon } = await demoServer(t);
-  const form = { company: 'Made Up Overseas (test)', owner: 'Ram Made Up', email: 'ram@example.com', phone: '+977 9800012345', place: 'Kathmandu, Nepal', address: 'Street 1, Kathmandu', website: 'example.com', username: 'madeupagent', password: 'Long-River-Pass-77', password2: 'Long-River-Pass-77' };
+  const form = { company: 'Made Up Overseas (test)', owner: 'Ram Made Up', email: 'ram@example.com', phone: '+977 9800012345', place: 'Kathmandu, Nepal', address: 'Street 1, Kathmandu', website: 'example.com', username: 'madeupagent', password: 'Long-River-Pass-77', password2: 'Long-River-Pass-77', ...REG_EXTRA };
   // The page itself needs no login.
   assert.strictEqual((await anon('GET', '/agent-register')).status, 200);
   // A program filling the hidden box is answered "ok" and nothing is kept.

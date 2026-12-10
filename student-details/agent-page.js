@@ -888,8 +888,10 @@
     view().innerHTML = head('My team', `The people of ${d.agent} who log in. Team members see your students, add students and make requests; the commission and the agreement are yours only.`, '<button type="button" class="ag-btn" id="agTAdd">Add a team member</button>')
       + `<section class="ag-card" id="agTBox" hidden><h2>Add a team member</h2><div class="ag-form"><label>Name<input class="ag-input" id="agTName" maxlength="60" /></label><label>Username<input class="ag-input" id="agTUser" maxlength="60" autocapitalize="none" spellcheck="false" /></label><label class="ag-wide">Email (the login details are sent here)<input class="ag-input" id="agTEmail" type="email" maxlength="160" /></label></div><p class="ag-msg" id="agTMsg"></p><div class="ag-actions"><button type="button" class="ag-btn ag-plain" id="agTCancel">Cancel</button><button type="button" class="ag-btn" id="agTSave">Add</button></div></section>`
       + '<div id="agTemp"></div>'
-      + '<div class="ag-frame"><table class="ag-table"><thead><tr><th>Person</th><th>Role</th><th>Login</th><th>Last login</th><th></th></tr></thead><tbody id="agTeam"></tbody></table></div>';
+      + '<div class="ag-frame"><table class="ag-table"><thead><tr><th>Person</th><th>Role</th><th>Login</th><th>Last login</th><th></th></tr></thead><tbody id="agTeam"></tbody></table></div>'
+      + '<section class="ag-card agp-company" id="agCompany" hidden></section>';
     draw(d.team, null);
+    company();
     const box = document.getElementById('agTBox');
     document.getElementById('agTAdd').addEventListener('click', () => { box.hidden = false; document.getElementById('agTName').focus(); });
     document.getElementById('agTCancel').addEventListener('click', () => { box.hidden = true; });
@@ -904,6 +906,23 @@
         toast(out.temporaryPassword ? 'Added. Give them the temporary password.' : 'Added. The login details were emailed.');
       } catch (e) { m.textContent = e.message; }
     });
+  }
+
+  // Answer 83: "Your company" below the team (the owner only, read only): the bank details NIEC pays the commission to, the account
+  // number hidden but for its last 4 characters, and the logo and business registration certificate sent with the registration.
+  async function company() {
+    const host = document.getElementById('agCompany');
+    const P = window.AgentPapers;
+    if (!host || !P) return;
+    let c;
+    try { c = await api('/api/agent/company'); } catch (e) { return; }
+    host.replaceChildren(P.el('h2', '', 'Your company'), P.el('p', 'ag-sub', `${c.agent}: the details NIEC keeps for your agency. To change any of them, ask your contact at NIEC.`));
+    const part = (title, node) => { const s = P.el('div', 'agp-part'); s.append(P.el('h3', 'agp-h', title), node); host.append(s); };
+    part('Bank details', P.bank(c.bank, { open: false }));
+    const docs = P.el('div', 'agp-docs');
+    docs.append(P.doc('Company logo', c.logo, '/api/agent/company/logo', { logo: true }), P.doc('Business registration certificate', c.certificate, '/api/agent/company/certificate'));
+    part('Documents', docs);
+    host.hidden = false;
   }
 
   const PAGES = { today, dashboard, sheet: PATH === '/agent/student' ? student : students, bookings: booking, commission, team };

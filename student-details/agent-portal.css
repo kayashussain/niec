@@ -309,3 +309,43 @@ section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: f
 /* A student's name in Today's request lists: the canvas green, no underline (review of 10 Dec 2026). */
 #agp#agp#agp#agp#agp#agp .ag-list .ag-what a { color: #14532d !important; text-decoration: none !important; }
 #agp#agp#agp#agp#agp#agp .ag-list .ag-what a:hover { text-decoration: underline !important; }
+/* Answer 83 (10 Dec 2026): an agent's bank details and registration documents (agent-papers.js), in the requests box, on the agent's side
+   panel on Partners > Agents and on the owner's "Your company". The canvas look: IBM Plex Sans, hairlines, one green, plain links. */
+.agp-parts.agp-parts.agp-parts { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 20px !important; margin: 12px 0 0 !important; padding: 12px 0 0 !important; border-top: 1px solid #e7e9ee !important; }
+.agp-part.agp-part.agp-part { min-width: 0 !important; }
+.agp-company.agp-company.agp-company .agp-part + .agp-part { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid #e7e9ee !important; }
+.agp-h.agp-h.agp-h { margin: 0 0 8px !important; font-size: 13px !important; font-weight: 600 !important; color: #16181d !important; letter-spacing: 0 !important; text-transform: none !important; }
+.agp-kv.agp-kv.agp-kv { display: grid !important; grid-template-columns: 130px minmax(0, 1fr) !important; gap: 6px 12px !important; margin: 0 !important; font-size: 14px !important; line-height: 1.45 !important; }
+.agp-kv.agp-kv.agp-kv dt { margin: 0 !important; color: #69707c !important; font-weight: 400 !important; }
+.agp-kv.agp-kv.agp-kv dd { margin: 0 !important; min-width: 0 !important; color: #16181d !important; overflow-wrap: anywhere !important; }
+.agp-line.agp-line.agp-line { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; max-width: 100% !important; }
+.agp-account.agp-account.agp-account { font-variant-numeric: tabular-nums !important; letter-spacing: .02em !important; overflow-wrap: anywhere !important; }
+.agp-none.agp-none.agp-none { margin: 0 !important; color: #9aa1ac !important; font-size: 13px !important; }
+.agp-docs.agp-docs.agp-docs { display: flex !important; flex-direction: column !important; gap: 8px !important; min-width: 0 !important; }
+.agp-doc.agp-doc.agp-doc { display: flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; padding: 8px 10px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; }
+.agp-logo.agp-logo.agp-logo { flex: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 40px !important; height: 40px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #f7f8fa !important; overflow: hidden !important; }
+.agp-logo.agp-logo.agp-logo img { max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; display: block !important; }
+.agp-doc-words.agp-doc-words.agp-doc-words { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; flex: 1 1 auto !important; }
+.agp-doc-words.agp-doc-words.agp-doc-words b { font-size: 13px !important; font-weight: 600 !important; color: #16181d !important; }
+.agp-doc-words.agp-doc-words.agp-doc-words small { display: block !important; margin: 0 !important; font-size: 12px !important; color: #69707c !important; overflow-wrap: anywhere !important; }
+.agp-doc-acts.agp-doc-acts.agp-doc-acts { flex: none !important; display: inline-flex !important; gap: 6px !important; }
+a.agp-btn.agp-btn.agp-btn { display: inline-flex !important; align-items: center !important; height: 30px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #fff !important; color: #14532d !important; font-size: 13px !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap !important; }
+a.agp-btn.agp-btn.agp-btn:hover { border-color: #c9cdd4 !important; background: #f7f8fa !important; }
+a.agp-btn.agp-btn.agp-btn:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+.agp-older.agp-older.agp-older { margin: 0 0 0 12px !important; }
+.agp-older.agp-older.agp-older > .agp-doc { margin-top: 6px !important; }
+.agp-sent.agp-sent.agp-sent { margin: 6px 0 0 !important; }
+.agp-sent.agp-sent.agp-sent .agp-parts { grid-template-columns: minmax(0, 1fr) !important; }
+.agp-label.agp-label.agp-label { color: #69707c !important; }
+.agp-help.agp-help.agp-help { display: block !important; font-size: 12px !important; color: #69707c !important; }
+section.agp-panel.agp-panel.agp-panel .agp-form:not([hidden]) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 12px !important; margin: 10px 0 0 !important; }
+section.agp-panel.agp-panel.agp-panel .agp-form label { display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; font-size: 13px !important; }
+section.agp-panel.agp-panel.agp-panel .agp-form input { box-sizing: border-box !important; width: 100% !important; height: 36px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; font-size: 14px !important; }
+section.agp-panel.agp-panel.agp-panel .ag-msg { grid-column: 1 / -1 !important; margin: 6px 0 0 !important; font-size: 13px !important; color: #b42318 !important; }
+section.agp-panel.agp-panel.agp-panel .ag-msg:empty { display: none !important; }
+section.agp-panel.agp-panel.agp-panel .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; flex-wrap: wrap !important; }
+section.agp-panel.agp-panel.agp-panel .bp-notes { margin: 0 0 10px !important; }
+/* The side panel's links are blue in the Chrome look (.bp-sheet-wrap a): View and Download stay the canvas green, and the eye that shows
+   the account number is green when on, as the canvas (four id-weights beat the Chrome rules' three). */
+a.agp-btn.agp-btn.agp-btn:not(#agp0):not(#agp1):not(#agp2):not(#agp3) { color: #14532d !important; }
+.agp-icon.agp-icon.is-on:not(#agp0):not(#agp1):not(#agp2):not(#agp3) { background: #e6f2ea !important; color: #14532d !important; }

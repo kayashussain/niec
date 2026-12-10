@@ -18,7 +18,7 @@
         <h1>Register as an agent</h1>
         <p class="bk-dim">For agent companies that want to send their students to NIEC.</p>
         <ol class="ar-steps">
-          <li>Fill in your company and your own details.</li>
+          <li>Fill in your company, your bank details and your own details, and add your logo and business registration certificate.</li>
           <li>NIEC checks the registration.</li>
           <li>Once it is approved, log in with the username and password you choose here.</li>
         </ol>
@@ -27,7 +27,7 @@
       <form class="bk-main ar-form" id="form" novalidate>
         <h2 class="ar-h">Your company</h2>
         <div class="bk-form ar-grid">
-          <label class="ar-wide"><span>Company name <b>*</b></span><input name="company" required maxlength="120" autocomplete="organization" /></label>
+          <label class="ar-wide"><span>Company legal name <b>*</b></span><input name="company" required maxlength="120" autocomplete="organization" aria-describedby="arCompanyHelp" /><small class="ar-help" id="arCompanyHelp">As on your business registration certificate.</small></label>
           <label><span>City and country <b>*</b></span><input name="place" required maxlength="120" placeholder="Pokhara, Nepal" /></label>
           <label><span>Website</span><input name="website" maxlength="300" placeholder="https://" autocomplete="url" /></label>
           <label class="ar-wide"><span>Office address <b>*</b></span><input name="address" required maxlength="300" autocomplete="street-address" /></label>
@@ -37,6 +37,40 @@
           <label class="ar-wide"><span>Owner's name <b>*</b></span><input name="owner" required maxlength="120" autocomplete="name" /></label>
           <label><span>Email <b>*</b></span><input name="email" type="email" required maxlength="160" autocomplete="email" /></label>
           <label><span>Phone <b>*</b></span><input name="phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+977 98..." /></label>
+        </div>
+        <h2 class="ar-h">Bank details</h2>
+        <p class="bk-dim ar-hint">NIEC pays your commission to this account.</p>
+        <div class="bk-form ar-grid">
+          <label class="ar-wide"><span>Account holder name <b>*</b></span><input name="bankHolder" required maxlength="120" autocomplete="off" /></label>
+          <label><span>Bank name <b>*</b></span><input name="bankName" required maxlength="120" autocomplete="off" /></label>
+          <label><span>Branch <b>*</b></span><input name="bankBranch" required maxlength="120" autocomplete="off" /></label>
+          <label><span>Account number <b>*</b></span><input name="bankAccount" required maxlength="60" autocomplete="off" inputmode="text" spellcheck="false" aria-describedby="arAccountHelp" /><small class="ar-help" id="arAccountHelp">Digits, letters and spaces, 6 to 34 characters.</small></label>
+          <label><span>SWIFT / BIC code</span><input name="bankSwift" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="arSwiftHelp" /><small class="ar-help" id="arSwiftHelp">8 or 11 letters and digits. Leave it empty if you have none.</small></label>
+        </div>
+        <h2 class="ar-h">Documents</h2>
+        <div class="bk-form ar-grid ar-docs">
+          <div class="ar-file" id="arLogoBox">
+            <span class="ar-file-label" id="arLogoLabel">Company logo <b>*</b></span>
+            <div class="ar-file-row">
+              <span class="ar-logo-preview" id="arLogoPreview" aria-hidden="true"></span>
+              <div class="ar-file-pick">
+                <label class="ar-file-btn"><input type="file" name="logo" id="arLogo" accept="image/png,image/jpeg,image/webp" aria-labelledby="arLogoLabel" aria-describedby="arLogoHelp arLogoName" />Choose the logo</label>
+                <small class="ar-file-name" id="arLogoName">No file chosen</small>
+              </div>
+            </div>
+            <small class="ar-help" id="arLogoHelp">PNG, JPG or WEBP, at most 2 MB.</small>
+          </div>
+          <div class="ar-file" id="arCertBox">
+            <span class="ar-file-label" id="arCertLabel">Business registration certificate <b>*</b></span>
+            <div class="ar-file-row">
+              <span class="ar-doc-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+              <div class="ar-file-pick">
+                <label class="ar-file-btn"><input type="file" name="certificate" id="arCert" accept="application/pdf,image/png,image/jpeg" aria-labelledby="arCertLabel" aria-describedby="arCertHelp arCertName" />Choose the certificate</label>
+                <small class="ar-file-name" id="arCertName">No file chosen</small>
+              </div>
+            </div>
+            <small class="ar-help" id="arCertHelp">PDF, JPG or PNG, at most 5 MB.</small>
+          </div>
         </div>
         <h2 class="ar-h">Your login</h2>
         <div class="bk-form ar-grid">

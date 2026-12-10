@@ -69,11 +69,13 @@ const AGENT_LIMIT_WORDS = {
 // The registrations taken in an hour from one address and from everyone together (the public page).
 const REGISTER_PER_IP_HOUR = 10;
 const REGISTER_ALL_HOUR = 300;
+// The largest registration form (answer 83): the logo (2 MB) and the certificate (5 MB) as base64, and the boxes.
+const REGISTER_BODY_MAX = Math.ceil((7 * 1024 * 1024) / 3) * 4 + 64 * 1024;
 // An agent card's name that matches students by name only when it is a real name (shared/agent-names.js): never "Agent" (the source of
 // a student of no named agent), a branch, the head office, NIEC, or a name of fewer than 3 letters or digits.
 const ownerKey = (name) => { const k = squash(String(name || '').normalize('NFKC')); return k.length >= 3 && !AgentNames.reservedAgentName(name) ? k : ''; };
 
-function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts, planning, activity, portal, cards, getWorkbook, mockTeam = () => null, requests, partnerProfile, studentFiles = null, now = () => new Date() }) {
+function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts, planning, activity, portal, cards, getWorkbook, mockTeam = () => null, requests, partnerProfile, studentFiles = null, agentDocs = null, now = () => new Date() }) {
   // ---- who is asking ----
   const isAgentUser = (u) => Boolean(u && u.role === 'agent');
   const cardOf = (u) => (isAgentUser(u) && u.agent ? agents.get(u.agent) : null);
@@ -276,6 +278,29 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   // The agreement files Admin uploaded on the agent's card (owner only): every file but a commission list.
   const agreementsOf = (card) => (card.agreements || []).filter((a) => a.kind !== 'commission').map((a) => ({ id: a.id, name: a.name, uploadedAt: a.uploadedAt || '', validFrom: a.validFrom || '' }));
 
+  // ---- answer 83: the bank details and registration documents ----
+  // A logo or certificate sent to a page: a picture or a PDF shown in the browser (?download=1 saves it), in a box where nothing in it
+  // can run, under a plain file name (the name the agent chose is only the one offered to save).
+  function sendPaper(req, res, f) {
+    const download = new URL(req.url, 'http://x').searchParams.get('download') === '1';
+    send(res, 200, fs.readFileSync(f.path), {
+      'Content-Type': f.type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': download ? "sandbox; default-src 'none'" : "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:",
+      'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="document${f.ext}"; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+    });
+    return true;
+  }
+  // A registration request as a page receives it: the bank details (the account number open) and the two files for Admin and the
+  // Manager; for anyone else (Business Development) neither.
+  function requestOut(r, u) {
+    const { files, ...rest } = r;
+    if (!agentDocs || !Teams.hasAdminRights(u)) return rest;
+    const bank = agentDocs.shownBank(requests.bankOf(r.id), { open: true });
+    const f = {};
+    Object.entries(files || {}).forEach(([k, m]) => { if (m && (k === 'logo' || k === 'certificate')) f[k] = { name: m.name || k, size: m.size || 0, type: require('./agent-docs').TYPES[m.ext] || '' }; });
+    return { ...rest, ...(bank ? { bank } : {}), files: f };
+  }
+
   // ---- the registration page (public) ----
   const hits = new Map(); // ip -> { since, count }
   let allHits = { since: 0, count: 0 };
@@ -297,14 +322,27 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (urlPath !== '/api/agent-register') return false;
     if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
     if (tooMany(clientIp(req) || 'unknown')) { sendJSON(res, 429, { error: 'Too many tries. Please wait an hour and try again.' }); return true; }
+    // Answer 83: the logo (2 MB) and the certificate (5 MB) come with the form, as base64. A body announced larger than both together is
+    // refused before anything is read; one that grows past it while being read is cut off (readRawBody).
+    const tooLarge = () => sendJSON(res, 413, { error: 'The form is too large: the logo can be at most 2 MB and the certificate at most 5 MB.' });
+    if (Number(req.headers['content-length']) > REGISTER_BODY_MAX) { tooLarge(); req.resume(); return true; }
     let body;
-    try { body = await readJSONBody(req, 16 * 1024); } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'The form is too large.' : 'The form could not be read. Please reload the page and try again.' }); return true; }
+    try { body = await readJSONBody(req, REGISTER_BODY_MAX); } catch (e) { if (e.statusCode === 413) { tooLarge(); return true; } sendJSON(res, e.statusCode || 400, { error: 'The form could not be read. Please reload the page and try again.' }); return true; }
     const b = body && typeof body === 'object' ? body : {};
     // A box people never see: only a program filling in every field fills it. It is answered as if sent, and nothing is kept.
     if (text(b.homepage)) { sendJSON(res, 200, { ok: true }); return true; }
     const checked = checkForm(b);
     if (checked.error) { sendJSON(res, 400, { error: checked.error }); return true; }
     const r = checked.request;
+    // Answer 83: the bank details and the two files, each checked (the files by what they are, never by their names).
+    const bank = agentDocs ? agentDocs.checkBank(b.bank) : { error: 'Registrations are not taken on this server.' };
+    if (bank.error) { sendJSON(res, 400, { error: bank.error }); return true; }
+    const files = {};
+    for (const kind of ['logo', 'certificate']) {
+      const f = agentDocs.checkFile(kind, b[kind]);
+      if (f.error) { sendJSON(res, 400, { error: f.error }); return true; }
+      files[kind] = f;
+    }
     if (AgentNames.reservedAgentName(r.company) || !ownerKey(r.company)) { sendJSON(res, 400, { error: AgentNames.AGENT_NAME_REFUSAL(r.company) }); return true; }
     if (AgentNames.reservedPersonName(r.owner)) { sendJSON(res, 400, { error: AgentNames.PERSON_REFUSAL(r.owner) }); return true; }
     const pw = typeof b.password === 'string' ? b.password : '';
@@ -314,9 +352,13 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (pw !== (typeof b.password2 === 'string' ? b.password2 : '')) { sendJSON(res, 400, { error: 'The two passwords are not the same.' }); return true; }
     if (accounts.usernameTaken(r.username)) { sendJSON(res, 409, { error: 'That username is taken. Please choose another one.' }); return true; }
     if (requests.waitingWith(r.username, r.email, r.company)) { sendJSON(res, 409, { error: 'A registration with this company, email or username is already waiting. NIEC will contact you.' }); return true; }
-    const out = requests.add(r, hashPassword(pw));
+    if (!requests.roomFor(files.logo.size + files.certificate.size)) { sendJSON(res, 429, { error: 'Too many registrations are waiting. Please try again later.' }); return true; }
+    const id = requests.newId();
+    let meta;
+    try { meta = agentDocs.saveRequestFiles(id, files); } catch (e) { sendJSON(res, 500, { error: 'The registration could not be kept. Please try again.' }); return true; }
+    const out = requests.add({ ...r, bank: agentDocs.sealBank(bank.bank), files: meta }, hashPassword(pw), id);
     if (out.error) { sendJSON(res, 429, { error: out.error }); return true; }
-    activity.record(req, null, 'Agent registration', { app: 'Agents', changes: [`${r.company} registered as an agent (owner ${r.owner}, username ${r.username}); waiting for approval`] });
+    activity.record(req, null, 'Agent registration', { app: 'Agents', changes: [`${r.company} registered as an agent (owner ${r.owner}, username ${r.username}), with bank details, the company logo and the business registration certificate; waiting for approval`] });
     sendJSON(res, 200, { ok: true });
     return true;
   }
@@ -406,8 +448,15 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (card.status === 'Ended') { sendJSON(res, 409, { error: `${card.name} is under Past agents (Ended): start working with it again on Partners first.` }); return true; }
     const owner = accounts.createAgentOwner({ username: r.username, name: r.owner, email: r.email, passwordHash: requests.hashOf(id), agent: card.id, secondOwner: body.secondOwner === true });
     if (owner.error) { sendJSON(res, 400, { error: owner.error }); return true; }
-    const out = requests.decide(id, { approved: true, by: req.user.name, agentId: card.id, userId: owner.user.id });
-    record(req, 'Approved agent', 'Agents', `Approved the agent registration of ${r.company}: ${made ? 'added the agent' : 'linked to the agent'} ${card.name} on Partners > Agents and made the owner's login ${r.username} (${owner.user.name})`);
+    // Answer 83: the bank details and a copy of the logo and the certificate become the agent's (read before decide, which drops the
+    // bank details from the request).
+    let papers = '';
+    let keepBank = false;
+    if (agentDocs && (r.files || requests.bankOf(id))) {
+      try { agentDocs.fromRequest(card.id, { ...r, bank: requests.bankOf(id) }, req.user.name); papers = '; its bank details, logo and business registration certificate are kept with the agent'; } catch (e) { console.error('[agent papers]', e.message); keepBank = true; papers = '; its bank details and documents could not be moved to the agent (they stay with the request)'; }
+    }
+    const out = requests.decide(id, { approved: true, by: req.user.name, agentId: card.id, userId: owner.user.id, keepBank });
+    record(req, 'Approved agent', 'Agents', `Approved the agent registration of ${r.company}: ${made ? 'added the agent' : 'linked to the agent'} ${card.name} on Partners > Agents and made the owner's login ${r.username} (${owner.user.name})${papers}`);
     sendJSON(res, 200, { ok: true, request: out.request, agent: { id: card.id, name: card.name } });
     return true;
   }
@@ -534,12 +583,59 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (urlPath === '/api/agent-requests' || urlPath.startsWith('/api/agent-requests/')) {
       if (!decides(u)) { sendJSON(res, 403, { error: 'Agent registrations are for Admin, the Manager and Business Development.' }); return true; }
       // Each agent with its logins (names and whether each is an owner), so the Approve window shows who already logs in for it.
-      if (urlPath === '/api/agent-requests' && req.method === 'GET') { sendJSON(res, 200, { requests: requests.list(), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })) }); return true; }
+      // Answer 83: a request's logo or certificate, for Admin and the Manager only (never logged: only changes are).
+      const rf = urlPath.match(/^\/api\/agent-requests\/([a-f0-9]{12})\/files\/(logo|certificate)$/);
+      if (rf && req.method === 'GET') {
+        if (!Teams.hasAdminRights(u)) { sendJSON(res, 403, { error: 'The bank details and documents of a registration are for Admin and the Manager.' }); return true; }
+        const r = requests.get(rf[1]);
+        const f = r && agentDocs ? agentDocs.requestFile(r, rf[2]) : null;
+        if (!f) { sendJSON(res, 404, { error: 'No such file.' }); return true; }
+        return sendPaper(req, res, f);
+      }
+      if (urlPath === '/api/agent-requests' && req.method === 'GET') { sendJSON(res, 200, { requests: requests.list().map((r) => requestOut(r, u)), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })) }); return true; }
       // Refuse selected (the security review, 10 Dec 2026): several waiting requests refused at once with one reason, each in Activity.
       if (urlPath === '/api/agent-requests/refuse' && req.method === 'POST') return refuseMany(req, res);
       const m = urlPath.match(/^\/api\/agent-requests\/([a-f0-9]{12})\/(approve|refuse)$/);
       if (m && req.method === 'POST') return decide(req, res, m[1], m[2] === 'approve');
       sendJSON(res, 404, { error: 'Not found' });
+      return true;
+    }
+    // Answer 83: the agents that have a logo (Partners > Agents shows it), and an agent's bank details and registration documents:
+    // Admin and the Manager only, who see the account number open and change or add them. Every change is written in Activity (never
+    // the account number); looking is not.
+    if (urlPath === '/api/agent-papers/logos' || /^\/api\/agents\/[a-f0-9]{12}\/papers(\/|$)/.test(urlPath)) {
+      if (!Teams.hasAdminRights(u)) { sendJSON(res, 403, { error: "An agent's bank details and documents are for Admin and the Manager." }); return true; }
+      if (req.method !== 'GET' && Teams.isReadOnly(u)) { sendJSON(res, 403, { error: 'Your account is view only.' }); return true; }
+      if (!agentDocs) { sendJSON(res, 503, { error: 'Not kept on this server.' }); return true; }
+      if (urlPath === '/api/agent-papers/logos') { sendJSON(res, 200, { logos: req.method === 'GET' ? agentDocs.logos() : {} }); return true; }
+      const pm = urlPath.match(/^\/api\/agents\/([a-f0-9]{12})\/papers(?:\/(bank|logo|certificate)(?:\/([a-f0-9]{12}))?)?$/);
+      const card = pm ? agents.get(pm[1]) : null;
+      if (!card) { sendJSON(res, 404, { error: 'No such agent.' }); return true; }
+      if (req.method === 'GET' && !pm[2]) { sendJSON(res, 200, agentDocs.view(card.id, { open: true })); return true; }
+      if (req.method === 'GET' && pm[2] !== 'bank') { const f = agentDocs.file(card.id, pm[2], pm[3] || ''); if (!f) { sendJSON(res, 404, { error: 'No such file.' }); return true; } return sendPaper(req, res, f); }
+      if (req.method !== 'POST' || pm[3]) { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
+      if (pm[2] === 'bank') {
+        let body = {};
+        try { body = (await readJSONBody(req, 4096)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
+        const out = agentDocs.setBank(card.id, body.bank, u.name);
+        if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
+        const o = out.old; const n = out.bank;
+        const changed = o ? [['account holder', 'holder'], ['bank', 'bank'], ['branch', 'branch'], ['SWIFT / BIC', 'swift']].filter(([, k]) => (o[k] || '') !== (n[k] || '')).map(([w, k]) => `${w} ${o[k] || '(none)'} to ${n[k] || '(none)'}`) : [];
+        if (o && o.account !== n.account) changed.push('the account number');
+        record(req, 'Edited partners', 'Agents', o ? `${card.name}: bank details changed${changed.length ? `: ${changed.join('; ')}` : ' (nothing different)'}` : `${card.name}: bank details added (account holder ${n.holder}, ${n.bank}, ${n.branch}${n.swift ? `, SWIFT / BIC ${n.swift}` : ''})`);
+        sendJSON(res, 200, { ok: true, ...agentDocs.view(card.id, { open: true }) });
+        return true;
+      }
+      const max = agentDocs.KINDS[pm[2]].max;
+      if (Number(req.headers['content-length']) > max) { req.resume(); sendJSON(res, 413, { error: `That file is larger than ${agentDocs.KINDS[pm[2]].limit}.` }); return true; }
+      let bytes;
+      try { bytes = await readRawBody(req, max); } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? `That file is larger than ${agentDocs.KINDS[pm[2]].limit}.` : e.message }); return true; }
+      const f = agentDocs.checkBytes(pm[2], bytes, new URL(req.url, 'http://x').searchParams.get('name') || '');
+      if (f.error) { sendJSON(res, 400, { error: f.error }); return true; }
+      const out = agentDocs.addFile(card.id, pm[2], f, u.name);
+      if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
+      record(req, 'Edited partners', 'Agents', `${card.name}: uploaded a new ${pm[2] === 'logo' ? 'company logo' : 'business registration certificate'} (${f.name}); the earlier one is kept`);
+      sendJSON(res, 200, { ok: true, ...agentDocs.view(card.id, { open: true }) });
       return true;
     }
     // Admin's part of an agent's card on Partners > Agents: the Commission share (Admin only sets it; the Manager reads it) and the
@@ -611,6 +707,21 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
     const owner = u.agentOwner === true;
     if (urlPath === '/api/agent/team' || urlPath.startsWith('/api/agent/team/')) return accounts.handleAgentTeam(req, res, urlPath);
+    // Answer 83: "Your company" on My team, the owner's only and read only: its bank details (the account number masked but for its last
+    // 4 characters) and its logo and certificate. A team member is refused; nothing here changes them (the owner asks NIEC).
+    if (urlPath === '/api/agent/company' || urlPath.startsWith('/api/agent/company/')) {
+      if (!owner) { sendJSON(res, 403, { error: "Your company's bank details and documents are for your agency's owner." }); return true; }
+      if (req.method !== 'GET') { sendJSON(res, 405, { error: 'Your company\'s details are changed by NIEC: ask your contact at NIEC.' }); return true; }
+      if (!agentDocs) { sendJSON(res, 200, { agent: card.name, bank: null, logo: null, certificate: null }); return true; }
+      const cf = urlPath.match(/^\/api\/agent\/company\/(logo|certificate)$/);
+      if (cf) { const f = agentDocs.file(card.id, cf[1]); if (!f) { sendJSON(res, 404, { error: 'No such file.' }); return true; } return sendPaper(req, res, f); }
+      if (urlPath !== '/api/agent/company') { sendJSON(res, 404, { error: 'Not found' }); return true; }
+      const v = agentDocs.view(card.id, { open: false });
+      const newest = (list) => (list[0] ? { name: list[0].name, at: list[0].at, type: list[0].type } : null);
+      const b = v.bank ? { holder: v.bank.holder, bank: v.bank.bank, branch: v.bank.branch, swift: v.bank.swift, account: v.bank.masked } : null;
+      sendJSON(res, 200, { agent: card.name, bank: b, logo: newest(v.logos), certificate: newest(v.certificates) });
+      return true;
+    }
     if (req.method === 'GET') {
       if (urlPath === '/api/agent/me') { sendJSON(res, 200, { name: u.name, owner, agent: { name: card.name, status: card.status } }); return true; }
       if (urlPath === '/api/agent/students') {

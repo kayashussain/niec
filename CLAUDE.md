@@ -656,3 +656,7 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
 ## The owner's answer (10 Dec 2026, answer 82: no student sign-up)
 
 82. **No student sign-up link.** "Why should an agent's student sign up? ... We are making it for our team and partners, not students." The agent's public student sign-up link and QR code of answer 81 (point 5) are removed completely (decision 5: no student access); an agent adds its students itself with Add student. The Mock Team's booking page stays (answer 11). An old `signupLink` stored on an agent is ignored, not rewritten.
+
+## The owner's answer (10 Dec 2026, answer 83: an agent registers with its legal name, bank details, logo and certificate)
+
+83. **Registration asks for the Company legal name, bank details, the logo and the business registration certificate** (the owner, on the design board, 10 Dec 2026). Bank details: account holder, bank, branch, account number (stored sealed, as partner portal passwords), SWIFT optional. Logo (PNG/JPG/WEBP, 2 MB) and certificate (PDF/JPG/PNG, 5 MB), checked by content. On Approve they move to the agent: the logo shows on Partners; bank details and certificate are seen and changed by Admin and the Manager only; the agent's owner sees its own read-only (account number masked); team members and NIEC's teams see nothing. Every change writes Activity. The new stored data was asked for by the owner.

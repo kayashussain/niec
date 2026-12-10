@@ -22,7 +22,7 @@ function checkForm(b) {
     phone: one(x.phone, LIMITS.phone), place: one(x.place, LIMITS.place), address: one(x.address, LIMITS.address),
     website: one(x.website, LIMITS.website), username: one(x.username, LIMITS.username).toLowerCase(),
   };
-  if (req.company.length < 2) return { error: "Please write your company's name." };
+  if (req.company.length < 2) return { error: "Please write your company's legal name, as on your business registration certificate." };
   if (req.owner.length < 2) return { error: "Please write the owner's name." };
   if (!EMAIL.test(req.email)) return { error: 'That email address does not look right.' };
   if ((req.phone.match(/\d/g) || []).length < 7 || /[^\d\s+()-]/.test(req.phone)) return { error: 'That phone number does not look right. Use digits, for example +977 9800000001.' };
@@ -57,8 +57,11 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
     const stat = fs.statSync(file);
     cache = { mtimeMs: stat.mtimeMs, size: stat.size, data };
   }
-  // A request as the pages see it: never the password hash.
-  const shown = (r) => { const { passwordHash, ...rest } = r; return rest; };
+  // A request as the pages see it: never the password hash, nor the bank details (answer 83: agent-portal.js adds them, opened, for
+  // Admin and the Manager only).
+  const shown = (r) => { const { passwordHash, bank, ...rest } = r; return rest; };
+  // The files of the waiting requests together (answer 83): at most this much is kept for registrations nobody has decided yet.
+  const PENDING_FILES_MAX = 400 * 1024 * 1024;
   return {
     list() { return load().requests.map(shown).sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || String(b.at).localeCompare(String(a.at))); },
     pending() { return load().requests.filter((r) => r.status === 'pending').map(shown); },
@@ -68,10 +71,19 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
       const k = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
       return load().requests.find((r) => r.status === 'pending' && (k(r.username) === k(username) || k(r.email) === k(email) || k(r.company) === k(company))) || null;
     },
-    add(request, passwordHash) {
+    // A fresh id for a request (its files are written under it before the request is added).
+    newId() { return crypto.randomBytes(6).toString('hex'); },
+    // Whether the waiting requests' files leave room for `bytes` more (answer 83).
+    roomFor(bytes) {
+      const held = load().requests.filter((r) => r.status === 'pending').reduce((n, r) => n + Object.values(r.files || {}).reduce((m, f) => m + (Number(f && f.size) || 0), 0), 0);
+      return held + bytes <= PENDING_FILES_MAX;
+    },
+    // The sealed bank details of a request (answer 83), for agent-portal.js only.
+    bankOf(id) { const r = load().requests.find((x) => x.id === id); return r && r.bank ? r.bank : null; },
+    add(request, passwordHash, id = '') {
       const data = load();
       if (data.requests.filter((r) => r.status === 'pending').length >= LIMITS.pending) return { error: 'Too many registrations are waiting. Please try again later.' };
-      const r = { id: crypto.randomBytes(6).toString('hex'), ...request, passwordHash, status: 'pending', at: now().toISOString() };
+      const r = { id: /^[a-f0-9]{12}$/.test(id) ? id : crypto.randomBytes(6).toString('hex'), ...request, passwordHash, status: 'pending', at: now().toISOString() };
       // Decided requests are kept (who and when) up to a limit; the oldest decided ones go first.
       let requests = [...data.requests, r];
       if (requests.length > LIMITS.kept) {
@@ -84,14 +96,16 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
     },
     // The password hash of a waiting request, for the approval only.
     hashOf(id) { const r = load().requests.find((x) => x.id === id && x.status === 'pending'); return r ? r.passwordHash : ''; },
-    decide(id, { approved, reason = '', by = '', agentId = '', userId = '' }) {
+    decide(id, { approved, reason = '', by = '', agentId = '', userId = '', keepBank = false }) {
       const data = load();
       const i = data.requests.findIndex((r) => r.id === id);
       if (i === -1) return { error: 'No such request.' };
       if (data.requests[i].status !== 'pending') return { error: 'This request was already decided.' };
-      const { passwordHash, ...rest } = data.requests[i];
+      // Answer 83: on Approve the bank details move to the agent (agent-docs.js), so the request keeps none; a refused request keeps them
+      // (sealed) with its files, so Admin still sees what was sent.
+      const { passwordHash, bank, ...rest } = data.requests[i];
       const requests = [...data.requests];
-      requests[i] = { ...rest, status: approved ? 'approved' : 'refused', decidedAt: now().toISOString(), decidedBy: one(by, 120), ...(approved ? { agentId, userId } : { reason: one(reason, LIMITS.reason) }) };
+      requests[i] = { ...rest, status: approved ? 'approved' : 'refused', decidedAt: now().toISOString(), decidedBy: one(by, 120), ...(approved ? { agentId, userId, ...(keepBank && bank ? { bank } : {}) } : { ...(bank ? { bank } : {}), reason: one(reason, LIMITS.reason) }) };
       write({ ...data, requests });
       return { request: shown(requests[i]) };
     },
