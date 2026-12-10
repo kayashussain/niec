@@ -13,6 +13,8 @@
 // The server reads the commission of every saved row again with readCommission, so what is stored never depends on the page.
 //
 // A grid of logos and commission cells (two pairs of columns side by side) is read cell by cell instead: gridRows, section 4.
+// A table with drawn borders (cells spanning rows, tiers on several lines, a pathway group's universities) is read by its cell
+// rectangles: gridRows hands it to tableRows, section 5 (test/commission-tiers.test.js).
 // Limits (said in the review window): a scanned PDF has no text (nothing to read; the PDF is kept); a table drawn as a picture, or
 // with its columns not lined up, may need more corrections; nothing is ever guessed beyond what the line says.
 (function (root, factory) {
@@ -523,7 +525,7 @@
       });
       carry = { cols: head.cols, pairs: head.pairs };
     });
-    if (!out.length) return null;
+    if (!out.length) return tableRows(pieces, allBoxes);
     const sideOrder = (r) => (r.cell.split('-')[2] | 0);
     out.sort((a, b) => a.place.page - b.place.page || a.place.row - b.place.row || sideOrder(a) - sideOrder(b));
     const rows = out.map(({ top, ...r }) => {
@@ -533,5 +535,223 @@
     return { rows, extra: [], grid: { cells, pages: pages.length } };
   }
 
-  return { linesFromItems, parseRows, readCommission, levelOf, plainLevel, levelLabel, isUniversity, LEVEL_NAMES, geometryFromOps, gridRows };
+  // ---- 5. a table with drawn borders: one cell spanning several rows (the owner, 10 Dec 2026) ----
+  // Some partners send a ruled table "S. N. | Name of the partner institution | Program level | Partner commission", where a university's
+  // cell spans the rows of its levels, a level cell names several levels ("UG & PG", "Foundation, Int Year one & Pre Master"), a
+  // commission cell holds tiers on several lines ("1-6 students enrolled: 22%", "7+ students enrolled: 25%", "(From 7 students)"), and a
+  // pathway provider lists its universities in one cell under a group heading. Read line by line, the spanning cells and the lines of
+  // one cell are lost; so the table is read by its cell rectangles (the ruling lines from geometryFromOps):
+  //   - the columns are the vertical ruling lines; the heading row names them (S. N. is left out); a page with no heading row keeps the
+  //     columns of the page before;
+  //   - in each column the cells are cut by the horizontal lines that cross it, so a cell with no line under it spans the rows beside it;
+  //   - every (university cell, level cell, commission cell) met going down gives rows: one per university named in the university
+  //     cell (a group heading's universities each get the rows; the heading goes in Notes) and one per level named in the level cell;
+  //   - the commission is the cell's lines as written, tidied ("1-6 students: 22%; 7+ students: 25%"); its lines in brackets go in Notes;
+  //   - an empty university cell is the university above it (also over a page break); lines outside the table are `extra`.
+  // Returns { rows, extra } (no `grid`: the universities are words, not pictures), or null when no page has such a table.
+  const LEVEL_TOKENS = [
+    [/^(?:(direct|pathway)\s*)?(?:ug|undergraduate|under[\s-]graduate)$/i, (q) => (q ? `${tidyLabel(q)} UG` : 'Undergraduate')],
+    [/^(?:(direct|pathway)\s*)?(?:pg|pgt|postgraduate|post[\s-]graduate|postgraduate taught)$/i, (q) => (q ? `${tidyLabel(q)} PG` : 'Postgraduate')],
+    [/^(?:international\s+|int\.?\s+)?foundation(?:\s+year|\s+programme)?$|^ifp$/i, () => 'Foundation'],
+    [/^(?:international\s+|int\.?\s+)?year\s+(?:one|1)$|^iy1$/i, () => 'Year One'],
+    [/^pre[\s-]?masters?$|^pre[\s-]?master's$|^pmp$/i, () => 'Pre-Masters'],
+    [/^mres$/i, () => 'MRes'], [/^dba$/i, () => 'DBA'], [/^(?:phd|doctorate|phd\s*\/\s*doctorate)$/i, () => 'PhD'],
+    [/^mba$/i, () => 'MBA'], [/^mbbs$/i, () => 'MBBS'], [/^llm$/i, () => 'LLM'], [/^top[\s-]?up$/i, () => 'Top-up'],
+  ];
+  const levelToken = (t, carry) => {
+    const s = clean(t).replace(/[.:]+$/, '');
+    for (const [re, name] of LEVEL_TOKENS) {
+      const m = re.exec(s);
+      if (m) return name(m[1] || (/^(?:ug|pg|pgt)$/i.test(s) ? carry : ''));
+    }
+    return '';
+  };
+  // A level cell -> its levels, in order. "UG & PG" -> Undergraduate, Postgraduate; "Direct UG & PG" -> Direct UG, Direct PG;
+  // "MRes DBA PhD/Doctorate" -> MRes, DBA, PhD. A cell that is not only levels is kept whole, as written.
+  function splitLevels(text) {
+    const s = clean(text).replace(/\b(direct|pathway)(?=(?:ug|pg)\b)/gi, '$1 ').replace(/\s*&\s*/g, ' & ');
+    if (!s) return [''];
+    const parts = s.split(/\s*(?:,|&|\+|;|\band\b|\/(?!\s*doctor))\s*/i).filter(Boolean);
+    const out = []; let carry = '';
+    const ok = parts.every((p) => {
+      let one = levelToken(p, carry);
+      if (one) { const q = /^(direct|pathway)\b/i.exec(p); if (q) carry = q[1]; out.push(one); return true; }
+      // Several levels with no comma between them ("MRes DBA PhD/Doctorate"): each word (or two) a level.
+      const words = p.split(' '); const got = [];
+      for (let i = 0; i < words.length;) {
+        const n = [3, 2, 1].find((k) => i + k <= words.length && levelToken(words.slice(i, i + k).join(' '), carry));
+        if (!n) return false;
+        got.push(levelToken(words.slice(i, i + n).join(' '), carry)); i += n;
+      }
+      out.push(...got);
+      return got.length > 0;
+    });
+    if (!ok || !out.length) { const one = levelLabel(s) || levelOf(s); return [/^(?:All|Undergraduate|Postgraduate|Foundation|Year One|Pre-Masters)$/.test(one) || levelLabel(s) ? one : s]; }
+    return [...new Set(out)];
+  }
+  // One line of tiers, tidied: "1- 6 students enrolled: 22%" -> "1-6 students: 22%"; "7 + Students enrolled : 25 %" -> "7+ students: 25%";
+  // "1 to 9 Students 13%" -> "1-9 students: 13%"; "1-4Studentsenrolled:15%" -> "1-4 students: 15%". Other lines keep their words;
+  // only the spaces around %, :, - and + are tidied.
+  function tidyTier(text) {
+    let t = clean(text).replace(/(\d)\s+%/g, '$1%').replace(/\s+:/g, ':').replace(/:(?=\S)/g, ': ');
+    if (/students?/i.test(t)) {
+      t = t.replace(/(\d\+?)(?=students?)/gi, '$1 ').replace(/(students?)(?=enrol)/gi, '$1 ').replace(/\s*\benrol(?:l)?ed\b/gi, '').replace(/(\d)\s*(?:-|to)\s*(\d)/gi, '$1-$2').replace(/(\d)\s*\+/g, '$1+')
+        .replace(/(\d\+?)\s*(students?)\b/gi, (m, n, w) => `${n} ${w.toLowerCase()}`)
+        .replace(/\b(students?)\s*:?\s*(?=\d{1,3}(?:\.\d+)?%|£|€|\$)/gi, '$1: ');
+    }
+    return clean(t);
+  }
+  // A commission cell's lines -> { commission, notes }. Lines in brackets ("(From 7 students)", "(Key Point: ...)") are notes; a line
+  // starting in lower case, or inside an open bracket, continues the line above; a heading line with no rate ("1st Year Pathways")
+  // leads the next line ("1st Year Pathways: 1-5 students: 18%").
+  function commissionCell(lines) {
+    const joined = [];
+    lines.forEach((t) => {
+      const prev = joined[joined.length - 1];
+      const open = prev !== undefined && (prev.match(/\(/g) || []).length > (prev.match(/\)/g) || []).length;
+      if (prev !== undefined && (open || /^[a-z]/.test(t))) joined[joined.length - 1] = clean(`${prev} ${t}`);
+      else joined.push(clean(t));
+    });
+    const main = []; const notes = []; let lead = '';
+    joined.forEach((t) => {
+      if (/^\(.*\)$/.test(t)) { notes.push(tidyTier(t.slice(1, -1))); return; }
+      if (!hasCommission(t) && !/^(?:tbc|tba|n\/a|nil|none)$/i.test(t)) { lead = lead ? `${lead} ${t}` : t; return; }
+      const line = tidyTier(t);
+      main.push(lead ? `${lead.replace(/[:\s]+$/, '')}: ${line}` : line); lead = '';
+    });
+    if (lead) { if (main.length) notes.push(lead); else main.push(lead); }
+    return { commission: main.join('; '), notes: notes.join('; ') };
+  }
+  // A university cell's lines -> { names, group, notes }. Wrapped lines are joined (a line ending in "of", "&", "-" or ",", or starting
+  // with "(", "&", "-" or a small letter, or one that is not a university's name by itself); several universities' names, one per
+  // line, stay apart; a first line naming a pathway provider ("... Pathways - International Study Centres", "OnCampus") over two
+  // universities or more is the group heading; a long bracket ("(No commission is payable for ...)") is a note.
+  function universityCell(lines) {
+    const units = [];
+    const named = (t) => isUniversity(t) || /\bstudy cent(?:re|er)s?\b|\bpathways?\b|\bgroup\b/i.test(t);
+    lines.forEach((t) => {
+      const prev = units[units.length - 1];
+      const join = prev !== undefined && (/(?:\bof|\bthe|\band|\bfor|&|-|,)$/i.test(prev) || /^[(&,\-a-z]/.test(t) || /^(?:international\s+)?study cent(?:re|er)s?$/i.test(t) || !named(prev) || !named(t)
+        || (prev.match(/\(/g) || []).length > (prev.match(/\)/g) || []).length);
+      if (join) units[units.length - 1] = clean(/-$/.test(prev) || /^-/.test(t) ? `${prev.replace(/\s*-$/, '')} - ${t.replace(/^-\s*/, '')}` : `${prev} ${t}`);
+      else units.push(clean(t));
+    });
+    const notes = [];
+    const names = units.map((u) => {
+      const m = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(u);
+      if (m && clean(m[1]) && m[2].split(/\s+/).length >= 4) { notes.push(clean(m[2])); return clean(m[1]); }
+      return u;
+    }).filter(Boolean);
+    let group = '';
+    if (names.length >= 3) {
+      const first = names[0];
+      const rest = names.slice(1);
+      if (/\bpathways?\b|\bstudy cent(?:re|er)s?\b|\bgroup\b/i.test(first) || rest.every((n) => n.toLowerCase().startsWith(first.toLowerCase()))) { group = first; names.shift(); }
+    }
+    return { names, group, notes: notes.join('; ') };
+  }
+  // The heading row's cells -> each column's part ('' for S. N. and anything else left out).
+  function tableRoles(texts) {
+    const roles = texts.map((raw) => {
+      const t = clean(raw);
+      if (!t || t.length > 60) return '';
+      if (/^(?:s\.?\s*n(?:o|um)?\.?|sl\.?\s*no\.?|serial(?: no\.?)?|no\.?|#|sr\.?\s*no\.?)$/i.test(t)) return '';
+      if (HEAD.commission.test(t) && !HEAD.university.test(t.replace(/\bpartner\b/gi, ''))) return 'commission';
+      if (HEAD.level.test(t) && !/universit|institution/i.test(t)) return 'level';
+      if (HEAD.university.test(t)) return 'university';
+      if (HEAD.notes.test(t)) return 'notes';
+      return '';
+    });
+    return roles.includes('university') && roles.includes('commission') ? roles : null;
+  }
+  function tableRows(pieces, boxes) {
+    const pages = [...new Set(pieces.map((p) => p.page))].sort((a, b) => a - b);
+    const rows = []; const extra = [];
+    let carry = null; // { xs, roles } of the page before
+    let lastNames = null; let tables = 0;
+    // Pieces -> lines (a smaller piece a little above, such as the "nd" of "2nd", is on the line it belongs to), left to right.
+    const lineTexts = (list) => {
+      const sorted = list.slice().sort((a, b) => b.y - a.y || a.x - b.x);
+      const lines = [];
+      sorted.forEach((p) => {
+        const line = lines.find((l) => Math.abs(l.y - p.y) <= Math.max(l.h, p.h) * 0.45);
+        if (line) { line.pieces.push(p); if (p.h > line.h) { line.h = p.h; line.y = p.y; } } else lines.push({ y: p.y, h: p.h, pieces: [p] });
+      });
+      return lines.sort((a, b) => b.y - a.y).map((l) => {
+        l.pieces.sort((a, b) => a.x - b.x);
+        let text = ''; let end = null;
+        l.pieces.forEach((p) => { const gap = end === null ? 0 : p.x - end; text += (end !== null && gap > l.h * 0.15 && !/\s$/.test(text) && !/^\s/.test(p.text) ? ' ' : '') + p.text; end = Math.max(end === null ? -Infinity : end, p.x + p.w); });
+        return clean(text);
+      }).filter(Boolean);
+    };
+    const cluster = (vals, tol) => {
+      const out = [];
+      vals.slice().sort((a, b) => a.v - b.v).forEach((o) => { const c = out[out.length - 1]; if (c && o.v - c.last <= tol) { c.sum += o.v; c.n += 1; c.len += o.len; c.last = o.v; } else out.push({ sum: o.v, n: 1, len: o.len, last: o.v }); });
+      return out.map((c) => ({ v: c.sum / c.n, len: c.len }));
+    };
+    pages.forEach((pg) => {
+      const list = pieces.filter((p) => p.page === pg);
+      const pb = boxes.filter((b) => (Number(b.page) || 1) === pg && b.kind !== 'image');
+      const vR = pb.filter((b) => b.x1 - b.x0 < 2.5 && b.y1 - b.y0 > 4);
+      const hR = pb.filter((b) => b.y1 - b.y0 < 2.5 && b.x1 - b.x0 > 8);
+      const vx = cluster(vR.map((b) => ({ v: (b.x0 + b.x1) / 2, len: b.y1 - b.y0 })), 2);
+      const longest = Math.max(0, ...vx.map((c) => c.len));
+      const xs = vx.filter((c) => c.len >= longest * 0.4 && c.len > 40).map((c) => c.v);
+      if (xs.length < 3) { if (tables) lineTexts(list).forEach((t) => extra.push(t)); return; }
+      const inTable = vR.filter((b) => xs.some((x) => Math.abs((b.x0 + b.x1) / 2 - x) <= 2));
+      const top = Math.max(...inTable.map((b) => b.y1)); const bottom = Math.min(...inTable.map((b) => b.y0));
+      const cols = xs.slice(0, -1).map((x, i) => ({ x0: x, x1: xs[i + 1], cx: (x + xs[i + 1]) / 2 }));
+      // The horizontal lines across each column, top to bottom (the table's top and bottom included).
+      const ys = cluster(hR.filter((b) => (b.y0 + b.y1) / 2 <= top + 2 && (b.y0 + b.y1) / 2 >= bottom - 2).map((b) => ({ v: (b.y0 + b.y1) / 2, len: 0, b })), 1.5);
+      const cuts = cols.map((c) => {
+        const at = ys.filter((y) => hR.some((b) => Math.abs((b.y0 + b.y1) / 2 - y.v) <= 1.6 && b.x0 - 1 <= c.cx && b.x1 + 1 >= c.cx)).map((y) => y.v);
+        return [top, ...at, bottom].map((v) => Math.round(v * 10) / 10).sort((a, b) => b - a).filter((v, i, a) => !i || a[i - 1] - v > 1.5);
+      });
+      const colOf = (p) => cols.findIndex((c) => p.cx >= c.x0 && p.cx < c.x1);
+      const inside = list.filter((p) => p.mid <= top + 1 && p.mid >= bottom - 1 && colOf(p) >= 0);
+      const outside = list.filter((p) => !inside.includes(p));
+      const cellAt = (ci, y) => { const k = cuts[ci].findIndex((v, i) => i + 1 < cuts[ci].length && y <= v && y > cuts[ci][i + 1]); return k; };
+      const cellText = (ci, k) => (k < 0 ? [] : lineTexts(inside.filter((p) => colOf(p) === ci && cellAt(ci, p.mid) === k)));
+      // The heading row: the top cell of each column, when it names the columns; else the columns of the page before.
+      let roles = tableRoles(cols.map((c, ci) => cellText(ci, 0).join(' ')));
+      let first = roles ? 1 : 0;
+      if (!roles && carry && carry.roles.length === cols.length && carry.xs.every((x, i) => Math.abs(x - xs[i]) <= 6)) roles = carry.roles;
+      if (!roles) { if (tables) lineTexts(list).forEach((t) => extra.push(t)); return; }
+      tables += 1;
+      carry = { xs, roles };
+      const uc = roles.indexOf('university'); const lc = roles.indexOf('level'); const cc = roles.indexOf('commission'); const nc = roles.indexOf('notes');
+      const below = first ? cuts.map((c) => c[1]).reduce((a, b) => Math.min(a, b)) : top;
+      const used = [uc, lc, cc, nc].filter((i) => i >= 0);
+      const fine = [...new Set(used.flatMap((ci) => cuts[ci]).filter((v) => v <= below + 0.5))].sort((a, b) => b - a);
+      const seen = new Set(); const uniDone = new Map();
+      fine.slice(0, -1).forEach((y, i) => {
+        const mid = (y + fine[i + 1]) / 2;
+        const key = used.map((ci) => cellAt(ci, mid)).join('|');
+        if (seen.has(key)) return;
+        seen.add(key);
+        const com = commissionCell(cellText(cc, cellAt(cc, mid)));
+        const levels = lc >= 0 ? splitLevels(cellText(lc, cellAt(lc, mid)).join(' ')) : [''];
+        const uk = cellAt(uc, mid);
+        const uniLines = cellText(uc, uk);
+        let uni = uniDone.get(uk);
+        if (!uni) {
+          uni = uniLines.length ? universityCell(uniLines) : (lastNames || { names: [], group: '', notes: '' });
+          uniDone.set(uk, uni);
+        }
+        if (uniLines.length) lastNames = uni;
+        if (!com.commission && !(levels.length && levels[0])) return;
+        const cellNotes = nc >= 0 ? cellText(nc, cellAt(nc, mid)).join(' ') : '';
+        const notes = [uni.group, uni.notes, com.notes, cellNotes].filter(Boolean).join('; ');
+        const names = uni.names.length ? uni.names : [''];
+        names.forEach((name) => levels.forEach((level) => rows.push({ university: name, level, commission: com.commission, ...readCommission(com.commission), notes, needsUniversity: !name })));
+      });
+      lineTexts(outside).forEach((t) => extra.push(t));
+    });
+    if (!rows.length) return null;
+    // A university named twice in one group, or a line repeated on every page ("SCHEDULE 1"), is kept once.
+    const once = (list, key) => { const seen = new Set(); return list.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+    return { rows: once(rows, (r) => [r.university, r.level, r.commission, r.notes].join('|').toLowerCase()), extra: once(extra, (t) => t.toLowerCase()) };
+  }
+
+  return { linesFromItems, parseRows, readCommission, levelOf, plainLevel, levelLabel, isUniversity, LEVEL_NAMES, geometryFromOps, gridRows, splitLevels, tidyTier };
 }));
