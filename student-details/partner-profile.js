@@ -87,7 +87,20 @@ function createPartnerProfile({ facts, applyThrough, logoOf = () => '' }) {
       return { code: season.code, label: season.label, title: season.title, universities };
     }).filter((s) => s.universities.length);
   }
-  const websiteOfPage = (page) => (page && ((page.profile && page.profile.website) || page.website)) || '';
+  // A university's own website first (10 Dec 2026: University of West London's page carried a partner-read "website" of another
+  // company): the page's typed website, then the profile's when it is on the university's own site, then the university's own site
+  // as university-websites.js knows it, then whatever the profile says.
+  const UW = require('./university-websites');
+  const websiteOfPage = (page) => {
+    if (!page) return '';
+    const hosts = UW.hostsOf(page);
+    const own = (u) => Boolean(u) && (!hosts.length || UW.onHosts(u, hosts));
+    const prof = (page.profile && page.profile.website) || '';
+    if (page.website) return page.website;
+    if (own(prof)) return prof;
+    if (hosts.length) return UW.websiteOf(page);
+    return prof;
+  };
 
   // kind 'b2b' or 'direct'; card as the store keeps it (b2b.get / direct.get).
   function profile(kind, card, date) {

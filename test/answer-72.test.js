@@ -174,6 +174,7 @@ test('answer 72 on the server: no team reaches Partners, the card\'s partner box
   const m = (await owner('GET', `/api/partner-profile/direct/${mdx.id}`)).json;
   assert.ok(m.campuses.length > 0, 'a Partner University\'s campuses');
   assert.match(m.website, /^https?:\/\//, 'its website from its page in Universities');
+  assert.match(m.website, /mdx\.ac\.uk/, 'the university\'s own website, never another company\'s (10 Dec 2026: West London showed infinitegroup.global)');
   assert.ok(m.intakes.every((s) => s.universities.length === 1 && /Middlesex/.test(s.universities[0].name)), 'its own intakes');
   if (oieg) {
     const o = (await owner('GET', `/api/partner-profile/direct/${oieg.id}`)).json;
