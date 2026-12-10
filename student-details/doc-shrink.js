@@ -143,5 +143,5 @@
     }
   }
 
-  window.DocShrink = { prepare, extOf, mb, MAX, HARD_MAX, pdfOfPictures };
+  window.DocShrink = { prepare, extOf, mb, MAX, HARD_MAX, pdfOfPictures, loadReader }; // loadReader: also for answer 85's reading of the words
 })();

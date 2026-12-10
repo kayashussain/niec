@@ -630,3 +630,26 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     Team's Today tile "Applied" reads "Waiting for an answer"; its Dashboard keeps "Applied". (3) Universities counts "109 universities",
     not "places". (4) Interview guidelines writes "university" in small letters mid-sentence. (5) The intake tiles, the suggested one
     too, show the green focus ring only from the keyboard (:focus-visible), never on opening or a mouse press. See `test/answer-82.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 83: remove a document)
+
+83. **Remove a document; "Change" in place of "Replace"** (the owner, 10 Dec 2026, replacing answer 34's "no Remove": a team put a
+    student's MOI in her SOP and could not take it off). On the card a document line shows **View** (the file in the card's viewer, with
+    **Download** and **Close** at its top; a Word .doc, which cannot be shown, keeps **Download** on its line), **Upload** when empty, and
+    with a file kept **Change**: "Upload a new file (replaces this one)", "Add another file" (fewer than three kept) and "Remove this
+    file" (red), asked first: "Remove <file> from <student>'s <type>? It is deleted and cannot be brought back." (Cancel / Remove).
+    Whoever may upload on the tab may remove; others see View only. `POST /api/cards/:id/files/:key/remove?slot=N` writes the index
+    first, then deletes the file; later files move down (2 to 1, 3 to 2), renamed; an older Medium Of Instruction (answer 80) too. One
+    Activity line; no stage, no date (decision 2). See `test/answer-83.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 85: warn about the wrong document)
+
+85. **Warn when the wrong document is uploaded** (the owner, 10 Dec 2026: an MOI went into a Statement Of Purpose). Warn, never block.
+    (1) **The same file twice:** the server compares a new file with the student's other kept files (size, then SHA-256); the same as
+    a file kept under another document is not saved (409 "same-file") until the person says so (`&confirm=1`); Activity adds
+    "uploaded although it matched <type> (<file>)". (2) **The words:** before sending, the page reads a PDF's first two pages or a
+    Word .docx's text (at most about 4000 characters and 1.5 seconds; nothing read, nothing said) and `student-details/doc-kind.js`
+    warns only when a strong phrase of another kind is found and nothing of the chosen one. Both ask in the portal's own question
+    window ("Check the document": "This looks like a <kind>, not a <type>. Please check the document before you upload." or "This
+    is the same file as <student>'s <type> (<file>). Check that you chose the right document."), with **Choose another file** and
+    **Upload anyway**. Nothing stored changes shape. See `test/answer-85.test.js`.

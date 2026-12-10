@@ -2669,9 +2669,10 @@ function createPortalApi({
   // Only the tabs this account sees (Teams.cardTabs); upload only where it may upload. An upload writes the file and Activity, nothing
   // else: no stage moves and no day is written.
   async function handleCardFile(req, res, urlPath) {
-    const m = /^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})$/.exec(urlPath);
+    // Answer 83 (the owner, 10 Dec 2026): ".../files/<type>/remove" takes one file off (POST, ?slot=N).
+    const m = /^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})(\/remove)?$/.exec(urlPath);
     if (!m) return false;
-    const [, rowId, key] = m;
+    const [, rowId, key, removing] = m;
     const found = rowIndex().get(rowId);
     if (!canSee(req.user, found)) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
     const type = Fields.documentType(key);
@@ -2683,6 +2684,20 @@ function createPortalApi({
     const record = (action, line) => activity.record(req, req.user, action, { app: 'Student documents', changes: [line] });
     // Which of the type's three files (the owner, 5 Dec 2026): ?slot=2 or 3; the first when not given.
     const slotAsked = new URL(req.url, 'http://x').searchParams.get('slot');
+    const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+    if (removing) {
+      // Remove one file (answer 83): whoever may upload on the tab. The index first, then the file; the later files move down. One Activity
+      // line naming what went. Nothing else changes: no stage, no date (decision 2).
+      if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
+      if (!tabs.upload[type.tab]) { sendJSON(res, 403, { error: 'Your account can view and download this document, not remove it.' }); return true; }
+      const out = studentFiles.remove(rowId, key, slotAsked === null ? 1 : slotAsked, nameOf(found.row) || 'Student');
+      if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
+      const g = out.removed;
+      const on = (() => { const d = g.uploadedAt ? officeDay(g.uploadedAt) : ''; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return p ? `${Number(p[3])} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p[2]) - 1]} ${p[1]}` : 'an unknown day'; })();
+      record('Removed a document', `${who}: removed ${type.name} (${g.name}, ${size(g.size)}, uploaded by ${g.uploadedBy || 'someone'} on ${on})${out.moved.length ? `; ${out.moved.map((x) => `file ${x.from} is now file ${x.to}`).join(', ')}` : ''}`);
+      sendJSON(res, 200, { ok: true, removed: g, moved: out.moved, documents: studentFiles.listFor(rowId, tabs.tabs) });
+      return true;
+    }
     if (req.method === 'GET') {
       const file = studentFiles.file(rowId, key, slotAsked ? Number(slotAsked) : 1);
       if (!file) { sendJSON(res, 404, { error: 'No file of this type yet.' }); return true; }
@@ -2704,10 +2719,14 @@ function createPortalApi({
       sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
       return true;
     }
+    // Answer 85: the same file as one kept under another of this student's documents is not saved until the person says so (&confirm=1):
+    // a warning, never a block.
+    const same = studentFiles.sameAs(rowId, key, bytes);
+    const confirmed = new URL(req.url, 'http://x').searchParams.get('confirm') === '1';
+    if (same && !confirmed) { sendJSON(res, 409, { error: `This is the same file as the ${same.type} (${same.name}).`, warning: 'same-file', other: same.type, otherName: same.name }); return true; }
     const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error, ...(out.full ? { full: true } : {}) }); return true; }
-    const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}`);
+    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}${same ? `; uploaded although it matched ${same.type} (${same.name})` : ''}`);
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: out.replaced, documents: studentFiles.listFor(rowId, tabs.tabs) });
     return true;
   }

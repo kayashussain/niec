@@ -309,7 +309,7 @@
 
   // ---- Each student's documents (version 1.6, task J; the owner, 4 Dec 2026, answer 34) ----
   // A fixed list of types per tab of the student card, in the owner's words and capitals; nothing is typed. Each type holds one
-  // file; a new upload replaces it (View, Download, Upload; no Remove). Every type but Additional / Supporting Document counts as
+  // file; a new upload replaces it, and a file can be removed (answer 83: View, Change, Upload). Every type but Additional / Supporting Document counts as
   // needed, so a tab's badge shows how many of its documents are still missing.
   // Answer 80 (the owner, 10 Dec 2026): one document "English Test Report / Medium Of Instruction" in place of the two (a student who
   // applied with an MOI showed "English Test Report" missing). Either kind of file completes it. It keeps the English Test Report's key,

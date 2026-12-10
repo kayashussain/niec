@@ -211,11 +211,17 @@ test('in the browser: All Students, the Visa tab\'s Edit and the one document', 
   const one = docs.locator('.nc-doc', { hasText: 'English Test Report / Medium of Instruction' });
   assert.match(await one.getAttribute('class'), /is-up/, 'complete');
   assert.strictEqual(await one.locator('.is-missing').count(), 0, 'not missing');
-  assert.match(await one.getByRole('link', { name: 'Download' }).getAttribute('href'), /\/files\/medium-of-instruction$/, 'the older file, by its own key');
+  // Answer 83: View opens the viewer, whose Download fetches the older file by its own key.
+  await one.getByRole('button', { name: 'View' }).click();
+  const viewer = page.locator('dialog.lg-viewer[open]');
+  assert.match(await viewer.getByRole('link', { name: 'Download' }).getAttribute('href'), /\/files\/medium-of-instruction$/, 'the older file, by its own key');
+  await viewer.getByRole('button', { name: 'Close' }).click();
+  await viewer.waitFor({ state: 'detached' });
   const got = await ctx.request.get(`/api/cards/${moi._id}/files/medium-of-instruction`);
   assert.strictEqual(got.status(), 200);
   // The upload window offers the one document, and a new file goes under its key.
-  await one.getByRole('button', { name: 'Replace' }).click();
+  await one.getByRole('button', { name: 'Change' }).click();
+  await one.getByRole('menuitem', { name: 'Add another file' }).click();
   const up = page.locator('dialog[open]').first();
   const typeBox = up.getByLabel('Document type');
   assert.strictEqual(await typeBox.inputValue(), 'english-test-report');
