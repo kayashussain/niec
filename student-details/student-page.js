@@ -1211,6 +1211,9 @@
       refresh();
       // Answer 85: a warning, never a block. "Choose another file" closes the question (the upload window stays, its file box ready);
       // "Upload anyway" goes on.
+      // The words are read from the moment the file is chosen (the PDF reader loads meanwhile), so Upload seldom waits at all.
+      const wordsFor = { file: null, words: null };
+      pick.input.addEventListener('change', () => { const f = pick.input.files && pick.input.files[0]; wordsFor.file = f || null; wordsFor.words = f && window.DocKind ? readWords(f).catch(() => '') : null; });
       const checkAsk = (message) => window.NiecUI.confirm(message, { title: 'Check the document', confirmText: 'Upload anyway', cancelText: 'Choose another file', focusCancel: true });
       const againPick = () => { refresh(); pick.input.focus(); };
       form.addEventListener('submit', async (e) => {
@@ -1224,7 +1227,7 @@
         const original = pick.input.files && pick.input.files[0];
         if (original && window.DocKind) {
           ok.textContent = 'Checking...';
-          const guess = window.DocKind.check(await wordsOf(original), t.key);
+          const guess = window.DocKind.check(await wordsOf(original, wordsFor.file === original ? wordsFor.words : null), t.key);
           if (guess && !(await checkAsk(`This looks like ${window.DocKind.article(guess.name)} ${guess.name}, not ${window.DocKind.article(shownType)} ${shownType}. Please check the document before you upload.`))) { againPick(); return; }
         }
         ok.textContent = 'Uploading...';
@@ -1258,7 +1261,7 @@
     document.head.append(s);
   }));
   // Answer 85: the words of a chosen file, read on this computer: a PDF's first two pages (the PDF reader of doc-shrink.js) or a Word
-  // .docx's text (mammoth.js), at most about 4000 characters. Never more than about 1.5 seconds: what is not read by then is not used,
+  // .docx's text (mammoth.js), at most about 4000 characters. Upload waits at most about 1.5 seconds for them: what is not read by then is not used,
   // and nothing read (a scan, a picture, an error) is simply no words, so the upload goes on as before.
   const READ_MS = 1500;
   async function readWords(file) {
@@ -1282,7 +1285,8 @@
     }
     return '';
   }
-  const wordsOf = (file) => Promise.race([readWords(file).catch(() => ''), new Promise((ok) => setTimeout(() => ok(''), READ_MS))]);
+  // `started`: the reading begun when the file was chosen; at Upload it gets at most READ_MS more.
+  const wordsOf = (file, started) => Promise.race([started || readWords(file).catch(() => ''), new Promise((ok) => setTimeout(() => ok(''), READ_MS))]);
   function viewFile(f, url) {
     const open = `${url}${url.includes('?') ? '&' : '?'}open=1`;
     dialog(f.name, (body, close) => {
