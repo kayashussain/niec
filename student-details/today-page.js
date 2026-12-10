@@ -713,7 +713,9 @@
     if (noMissing && !branch) four.pop();
     four.forEach(([label, n, line, view2, cls]) => {
       const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
-      tile.append(el('span', 'tda-tile-k', label), el('span', 'tda-tile-n', String(n)), el('span', 'tda-tile-s', line));
+      // A space between the three words (the tile lays them out as blocks, so nothing moves): read together they match the tile's name
+      // (label in name, round 9, 10 Dec 2026: "Late6Waiting" was not in "Late: 6. Waiting ...").
+      tile.append(el('span', 'tda-tile-k', label), ' ', el('span', 'tda-tile-n', String(n)), ' ', el('span', 'tda-tile-s', line));
       tile.addEventListener('click', () => { taskView = view2; tagFilter = 'all'; refresh(); });
       tiles.append(tile);
     });

@@ -2414,7 +2414,7 @@ ${A} ${FU} .fu-seg button { display: inline-flex; align-items: center; gap: 8px;
 ${A} ${FU} .fu-seg button:hover { background: rgba(16, 24, 40, .05); color: #16181d; }
 ${A} ${FU} .fu-seg button.on, ${A} ${FU} .fu-seg button.on:hover { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
 ${A} ${FU} .fu-seg button::after { display: none; }
-${A} ${FU} .fu-seg button i { margin: 0; font-style: normal; font-size: 12px; font-weight: 500; color: #69707c; }
+${A} ${FU} .fu-seg button i { margin: 0; font-style: normal; font-size: 12px; font-weight: 500; color: #636a76; } /* round 9: 4.9 to 1 on the grey switch (#69707c was 4.4) */
 ${A} ${FU} input.fu-search, ${A} ${FU} input.fu-search:not(:focus) { width: 280px; max-width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px 0 36px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff ${SVG('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4')} no-repeat 12px 50% / 16px 16px; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
 ${A} ${FU} input.fu-search::placeholder { color: #69707c; opacity: 1; }
 ${A} ${FU} input.fu-search:focus { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
@@ -2537,7 +2537,11 @@ ${A} ${FU} .fu-empty .fu-empty-go:hover { color: #14532d; text-decoration: under
 ${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {
-${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) 118px; } /* the buttons' column a fixed width, so the headings line up with the rows (an auto column sized itself to the empty heading cell; QA of 7 Dec 2026) */
+${A} ${FU} .fu-row.live { grid-template-columns: 40px minmax(176px, 2fr) minmax(72px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) 118px; } /* the buttons' column a fixed width, so the headings line up with the rows (an auto column sized itself to the empty heading cell; QA of 7 Dec 2026) */
+/* Round 9 (10 Dec 2026): at 910 px the row number ("107" in 32px less its two 12px paddings), the stage ("Inquiry" in a 48px column) and,
+   once those had room, the intake chip ran past their cells into the next one. The number keeps its place (40px, no right padding),
+   the stage and the student columns hold their words; the interest level gives the room and wraps inside its cell as before. */
+${A} ${FU} .fu-row.live > .fu-num, ${A} ${FU} .fu-row.live.head > :first-child { padding-right: 0; }
 /* Follow-up QA of 7 Dec 2026 at 910px: the interest level and the pill kept whole, the two buttons one above the other. */
 ${A} ${FU} .fu-tgv { width: auto; }
 ${A} ${FU} .fu-act { flex-direction: column; align-items: stretch; }
@@ -3780,7 +3784,8 @@ ${TL} .tda-view:hover { background: rgba(255, 255, 255, .6); }
 ${TT} .tda-view[aria-selected="true"] { font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
 ${TL} .tda-view[aria-selected="true"], ${TL} .tda-view[aria-selected="true"]:hover { background: #fff; color: #16181d; }
 ${TT} .tda-view-n { margin: 0; padding: 0; background: none; font-size: 12px; line-height: 16px; font-weight: 500; }
-${TL} .tda-view-n, ${TL} .tda-view[aria-selected="true"] .tda-view-n { color: #69707c; background: none; }
+/* Round 9 (10 Dec 2026): a count on the grey switch (#f0f2f5) was #69707c, 4.4 to 1 (axe color-contrast, under 4.5): one step darker. */
+${TL} .tda-view-n, ${TL} .tda-view[aria-selected="true"] .tda-view-n { color: #636a76; background: none; }
 ${TT} .tda-view .td-view-dot { position: static; display: inline-block; width: 6px; height: 6px; margin: 0; border-radius: 3px; }
 ${TL} .tda-view .td-view-dot { background: #b42318; }
 ${TT} .tda-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }

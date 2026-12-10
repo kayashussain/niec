@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'Sa4xE4ReIf' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'JaJqYB2H2X'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'd_PuDOR6v7'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -182,9 +182,9 @@
   header.innerHTML = `
     <button type="button" class="niec-toggle" aria-label="Fold the menu" aria-expanded="true" title="Fold the menu"><span class="niec-fold-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path class="niec-fold-one" d="M15 6l-6 6 6 6"/><path class="niec-fold-two" d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></span><span class="niec-fold-lbl">Fold the menu</span></button>
     <a class="niec-brand" href="/today" title="Home" id="niecHome" aria-label="Student Recruit 360 home">
-      <span class="niec-sr" aria-hidden="true">SR</span><span class="niec-brand-name">Student Recruit 360</span>
+      <span class="niec-sr" aria-hidden="true" data-glyph="SR"></span><span class="niec-brand-name">Student Recruit 360</span>
     </a>
-    <button type="button" class="niec-search" aria-label="Search a student or go to a page" title="Search a student or go to a page"><span class="niec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span><span class="niec-search-lbl">Search</span><kbd class="niec-kbd" aria-hidden="true">Ctrl K</kbd></button>
+    <button type="button" class="niec-search" aria-label="Search a student or go to a page" title="Search a student or go to a page"><span class="niec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span><span class="niec-search-lbl">Search</span> <kbd class="niec-kbd" aria-hidden="true" data-glyph="Ctrl K"></kbd></button>
     <button type="button" class="niec-burger" aria-expanded="false" aria-controls="niecNav"><span class="niec-burger-ico" aria-hidden="true"></span><span class="niec-burger-lbl">Menu</span></button>
     <nav class="niec-nav" id="niecNav" aria-label="Pages"></nav>
     <div class="niec-account"></div>`;
@@ -277,7 +277,7 @@
   let paletteLinks = [];
   // The Search button at the top of the menu (the approved menu design, 6 Dec 2026) opens the same quick search as Ctrl K (Cmd K on a Mac).
   const searchBtn = header.querySelector('.niec-search');
-  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) searchBtn.querySelector('.niec-kbd').textContent = '⌘K';
+  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) searchBtn.querySelector('.niec-kbd').dataset.glyph = '⌘K';
   searchBtn.addEventListener('click', () => { if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
@@ -473,9 +473,9 @@
     const initials = String(me.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const account = header.querySelector('.niec-account');
     account.innerHTML = `
-      <button type="button" class="niec-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${esc(me.name)}">
-        <span class="niec-avatar" aria-hidden="true">${esc(initials)}</span>
-        <span class="niec-account-text"><span class="niec-account-name" title="${esc(me.name)}">${esc(me.name)}</span><span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
+      <button type="button" class="niec-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${esc(me.name)}${me.roleLabel ? `, ${esc(me.roleLabel)}` : ''}">
+        <span class="niec-avatar" aria-hidden="true" data-glyph="${esc(initials)}"></span>
+        <span class="niec-account-text"><span class="niec-account-name" title="${esc(me.name)}">${esc(me.name)}</span> <span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
         <span class="niec-caret" aria-hidden="true">${ICONS['chevron-up']}</span>
       </button>
       <div class="niec-menu" role="menu" hidden>
