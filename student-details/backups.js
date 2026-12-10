@@ -4,6 +4,8 @@
 // one compressed file in the data folder (daily-backups/). Copies older than 30 days are deleted. Every restore first
 // saves a "before restore" copy, so a restore can itself be undone. Accounts and passwords are never part of a backup
 // (restoring an old copy must not bring back a person who has since been removed).
+// Answer 81 (10 Dec 2026): the copy also holds the course links and each student's documents list, and Admin's Restore page offers the
+// student cards (notes, applications, tasks, history, the documents list and the course links) with All Students or alone.
 //
 // The server may be put to sleep by the host overnight, so a timer alone is not enough: `tick()` runs at the start of
 // every request too, and makes the copy for the most recent 6 p.m. if it is missing. Nothing changes in the data
@@ -116,7 +118,7 @@ function createBackups(dir, collect, { now = () => new Date() } = {}) {
 
   // What restoring a backup would change, so the decision is made knowing it: for each part, how many are in the backup
   // and now, how many would come back, how many would be lost (added after the backup), and how many differ.
-  // `live` is { students, facts, partners } as they are right now.
+  // `live` is { students, facts, partners, cards } as they are right now.
   function compare(snap, live) {
     const canon = (v, skip) => (Array.isArray(v) ? v.map((x) => canon(x, skip))
       : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => !skip.includes(k)).sort().map((k) => [k, canon(v[k], skip)])) : v);
@@ -124,16 +126,21 @@ function createBackups(dir, collect, { now = () => new Date() } = {}) {
     const diff = (a, b, nameOf, skip = []) => {
       const out = { backup: a.size, now: b.size, comeBack: 0, lost: 0, changed: 0, comeBackNames: [], lostNames: [] };
       a.forEach((v, k) => {
-        if (!b.has(k)) { out.comeBack += 1; if (out.comeBackNames.length < 5) out.comeBackNames.push(nameOf(v)); } else if (!same(v, b.get(k), skip)) out.changed += 1;
+        if (!b.has(k)) { out.comeBack += 1; if (out.comeBackNames.length < 5) out.comeBackNames.push(nameOf(v, k)); } else if (!same(v, b.get(k), skip)) out.changed += 1;
       });
-      b.forEach((v, k) => { if (!a.has(k)) { out.lost += 1; if (out.lostNames.length < 5) out.lostNames.push(nameOf(v)); } });
+      b.forEach((v, k) => { if (!a.has(k)) { out.lost += 1; if (out.lostNames.length < 5) out.lostNames.push(nameOf(v, k)); } });
       return out;
     };
     const rows = (wb) => { const m = new Map(); ((wb && wb.sheets) || []).forEach((sh) => (sh.rows || []).forEach((r) => m.set(`${sh.id}|${r._id}`, r))); return m; };
     const items = (list) => new Map((Array.isArray(list) ? list : []).map((u) => [u.id, u]));
     const person = (r) => [r['FIRST NAME'], r['LAST NAME']].filter(Boolean).join(' ').trim() || 'A student without a name';
+    // A card is named by its student (in the students of now, else of the backup).
+    const names = new Map();
+    [live.students, snap.students].forEach((wb) => rows(wb).forEach((r, k) => { const id = k.split('|')[1]; if (!names.has(id)) names.set(id, person(r)); }));
+    const cardsOf = (c) => new Map(c && typeof c === 'object' && !Array.isArray(c) ? Object.entries(c) : []);
     return {
       students: snap.students ? diff(rows(snap.students), rows(live.students), person) : null,
+      cards: snap.cards && typeof snap.cards === 'object' && !Array.isArray(snap.cards) ? diff(cardsOf(snap.cards), cardsOf(live.cards), (v, k) => names.get(k) || 'A card without a student') : null,
       facts: snap.facts ? diff(items(snap.facts), items(live.facts), (u) => u.name, ['updatedAt', 'updatedBy']) : null,
       partners: snap.partners ? diff(items(snap.partners), items(live.partners), (u) => u.name, ['updatedAt', 'updatedBy']) : null,
     };

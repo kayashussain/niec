@@ -152,7 +152,46 @@ function createStudentFiles({ dir }) {
     return null;
   }
 
-  return { index, listFor, save, file, remove, sameAs, root };
+  // Every student's list of documents as kept (index.json), for the daily backup (answer 81, 10 Dec 2026): { <student id>: { files } }.
+  // Only the lists: the files themselves stay in their folders, as the partners' agreement files do.
+  function lists() {
+    const out = {};
+    let ids = [];
+    try { ids = fs.readdirSync(root); } catch (e) { return out; }
+    ids.filter((id) => ID_RE.test(id)).forEach((id) => {
+      try {
+        const raw = JSON.parse(fs.readFileSync(indexFile(id), 'utf8'));
+        if (raw && raw.files && typeof raw.files === 'object' && Object.keys(raw.files).length) out[id] = raw.files;
+      } catch (e) { /* no list, or a damaged one: nothing to keep */ }
+    });
+    return out;
+  }
+  // Puts back the lists of a backup (answer 81) without ever losing a file kept now: an entry comes back only where the student's list
+  // has nothing in that place today and its file is still in the folder (a newer upload replaced and deleted the old file, so its old
+  // entry would name nothing). Returns how many entries came back.
+  function restoreLists(saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return 0;
+    let back = 0;
+    Object.keys(saved).filter((id) => ID_RE.test(id)).forEach((id) => {
+      const from = saved[id];
+      if (!from || typeof from !== 'object') return;
+      let raw = {};
+      try { raw = JSON.parse(fs.readFileSync(indexFile(id), 'utf8')) || {}; } catch (e) { raw = {}; }
+      const files = raw.files && typeof raw.files === 'object' ? { ...raw.files } : {};
+      let added = 0;
+      Object.entries(from).forEach(([k, e]) => {
+        if (files[k] || !e || typeof e.stored !== 'string' || !/^[a-z0-9-]+\.[a-z]{3,4}$/.test(e.stored)) return;
+        if (!fs.existsSync(path.join(folderOf(id), e.stored))) return;
+        files[k] = e; added += 1;
+      });
+      if (!added) return;
+      writeFileAtomic(indexFile(id), JSON.stringify({ ...raw, files }, null, 2));
+      back += added;
+    });
+    return back;
+  }
+
+  return { index, listFor, save, file, remove, sameAs, root, lists, restoreLists };
 }
 
 module.exports = { createStudentFiles, MAX_BYTES, KINDS };

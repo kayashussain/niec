@@ -279,6 +279,8 @@ const cards = createCards(DATA_DIR);
 const stageLog = require('./stage-log');
 const messages = createMessages(DATA_DIR);
 const courseLinks = createCourseLinks(DATA_DIR);
+// Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json; their lists are in the daily backup (answer 81).
+const studentFiles = require('./student-files').createStudentFiles({ dir: DATA_DIR });
 // The university pages' pictures, fetched once and kept in the data folder (media-cache.js).
 const { createMediaCache, pictureAddresses } = require('./media-cache');
 const { logoFinder } = require('./uni-logos');
@@ -308,7 +310,11 @@ const partnerProfile = require('./partner-profile').createPartnerProfile({ facts
 const backups = createBackups(DATA_DIR, () => ({
   // The partners' portal passwords go into the copy sealed, as they are kept in their files (secret-box.js; the owner, 28 Nov 2026).
   students: current, facts: facts.all(), partners: direct.sealedAll(),
-  cards: cards.all(), b2b: b2b.sealedAll(), agents: agents.sealedAll(), planning: planning.all(), templates: messages.stored(), sourceOptions: sourceOptions.stored(),
+  cards: cards.all(), b2b: b2b.sealedAll(), agents: agents.sealedAll(),
+  // Answer 81 (10 Dec 2026): the course links people found or typed, and each student's list of documents (the files stay in their
+  // folders), so a restore of the cards brings the whole card back.
+  courseLinks: courseLinks.stored(), studentDocuments: studentFiles.lists(),
+  planning: planning.all(), templates: messages.stored(), sourceOptions: sourceOptions.stored(),
   // The Mock Team's bookings and the list of interview guidelines (the files themselves stay in guideline-files/, as agreement files do).
   mockBookings: mockBookings.all(), mockGuidelines: mockGuidelines.all(),
   // Admin's Apply through choices.
@@ -1735,7 +1741,7 @@ const portal = createPortalApi({
   mockTeam: () => portalBookings,
   offsiteOn: () => offsite.enabled(),
   // Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json and its daily copies.
-  studentFiles: require('./student-files').createStudentFiles({ dir: DATA_DIR }),
+  studentFiles,
 });
 // The student's own portal was removed in version 1.1 (the owner, 29 Nov 2026: no student access for now).
 // Bookings and Interview guidelines (mock-team-api.js). The emails go from the consultancy's own mailbox (Users, email settings).
@@ -1901,7 +1907,14 @@ function putBack(snap, parts, changed) {
   }
   if (parts.includes('facts')) { facts.restoreAll(snap.facts); changed.push('facts'); done.push('Universities'); }
   if (parts.includes('partners')) { direct.restoreAll(snap.partners); changed.push('partners'); done.push('the Partner Universities'); }
-  if (parts.includes('cards')) { cards.restoreAll(snap.cards); changed.push('cards'); done.push('the student cards'); }
+  if (parts.includes('cards')) {
+    // Answer 81: the cards (notes, applications, tasks, history) with the course links and the documents lists of the same day, when the
+    // backup holds them (copies made before 10 Dec 2026 hold the cards only). A document list only gains back what still has its file.
+    cards.restoreAll(snap.cards); changed.push('cards');
+    if (snap.courseLinks && typeof snap.courseLinks === 'object') courseLinks.restoreAll(snap.courseLinks);
+    if (snap.studentDocuments && typeof snap.studentDocuments === 'object') studentFiles.restoreLists(snap.studentDocuments);
+    done.push(snap.courseLinks ? 'the student cards and the course links' : 'the student cards');
+  }
   if (parts.includes('records')) {
     changed.push('records');
     if (Array.isArray(snap.b2b)) b2b.restoreAll(snap.b2b);
@@ -1939,7 +1952,7 @@ async function handleRestore(req, res, urlPath) {
   if (urlPath === '/api/restore/backups' && req.method === 'GET') {
     return sendJSON(res, 200, {
       backups: backups.list(), keepDays: KEEP_DAYS, hour: BACKUP_HOUR, nextDue: backups.dueDay(),
-      now: { students: current ? current.sheets.reduce((n, s) => n + s.rows.length, 0) : null, facts: facts.list().length, partners: direct.list().length },
+      now: { students: current ? current.sheets.reduce((n, s) => n + s.rows.length, 0) : null, facts: facts.list().length, partners: direct.list().length, cards: Object.keys(cards.all() || {}).length },
     });
   }
   if (urlPath === '/api/restore/offsite' && req.method === 'GET') return sendJSON(res, 200, offsite.status()); // never the keys, only whether it works
@@ -1954,7 +1967,7 @@ async function handleRestore(req, res, urlPath) {
     if (!BACKUP_ID.test(id)) return sendJSON(res, 400, { error: 'Choose a backup to compare.' });
     const snap = backups.read(id);
     if (!snap) return sendJSON(res, 404, { error: 'That backup could not be read.' });
-    return sendJSON(res, 200, backups.compare(snap, { students: current, facts: facts.all(), partners: direct.all() }));
+    return sendJSON(res, 200, backups.compare(snap, { students: current, facts: facts.all(), partners: direct.all(), cards: cards.all() }));
   }
   // Look at a backup (read only): the real pages (Student Details, Universities, Partner Universities) are opened on the
   // backup's data with ?backup=ID and ask for it here, in the same shape the live data has.
