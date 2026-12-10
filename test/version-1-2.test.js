@@ -12,14 +12,14 @@ test('1.2: payments, CAS, lodging and visas are counted from their saved days, n
     row('CAS Stage'), // no Payment Date: not paid
     row('CAS Stage', { 'PAYMENT DATE': '2026-11-01' }), // paid
     row('Visa Issued'), // no dates at all: nothing after the mock counted
-    row('Visa Issued', { 'VISA RECEIVED DATE': '2026-11-02' }), // the visa proves every earlier step
+    row('Visa Issued', { 'VISA RECEIVED DATE': '2026-11-02' }), // the visa proves every earlier step but the payment (answer 73)
     row('Payment Stage', { 'PAYMENT DATE': 'pending' }), // a word is not a day
   ] }] };
   const d = D.buildDashboard(wb, {});
-  assert.strictEqual(d.kpis.paymentsMade, 2);
+  assert.strictEqual(d.kpis.paymentsMade, 1, 'answer 73: only the saved Payment Date');
   assert.strictEqual(d.kpis.visaIssued, 1, 'the visa date counts, the stage alone does not');
   assert.strictEqual(d.kpis.conversionRate, 20);
-  assert.deepStrictEqual(d.quality.atStageNoDate, { paid: 2, cas: 1, lodged: 1, visa: 1 }, 'the students to fill in');
+  assert.deepStrictEqual(d.quality.atStageNoDate, { paid: 3, cas: 1, lodged: 1, visa: 1 }, 'the students to fill in (answer 73: the visa without a Payment Date too)');
   // The first steps still count from Mock Stage onward (a team cannot move a student there without them).
   assert.strictEqual(D.buildDashboard({ sheets: [{ id: 's', name: 'Jan', rows: [row('Mock Stage')] }] }, {}).kpis.applicationsSubmitted, 1);
 });

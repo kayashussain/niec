@@ -185,7 +185,8 @@ test('teams 1: All Students opens an earlier intake only for a student the team 
   assert.strictEqual(Teams.seesRowOnEarlier(asha, { [S]: 'Application Stage' }), true);
   assert.strictEqual(Teams.seesRowOnEarlier(asha, { [S]: 'Visa Issued' }), false, 'a student the team only browses does not keep January in front');
   const app = read('student-details/app.js');
-  assert.match(app, /shownSheets\(\)\.find\(\(s\) => s !== latest && s\.rows\.some\(\(r\) => Teams\.seesRowOnEarlier\(me, r\)\)\)/);
+  // Answer 73: an intake earlier than the one opened (the season worked now), as before.
+  assert.match(app, /shownSheets\(\)\.find\(\(s\) => s !== latest && earlier\(s\) && s\.rows\.some\(\(r\) => Teams\.seesRowOnEarlier\(me, r\)\)\)/);
 });
 
 test('the page code of the other fixes', () => {

@@ -125,6 +125,9 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `Server error ${res.status}`);
       if (mine !== loading) return;
+      // Clear activity is Admin's only (answer 73): the Manager's page has no Clear button.
+      if (json.canClear !== true && $('clear')) $('clear').remove();
+      else if (json.canClear === true) $('clear').hidden = false;
       events = more ? events.concat(json.events) : json.events;
       total = json.total;
       summary(json.summary);
@@ -154,6 +157,7 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
   }));
 
   // Starts the record again from zero (Admin only). The server notes who cleared it as the first entry.
+  // Starts hidden; shown once the server says this is Admin (answer 73).
   $('clear').addEventListener('click', async () => {
     const yes = await NiecUI.confirm('Every record is deleted. This cannot be undone.',
       { title: 'Clear all saved activity?', confirmText: 'Clear activity', danger: true });

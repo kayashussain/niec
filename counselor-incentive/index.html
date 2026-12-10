@@ -1038,8 +1038,9 @@ async function loadAll() {
     syncBannerEl.innerHTML = state.syncOk
       ? ''
       : `<div class="banner error">⚠ ${esc(syncRes.error || 'Could not read All Students.')}</div>`;
+    // Answer 73 (10 Dec 2026): it opens on the season worked now (the server's `worked`), as every page; a tab chosen stays while the page is open.
     if (!state.activeIntake || !state.intakes.includes(state.activeIntake)) {
-      state.activeIntake = state.intakes[0] || null;
+      state.activeIntake = (syncRes.worked && state.intakes.includes(syncRes.worked) ? syncRes.worked : state.intakes[0]) || null;
     }
     render();
   } catch (e) {

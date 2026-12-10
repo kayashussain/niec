@@ -755,10 +755,16 @@
     const list = all.filter((m) => !searchQ || fold(`${m.name} ${m.lines.map((l) => l.text).join(' ')}`).includes(fold(searchQ)));
     if (!list.length) { box.append(appClear(searchQ ? `No student matches “${searchQ}”` : 'Nothing is missing', searchQ ? 'Try another word.' : 'Every detail is in.', null)); return box; }
     box.append(el('h2', 'tda-gh', `${plural(list.length, 'student has', 'students have')} something missing`));
-    const panel = el('div', 'tdx-list tda-panel');
     if (!missStarted) { missStarted = true; const f = list[0]; missOpen.add(f.id || f.name); }
-    list.forEach((m) => panel.append(missingRowApp(m, refresh, m.id || m.name)));
-    box.append(panel);
+    // Every open intake (answer 73, 10 Dec 2026): the server sends them newest first; with more than one, each has its own heading.
+    const intakes = [...new Set(list.map((m) => m.intake || ''))];
+    intakes.forEach((name) => {
+      const mine = list.filter((m) => (m.intake || '') === name);
+      if (intakes.length > 1) box.append(el('h3', 'tda-gh tda-gh-intake', `${name || 'No intake'} \u00b7 ${plural(mine.length, 'student', 'students')}`));
+      const panel = el('div', 'tdx-list tda-panel');
+      mine.forEach((m) => panel.append(missingRowApp(m, refresh, m.id || m.name)));
+      box.append(panel);
+    });
     return box;
   }
   // The Application Team's Missing details (the owner, 23 Nov 2026, approved design F5): one student per row with an arrow, "N things missing"

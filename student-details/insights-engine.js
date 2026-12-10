@@ -11,8 +11,8 @@
 //     step, so an old sheet without dates still reads right.
 //   - Every finding carries the numbers it rests on, why it matters, the decision it asks for and how to measure it.
 
-const { isoDate, progressOf, stageGaps, LEFT, median, visaRefused } = require('./dashboard-stats');
-const { newestSheet } = require('../shared/teams');
+const { isoDate, progressOf, stageGaps, paymentDateMissing, LEFT, median, visaRefused } = require('./dashboard-stats');
+const { newestSheet, workedSheet } = require('../shared/teams');
 const { localDate } = require('../shared/server-utils');
 const { eventFor } = require('./source-options');
 const { plainPartner } = require('./card-fields');
@@ -57,7 +57,7 @@ function readStudents(workbook, cards) {
       out.push({
         id: row._id, sheetId: sheet.id, intake: sheet.name, sheetIndex,
         name: `${text(row['FIRST NAME'])} ${text(row['LAST NAME'])}`.trim(),
-        status, p, left, refused, visa: Boolean(p.reached.visa), active: !left && !p.reached.visa && status !== 'Visa Issued',
+        status, p, left, refused, payDayMissing: paymentDateMissing(row), visa: Boolean(p.reached.visa), active: !left && !p.reached.visa && status !== 'Visa Issued',
         inquiry: status === 'Inquiry',
         source: text(row['STUDENT SOURCE']), detail: text(prof.sourceDetail),
         level: text(prof.studyLevel), subject: text(prof.subject), where: text(prof.location), budget: text(prof.budget),
@@ -363,7 +363,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
   const closedIds = new Set(sheets.filter((sh) => (startOf(sh) ? dayNumber(startOf(sh)) < todayNumber : sh !== newest)).map((sh) => sh.id));
   all.forEach((s) => { s.closed = closedIds.has(s.sheetId); });
   const everyIntake = sheetId === 'all';
-  const selectedSheet = everyIntake ? null : (sheets.find((s) => s.id === sheetId) || newestSheet(sheets) || null);
+  const selectedSheet = everyIntake ? null : (sheets.find((s) => s.id === sheetId) || workedSheet(sheets.filter((s) => !s.hidden), now) || newestSheet(sheets) || null); // answer 73: the season worked now
   const students = everyIntake ? all : all.filter((s) => selectedSheet && s.sheetId === selectedSheet.id);
   const plan = { targets: {}, spend: [], events: [], decisions: [], market: [], settings: {}, ...planning };
   const spendLines = plan.spend.filter((l) => everyIntake || !l.intake || (selectedSheet && l.intake === selectedSheet.id));
@@ -547,8 +547,9 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
   // whose date is missing are not counted for that step; the list says how many, so Admin fills the dates in.
   {
     const gaps = { paid: 0, cas: 0, lodged: 0, visa: 0 };
-    students.forEach((s) => { const g = stageGaps(s.status, s.p); Object.keys(gaps).forEach((k) => { if (g[k]) gaps[k] += 1; }); });
-    const lines = [[gaps.paid, 'at CAS Stage or later with no Payment Date'], [gaps.cas, 'at Visa Lodge or later with no CAS Received Date'],
+    // Answer 73: a CAS or visa day (or an amount) with no payment day is a missing Payment Date too, at any stage.
+    students.forEach((s) => { const g = { ...stageGaps(s.status, s.p) }; if (s.payDayMissing) g.paid = true; Object.keys(gaps).forEach((k) => { if (g[k]) gaps[k] += 1; }); });
+    const lines = [[gaps.paid, 'with no Payment Date (at CAS Stage or later, or with a CAS or visa day)'], [gaps.cas, 'at Visa Lodge or later with no CAS Received Date'],
       [gaps.lodged, 'at Visa Lodge or later with no Visa Lodge Date'], [gaps.visa, 'at Visa Issued with no Visa Received Date']].filter(([n]) => n > 0);
     const total = lines.reduce((n, [x]) => n + x, 0);
     if (total) {

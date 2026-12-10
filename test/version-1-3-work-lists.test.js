@@ -20,7 +20,7 @@ test('a branch counts paid, applied and mocked by the Dashboard rule', () => {
   const row = (stage, extra = {}) => ({ 'FIRST NAME': 'A', 'APPLICATION STATUS': stage, ...extra });
   const rows = [
     row('Payment Stage', { 'TUITION FEE DEPOSIT(1st Installment)': '8000' }), // a deposit amount, no Payment Date
-    row('Payment Stage', { 'CAS REQUESTED DATE': '2026-11-02' }), // a CAS requested day proves the payment
+    row('Payment Stage', { 'CAS REQUESTED DATE': '2026-11-02' }), // a CAS requested day is no payment (answer 73, 10 Dec 2026)
     row('Mock Stage'), // applied and offer from Mock Stage onward
     row('Payment Stage', { 'PAYMENT DATE': 'pending' }), // a word is no payment; held a mock by the stage
     row('Application Stage'),
@@ -29,7 +29,7 @@ test('a branch counts paid, applied and mocked by the Dashboard rule', () => {
   const m = branchInsights(students, '2026-12-02', ['Jan Intake 2027']).intakes[0].m;
   const dash = D.buildDashboard({ sheets: [{ id: 's', name: 'Jan Intake 2027', rows }] }, { today: new Date('2026-12-02T06:00:00Z') });
   assert.strictEqual(m.paid, dash.kpis.paymentsMade, 'paid as on the Dashboard');
-  assert.strictEqual(m.paid, 2);
+  assert.strictEqual(m.paid, 1);
   assert.strictEqual(m.applied, dash.kpis.applicationsSubmitted, 'applied as on the Dashboard');
   assert.strictEqual(m.applied, 4);
   assert.strictEqual(m.offered, dash.kpis.offersReceived);
@@ -209,7 +209,8 @@ test('a branch: its Dashboard draws its Needs attention, and Missing details nam
 
 test('a branch\'s Missing details takes the stage-without-date lines', () => {
   const api = read('student-details/portal-api.js');
-  assert.match(api, /if \(branchLook\) wrong\.filter\(\(c\) => \/\^\(stage-no-date\|order\):\/\.test\(c\.key\)\)/);
+  // Answer 73: and the Payment Date missing line.
+  assert.match(api, /if \(branchLook\) wrong\.filter\(\(c\) => \/\^\(stage-no-date:\|order:\|pay-day-missing:\)\/\.test\(c\.key\)\)/);
 });
 
 test('a matched mock not answered: Missing details opens its Feedback task, or Bookings asks for it (never a dead end)', { timeout: 120000 }, async (t) => {

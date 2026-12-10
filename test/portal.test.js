@@ -260,7 +260,9 @@ test('B2B partners keep their commission structure and contacts apart from the P
 // ---- the decision figures ----
 
 const demo = buildDemo({ today: '2026-11-11' });
-const figures = (extra = {}) => buildInsights({ workbook: demo.workbook, cards: demo.cards, planning: demo.planning, b2b: demo.b2b, today: '2026-11-11', admin: true, ...extra });
+// On 11 Nov 2026 the season worked now is September 2026 (answer 10), which the page would open on (answer 73); these figures are of
+// the January 2027 intake, so it is asked for by its id.
+const figures = (extra = {}) => buildInsights({ workbook: demo.workbook, cards: demo.cards, planning: demo.planning, b2b: demo.b2b, today: '2026-11-11', admin: true, sheetId: 'sheet-mq9v1e00demo3', ...extra });
 
 test('the sample data is made up: no real email or phone number', () => {
   const rows = demo.workbook.sheets.flatMap((s) => s.rows);

@@ -529,6 +529,20 @@ section 4 there says who is doing what.
     Education Consultancy (partner-names.js ALSO; nothing stored rewritten).
 
 
+## The owner's answer (10 Dec 2026, answer 73: payments, Activity, Missing details and the season each page opens on)
+
+73. **"Payment made" counts only a saved payment** (decision 2): a payment day (or an installment amount, as the card's Payment tab
+    shows it), never a CAS or visa day without one; the Dashboard, Insights, a branch's figures, Events, the Follow-up step labels and
+    the card agree (`progressOf` in `dashboard-stats.js`, `reachedOf` in `branch-insights.js`). A student with a CAS or visa day (or an
+    amount) and no Payment Date is listed as **"Payment Date missing"** (`paymentDateMissing`): Details to check on the card and on
+    Admin's Today, a branch's Missing details, the Dashboard's data line. Nothing stored changes. **Clearing Activity is Admin's only**
+    (the server refuses the Manager; the Manager's page has no Clear button; the Manager still reads Activity without Incentive lines).
+    **The Application Team's Missing details covers every open intake** (the season worked now and every later one, and the newest
+    sheet; `openSheets` in `intake-window.js`), grouped by intake, newest first. **Every page with an intake choice opens on the
+    season worked now** (answer 10; `workedSheet` in `intake-window.js`, `Teams.workedSheet`): the Dashboard, Events and marketing,
+    Universities, All Students and its Show numbers, Incentive, a branch's and a team's Dashboard, the Mock numbers; Events no longer
+    opens on the intake chosen last. New students still go onto the newest sheet. See `test/answer-73.test.js`.
+
 ## The owner's answer (10 Dec 2026, answer 74: partner files and one commission part)
 
 74. **A partner keeps up to 60 files** (agreements and commission PDFs together; 20 before). **Partner Universities take PDFs only**,

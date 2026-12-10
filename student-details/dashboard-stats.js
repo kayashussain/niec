@@ -14,7 +14,7 @@
 // `quality.atStageNoDate` counts the students whose stage is past a step whose date is missing: Admin's list to fill in.
 
 const { parseNum, netTuitionFee } = require('./calc');
-const { newestSheet, LINE_STAGES, LEFT_STAGES } = require('../shared/teams');
+const { workedSheet, LINE_STAGES, LEFT_STAGES } = require('../shared/teams');
 const { localDate } = require('../shared/server-utils');
 const { plainPartner } = require('./card-fields');
 const { isBranchSource } = require('../counselor-incentive/calc');
@@ -155,15 +155,28 @@ function progressWorkedOut(row, status) {
   };
   const reached = {};
   STEPS.forEach((s) => { reached[s.key] = direct[s.key] || Boolean(s.fromStage && rank >= s.stage); });
-  // A later step proves every earlier one.
-  for (let i = STEPS.length - 2; i >= 0; i -= 1) {
-    if (STEPS[i + 1] && reached[STEPS[i + 1].key]) reached[STEPS[i].key] = true;
+  // A later step proves every earlier one, except the payment (the owner, 10 Dec 2026, answer 73): "Payment made" counts only a saved
+  // payment day, as the card's Payment tab ("Not paid yet" until one is saved). A CAS or visa day without it is not a payment; that
+  // student is listed under "Payment Date missing" (paymentDateMissing) for the day to be filled in.
+  let later = false;
+  for (let i = STEPS.length - 1; i >= 0; i -= 1) {
+    if (later && STEPS[i].key !== 'paid') reached[STEPS[i].key] = true;
+    later = later || reached[STEPS[i].key];
   }
-  // The CAS requested date also shows the payment was made.
-  if (dated(row, 'CAS REQUESTED DATE')) { reached.paid = true; reached.mock = true; reached.offer = true; reached.applied = true; }
+  // The CAS requested date shows the offer and the mock were there (not the payment: answer 73).
+  if (dated(row, 'CAS REQUESTED DATE')) { reached.mock = true; reached.offer = true; reached.applied = true; }
   const filledIn = STEPS.some((s) => reached[s.key] && !direct[s.key]);
   const furthest = STEPS.reduce((n, s, i) => (reached[s.key] ? i + 1 : n), 0); // 0 = none yet
   return { reached, direct, filledIn, furthest };
+}
+
+// Answer 73 (the owner, 10 Dec 2026): a CAS or visa day is saved (or a payment amount), but no payment day: the payment is not counted
+// (progressOf) and the student shows under Missing details as "Payment Date missing". Reported only; nothing is filled in.
+const AFTER_PAYMENT = ['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', 'VISA REFUSED DATE'];
+const PAY_DAYS = ['PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE'];
+function paymentDateMissing(row) {
+  if (PAY_DAYS.some((c) => dated(row, c))) return false;
+  return AFTER_PAYMENT.some((c) => dated(row, c)) || deposits(row) > 0;
 }
 
 // Version 1.2: which steps a student's stage is past while the step's own date is missing (so the step is not counted).
@@ -238,7 +251,8 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   const [year, month, day] = localDate(now).split('-').map(Number);
   const today = { year, month, day };
   const shown = (workbook.sheets || []).filter((s) => includeHidden || !s.hidden);
-  const selected = (shown.find((s) => s.id === sheetId) || newestSheet(shown) || { id: '' }).id;
+  // Answer 73 (10 Dec 2026): with no intake asked for, the season worked now (Teams.workedSheet), as every page opens.
+  const selected = (shown.find((s) => s.id === sheetId) || workedSheet(shown.filter((s) => !s.hidden), now) || workedSheet(shown, now) || { id: '' }).id;
   const nowMs = Date.UTC(year, month - 1, day);
 
   // Every student of every shown intake, read once.
@@ -379,4 +393,4 @@ function buildDashboard(workbook, { sheetId = '', includeHidden = false, today: 
   };
 }
 
-module.exports = { buildDashboard, stageGaps, isoDate, visaRefused, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, progressWorkedOut, PROGRESS_COLUMNS, median, deposits, chaseRules, CHASE_LABELS };
+module.exports = { buildDashboard, stageGaps, paymentDateMissing, isoDate, visaRefused, isHeadOfficeSource, isActiveHeadOfficeApplicant, ACTIVE_STATUSES, PIPELINE, LEFT, STEPS, progressOf, progressWorkedOut, PROGRESS_COLUMNS, median, deposits, chaseRules, CHASE_LABELS };

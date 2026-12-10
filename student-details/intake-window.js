@@ -187,5 +187,31 @@
     return byCode(code, date) ? code : null;
   }
 
-  return { of, readParts, label, short, choices, byCode, suggested, fromSheet, NAMES, SEASONS, TIME_ZONE };
+  // ---- the intake sheet a page opens on (the owner, 10 Dec 2026, answer 73) ----
+  // Every page with an intake choice opens on the season being worked now (answer 10: January 2027 until its last start month ends,
+  // then the next), not on the newest sheet: with April/May 2027 started, the Dashboard and Events opened on it while Universities
+  // opened on January 2027. `seasonKey` is the season a sheet's name is for, as a number (year * 12 + its main month), any year; a
+  // sheet named another way has none.
+  function seasonKey(name) {
+    const m = new RegExp(`\\b(${WORDS.join('|')})\\b[^\\d]{0,20}(\\d{4})\\b`, 'i').exec(String(name || ''));
+    if (!m) return null;
+    const month = WORDS.findIndex((w) => new RegExp(`^${w}$`, 'i').test(m[1]));
+    const s = SEASONS.find((x) => x.months.includes(month));
+    return s ? Number(m[2]) * 12 + s.main : null;
+  }
+  const nowKey = (date) => { const p = of(date).parts[0]; return p.year * 12 + SEASONS.find((x) => x.season === p.season).main; };
+  // The sheet of the season worked now, among `sheets` (the shown ones); when two are for it, the one further right. Null when none is:
+  // the caller then opens its newest sheet, as before.
+  function workedSheet(sheets, date) {
+    const key = nowKey(date);
+    const list = (sheets || []).filter((s) => s && seasonKey(s.name) === key);
+    return list.length ? list[list.length - 1] : null;
+  }
+  // The intakes still being worked: the season worked now and every later one (a sheet with no season in its name is not one).
+  function openSheets(sheets, date) {
+    const key = nowKey(date);
+    return (sheets || []).filter((s) => { const k = s ? seasonKey(s.name) : null; return k !== null && k >= key; });
+  }
+
+  return { of, readParts, label, short, choices, byCode, suggested, fromSheet, seasonKey, workedSheet, openSheets, NAMES, SEASONS, TIME_ZONE };
 }));
