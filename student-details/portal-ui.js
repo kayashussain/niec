@@ -444,7 +444,8 @@
     const labelOf = (id) => (teams.find((t) => t.id === id) || { label: id === 'head' ? 'Admin' : id }).label;
     const route = el('div', 'td-route');
     // A small chevron icon between the names, as Chrome draws a path (the QA review of 6 Dec 2026: no typed arrow character).
-    const arrow = () => { const a = el('span', 'td-arrow'); a.setAttribute('aria-label', 'to'); a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.3 6.7 14.6 12l-5.3 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return a; };
+    // The arrow is read as "to": an aria-label needs a role (axe, the agent round 4).
+    const arrow = () => { const a = el('span', 'td-arrow'); a.setAttribute('role', 'img'); a.setAttribute('aria-label', 'to'); a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.3 6.7 14.6 12l-5.3 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return a; };
     route.append(el('span', 'td-from-who', fromName));
     (Array.isArray(task.route) ? task.route : []).forEach((id) => route.append(arrow(), el('span', 'td-was', labelOf(id))));
     route.append(arrow(), el('span', 'td-to-who', toName));

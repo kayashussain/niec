@@ -768,7 +768,7 @@
     // state, the day and time, who took it, the answer after it) stays on each mock's line.
     // The Simple card: one line per mock, "Mock 1" on the left; on the right what happened ("Done 28 Jun 2026" in green, "Booked ...",
     // "Not yet" in grey) with the feedback written under it, then who took it.
-    const list = el('div', 'nc-rows lg-mock-list');
+    const list = el('dl', 'nc-rows lg-mock-list'); // a list of terms (each line's Mock N and what happened): axe, the agent round 4
     // A booking's time as Today and Bookings write it ("3:30 PM", not "15:30"; night review, 7 Dec 2026).
     const time12 = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); if (!m) return String(t || ''); const hh = Number(m[1]); return `${hh % 12 || 12}:${m[2]} ${hh < 12 ? 'AM' : 'PM'}`; };
     const mockLine = (n, chip, when, fb, bits) => {

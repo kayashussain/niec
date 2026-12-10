@@ -294,14 +294,51 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
   // Agents needing attention first (the most lines, the longest wait), then by name.
   const byAttention = (a, b) => b.attention.length - a.attention.length || Math.max(0, ...b.attention.map((x) => x.days || 0)) - Math.max(0, ...a.attention.map((x) => x.days || 0)) || a.name.localeCompare(b.name);
 
+  // The first day of an intake's first start month ("Jan Intake 2027": 2027-01-01; April/May: 1 April; September: 1 September), from
+  // its name (intake-window.js); '' when the name names no season.
+  function firstStart(name) {
+    const k = IntakeWindow.seasonKey(name);
+    if (k === null || k === undefined) return '';
+    const season = IntakeWindow.SEASONS.find((x) => x.main === k % 12);
+    return season ? `${Math.floor(k / 12)}-${String(season.months[0] + 1).padStart(2, '0')}-01` : '';
+  }
+  // The day of the last intake that stands where today stands for this intake (the same number of days before its first start month).
+  function samePoint(intake, prev) {
+    const cur = firstStart(intake); const was = firstStart(prev);
+    if (!cur || !was) return '';
+    const lead = Math.round((Date.parse(cur + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / DAY);
+    return new Date(Date.parse(was + 'T00:00:00Z') - lead * DAY).toISOString().slice(0, 10);
+  }
+  // One agent's students, applications and visas of an intake as they stood on `asOf`, from saved days only.
+  function pointOf(card, intake, asOf) {
+    let students = 0; let applications = 0; let visas = 0;
+    rowsOf(card).filter((x) => x.sheet.name === intake).forEach(({ row }) => {
+      const c = studentCard(row);
+      const added = addedOf(row, c);
+      if (added && added <= asOf) students += 1;
+      const days = portal.applicationsOf(row, c).map((a) => isoDate(a.applied) || isoDate(a.offer)).filter(Boolean);
+      if (!days.length && isoDate(row['APPLICATION SUBMISSION DATE'])) days.push(isoDate(row['APPLICATION SUBMISSION DATE']));
+      applications += days.filter((d) => d <= asOf).length;
+      const visa = isoDate(row['VISA RECEIVED DATE']);
+      if (visa && visa <= asOf) visas += 1;
+    });
+    return { students, applications, visas };
+  }
+
   function health(req) {
     const { intake, intakes } = intakeAsked(req);
     const full = Teams.hasAdminRights(req.user);
     const list = agents.all().map((card) => healthOf(card, intake, full));
     // Per agent, this intake against the one before it (round 3): the students, applications and visas there, so the list says who is
     // growing and who is slowing down. Only when one intake is chosen and an earlier one exists.
+    // The agent round 4 (10 Dec 2026, the recommended default, the owner to confirm): against the SAME POINT of the last intake, not the
+    // finished one. Today is N days before this intake's first start month; the last intake is counted as it stood N days before its own
+    // first start month (`asOf`), from saved days only (decision 2): a student added by then, an application submitted (or answered) by
+    // then, a visa received by then. A student or application with no saved day is not counted there. An intake whose start month cannot
+    // be read from its name is compared whole, as before (`asOf` empty).
     const prev = intake && intake !== 'all' ? intakes[intakes.indexOf(intake) + 1] || '' : '';
-    if (prev) list.forEach((h) => { const p = healthOf(agents.get(h.id), prev, full); h.trend = { intake: prev, students: p.students, applications: p.applications, visas: p.visas }; });
+    const asOf = prev ? samePoint(intake, prev) : '';
+    if (prev) list.forEach((h) => { const p = asOf ? pointOf(agents.get(h.id), prev, asOf) : healthOf(agents.get(h.id), prev, full); h.trend = { intake: prev, asOf, students: p.students, applications: p.applications, visas: p.visas }; });
     list.sort((a, b) => (a.status === 'Ended') - (b.status === 'Ended') || byAttention(a, b));
     return { intake, intakes, agents: list, managers: [...new Set(list.map((a) => a.manager).filter(Boolean))].sort(), statuses: [...new Set(list.map((a) => a.status))].sort() };
   }

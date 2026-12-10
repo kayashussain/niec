@@ -79,7 +79,8 @@
     document.body.append(back, drawer);
     { const kit = window.Motion; if (kit && kit.sheetIn && !kit.reduced()) kit.sheetIn(drawer, back); } // slides in from the right (motion.js)
     if (before && before.blur) before.blur();
-    frame.tabIndex = -1;
+    // An iframe takes the focus as it is; tabindex -1 (until the agent round 4) also took the card out of the Tab order (axe:
+    // frame-focusable-content), so a keyboard that left the card could not come back to it.
     frame.focus({ preventScroll: true });
     // The card takes a few seconds to arrive in the panel on the live server (2.5 to 4.3 s measured, 8 Dec 2026). Until it has, the
     // keyboard is in the frame's empty first page, where nothing heard Escape, so the panel stayed open. That empty page hears it now

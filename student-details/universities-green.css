@@ -243,7 +243,8 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody a.us-card:hov
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip { background: transparent !important; border: 0 !important; border-radius: 8px !important; color: var(--uv-ink2) !important; font-weight: 500 !important; font-size: 13px !important; box-shadow: none !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip:hover { color: var(--uv-ink) !important; background: transparent !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip.is-on, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip[aria-pressed="true"] { background: var(--uv-card) !important; color: var(--uv-ink) !important; box-shadow: 0 1px 2px rgba(22, 24, 29, .08) !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip-n { color: var(--uv-muted) !important; background: transparent !important; }
+/* The agent round 4 (10 Dec 2026, axe): the muted grey on the chip's #f0f2f5 was 4.44:1; #5c636e is 5.5:1 (every team, answer 20). */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip-n { color: #5c636e !important; background: transparent !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cclosed { color: var(--uv-ink2) !important; border: 1px solid var(--uv-line) !important; background: var(--uv-card) !important; border-radius: 8px !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-group-head { color: var(--uv-ink) !important; font-weight: 600 !important; font-size: 14px !important; background: transparent !important; border: 0 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-group-count, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cempty { color: var(--uv-muted) !important; font-weight: 400 !important; }

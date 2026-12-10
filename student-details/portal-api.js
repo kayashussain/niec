@@ -152,7 +152,10 @@ function createPortalApi({
   // answer it there (agent-portal.js); nobody at NIEC has the team 'agent', so it reaches no NIEC Today but Admin's, the Manager's and
   // the giver's. Other teams' tasks never reach an agent.
   const AGENT_TEAM = 'agent';
-  const givesAgentTasks = (user) => Boolean(user) && !Teams.isReadOnly(user) && (Teams.hasAdminRights(user) || teamsOf(user).includes('application'));
+  // The agent round 4 (10 Dec 2026, the recommended default, the owner to confirm): Business Development, which works with the agents
+  // (answer 76.4: watch, give tasks, write notes), gives the agent a task on its agents' students too, while it is switched on.
+  const bdGivesAgentTasks = (user) => process.env.SR360_BD === 'on' && Teams.watchOnly(user);
+  const givesAgentTasks = (user) => Boolean(user) && !Teams.isReadOnly(user) && (Teams.hasAdminRights(user) || teamsOf(user).includes('application') || bdGivesAgentTasks(user));
   // The agent card (Partners > Agents) that owns this student, working (not Ended); null for a student of no agent or of an agent that
   // has no card.
   function agentCardOfRow(row) {
@@ -2873,7 +2876,7 @@ function createPortalApi({
         if (!Teams.followupGivesTask(req.user, found.row)) { sendJSON(res, 403, { error: Teams.FOLLOWUP_TASK_REFUSAL }); return true; }
         if (text(body.team) === AGENT_TEAM) {
           // Answer 80.1: the student's own agent, from Admin, the Manager and the Application Team only.
-          if (!givesAgentTasks(req.user)) { sendJSON(res, 403, { error: 'Only Admin, the Manager and the Application Team give the agent a task.' }); return true; }
+          if (!givesAgentTasks(req.user)) { sendJSON(res, 403, { error: process.env.SR360_BD === 'on' ? 'Only Admin, the Manager, the Application Team and Business Development give the agent a task.' : 'Only Admin, the Manager and the Application Team give the agent a task.' }); return true; }
           const agentCard = agentCardOfRow(found.row);
           if (!agentCard) { sendJSON(res, 403, { error: 'This student is not an agent\'s student, so there is no agent to give the task to.' }); return true; }
           if (!agentLoginsOf(agentCard).length) { sendJSON(res, 400, { error: `${agentCard.name} has no login yet, so the task would reach no one.` }); return true; }

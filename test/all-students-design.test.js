@@ -12,7 +12,8 @@ test('All Students: one intake picker with + beside it, no Hide button, the tool
   const html = read('student-details/index.html');
   assert.ok(html.includes('id="intakePicker" class="as-picker" aria-haspopup="listbox"'));
   assert.ok(html.includes('id="addSheet" class="sheet-add-btn as-add"'), 'the + beside the picker');
-  assert.ok(html.includes('role="listbox" aria-label="Intakes" hidden'), 'the list of intakes opens from the picker');
+  // The agent round 4 (axe): the list opens from the picker; the listbox is its rows only, the search box sits outside it.
+  assert.ok(html.includes('id="intakeList" hidden>') && html.includes('id="sheetTabsList" role="listbox" aria-label="Intakes"'), 'the list of intakes opens from the picker');
   assert.ok(!/>\s*(Hide|Unhide)\s*</.test(html), 'no Hide or Unhide (the owner: "just give me the sheet drop down")');
   const bar = html.slice(html.indexOf('class="as-listbar"'), html.indexOf('class="table-wrap"'));
   for (const id of ['colorRow', 'delRow', 'undoBtn', 'redoBtn', 'filterBar', 'listCount']) assert.ok(bar.includes(`id="${id}"`), `${id} on the list's bar`);

@@ -53,7 +53,7 @@
 #agp#agp#agp#agp#agp#agp .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
 #agp#agp#agp#agp#agp#agp .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
 
-#agp#agp#agp#agp#agp#agp .ag-no { color: #9aa1ac !important; }
+#agp#agp#agp#agp#agp#agp .ag-no { color: #69707c !important; }
 #agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn) { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 16px !important; border: 1px solid #166534 !important; border-radius: 10px !important; background: #166534 !important; color: #ffffff !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
 #agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn):hover { background: #14532d !important; }
 #agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn).ag-plain { border-color: #e7e9ee !important; background: #ffffff !important; color: #16181d !important; }
@@ -121,7 +121,7 @@
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill.ok { background: #e6f2ea !important; color: #14532d !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
-#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-no { color: #9aa1ac !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-no { color: #69707c !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn) { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 16px !important; border: 1px solid #166534 !important; border-radius: 10px !important; background: #166534 !important; color: #ffffff !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn):hover { background: #14532d !important; }
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn).ag-plain { border-color: #e7e9ee !important; background: #ffffff !important; color: #16181d !important; }
@@ -190,7 +190,7 @@ section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: f
 #agp#agp#agp#agp#agp#agp .ag-win .ag-kv dd { margin: 0 !important; min-width: 0 !important; overflow-wrap: anywhere !important; white-space: pre-line !important; }
 
 #agp#agp#agp#agp#agp#agp .ag-win .ag-empty { margin: 0 !important; font-size: 14px !important; color: #69707c !important; }
-#agp#agp#agp#agp#agp#agp .ag-win .ag-no { color: #9aa1ac !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-no { color: #69707c !important; }
 
 #agp#agp#agp#agp#agp#agp .ag-win .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 10px !important; margin: 14px 0 0 !important; }
 #agp#agp#agp#agp#agp#agp .ag-win-foot { flex: none !important; padding: 14px 24px 18px !important; border-top: 1px solid #e7e9ee !important; }
@@ -229,7 +229,7 @@ section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: f
 .agp-kv.agp-kv.agp-kv dd { margin: 0 !important; min-width: 0 !important; color: #16181d !important; overflow-wrap: anywhere !important; }
 .agp-line.agp-line.agp-line { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; max-width: 100% !important; }
 .agp-account.agp-account.agp-account { font-variant-numeric: tabular-nums !important; letter-spacing: .02em !important; overflow-wrap: anywhere !important; }
-.agp-none.agp-none.agp-none { margin: 0 !important; color: #9aa1ac !important; font-size: 13px !important; }
+.agp-none.agp-none.agp-none { margin: 0 !important; color: #69707c !important; font-size: 13px !important; }
 .agp-docs.agp-docs.agp-docs { display: flex !important; flex-direction: column !important; gap: 8px !important; min-width: 0 !important; }
 .agp-doc.agp-doc.agp-doc { display: flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; padding: 8px 10px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; }
 .agp-logo.agp-logo.agp-logo { flex: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 40px !important; height: 40px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #f7f8fa !important; overflow: hidden !important; }
