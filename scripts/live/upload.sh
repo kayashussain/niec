@@ -57,7 +57,7 @@ TS=$(date -u +%Y-%m-%d-%H%M)
 for pair in niec:data Production:production-code; do
   $PY api2 Fileman fileop op=compress metadata=zip sourcefiles=/home2/studentr/${pair%%:*} destfiles=/home2/studentr/backups/${pair##*:}-$TS-before-$LABEL.zip doubledecode=0 > /dev/null
 done
-$PY uapi Fileman list_files dir=/home2/studentr/backups | python3 -c "import json,sys;l=[f for f in json.load(sys.stdin)['data'] if sys.argv[1] in f['file']];[print('backup',f['file'],f['size']) for f in l];sys.exit(0 if len(l)==2 else 1)" "$LABEL" || { echo "STOP: the two backups were not made."; exit 1; }
+$PY uapi Fileman list_files dir=/home2/studentr/backups | python3 -c "import json,sys;l=[f for f in json.load(sys.stdin)['data'] if sys.argv[1] in f['file']];[print('backup',f['file'],f['size']) for f in l];sys.exit(0 if len(l)==2 else 1)" "$TS-before-$LABEL" || { echo "STOP: the two backups were not made."; exit 1; }
 
 # 4. Live is what master had at BASE.
 bad=0
