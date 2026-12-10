@@ -576,6 +576,15 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        (added by the owner) do not: they see the applications, submit applications and make requests. (Which commission: still to be
        asked; NIEC's own commission from its partners is never shown to an agent until the owner says so.)
     4. **BD on agents' students: watch, give tasks and write notes;** no stage moves, no profile edits.
-    Nothing is built before the follow-up questions are answered; the new stored data is asked for first.
+    5. **The agent's commission is a share of NIEC's** (the owner, 10 Dec 2026): Admin uploads on Partners the commission NIEC receives
+       (e.g. University of West London 15%); **each agent has a "Commission share"** (e.g. 80/20: 80% to the agent, 20% kept by the head
+       office), set and changed at any time **by Admin only** on that agent. The agent's owner sees, per university, the share of NIEC's
+       rate: 80% of 15% = **12%** for West London; Greenwich through Awarded at 20% shows 80% of 20% = **16%**. Change the share to
+       70/30 and every figure follows. NIEC's own rate, the partner it goes through and the head office's part are never shown to an
+       agent. The rate used is the one of the partner the university goes through (Apply through, answer 70).
+    6. Not answered (the owner answered with point 5 instead), so built on the recommended choice until the owner says otherwise:
+       registration requests are approved by Admin, the Manager and BD; an agent's new student and its requests go as a task to BD,
+       who passes them to the Application Team. Stored data for this (registration requests, the agent link and owner flag on a user,
+       the commission share on the agent) is the owner's own design above; built in the demo first.
 77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
     date alone no longer counts as the payment (decision 2, answer 73).
