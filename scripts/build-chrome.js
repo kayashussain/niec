@@ -3399,6 +3399,8 @@ const PAGE_ONLY = {
 // branches' Today (.br-page) and every team's Today are not changed. Layout unchanged: the same two lists, rows and buttons.
 const PT_TODAY = ':is(.app-admin, .app-manager)';
 const HAND_TODAY = `
+/* The "something new" dot on a task row: the canvas green, not Chrome blue (shown on Admin's Today when an agent's request arrives, answer 76.7). */
+${L}${PT_TODAY} body .dw-page .tdx-new { background: #166534; }
 ${A}${PT_TODAY} body .p-page:has(.dw-page) { max-width: none; padding: 0 40px 28px; }
 ${L}${PT_TODAY}:has(.dw-page), ${L}${PT_TODAY} body:has(.dw-page), ${L}${PT_TODAY} body .p-page:has(.dw-page) { background: #fff; }
 ${A}${PT_TODAY} body .dw-page { max-width: none; margin: 0; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }

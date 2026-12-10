@@ -30563,6 +30563,8 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body dialog.p-dialog .p-dialo
 /* Live QA round 3 (7 Dec 2026): an Apple-look rule wrote "Mock Team" above the title for the Mock Team only; board G1 has no such line. */
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2).app-mock body #page.mt-page .p-head > div:first-child:has(#igSub)::before { content: none !important; display: none !important; }
 
+/* The "something new" dot on a task row: the canvas green, not Chrome blue (shown on Admin's Today when an agent's request arrives, answer 76.7). */
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page .tdx-new { background: #166534 !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .p-page:has(.dw-page) { max-width: none !important; padding: 0 40px 28px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager):has(.dw-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body:has(.dw-page), html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .p-page:has(.dw-page) { background: #fff !important; }
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2):is(.app-admin, .app-manager) body .dw-page { max-width: none !important; margin: 0 !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; letter-spacing: 0 !important; }
