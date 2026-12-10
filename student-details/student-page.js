@@ -1142,8 +1142,10 @@
     const who = (data.student && data.student.name) || 'this student';
     const yes = await window.NiecUI.confirm(`Remove ${f.name} from ${who}'s ${shown}? It is deleted and cannot be brought back.`, { title: 'Remove this file?', danger: true, confirmText: 'Remove', cancelText: 'Cancel' });
     if (!yes) return;
-    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(f.key)}/remove?slot=${f.slot || 1}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(f.key)}/remove?slot=${f.slot || 1}&at=${encodeURIComponent(f.uploadedAt || '')}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const json = await res.json().catch(() => ({}));
+    // Review 7: changed by someone else meanwhile (409): nothing removed; the card shows the documents as they are now.
+    if (res.status === 409) { try { data = await api('/api/cards/' + encodeURIComponent(id)); render(); } catch (e) { /* said below */ } }
     if (!res.ok) { say(json.error || 'The file was not removed. Please try again.', true); return; }
     if (Array.isArray(json.documents)) data.documents = json.documents;
     render();
@@ -1173,11 +1175,14 @@
     });
     return { input, sizes };
   }
-  async function sendDocument(key, ready, slot, confirm) {
-    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}${confirm ? '&confirm=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
+  // `at` (review 7): the upload time of the file this replaces, or "none" for a new place, so a change made meanwhile by someone else is
+  // refused (409) instead of replacing the wrong file.
+  async function sendDocument(key, ready, slot, confirm, at) {
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}${at ? `&at=${encodeURIComponent(at)}` : ''}${confirm ? '&confirm=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
     const json = await res.json().catch(() => ({}));
     // Answer 85: the same file as another of the student's documents comes back unsaved, to be asked about.
     if (res.status === 409 && json.warning === 'same-file') { const e = new Error(json.error); e.sameFile = json; throw e; }
+    if (res.status === 409) { const e = new Error(json.error || 'The file was not saved. Please try again.'); e.changed = true; throw e; } // review 7
     if (!res.ok) throw new Error(json.error || 'The file was not saved. Please try again.');
     if (Array.isArray(json.documents)) data.documents = json.documents;
     return json;
@@ -1267,16 +1272,23 @@
         ok.textContent = 'Uploading...';
         try {
           let r;
-          try { r = await sendDocument(t.key, ready, chosenSlot); } catch (err) {
+          const seen = docsOf(t.key).find((k) => (k.slot || 1) === chosenSlot);
+          const at = seen ? seen.uploadedAt || '' : 'none';
+          try { r = await sendDocument(t.key, ready, chosenSlot, false, at); } catch (err) {
             if (!err.sameFile) throw err;
             const o = err.sameFile;
             if (!(await checkAsk(`This is the same file as ${who}'s ${String(o.other || '').replace(/ Of /g, ' of ')} (${o.otherName}). Check that you chose the right document.`))) { againPick(); return; }
             ok.disabled = true; ok.textContent = 'Uploading...';
-            r = await sendDocument(t.key, ready, chosenSlot, true);
+            r = await sendDocument(t.key, ready, chosenSlot, true, at);
           }
           close(true); render();
           say(r.replaced ? `${t.name} replaced` : `${t.name} uploaded`);
-        } catch (err) { say(err.message, true); refresh(); }
+        } catch (err) {
+          // Review 7: the document was changed by someone else meanwhile: nothing saved; the window closes on the documents as they are now.
+          if (err.changed) { close(true); try { data = await api('/api/cards/' + encodeURIComponent(id)); } catch (e) { /* the card stays */ } render(); }
+          else refresh();
+          say(err.message, true);
+        }
       });
       body.append(form);
       setTimeout(() => pick.input.focus(), 0);

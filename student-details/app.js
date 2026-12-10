@@ -926,6 +926,7 @@
       if (!res.ok) return window.CardFields.hasApplication(student, []) ? (NiecUI.toast('The student could not be checked. Please try again in a moment.'), false) : null;
       info = await res.json();
     } catch (e) { return window.CardFields.hasApplication(student, []) ? false : null; }
+    if (info) deferCardApp.set(student._id, Boolean(info.application)); // review 7: the auto-move below need not ask again
     if (!info || !info.application) return null;
     const name = [student['FIRST NAME'], student['LAST NAME']].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
     if (!(info.intakes || []).length) {
@@ -944,6 +945,26 @@
   // it stays true whether a row was just set to Defer, or the next sheet was only just added.
   // A student who arrived here by being deferred stays put; once their status is changed
   // the marker goes, so deferring them again (setting Defer later) moves them on as usual.
+  // Review 7: whether a Defer student's card holds an application that the sheet does not show (GET /api/cards/:id/defer, Admin and the
+  // Manager): student id -> true / false. Asked once per student while the page is open; the sheet is drawn again once known (never
+  // while a cell is being typed in).
+  const deferCardApp = new Map();
+  const deferAsking = new Set();
+  function askDeferCardApp(ids) {
+    const fresh = ids.filter((rid) => !deferAsking.has(rid));
+    if (!fresh.length) return;
+    fresh.forEach((rid) => deferAsking.add(rid));
+    Promise.all(fresh.map((rid) => fetch(`/api/cards/${encodeURIComponent(rid)}/defer`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) deferCardApp.set(rid, Boolean(j.application)); }).catch(() => { /* asked again on the next open */ })))
+      .then(() => {
+        if (!fresh.some((rid) => deferCardApp.has(rid))) return;
+        const redraw = () => { if (midCell()) { setTimeout(redraw, 250); return; } renderBody(); };
+        redraw();
+      });
+  }
+  // A Defer student with an application, on the sheet or (as the server said) on the card.
+  const deferHasApp = (r) => window.CardFields.hasApplication(r, []) || (r && r._id ? deferCardApp.get(r._id) === true : false);
+
   function autoMoveDeferredRows() {
     if (!columns.includes('APPLICATION STATUS') || isTeam()) return; // moving rows between sheets is Admin's
     rows.forEach((r) => {
@@ -953,11 +974,18 @@
     });
     if (!getDeferTargetSheet()) return;
     let moved = false;
+    const unknown = [];
     for (let i = rows.length - 1; i >= 0; i -= 1) {
       // Answer 84: a student with an application is not brought back at Inquiry by itself: Admin or the Manager chooses its intake
       // ("Defer to which intake?", the flag in its stage cell) and it keeps its progress there.
-      if (rows[i]['APPLICATION STATUS'] === 'Defer' && !rows[i]._deferredInto && !window.CardFields.hasApplication(rows[i], []) && tryMoveRowToDeferSheet(i)) moved = true;
+      if (rows[i]['APPLICATION STATUS'] !== 'Defer' || rows[i]._deferredInto || window.CardFields.hasApplication(rows[i], [])) continue;
+      // Review 7: an application kept on the card only (a course applied to at another university than the sheet's) counts too: the
+      // server is asked first, and the student waits until it has said there is none.
+      const known = rows[i]._id ? deferCardApp.get(rows[i]._id) : false;
+      if (known === undefined) { unknown.push(rows[i]._id); continue; }
+      if (!known && tryMoveRowToDeferSheet(i)) moved = true;
     }
+    if (unknown.length) askDeferCardApp(unknown);
     if (moved) {
       selectedRows = new Set(); // indices shifted; drop any stale selection
       selRanges = [];
@@ -2281,7 +2309,7 @@
       } else if (SELECT_COLS[col]) {
         td.appendChild(selectFace(rowIdx, col, val));
         if (col === PARTNER_COL) npFlag(td, val);
-        if (col === 'APPLICATION STATUS' && val === 'Defer' && !rows[rowIdx]._deferredInto && window.CardFields.hasApplication(rows[rowIdx], [])) {
+        if (col === 'APPLICATION STATUS' && val === 'Defer' && !rows[rowIdx]._deferredInto && deferHasApp(rows[rowIdx])) {
           // Answer 84: a Defer student with an application (set by a team, or saved before) waits for Admin or the Manager to choose
           // its intake; it keeps its progress there. For a team the flag only says so.
           tr.classList.add('defer-warning-row');

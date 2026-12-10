@@ -99,7 +99,8 @@ test('stored data: the two columns sit beside the offer day on every sheet, empt
 test('All Students: the old Defer stays for a student with no application; with one, Admin and the Manager are asked the intake', () => {
   const app = read('student-details/app.js');
   const auto = app.slice(app.indexOf('  function autoMoveDeferredRows() {'), app.indexOf('  // Standing rules, applied together'));
-  assert.ok(auto.includes("rows[i]['APPLICATION STATUS'] === 'Defer' && !rows[i]._deferredInto && !window.CardFields.hasApplication(rows[i], []) && tryMoveRowToDeferSheet(i)"), 'only a student with no application is brought back at Inquiry by itself');
+  // Review 7: an application on the card only counts too (the server is asked first: test/review7.test.js).
+  assert.ok(auto.includes("if (rows[i]['APPLICATION STATUS'] !== 'Defer' || rows[i]._deferredInto || window.CardFields.hasApplication(rows[i], [])) continue;") && auto.includes('if (!known && tryMoveRowToDeferSheet(i)) moved = true;'), 'only a student with no application is brought back at Inquiry by itself');
   const move = app.slice(app.indexOf('  function tryMoveRowToDeferSheet(rowIdx) {'), app.indexOf('  // Answer 84 (the owner, 10 Dec 2026): Defer on a student'));
   assert.ok(move.includes("movedRow['APPLICATION STATUS'] = 'Inquiry'"), 'the old move: back at Inquiry');
   assert.ok(app.includes("if (isStatus && newVal === 'Defer' && !isTeam() && student._id) {"), 'Admin and the Manager are asked first');

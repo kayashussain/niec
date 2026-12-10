@@ -20,7 +20,7 @@ const ROWS = [
   { _id: 'inq1', 'FIRST NAME': 'Anil', 'LAST NAME': 'Testfive', [S]: 'Inquiry', 'STUDENT SOURCE': 'Social Media' },
 ];
 
-async function startServer(t) {
+async function startServer(t, { sheets: sheetNames, rows: rowsGiven, cards } = {}) {
   const root = tempDir('niec-answer-83-', t);
   const dir = path.join(root, 'student-details');
   fs.mkdirSync(dir, { recursive: true });
@@ -28,9 +28,15 @@ async function startServer(t) {
   const wb = blankWorkbook();
   const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
   wb.revision = 1;
-  wb.sheets[0].rows = ROWS.map((r) => ({ ...blank, ...r }));
+  wb.sheets[0].rows = (rowsGiven || ROWS).map((r) => ({ ...blank, ...r }));
+  // Review 7: named intakes (the first holds the students, the others are empty) and cards, when a test gives them.
+  if (sheetNames) {
+    wb.sheets = sheetNames.map((name, i) => ({ ...wb.sheets[0], id: `sheet-rv7${i}`, name, rows: i ? [] : wb.sheets[0].rows }));
+    wb.activeSheetId = wb.sheets[0].id;
+  }
   const write = (name, data) => fs.writeFileSync(path.join(dir, name), JSON.stringify(data));
   write('data.json', wb);
+  if (cards) write('cards.json', { cards });
   const hash = hashPassword(PASSWORD);
   const person = (username, name, role, departments) => ({ id: ID[username] || crypto.randomBytes(8).toString('hex'), username, name, email: '', role, departments, passwordHash: hash, mustChangePassword: false, disabled: false });
   write('users.json', { users: [person('owner', 'Owner Demo', 'admin', []), person('asha', 'Asha Demo', 'staff', ['application']), person('mina', 'Mina Demo', 'staff', ['mock']), person('sunita', 'Sunita Demo', 'staff', ['followup'])] });
@@ -61,7 +67,7 @@ async function startServer(t) {
     return call;
   };
   const stored = () => JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
-  const rowOf = (id) => stored().sheets[0].rows.find((r) => r._id === id);
+  const rowOf = (id) => stored().sheets.flatMap((sh) => sh.rows).find((r) => r._id === id);
   return { client, rowOf, dir, base };
 }
 
