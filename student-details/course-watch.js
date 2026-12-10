@@ -22,11 +22,53 @@ function readPage(html) {
   const raw = String(html || '');
   const title = ((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw) || [])[1] || '').replace(/\s+/g, ' ').trim().slice(0, 160);
   const body = raw.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&pound;/g, '£').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
-  const fees = [...new Set((body.match(/£\s?\d{1,3}(?:,\d{3})+|£\s?\d{4,6}/g) || []).map((m) => Number(m.replace(/[^\d]/g, ''))).filter((n) => n >= 1000 && n < 100000))].sort((a, b) => a - b).slice(0, 8);
-  const intakes = [...new Set((body.match(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d\d\b/g) || []))].slice(0, 8);
+  const fees = [...new Set((body.match(/£\s?\d{1,3}(?:,\d{3})+|£\s?\d{4,6}/g) || []).map((m) => Number(m.replace(/[^\d]/g, ''))).filter((n) => n >= 1000 && n < 100000))].sort((a, b) => a - b).slice(0, FEE_CAP);
+  const intakes = [...new Set((body.match(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d\d\b/g) || []))].slice(0, INTAKE_CAP);
   return { title, text: body.toLowerCase().slice(0, 200000), fees, intakes };
 }
-const sameList = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+const FEE_CAP = 20; // up to 8 before 10 Dec 2026
+const INTAKE_CAP = 20; // up to 8 before 10 Dec 2026 (in the page's order)
+
+// What is worth a person's look (10 Dec 2026, the owner's alert "46 course pages need a look"): only what was written on the page and
+// is gone now. A page that ADDS a later intake (January 2028) or another fee has not made Universities wrong, so it is remembered
+// quietly; an intake month already past that drops off the page is normal too. A fee missing only because the list was cut at its
+// size (8 before 10 Dec 2026) is not a change either.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthNo = (t) => { const m = /^(\w+) (\d{4})$/.exec(String(t).trim()); return m && MONTHS.includes(m[1]) ? Number(m[2]) * 12 + MONTHS.indexOf(m[1]) : null; };
+const pounds = (list) => list.map((n) => '£' + n.toLocaleString('en-GB')).join(', ') || 'none';
+function changesOf(before, after, today, cap = FEE_CAP, intakeCap = INTAKE_CAP) {
+  if (!before) return [];
+  const out = [];
+  const bf = before.fees || []; const af = after.fees || [];
+  const top = af.length ? Math.max(...af) : 0;
+  const goneFees = bf.filter((n) => !af.includes(n) && !(af.length >= cap && n > top));
+  if (goneFees.length) out.push(`Fees written on the page were ${pounds(bf)} and are now ${pounds(af)}.`);
+  const nowNo = today.getUTCFullYear() * 12 + today.getUTCMonth();
+  const ai = after.intakes || [];
+  // A list that was full (cut at its size) may have pushed an old month past the cut: only a month still in the list's range counts.
+  const goneIntakes = (before.intakes || []).filter((t) => !ai.includes(t) && !(monthNo(t) !== null && monthNo(t) < nowNo) && !(ai.length >= intakeCap));
+  if (goneIntakes.length) out.push(`Intakes written on the page were ${(before.intakes || []).join(', ') || 'none'} and are now ${ai.join(', ') || 'none'}.`);
+  return out;
+}
+// A "changed" warning written before 10 Dec 2026 is judged again by the same rule from its own words (the lists it names), so the
+// warnings that only told of an added intake or a cut fee list stop counting at once; nothing stored is rewritten.
+function stillChanged(c, today) {
+  // Judged at the day the warning was raised, so a real removal is not forgotten only because its month has since passed.
+  if (c && (c.changedAt || c.checkedAt)) today = new Date(c.changedAt || c.checkedAt);
+  if (!c || c.status !== 'changed') return true;
+  const parts = String(c.note || '').match(/(Fees|Intakes) written on the page were (.*?) and are now (.*?)\.(?= Fees| Intakes|$)/g);
+  if (!parts || parts.join(' ').length < String(c.note || '').trim().length) return true; // not a note of these two kinds: kept
+  const before = { fees: [], intakes: [] }; const after = { fees: [], intakes: [] };
+  const list = (t, fees) => (t === 'none' ? [] : t.split(', ').map((x) => (fees ? Number(x.replace(/[^\d]/g, '')) : x)));
+  parts.forEach((x) => {
+    const m = /(Fees|Intakes) written on the page were (.*?) and are now (.*?)\.$/.exec(x);
+    const fees = m[1] === 'Fees';
+    before[fees ? 'fees' : 'intakes'] = list(m[2], fees); after[fees ? 'fees' : 'intakes'] = list(m[3], fees);
+  });
+  // Only the kinds the note named are compared (the other kind was unchanged).
+  const named = (k) => parts.some((x) => x.startsWith(k));
+  return changesOf({ fees: named('Fees') ? before.fees : [], intakes: named('Intakes') ? before.intakes : [] }, after, today, 8, 8).length > 0; // notes before 10 Dec 2026 were read with lists cut at 8
+}
 
 function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn = (typeof fetch === 'function' ? fetch : null), now = () => Date.now(), pauseMs = 1500, perRun = 320, everyDays = 7 }) {
   const file = path.join(dir, 'course-watch.json');
@@ -73,13 +115,11 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
     if (need.length && hits < Math.max(1, Math.ceil(need.length / 2))) return { ...rec, status: 'unclear', confirmed: false, facts: { fees: read1.fees, intakes: read1.intakes, title: read1.title }, note: 'The page no longer seems to be about this course (its words are not on the page). The course may have been renamed, archived or replaced.' };
     const before = rec.facts;
     rec.facts = { fees: read1.fees, intakes: read1.intakes, title: read1.title };
-    const changes = [];
-    if (before && !sameList(before.fees, read1.fees)) changes.push(`Fees written on the page were ${before.fees.map((n) => '£' + n.toLocaleString('en-GB')).join(', ') || 'none'} and are now ${read1.fees.map((n) => '£' + n.toLocaleString('en-GB')).join(', ') || 'none'}.`);
-    if (before && !sameList(before.intakes, read1.intakes)) changes.push(`Intakes written on the page were ${before.intakes.join(', ') || 'none'} and are now ${read1.intakes.join(', ') || 'none'}.`);
+    const changes = changesOf(before, read1, new Date(now()));
     if (changes.length) return { ...rec, status: 'changed', confirmed: false, changedAt: at, note: changes.join(' ') };
     // A change nobody has confirmed yet stays a warning: the new fees are now the page's, so a later look finds no difference, but
     // Universities was never updated by a person.
-    if (old && old.status === 'changed' && !old.confirmed) return { ...rec, status: 'changed', confirmed: false, changedAt: old.changedAt, note: old.note };
+    if (old && old.status === 'changed' && !old.confirmed && stillChanged(old, new Date(now()))) return { ...rec, status: 'changed', confirmed: false, changedAt: old.changedAt, note: old.note };
     return { ...rec, status: 'active', confirmed: false, note: '' };
   }
 
@@ -157,12 +197,12 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
     // The warnings: each with what was found, for a person to confirm. `universityId` narrows them to one university.
     warnings(universityId = '') {
       const d = read();
-      return Object.entries(d.checks).filter(([key, c]) => WARN.has(c.status) && !c.confirmed && (!universityId || key.startsWith(universityId))).map(([key, c]) => ({ key, university: c.university, course: c.course, link: c.link, status: c.status, note: c.note, checkedAt: c.checkedAt }));
+      return Object.entries(d.checks).filter(([key, c]) => WARN.has(c.status) && !c.confirmed && stillChanged(c, new Date(now())) && (!universityId || key.startsWith(universityId))).map(([key, c]) => ({ key, university: c.university, course: c.course, link: c.link, status: c.status, note: c.note, checkedAt: c.checkedAt }));
     },
     summary() {
       const d = read();
       const all = Object.values(d.checks);
-      return { lastRun: d.lastRun, checked: all.length, active: all.filter((c) => c.status === 'active').length, noLink: all.filter((c) => c.status === 'nolink').length, warnings: all.filter((c) => WARN.has(c.status) && !c.confirmed).length };
+      return { lastRun: d.lastRun, checked: all.length, active: all.filter((c) => c.status === 'active').length, noLink: all.filter((c) => c.status === 'nolink').length, warnings: all.filter((c) => WARN.has(c.status) && !c.confirmed && stillChanged(c, new Date(now()))).length };
     },
     // A person has looked at the warning and accepted what the page says now.
     confirm(key) {
@@ -175,4 +215,4 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
   };
 }
 
-module.exports = { createCourseWatch, readPage };
+module.exports = { createCourseWatch, readPage, changesOf, stillChanged };

@@ -196,6 +196,9 @@ test('real server: Delete is refused while students, Apply through or a commissi
   const none = await asha('GET', '/api/readings');
   assert.strictEqual(none.status, 200);
   assert.deepStrictEqual(none.json, { readings: null });
+  // Try again now (10 Dec 2026): only Admin's rights start the partner refresh; here it is switched off, so Admin is told so.
+  assert.strictEqual((await asha('POST', '/api/readings/partners/run', {})).status, 403);
+  assert.strictEqual((await admin('POST', '/api/readings/partners/run', {})).status, 409);
   const health = (await person()('GET', '/healthz')).json;
   assert.deepStrictEqual(health.readings.map((r) => Object.keys(r).sort()), health.readings.map(() => ['lastGood', 'name', 'state']));
   // the bell answers with no notification yet

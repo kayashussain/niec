@@ -43,6 +43,47 @@
             row.append(p);
           });
         } else if (r.lastError && r.state !== 'ok') row.append(el('p', 'rd-text', `Last try: ${r.lastError}`));
+        // "Try again now" (the owner, 10 Dec 2026): after a login was corrected on its B2B card, Admin reads the partners at once
+        // instead of waiting for the next Thursday. Asked first; the result shows here when the reading ends.
+        if (r.id === 'partners' && r.state === 'failing') {
+          const again = el('button', 'btn rd-again', 'Try again now');
+          again.type = 'button';
+          const said = el('p', 'rd-text rd-again-note');
+          said.hidden = true;
+          again.addEventListener('click', async () => {
+            const ok = await window.NiecUI.confirm('Read the partners again now, with the logins saved on their B2B cards? Correct the login on the card first: each wrong sign-in counts against the partner account.', { title: 'Try the partner refresh again?', confirmText: 'Try again now' });
+            if (!ok) return;
+            again.disabled = true;
+            said.hidden = false;
+            said.textContent = 'Reading the partners… this can take a few minutes.';
+            try {
+              const res = await fetch('/api/readings/partners/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+              const a = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(a.error || 'The reading could not be started. Try again in a moment.');
+              if (a.alreadyRunning) said.textContent = 'A reading of the partners was already going (started before your press); its result shows here when it ends.';
+            } catch (e) { again.disabled = false; said.textContent = e.message; return; }
+            // The run's end is told by a lastRun different from the one shown when pressed (the server's clock, not this computer's).
+            const before = r.lastRun || '';
+            const t0 = Date.now();
+            const poll = async () => {
+              if (!again.isConnected) return; // the window was closed
+              let now = null;
+              try { const d = await (await fetch('/api/readings', { cache: 'no-store' })).json(); now = (d.readings || []).find((x) => x.id === 'partners'); } catch (e) { /* asked again */ }
+              if (now && now.lastRun && now.lastRun !== before) {
+                again.disabled = false;
+                said.textContent = now.state === 'ok' ? 'Done: the partners were read and the reading works again.' : `It did not work: ${(now.problem && now.problem.text) || now.lastError || 'see Activity.'}`;
+                if (now.state === 'ok') again.hidden = true;
+                return;
+              }
+              if (Date.now() - t0 > 15 * 60000) { again.disabled = false; said.textContent = 'Still reading; open Data readings again later to see the result.'; return; }
+              setTimeout(poll, 5000);
+            };
+            setTimeout(poll, 3000);
+          });
+          const bar = el('div', 'rd-again-bar');
+          bar.append(again, said);
+          row.append(bar);
+        }
         list.append(row);
       });
       const foot = el('div', 'p-dialog-foot');

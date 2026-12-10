@@ -70,7 +70,7 @@ function fromPartnerRefresh(out) {
     const who = partnerWord(s.partner);
     const card = cardOf(s.message) || s.partner;
     if (s.login) {
-      items.push({ key: `login:${s.partner}`, kind: 'login', text: `The ${who} login on the ${card} B2B card was refused: ${s.message}`, todo: `Check the username and password on the ${card} card (Partners, B2B partners). The refresh tries again next Thursday; until then Universities keeps what it read last.` });
+      items.push({ key: `login:${s.partner}`, kind: 'login', text: `The ${who} login on the ${card} B2B card was refused: ${s.message}`, todo: `Check the username and password on the ${card} card (Partners, B2B partners). After correcting it, press Try again now in Universities, Data readings, or the refresh tries again next Thursday; until then Universities keeps what it read last.` });
     } else if (s.changed) {
       items.push({ key: `changed:${s.partner}`, kind: 'changed', text: `The ${who} sign-in page has changed, so the refresh could not sign in.`, todo: `The login on the ${card} card is not the cause: the partner changed its website, and the refresh needs updating by whoever looks after the portal's code. Until then Universities keeps what it read last.` });
     } else {

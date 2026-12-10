@@ -328,6 +328,8 @@ html.bp-sheet-open, html.bp-sheet-open body { overflow: hidden; }
 .rd-facts dd { margin: 0; color: #1f1f1f; font-variant-numeric: tabular-nums; }
 .rd-problem { margin-top: 10px; }
 .rd-text, .rd-todo { margin: 6px 0 0; font-size: 13.5px; }
+.rd-again-bar { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.rd-again-bar .rd-again-note { margin: 0; flex: 1 1 240px; }
 /* 🔴 CSS CHANGED (2026-12-04): version 1.6, D2: Possible duplicates on Universities (Admin only) | from: nothing; two pages of one
    university (written two ways) stayed apart | to: "Possible duplicates (n)" beside Data readings, with an amber dot, opening a window
    with each pair side by side (the page kept marked) and Merge (readings-line.js) | why: the owner, 4 Dec 2026, answer 30: one name per

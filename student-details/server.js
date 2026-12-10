@@ -2248,6 +2248,17 @@ const handle = async (req, res) => {
       // With the pages that look like one university (version 1.6, D2), for the "Possible duplicates" line beside it (no second request).
       return sendJSON(res, 200, { readings: readingsHealth.list(), mail: Boolean(accounts.emailConfig()), duplicates: facts.duplicates() });
     }
+    // "Try again now" (the owner, 10 Dec 2026): Admin starts the Thursday partner refresh at once, after correcting a login on a B2B
+    // card, instead of waiting for the next Thursday. One run at a time; the answer comes before the reading ends, and Data readings
+    // shows the result (readings-health.js). Only on Admin's press: nothing is tried again by itself.
+    if (urlPath === '/api/readings/partners/run' && req.method === 'POST') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can start a reading.' });
+      if (typeof partnerRefresh === 'undefined' || !partnerRefresh.enabled()) return sendJSON(res, 409, { error: 'The partner refresh is switched off on this server.' });
+      // A reading already going (the Thursday one) is not started twice; the window says so and shows that reading's result.
+      if (partnerRefresh.isRunning()) return sendJSON(res, 202, { started: false, alreadyRunning: true });
+      partnerRefresh.run('admin').catch(() => {});
+      return sendJSON(res, 202, { started: true });
+    }
     // What this account sees of the partner pages (the pages hide what is not theirs to change).
     if (urlPath === '/api/partner-access' && req.method === 'GET') return sendJSON(res, 200, partnerAccess(req.user));
     // Apply through (apply-through.js): the list for Admin and the Application Team; only Admin changes a partner.

@@ -154,6 +154,10 @@ test('a refused login, a changed sign-in page and a website fault are told apart
   assert.deepStrictEqual([refused.out.sessionFailed[0].login, refused.out.loginFailed], [true, true]);
   const r2u = (said) => said.items.find((x) => /Real Dreams/.test(x.key)); // the page may also name another partner (no login here)
   assert.match(r2u(refused.said).todo, /Check the username and password on the Real Dreams card/);
+  // 10 Dec 2026: Route2Uni's own answer is kept (its status and words, never the login), and Try again now is named.
+  assert.match(r2u(refused.said).text, /answered 401: "Bad credentials"/);
+  assert.doesNotMatch(r2u(refused.said).text, /made-up/);
+  assert.match(r2u(refused.said).todo, /Try again now/);
   const fault = await run(() => new Response('oops', { status: 500 }));
   assert.deepStrictEqual([fault.out.sessionFailed[0].login, fault.out.loginFailed], [false, false], 'a fault of the website is tried again in 3 hours');
   assert.strictEqual(r2u(fault.said).kind, 'error');

@@ -170,7 +170,12 @@ async function route2uniSession(fetchImpl, user, pass) {
   // Version 1.6 (fix round 1): only an answer that turns the login down is marked as refused; a fault of the website (500 and up) is not,
   // so Admin is not told to check a password that was never the cause.
   if (r.status >= 500) throw new Error(`Route2Uni answered ${r.status} at its sign-in (a fault on its website).`);
-  if (!r.ok || !j.token) throw Object.assign(new Error('Route2Uni did not accept the login saved on the Real Dreams card.'), { loginRefused: true });
+  // 10 Dec 2026: Route2Uni's own answer (its status and its words, never the login) is kept in the message, so Admin and the
+  // developer see why it was refused (a wrong password, a locked account, or a sign-in that changed).
+  if (!r.ok || !j.token) {
+    const said = String(j.message || j.error || j.msg || (j.errors && JSON.stringify(j.errors)) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    throw Object.assign(new Error(`Route2Uni did not accept the login saved on the Real Dreams card (it answered ${r.status}${said ? `: "${said}"` : ''}).`), { loginRefused: true });
+  }
   const auth = `${j.type || 'Bearer'} ${j.token}`;
   return async (id) => {
     const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers: { Authorization: auth, Accept: 'application/json', 'User-Agent': UA } });
@@ -366,7 +371,7 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
   }
   const due = (date = now()) => enabled && !running && thursdayDue(read().runs, date);
   const tick = () => { if (due()) run('schedule').catch(() => {}); };
-  return { run, due, tick, enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
+  return { run, due, tick, isRunning: () => Boolean(running), enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
 }
 
 module.exports = { adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, courseKey };
