@@ -287,13 +287,7 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     await theirs.close();
   });
 
-<<<<<<< HEAD
   await t.test('a branch moving its own student to CAS Stage without the payment day is stopped (answer 77), and no day is written', async () => {
-=======
-  // Answer 76 (the owner, 10 Dec 2026): the move to CAS Stage asks for the Payment Date (it was a warning only before), for every
-  // account, a branch on its own student too. Nothing is written.
-  await t.test('a branch moving its own student to CAS Stage without the payment day is stopped (answer 76), and no day is written', async () => {
->>>>>>> origin/claude/a-review6
     const page = await open(chit, '/students');
     await page.waitForSelector('#body tr:not(.pad-row)');
     const cell = await cellOf(page, 'Fulmaya', 'APPLICATION STATUS');
@@ -303,7 +297,6 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     await page.keyboard.press('Escape'); // close the list; the dropdown stays
     await select.selectOption('CAS Stage');
     await page.waitForSelector('.ui-dialog[open]');
-<<<<<<< HEAD
     assert.match(await page.textContent('.ui-dialog[open] h2'), /can't move yet/);
     assert.match(await page.textContent('.ui-dialog[open]'), /Payment Date/);
     await page.click('.ui-dialog[open] .ui-ok');
@@ -313,16 +306,6 @@ test('in the browser: nothing typed is lost or put on the wrong student', { time
     const row = (await saved())['v13-Fulmaya'];
     assert.strictEqual(row['APPLICATION STATUS'], 'Mock Stage', 'no move is saved');
     for (const c of ['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VISA RECEIVED DATE']) assert.strictEqual(row[c] || '', '', `${c} is not filled in`);
-=======
-    assert.match(await page.textContent('.ui-dialog[open]'), /can't go to CAS Stage yet\. Please fill these first:[\s\S]*Payment Date/);
-    await page.click('.ui-dialog[open] .ui-ok');
-    await page.waitForSelector('.ui-dialog[open]', { state: 'detached' });
-    assert.strictEqual(await select.inputValue(), 'Mock Stage', 'the stage stays as it was');
-    await wait(800);
-    const row = (await saved())['v13-Fulmaya'];
-    assert.strictEqual(row['APPLICATION STATUS'], 'Mock Stage', 'nothing is moved');
-    for (const c of ['PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VISA RECEIVED DATE']) assert.strictEqual(row[c] || '', '', `${c} is not filled in by the move`);
->>>>>>> origin/claude/a-review6
     assert.deepStrictEqual(page.errors, []);
     await page.close();
   });

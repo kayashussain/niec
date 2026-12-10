@@ -143,21 +143,5 @@ test('in the browser: the card ticks Payment only for a real day; a long commiss
 // Answer 76 (the owner, 10 Dec 2026, through the coordinator): a move to CAS Stage or later asks for the payment too (a real day of an
 // installment, or an amount, as answer 73 counts one); a CAS or visa day is no longer taken as the payment. Every account, Admin too
 // (stageNeeds holds for everyone since version 1.6); the page's warning (app.js missingDaysFor) says the same.
-test('answer 76: moving to CAS Stage or later needs a saved payment; a CAS day is not one', () => {
-  const Teams = require('../shared/teams');
-  const admin = { role: 'admin', departments: [] };
-  const casOnly = { [S]: 'Payment Stage', 'FIRST NAME': 'Made', 'CAS REQUESTED DATE': '2026-11-20', 'CAS RECEIVED DATE': '2026-12-01', 'VISA LODGE DATE': '2026-12-05' };
-  for (const to of ['CAS Stage', 'Visa Lodge', 'Visa Rejected']) {
-    const m = Teams.checkMove(admin, casOnly, to);
-    assert.strictEqual(m.ok, false, `${to} without a payment`);
-    assert.match(m.message, new RegExp(`can't go to ${to} yet\\. Please fill these first:\\n\\n• Payment Date`));
-  }
-  assert.ok(Teams.checkMove(admin, { ...casOnly, 'PAYMENT DATE': '2026-11-10' }, 'Visa Lodge').ok, 'a Payment Date');
-  assert.ok(Teams.checkMove(admin, { ...casOnly, '3RD INSTALLMENT DATE': '2026-11-10' }, 'CAS Stage').ok, 'a later installment day');
-  assert.ok(Teams.checkMove(admin, { ...casOnly, 'TUITION FEE DEPOSIT(1st Installment)': '2,500' }, 'CAS Stage').ok, 'an amount');
-  assert.strictEqual(Teams.checkMove(admin, { ...casOnly, 'PAYMENT DATE': 'pending' }, 'CAS Stage').ok, false, '"pending" is no day');
-  assert.strictEqual(Teams.rowProblem(casOnly, { ...casOnly, [S]: 'CAS Stage' }).startsWith("This student can't go to CAS Stage yet"), true, 'the server refuses the save');
-  const app = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'app.js'), 'utf8');
-  const paidLine = app.split('\n').find((l) => /const paid = has\('PAYMENT DATE'\)/.test(l));
-  assert.doesNotMatch(paidLine, /CAS REQUESTED DATE|\|\| cas \|\|/, 'the page\'s warning takes no CAS day as the payment');
-});
+// The rule "CAS Stage or later needs the saved Payment Date" is the owner's answer 77, built and tested by account B
+// (test/answer-77*.test.js and the stage tests); review 6 built the same rule as "answer 76" at the same time and dropped its copy.

@@ -241,7 +241,6 @@
   // Where a stage sits on the way: PCI Failed happens at Mock Stage, Visa Rejected after the visa was lodged; -1 off the way (Defer,
   // Hold, Withdrawn, none: a student there may have stopped at any step, so every step a move passes is checked).
   const placeOf = (st) => LINE_STAGES.indexOf({ 'PCI Failed': 'Mock Stage', 'Visa Rejected': 'Visa Lodge' }[st] || st);
-  const paidOf = (row) => INSTALLMENTS.some((n) => isoDay(row && row[INSTALLMENT_DATE(n)]) || parseFloat(String((row && row[INSTALLMENT_AMOUNT(n)]) ?? '').replace(/[^\d.-]/g, '')) > 0);
   const failedPreCas = (row) => String((row && row['PRE CAS INTERVIEW']) || '').trim().toLowerCase() === 'fail';
   // What a student needs before the stage `to` (from `from`), with their details as they will be saved: the same for every account,
   // Admin included. A stage is not an event: nothing here writes a day; a missing day only refuses the move, and the person fills it in.
@@ -265,9 +264,6 @@
       ...(to === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []),
     ];
     out.missing = need.filter((c) => (/ DATE$/.test(c) ? !isoDay(row && row[c]) : isBlank(row && row[c])));
-    // Answer 76 (the owner, 10 Dec 2026): CAS Stage or later asks for the payment too, as answer 73 counts one: a real day of one of the
-    // four installments, or an installment amount. A CAS or visa day is no longer taken as the payment. Listed first, as on the card.
-    if (t >= LINE_STAGES.indexOf('CAS Stage') && !paidOf(row)) out.missing.unshift('PAYMENT DATE');
     out.failed = passes('Payment Stage') && failedPreCas(row);
     out.notFail = to === 'PCI Failed' && !failedPreCas(row);
     return out;
