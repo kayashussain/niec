@@ -22,28 +22,74 @@
     const decided = d.requests.filter((r) => r.status !== 'pending');
     onCount(waiting.length);
     const agents = d.agents.filter((a) => a.status !== 'Ended');
+    // The security review (10 Dec 2026): the window links to an agent only when Admin chooses it ("Link to ..."), shown first only for
+    // the exact same name; a chosen agent shows who already logs in for it, and one with an owner's login needs "Add as a second owner".
+    const owners = (a) => (a && Array.isArray(a.logins) ? a.logins.filter((l) => l.owner) : []);
+    const loginsLine = (a) => {
+      if (!a) return '';
+      const list = Array.isArray(a.logins) ? a.logins : [];
+      return list.length ? `${esc(a.name)} already logs in as: ${list.map((l) => `${esc(l.name)}${l.owner ? ' (owner)' : ''}${l.disabled ? ' (turned off)' : ''}`).join(', ')}` : `${esc(a.name)} has no login yet.`;
+    };
     const one = (r) => `<div class="ag-request" data-id="${esc(r.id)}">
-        <div class="ag-request-top"><div><b>${esc(r.company)}</b><span class="ag-dim">Registered ${esc(when(r.at))}</span></div><span class="ag-pill warn">Waiting for approval</span></div>
+        <div class="ag-request-top"><div><label class="ag-pick"><input type="checkbox" data-role="pick" aria-label="Select the request of ${esc(r.company)}"> <b>${esc(r.company)}</b></label><span class="ag-dim">Registered ${esc(when(r.at))}</span></div><span class="ag-pill warn">Waiting for approval</span></div>
         <dl class="ag-kv" style="margin-top:10px"><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Email</dt><dd>${esc(r.email)}</dd><dt>Phone</dt><dd>${esc(r.phone)}</dd><dt>City and country</dt><dd>${esc(r.place)}</dd><dt>Address</dt><dd>${esc(r.address)}</dd><dt>Website</dt><dd>${r.website ? esc(r.website) : '<span class="ag-no">None</span>'}</dd><dt>Username</dt><dd>${esc(r.username)}</dd></dl>
-        <div class="ag-form" style="margin-top:12px"><label>On Partners > Agents<select class="ag-input" data-role="link"><option value="">Add ${esc(r.company)} as a new agent</option>${agents.map((a) => `<option value="${esc(a.id)}"${a.name.toLowerCase() === r.company.toLowerCase() ? ' selected' : ''}>Link to ${esc(a.name)}</option>`).join('')}</select></label></div>
+        <div class="ag-form" style="margin-top:12px"><label>On Partners > Agents<select class="ag-input" data-role="link"><option value="">Add ${esc(r.company)} as a new agent</option>${agents.map((a) => `<option value="${esc(a.id)}"${a.name === r.company ? ' selected' : ''}>Link to ${esc(a.name)}</option>`).join('')}</select></label></div>
+        <p class="ag-dim ag-logins" data-role="logins" hidden></p>
+        <label class="ag-second" data-role="second" hidden><input type="checkbox" data-role="secondOwner"> <span data-role="secondText"></span></label>
         <div data-role="refuse" hidden><label class="ag-dim" style="display:block;margin-top:12px">Why is it refused? (kept with the request)<textarea class="ag-input" data-role="reason" maxlength="500"></textarea></label></div>
         <p class="ag-msg" data-role="msg"></p>
         <div class="ag-actions"><button type="button" class="ag-btn ag-danger" data-act="refuse">Refuse</button><button type="button" class="ag-btn" data-act="approve">Approve</button></div>
       </div>`;
     const past = (r) => `<li><div class="ag-what"><b>${esc(r.company)}</b><small>${r.status === 'approved' ? 'Approved' : `Refused: ${esc(r.reason || '')}`} by ${esc(r.decidedBy || '')}, ${esc(when(r.decidedAt))}</small></div><span class="ag-pill ${r.status === 'approved' ? 'ok' : 'off'}">${r.status === 'approved' ? 'Approved' : 'Refused'}</span></li>`;
-    box.innerHTML = (waiting.length ? waiting.map(one).join('') : '<p class="ag-empty">No registration is waiting. Agents register at /agent-register.</p>')
+    const bulk = waiting.length > 1 ? `<div class="ag-bulk" data-role="bulk"><span class="ag-dim" data-role="picked">Tick requests to refuse several at once.</span>
+        <div data-role="bulkArea" hidden><label class="ag-dim" style="display:block">Why are they refused? (one reason, kept with each request)<textarea class="ag-input" data-role="bulkReason" maxlength="500"></textarea></label></div>
+        <p class="ag-msg" data-role="bulkMsg"></p>
+        <div class="ag-actions"><button type="button" class="ag-btn ag-danger" data-act="refuseMany" disabled>Refuse selected</button></div></div>` : '';
+    box.innerHTML = (waiting.length ? bulk + waiting.map(one).join('') : '<p class="ag-empty">No registration is waiting. Agents register at /agent-register.</p>')
       + (decided.length ? `<details style="margin-top:12px"><summary class="ag-dim">Decided before (${decided.length})</summary><ul class="ag-list">${decided.slice(0, 50).map(past).join('')}</ul></details>` : '');
+    const picks = () => [...box.querySelectorAll('.ag-request')].filter((el) => el.querySelector('[data-role="pick"]').checked).map((el) => el.dataset.id);
+    const bulkEl = box.querySelector('[data-role="bulk"]');
+    if (bulkEl) {
+      const btn = bulkEl.querySelector('[data-act="refuseMany"]');
+      const area = bulkEl.querySelector('[data-role="bulkArea"]');
+      const bmsg = bulkEl.querySelector('[data-role="bulkMsg"]');
+      const sync = () => { const n = picks().length; btn.disabled = !n; btn.textContent = area.hidden ? (n ? `Refuse selected (${n})` : 'Refuse selected') : `Refuse ${n} with this reason`; bulkEl.querySelector('[data-role="picked"]').textContent = n ? `${n} selected.` : 'Tick requests to refuse several at once.'; };
+      box.querySelectorAll('[data-role="pick"]').forEach((c) => c.addEventListener('change', sync));
+      btn.addEventListener('click', async () => {
+        if (area.hidden) { area.hidden = false; sync(); bulkEl.querySelector('[data-role="bulkReason"]').focus(); return; }
+        const ids = picks();
+        bmsg.textContent = '';
+        if (window.NiecUI && !(await window.NiecUI.confirm(`Refuse ${ids.length} registration${ids.length === 1 ? '' : 's'} with this reason? Nobody of them can log in.`, { title: 'Refuse selected?', confirmText: 'Refuse', danger: true }))) return;
+        btn.disabled = true;
+        try { const out = await api('/api/agent-requests/refuse', { ids, reason: bulkEl.querySelector('[data-role="bulkReason"]').value }); toast(`Refused ${out.refused}.`); mount(box, { onCount }); } catch (err) { bmsg.textContent = err.message; btn.disabled = false; }
+      });
+    }
     box.querySelectorAll('.ag-request').forEach((el) => {
       const id = el.dataset.id;
       const msg = el.querySelector('[data-role="msg"]');
+      const sel = el.querySelector('[data-role="link"]');
+      const second = el.querySelector('[data-role="second"]');
+      const showLink = () => {
+        const a = agents.find((x) => x.id === sel.value);
+        const line = el.querySelector('[data-role="logins"]');
+        line.hidden = !a; line.innerHTML = loginsLine(a);
+        const has = owners(a).length > 0;
+        second.hidden = !has;
+        if (!has) el.querySelector('[data-role="secondOwner"]').checked = false;
+        el.querySelector('[data-role="secondText"]').textContent = a ? `Add as a second owner of ${a.name}` : '';
+      };
+      sel.addEventListener('change', showLink);
+      showLink();
       el.querySelector('[data-act="approve"]').addEventListener('click', async (e) => {
         msg.textContent = '';
         const r = waiting.find((x) => x.id === id);
-        const link = el.querySelector('[data-role="link"]').value;
+        const link = sel.value;
         const linked = agents.find((a) => a.id === link);
-        if (window.NiecUI && !(await window.NiecUI.confirm(`${linked ? `Link ${r.company} to ${linked.name}` : `Add ${r.company} to Partners > Agents`} and let ${r.owner} log in as its owner (username ${r.username})?`, { title: 'Approve this agent?', confirmText: 'Approve' }))) return;
+        const secondOwner = Boolean(linked) && el.querySelector('[data-role="secondOwner"]').checked;
+        if (linked && owners(linked).length && !secondOwner) { msg.textContent = `${linked.name} already has an owner's login. Tick "Add as a second owner of ${linked.name}" only if ${r.owner} really is one; else refuse this request.`; return; }
+        if (window.NiecUI && !(await window.NiecUI.confirm(`${linked ? `Link ${r.company} to ${linked.name}` : `Add ${r.company} to Partners > Agents`} and let ${r.owner} log in as ${secondOwner ? 'a second' : 'its'} owner (username ${r.username})?`, { title: 'Approve this agent?', confirmText: 'Approve' }))) return;
         e.target.disabled = true;
-        try { await api(`/api/agent-requests/${id}/approve`, { agentId: link }); toast(`${r.company} approved. ${r.owner} can log in now.`); mount(box, { onCount }); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
+        try { await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.`); mount(box, { onCount }); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
       });
       el.querySelector('[data-act="refuse"]').addEventListener('click', async (e) => {
         const area = el.querySelector('[data-role="refuse"]');

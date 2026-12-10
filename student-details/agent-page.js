@@ -790,12 +790,12 @@
   // ---- Commission (the owner only) ----
   async function commission() {
     const d = await api('/api/agent/commission');
-    const share = d.share;
     const files = d.agreements.length ? `<ul class="ag-list">${d.agreements.map((f) => `<li><div class="ag-what"><b>${esc(f.name)}</b><small>${f.validFrom ? `Valid from ${esc(day(f.validFrom))} · ` : ''}uploaded ${esc(when(f.uploadedAt))}</small></div><a class="ag-btn ag-plain ag-small" href="/api/agent/agreements/${esc(f.id)}">Download</a></li>`).join('')}</ul>` : '<p class="ag-empty">No agreement uploaded yet.</p>';
-    if (share === null) { view().innerHTML = head('Commission', 'What you earn on each university.') + '<div class="ag-card"><p class="ag-empty">Your commission share is not set yet; NIEC will set it.</p></div>' + `<section class="ag-card"><h2>Your agreement</h2>${files}</section>`; return; }
+    // Answer 76.8: the agent sees only its own rates, never its commission share.
+    if (!d.set) { view().innerHTML = head('Commission', 'What you earn on each university.') + '<div class="ag-card"><p class="ag-empty">Your commission share is not set yet; NIEC will set it.</p></div>' + `<section class="ag-card"><h2>Your agreement</h2>${files}</section>`; return; }
     const intakes = d.intakes.map((it) => `<section class="ag-card"><h2>${esc(it.intake)}</h2><p class="ag-sub">${it.universities.length} universit${it.universities.length === 1 ? 'y' : 'ies'}</p>${it.universities.map((u) => `<div class="ag-uni"><b>${esc(u.university)}</b><ul>${u.rates.map((r) => `<li><span>${esc(r.level)}</span><b>${esc(r.rate)}</b></li>`).join('')}</ul></div>`).join('')}</section>`).join('');
     view().innerHTML = head('Commission', 'What you earn on each student who gets the visa, by university, for the intakes now open.')
-      + `<div class="ag-card"><div class="ag-share"><span>Your commission share</span><b>${esc(String(share))}%</b></div><p class="ag-dim">The figures below are already your part.</p></div>`
+      + '<div class="ag-card"><p class="ag-dim">These are your rates for each university, by intake.</p></div>'
       + (intakes || '<div class="ag-card"><p class="ag-empty">No commission is listed for the intakes now open yet.</p></div>')
       + `<section class="ag-card"><h2>Your agreement</h2>${files}</section>`;
   }

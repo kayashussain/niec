@@ -214,6 +214,8 @@ function createDirect(dir, {
   clean: cleanOne = clean, summary: summaryOf = summary, what = 'university',
   // Answer 74: every file of a Partner University is a PDF (agreements and commission structures); B2B partners pass false.
   pdfOnly = true,
+  // A check of a new name ('' when it is fine): agents refuse the words Student Recruit 360 itself uses (shared/agent-names.js).
+  nameProblem = () => '',
 } = {}) {
   const file = path.join(dir, storeFile);
   const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), ...shareOf(u), ...contactOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
@@ -274,6 +276,7 @@ function createDirect(dir, {
       const data = load();
       const cleaned = cleanOne({ name });
       if (!cleaned.name) return { error: `Please enter the ${what} name.` };
+      { const problem = nameProblem(cleaned.name); if (problem) return { error: problem }; }
       if (data.universities.some((u) => u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `That ${what} is already in the list.` };
       if (data.universities.length >= LIMITS.items) return { error: 'The list is full.' };
       const uni = { ...cleaned, id: newId(), updatedAt: now().toISOString(), updatedBy: by };
@@ -285,6 +288,7 @@ function createDirect(dir, {
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1) return { error: `No such ${what}.` };
       const cleaned = cleanOne(input, data.universities[i]);
+      if (cleaned.name !== data.universities[i].name) { const problem = nameProblem(cleaned.name); if (problem) return { error: problem }; }
       if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `Another ${what} already has that name.` };
       // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does, when it
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).

@@ -286,7 +286,8 @@ test('the commission share: set by Admin only; the owner sees its share of NIEC\
   const ag = await client('agentowner');
   const before = await ag('GET', '/api/agent/commission');
   assert.strictEqual(before.status, 200);
-  assert.strictEqual(before.json.share, null);
+  assert.strictEqual(before.json.set, false);
+  assert.ok(!('share' in before.json), 'never the share itself (answer 76.8)');
   assert.deepStrictEqual(before.json.intakes, []);
   const chief = await client('chief');
   assert.strictEqual((await chief('POST', `/api/agents/${agent.id}/commission-share`, { share: 80 })).status, 403, 'the Manager reads it, Admin sets it');
@@ -297,7 +298,8 @@ test('the commission share: set by Admin only; the owner sees its share of NIEC\
   assert.strictEqual((await owner('POST', `/api/agents/${agent.id}/commission-share`, { share: 80 })).status, 200);
   assert.strictEqual((await chief('GET', `/api/agents/${agent.id}/commission-share`)).json.share, 80);
   const after = await ag('GET', '/api/agent/commission');
-  assert.strictEqual(after.json.share, 80);
+  assert.strictEqual(after.json.set, true);
+  assert.ok(!('share' in after.json), 'never the share itself (answer 76.8)');
   const text = JSON.stringify(after.json);
   const uwl = after.json.intakes[0].universities.find((u) => /West London/.test(u.university));
   assert.ok(uwl && uwl.rates.some((r) => r.rate === '12% of the tuition fee'), `15% x 80% = 12%: ${JSON.stringify(uwl)}`);

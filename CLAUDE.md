@@ -590,6 +590,8 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        Admin's approval, and the agent's own login and pages are finished and released first; **Business Development is switched off
        until the owner asks for it** (not offered on Users, its pages and routes refused). Until then an agent's requests and new
        students go as a task to Admin (the Head of Recruitment).
+    8. **The agent sees only its own rates, never its commission share** (the owner, 10 Dec 2026: with both, NIEC's rate could be
+       worked out). GET /api/agent/commission sends the rates and whether a share is set, never the share; Admin's side is unchanged.
 77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
     date alone no longer counts as the payment (decision 2, answer 73).
 

@@ -28,6 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { send, sendJSON, safeEqual, clientIp, readJSONBody, writeFileAtomic, describeDevice, isSecureRequest } = require('./server-utils');
 const Teams = require('./teams');
+const AgentNames = require('./agent-names');
 const defaultMailer = require('./mailer');
 const COMMON_PASSWORDS = require('./common-passwords');
 
@@ -783,7 +784,9 @@ function createAccounts({
     // A note and a task belong to whoever wrote or gave them by the name they were written with (portal-api.js: a note is removed, a task
     // changed or removed, by whoever wrote or gave it). Two accounts with one name would each remove the other's (the rights review of
     // 7 Dec 2026), and the name Student Recruit 360 writes its own lines with is nobody's. So a name is one person's only.
-    const nameKey = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    // Compared as shared/agent-names.js nameKey does (NFKC, no zero-width characters, every space a plain one), so "Asha\u200b Demo" is
+    // not a second "Asha Demo" (the security review, 10 Dec 2026).
+    const nameKey = AgentNames.nameKey;
     const nameClash = (name, exceptId = '') => {
       if (nameKey(name).startsWith('student recruit 360')) return 'That name is the one Student Recruit 360 writes its own notes with. Please use the person\'s own name.';
       const other = users().find((u) => u.id !== exceptId && nameKey(u.name) === nameKey(name));
@@ -970,18 +973,23 @@ function createAccounts({
 
   // ---- An agent's logins (answer 76, the owner, 10 Dec 2026) ----
   // A name is one person's only (notes and tasks belong to whoever wrote them by name): the same rule as Users.
-  const sameName = (a, b) => String(a || '').trim().replace(/\s+/g, ' ').toLowerCase() === String(b || '').trim().replace(/\s+/g, ' ').toLowerCase();
-  const nameTaken = (name, exceptId = '') => /^student recruit 360/i.test(String(name || '').trim()) || users().some((u) => u.id !== exceptId && sameName(u.name, name));
+  // The security review (10 Dec 2026): names are compared after NFKC, without zero-width characters and with every space a plain one, and
+  // an agent's login never takes a team's name ("Admin", "Application Team", a branch, "Student Recruit 360"): it would pass as NIEC's.
+  const sameName = (a, b) => AgentNames.nameKey(a) === AgentNames.nameKey(b);
+  const nameTaken = (name, exceptId = '') => AgentNames.nameKey(name).startsWith('student recruit 360') || users().some((u) => u.id !== exceptId && sameName(u.name, name));
   const usernameTaken = (username) => users().some((u) => u.username === cleanUsername(username));
   // The owner's login, made when Admin, the Manager or Business Development approves a registration (agent-portal.js). The password is
   // the one the owner chose when registering (only its hash was kept). { user } or { error }.
-  function createAgentOwner({ username, name, email, passwordHash, agent }) {
+  function createAgentOwner({ username, name, email, passwordHash, agent, secondOwner = false }) {
     const u = cleanUsername(username);
     if (!USERNAME_RULE.test(u)) return { error: USERNAME_HELP };
     if (usernameTaken(u)) return { error: `The username "${u}" is already taken. Refuse this request and ask the agent to register again with another username.` };
     if (!/^[a-f0-9]{12}$/.test(String(agent || '')) || !agentCard(agent)) return { error: 'That agent is not on Partners > Agents.' };
     if (!/^scrypt\$/.test(String(passwordHash || ''))) return { error: 'The password of this request is missing. Ask the agent to register again.' };
-    let shown = String(name || '').trim().slice(0, 60);
+    // One owner per agent unless Admin chose a second owner explicitly (the security review: a registration never takes over an agent).
+    if (!secondOwner && users().some((x) => x.role === 'agent' && x.agent === agent && x.agentOwner === true)) return { error: `${agentCard(agent).name} already has an owner's login. Add a second owner only if this person really is one.` };
+    if (AgentNames.reservedPersonName(name)) return { error: AgentNames.PERSON_REFUSAL(name) };
+    let shown = String(name || '').normalize('NFKC').replace(/\p{Cf}+/gu, '').replace(/\s+/gu, ' ').trim().slice(0, 60);
     if (nameTaken(shown)) shown = `${shown} (${agentCard(agent).name})`.slice(0, 60);
     if (!shown || nameTaken(shown)) return { error: `Someone already has the name "${String(name || '').trim()}". Refuse this request and ask the agent to register again with a fuller name.` };
     const user = {
@@ -1012,9 +1020,10 @@ function createAccounts({
     const body = plainBody(raw || {});
     if (urlPath === '/api/agent/team') {
       const username = cleanUsername(body.username);
-      const name = String(body.name || '').trim().slice(0, 60);
+      const name = String(body.name || '').normalize('NFKC').replace(/\p{Cf}+/gu, '').replace(/\s+/gu, ' ').trim().slice(0, 60);
       const email = cleanEmail(body.email);
       if (!name) { bad(res, 400, "Please enter the person's name."); return true; }
+      if (AgentNames.reservedPersonName(name)) { bad(res, 409, AgentNames.PERSON_REFUSAL(name)); return true; }
       if (!USERNAME_RULE.test(username)) { bad(res, 400, USERNAME_HELP); return true; }
       if (email === null) { bad(res, 400, 'That email address does not look right.'); return true; }
       if (usernameTaken(username)) { bad(res, 409, 'That username is already taken. Choose another one.'); return true; }

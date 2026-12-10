@@ -27,6 +27,7 @@ const IntakeWindow = require('./intake-window');
 const { progressOf, visaRefused } = require('./dashboard-stats');
 const Fields = require('./card-fields');
 const { readRawBody } = require('../shared/server-utils');
+const AgentNames = require('../shared/agent-names');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
 const squash = (v) => text(v).toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -54,6 +55,23 @@ const JOURNEY = [['applied', 'Applied'], ['offer', 'Offer'], ['paid', 'Payment m
 const AGENT_DOC_TABS = ['application'];
 // What a task for the agent is about (the kinds "Assign a task" offers the agent).
 const NEED_KINDS = { documents: 'Documents', other: 'Other' };
+// What one agent (all its logins together) may write in a day (the security review, 10 Dec 2026): over it the server answers 429 with
+// a plain sentence. Kept in memory per server process and started again each day; enough to stop a script, never in a real day's way.
+const AGENT_DAILY_LIMITS = { student: 30, request: 60, note: 200, reply: 100, upload: 100, exists: 20 };
+const AGENT_LIMIT_WORDS = {
+  student: 'Too many new students today from your agency. Try again tomorrow or contact NIEC.',
+  request: 'Too many requests today from your agency. Try again tomorrow or contact NIEC.',
+  note: 'Too many notes today from your agency. Try again tomorrow or contact NIEC.',
+  reply: 'Too many replies today from your agency. Try again tomorrow or contact NIEC.',
+  upload: 'Too many documents uploaded today from your agency. Try again tomorrow or contact NIEC.',
+  exists: 'Too many students today that NIEC already has. Try again tomorrow or contact NIEC.',
+};
+// The registrations taken in an hour from one address and from everyone together (the public page).
+const REGISTER_PER_IP_HOUR = 10;
+const REGISTER_ALL_HOUR = 300;
+// An agent card's name that matches students by name only when it is a real name (shared/agent-names.js): never "Agent" (the source of
+// a student of no named agent), a branch, the head office, NIEC, or a name of fewer than 3 letters or digits.
+const ownerKey = (name) => { const k = squash(String(name || '').normalize('NFKC')); return k.length >= 3 && !AgentNames.reservedAgentName(name) ? k : ''; };
 
 function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts, planning, activity, portal, cards, getWorkbook, mockTeam = () => null, requests, partnerProfile, studentFiles = null, now = () => new Date() }) {
   // ---- who is asking ----
@@ -65,7 +83,19 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   const record = (req, action, app, line) => activity.record(req, req.user, action, { app, changes: [line] });
 
   // ---- an agent's own students ----
-  const sameAgent = (row, card) => Boolean(card) && squash(portal.agentOfRow(row)) === squash(card.name);
+  // The security review (10 Dec 2026): a student whose Agent source names no agent (agentOfRow 'Agent'), and a card with a reserved or
+  // empty name, belong to no agent's login (Business Development still counts them, agentsPerformance).
+  const sameAgent = (row, card) => { if (!card) return false; const k = ownerKey(card.name); return Boolean(k) && ownerKey(portal.agentOfRow(row)) === k; };
+  // Today's count of what this agent wrote, by kind (AGENT_DAILY_LIMITS).
+  const written = new Map(); // `${day}|${cardId}|${kind}` -> count
+  const dayNow = () => now().toISOString().slice(0, 10);
+  function overLimit(card, kind) {
+    const day = dayNow();
+    for (const k of written.keys()) if (!k.startsWith(`${day}|`)) written.delete(k);
+    return (written.get(`${day}|${card.id}|${kind}`) || 0) >= AGENT_DAILY_LIMITS[kind];
+  }
+  const counted = (card, kind) => { const k = `${dayNow()}|${card.id}|${kind}`; written.set(k, (written.get(k) || 0) + 1); };
+  const tooMuch = (res, kind) => { sendJSON(res, 429, { error: AGENT_LIMIT_WORDS[kind] }); return true; };
   function ownRows(card) {
     const out = [];
     for (const { sheet, row } of portal.rowIndex().values()) {
@@ -153,8 +183,8 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       documents: studentFiles ? studentFiles.listFor(row._id, AGENT_DOC_TABS) : [],
       docTypes: Fields.DOCUMENT_TYPES.filter((t) => AGENT_DOC_TABS.includes(t.tab)).map((t) => ({ key: t.key, name: t.name, required: t.required })),
       mocks: (Array.isArray(mocks) ? mocks : []).map((m) => ({ mock: Number(m.mock) || 0, day: text(m.day), time: text(m.time), status: m.answer ? (m.answer.joined ? 'Held' : 'Missed') : 'Booked' })).slice(0, 8),
-      notes: (c.notes || []).filter((n) => n && n.kind !== 'stage' && n.kind !== 'try' && mine.has(n.by)).map((n) => ({ id: n.id, text: n.text, by: n.by, at: n.at })).reverse(),
-      requests: (c.tasks || []).filter((t) => isRequest(t, mine)).map((t) => ({ id: t.id, text: t.text, by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' })).reverse(),
+      notes: (c.notes || []).filter((n) => n && n.kind !== 'stage' && n.kind !== 'try' && fromAgent(n.by, card, mine)).map((n) => ({ id: n.id, text: n.text, by: n.by, at: n.at })).reverse(),
+      requests: (c.tasks || []).filter((t) => isRequest(t, mine)).map((t) => ({ id: t.id, text: portal.partnerFreeWords(t.text), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' })).reverse(),
     };
   }
 
@@ -240,7 +270,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     const h = hits.get(ip);
     if (h && t - h.since > HOUR) hits.delete(ip);
     const mine = hits.get(ip) || { since: t, count: 0 };
-    if (mine.count >= 10 || allHits.count >= 60) return true;
+    if (mine.count >= REGISTER_PER_IP_HOUR || allHits.count >= REGISTER_ALL_HOUR) return true;
     mine.count += 1; allHits.count += 1; hits.set(ip, mine);
     if (hits.size > 5000) hits.clear();
     return false;
@@ -259,6 +289,8 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     const checked = checkForm(b);
     if (checked.error) { sendJSON(res, 400, { error: checked.error }); return true; }
     const r = checked.request;
+    if (AgentNames.reservedAgentName(r.company) || !ownerKey(r.company)) { sendJSON(res, 400, { error: AgentNames.AGENT_NAME_REFUSAL(r.company) }); return true; }
+    if (AgentNames.reservedPersonName(r.owner)) { sendJSON(res, 400, { error: AgentNames.PERSON_REFUSAL(r.owner) }); return true; }
     const pw = typeof b.password === 'string' ? b.password : '';
     if (pw.length > 200) { sendJSON(res, 400, { error: 'The password is too long.' }); return true; }
     const problem = passwordProblem(pw, { username: r.username, company: r.company });
@@ -333,10 +365,20 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       return true;
     }
     if (accounts.usernameTaken(r.username)) { sendJSON(res, 409, { error: `The username "${r.username}" was taken meanwhile. Refuse this request and ask the agent to register again with another username.` }); return true; }
-    // The agent's card: the one chosen (an agent already on Partners > Agents), else the one with the company's name, else a new one.
+    // The agent's card (the security review, 10 Dec 2026): only the one Admin chose in the window ("Link to ..."); no agentId makes a new
+    // card. Never linked by the company's name: a registration naming an existing agent would otherwise take over its students.
     let card = /^[a-f0-9]{12}$/.test(text(body.agentId)) ? agents.get(text(body.agentId)) : null;
     if (text(body.agentId) && !card) { sendJSON(res, 404, { error: 'That agent is not on Partners > Agents.' }); return true; }
-    if (!card) card = agents.all().find((p) => squash(p.name) === squash(r.company)) || null;
+    if (card) {
+      // A card that already has an owner's login gets a second owner only when Admin ticked "Add as a second owner".
+      const owners = accounts.agentLogins(card.id).filter((l) => l.owner);
+      if (owners.length && body.secondOwner !== true) { sendJSON(res, 409, { error: `${card.name} already has an owner's login (${owners.map((l) => l.name).join(', ')}). Tick "Add as a second owner of ${card.name}" only if ${r.owner} really is an owner of ${card.name}; else refuse this request.` }); return true; }
+    } else {
+      if (!ownerKey(r.company)) { sendJSON(res, 400, { error: AgentNames.AGENT_NAME_REFUSAL(r.company) }); return true; }
+      const same = agents.all().find((p) => squash(p.name) === squash(r.company));
+      if (same) { sendJSON(res, 409, { error: `${same.name} is already on Partners > Agents. If this registration is from ${same.name}, choose "Link to ${same.name}" in the window; if it is another company, refuse it and ask it to register with its full name.` }); return true; }
+    }
+    if (AgentNames.reservedPersonName(r.owner)) { sendJSON(res, 400, { error: `${AgentNames.PERSON_REFUSAL(r.owner)} Refuse this request and ask the agent to register again.` }); return true; }
     let made = false;
     if (!card) {
       const c = agents.create(r.company, req.user.name);
@@ -346,11 +388,31 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       made = true;
     }
     if (card.status === 'Ended') { sendJSON(res, 409, { error: `${card.name} is under Past agents (Ended): start working with it again on Partners first.` }); return true; }
-    const owner = accounts.createAgentOwner({ username: r.username, name: r.owner, email: r.email, passwordHash: requests.hashOf(id), agent: card.id });
+    const owner = accounts.createAgentOwner({ username: r.username, name: r.owner, email: r.email, passwordHash: requests.hashOf(id), agent: card.id, secondOwner: body.secondOwner === true });
     if (owner.error) { sendJSON(res, 400, { error: owner.error }); return true; }
     const out = requests.decide(id, { approved: true, by: req.user.name, agentId: card.id, userId: owner.user.id });
     record(req, 'Approved agent', 'Agents', `Approved the agent registration of ${r.company}: ${made ? 'added the agent' : 'linked to the agent'} ${card.name} on Partners > Agents and made the owner's login ${r.username} (${owner.user.name})`);
     sendJSON(res, 200, { ok: true, request: out.request, agent: { id: card.id, name: card.name } });
+    return true;
+  }
+
+  async function refuseMany(req, res) {
+    let body = {};
+    try { body = (await readJSONBody(req, 16 * 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
+    const reason = text(body.reason).slice(0, 500);
+    if (!reason) { sendJSON(res, 400, { error: 'Write the reason for refusing.' }); return true; }
+    const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(text).filter((x) => /^[a-f0-9]{12}$/.test(x)))].slice(0, 500);
+    if (!ids.length) { sendJSON(res, 400, { error: 'Tick the requests to refuse.' }); return true; }
+    let refused = 0;
+    ids.forEach((id) => {
+      const r = requests.get(id);
+      if (!r || r.status !== 'pending') return;
+      const out = requests.decide(id, { approved: false, reason, by: req.user.name });
+      if (out.error) return;
+      refused += 1;
+      record(req, 'Refused agent', 'Agents', `Refused the agent registration of ${r.company} (${r.username}): ${reason}`);
+    });
+    sendJSON(res, 200, { ok: true, refused });
     return true;
   }
 
@@ -380,11 +442,13 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     const done = body.done === true;
     if (!words && !done) { sendJSON(res, 400, { error: 'Write your reply.' }); return true; }
     if (done && task.done) { sendJSON(res, 409, { error: 'This is marked as done already.' }); return true; }
+    if (words && overLimit(card, 'reply')) return tooMuch(res, 'reply');
     const who = portal.nameOf(f.row) || 'a student';
     const by = signed(u, card);
     if (words) {
       const out = cards.commentTask(f.row._id, task.id, words, by);
       if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
+      counted(card, 'reply');
       activity.record(req, u, 'Task comment', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) replied on what NIEC needs for ${who}: ${words.slice(0, 120)}`] });
     }
     if (done) {
@@ -424,19 +488,28 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (!t) { sendJSON(res, 403, { error: 'This document is not open to your account.' }); return true; }
     if (!studentFiles) { sendJSON(res, 503, { error: 'Documents are not kept on this server.' }); return true; }
     const q = new URL(req.url, 'http://x').searchParams;
+    // The security review (10 Dec 2026): an agent replaces only a file one of its own logins uploaded, never NIEC's own (the old file is
+    // deleted when it is replaced). The 2nd or 3rd file of the type stays open to it.
+    const slot = q.get('slot') ? Number(q.get('slot')) || -1 : 0;
+    const held = studentFiles.index(f.row._id)[slot > 1 ? `${key}#${slot}` : key];
+    if (held && !uploadedByAgent(held.uploadedBy, card)) { sendJSON(res, 409, { error: 'NIEC has already added this document. Add it as another file or ask NIEC.' }); return true; }
+    if (overLimit(card, 'upload')) return tooMuch(res, 'upload');
     let bytes;
     try { bytes = await readRawBody(req, studentFilesMax()); } catch (e) {
       sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
       return true;
     }
     const who = portal.nameOf(f.row) || 'Student';
-    const out = studentFiles.save(f.row._id, key, who, text(q.get('ext')).toLowerCase(), bytes, signed(u, card), q.get('slot') ? Number(q.get('slot')) || -1 : 0);
+    const out = studentFiles.save(f.row._id, key, who, text(q.get('ext')).toLowerCase(), bytes, signed(u, card), slot);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
+    counted(card, 'upload');
     activity.record(req, u, out.replaced ? 'Replaced a document' : 'Uploaded a document', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}): ${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${t.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name})`] });
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: Boolean(out.replaced), documents: studentFiles.listFor(f.row._id, AGENT_DOC_TABS) });
     return true;
   }
   const studentFilesMax = () => require('./student-files').MAX_BYTES;
+  // A file signed "<person>, <agent>" by one of this agent's own logins (documentUpload signs it so).
+  const uploadedByAgent = (by, card) => { const end = `, ${card.name}`; const v = String(by || ''); return v.endsWith(end) && peopleOf(card).has(v.slice(0, -end.length)); };
 
   // ---- the answers behind the login ----
   async function handle(req, res, urlPath) {
@@ -444,7 +517,10 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     // Registration requests: Admin, the Manager and Business Development.
     if (urlPath === '/api/agent-requests' || urlPath.startsWith('/api/agent-requests/')) {
       if (!decides(u)) { sendJSON(res, 403, { error: 'Agent registrations are for Admin, the Manager and Business Development.' }); return true; }
-      if (urlPath === '/api/agent-requests' && req.method === 'GET') { sendJSON(res, 200, { requests: requests.list(), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status })) }); return true; }
+      // Each agent with its logins (names and whether each is an owner), so the Approve window shows who already logs in for it.
+      if (urlPath === '/api/agent-requests' && req.method === 'GET') { sendJSON(res, 200, { requests: requests.list(), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })) }); return true; }
+      // Refuse selected (the security review, 10 Dec 2026): several waiting requests refused at once with one reason, each in Activity.
+      if (urlPath === '/api/agent-requests/refuse' && req.method === 'POST') return refuseMany(req, res);
       const m = urlPath.match(/^\/api\/agent-requests\/([a-f0-9]{12})\/(approve|refuse)$/);
       if (m && req.method === 'POST') return decide(req, res, m[1], m[2] === 'approve');
       sendJSON(res, 404, { error: 'Not found' });
@@ -541,7 +617,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
             if (!t.done) needs.push(item); else if (today - Date.parse(t.doneAt || t.at) < 14 * 86400000) needsDone.push(item);
           });
           ((c && c.tasks) || []).filter((t) => isRequest(t, mine)).forEach((t) => {
-            const item = { id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, text: t.text, by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' };
+            const item = { id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, text: portal.partnerFreeWords(t.text), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' };
             if (!t.done) open.push(item); else if (today - Date.parse(t.doneAt || t.at) < 14 * 86400000) done.push(item);
           });
         });
@@ -574,7 +650,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
               add({ kind: 'need', id: `n:${t.id}`, studentId: row._id, student: who, at: t.at || '', text: `NIEC needs from you: ${portal.partnerFreeWords(t.text).slice(0, 200)}` });
               (t.comments || []).filter((x) => x && text(x.text) && !x.handoff && !x.schedule && !fromAgent(x.by, card, mine)).forEach((x) => add({ kind: 'reply', id: `r:${x.id}`, studentId: row._id, student: who, at: x.at || '', text: `${x.by || 'NIEC'} replied: ${portal.partnerFreeWords(x.text).slice(0, 200)}` }));
               if (t.done && t.doneBy && !fromAgent(t.doneBy, card, mine)) add({ kind: 'closed', id: `c:${t.id}`, studentId: row._id, student: who, at: t.doneAt || '', text: `NIEC closed: ${portal.partnerFreeWords(t.text).slice(0, 160)}` });
-            } else if (isRequest(t, mine) && t.done && t.doneAt) add({ kind: 'answer', id: `a:${t.id}`, studentId: row._id, student: who, at: t.doneAt, text: `NIEC has done your request: ${String(t.text).replace(/^Request from the agent [^:]*: /, '').slice(0, 200)}` });
+            } else if (isRequest(t, mine) && t.done && t.doneAt) add({ kind: 'answer', id: `a:${t.id}`, studentId: row._id, student: who, at: t.doneAt, text: `NIEC has done your request: ${portal.partnerFreeWords(t.text).replace(/^Request from the agent [^:]*: /, '').slice(0, 200)}` });
           });
         });
         events.sort((x, y) => String(y.at).localeCompare(String(x.at)));
@@ -592,8 +668,10 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       }
       if (urlPath === '/api/agent/commission') {
         if (!owner) { sendJSON(res, 403, { error: "The commission is for the agent's owner." }); return true; }
+        // Answer 76.8 (the owner, 10 Dec 2026): only the agent's own rates, never its commission share (with both, NIEC's rate could be
+        // worked out). `set` says only whether Admin has set a share yet.
         const share = typeof card.commissionShare === 'number' ? card.commissionShare : null;
-        sendJSON(res, 200, { share, intakes: share === null ? [] : commissionFor(share), agreements: agreementsOf(card) });
+        sendJSON(res, 200, { set: share !== null, intakes: share === null ? [] : commissionFor(share), agreements: agreementsOf(card) });
         return true;
       }
       const g = urlPath.match(/^\/api\/agent\/agreements\/([a-f0-9]{12})$/);
@@ -620,8 +698,14 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     const nd = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})\/needs\/([a-f0-9]{12})$/);
     if (nd) return answerNeed(req, res, card, nd[1], nd[2], body);
     if (urlPath === '/api/agent/students') {
+      // The daily limits (the security review): new students, and "NIEC already has this student" answers (each answer tells whether NIEC
+      // knows an email or phone, so it is counted too).
+      if (overLimit(card, 'exists')) return tooMuch(res, 'exists');
+      if (body.check !== true && overLimit(card, 'student')) return tooMuch(res, 'student');
       const out = portal.addAgentStudent(req, card.name, body);
+      if (out.status === 409 && out.json && out.json.exists) { counted(card, 'exists'); const json = { ...out.json }; delete json.exists; sendJSON(res, 409, json); return true; }
       if (out.status !== 200 || out.json.check) { sendJSON(res, out.status, out.json); return true; }
+      counted(card, 'student');
       const field = (col) => (body.fields && typeof body.fields[col] === 'string' ? text(body.fields[col]) : '').replace(/\s+/g, ' ').slice(0, 300);
       const name = [field('FIRST NAME'), field('LAST NAME')].filter(Boolean).join(' ');
       // The course the agent chose in Add student's steps (answer 80), named in the task to NIEC with the intake it was chosen for.
@@ -640,12 +724,16 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       if (!f) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
       const words = text(body.text).slice(0, 2000);
       if (!words) { sendJSON(res, 400, { error: p[2] === 'request' ? 'Write what you need.' : 'Write the note.' }); return true; }
+      if (overLimit(card, p[2] === 'request' ? 'request' : 'note')) return tooMuch(res, p[2] === 'request' ? 'request' : 'note');
       if (p[2] === 'request') {
         const out = portal.agentTask(req, f.row._id, `Request from the agent ${card.name}: ${words}`);
         if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
+        counted(card, 'request');
       } else {
-        const out = cards.addNote(f.row._id, { text: words, kind: 'note' }, u.name);
+        // Signed "<person>, <agent>" as a reply is (the security review): an agent's note never reads as written by NIEC's staff.
+        const out = cards.addNote(f.row._id, { text: words, kind: 'note' }, signed(u, card));
         if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
+        counted(card, 'note');
         activity.record(req, u, 'Edited student card', { app: 'Agent portal', changes: [`${portal.nameOf(f.row) || 'a student'}: added a note`] });
       }
       sendJSON(res, 200, { ok: true, student: studentFor(card, ownRow(card, p[1])) });

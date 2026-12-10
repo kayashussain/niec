@@ -29,6 +29,7 @@ const { branchInsights, universityStudents } = require('./branch-insights');
 const { syncChanges, squash } = require('./sheet-sync');
 const PN71 = require('./partner-names'); // one name per partner (answer 71: "Apply Board" and "Applyboard")
 const Teams = require('../shared/teams');
+const AgentNames = require('../shared/agent-names');
 const IntakeWindow = require('./intake-window');
 const mailer = require('../shared/mailer');
 const Fields = require('./card-fields');
@@ -156,7 +157,8 @@ function createPortalApi({
   // has no card.
   function agentCardOfRow(row) {
     const name = squash(agentOfRow(row));
-    if (!name || !agents) return null;
+    // Never a card for an Agent source naming no agent ('Agent'), nor by a reserved or empty name (the security review, 10 Dec 2026).
+    if (!name || name.length < 3 || !agents || AgentNames.reservedAgentName(agentOfRow(row))) return null;
     const card = agents.list().find((p) => squash(p.name) === name);
     return card && card.status !== 'Ended' ? card : null;
   }
@@ -2929,6 +2931,8 @@ function createPortalApi({
           if (!canAssign(req.user) && !gaveIt(req.user, task)) { sendJSON(res, 403, { error: 'Only whoever gave the task, Admin or the Manager can change it.' }); return true; }
           // Answer 70: a task given to a branch the student does not belong to (given before 9 Dec 2026) is reassigned, not edited.
           if (Teams.taskCrossesBranch(task.team, found.row)) { sendJSON(res, 403, { error: `${Teams.BRANCH_TASK_REFUSAL} Reassign this task to the right team first.` }); return true; }
+          // A task with the agent is read by the agent: its new words never name a partner, as when it is given (the security review).
+          if (task.team === AGENT_TEAM) { const problem = agentWordsProblem(found.row, body.text); if (problem) { sendJSON(res, 400, { error: problem }); return true; } }
           const before = task.text;
           out = cards.editTask(rowId, sub, { text: body.text }, by(req));
           if (!out.error && (body.tag !== undefined || body.priority !== undefined)) {
@@ -3586,7 +3590,7 @@ function createPortalApi({
     if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
     if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
     if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
-    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. Use Request on one of your students, or ask Business Development.' } };
+    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. Use Request on one of your students, or ask Business Development.', exists: true } };
     const sheet = currentIntake();
     if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
     // The first step of Add student asks the same checks before the agent goes on (`check`): nothing is written.

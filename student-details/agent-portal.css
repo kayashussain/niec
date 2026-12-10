@@ -285,3 +285,16 @@ section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: f
 #agp#agp#agp#agp#agp#agp .ag-win-btns { display: flex !important; align-items: center !important; gap: 10px !important; }
 #agp#agp#agp#agp#agp#agp .ag-win-btns .ag-grow { flex: 1 1 auto !important; }
 #agp#agp#agp#agp#agp#agp .ag-win-btns [hidden] { display: none !important; }
+/* The security review (10 Dec 2026): the requests box ticks requests to refuse several at once with one reason, and the Approve part
+   shows the chosen agent's logins and "Add as a second owner of ...". Both on Partners > Agents (#agReqs) and Business Development (#agp). */
+:is(#agReqs, #agp) .ag-request .ag-pick { display: inline-flex !important; align-items: center !important; gap: 8px !important; cursor: pointer !important; }
+:is(#agReqs, #agp):is(#agReqs, #agp):is(#agReqs, #agp) .ag-request :is(.ag-pick, .ag-second) input[type="checkbox"] { width: 16px !important; height: 16px !important; margin: 0 !important; flex: none !important; }
+:is(#agReqs, #agp) .ag-request .ag-logins:not([hidden]) { display: block !important; margin: 8px 0 0 !important; font-size: 13px !important; color: #3d434d !important; overflow-wrap: anywhere !important; }
+:is(#agReqs, #agp) .ag-request .ag-second:not([hidden]) { display: flex !important; align-items: center !important; gap: 8px !important; margin: 8px 0 0 !important; font-size: 14px !important; font-weight: 500 !important; color: #16181d !important; cursor: pointer !important; }
+:is(#agReqs, #agp) .ag-bulk { padding: 10px 14px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; margin: 0 0 10px !important; background: #f7f8fa !important; }
+:is(#agReqs, #agp) .ag-bulk textarea.ag-input { box-sizing: border-box !important; width: 100% !important; min-height: 72px !important; margin-top: 6px !important; padding: 10px 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; font-size: 14px !important; resize: vertical !important; }
+:is(#agReqs, #agp) .ag-bulk .ag-actions { display: flex !important; justify-content: flex-end !important; margin: 8px 0 0 !important; }
+:is(#agReqs, #agp) .ag-bulk .ag-msg { margin: 8px 0 0 !important; font-size: 13px !important; color: #b42318 !important; }
+:is(#agReqs, #agp) .ag-bulk .ag-msg:empty { display: none !important; }
+:is(#agReqs, #agp) .ag-bulk button.ag-btn.ag-danger { display: inline-flex !important; align-items: center !important; height: 36px !important; padding: 0 14px !important; border: 1px solid #f3c7c2 !important; border-radius: 10px !important; background: #ffffff !important; color: #b42318 !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+:is(#agReqs, #agp) .ag-bulk button.ag-btn:disabled { opacity: .55 !important; cursor: default !important; }
