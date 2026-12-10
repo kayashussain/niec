@@ -338,7 +338,9 @@
     const after = [['guidelines', '/interview-guidelines', 'Interview guidelines']];
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
     if (me.role === 'admin' || me.role === 'manager') return { before: [], after }; // Partners is in their own menu
-    const appMock = deps.some((d) => d === 'application' || d === 'mock');
+    // Answer 71 (10 Dec 2026): the partner lists are only for those who see the University Partner (in the Application Team), so a person
+    // in the Mock Team (and not the Application Team) has no Partners entry (Teams.seesPartner; partner-access.js).
+    const appMock = deps.includes('application');
     const before = [];
     // One "Partners" link for all three lists (the owner, 17 Nov 2026); the page itself shows only the lists this person may open.
     if (appMock) before.push(['partners', '/partners', 'Partners']);

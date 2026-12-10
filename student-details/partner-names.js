@@ -8,13 +8,20 @@ const RENAMES = [
   ['Oxford International Education Group', ['OIEG', 'OIG', 'Oxford International']],
   ['Nissus International Education Foundation', ['Nisus Educational Consultancy', 'Nisus Education Consultancy', 'Nissus Educational Consultancy', 'Nissus Education Consultancy', 'Nisus International Education Foundation', 'Nisus', 'Nissus']],
 ];
+// Other spellings of a partner that are only READ as that partner (answer 71, the owner, 10 Dec 2026: "Apply Board" and "Applyboard"
+// are one B2B partner, so the partner box shows one name). Kept out of RENAMES on purpose: partner-tidy.js's one-time renaming reads
+// RENAMES, and nothing stored is rewritten for these (a value saved as "Applyboard" stays as it was saved). "Apply Board" is the
+// spelling of the Apply through list, the Universities readings (facts.js, partner-refresh.js) and the B2B card the tidy-up adds.
+const ALSO = [
+  ['Apply Board', ['Applyboard', 'ApplyBoard']],
+];
 // A name without brackets, case, accents or punctuation: the one rule's plainest form (uni-names.js, version 1.6, D2).
 const squash = require('./uni-names').plain;
 const BY_KEY = new Map();
-RENAMES.forEach(([name, old]) => [name, ...old].forEach((n) => BY_KEY.set(squash(n), name)));
+[...RENAMES, ...ALSO].forEach(([name, old]) => [name, ...old].forEach((n) => BY_KEY.set(squash(n), name)));
 
 // The full name of a partner given any of its spellings; any other name is given back as it is.
 const partnerName = (name) => BY_KEY.get(squash(name)) || name;
 const samePartner = (a, b) => squash(partnerName(a)) === squash(partnerName(b));
 
-module.exports = { RENAMES, partnerName, samePartner, squash };
+module.exports = { RENAMES, ALSO, partnerName, samePartner, squash };
