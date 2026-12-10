@@ -521,3 +521,39 @@ Needs the owner (not built):
   is a look question page by page, not a speed change.
 - **A first visit in a new browser draws Today in Google Sans for a moment** (and fetches it, 37 KB) until the account's kind is known;
   the account comes inside the page, so it could be set before the first picture. A look change for one moment; left as it is.
+
+## Speed round 2: the text-selection colours (10 Dec 2026, account A, branch claude/a-speed2)
+
+What was measured (a demo copied to the live size, 383 students in 3 intakes; Chromium 158, 1366 x 768, processor slowed four times,
+0.15 s to the server and back; the middle of 5 openings, twice): All Students was usable after about 2.2 s here; nearly all of it is the
+browser styling the sheet's rows (about 13 ms a row) and laying out the table. The browser's own counters showed why a row cost so much:
+for each of the ~3,400 elements it also worked out a ::selection style (the colour of selected words), matching all ~17,000 style rules
+a second time, because every ::selection rule of the portal ("::selection", "html:root body ::selection", the Chrome look's copies)
+names every element.
+
+Changed (one place, `shared/css-buckets.js`, as the server sends a style sheet; no style file changes): each such rule is written for
+the children of what it names ("html:root body > *::selection") and a bare "::selection" for the root; Chrome passes the colours down
+to every element below (highlight inheritance). Elements whose ::selection style is worked out: 3,334 → 8 on All Students; rules
+tried per element halved. The same colours everywhere: every element's ::selection compared on the real pages of every team at 1366
+and 910 (`test/css-buckets.test.js`), every ::selection rule of the portal in every look (`test/speed-a2-selection.test.js`, which
+also lists them, so a new one is checked first), and the pixels of a selection on All Students and Today.
+
+| Middle of 5 (two rounds) | Before: usable / styling | After: usable / styling |
+|---|---|---|
+| All Students (Admin) | 2.20, 2.36 s / 0.95, 0.99 s | 2.30, 2.19 s / 0.83, 0.74 s |
+| Today | 0.83 s / 0.15 s | 0.90 s / 0.18 s |
+| A student's card | 1.03, 1.09 s / 0.24, 0.27 s | 1.01, 0.93 s / 0.22, 0.22 s |
+| Partners | 1.15 s / 0.27 s | 1.13 s / 0.21 s |
+| Universities | 0.91 s / 0.24 s | 1.03 s / 0.19 s |
+| Dashboard | 1.21, 1.19 s / 0.62, 0.57 s | 1.20, 1.31 s / 0.56, 0.58 s |
+
+Styling falls by 10 to 25%; the time to usable moves less than this machine's noise (other work was running on it). On the same
+frozen page, styling every element afresh: 0.60 → 0.43 s (All Students); styling and laying out the Dashboard: 0.17 → 0.09 s.
+
+Measured and not kept (each would add risk for little):
+- **Splitting chrome.css by page, or leaving out rules no page can match.** Even keeping only the ~1,500 rules that match something
+  on All Students (of ~17,000) styles it only 10 to 15% faster; and a page opened from the menu in the same tab reuses the sheets
+  already read (reading them takes 0.04 s then, against 0.17 s in a new tab), which a different sheet per page would lose.
+- **Shorter selectors (the ":not(#cr0)" chains) and ":is()" lists in the middle of a selector written out**: no measurable change.
+- **Drawing the 20 rows kept ready below the screen in steps of 5**: each step lays the whole table out again; slower in total.
+- **Fewer rows kept ready**: a fast scroll could show empty rows for a moment (a visible change), so left at 20.

@@ -42,6 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 10 Dec 2026 | A | claude/a-speed2 | speed round 2: the text-selection colour rules made the browser style every element of every page twice; now written for the children of what they name (highlight inheritance), the same colours; checked element by element (::selection included) on every team's pages at 1366 and 910 (test/speed-a2-selection.test.js, css-buckets.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-intake | answer 78: Intake in the card's Profile Edit window (Admin and the Manager), moving the student to that intake with everything kept, both ways; a history line and Activity (test/answer-78.test.js) | pushed, not merged |
 | 10 Dec 2026 | A | master | Both accounts built "Payment Date before CAS Stage" at once (B: answer 77; A review 6: "answer 76"). A merged badly (merge markers pushed in 5 test files, 2ebd72a repairs it): B's answer 77 kept, A's copy removed, review 6's other fixes kept. Lesson: before building an owner answer, check section 4 AND `git log origin/master` for the same work. | repaired |
 | 10 Dec 2026 | B (this cloud session, lucid-feynman) | claude/b-bd-agents | Business Development and Agent logins (answer 76): built on claude/b-bd-agents, 1159 tests pass. NOT in master: waiting for the owner's approval of the screens. Do not merge or upload it | owner reviewing |

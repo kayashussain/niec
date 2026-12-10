@@ -113,7 +113,7 @@ test('the forms it splits and the forms it keeps as written', () => {
 const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('in the browser: every rule kept, every element matched by the same rules, every style the same', { timeout: 600000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+test('in the browser: every rule kept, every element matched by the same rules, every style the same', { timeout: 1500000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
   try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
   // The made-up students of the demo (scripts/demo-data.js), with its accounts, as scripts/local-demo.js makes them.
@@ -128,7 +128,7 @@ test('in the browser: every rule kept, every element matched by the same rules, 
   write('b2b-partners.json', { universities: demo.b2b }); write('agents.json', { universities: demo.agents });
   const hash = hashPassword('Demo-Password-2026');
   const person = (username, role, departments) => ({ id: username + '0000000000'.slice(username.length), username, name: username + ' Demo', email: '', role, departments, passwordHash: hash, mustChangePassword: false, disabled: false, createdAt: new Date().toISOString() });
-  write('users.json', { users: [person('owner', 'admin', []), person('asha', 'staff', ['application']), person('bikram', 'staff', ['mock']), person('sunita', 'staff', ['followup']), person('chitwan', 'staff', ['chitwan'])] });
+  write('users.json', { users: [person('owner', 'admin', []), person('chief', 'manager', []), person('asha', 'staff', ['application']), person('bikram', 'staff', ['mock']), person('sunita', 'staff', ['followup']), person('chitwan', 'staff', ['chitwan'])] });
   fs.mkdirSync(path.join(dir, 'incentive'), { recursive: true });
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(dir, 'incentive'), SR360_DEMO: '1' };
@@ -143,8 +143,8 @@ test('in the browser: every rule kept, every element matched by the same rules, 
   const sources = Object.fromEntries(CSS_FILES.map((rel) => ['/' + path.basename(rel), source(rel)]));
   const splitRules = CSS_FILES.flatMap((rel) => selectorsOf(source(rel)).flatMap((head) => topList(head)).map((sel) => [sel, splitSelector(sel)]).filter(([sel, out]) => !(out.length === 1 && out[0] === sel)));
 
-  const look = async (user, url, theme) => {
-    const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const look = async (user, url, theme, width = 1366) => {
+    const ctx = await browser.newContext({ baseURL: base, viewport: { width, height: 768 }, reducedMotion: 'reduce' });
     await ctx.addInitScript((th) => { try { localStorage.setItem('sr360Theme', th); } catch (e) { /* default */ } }, theme);
     assert.ok((await ctx.request.post('/api/login', { data: { username: user, password: 'Demo-Password-2026' } })).ok(), `${user} logs in`);
     const page = await ctx.newPage();
@@ -155,7 +155,7 @@ test('in the browser: every rule kept, every element matched by the same rules, 
     // if it never comes, the checks below say so.
     await page.waitForFunction(() => !!document.querySelector('link[data-chrome]') && [...document.querySelectorAll('link[rel="stylesheet"]')].every((l) => l.sheet), null, { timeout: 30000 }).catch(() => { /* reported by the checks below */ });
     await page.waitForTimeout(1500);
-    const label = `${user} ${url} ${theme}`;
+    const label = `${user} ${url} ${theme} ${width}`;
     // The browser keeps every rule of every sheet as sent (a selector it could not read would drop its whole rule).
     const counts = await page.evaluate(() => [...document.styleSheets].filter((s) => s.href).map((s) => {
       const n = (rules) => [...rules].reduce((a, r) => a + 1 + (r.cssRules ? n(r.cssRules) : 0), 0);
@@ -223,23 +223,25 @@ test('in the browser: every rule kept, every element matched by the same rules, 
       const read = (only) => p.evaluate((wanted) => {
         const els = [document.documentElement, ...document.querySelectorAll('body, body *:not(style)')];
         const line = (k) => {
-          const el = els[Math.floor(k / 3)]; const pe = [null, '::before', '::after'][k % 3];
+          // Speed round 2 (10 Dec 2026): each element's ::selection too (the colours of selected words), which the server writes for
+          // the children of what a rule names (shared/css-buckets.js selectionByInheritance).
+          const el = els[Math.floor(k / 4)]; const pe = [null, '::before', '::after', '::selection'][k % 4];
           const cs = getComputedStyle(el, pe); const t = [];
           // A ::before or ::after with nothing in it is not drawn: only that is compared.
-          if (pe && /^(none|normal)$/.test(cs.content)) t.push('content:' + cs.content);
+          if ((pe === '::before' || pe === '::after') && /^(none|normal)$/.test(cs.content)) t.push('content:' + cs.content);
           else for (let i = 0; i < cs.length; i += 1) t.push(cs[i] + ':' + cs.getPropertyValue(cs[i]));
           return [`@${el.tagName}#${el.id}.${String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className).trim().replace(/\s+/g, '.')}${pe || ''}`].concat(t.sort()).join(';');
         };
         if (wanted) return wanted.map(line);
         const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + str.length; };
-        return Array.from({ length: els.length * 3 }, (_, k) => hash(line(k)));
+        return Array.from({ length: els.length * 4 }, (_, k) => hash(line(k)));
       }, only || null);
       const out = { prints: await read(), lines: null };
       return { ...out, read, close: () => p.close() };
     };
     const served = await drawWith(sent);
     const written = await drawWith(asWritten);
-    assert.ok(served.prints.length > 300, `${label}: ${served.prints.length / 3} elements compared`);
+    assert.ok(served.prints.length > 300, `${label}: ${served.prints.length / 4} elements compared`);
     assert.strictEqual(written.prints.length, served.prints.length, `${label}: the same elements`);
     const differ = served.prints.map((h, i) => (h === written.prints[i] ? null : i)).filter((i) => i !== null);
     const [a, b] = differ.length ? [await served.read(differ.slice(-5)), await written.read(differ.slice(-5))] : [[], []];
@@ -251,8 +253,14 @@ test('in the browser: every rule kept, every element matched by the same rules, 
   };
   // Light mode only since 5 Dec 2026 (the owner): a Dark mode chosen before is forgotten, so only the light pages are compared.
   for (const theme of ['light']) {
-    for (const [user, url] of [['owner', '/today'], ['owner', '/students'], ['asha', '/today'], ['asha', '/students'], ['asha', '/student?id=' + encodeURIComponent(demo.workbook.sheets[0].rows[3]._id)], ['bikram', '/bookings'], ['chitwan', '/my-dashboard'], ['sunita', '/students'], ['owner', '/universities']]) {
-      const counts = await look(user, url, theme);
+    // Speed round 2 (10 Dec 2026): the owner's laptop width (1366) and the narrowest zoom (910, answer 14), and every page the round
+    // measured: All Students of each team, Today, the card, Partners, Universities and the Dashboard.
+    const card = '/student?id=' + encodeURIComponent(demo.workbook.sheets[0].rows[3]._id);
+    const pages = [['owner', '/today'], ['owner', '/students'], ['owner', card], ['owner', '/partners'], ['owner', '/dashboard'], ['owner', '/universities'],
+      ['asha', '/today'], ['asha', '/students'], ['asha', card], ['bikram', '/bookings'], ['bikram', '/students'], ['chitwan', '/my-dashboard'],
+      ['chitwan', '/students'], ['sunita', '/students'], ['chief', '/today']].flatMap(([u, p], i) => [[u, p, 1366], ...([1, 0, 2, 3, 7].includes(i) ? [[u, p, 910]] : [])]);
+    for (const [user, url, width] of pages) {
+      const counts = await look(user, url, theme, width);
       // The rule counts the browser read from the sheets as sent equal those of the sheets as written.
       const check = await (async () => {
         const ctx = await browser.newContext({ baseURL: base });

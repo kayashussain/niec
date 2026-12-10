@@ -203,6 +203,23 @@ function splitSelector(sel) {
   return out;
 }
 
+// Speed (10 Dec 2026, round 2): the text-selection colour. A rule such as "html:root body ::selection" names every element under body,
+// so the browser worked out a ::selection style for every element of the page, matching every style rule a second time for it: half
+// of All Students' styling time. The browser (Chromium since version 134, the office's Chrome) passes a ::selection style down to the
+// element's children (CSS highlight inheritance), so the rule is written for the children of what it names, "html:root body >
+// *::selection", and everything further down takes the same colours from its parent; a bare "::selection" is written for the page's
+// root, ":where(:root)::selection" (":where()" weighs nothing, so every selector keeps its weight). The same colours on every element
+// (test/speed-a2-selection.test.js compares every element's ::selection on the real pages of every team, and the pixels of a selection).
+// It holds because of how the portal's ::selection rules nest: a rule for something further down (body, the Incentive page) always
+// outweighs one for something above it (html). The test lists every ::selection rule of the portal, so a new one is looked at first.
+function selectionByInheritance(sel) {
+  const parts = compounds(sel.trim());
+  if (!parts || parts[parts.length - 1] !== '::selection') return sel;
+  if (parts.length === 1) return ':where(:root)::selection';
+  if (parts[parts.length - 2] !== ' ') return sel;
+  return `${parts.slice(0, -2).join('')} > *::selection`;
+}
+
 // A whole style sheet (comments already removed), with every rule's selectors split where they can be.
 function fileableCss(css) {
   let out = ''; let i = 0; const n = css.length;
@@ -235,7 +252,7 @@ function fileableCss(css) {
     else if (head.startsWith('@') || !head || body.includes('{')) out += css.slice(i, k); // a rule with rules inside it is kept as written
     else {
       const sels = splitTop(head, ',');
-      const split = sels.flatMap((s) => splitSelector(s.trim()));
+      const split = sels.flatMap((s) => splitSelector(s.trim())).map(selectionByInheritance);
       out += split.length === sels.length && split.every((s, x) => s === sels[x].trim()) ? css.slice(i, k) : `${lead}${split.join(',')}{${body}}`;
     }
     i = k;
@@ -243,4 +260,4 @@ function fileableCss(css) {
   return out;
 }
 
-module.exports = { fileableCss, splitSelector, listWeight, PAD };
+module.exports = { fileableCss, splitSelector, selectionByInheritance, listWeight, PAD };
