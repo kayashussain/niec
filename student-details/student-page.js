@@ -439,7 +439,12 @@
     if (can()) headActs(head).append(h('button', { class: 'nc-link', type: 'button', 'aria-label': 'Edit profile', onclick: editProfile }, 'Edit'));
     const dl = el('dl', 'nc-rows');
     const row = (label, fill) => { const r = el('div', 'nc-row'); const dd = el('dd', 'nc-v'); fill(dd); r.append(el('dt', 'nc-k', label), dd); dl.append(r); };
-    const none = (dd, missing) => { dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added'; };
+    // An agent changes no profile detail (answer 84): one it cannot fill in itself is not a red "Missing" but "Not given yet", grey, and
+    // the foot says how to send it (round 2 of the agent portal).
+    const none = (dd, missing) => {
+      if (missing && data.can.agent) { dd.classList.add('is-none', 'is-ask'); dd.textContent = 'Not given yet'; return; }
+      dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added';
+    };
     // In the order of the approved design: Date of birth, Nationality, Gender, Passport number, Address, WhatsApp (the email is in the
     // line under the name, so it is a row here only when it is missing).
     const ORDER = ['dob', 'nationality', 'gender', 'passportNo', 'address', 'CONTACT NUMBER', 'EMAIL'];
@@ -462,6 +467,7 @@
     const p = profile();
     if (p.inquiryDate) row('First inquiry', (dd) => { dd.textContent = `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`; });
     sec.append(dl);
+    if (data.can.agent && missingOn('profile')) sec.append(el('p', 'nc-foot sc-agent-ask', 'NIEC fills in the profile. Send a detail that is not given yet with Assign a task, or tell your account manager.'));
     if (p.savedAt) sec.append(el('div', 'nc-foot', `Last saved ${savedWhen(p.savedAt)} by ${p.savedBy || 'someone'}`));
     return sec;
   }
@@ -588,6 +594,7 @@
       const r = el('div', 'nc-row');
       const dd = el('dd', 'nc-v');
       if (value instanceof Node) dd.append(value);
+      else if (!value && data.can.agent) { dd.classList.add('is-none'); dd.textContent = 'Not yet'; } // NIEC's to fill in (round 2): never a red Missing for an agent
       else if (!value) { dd.classList.add('is-missing'); dd.textContent = 'Missing'; }
       else dd.textContent = value;
       r.append(el('dt', 'nc-k', label), dd);
@@ -607,6 +614,7 @@
       ...(data.can.agent ? [] : [['Receiving partner', r['RECEIVING PARTNER']]]), ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
       ['NOC', r.NOC], ['NOC number', r['NOC NUMBER']], ['Medical report', r['MEDICAL REPORT']], ['Medical booking date', med ? day(med) : ''],
     ], edits ? editApplicationDetails : null));
+    if (data.can.agent) sec.append(el('p', 'nc-foot sc-agent-ask', 'NIEC fills these in as the application goes on. Anything to add? Send it with Assign a task.'));
     return sec;
   }
   // Speed (6 Dec 2026): the list of partners that Add application and the application's Edit offer is asked for once the card shows
@@ -950,6 +958,11 @@
     }
     const miss = missingOn(t);
     if (miss) { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`; bad = true; }
+    // An agent (round 2): red only for what it can do itself (upload the Application documents); a profile detail is sent to NIEC.
+    // Its Application documents are asked of it while the application is being made (as Waiting on you counts them); later they are
+    // only not on file, grey.
+    if (miss && data.can.agent && t === 'application') { if (agentDocsDue()) text = `${miss} ${miss === 1 ? 'document' : 'documents'} to send`; else { text = `${miss} ${miss === 1 ? 'document' : 'documents'} not on file`; bad = false; } }
+    if (miss && data.can.agent && t !== 'application') { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} to send` : `${miss} ${miss === 1 ? 'document' : 'documents'} NIEC adds`; bad = false; }
     return { done, text, bad, miss };
   }
   function tabStrip() {
@@ -1045,23 +1058,40 @@
       const ic = el('span', 'nc-doc-ico'); ic.append(icon('file'));
       const words = el('div', 'nc-doc-words');
       words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
-      if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
+      if (all.length === 1) { const m = el('div', 'nc-doc-meta', data.can.agent ? receipt(d) : `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
       else if (all.length > 1) all.forEach((f) => {
         const line = el('div', 'nc-doc-meta nc-doc-file');
-        const w = el('span', '', `File ${f.slot || 1} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
+        const w = el('span', '', `File ${f.slot || 1} · ${data.can.agent ? receipt(f) : `Added ${fileDay(f.uploadedAt)}`}`); w.title = fileTitle(f);
         line.append(w); fileLinks(f, line); words.append(line);
       });
-      else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
+      else if (docDue(t) && data.can.agent && !up) words.append(el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this'));
+      else if (docDue(t) && data.can.agent && !agentDocsDue()) words.append(el('div', 'nc-doc-meta', 'Not on file'));
+      else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', data.can.agent ? 'Not sent yet' : 'Missing'));
       else if (!t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
       if (all.length === 1) fileLinks(d, acts);
       // A new file goes in as the next one, or in place of one kept: the upload window asks which (all three kept: one must be chosen).
-      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? `Add another ${shown} or upload one in place of a file kept` : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Replace' : 'Upload'));
+      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? (data.can.agent && !all.every((f) => f.fromYou) ? `Add another ${shown}: NIEC's own file stays` : `Add another ${shown} or upload one in place of a file kept`) : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? (data.can.agent ? 'Add or replace' : 'Replace') : 'Upload'));
       li.append(ic, words, acts);
       list.append(li);
     });
+    // An agent (round 2, research idea 4): which document types are still empty, in one line above the list.
+    const empty = data.can.agent && up && agentDocsDue() ? types.filter((t) => docDue(t) && !docOf(t.key)).map((t) => t.name.replace(/ Of /g, ' of ')) : [];
+    if (empty.length) sec.append(el('p', 'sc-agent-tosend', `Still to send: ${empty.join(', ')}.`));
     sec.append(list);
     return sec;
+  }
+  // While the agent's student's application is being made (Inquiry, Application Stage), its documents are asked of the agent (agent-shared.js
+  // counts the same under Waiting on you).
+  const agentDocsDue = () => ['Inquiry', 'Application Stage'].includes(data.student.stage || '');
+  // The upload receipt an agent reads on each file (round 2, research idea 4), from the upload's saved day, time and person:
+  // "Received by NIEC on 10 Dec 2026, 2:02 pm, sent by Gita" for its own file, "Added by NIEC on ..." for NIEC's.
+  function receipt(f) {
+    const x = new Date(f.uploadedAt);
+    const at = Number.isNaN(x.getTime()) ? fileDay(f.uploadedAt) : `${fileDay(f.uploadedAt)}, ${window.Portal.dateText(x, 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*([ap])m$/i, (m, p) => ` ${p.toLowerCase()}m`)}`;
+    if (!f.fromYou) return `Added by NIEC on ${at}`;
+    const who = String(f.uploadedBy || '').split(', ')[0];
+    return `Received by NIEC on ${at}${who ? `, sent by ${who}` : ''}`;
   }
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png';
   // A file box that makes the chosen file 5 MB or smaller on this computer (doc-shrink.js) and says its size before and after.
@@ -2365,12 +2395,12 @@
     words.append(name);
     // The partner by its name only (the owner, 21 Nov 2026): "through Adventus", or "direct" when sent to the university itself.
     const partner = o.partner ? (/^direct$/i.test(o.partner) ? 'direct' : `through ${o.partner}`) : '';
-    const course = [o.university ? o.course : '', partner, o.fromSheet ? 'on All Students' : ''].filter(Boolean).join(', ');
+    const course = [o.university ? o.course : '', partner, o.fromSheet && !data.can.agent ? 'on All Students' : ''].filter(Boolean).join(', ');
     // The amber sign beside a partner marked "Not a partner" (answer 68), for the accounts that see the partner.
     if (course) { const line = el('div', 'nc-app-course'); line.append(o.partner && isNotPartner(o.partner) ? partnerShown(o.partner, course) : course); words.append(line); }
     if (o.reason && (o.refused || o.withdrawn || o.skipped)) words.append(el('div', 'nc-app-course', `Reason: ${o.reason}`));
     const right = el('div', 'nc-app-right');
-    const dates = el('div', 'nc-app-dates');
+    let dates = el('div', 'nc-app-dates');
     const line = (text, cls) => dates.append(el('div', `nc-app-date ${cls || ''}`.trim(), text));
     if (o.sent && !o.applied && !o.skipped) line(`With the Application Team since ${day(o.sent)}`, 'is-quiet');
     if (o.applied) line(`Submitted ${day(o.applied)}`);
@@ -2379,6 +2409,8 @@
     if (o.withdrawn) line(`Withdrawn ${day(o.withdrawn)}`, 'is-bad');
     if (o.skipped) line(`Not submitted (${day(o.skipped)})`, 'is-bad');
     if (o.applied && !o.offer && !o.refused && !o.withdrawn) line('Waiting for the answer', 'is-quiet');
+    // An agent reads the application's status history instead (round 2, research idea 6), newest first: only what is saved (decision 2).
+    if (data.can.agent) dates = appHistory(o, pri);
     right.append(dates);
     const answered = o.applied || o.offer || o.refused || o.withdrawn || o.skipped;
     if (canApp()) right.append(h('button', { class: 'nc-link', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
@@ -2387,6 +2419,30 @@
     // Only Update on a university applied to (the owner, 6 Dec 2026: "just give me option to update, remove the remove option").
     r.append(star, words, right);
     return r;
+  }
+  // An application's status history for an agent (round 2, AGENT-PORTAL-RESEARCH.md idea 6): the saved events newest first, each with its
+  // day (Shortlisted, With NIEC's Application Team, Submitted, Offer, Refused, Withdrawn); for the student's own application (the
+  // priority one, named on All Students) also Payment made, CAS issued and Visa received or refused, without their days (the agent never
+  // reads those days, as on its Dashboard). Never a stage alone (decision 2).
+  function appHistory(o, pri) {
+    const box = el('ol', 'nc-app-dates sc-app-history');
+    box.setAttribute('aria-label', `Status history of ${o.university || o.course || 'this application'}`);
+    const ev = [];
+    const add = (at, words, cls) => { if (at) ev.push({ at: String(at).slice(0, 10), words, cls }); };
+    add(o.addedAt, 'Shortlisted', 'is-quiet');
+    add(o.sent, 'With NIEC\'s Application Team', 'is-quiet');
+    add(o.applied, 'Submitted', '');
+    add(o.offer, o.offerType ? `${o.offerType} offer` : 'Offer', 'is-good');
+    add(o.refused, 'Refused', 'is-bad');
+    add(o.withdrawn, 'Withdrawn', 'is-bad');
+    add(o.skipped, 'Not submitted', 'is-bad');
+    ev.sort((a, b) => b.at.localeCompare(a.at));
+    const own = (pri || o.fromSheet) && data.saved ? data.saved : {};
+    const undated = [own.visa && ['Visa received', 'is-good'], own.refused && ['Visa refused', 'is-bad'], own.cas && ['CAS issued', 'is-good'], own.paid && ['Payment made', 'is-good']].filter(Boolean);
+    undated.forEach(([words, cls]) => box.append(el('li', `nc-app-date ${cls}`.trim(), words)));
+    ev.forEach((e) => box.append(el('li', `nc-app-date ${e.cls}`.trim(), `${e.words} ${day(e.at)}`)));
+    if (o.applied && !o.offer && !o.refused && !o.withdrawn && !undated.length) box.prepend(el('li', 'nc-app-date is-quiet', 'Waiting for the university\'s answer'));
+    return box;
   }
   // University options (the owner, 17 Nov 2026): the Shortlist (courses waiting to be assigned, with Find course, which opens the
   // whole university page with this student chosen, and Assign to the Application Team), then Applications: every university assigned

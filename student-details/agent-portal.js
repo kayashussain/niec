@@ -184,7 +184,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
           const level = text(r.level) || 'Every level';
           let shown;
           if (r.kind === 'percent' && typeof r.value === 'number') shown = `${fmt(round2((r.value * share) / 100))}% of the tuition fee`;
-          else if (r.kind === 'amount' && typeof r.value === 'number') shown = `${r.currency === 'GBP' || !r.currency ? '£' : r.currency + ' '}${fmt(round2((r.value * share) / 100))} per student`;
+          else if (r.kind === 'amount' && typeof r.value === 'number') shown = `${r.currency === 'GBP' || !r.currency ? '£' : r.currency + ' '}${round2((r.value * share) / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 })} per student`; // "£1,200", as Your earnings writes money (round 2)
           else shown = 'Depends on the number of students: ask NIEC';
           if (!rates.some((x) => x.level === level && x.rate === shown)) rates.push({ level, rate: shown });
         });
@@ -460,12 +460,15 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
     counted(card, 'upload');
     activity.record(req, u, out.replaced ? 'Replaced a document' : 'Uploaded a document', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}): ${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${t.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name})`] });
-    sendJSON(res, 200, { ok: true, document: out.entry, replaced: Boolean(out.replaced), documents: studentFiles.listFor(f.row._id, AGENT_DOC_TABS) });
+    sendJSON(res, 200, { ok: true, document: out.entry, replaced: Boolean(out.replaced), documents: agentDocList(f.row._id, card) });
     return true;
   }
   const studentFilesMax = () => require('./student-files').MAX_BYTES;
   // A file signed "<person>, <agent>" by one of this agent's own logins (documentUpload signs it so).
   const uploadedByAgent = (by, card) => { const end = `, ${card.name}`; const v = String(by || ''); return v.endsWith(end) && peopleOf(card).has(v.slice(0, -end.length)); };
+  // The student's documents as the agent's card reads them (round 2, the upload receipt): each says whether one of the agent's own logins
+  // sent it (fromYou), so the card says "Received by NIEC on ..., sent by ..." or "Added by NIEC on ...".
+  const agentDocList = (rowId, card) => (studentFiles ? studentFiles.listFor(rowId, AGENT_DOC_TABS) : []).map((d) => ({ ...d, fromYou: uploadedByAgent(d.uploadedBy, card) }));
 
   // ---- the answers behind the login ----
   async function handle(req, res, urlPath) {
@@ -688,7 +691,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   return {
     handle, handlePublic, search, openRequests, isAgentUser, commissionFor, ownRows,
     // For agent-shared.js (the shared pages' answers for an agent's login).
-    cardOf, ownRow, peopleOf, signed, fromAgent, isNeed, isRequest, agentWords, contactFor, overLimit, counted, tooMuch: (res, kind) => tooMuch(res, kind), documentFile, documentUpload,
+    cardOf, ownRow, peopleOf, signed, fromAgent, isNeed, isRequest, agentWords, contactFor, overLimit, counted, tooMuch: (res, kind) => tooMuch(res, kind), documentFile, documentUpload, agentDocList,
   };
 }
 

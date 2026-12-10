@@ -442,9 +442,15 @@
     task.append(el('span', '', titleOf(x)), el('span', `tdx-kind tag-${tagOf(x, x.stage)}`, tagLabel(tagOf(x, x.stage))));
     main.append(nameLine, task);
     // A branch has tasks going both ways, so each line also says who it is from, or which team has it.
-    const way = todayData && todayData.branchTeam ? (x.forMe ? `From ${x.by === me ? 'you' : x.by || 'someone'}` : `With the ${x.teamLabel}`) : '';
+    // An agent's own task to NIEC says NIEC's response time instead (round 2, research idea 5): "Sent 2 days ago, waiting on NIEC".
+    const said = x.reply && window.CardFields && window.CardFields.agentReply ? window.CardFields.agentReply(x.reply) : null;
+    const way = said ? '' : todayData && todayData.branchTeam ? (x.forMe ? `From ${x.by === me ? 'you' : x.by || 'someone'}` : `With the ${x.teamLabel}`) : '';
     const meta = [metaOf(x), way].filter(Boolean).join(' · ');
-    if (meta) main.append(el('p', 'tdx-meta', meta));
+    if (meta || said) {
+      const p = el('p', 'tdx-meta', meta);
+      if (said) { if (meta) p.append(' · '); p.append(el('span', `tdx-reply${said.waiting ? ' is-waiting' : ' is-answered'}`, said.text)); }
+      main.append(p);
+    }
     // Admin's and the Manager's Today: who has the task ("To Asha Demo") or who gave it, kept when the row is opened and closed again.
     const who = whoOf.get(x.id);
     if (who && !open) main.append(el('p', 'dt-who', who));
@@ -699,7 +705,7 @@
     const nLate = open.filter((x) => !later(x) && isLate(x)).length;
     const tiles = el('div', `tda-tiles${branch ? ' is-two' : ''}`);
     const four = branch
-      ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, 'With our teams', 'gave', '']]
+      ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, todayData && todayData.agent ? 'With NIEC' : 'With our teams', 'gave', '']]
       : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, nLate ? `Tasks for today, ${nLate} of them late` : 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
     four.forEach(([label, n, line, view2, cls]) => {
       const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
@@ -713,12 +719,12 @@
     if (!list.length) {
       if (searchQ) box.append(appClear(`No ${view[0] === 'upcoming' ? 'later task' : branch ? 'task here' : 'task for today'} matches “${searchQ}”`, 'Try another word.', null));
       else if (view[0] === 'upcoming') box.append(appClear('Nothing is planned for a later day', 'A task you reschedule waits here.', null));
-      else if (view[0] === 'gave') box.append(appClear('Nothing is waiting on our teams', 'Press Assign a task to ask a team for something.', null));
+      else if (view[0] === 'gave') box.append(todayData && todayData.agent ? appClear('Nothing is waiting on NIEC', 'Press Assign a task to ask NIEC for something.', null) : appClear('Nothing is waiting on our teams', 'Press Assign a task to ask a team for something.', null));
       else if (branch) {
         const n = VIEWS[1][2].length;
         const go = n ? h('button', { class: 'tda-pill tda-clear-btn', type: 'button' }, `See Assigned by you (${n})`) : null;
         if (go) go.addEventListener('click', () => { taskView = 'gave'; tagFilter = 'all'; refresh(); });
-        box.append(appClear('Nothing is waiting for you', 'A task a team assigns to your branch appears here.', go));
+        box.append(appClear('Nothing is waiting for you', todayData && todayData.agent ? 'A task NIEC gives you appears here.' : 'A task a team assigns to your branch appears here.', go));
       } else {
         const next = open.filter(later).sort((a, b) => a.doOn.localeCompare(b.doOn) || taskPriority(b) - taskPriority(a))[0];
         const nMiss = missingAll.length;
@@ -1461,7 +1467,10 @@
     // An agent (answer 84): the branch's Today, with its account manager at the side (Call, WhatsApp, Email).
     if (d.agent) {
       const two = el('div', 'td-agent-two');
-      two.append(slot, accountManager(d.contact));
+      const side = el('div', 'td-agent-side');
+      if (window.AgentWaiting) side.append(window.AgentWaiting.box(d.waitingOnYou));
+      side.append(accountManager(d.contact));
+      two.append(slot, side);
       page.append(head, top, two);
     } else page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
     view.replaceChildren(page);

@@ -2990,7 +2990,8 @@
   // 🔴 CSS CHANGED (2026-11-26): "All changes saved" for Admin and the Manager | from: shown beside the title with a dot | to: hidden; "Saving..." and messages still show
   // 🔴 CSS CHANGED (2026-11-22): "All changes saved" beside the title, for the Application Team only | from: always shown | to: hidden; a short message such as "Saving..." or "Open the student card to change a detail" still shows for a moment
   // (the owner, 22 Nov 2026: the Application Team does not type on the sheet, so the line said nothing to it).
-  const quietSaved = () => { if (statusEl) statusEl.style.display = (sheetLocked() || isOffice() || branchOwn()) && statusEl.textContent === 'All changes saved' ? 'none' : ''; };
+  // An agent changes no cell (answer 84): "All changes saved" said nothing to it either (round 2 of the agent portal).
+  const quietSaved = () => { if (statusEl) statusEl.style.display = (sheetLocked() || isOffice() || branchOwn() || agentOwn()) && statusEl.textContent === 'All changes saved' ? 'none' : ''; };
   if (statusEl) new MutationObserver(quietSaved).observe(statusEl, { childList: true, characterData: true, subtree: true });
 
   function flashStatus(text) {

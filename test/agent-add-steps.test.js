@@ -122,7 +122,7 @@ test('answer 84: step by step: Add student writes the details only, then the car
   assert.ok(!/course the agent chose/.test(task.text));
   // The agent's card shows step 1 done and nothing else ticked by itself (decision 2).
   const c1 = (await ag('GET', `/api/cards/${id}`)).json;
-  assert.deepStrictEqual({ ...c1.agentSteps, waiting: undefined }, { added: true, shortlisted: false, documents: false, requested: false, waiting: undefined });
+  assert.deepStrictEqual({ ...c1.agentSteps, waiting: undefined }, { added: true, shortlisted: false, documents: false, requested: false, applied: false, waiting: undefined });
   assert.strictEqual((await otherAgent('GET', `/api/cards/${id}`)).status, 404);
 
   // Step 2, Find course and Shortlist: a course from Universities, never a partner, a day or an answer.

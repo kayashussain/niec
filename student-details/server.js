@@ -248,6 +248,8 @@ const STATIC_FILES = {
   // (the agent's pages) and Payments to the agent (Partners > Agents). The student sign-up link is removed (answer 82).
   '/agent-sic-page.js': 'text/javascript; charset=utf-8',
   '/agent-sic.css': 'text/css; charset=utf-8',
+  '/agent-waiting.js': 'text/javascript; charset=utf-8',
+  '/agent-waiting.css': 'text/css; charset=utf-8',
   '/agent-pay-admin.js': 'text/javascript; charset=utf-8',
   '/style.css': 'text/css; charset=utf-8',
   '/all-students.css': 'text/css; charset=utf-8', // All Students' own look (the owner, 6 Dec 2026)

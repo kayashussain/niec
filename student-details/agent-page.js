@@ -23,9 +23,10 @@
   }
   const head = (title, words, tools = '') => `<div class="ag-head"><div><h1>${esc(title)}</h1>${words ? `<p>${esc(words)}</p>` : ''}</div><div class="ag-tools">${tools}</div></div>`;
   // A page that could not be drawn keeps its title and a way back to Today (the agent day review, 10 Dec 2026: it was a lone red line).
-  const failPage = (words) => {
+  // `note`: a page that is the owner's, read by a team member, is not a fault: the words are plain grey, not red (round 2).
+  const failPage = (words, note = false) => {
     const title = { bookings: 'Booking', commission: 'Commission', team: 'My team' }[PAGE] || 'Booking';
-    view().innerHTML = `<div class="ag-head"><div><h1>${esc(title)}</h1></div></div><div class="ag-card ag-fail"><p class="ag-msg">${esc(words)}</p><p><a class="ag-btn ag-plain" href="/today">Back to Today</a></p></div>`;
+    view().innerHTML = `<div class="ag-head"><div><h1>${esc(title)}</h1></div></div><div class="ag-card ${note ? 'ag-note' : 'ag-fail'}"><p class="${note ? 'ag-sub' : 'ag-msg'}">${esc(words)}</p><p><a class="ag-btn ag-plain" href="/today">Back to Today</a></p></div>`;
   };
   const fail = (e) => failPage(e.message);
   const toast = (m, type = 'success') => { if (window.NiecUI) window.NiecUI.toast(m, { type }); };
@@ -136,6 +137,6 @@
   // Commission and My team are the owner's (answers 76.3 and 81): a team member is told so on the page, without asking the server for
   // what it would refuse.
   const OWNER_ONLY = { commission: 'Commission and the agreement are for your agency\'s owner (the person who registered it with NIEC). Ask your owner for them.', team: 'My team is for your agency\'s owner (the person who registered it with NIEC): the owner adds and turns off the logins.' };
-  const start = () => api('/api/agent/me').then((info) => { me = info; if (OWNER_ONLY[PAGE] && !me.owner) { failPage(OWNER_ONLY[PAGE]); return null; } return PAGES[PAGE](); }).then(() => { if (window.AgentSic) window.AgentSic.after(PAGE, me); }).catch(fail);
+  const start = () => api('/api/agent/me').then((info) => { me = info; if (OWNER_ONLY[PAGE] && !me.owner) { failPage(OWNER_ONLY[PAGE], true); return null; } return PAGES[PAGE](); }).then(() => { if (window.AgentSic) window.AgentSic.after(PAGE, me); }).catch(fail);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
