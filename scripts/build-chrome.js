@@ -3632,6 +3632,36 @@ ${A}${PT_TODAY} body .dw-page .dt-col .tk-empty { display: none; }
 /* The opened task: its head and its grey part rounded as one piece (board D2). */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-head { border-radius: 12px 12px 0 0; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx.is-open > .tdx-body { border-radius: 0 0 12px 12px; }
+/* Details to check (proposal of 11 Dec 2026): a third white box under "Assigned to you" in the same look. One student a row; the
+   problems in short red words; "It is correct" as a small outlined button. Its own dc- classes only: TEAM_ROWS copies the column rules. */
+${A}${PT_TODAY} body .dw-page .dt-stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-sub { margin: 0; padding: 12px 20px 4px; font-size: 13px; line-height: 1.45; font-weight: 400; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-sub { color: #69707c; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-cut { padding: 4px 20px 14px; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-list { list-style: none; margin: 0; padding: 4px 0 8px; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-row { display: flex; align-items: flex-start; gap: 14px; margin: 0; padding: 12px 20px; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-row + .dc-row { border-top: 1px solid #eef0f3; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-av { flex: none; width: 36px; height: 36px; min-width: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; box-shadow: none; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-av { background: #e6f2ea; color: #14532d; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-main { flex: 1 1 auto; min-width: 0; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-top { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-name { font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-name { color: #16181d; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-name:hover { text-decoration: underline; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-meta { font-size: 12px; line-height: 18px; font-weight: 400; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-meta { color: #69707c; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-probs { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-prob { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 0; min-height: 26px; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-what { min-width: 0; font-size: 13px; line-height: 18px; font-weight: 500; overflow-wrap: anywhere; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-what { color: #b42318; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-ok { flex: none; height: 26px; margin: 0; padding: 0 10px; border-radius: 13px; border: 1px solid; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 12px; font-weight: 500; line-height: 1; cursor: pointer; box-shadow: none; white-space: nowrap; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-ok { background: #fff; border-color: #d0d5dd; color: #14532d; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-ok:hover { background: #f1f7f3; border-color: #14532d; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-ok:disabled { opacity: .6; cursor: default; }
+${A}${PT_TODAY} body .dw-page .dc-box .dc-more { display: block; width: 100%; margin: 0; padding: 12px 20px; border: 0; border-top: 1px solid; border-radius: 0; background: none; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; box-shadow: none; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-more { border-top-color: #eef0f3; color: #14532d; }
+${L}${PT_TODAY} body .dw-page .dc-box .dc-more:hover { background: #f8f9fb; }
 `;
 // 🔴 CSS CHANGED (2026-12-06): the Application Team's, the Mock Team's and a branch's Today, with Missing details, the bell's
 // Notifications and a branch's Assign a task | from: the Chrome look (Google Sans, blue tabs and buttons) | to: the canvas look of

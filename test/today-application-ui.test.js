@@ -312,7 +312,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await adminPage.goto('/today');
   await adminPage.waitForSelector('.dt-to .tdx');
   await wait(500);
-  assert.deepStrictEqual((await adminPage.locator('.dt-head h2').allInnerTexts()).map((x) => x.trim()), ['Assigned to you', 'Assigned by you']);
+  // The two lists, and (proposal of 11 Dec 2026, branch claude/a-today-checks) Details to check in its own box under the first.
+  assert.deepStrictEqual((await adminPage.locator('.dt-head h2').allInnerTexts()).map((x) => x.trim()), ['Assigned to you', 'Details to check', 'Assigned by you']);
   assert.strictEqual(await adminPage.locator('.dw-tile, .td-tasks, .td-attn:not(.td-work), .td-pulse').count(), 0, 'no day counts, no board and nothing else');
   // The work lists are no longer under the two lists (the owner, 5 Dec 2026: "remove"): the two task columns only.
   assert.strictEqual(await adminPage.locator('.td-work').count(), 0, 'no work lists on Today');

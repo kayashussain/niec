@@ -942,8 +942,107 @@
     });
 
     const box = el('div', 'dt-cols');
-    box.append(toMe, byMe);
+    // Details to check (proposal, 11 Dec 2026): under "Assigned to you", in its own box, so the two lists keep their places.
+    const checks = checksCard(refresh);
+    if (checks) { const left = el('div', 'dt-stack'); left.append(toMe, checks); box.append(left, byMe); } else box.append(toMe, byMe);
     return box;
+  }
+
+  // ---- Details to check on Admin's and the Manager's Today (proposal for the owner, 11 Dec 2026) ----
+  // The server already works these out for every student (checksWorkedOut in portal-api.js: Payment Date missing, the impossible visa
+  // data of answer 82, a stage past a missing day, days out of order ...) and sends them with Today (section "check", each with its
+  // key and words). Shown here once per student: the name opens the card, each problem in a few red words (the full sentence on
+  // hover and for a screen reader), and "It is correct" as on the card (the same POST, the same note). Nothing is written by itself
+  // (decision 2): a wrong day is corrected on the card. Read from the answer Today already has; no new request.
+  const CHECK_STEP = { paid: 'No Payment Date', cas: 'No CAS Received Date', lodged: 'No Visa Lodge Date', visa: 'No Visa Received Date' };
+  function checkWords(c) {
+    const key = String((c && c.key) || ''); const text = String((c && c.text) || '');
+    const part = key.split(':');
+    switch (part[0]) {
+      case 'pay-day-missing': return 'Payment Date missing';
+      case 'visa-stage': return `Visa received, but ${part[2] || 'the stage says not'}`;
+      case 'visa-both': return 'Visa received and refused';
+      case 'visa-no-lodge': return 'No Visa Lodge Date';
+      case 'stage-no-date': return `${CHECK_STEP[part[1]] || 'A day missing'} at ${part.slice(2).join(':')}`;
+      case 'order': { const m = /^(.+?) \d{1,2} \w+ \d{4} is before (.+?) \(/.exec(text); return m ? `${m[1]} before ${m[2]}` : 'Dates out of order'; }
+      case 'offer-no-app': return 'Offer, no application date';
+      case 'offer-before-app': return 'Offer before the application';
+      case 'offer-refused': return / as withdrawn\.$/.test(text) ? 'Offer, but the university is withdrawn' : 'Offer, but the university refused';
+      case 'pay-no-offer': return 'Payment, no offer';
+      case 'ended-tasks': { const n = Number(part[2]) || 0; return `${n} open task${n === 1 ? '' : 's'} at ${part[1]}`; }
+      case 'task-branch': return 'Task with another branch';
+      case 'auto-medical': return 'Medical Report to confirm';
+      case 'task-offer': return 'Offer to confirm';
+      default: return text.length > 48 ? `${text.slice(0, 46)}…` : text;
+    }
+  }
+  // Pressing "It is correct" can be answered for these: a task given to another branch is put right by reassigning it (the card says so).
+  const checkCanBeCorrect = (c) => !/^task-branch:/.test(String(c.key || ''));
+  let checksAll = false; // "Show all" pressed: kept while the page is drawn again
+  const CHECKS_FIRST = 5;
+  function checksCard(refresh) {
+    const sec = todayData && (todayData.sections || []).find((x) => x.key === 'check');
+    if (!sec) return null;
+    const c = el('section', 'dt-col dc-box');
+    c.setAttribute('aria-labelledby', 'dt-h-check');
+    const head = el('div', 'dt-head');
+    const h2 = el('h2', '', 'Details to check');
+    h2.id = 'dt-h-check';
+    head.append(h2, el('span', 'dt-n', String(sec.count)));
+    c.append(head);
+    if (!sec.count) {
+      const p = el('div', 'dt-none dc-none');
+      const ico = el('span', 'dt-none-ico');
+      ico.setAttribute('aria-hidden', 'true');
+      ico.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
+      p.append(ico, el('b', 'dt-none-t', 'Every saved detail adds up'), el('span', 'dt-none-d', 'No student has a day missing or out of order.'));
+      c.append(p);
+      return c;
+    }
+    c.append(el('p', 'dc-sub', 'Saved details that do not add up. Open the student to correct them, or press It is correct once checked.'));
+    const list = el('ul', 'dc-list');
+    const shown = checksAll ? sec.students : sec.students.slice(0, CHECKS_FIRST);
+    const may = !(todayData && todayData.readOnly);
+    shown.forEach((st) => {
+      const li = el('li', 'dc-row');
+      li.append(el('span', 'tdx-av dc-av', initials(st.name)));
+      const mid = el('div', 'dc-main');
+      const top = el('div', 'dc-top');
+      top.append(h('a', { class: 'dc-name', href: '/student?id=' + encodeURIComponent(st.id), title: 'Open the student card' }, st.name), el('span', 'dc-meta', [st.stage, st.intake].filter(Boolean).join(' · ')));
+      mid.append(top);
+      const probs = el('ul', 'dc-probs');
+      (st.checks && st.checks.length ? st.checks : [{ key: '', text: st.detail }]).forEach((ck) => {
+        const p = el('li', 'dc-prob');
+        const w = el('span', 'dc-what', checkWords(ck));
+        w.title = ck.text;
+        p.append(w, el('span', 'dc-full', ck.text)); // the full sentence for a screen reader (hidden on screen; the title shows it)
+        if (may && ck.key && checkCanBeCorrect(ck)) {
+          const b = h('button', { class: 'dc-ok', type: 'button', title: `Checked and correct: ${ck.text}` }, 'It is correct');
+          b.addEventListener('click', async () => {
+            b.disabled = true; b.textContent = 'Saving…';
+            try {
+              await api(`/api/cards/${encodeURIComponent(st.id)}/checks`, { key: ck.key });
+              window.NiecUI.toast('Marked as checked. Notes and history keeps a line.', { type: 'success' });
+              refresh(true);
+            } catch (e) { b.disabled = false; b.textContent = 'It is correct'; window.NiecUI.toast(e.message, { type: 'error' }); }
+          });
+          p.append(b);
+        }
+        probs.append(p);
+      });
+      mid.append(probs);
+      li.append(mid);
+      list.append(li);
+    });
+    c.append(list);
+    const more = sec.students.length - CHECKS_FIRST;
+    if (more > 0) {
+      const b = h('button', { class: 'dc-more', type: 'button', 'aria-expanded': String(checksAll) }, checksAll ? 'Show fewer' : `Show all ${sec.students.length}`);
+      b.addEventListener('click', () => { checksAll = !checksAll; refresh(); });
+      c.append(b);
+    }
+    if (sec.count > sec.students.length) c.append(el('p', 'dc-sub dc-cut', `and ${sec.count - sec.students.length} more: open them from All Students.`));
+    return c;
   }
 
   function tasksPanel(t, refresh) {

@@ -2233,10 +2233,11 @@ function createPortalApi({
       const card = all[row._id] || { notes: [], messages: [] };
       const last = lastContactAt(card);
       const lastDay = last ? dayNo(officeDay(last)) : null;
-      const add = (key, detail, waited) => by[key].rows.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name, detail, waited });
-      // Details that do not add up, at any stage (see checksOf).
+      const add = (key, detail, waited, more) => by[key].rows.push({ id: row._id, name: nameOf(row), stage, intake: sheet.name, detail, waited, ...more });
+      // Details that do not add up, at any stage (see checksOf). Each check goes with its key and words too, so Admin's Today lists
+      // them one by one, with "It is correct" for each (the same POST /checks as the card; this account's own checks only).
       const wrong = checksFor(user, { sheet, row }, card);
-      if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length);
+      if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length, { checks: wrong.map((c) => ({ key: c.key, text: c.text })) });
       // Answer 82.1: a branch's Missing details lists impossible visa data too, at any stage (its other lines are for students in progress).
       if (branchLook) wrong.filter((c) => /^(visa-stage|visa-both):/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
       if (stage === 'Defer') {
