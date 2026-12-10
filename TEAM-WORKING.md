@@ -42,6 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 11 Dec 2026, night | B (sub-session) | claude/b-agent-round6 | agent portal round 6 (research ideas 7 and 1, saved data only): Closing soon on the agent's Today and Dashboard (apply-by dates in the next 21 days, agent-closing.js); Your earnings as one statement with a status per student and totals per currency; test/agent-round6.test.js. From claude/b-bd-agents; demo only | pushed, not merged |
 | 11 Dec 2026, night | B (sub-session) | claude/b-bd-pages | proposed answer 85: Business Development's tools (agent health list, attention lines on BD's Today, onboarding checklist, contact log, agent page with quality signals and intake review); Admin and the Manager use them from Partners > Agents while BD is off; agent-bd.json; test/bd-85.test.js. Demo only | pushed, not merged |
 | 10 Dec 2026 | B | claude/b-agent-rv-day | agent portal: a working day in the demo as each person; faults fixed (requests in the agent's own words, payment requests kept off members' pages, refusals asked first, list refreshed on approval, and more), test/agent-day.test.js. From claude/b-bd-agents; not merged | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-a80 | answer 80: All Students shows 0 in empty number cells and "Not provided" in empty text cells (display only); UK contact number in the Visa tab's Edit; one document "English test report / Medium of instruction" in the Application tab | being built |

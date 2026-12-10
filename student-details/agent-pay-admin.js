@@ -72,7 +72,7 @@
       }
       if (act === 'clear') {
         const s = d.students.find((x) => x.id === li.dataset.student);
-        if (window.NiecUI && !(await window.NiecUI.confirm(`Clear the amount earned for ${s.name}? The agent then sees "To be entered by NIEC".`, { title: 'Clear the amount?', confirmText: 'Clear', danger: true }))) return;
+        if (window.NiecUI && !(await window.NiecUI.confirm(`Clear the amount earned for ${s.name}? The agent then sees "Expected".`, { title: 'Clear the amount?', confirmText: 'Clear', danger: true }))) return;
         send(form, `${base}/earned`, { studentId: s.id, amount: null }, 'Amount cleared.');
         return;
       }

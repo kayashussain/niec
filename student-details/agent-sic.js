@@ -113,6 +113,37 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     });
     return out;
   }
+  // A student's status on the statement (round 6), from saved data only, the first that holds:
+  //   Paid               NIEC's payments for this student cover the amount entered (or, with no amount entered, NIEC paid something
+  //                      for the student), or NIEC marked the newest request for the student Paid;
+  //   Requested          a payment request for the student waits on NIEC;
+  //   Refused            the newest request for the student was refused (with NIEC's note);
+  //   Confirmed by NIEC  NIEC entered the amount;
+  //   Expected           the visa is received and NIEC has not entered the amount yet.
+  // The row carries the newest request (its amount, status, invoice and NIEC's answer), so the request is read on the student's line.
+  function statusOf(s, pay) {
+    if (!s.id) return { status: s.amount != null ? 'Confirmed by NIEC' : 'Expected', statusNote: '', request: null };
+    const mine = pay.requests.filter((r) => r.studentId === s.id).sort((a, b) => b.at.localeCompare(a.at));
+    const newest = mine[0] || null;
+    const waiting = mine.find((r) => r.status === 'Waiting') || null;
+    const paidFor = pay.paid.filter((p) => p.studentId === s.id && (s.amount == null || p.currency === s.currency)).reduce((n, p) => n + p.amount, 0);
+    const shown = (r) => (r ? { id: r.id, amount: r.amount, currency: r.currency, status: r.status, at: r.at, answer: r.answer, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null } : null);
+    if ((paidFor > 0 && (s.amount == null || round2(paidFor) >= s.amount)) || (newest && newest.status === 'Paid')) return { status: 'Paid', statusNote: '', request: shown(newest) };
+    if (waiting) return { status: 'Requested', statusNote: '', request: shown(waiting) };
+    if (newest && newest.status === 'Refused') return { status: 'Refused', statusNote: newest.answer || '', request: shown(newest) };
+    return { status: s.amount != null ? 'Confirmed by NIEC' : 'Expected', statusNote: '', request: shown(newest) };
+  }
+  // The totals at the top, per currency: Confirmed (the amounts NIEC entered), Requested (the requests waiting), Paid (NIEC's payments)
+  // and Balance (confirmed less paid). A currency with nothing in it is left out.
+  function totalsOf(pay) {
+    const out = {};
+    CURRENCIES.forEach((c) => {
+      const sum = (list) => round2(list.filter((e) => e.currency === c).reduce((n, e) => n + e.amount, 0));
+      const confirmed = sum(pay.earned); const paid = sum(pay.paid); const requested = sum(pay.requests.filter((r) => r.status === 'Waiting'));
+      if (confirmed || paid || requested) out[c] = { confirmed, requested, paid, balance: round2(confirmed - paid) };
+    });
+    return out;
+  }
   // `forAdmin`: Admin's and the Manager's view adds who entered what; both views hold only the agent's own figures.
   function earningsFor(card, forAdmin) {
     const pay = paymentsOf(card);
@@ -133,7 +164,9 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
       .sort((a, b) => b.date.localeCompare(a.date));
     const requests = pay.requests.map((r) => ({ id: r.id, amount: r.amount, currency: r.currency, studentId: ownId(r.studentId), student: r.studentId ? nameOf(r.studentId) : '', note: r.note, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null,
       at: r.at, by: r.by, status: r.status, decidedAt: r.decidedAt, decidedBy: forAdmin ? r.decidedBy : (r.decidedBy ? 'NIEC' : ''), answer: r.answer })).sort((a, b) => b.at.localeCompare(a.at));
-    return { students, paid, requests, balance: balanceOf(pay), currencies: CURRENCIES };
+    // Round 6 (research idea 1): one statement, a status per student worked out from what is saved, and the totals per currency.
+    students.forEach((s) => Object.assign(s, statusOf(s, pay)));
+    return { students, paid, requests, balance: balanceOf(pay), totals: totalsOf(pay), currencies: CURRENCIES };
   }
   function savePayments(card, pay, by) {
     const out = agents.setAgentExtra(card.id, 'agentPayments', cleanPayments(pay), by);
@@ -182,7 +215,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     if (pay.requests.length >= LIMITS.requests) { sendJSON(res, 409, { error: 'Your list of payment requests is full. Please contact NIEC.' }); return true; }
     // The same request again within a minute (a double press, or Send pressed again after a lost answer) is not sent twice.
     const twin = pay.requests.find((r) => r.status === 'Waiting' && r.amount === amount && r.currency === currency && r.studentId === f.row._id && r.note === note && now().getTime() - Date.parse(r.at) < TWIN_MS);
-    if (twin) { sendJSON(res, 409, { error: 'This payment request was sent a moment ago. NIEC has it: see Your payment requests.' }); return true; }
+    if (twin) { sendJSON(res, 409, { error: 'This payment request was sent a moment ago. NIEC has it: see Your earnings.' }); return true; }
     const rid = newId();
     if (invoice) { fs.mkdirSync(invoiceDir(card.id), { recursive: true }); writeFileAtomic(invoicePath(card.id, rid), bytes); }
     pay.requests.push({ id: rid, amount, currency, studentId: f.row._id, note, invoice, at: now().toISOString(), by: `${u.name}, ${card.name}`, status: 'Waiting', decidedAt: '', decidedBy: '', answer: '' });

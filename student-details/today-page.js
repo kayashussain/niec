@@ -1501,6 +1501,9 @@
       const two = el('div', 'td-agent-two');
       const side = el('div', 'td-agent-side');
       if (window.AgentWaiting) side.append(window.AgentWaiting.box(d.waitingOnYou));
+      // Round 6: the apply-by dates of the next 21 days for the agent's own students (nothing when there are none).
+      const soon = window.AgentWaiting && window.AgentWaiting.closing ? window.AgentWaiting.closing(d.closingSoon) : null;
+      if (soon) side.append(soon);
       side.append(accountManager(d.contact));
       two.append(slot, side);
       page.append(head, top, two);

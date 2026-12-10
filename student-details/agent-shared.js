@@ -28,6 +28,7 @@ const { branchInsights } = require('./branch-insights');
 const { progressOf, isoDate } = require('./dashboard-stats');
 const crypto = require('crypto');
 const IntakeWindow = require('./intake-window');
+const { closingSoon } = require('./agent-closing');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
 const STATUS = Teams.STATUS;
@@ -50,7 +51,7 @@ const ENDED_WORDS = {
   'Visa Issued': 'The visa is received: nothing more to ask for this student.',
 };
 
-function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, now = () => new Date() }) {
+function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, facts = null, now = () => new Date() }) {
   const today = () => cards.today();
   // The agent's card on Partners > Agents for this login, or null (agent-portal.js checks the same before every answer).
   const cardFor = (u) => { const c = A.cardOf(u); return c && c.status !== 'Ended' ? c : null; };
@@ -207,11 +208,21 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     return out.sort((a, b) => (b.isNew - a.isNew) || String(b.at).localeCompare(String(a.at))).slice(0, 200);
   }
 
+  // "Closing soon" (round 6, research idea 7): the apply-by dates Universities knows for the agent's own students' waiting courses, in
+  // the next 21 days, soonest first (agent-closing.js). Every team member reads it: it holds no money, partner or payment, CAS or visa.
+  function closingOf(card) {
+    if (!facts) return [];
+    try {
+      const all = cards.all();
+      return closingSoon({ rows: A.ownRows(card), cardOf: (row) => all[row._id] || null, universities: facts.all(), now: now(), nameOf });
+    } catch (e) { return []; }
+  }
+
   function todayAnswer(u, card) {
     return {
       today: today(), name: u.name, totals: {}, kind: 'agent', title: card.name, tagline: '', mockTeam: false, appTeam: false,
       branchTeam: 'agent', agent: true, agentName: card.name, tiles: [], missing: null, waiting: 0, sections: [], readOnly: false,
-      contact: A.contactFor(card), waitingOnYou: waitingOnYou(card),
+      contact: A.contactFor(card), waitingOnYou: waitingOnYou(card), closingSoon: closingOf(card),
     };
   }
   function tasksAnswer(u, card) {
@@ -233,7 +244,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     // Only that each step happened (answer 38's rule, decision 2): never the day of a payment, a CAS or a visa.
     const hidden = { paid: '', cas: '', lodged: '', visa: '' };
     made.intakes.forEach((it) => { it.todo = []; if (Array.isArray(it.people)) it.people = it.people.map((p) => ({ ...p, ...hidden })); });
-    return { branch: { ...made, branchName: card.name }, kind: 'branch', agent: true, title: card.name, lead: '', name: u.name, today: today(), intake: cur ? cur.name : '', kpis: [], week: [], stages: [], tasks: { open: 0, doneWeek: 0 }, todo: [], upcoming: [], wins: [], waitingOnYou: waitingOnYou(card) };
+    return { branch: { ...made, branchName: card.name }, kind: 'branch', agent: true, title: card.name, lead: '', name: u.name, today: today(), intake: cur ? cur.name : '', kpis: [], week: [], stages: [], tasks: { open: 0, doneWeek: 0 }, todo: [], upcoming: [], wins: [], waitingOnYou: waitingOnYou(card), closingSoon: closingOf(card) };
   }
 
   // ---- the student card ----

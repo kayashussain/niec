@@ -75,6 +75,16 @@ if (!keep) {
   write('mock-bookings.json', demoBookings(demo.workbook, bikram.id));
   // Universities with courses and dates of every kind for the intakes after January (version 1.6, scripts/demo-data.js).
   require('./demo-data').seedDemoUniversities(studentsDir, localDate());
+  // Agent portal round 6 (Closing soon, made up): courses whose pages already carry apply-by dates in the next 21 days (Universities'
+  // demo data) shortlisted on the first demo agent's students at Application Stage, so the agent's Today and Dashboard show the list.
+  try {
+    const cardsNow = JSON.parse(fs.readFileSync(path.join(studentsDir, 'cards.json'), 'utf8'));
+    const sheet = demo.workbook.sheets[demo.workbook.sheets.length - 1];
+    const apps = sheet.rows.filter((r) => r['RECEIVING PARTNER'] === demo.agentName && r['APPLICATION STATUS'] === 'Application Stage' && !(cardsNow.cards[r._id] && (cardsNow.cards[r._id].options || []).length));
+    const add = (row, list, k) => { if (!row) return; const c = cardsNow.cards[row._id] || { profile: {}, notes: [], options: [], messages: [], tasks: [] }; c.options = [...(c.options || []), ...list.map(([university, course], i) => ({ id: `d6c0000000${k}${i}`, universityId: '', university, course, level: 'Postgraduate', intake: 'January 2027', addedAt: new Date().toISOString(), addedBy: 'Hari Agent (demo)' }))]; cardsNow.cards[row._id] = c; };
+    add(apps[0], [['University of Surrey', 'MSc Business Analytics'], ['University of Brighton', 'MSc Marketing'], ['University of Hertfordshire', 'MSc Data Science'], ['University of York', 'MSc Management']], 1);
+    write('cards.json', cardsNow);
+  } catch (e) { console.error('[demo closing soon]', e.message); }
   // Answer 80.4: one document the agent uploaded for its first student (a made-up one-page PDF), so the agent's Documents show one.
   try {
     const sheet = demo.workbook.sheets[demo.workbook.sheets.length - 1];

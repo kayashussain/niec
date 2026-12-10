@@ -62,3 +62,24 @@ section.ag-pay.ag-pay.ag-pay .ag-pill.ok { background: #e6f2ea !important; color
 section.ag-pay.ag-pay.ag-pay .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
 section.ag-pay.ag-pay.ag-pay .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
 section.ag-pay.ag-pay.ag-pay .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }
+
+/* ---- Round 6: Your earnings as one statement (a status per student, the totals per currency small at the top) ---- */
+#agp#agp#agp#agp#agp#agp dl.ag-st-totals { display: flex !important; flex-wrap: wrap !important; gap: 8px 12px !important; margin: 0 0 14px !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur { display: flex !important; flex-wrap: wrap !important; align-items: stretch !important; min-width: 0 !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; overflow: hidden !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dt { display: flex !important; align-items: center !important; padding: 6px 10px !important; background: #f6f7f9 !important; font-size: 12px !important; font-weight: 600 !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd { margin: 0 !important; padding: 6px 12px !important; border-left: 1px solid #eef0f3 !important; display: grid !important; gap: 1px !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd span { font-size: 11.5px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd b { font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd.is-bal { background: #f3f9f5 !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd.is-bal b { color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table td:nth-child(5), #agp#agp#agp#agp#agp#agp table.ag-st-table td:nth-child(6) { white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table td:nth-child(7) { min-width: 150px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-pill.is-paid { background: #14532d !important; color: #fff !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-st-req { display: block !important; font-size: 13px !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-st-note { display: block !important; max-width: 260px !important; margin-top: 4px !important; white-space: normal !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table a.ag-link { display: inline-block !important; margin: 2px 8px 0 0 !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-st-ask { height: 28px !important; padding: 0 10px !important; margin-top: 4px !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more { margin: 14px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more > summary { cursor: pointer !important; font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; padding: 4px 0 !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more > summary:focus-visible { outline: 2px solid #14532d !important; outline-offset: 2px !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more[open] > summary { margin-bottom: 8px !important; }

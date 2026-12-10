@@ -37,3 +37,12 @@ html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .tdx-meta .tdx-reply.is-answer
 /* The agent's bell lines (round 3): an event saved on one of its students, green for good news, red for a refusal. */
 html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .td-note.kind-event .td-note-av { background: #e6f2ea !important; color: #14532d !important; font-weight: 600; }
 html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .td-note.kind-event.is-failing .td-note-av { background: #fdecea !important; color: #b42318 !important; }
+/* Round 6: Closing soon, the apply-by dates of the next 21 days, one compact line each; a week or less in amber. */
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-close-list { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid #eef0f3; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-close { padding: 8px 0; border-bottom: 1px solid #eef0f3; font-size: 13px; line-height: 1.45; color: #3c4149; overflow-wrap: anywhere; min-width: 0; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-close:last-child { border-bottom: 0; padding-bottom: 0; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-close-when { font-weight: 600; color: #16181d; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-close.is-near .aw-close-when { color: #8a4a05; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-box a.aw-close-who { font-size: 13px; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-box.is-wide .aw-close-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 24px; }
+html:not(#aw0):not(#aw1):not(#aw2):not(#aw3) body .aw-box.is-wide .aw-close:last-child { border-bottom: 1px solid #eef0f3; padding-bottom: 8px; }
