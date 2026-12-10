@@ -140,3 +140,15 @@ test('deep review A: a partner changed on an application (Update) writes a line 
 
 
 
+
+test('deep review A: the card\'s source route keeps only a source of the list, for Admin and the Manager too (no "Fake Branch", no "chitwan branch")', { timeout: 240000 }, async (t) => {
+  const { officeRow, client } = await demoServer(t);
+  const chief = await client('chief');
+  const owner = await client('owner');
+  const fake = await chief('POST', `/api/cards/${officeRow._id}/source`, { source: 'Fake Branch' });
+  assert.strictEqual(fake.status, 400, `a branch that does not exist was saved: ${fake.text.slice(0, 120)}`);
+  const lower = await owner('POST', `/api/cards/${officeRow._id}/source`, { source: 'chitwan branch' });
+  assert.strictEqual(lower.status, 200, lower.text);
+  const now = (await owner('GET', '/api/data')).json.sheets.flatMap((x) => x.rows).find((x) => x._id === officeRow._id);
+  assert.strictEqual(now[SRC], 'Chitwan Branch', 'kept with the portal\'s own spelling, so the branch finds the student');
+});

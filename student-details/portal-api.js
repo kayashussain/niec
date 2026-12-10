@@ -819,7 +819,9 @@ function createPortalApi({
   // The Student Source is a column of the sheet (hidden there: it is chosen on the card). Every team sets or changes it on a student
   // whose profile it may change on the card, a branch as the source too (the owner, 8 Dec 2026, CLAUDE.md answer 64; shared/teams.js).
   function setSource(req, found, value) {
-    if (value && !Fields.STORED_SOURCES.includes(value) && !Fields.isBranchValue(value)) return { error: 'That is not one of the sources.', status: 400 };
+    // Only a source of the list, for Admin and the Manager too (deep review A, 10 Dec 2026): any "<word> Branch" was taken, so a crafted
+    // "Fake Branch" was saved (counted as a branch's on Incentive, in no branch's list). The route gives the list's own spelling.
+    if (value && !Fields.STORED_SOURCES.includes(value)) return { error: 'That is not one of the sources.', status: 400 };
     const done = setColumns(req, found, { 'STUDENT SOURCE': value });
     return done.error ? done : { source: value };
   }
@@ -3128,7 +3130,9 @@ function createPortalApi({
       const p0 = card.profile || {};
       const PARTS = [['detail', 'sourceDetail'], ['remarks', 'sourceRemarks'], ['platform', 'sourcePlatform'], ['way', 'sourceWay']];
       const before = { source: text(found.row['STUDENT SOURCE']), ...Object.fromEntries(PARTS.map(([k, key]) => [k, text(p0[key])])) };
-      const value = text(body.source).slice(0, 60);
+      // The list's own spelling ("chitwan branch" is kept as "Chitwan Branch", so the branch finds the student and the move rules read it).
+      const typed = text(body.source).slice(0, 60);
+      const value = (typed && Fields.STORED_SOURCES.find((x) => x.toLowerCase() === typed.toLowerCase())) || typed;
       // Two people on one student (the workflow review of 8 Dec 2026): Edit profile sends the source as it was when the window opened
       // (`seen`). One someone else changed since, to another than this save's, is not overwritten without a word (its warning, answer 64,
       // named the old source, or none at all when it was empty): nothing is written and the window says so. Undo sends no `seen`.
