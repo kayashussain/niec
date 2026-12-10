@@ -67,13 +67,17 @@ function fromWorkbook(wb) {
   return out;
 }
 
-// The lists as maps: the official lists first (their spelling wins), then All Students' own; a list spelling with no capitals is skipped.
+// The lists as maps: the official lists first (their spelling wins), then All Students' own. An official name all in capitals is kept
+// as it is ("KIEC", "IDP": before review 8 it was skipped and the partner saved as "Kiec"); one all in small letters is skipped, except
+// in the source list: "Where exactly" and the platform are found by their very words (the Dashboard, the spend lines of Events and
+// marketing, the list of choices), so a choice added in small letters ("college fair") is saved as the list has it, never split in two.
 let wbMemo = null;
 function knownLists(dir, workbook) {
   const files = fromFiles(dir);
   if (!wbMemo || wbMemo.wb !== workbook || wbMemo.files !== files) {
     const used = fromWorkbook(workbook);
-    const map = (k) => TextCase.knownOf([...(files[k] || []), ...(used[k] || [])].filter(hasCapitals));
+    const official = (k) => (files[k] || []).filter((s) => (k === 'source' ? String(s || '').trim() : /[A-Z]/.test(s)));
+    const map = (k) => TextCase.knownOf([...official(k), ...(used[k] || []).filter(hasCapitals)]);
     wbMemo = { wb: workbook, files, lists: { university: map('university'), course: map('course'), partner: map('partner'), source: map('source') } };
   }
   return wbMemo.lists;

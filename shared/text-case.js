@@ -26,13 +26,13 @@
   const SHORT = byLower(list(`UK USA UAE BSc MSc BA MA MBA BBA BBS BIT BCA PhD LLB MBBS Hons IELTS PTE TOEFL NOC CAS UKVI BRP NIEC SOP MOI LOR
     CV IFP IY1 NEB HSEB SEE SLC ID IT HR AI PGCert PGDip MRes MPhil MEng BEng LLM QA ARUC KC BK GC MSW BSW BEd MEd BHM BBM MCA MPH PGCE
     MArch BArch MFA BFA MSci MPharm BPharm MBChB DPhil GCSE UCAS VFS ATAS NHS OIEG LSBU UWL UEL UCLan BPP INTO ISC IOE TU KU PU GPA
-    SI-UK B2B HND HNC BTEC OET GRE GMAT TOEIC II III IV`));
+    SI-UK B2B HND HNC BTEC OET GRE GMAT TOEIC II III IV UCL LSE SOAS KCL UWE UEA NTU LJMU BCU ARU UCB UPIC QMUL UAL IDP AECC`));
   // In a person's name only these (Nepali surnames written short, and II / III): "Ma" or "It" in a name is not a short form.
   const PERSON_SHORT = byLower(list('KC BK GC BC II III IV'));
   // In notes only short forms that are never an ordinary English word ("it", "see", "id", "ma", "hr" as in 1 hr, "bit" are left alone).
   const NOTE_SHORT = byLower(list(`UK USA UAE BSc MSc MBA BBA BBS BCA PhD LLB MBBS IELTS PTE TOEFL NOC CAS UKVI BRP NIEC SOP MOI LOR CV IFP
     IY1 NEB HSEB SLC PGCert PGDip MRes MPhil MEng BEng LLM ARUC KC BK GPA UCAS VFS ATAS NHS OET GRE GMAT TOEIC BTEC HND QA UWL UEL LSBU UCLan
-    OIEG`));
+    OIEG UCL LSE SOAS KCL UWE UEA NTU LJMU BCU UCB UPIC QMUL IDP AECC`));
   // Small joining words, small inside a name (never the first or last word).
   const JOIN = new Set(list('of and the for in at on with or to a an by from upon under de la le von van der den du da di y'));
   // In a person's name only the name particles ("Maria de la Cruz", "Ludwig van Beethoven"); "On" or "And" there is a name.
@@ -60,6 +60,13 @@
   const looksLikeLink = (t) => /@|^(https?:|www\.)|\.(com|org|net|edu|ac|uk|np|io|co|gov)\b|\/\//i.test(t);
   const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
   const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+  // Typed with Caps Lock on: no small letter except in the short forms ("ielts DONE" is "IELTS Done"). The short forms are left out so
+  // that a value written once is the same written again (review 8: "ielts DONE" became "IELTS DONE", then "IELTS Done" on the next pass,
+  // and the card's save does both, so the "changed" line and the window said another value than the one saved).
+  const capsLock = (s, shorts) => !String(s).split(/\s+/).some((t) => {
+    const c = t.replace(/^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9]+$/g, '');
+    return c.length > 1 && /[a-zß-ÿ]/.test(c) && !shorts.has(c.toLowerCase()); // one letter ("a", "i") says nothing
+  });
 
   // One word (letters only) as a name: Mc / Mac, O' and the like, or a plain capital.
   function nameWord(w, kind) {
@@ -85,8 +92,10 @@
     if (!s) return value.trim() === value ? value : s;
     if (known) { const hit = knownOf(known).get(s.toLowerCase()); if (hit) return hit; }
     if (/@/.test(s) || /^(https?:|www\.)/i.test(s)) return s; // an email or a link, whole
+    // One short word in capitals in a university, course or partner name is a short form ("UCL", "IDP", "KIEC"), never "Ucl" (review 8).
+    if (kind === 'title' && /^[A-Z]{2,5}$/.test(s)) return s;
     const shortOf = kind === 'person' ? PERSON_SHORT : SHORT;
-    const allCaps = !/[a-zß-ÿ]/.test(s); // typed with Caps Lock on
+    const allCaps = capsLock(s, shortOf); // typed with Caps Lock on
     const tokens = s.split(' ');
     const last = tokens.length - 1;
     let startOfPart = true; // the first word, or the first after "(", ":" or " - "
@@ -144,7 +153,7 @@
     if (!value.trim()) return value;
     const pieces = value.split(/(\s+)/); // words and the spaces between them, so line breaks stay where they are
     const words = pieces.filter((p, i) => i % 2 === 0 && p);
-    const allCaps = !/[a-zß-ÿ]/.test(value);
+    const allCaps = capsLock(value, NOTE_SHORT);
     const core = (tok) => /^([^A-Za-zÀ-ÿ0-9]*)(.*?)([^A-Za-zÀ-ÿ0-9]*)$/.exec(tok);
     const isNumber = (t) => /^\d/.test(String(t || '').replace(/^[^\w]+/, ''));
     // A short note is a few words ("not interested"); a short sentence ("Documents complete.", "Sent. Waiting.") is written as one.
@@ -224,7 +233,7 @@
   const COLUMN_KNOWN = { 'UNIVERSITY NAME': 'university', 'COURSE NAME': 'course', 'RECEIVING PARTNER': 'partner', 'UNIVERSITY PARTNER': 'partner' };
   // The card's profile details: places and titles, and notes.
   const PROFILE_KIND = { location: 'place', address: 'place', subject: 'title', sourceDetail: 'title', sourcePlatform: 'title', sourceRemarks: 'note', optionRemarks: 'note' };
-  const PROFILE_KNOWN = { sourceDetail: 'source', subject: 'course' };
+  const PROFILE_KNOWN = { sourceDetail: 'source', sourcePlatform: 'source', subject: 'course' }; // the platform is a choice of the list too (review 8)
 
   function fix(kind, value, known) {
     if (kind === 'note') return note(value);

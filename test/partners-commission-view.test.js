@@ -62,7 +62,8 @@ test('levels by family, the glance line and the notes written on most rates', ()
   const rows = [rate('10%'), rate('22%'), rate('£1,500'), rate('£3,000'), rate('1-5 students: 12%; 6+ students: 15%')];
   assert.deepStrictEqual(V.glanceWords(rows), ['Rates 10% to 22%', 'Fixed £1,500 to £3,000', '1 tiered by students']);
   const noted = Array.from({ length: 10 }, (x, i) => ({ notes: i < 8 ? `From the made-up portal; note ${i}` : '' }));
-  assert.deepStrictEqual(V.commonNotes(noted), [{ text: 'From the made-up portal', n: 8 }]);
+  assert.deepStrictEqual(V.commonNotes(noted), [], 'on 8 of 10 rates: kept on its rows (review 8)');
+  assert.deepStrictEqual(V.commonNotes(noted.map((r) => ({ notes: r.notes || 'From the made-up portal' }))), [{ text: 'From the made-up portal', n: 10 }]);
   assert.deepStrictEqual(V.commonNotes(noted.slice(0, 4)), [], 'a short table keeps its notes on the rows');
 });
 
