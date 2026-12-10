@@ -453,6 +453,8 @@
     PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' });
     // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), for Admin and the Manager.
     if (KIND === 'agents' && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(page, p, () => view(id));
+    // Answer 81: Payments to the agent and its student sign-up link (agent-pay-admin.js), for Admin and the Manager.
+    if (KIND === 'agents' && window.AgentPayAdmin && !viewer()) window.AgentPayAdmin.mount(page, p, () => view(id));
   }
 
   async function edit(id) {

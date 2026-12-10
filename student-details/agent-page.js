@@ -186,50 +186,109 @@
   }
 
   // ---- All Students, with Add student ----
+  // Answer 81 (after Study Info Centre's): tabs by outcome (Active, Visa received, Visa refused, Withdrawn, All, each with its count, from
+  // saved data only, decision 2) and a "Students | Applications" switch: one row per application with the same filters, search and
+  // Export. Never a University Partner (the server sends none).
+  const OUTCOMES = [['active', 'Active', 'Every student not withdrawn and not refused'], ['visa', 'Visa received', 'A saved Visa Received Date'], ['refused', 'Visa refused', 'A saved Visa Refused Date, or the stage Visa Rejected or PCI Failed'], ['withdrawn', 'Withdrawn', 'The stage Withdrawn'], ['all', 'All', 'Every one of your students']];
+  // A cell that starts like a formula is written as text, so Excel never runs it.
+  const csvCell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  function downloadCsv(rows, name) {
+    const blob = new Blob(['﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${name} ${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   async function students() {
-    const d = await api('/api/agent/students');
+    const [d, x] = await Promise.all([api('/api/agent/students'), api('/api/agent/applications').catch(() => ({ outcomes: {}, applications: [] }))]);
     let intake = 'all';
     let stage = 'all';
     let uni = 'all';
     let q = '';
+    const asked = new URLSearchParams(location.search);
+    let tab = OUTCOMES.some(([k]) => k === asked.get('tab')) ? asked.get('tab') : 'active';
+    let mode = asked.get('view') === 'applications' ? 'applications' : 'students';
+    const outcome = (id) => x.outcomes[id] || { active: true };
+    const inTab = (id, k = tab) => k === 'all' || Boolean(outcome(id)[k]);
     // Answer 80.5: the stage and university filters beside the search and the intake, and Export of what is shown.
     const stages = [...new Set(d.students.map((s) => s.stage).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    const unis = [...new Set(d.students.flatMap((s) => s.universities || []))].sort((a, b) => a.localeCompare(b));
-    const shownNow = () => d.students.filter((s) => (intake === 'all' || s.intake === intake) && (stage === 'all' || s.stage === stage) && (uni === 'all' || (s.universities || []).includes(uni))
-      && (!q || [s.name, s.email, s.phone, s.university, s.course].join(' ').toLowerCase().includes(q)));
+    const unis = [...new Set([...d.students.flatMap((s) => s.universities || []), ...x.applications.map((a) => a.university)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const studentPass = (s) => (intake === 'all' || s.intake === intake) && (stage === 'all' || s.stage === stage) && (uni === 'all' || (s.universities || []).includes(uni))
+      && (!q || [s.name, s.email, s.phone, s.university, s.course].join(' ').toLowerCase().includes(q));
+    const appPass = (a) => (intake === 'all' || a.intake === intake || a.studentIntake === intake) && (stage === 'all' || a.stage === stage) && (uni === 'all' || a.university === uni)
+      && (!q || [a.student, a.university, a.course].join(' ').toLowerCase().includes(q));
+    const shownNow = () => d.students.filter((s) => inTab(s.id) && studentPass(s));
+    const appsNow = () => x.applications.filter((a) => inTab(a.studentId) && appPass(a));
+    const offerCell = (a) => (a.refused ? '<span class="ag-pill off">Refused</span>' : a.withdrawn ? '<span class="ag-pill">Withdrawn</span>' : a.offer ? `<span class="ag-pill ok">${esc(a.offerType || 'Offer')}</span><span class="ag-dim">${esc(day(a.offer))}</span>` : '<span class="ag-no">Not yet</span>');
+    const goes = (a, on, refusedWords) => (!a.chosen ? '<span class="ag-dim" title="Saved on the application the student goes with">-</span>' : refusedWords && a.visaRefused ? `<span class="ag-pill off">${refusedWords}</span>` : tick(on));
     const draw = () => {
-      const list = shownNow();
-      document.getElementById('agRows').innerHTML = list.map((s) => `<tr class="ag-click" data-id="${esc(s.id)}"><td><a href="/agent/student?id=${encodeURIComponent(s.id)}">${esc(s.name)}</a><span class="ag-dim">${esc(s.email || s.phone)}</span></td><td>${esc(s.intake)}</td><td><span class="ag-pill">${esc(s.stage)}</span></td><td>${esc(s.university)}<span class="ag-dim">${esc(s.course)}</span></td><td>${tick(s.steps.applied)}</td><td>${tick(s.steps.offer)}</td><td>${tick(s.steps.paid)}</td><td>${tick(s.steps.cas)}</td><td>${tick(s.steps.visa)}</td></tr>`).join('')
-        || '<tr><td colspan="9" class="ag-dim">No student here yet. Press Add student.</td></tr>';
-      document.getElementById('agCount').textContent = `${list.length} student${list.length === 1 ? '' : 's'}`;
-      document.querySelectorAll('#agRows tr.ag-click').forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a')) return; location.href = '/agent/student?id=' + encodeURIComponent(tr.dataset.id); }));
+      // The counts on the tabs follow the other filters, so each tab says how many it would show.
+      const counts = Object.fromEntries(OUTCOMES.map(([k]) => [k, mode === 'students' ? d.students.filter((s) => inTab(s.id, k) && studentPass(s)).length : x.applications.filter((a) => inTab(a.studentId, k) && appPass(a)).length]));
+      document.getElementById('agTabs').innerHTML = OUTCOMES.map(([k, label, tip]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" title="${esc(tip)}">${esc(label)}<span class="ag-count">${counts[k]}</span></button>`).join('');
+      document.querySelectorAll('#agMode button').forEach((b) => { b.setAttribute('aria-selected', String(b.dataset.mode === mode)); b.tabIndex = b.dataset.mode === mode ? 0 : -1; });
+      document.getElementById('agStuFrame').hidden = mode !== 'students';
+      document.getElementById('agAppFrame').hidden = mode !== 'applications';
+      if (mode === 'students') {
+        const list = shownNow();
+        document.getElementById('agRows').innerHTML = list.map((s) => `<tr class="ag-click" data-id="${esc(s.id)}"><td><a href="/agent/student?id=${encodeURIComponent(s.id)}">${esc(s.name)}</a><span class="ag-dim">${esc(s.email || s.phone)}</span></td><td>${esc(s.intake)}</td><td><span class="ag-pill">${esc(s.stage)}</span></td><td>${esc(s.university)}<span class="ag-dim">${esc(s.course)}</span></td><td>${tick(s.steps.applied)}</td><td>${tick(s.steps.offer)}</td><td>${tick(s.steps.paid)}</td><td>${tick(s.steps.cas)}</td><td>${outcome(s.id).refused ? '<span class="ag-pill off">Refused</span>' : tick(s.steps.visa)}</td></tr>`).join('')
+          || `<tr><td colspan="9" class="ag-dim">${d.students.length ? 'No student matches. Choose another tab or filter.' : 'No student here yet. Press Add student.'}</td></tr>`;
+        document.getElementById('agCount').textContent = `${list.length} student${list.length === 1 ? '' : 's'}`;
+      } else {
+        const list = appsNow();
+        document.getElementById('agAppRows').innerHTML = list.map((a) => `<tr class="ag-click" data-id="${esc(a.studentId)}"><td><a href="/agent/student?id=${encodeURIComponent(a.studentId)}">${esc(a.student)}</a><span class="ag-dim">${esc(a.stage)}</span></td><td>${esc(a.university)}</td><td>${esc(a.course) || '<span class="ag-dim">-</span>'}</td><td>${esc(a.intake)}</td><td>${a.applied ? esc(day(a.applied)) : '<span class="ag-no">Not yet</span>'}</td><td>${offerCell(a)}</td><td>${goes(a, a.paid)}</td><td>${goes(a, a.cas)}</td><td>${goes(a, a.visa, 'Refused')}</td></tr>`).join('')
+          || `<tr><td colspan="9" class="ag-dim">${x.applications.length ? 'No application matches. Choose another tab or filter.' : 'No application yet. NIEC applies for your students and each application shows here.'}</td></tr>`;
+        document.getElementById('agCount').textContent = `${list.length} application${list.length === 1 ? '' : 's'}`;
+      }
+      document.querySelectorAll('#agRows tr.ag-click, #agAppRows tr.ag-click').forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a')) return; location.href = '/agent/student?id=' + encodeURIComponent(tr.dataset.id); }));
+      // The tab and the view are kept in the address, so Back from a student comes back to them.
+      const p = new URLSearchParams(location.search);
+      if (tab === 'active') p.delete('tab'); else p.set('tab', tab);
+      if (mode === 'students') p.delete('view'); else p.set('view', mode);
+      const s = p.toString();
+      history.replaceState(null, '', location.pathname + (s ? `?${s}` : '') + location.hash);
     };
     view().innerHTML = head('All Students', 'Your students only. NIEC moves each one from stage to stage; you see where they are.', '<button type="button" class="ag-btn" id="agAdd">Add student</button>')
-      + `<div class="ag-tools" style="margin:0 0 12px"><input class="ag-input" id="agQ" type="search" placeholder="Search name, email, phone, university" aria-label="Search your students" style="width:320px" />
-        <select class="ag-input" id="agIntake" aria-label="Intake"><option value="all">Every intake</option>${d.intakes.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
-        <select class="ag-input" id="agStage" aria-label="Stage"><option value="all">Every stage</option>${stages.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
-        <select class="ag-input ag-uni-pick" id="agUni" aria-label="University"><option value="all">Every university</option>${unis.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
-        <span class="ag-dim" id="agCount"></span><button type="button" class="ag-btn ag-plain" id="agExport" title="A CSV file of the students shown, for Excel">Export</button></div>`
-      + '<div class="ag-frame"><table class="ag-table"><thead><tr><th>Student</th><th>Intake</th><th>Stage</th><th>University and course</th><th>Applied</th><th>Offer</th><th>Payment made</th><th>CAS</th><th>Visa</th></tr></thead><tbody id="agRows"></tbody></table></div>';
+      + '<div class="ag-sheet-bar"><div class="ag-tabs" id="agTabs" role="tablist" aria-label="Students by outcome"></div><div class="ag-tabs ag-mode" id="agMode" role="tablist" aria-label="Show"><button type="button" role="tab" data-mode="students">Students</button><button type="button" role="tab" data-mode="applications">Applications</button></div></div>'
+      + `<div class="ag-tools ag-filters"><input class="ag-input" id="agQ" type="search" placeholder="Search name, email, phone, university" aria-label="Search your students" />
+        <select class="ag-input" id="agIntake" aria-label="Intake"><option value="all">Every intake</option>${d.intakes.map((i) => `<option>${esc(i)}</option>`).join('')}</select>
+        <select class="ag-input" id="agStage" aria-label="Stage"><option value="all">Every stage</option>${stages.map((i) => `<option>${esc(i)}</option>`).join('')}</select>
+        <select class="ag-input ag-uni-pick" id="agUni" aria-label="University"><option value="all">Every university</option>${unis.map((i) => `<option>${esc(i)}</option>`).join('')}</select>
+        <span class="ag-dim" id="agCount"></span><button type="button" class="ag-btn ag-plain" id="agExport" title="A CSV file of what is shown, for Excel">Export</button></div>`
+      + '<div class="ag-frame" id="agStuFrame"><table class="ag-table"><thead><tr><th>Student</th><th>Intake</th><th>Stage</th><th>University and course</th><th>Applied</th><th>Offer</th><th>Payment made</th><th>CAS</th><th>Visa</th></tr></thead><tbody id="agRows"></tbody></table></div>'
+      + '<div class="ag-frame" id="agAppFrame" hidden><table class="ag-table ag-apps"><thead><tr><th>Student</th><th>University</th><th>Course</th><th>Intake</th><th>Applied</th><th>Offer</th><th title="A saved payment, on the application the student goes with">Payment made</th><th>CAS</th><th>Visa</th></tr></thead><tbody id="agAppRows"></tbody></table></div>';
     draw();
+    document.getElementById('agTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (!b) return; tab = b.dataset.tab; draw(); const on = document.querySelector(`#agTabs button[data-tab="${tab}"]`); if (on) on.focus(); });
+    document.getElementById('agMode').addEventListener('click', (e) => { const b = e.target.closest('button[data-mode]'); if (!b) return; mode = b.dataset.mode; draw(); const on = document.querySelector(`#agMode button[data-mode="${mode}"]`); if (on) on.focus(); });
+    // The arrow keys move between the tabs of a strip.
+    ['agTabs', 'agMode'].forEach((idName) => document.getElementById(idName).addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const all = [...e.currentTarget.querySelectorAll('button')];
+      const i = all.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].click();
+    }));
     document.getElementById('agQ').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); draw(); });
     document.getElementById('agIntake').addEventListener('change', (e) => { intake = e.target.value; draw(); });
     document.getElementById('agStage').addEventListener('change', (e) => { stage = e.target.value; draw(); });
     document.getElementById('agUni').addEventListener('change', (e) => { uni = e.target.value; draw(); });
     document.getElementById('agExport').addEventListener('click', () => {
+      const yes = (on) => (on ? 'Yes' : 'Not yet');
+      const tabName = OUTCOMES.find(([k]) => k === tab)[1];
+      if (mode === 'applications') {
+        const list = appsNow();
+        if (!list.length) { toast('No application is shown to export.', 'error'); return; }
+        const own = (a, v) => (a.chosen ? v : '');
+        downloadCsv([['Student', 'Stage', 'University', 'Course', 'Intake', 'Applied', 'Offer', 'Offer day', 'Payment made', 'CAS', 'Visa'],
+          ...list.map((a) => [a.student, a.stage, a.university, a.course, a.intake, a.applied, a.refused ? 'Refused' : a.withdrawn ? 'Withdrawn' : a.offer ? (a.offerType || 'Offer') : 'Not yet', a.offer, own(a, yes(a.paid)), own(a, yes(a.cas)), own(a, a.visaRefused ? 'Refused' : yes(a.visa))])], `Applications ${tabName}`);
+        toast(`${list.length} application${list.length === 1 ? '' : 's'} exported.`);
+        return;
+      }
       const list = shownNow();
       if (!list.length) { toast('No student is shown to export.', 'error'); return; }
-      const yes = (on) => (on ? 'Yes' : 'Not yet');
-      // A cell that starts like a formula is written as text, so Excel never runs it.
-      const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-      const rows = [['Student', 'Email', 'Phone', 'Intake', 'Stage', 'University', 'Course', 'Applications', 'Applied', 'Offer', 'Payment made', 'CAS', 'Visa received'],
-        ...list.map((s) => [s.name, s.email, s.phone, s.intake, s.stage, s.university, s.course, s.applications || 0, yes(s.steps.applied), yes(s.steps.offer), yes(s.steps.paid), yes(s.steps.cas), yes(s.steps.visa)])];
-      const blob = new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Students ${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      downloadCsv([['Student', 'Email', 'Phone', 'Intake', 'Stage', 'University', 'Course', 'Applications', 'Applied', 'Offer', 'Payment made', 'CAS', 'Visa'],
+        ...list.map((s) => [s.name, s.email, s.phone, s.intake, s.stage, s.university, s.course, s.applications || 0, yes(s.steps.applied), yes(s.steps.offer), yes(s.steps.paid), yes(s.steps.cas), outcome(s.id).refused ? 'Refused' : yes(s.steps.visa)])], `Students ${tabName}`);
       toast(`${list.length} student${list.length === 1 ? '' : 's'} exported.`);
     });
     // Answer 80: Add student is a window of four steps (addStudentWindow below).
@@ -840,6 +899,7 @@
   const PAGES = { today, dashboard, sheet: PATH === '/agent/student' ? student : students, bookings: booking, commission, team };
   const TITLES = { today: 'Today', dashboard: 'Dashboard', sheet: 'All Students', bookings: 'Booking', commission: 'Commission', team: 'My team' };
   document.title = `${TITLES[PAGE]} · Student Recruit 360`;
-  const start = () => api('/api/agent/me').then((info) => { me = info; return (PAGES[PAGE] || today)(); }).then(wireBell).catch(fail);
+  // Answer 81: the Commission download, Your earnings and the sign-up link window (agent-sic-page.js) join the page once it is drawn.
+  const start = () => api('/api/agent/me').then((info) => { me = info; return (PAGES[PAGE] || today)(); }).then(() => { if (window.AgentSic) window.AgentSic.after(PAGE, me); return wireBell(); }).catch(fail);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

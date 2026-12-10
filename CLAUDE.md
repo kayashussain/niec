@@ -620,3 +620,33 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     bell counting what changed on the agent's students; (3) **documents**: the agent uploads its student's documents into the card's
     fixed document types (answer 34); (4) **each application on its own line** with offer, payment, CAS and visa (saved events only,
     decision 2), the journey line with what waits on the agent, filters and Export. Built in the demo first, shown before live.
+
+## The owner's answer (10 Dec 2026, answer 81: the agent portal after Study Info Centre's)
+
+81. **"You make it as per what looks best as per the B2B partners portal ... You have all the reference now."** Built in the canvas look
+    (SIC-REFERENCE.md), same pages, nothing drastic. Server: `student-details/agent-sic.js`; pages: `agent-sic-page.js`, `agent-sic.css`,
+    `agent-pay-admin.js`, `apply.html`, `agent-apply.js`, `agent-apply.css`. See `test/agent-81.test.js`.
+    1. **Commission, Download** (agent owner only): an Excel file of the rates the owner sees, by intake (Intake, University, Level, Your
+       commission). Never NIEC's rate, the partner or the share.
+    2. **All Students by outcome:** tabs Active (default), Visa received, Visa refused, Withdrawn, All, with counts, from saved data only
+       (decision 2): Visa received = a saved Visa Received Date; Visa refused = a saved Visa Refused Date, or Visa Rejected, or PCI Failed;
+       Withdrawn = the stage; Active = every student neither withdrawn nor refused.
+    3. **Students | Applications:** one row per application (student, university, course, intake, applied, offer, payment made, CAS,
+       visa), the same tabs, filters, search and Export CSV. Never the University Partner (`GET /api/agent/applications`).
+    4. **Your earnings** (agent owner only; members 403): each of the agent's students with a saved Visa Received Date (answer 9) with
+       its university, intake and the agent's own rate; the amount only when NIEC has entered it; payments from NIEC; the balance per
+       currency (GBP, NPR). A **Payment request** (amount, currency, note, an invoice PDF of 5 MB or less, for one of its students with
+       the visa, confirmed before it is sent) becomes a line on the agent and a task to Admin (the Head of Recruitment, BD being off).
+       **Admin and the Manager** enter on Partners, Agents, the agent, "Payments to the agent": the amount earned per student, payments
+       made (date, amount, currency, student, note; Remove) and the answer to each request (Waiting, Paid, Refused with a note). Every
+       change and request writes Activity. Every other team is refused (403).
+    5. **Your student sign-up link** (account menu): a public page `/apply/<token>` with the agent's name and NIEC's mark, a short form
+       (name, email, phone, intake, course, consent, a hidden trap); a sign-up becomes the agent's own student at Inquiry exactly as its
+       Add student, with a task to Admin and a line in What's new; a student already in the portal is answered "Thank you" too
+       (nothing revealed). A QR code (`student-details/qr.js`), Copy link, and On/Off for the owner (members see and copy); Admin and the Manager
+       switch it on Partners, Agents. Limits: 5 a day per address, 50 a day per agent; off reads "This form is closed".
+    **Stored data added (approved, "you make it"):** on the agent's entry in the agents store, `agentPayments: { earned: [{studentId,
+    amount, currency, at, by}], paid: [{id, date, amount, currency, studentId, note, at, by}], requests: [{id, amount, currency,
+    studentId, note, invoice, status, answer, at, by, decidedAt, decidedBy}] }` and `signupLink: { token, on, at, by, recent }`
+    (`recent`: the sign-ups of the last days, for the daily limit and What's new); invoices in `agent-invoices/<agentId>/<id>.pdf` in the
+    data folder. Old agents without them read as empty.
