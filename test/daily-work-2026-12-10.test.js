@@ -2,6 +2,7 @@
 //   1. Admin moving a student's source out of a branch (answer 70, point 3) is told about the open tasks still given to that branch:
 //      the branch no longer sees them (point 4), so the question says how many and to reassign them in Tasks after saving.
 //   2. "Not a partner" on B2B partners asks in plain words (it read "ARUC is not a B2B partner? It is hidden from the list.").
+//   3. Mark as done on an application already recorded on the card shows the recorded day (another day was saved as a note).
 // Words only; no right, workflow or stored data changes.
 const test = require('node:test');
 const assert = require('node:assert');
