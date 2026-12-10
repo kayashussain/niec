@@ -343,6 +343,7 @@ const SHARED_FILES = {
   '/session.js': 'text/javascript; charset=utf-8',
   '/patch.js': 'text/javascript; charset=utf-8',
   '/teams.js': 'text/javascript; charset=utf-8',
+  '/text-case.js': 'text/javascript; charset=utf-8', // answer 86: proper capitals, the same rules as the server (All Students shows what is saved)
   '/header.js': 'text/javascript; charset=utf-8',
   '/header.css': 'text/css; charset=utf-8',
   '/ui.js': 'text/javascript; charset=utf-8',

@@ -52,7 +52,7 @@ test('notes and options are saved on the card and survive a restart', () => {
   cards.updateOption('row-1', option.id, { applied: 'soon' }, 'Asha');
   assert.strictEqual(cards.get('row-1').options.find((o) => o.id === option.id).applied, '', 'only a real day is kept');
   // Only the writer (or Admin) removes a note.
-  const second = cards.addNote('row-1', { text: 'Documents promised' }, 'Asha');
+  const second = cards.addNote('row-1', { text: 'Documents Promised' }, 'Asha');
   assert.ok(cards.removeNote('row-1', added.note.id, 'Bikram').error);
   assert.ok(!cards.removeNote('row-1', second.note.id, 'Bikram', true).error);
 
@@ -78,9 +78,9 @@ test('a course page checked on the university website is shown before anyone loo
 test('a damaged cards file is set aside and the cards carry on from the daily copy', () => {
   const dir = tmp();
   const day1 = createCards(dir, { now: () => new Date('2026-11-10T05:00:00Z') });
-  day1.addNote('row-1', { text: 'First day' }, 'Asha');
+  day1.addNote('row-1', { text: 'First Day' }, 'Asha');
   const day2 = createCards(dir, { now: () => new Date('2026-11-11T05:00:00Z') });
-  day2.addNote('row-1', { text: 'Second day' }, 'Asha'); // the first save of the day copies the file as it was
+  day2.addNote('row-1', { text: 'Second Day' }, 'Asha'); // the first save of the day copies the file as it was
   assert.ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /^cards-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f)));
   fs.writeFileSync(path.join(dir, 'cards.json'), '{ this is not json');
   const again = createCards(dir);
@@ -587,9 +587,9 @@ test('on the real server: cards follow the rules of the sheet, messages are reco
   assert.ok(fair.id || (fair.entry && fair.entry.id), JSON.stringify(fair));
   const fairId = fair.id || fair.entry.id;
   assert.strictEqual((await admin('POST', '/api/planning/events', { name: 'Backwards', type: 'Webinar', date: '2026-09-01', endDate: '2026-08-01' })).status, 400, 'an end date before the start is refused');
-  assert.strictEqual((await admin('POST', '/api/planning/events', { name: 'Bad cost', type: 'Webinar', date: '2026-09-01', cost: 'abc' })).status, 400, 'a cost that is not a number is refused');
-  const ad = (await admin('POST', '/api/planning/events', { name: 'Facebook scholarship ad', type: 'Facebook or Instagram advert', date: '2026-09-01', cost: 50000 })).json;
-  const adEntry = (await admin('GET', '/api/activities')).json.activities.find((a) => a.name === 'Facebook scholarship ad');
+  assert.strictEqual((await admin('POST', '/api/planning/events', { name: 'Bad Cost', type: 'Webinar', date: '2026-09-01', cost: 'abc' })).status, 400, 'a cost that is not a number is refused');
+  const ad = (await admin('POST', '/api/planning/events', { name: 'Facebook Scholarship Ad', type: 'Facebook or Instagram advert', date: '2026-09-01', cost: 50000 })).json;
+  const adEntry = (await admin('GET', '/api/activities')).json.activities.find((a) => a.name === 'Facebook Scholarship Ad');
   assert.strictEqual(adEntry.kind, 'Marketing');
   assert.strictEqual(adEntry.endDate, '', 'no end date given means none stored');
   assert.strictEqual((await app('GET', '/api/activities')).status, 403, 'a team does not see the cost of events');

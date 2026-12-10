@@ -31,6 +31,7 @@ const PN71 = require('./partner-names'); // one name per partner (answer 71: "Ap
 const Teams = require('../shared/teams');
 const IntakeWindow = require('./intake-window');
 const mailer = require('../shared/mailer');
+const TextCase = require('../shared/text-case'); // answer 86: proper capitals on every save
 const Fields = require('./card-fields');
 const { eventLabel, eventFor } = require('./source-options');
 const { ROW_ID, optionProblem, cleanOption } = require('./cards');
@@ -56,6 +57,7 @@ function createPortalApi({
   mockTeam = () => null, // Bookings (mock-team-api.js), for the Mock Team's Missing details
   offsiteOn = () => true, // whether the off-site backup is switched on (offsite.js): Admin's Today says so while it is not
   studentFiles = null, // each student's documents (student-files.js, version 1.6 task J)
+  caseLists = () => null, // answer 86: the known spellings of universities, courses, partners and sources (caps.js)
 }) {
   // ---- where to send a student's application: the portal link and email saved on Partner Universities ----
   // Names compared ignoring case, spaces, punctuation and a part in brackets ("Ulster University (QA)" is "Ulster University").
@@ -1484,7 +1486,8 @@ function createPortalApi({
         // The feedback of a mock (the owner, 26 Nov 2026): the mock and its day are known (a booking, or a mock set on All Students); the team says whether the student
         // joined. Joined: the feedback. Did not join: the reason, in the note. Mock 5, 6 and 7 are kept on the student's card.
         const joined = f.joined !== false;
-        const words = text(f.feedback).slice(0, 1500);
+        // Answer 86: the feedback as notes are written, already in the answers shown before saving (the rule of 16 Nov 2026).
+        const words = TextCase.note(text(f.feedback).slice(0, 1500));
         if (joined && !words) return { error: 'Write the feedback.' };
         if (!joined && text(note).length < 3) return { error: 'Write why the student did not join, in the note.' };
         const asked = Number(f.slot) || 0;
@@ -2958,6 +2961,8 @@ function createPortalApi({
     if (part === 'tasks') {
       const body = await bodyOf(req, res);
       if (!body) return true;
+      // Answer 86: the words a person types for a task (the task, a comment, the reason it moved) as notes are written (shared/text-case.js).
+      ['text', 'comment', 'reason'].forEach((k) => { if (typeof body[k] === 'string') body[k] = TextCase.note(body[k]); });
       if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
       const who2 = nameOf(found.row) || 'a student';
       let out;
@@ -3144,6 +3149,14 @@ function createPortalApi({
     // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only. The Follow-up
     // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer, Hold, Withdrawn: answer 40):
     // adding a course, taking one off and giving them to the Application Team; it never records an application, an offer or a refusal.
+    // Answer 86: a university option's university and course written properly (the known spelling when it is one), its note and reason
+    // as notes. The send-to-team and remove requests carry none of these.
+    if (part === 'options' && body && typeof body === 'object') {
+      const lists = caseLists();
+      if (typeof body.university === 'string') body.university = TextCase.proper(body.university, 'title', lists && lists.university);
+      if (typeof body.course === 'string') body.course = TextCase.proper(body.course, 'title', lists && lists.course);
+      ['note', 'reason'].forEach((k) => { if (typeof body[k] === 'string') body[k] = TextCase.note(body[k]); });
+    }
     if (part === 'options' && !cardTabsOf(req.user, found).edit.application) {
       const shortlistOnly = cardTabsOf(req.user, found).shortlist && (sub === 'send' || Boolean(del) || (!sub && !APPLICATION_KEYS.some((k) => text(body[k]))));
       if (!shortlistOnly) { sendJSON(res, 403, { error: cardTabsOf(req.user, found).shortlist ? 'Your team shortlists courses; the Application Team records applications and offers.' : 'Your team can view the applications, not change them.' }); return true; }
@@ -3169,7 +3182,7 @@ function createPortalApi({
         if (clash) { sendJSON(res, 409, clash); return true; }
       }
       if (body.markSaved) { input.savedAt = new Date().toISOString(); input.savedBy = String(by(req) || '').slice(0, 80); }
-      out = cards.setProfile(rowId, input, by(req));
+      out = cards.setProfile(rowId, TextCase.forProfile(input, card.profile, caseLists()), by(req)); // answer 86: places and remarks written properly
       if (!out.error) {
         const changed = Fields.PROFILE_FIELDS.filter((f) => f.key !== 'savedAt' && f.key !== 'savedBy' && (card.profile[f.key] || '') !== (out.card.profile[f.key] || ''))
           .map((f) => `${who} › ${f.label}: "${card.profile[f.key] || '(blank)'}" → "${out.card.profile[f.key] || '(blank)'}"`);
@@ -3182,7 +3195,7 @@ function createPortalApi({
       const next = text(body.next);
       if (next && (!realDay(next) || next <= cards.today())) { sendJSON(res, 400, { error: 'The next follow-up date is after today.' }); return true; } // a real day ("2099-99-99" is not)
       // The stage lines and "no answer" lines are written by Student Recruit 360 itself (server.js, followAction): a person's note is always a note.
-      out = cards.addNote(rowId, { text: body.text, kind: ['stage', 'try'].includes(text(body.kind)) ? 'note' : body.kind }, by(req));
+      out = cards.addNote(rowId, { text: TextCase.note(body.text), kind: ['stage', 'try'].includes(text(body.kind)) ? 'note' : body.kind }, by(req));
       if (!out.error && next) cards.setFollow(rowId, { next: { date: next, by: by(req), at: out.note.at } }, by(req));
       if (!out.error) note(req, [`${who}: added a note${next ? `, next follow-up ${niceDay(next)}` : ''}`]);
     } else if (part === 'sheet') {
@@ -3203,6 +3216,8 @@ function createPortalApi({
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
           // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
           if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${Fields.columnLabel(col)}: choose a real date.` }); return true; }
+          // Answer 86: a name, place or note as it will be saved, so the card's "changed" line says the same (shared/text-case.js).
+          if (v && body.undo !== true && v !== text(found.row[col])) v = TextCase.forColumn(col, v, caseLists());
           if (v !== text(found.row[col])) changes[col] = v;
         }
       }
@@ -3370,7 +3385,7 @@ function createPortalApi({
       PARTS.forEach(([k, key]) => { if (body[k] !== undefined && text(body[k]) !== before[k]) prof[key] = text(body[k]); });
       let saved = { card: cards.get(rowId) };
       if (Object.keys(prof).length) {
-        saved = cards.setProfile(rowId, prof, by(req));
+        saved = cards.setProfile(rowId, TextCase.forProfile(prof, (cards.get(rowId) || {}).profile, caseLists()), by(req)); // answer 86
         if (saved.error) { sendJSON(res, 400, { error: saved.error }); return true; }
       }
       const p1 = (saved.card && saved.card.profile) || {};
@@ -3640,10 +3655,11 @@ function createPortalApi({
     // The first inquiry day is the day the student is added, unless the list it came from says when they enquired. A lead list can
     // also say the level of study the student asked about.
     const asked = /^\d{4}-\d{2}-\d{2}$/.test(text(profile.inquiryDate)) && text(profile.inquiryDate) <= cards.today() ? text(profile.inquiryDate) : cards.today();
-    const saved = cards.setProfile(rowId, { sourceDetail: profile.sourceDetail, sourceRemarks: profile.sourceRemarks || '', inquiryDate: asked, ...(asked === text(profile.inquiryDate) && /^\d{1,2}:\d{2} (am|pm)$/.test(text(profile.inquiryTime)) ? { inquiryTime: text(profile.inquiryTime) } : {}), ...(Fields.STUDY_LEVELS.includes(profile.studyLevel) ? { studyLevel: profile.studyLevel } : {}), ...(Fields.DISTRICTS.includes(profile.livesIn) ? { livesIn: profile.livesIn } : {}), ...(/^[a-f0-9]{12}$/.test(text(profile.fromList)) ? { fromList: text(profile.fromList) } : {}),
+    // Answer 86: the places, the source words and the remarks written properly (shared/text-case.js), as the student's name on the row.
+    const saved = cards.setProfile(rowId, TextCase.forProfile({ sourceDetail: profile.sourceDetail, sourceRemarks: profile.sourceRemarks || '', inquiryDate: asked, ...(asked === text(profile.inquiryDate) && /^\d{1,2}:\d{2} (am|pm)$/.test(text(profile.inquiryTime)) ? { inquiryTime: text(profile.inquiryTime) } : {}), ...(Fields.STUDY_LEVELS.includes(profile.studyLevel) ? { studyLevel: profile.studyLevel } : {}), ...(Fields.DISTRICTS.includes(profile.livesIn) ? { livesIn: profile.livesIn } : {}), ...(/^[a-f0-9]{12}$/.test(text(profile.fromList)) ? { fromList: text(profile.fromList) } : {}),
       // From the passport, and how a Social Media student came (cleanProfile keeps only what is valid).
-      ...Object.fromEntries(['dob', 'passportNo', 'address', 'nationality', 'sourcePlatform', 'sourceWay'].filter((k) => text(profile[k]) && !(k === 'dob' && text(profile[k]) > cards.today())).map((k) => [k, text(profile[k])])) }, by(req));
-    if (!saved.error && text(body.note)) cards.addNote(rowId, { text: body.note, kind: 'note' }, by(req));
+      ...Object.fromEntries(['dob', 'passportNo', 'address', 'nationality', 'sourcePlatform', 'sourceWay'].filter((k) => text(profile[k]) && !(k === 'dob' && text(profile[k]) > cards.today())).map((k) => [k, text(profile[k])])) }, {}, caseLists()), by(req));
+    if (!saved.error && text(body.note)) cards.addNote(rowId, { text: TextCase.note(body.note), kind: 'note' }, by(req));
     tagReceiving(req, rowId, profile.sourceDetail);
     return { status: 200, json: { ok: true, id: rowId, sheetId: sheet.id, revision: getWorkbook().revision } };
   }
@@ -3689,7 +3705,7 @@ function createPortalApi({
       if (!text(card.profile[k])) blanks[k] = v;
       else if (text(card.profile[k]).toLowerCase() !== v.toLowerCase()) differs.push(`${k === 'dob' ? 'Date of birth' : k === 'passportNo' ? 'Passport number' : k.charAt(0).toUpperCase() + k.slice(1)}: ${v}`);
     });
-    if (Object.keys(blanks).length) cards.setProfile(row._id, blanks, by(req));
+    if (Object.keys(blanks).length) cards.setProfile(row._id, TextCase.forProfile(blanks, {}, caseLists()), by(req)); // answer 86
     const lines = [differs.length ? `Added again by ${req.user.name}, with different details (the ones above are kept): ${differs.join('; ')}.` : '', text(body.note)].filter(Boolean);
     if (lines.length) cards.addNote(row._id, { kind: 'note', text: lines.join(' ').slice(0, 4000) }, by(req));
     note(req, [`${nameOf(row) || 'a student'}: added again, filled in ${Object.keys(fill).length + Object.keys(blanks).length} missing detail(s) instead of a duplicate`], 'Filled in a student');
@@ -3782,7 +3798,7 @@ function createPortalApi({
     const found = rowIndex().get(x.id);
     if (!found) return { error: 'This student was not found. They may have been removed; reload the page.' };
     if (Object.keys(news.fill).length) { const r = setColumns(req, found, news.fill); if (r.error) return r; }
-    if (Object.keys(news.profile).length) cards.setProfile(x.id, news.profile, by(req));
+    if (Object.keys(news.profile).length) cards.setProfile(x.id, TextCase.forProfile(news.profile, {}, caseLists()), by(req)); // answer 86
     (news.untidy || []).forEach((noteId) => cards.removeNote(x.id, noteId, by(req), true));
     const words = [intro, news.differs.length ? `The list also gave ${news.differs.join(' and ')} (the ones on the sheet are kept).` : '', news.extra ? `${news.extra}.` : ''].filter(Boolean).join(' ');
     if (words && (intro || news.differs.length || news.extra)) cards.addNote(x.id, { kind: 'note', text: words }, by(req));

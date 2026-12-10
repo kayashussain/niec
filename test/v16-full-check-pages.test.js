@@ -293,14 +293,14 @@ test('branches 1 (answer 8): a payment answered from a branch\'s Today gets "Che
     { _id: 'br1', 'FIRST NAME': 'Gita', 'LAST NAME': 'Testfour', EMAIL: 'gita@example.com', 'CONTACT NUMBER': '9800000104', [S]: 'Payment Stage', 'STUDENT SOURCE': 'Chitwan Branch', 'RECEIVING PARTNER': 'Chitwan Branch', 'PRE CAS INTERVIEW': 'Passed', 'MOCK SCHEDULE 1': '2026-10-10', ...FEE },
   ]);
   const owner = await client('owner');
-  const given = await owner('POST', '/api/cards/br1/tasks', { team: 'chitwan', text: 'Take the first payment', tag: 'payment' });
+  const given = await owner('POST', '/api/cards/br1/tasks', { team: 'chitwan', text: 'Take The First Payment', tag: 'payment' });
   assert.strictEqual(given.status, 200, JSON.stringify(given.json));
   const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
   assert.ok((await ctx.request.post('/api/login', { data: { username: 'chitwan', password: PASSWORD } })).ok());
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/today');
-  const task = page.locator('.tdx', { hasText: 'Take the first payment' });
+  const task = page.locator('.tdx', { hasText: 'Take The First Payment' });
   await task.locator('.tdx-head').click();
   await task.locator('.tdx-done').click();
   const win = page.locator('dialog.p-dialog[open]');
@@ -320,7 +320,7 @@ test('branches 1 (answer 8): a payment answered from a branch\'s Today gets "Che
   for (let i = 0; i < 40 && (await stored())['PAYMENT DATE']; i += 1) await wait(150);
   assert.strictEqual((await stored())['PAYMENT DATE'], '', 'Undo puts it back');
   const card = (await owner('GET', '/api/cards/br1')).json.card;
-  assert.strictEqual(card.tasks.find((x) => x.text === 'Take the first payment').done, false, 'and the task is open again');
+  assert.strictEqual(card.tasks.find((x) => x.text === 'Take The First Payment').done, false, 'and the task is open again');
   assert.deepStrictEqual(errors, []);
 });
 

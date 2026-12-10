@@ -236,7 +236,7 @@ test('the server: every column All Students changed has a card editor, with the 
       if (col === 'E-VISA') assert.strictEqual((await set(who, id, { [col]: v })).status, 400, `${name}: ${col} asks to be checked first`);
       const out = await set(who, id, { [col]: v }, col === 'E-VISA');
       assert.strictEqual(out.status, 200, `${name}: ${col} saves from the card (${JSON.stringify(out.json)})`);
-      assert.strictEqual((await rowNow(id))[col], v, `${name}: ${col} written`);
+      assert.strictEqual((await rowNow(id))[col], require('../shared/text-case').forColumn(col, v), `${name}: ${col} written (answer 86: in proper capitals)`);
     }
   }
   // The history line, as for the profile's other details.

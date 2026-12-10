@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { writeFileAtomic } = require('../shared/server-utils');
+const TextCase = require('../shared/text-case'); // answer 86
 const { createSecretBox, isSealed } = require('./secret-box');
 
 const fileName = (v) => String(v || '').replace(/[\\/\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/^\.+/, '').trim().slice(0, 120);
@@ -79,6 +80,20 @@ function cleanApplyEmail(v) {
 // What is kept for a university, whatever was sent: only the known fields, as text, within limits.
 // Only what a consultancy needs day to day: campuses, commission slabs and payment terms, when the agreement ends,
 // who to contact, and a notes box for anything else.
+// Answer 86 (11 Dec 2026): the partner's name, its towns and its contacts' names in proper capitals when a person saves them (a name
+// typed in mixed case on purpose, "SI-UK" or "ApplyBoard", is kept). Only what differs from the saved partner is changed, so opening and
+// saving a partner never rewrites what was there before.
+function properNames(cleaned, old = {}) {
+  const out = { ...cleaned };
+  if (out.name && out.name !== old.name) out.name = TextCase.proper(out.name, 'title');
+  if (typeof out.city === 'string' && out.city && out.city !== old.city) out.city = TextCase.proper(out.city, 'place');
+  const oldContacts = new Set((old.contacts || []).map((c) => c && c.name));
+  if (Array.isArray(out.contacts)) out.contacts = out.contacts.map((c) => (c && c.name && !oldContacts.has(c.name) ? { ...c, name: TextCase.proper(c.name, 'person') } : c));
+  const oldCampuses = new Set((old.campuses || []).map((c) => c && `${c.name}|${c.city}`));
+  if (Array.isArray(out.campuses)) out.campuses = out.campuses.map((c) => (c && !oldCampuses.has(`${c.name}|${c.city}`) ? { ...c, name: TextCase.proper(c.name || '', 'title'), city: TextCase.proper(c.city || '', 'place') } : c));
+  return out;
+}
+
 function clean(input, old = {}) {
   const campuses = (Array.isArray(input.campuses) ? input.campuses : []).slice(0, LIMITS.campuses).map((c) => ({
     name: str(c && c.name, LIMITS.short).trim(),
@@ -258,7 +273,7 @@ function createDirect(dir, {
     get(id) { const u = load().universities.find((x) => x.id === id); return u ? full(u) : null; },
     create(name, by) {
       const data = load();
-      const cleaned = cleanOne({ name });
+      const cleaned = properNames(cleanOne({ name }));
       if (!cleaned.name) return { error: `Please enter the ${what} name.` };
       if (data.universities.some((u) => u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `That ${what} is already in the list.` };
       if (data.universities.length >= LIMITS.items) return { error: 'The list is full.' };
@@ -270,7 +285,7 @@ function createDirect(dir, {
       const data = load();
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1) return { error: `No such ${what}.` };
-      const cleaned = cleanOne(input, data.universities[i]);
+      const cleaned = properNames(cleanOne(input, data.universities[i]), data.universities[i]);
       if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `Another ${what} already has that name.` };
       // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does, when it
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).

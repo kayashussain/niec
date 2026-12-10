@@ -57,7 +57,7 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   assert.ok((await admin.request.post(`/api/cards/${id}/options/send`, { data: { ids: [oid], partners: { [oid]: 'Real Dreams' } } })).ok());
   const task = (await (await admin.request.get(`/api/cards/${id}`)).json()).card.tasks.find((x) => /Apply to/.test(x.text));
   assert.ok((await admin.request.post(`/api/cards/${id}/tasks/${task.id}`, { data: { comment: 'Asked the student to resend the passport.' } })).ok());
-  assert.ok((await admin.request.post(`/api/cards/${id}/tasks`, { data: { team: 'mock', text: 'Set the first mock', tag: 'mock' } })).ok());
+  assert.ok((await admin.request.post(`/api/cards/${id}/tasks`, { data: { team: 'mock', text: 'Set The First Mock', tag: 'mock' } })).ok());
 
   // The server sends the details to the Application Team's own Today only.
   const tasksOf = async (ctx) => (await (await ctx.request.get('/api/tasks')).json()).tasks;
@@ -306,8 +306,8 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   await addPage.close();
 
   // Admin's Today (27 Nov 2026) is two lists of open tasks: those assigned to Admin and those Admin assigned, nothing else.
-  assert.ok((await asha.request.post(`/api/cards/${id}/tasks`, { data: { team: 'head', text: 'Please approve the extension', tag: 'other' } })).ok());
-  assert.ok((await admin.request.post(`/api/cards/${id}/tasks`, { data: { team: 'application', text: 'Check the whole file', tag: 'other' } })).ok());
+  assert.ok((await asha.request.post(`/api/cards/${id}/tasks`, { data: { team: 'head', text: 'Please Approve The Extension', tag: 'other' } })).ok());
+  assert.ok((await admin.request.post(`/api/cards/${id}/tasks`, { data: { team: 'application', text: 'Check The Whole File', tag: 'other' } })).ok());
   const adminPage = await admin.newPage();
   await adminPage.goto('/today');
   await adminPage.waitForSelector('.dt-to .tdx');
@@ -319,9 +319,9 @@ test('Today: the Application Team\'s opened task, and nobody else\'s', { timeout
   const toMe = await adminPage.locator('.dt-to').innerText();
   // textContent: the team headings are drawn in small capitals (the approved design "Admin's Today in the same look", 6 Dec 2026).
   const byMe = await adminPage.locator('.dt-by').textContent();
-  assert.ok(toMe.includes('Please approve the extension') && toMe.includes('From ') && !toMe.includes('Check the whole file'), 'a task given to Admin is under Assigned to you, with who gave it');
-  assert.ok(byMe.includes('Check the whole file') && byMe.includes('Application Team') && !byMe.includes('Please approve the extension'), 'a task Admin gave is under Assigned by you, under its team');
+  assert.ok(toMe.includes('Please Approve The Extension') && toMe.includes('From ') && !toMe.includes('Check The Whole File'), 'a task given to Admin is under Assigned to you, with who gave it');
+  assert.ok(byMe.includes('Check The Whole File') && byMe.includes('Application Team') && !byMe.includes('Please Approve The Extension'), 'a task Admin gave is under Assigned by you, under its team');
   // A task opens here, with its buttons.
-  await adminPage.locator('.dt-to .tdx-head', { hasText: 'Please approve the extension' }).click();
+  await adminPage.locator('.dt-to .tdx-head', { hasText: 'Please Approve The Extension' }).click();
   await adminPage.locator('.dt-to .tdx.is-open .tdx-done').waitFor();
 });
