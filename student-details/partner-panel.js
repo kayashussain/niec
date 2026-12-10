@@ -33,8 +33,9 @@
     if (!prof || !prof.about) return null;
     const box = el('div', 'pp-about');
     box.append(el('p', 'pp-about-text', prof.about));
-    // Words kept in the code (from the partner's own website) say so; the card's own About needs no note.
-    if (!prof.aboutOwn) box.append(el('p', 'pp-note', 'From its own website. Admin can write its own About in Edit.'));
+    // Words kept in the code (from the partner's own website) or taken from its page in Universities say so; the card's own About
+    // needs no note.
+    if (!prof.aboutOwn) box.append(el('p', 'pp-note', prof.aboutFrom === 'page' ? 'From its page in Universities. Admin can write its own About in Edit.' : 'From its own website. Admin can write its own About in Edit.'));
     return box;
   }
 
