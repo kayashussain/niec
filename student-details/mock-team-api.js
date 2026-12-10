@@ -195,6 +195,8 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     // by the stage, so the Mock Team can decide whether the mock is still wanted. Nothing is cancelled by itself (decision 3).
     const stageNow = live ? text(live.row['APPLICATION STATUS']) : '';
     if (stageNow && stageNow !== 'Mock Stage') out.stage = stageNow;
+    // An agent's student (answer 76.4): "(agent: name)" beside the name, read from the student's row as it is now.
+    if (live && Teams.isAgentRow(live.row)) out.agent = Teams.agentOf(live.row);
     if (withOwner) out.owner = p.shown || '';
     return out;
   }
@@ -623,7 +625,10 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
   const forRow = (rowId) => { const all = bookings.all().bookings; const nums = renumber(all); return all.filter((b) => b.rowId === rowId && b.status !== 'cancelled')
     .sort((a, b) => `${a.day} ${a.time}`.localeCompare(`${b.day} ${b.time}`))
     .map((b) => ({ mock: nums.get(b.id) || Number(b.mock) || 0, day: text(b.day), time: text(b.time), minutes: Number(b.minutes) || 0, by: text(bookings.person(b.owner).shown), answer: b.answer ? { joined: Boolean(b.answer.joined), result: text(b.answer.result), by: text(b.answer.by) } : null })); };
-  return { handle, handlePublic, tick, matchStudent, pageFor, unanswered, comingRows, openRows, nextBooked, forRow, answerFromTask, askAllFeedback, bookingOf, feedbackTaskOf };
+  // The booking links that are open (answer 76.4: an agent books its student's mock on one of them, as a student would): the link name
+  // and the name students see, nothing else.
+  const openLinks = () => Object.entries(bookings.all().people || {}).filter(([id]) => bookings.ownerBySlug((bookings.person(id) || {}).slug) === id).map(([id]) => ({ slug: bookings.person(id).slug, with: bookings.person(id).shown || 'The Mock Team' }));
+  return { openLinks, handle, handlePublic, tick, matchStudent, pageFor, unanswered, comingRows, openRows, nextBooked, forRow, answerFromTask, askAllFeedback, bookingOf, feedbackTaskOf };
 }
 
 module.exports = { createMockTeamApi, bookingsAccess, guidelinesAccess };
