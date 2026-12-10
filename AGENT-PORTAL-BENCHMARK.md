@@ -39,3 +39,16 @@ logins; Nissus, Awarded Edu and The Official Representative have none saved (ski
    with filters (stage, university, intake) and Export.
 6. **Notifications for the agent**: the bell counts what changed on its students (offer, CAS, visa, an answer from NIEC).
 7. **My students / Unassigned** for the agent's team: each student given to one team member; a member sees its own first.
+
+## Study Info Centre (agentsic.com), looked at on the owner's computer (10 Dec 2026)
+
+The full reference is SIC-REFERENCE.md (read only, by the owner's other Claude account; NIEC has no students there yet). What it has
+that ours already matches since answer 80: Ctrl K search, the account manager with Call and Email, the agent's own team, the
+commission table by intake, the agreement to download, Add student in steps. What it adds:
+- **A payment ledger**: commission earned per student, payouts, invoice-based release requests with status and receipt.
+- **A public intake link** (QR code, website embed) bringing the agent's own leads in as Inquiry students.
+- **Passport and CV auto-fill** on Add student.
+- **Lost students by reason** (Visa refusal, Withdraw, Loss) and **Applications as their own list** with an application number.
+- **Course search by the student's profile** (qualification, grades, English test) with Compare.
+- **A Certificate of Representation** the agent can show its students, and the signed agreement's status.
+- **Login devices** for the agent's own logins, **notification switches** per email type, **Download** of the commission table.
