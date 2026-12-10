@@ -421,7 +421,7 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.ok((await page.locator('.uni-card.is-board').count()) > 5, 'many universities teach it');
     assert.ok((await page.locator('.us-crows .cr-row .sl-acts .sl-pick:not(.sl-share)').count()) > 5, 'each course can be shortlisted from the search');
     assert.strictEqual(await page.locator('.us-crows .cr-row .sl-acts').count(), await page.locator('.us-crows .cr-row .sl-acts .sl-share').count(), 'Share beside each Shortlist');
-    assert.match(await page.textContent('#usBar .us-total'), /^\d+ places?$/, 'how many match, above the cards (the search design of 28 Nov 2026)');
+    assert.match(await page.textContent('#usBar .us-total'), /^\d+ universit(y|ies)$/, 'how many match, above the cards (the search design of 28 Nov 2026)');
     await page.locator('.uni-card.is-board .ub-name').first().click();
     await page.waitForSelector('.doc');
     assert.strictEqual(await page.locator('.ic-ask').count(), 0, 'the university page keeps the intake chosen, without asking again');

@@ -105,7 +105,7 @@
 
   function listCard() {
     const card = el('section', 'ig-panel ig-side');
-    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search a University', 'aria-label': 'Search a University', value: q });
+    const search = h('input', { type: 'search', class: 'ig-search-box', placeholder: 'Search a university', 'aria-label': 'Search a university', value: q });
     const list = el('div', 'ig-list');
     const fill = () => {
       list.replaceChildren();
@@ -121,7 +121,7 @@
         list.append(h('button', { type: 'button', class: `ig-uni${u.name === chosen ? ' is-on' : ''}`, 'aria-pressed': String(u.name === chosen), onclick: () => { chosen = u.name; uploading = false; draw(true); } },
           mark(u.name), el('span', 'ig-uni-name', u.name), n ? h('span', { class: 'ig-count', title: plural(n, 'guideline') }, String(n)) : ''));
       });
-      if (!shown.length) list.append(el('p', 'ig-none', !q.trim() && only === 'has' ? 'No University has a guideline yet.' : 'No University has that name.'));
+      if (!shown.length) list.append(el('p', 'ig-none', !q.trim() && only === 'has' ? 'No university has a guideline yet.' : 'No university has that name.'));
     };
     search.addEventListener('input', () => { q = search.value; fill(); });
     fill();
@@ -148,7 +148,7 @@
   // and the file itself filling the rest of the card.
   function uniCard() {
     const card = el('section', 'ig-panel ig-main');
-    if (!chosen) { card.append(empty('doc', 'Choose a University', 'Its interview guidelines open here.')); return card; }
+    if (!chosen) { card.append(empty('doc', 'Choose a university', 'Its interview guidelines open here.')); return card; }
     const files = filesOf(chosen);
     const ordered = [...data.kinds.flatMap((kind) => files.filter((f) => f.kind === kind)), ...files.filter((f) => !data.kinds.includes(f.kind))];
     const file = ordered.find((f) => f.id === openFile) || ordered[0];
@@ -162,7 +162,7 @@
     if (!file) {
       let add = null;
       if (data.canUpload) add = h('button', { type: 'button', class: 'btn btn-primary ig-first', onclick: openUpload }, icon('upload'), el('span', '', 'Add the first guideline'));
-      card.append(empty('doc', 'No guidelines yet', data.canUpload ? 'Add the interview guide or questions for this University, so every team can read them.' : 'Nothing has been added for this University.', add));
+      card.append(empty('doc', 'No guidelines yet', data.canUpload ? 'Add the interview guide or questions for this university, so every team can read them.' : 'Nothing has been added for this university.', add));
       return card;
     }
     const row = h('div', { class: 'ig-files', role: 'group', 'aria-label': 'Files' });
@@ -345,7 +345,7 @@
     try {
       data = await api('/api/guidelines');
       const sub = $('igSub');
-      if (sub) sub.textContent = data.canUpload ? "Each University's interview guides and questions, for every team to read." : "Each University's interview guides and questions. Read and download.";
+      if (sub) sub.textContent = data.canUpload ? "Each university's interview guides and questions, for every team to read." : "Each university's interview guides and questions. Read and download.";
       // A link from a task on Today names the University (?university=...): it opens that University's files (the owner, 23 Nov 2026).
       const asked = (() => { try { return new URLSearchParams(location.search).get('university') || ''; } catch (e) { return ''; } })().trim().toLowerCase();
       if (!chosen && asked) chosen = (data.universities.find((u) => u.name.toLowerCase() === asked) || {}).name || '';

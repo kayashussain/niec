@@ -76,9 +76,18 @@ bad=0; while read -r f; do same_on_live "$f" "$f" || { echo "READBACK DIFF $f"; 
 [ $bad = 0 ] || { echo "STOP: not restarted. The backups are in ~/backups."; exit 1; }
 
 # 6. Restart and watch.
-date -u +%FT%TZ > "$WORK/restart.txt"; $PY put "$WORK/restart.txt" Production/tmp > /dev/null
-for i in 1 2 3 4 5 6 7 8; do sleep 10; curl -s -m 20 "$NIEC_LIVE_URL/healthz" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["since"],d["code"],d["uptimeS"])' 2>&1 | head -1; done
+# The restart write can fail once on its own (10 Dec 2026: a 308 from cPanel, and the old code kept running): it is tried up to three
+# times, and the upload counts only once /healthz says the app started again after it.
+since_of() { curl -s -m 20 "$NIEC_LIVE_URL/healthz" | python3 -c 'import json,sys;print(json.load(sys.stdin)["since"])' 2>/dev/null; }
+OLD_SINCE=$(since_of); restarted=0
+for t in 1 2 3; do
+  date -u +%FT%TZ > "$WORK/restart.txt"; $PY put "$WORK/restart.txt" Production/tmp > /dev/null 2>&1 || { echo "restart write failed, retry $t"; sleep 5; continue; }
+  for i in 1 2 3 4 5 6 7 8; do sleep 10; curl -s -m 20 "$NIEC_LIVE_URL/healthz" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["since"],d["code"],d["uptimeS"])' 2>&1 | head -1
+    NEW_SINCE=$(since_of); if [ -n "$NEW_SINCE" ] && [ "$NEW_SINCE" != "$OLD_SINCE" ]; then restarted=1; break; fi; done
+  [ $restarted = 1 ] && break
+done
+[ $restarted = 1 ] || { echo "STOP: the files are uploaded but the app did not restart (healthz 'since' unchanged). Write Production/tmp/restart.txt again and watch /healthz; live-commit.txt was NOT changed."; exit 1; }
 
 # 7. The new live commit (the next upload compares with it).
-git rev-parse HEAD > "$WORK/live-commit.txt"; $PY put "$WORK/live-commit.txt" Production/tmp > /dev/null
+git rev-parse HEAD > "$WORK/live-commit.txt"; $PY put "$WORK/live-commit.txt" Production/tmp > /dev/null || { echo "STOP: live-commit.txt was not written; write it by hand: $(git rev-parse HEAD)"; exit 1; }
 echo "live now runs $(git rev-parse --short HEAD). Check it (scripts/live/drawcheck.js) and write the wave in OVERNIGHT-2026-12-07.md / TEAM-WORKING.md."

@@ -629,3 +629,13 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     beside Students, Universities and Partner Universities: with All Students or alone, asked first in plain words ("Bring back the
     student cards as they were on 9 Dec 2026? Today's cards are kept aside as a copy first."); today's data is saved as a "before
     restore" copy first, and Activity records it. See `test/answer-81-backup-cards.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 82: impossible visa data and four words)
+
+82. **Flag impossible visa data; four small words.** (1) A saved Visa Received Date on a student at Withdrawn, Visa Rejected, Hold, Defer
+    or Inquiry ("Visa received, but the student is <stage>: check the stage or the date"), or both a Visa Received and a Visa Refused Date
+    ("Both a visa received and a visa refused date: check which is right"), is listed under Details to check (the card, Admin's work list,
+    a branch's Missing details), as "Payment Date missing" is; nothing is changed by itself (live has none today). (2) The Application
+    Team's Today tile "Applied" reads "Waiting for an answer"; its Dashboard keeps "Applied". (3) Universities counts "109 universities",
+    not "places". (4) Interview guidelines writes "university" in small letters mid-sentence. (5) The intake tiles, the suggested one
+    too, show the green focus ring only from the keyboard (:focus-visible), never on opening or a mouse press. See `test/answer-82.test.js`.
