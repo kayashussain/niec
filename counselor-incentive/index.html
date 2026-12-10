@@ -423,6 +423,7 @@
 </main>
 
 <script src="calc.js"></script>
+<script src="partner-rate.js"></script>
 <script src="session.js"></script>
 <script src="header.js"></script>
 <script src="ui.js"></script>
@@ -1156,6 +1157,8 @@ function render() {
           td.title = flexCellTitle(s, col.key);
         } else {
           td.textContent = cellText(col.key, value);
+          // Answer 72: the partner's rate for this student's university and intake, with Use this (partner-rate.js); never filled in.
+          if (col.key === 'uniCommissionRate' && window.PartnerRate) window.PartnerRate.decorate(td, s, value, (v) => usePartnerRate(s.id, v));
         }
       } else if (col.amount) {
         const value = infoValue(s, col);
@@ -1701,6 +1704,14 @@ function startEdit({ replaceWith = null } = {}) {
   sel.addRange(range);
 }
 
+// Use this (answer 72): the partner's rate goes into the Commission % cell as if typed; Enter saves it as usual (and asks Net or Gross).
+function usePartnerRate(id, value) {
+  if (editing) commitEdit({ refocus: false });
+  selectCell(id, 'uniCommissionRate');
+  startEdit({ replaceWith: String(value) });
+  showHint('The partner\'s rate is in the cell. Press Enter to save it, or Esc to leave the cell as it was.');
+}
+
 function finishEditing() {
   if (renderPending) { renderPending = false; render(); }
 }
@@ -1752,6 +1763,7 @@ function cancelEdit() {
   el.removeAttribute('contenteditable');
   td.classList.remove('editing');
   el.textContent = isFlex(key) ? moneyCellText(id, key) : cellText(key, original);
+  if (key === 'uniCommissionRate' && window.PartnerRate) { const st = studentById(id); if (st) window.PartnerRate.decorate(td, st, original, (v) => usePartnerRate(id, v)); }
   finishEditing();
   focusActiveCell({ scroll: false });
 }

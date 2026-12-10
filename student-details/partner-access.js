@@ -70,7 +70,7 @@ function shapeDirect(u, level, login = false) {
   const hide = login ? [] : LOGIN;
   const held = !login && hasLogin(u) ? { loginHidden: true } : {};
   if (level === 'commission') return { ...omit(u, hide), ...held };
-  return { ...omit(u, [...hide, 'slabs', 'slabCount', 'paymentTerms', 'agreements', 'agreementCount', 'notes']), ...held };
+  return { ...omit(u, [...hide, 'slabs', 'slabCount', 'paymentTerms', 'agreements', 'agreementCount', 'notes', 'commissionStructures']), ...held };
 }
 // A B2B partner or an agent as an account may see it.
 function shapePartner(p, level, login = false) {
@@ -78,7 +78,7 @@ function shapePartner(p, level, login = false) {
   const hide = login ? [] : LOGIN;
   const held = !login && hasLogin(p) ? { loginHidden: true } : {};
   if (level === 'commission') return { ...omit(p, hide), ...held };
-  return { ...omit(p, [...hide, 'commissions', 'commissionCount', 'agreements', 'agreementCount', 'notes']), ...held };
+  return { ...omit(p, [...hide, 'commissions', 'commissionCount', 'agreements', 'agreementCount', 'notes', 'commissionStructures']), ...held };
 }
 
 module.exports = { partnerAccess, shapeDirect, shapePartner, seesLogins, appTeam };

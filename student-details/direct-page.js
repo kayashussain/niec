@@ -306,6 +306,8 @@
           if (u.paymentTerms) l.append(el('p', 'bp-notes', u.paymentTerms));
           section('Commission', l);
         }
+        // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
+        if (window.CommissionStructure && !BACKUP) window.CommissionStructure.mount(page, { kind: 'direct', partner: u, canEdit: level === 'full', reopen: () => openView(u.id) });
         if ((u.agreements || []).length) {
           const l = el('div', 'bp-lines');
           u.agreements.forEach((a) => { const link = el('a', 'bp-link', a.name); link.href = `/api/direct/${u.id}/files/${a.id}`; l.append(link); });
