@@ -238,3 +238,12 @@ leaves pictures out, and live was restarted and checked: every page, four logins
 61. Saving a partner in Application details also sets it on the student's priority application, so the "through ..." line agrees. Recommended: keep.
 62. Teams that cannot see the partner can replace it but not clear it. Recommended: keep.
 63. A task given to a branch about another branch's student lets that branch open the student (still without payment or partner). Recommended: keep (an explicit share by whoever gave the task).
+
+## 10 Dec 2026 (answers 64 to 72, on the owner's word)
+- Wave 55: Try again now for the Thursday refresh; the course page check warns only about what is gone (46 warnings became 7); deep reviews 3A, 3C, 3E.
+- Wave 56: answer 71 (partner lists closed to teams that do not see the partner; Update fills the partner; one Apply Board); the login form shows after 6 seconds when the server is slow (Rina's empty box); B2B partner logos and websites.
+- Wave 57: answer 72 (Partners for Admin and the Manager only; About, Website, How to submit, Campuses, Current intakes; agreements with dates; commission structure per intake read from a PDF and checked before Save; Incentive's partner rate with Use this); Suva Consultancy read as Suva Education Consultancy; partner logos relative under /niec/.
+- Wave 58: the Thursday refresh takes Route2Uni's new sign-in (a session cookie, no token): the Real Dreams login was never wrong. The refresh ran on live: 81 universities read.
+- Wave 59: commission PDFs whose universities are logos (grid reader, page pictures, type the university); levels kept as written; an interrupted refresh resumes after a restart; deep review 4 (six fixes).
+- Live data changed on the owner's word: Pabina Gurung's University Partner ARUC to Navitas; Real Dreams Jan Intake 2027 commission structure (83 rows, read by Claude from the logos of the owner's PDF) saved with the PDF.
+- Adventus: Help, Estimate Commission was opened with the card's login; its service answered Server Error (on Adventus's side); the commission notes are recorded in the session report.
