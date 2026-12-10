@@ -552,3 +552,13 @@ section 4 there says who is doing what.
     shows inside it with "Link ↗" / "PDF ↗" and Upload commission structure, an old link beside a saved one, and the typed bands as
     "Earlier commission (typed)" until a structure is saved. Stored data unchanged: a save without the old lists keeps them.
     See `test/answer-74.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 75: a partner reads as details, edited one part or one rate at a time)
+
+75. **"Don't show me the edit version. Give me the details and the option to edit a particular row."** In the opened B2B partner and
+    Partner University, each saved intake of "Commission structure by intake" reads as details: grouped by university, a search, the
+    count ("83 rates, 42 universities"), the PDF, the day saved and by whom, an intake switch (newest first). Each rate has Edit (a small
+    window with only its University, Level, Commission, Notes) and Remove (asked first); "Add a rate"; no "Correct" window. The server
+    changes that row only (`POST .../commission-structure/row`), one Activity line each. Each part of the panel (About, How to submit,
+    Campuses, Contacts, Agreement started, Payment terms, Notes) has its own small Edit; the bottom button is "Edit name and status".
+    A part's Save sends the whole card read fresh with only that part changed. Admin and the Manager only. See `test/answer-75.test.js`.

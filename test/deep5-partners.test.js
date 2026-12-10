@@ -118,19 +118,20 @@ test('in the browser, as the Manager: the check window counts each university on
     await p.goto(base + '/b2b-partners');
     await p.locator('.bp-row-name', { hasText: 'Adventus' }).first().click();
     await p.waitForSelector('.bp-sheet .cs-block');
-    await p.locator('.bp-sheet .cs-block').first().getByRole('button', { name: 'Correct' }).click();
-    await p.waitForSelector('dialog[open] .cs-edit tbody tr');
-    assert.strictEqual((await p.locator('dialog[open] .cs-unmatched').innerText()).trim(),
-      '2 universities are not in Universities (marked): kept as typed. Correct the name if it is a spelling of one that is.');
-    // Clear the commission of the row that has only a level: Save refuses it and keeps the window.
-    await p.locator('dialog[open] .cs-com').nth(4).fill('');
+    // Answer 75 (10 Dec 2026): the table reads as details, the university once with its levels; each university not in Universities is
+    // marked once. Edit on one rate, its commission cleared: Save refuses it and keeps the window; nothing is saved.
+    await p.waitForSelector('.bp-sheet .cs-read');
+    assert.strictEqual(await p.locator('.bp-sheet .cs-read .cs-group-head .cs-mark').count(), 2, 'each university marked once');
+    await p.locator('.bp-sheet .cs-row-edit').nth(4).click();
+    await p.waitForSelector('dialog[open].cs-rate-dialog');
+    await p.locator('dialog[open].cs-rate-dialog input').nth(2).fill('');
     await p.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
     await wait(400);
-    assert.strictEqual(await p.locator('dialog[open].cs-dialog').count(), 1, 'the window stays open');
-    assert.strictEqual((await p.locator('dialog[open] p.p-msg').innerText()).trim(), '1 row has no commission. Nothing was saved.');
+    assert.strictEqual(await p.locator('dialog[open].cs-rate-dialog').count(), 1, 'the window stays open');
     const after = await (await ctx.request.get(`${base}/api/b2b/${partner.id}`)).json();
     const entry = (after.commissionStructures || []).find((e) => e.intake === 'May Intake 2027');
     assert.strictEqual(entry.rows.length, 5, 'nothing was saved: the row is still there');
+    assert.strictEqual(entry.rows[4].commission, '9%');
     await p.keyboard.press('Escape');
     // A Partner University with no About of its own: the panel shows its page's, and its Edit window shows the same words in grey.
     await p.goto(base + '/partner-universities');
@@ -139,10 +140,11 @@ test('in the browser, as the Manager: the check window counts each university on
     assert.strictEqual((await p.locator('.bp-sheet .pp-note').innerText()).trim(), 'From its page in Universities. Admin can write its own About in Edit.');
     const words = (await p.locator('.bp-sheet .pp-about-text').innerText()).trim();
     assert.ok(words.length > 20, words);
-    await p.locator('.bp-sheet').getByRole('button', { name: 'Edit' }).click();
-    await p.waitForSelector('.bp-sheet textarea');
-    assert.strictEqual(await p.locator('.bp-sheet textarea').first().getAttribute('placeholder'), words);
-    assert.strictEqual(await p.locator('.bp-sheet textarea').first().inputValue(), '', 'nothing is filled in');
+    // Answer 75: About has its own Edit; its window shows the same words in grey.
+    await p.locator('.bp-sheet').getByRole('button', { name: 'Edit About' }).click();
+    await p.waitForSelector('dialog[open].pp-part-dialog textarea');
+    assert.strictEqual(await p.locator('dialog[open].pp-part-dialog textarea').getAttribute('placeholder'), words);
+    assert.strictEqual(await p.locator('dialog[open].pp-part-dialog textarea').inputValue(), '', 'nothing is filled in');
     assert.deepStrictEqual(errors, []);
   });
 
