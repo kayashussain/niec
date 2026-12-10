@@ -620,3 +620,13 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     has the **UK contact number** (same column, 40 characters, same rights as Edit profile). The Application tab has **one document
     "English Test Report / Medium Of Instruction"** (the English Test Report's key): either kind of file completes it; a Medium Of
     Instruction kept before shows in it and stays readable under its own key (`olderOf`), never uploaded to again. See `test/answer-80.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 82: impossible visa data and four words)
+
+82. **Flag impossible visa data; four small words.** (1) A saved Visa Received Date on a student at Withdrawn, Visa Rejected, Hold, Defer
+    or Inquiry ("Visa received, but the student is <stage>: check the stage or the date"), or both a Visa Received and a Visa Refused Date
+    ("Both a visa received and a visa refused date: check which is right"), is listed under Details to check (the card, Admin's work list,
+    a branch's Missing details), as "Payment Date missing" is; nothing is changed by itself (live has none today). (2) The Application
+    Team's Today tile "Applied" reads "Waiting for an answer"; its Dashboard keeps "Applied". (3) Universities counts "109 universities",
+    not "places". (4) Interview guidelines writes "university" in small letters mid-sentence. (5) The intake tiles, the suggested one
+    too, show the green focus ring only from the keyboard (:focus-visible), never on opening or a mouse press. See `test/answer-82.test.js`.
