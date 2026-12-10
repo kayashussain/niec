@@ -53,7 +53,13 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
 
   const SECRET = /15%|Paid in March|Bonus 2%|secret-pass|nieclogin|Rate 10%|example\.org\/commission|"p1"|"u1"/;
   const NO_LOGIN_SECRET = /15%|Paid in March|Bonus 2%|Rate 10%|example\.org\/commission/; // what even the Application Team never gets
-  for (const [who, p] of [['asha', asha], ['bikram', bikram]]) {
+  // Changed by answer 71 (10 Dec 2026): the Mock Team does not see the University Partner, so it reads none of the partner lists any
+  // more (it read Partner Universities, B2B Partners and Agents without the commission since 22 Nov 2026).
+  for (const url of ['/api/direct', `/api/direct/${uni.id}`, '/api/direct-stats', '/api/b2b', `/api/b2b/${partner.id}`, '/api/agents', '/api/apply-through']) {
+    assert.strictEqual((await bikram('GET', url)).status, 403, `the Mock Team does not read ${url}`);
+  }
+  assert.deepStrictEqual((await bikram('GET', '/api/apply-through/find?name=Example%20University')).json, { entry: null }, 'no Apply now for the Mock Team');
+  for (const [who, p] of [['asha', asha]]) {
     const list = await p('GET', '/api/direct');
     assert.strictEqual(list.status, 200, `${who} opens Partner Universities`);
     const one = await p('GET', `/api/direct/${uni.id}`);
@@ -72,7 +78,7 @@ test('partners: the Manager sees the commission, the teams do not, branches and 
   await admin('POST', '/api/direct', { name: 'Oxford International Education Group' });
   for (const n of ['OIG', 'OIEG', 'Leeds Beckett University', 'Made Up Partner']) await admin('POST', '/api/b2b/not-partner', { name: n });
   assert.deepStrictEqual((await admin('GET', '/api/b2b')).json.notPartners, ['Made Up Partner'], 'only a real partner name can be hidden');
-  for (const [who, p] of [['asha', asha], ['bikram', bikram]]) {
+  for (const [who, p] of [['asha', asha]]) {
     const b = await p('GET', '/api/b2b');
     assert.strictEqual(b.json.access, who === 'asha' ? 'setup' : 'team');
     const seenB = JSON.stringify(b.json) + JSON.stringify((await p('GET', `/api/b2b/${partner.id}`)).json);

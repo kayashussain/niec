@@ -76,11 +76,12 @@ test('Universities finds a university by its name, the university before its col
   assert.strictEqual(store.find('Nowhere University'), null);
 });
 
-test('only Admin (and the Manager, with Admin\'s rights since version 1.6) changes Apply through; the Application Team and the Mock Team look; nobody else sees it', () => {
+test('only Admin (and the Manager, with Admin\'s rights since version 1.6) changes Apply through; the Application Team looks; nobody else sees it', () => {
   assert.strictEqual(partnerAccess({ role: 'admin' }).applyThrough, 'full');
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['application'] }).applyThrough, 'view');
-  // Universities for the Mock Team as for the Application Team (the owner, 22 Nov 2026): Apply now shows where to apply, never a login.
-  assert.strictEqual(partnerAccess({ role: 'staff', departments: ['mock'] }).applyThrough, 'view');
+  // Changed by answer 71 (10 Dec 2026): the Mock Team (which does not see the University Partner) no longer reads Apply through, so
+  // Universities has no Apply now for it (it was 'view' since 22 Nov 2026). A Mock Team person also in the Application Team still looks.
+  assert.strictEqual(partnerAccess({ role: 'staff', departments: ['mock'] }).applyThrough, null);
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['mock', 'application'], taskTeam: 'application' }).applyThrough, 'view');
   assert.strictEqual(partnerAccess({ role: 'staff', departments: ['followup'] }).applyThrough, null);
   assert.strictEqual(partnerAccess({ role: 'manager' }).applyThrough, 'full'); // the owner, 4 Dec 2026, answer 35

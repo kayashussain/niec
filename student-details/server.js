@@ -1405,6 +1405,20 @@ async function handlePresence(req, res) {
 
 // Universities (the owner, 17 Nov 2026): kept by the automatic readings only (the Navitas toolkit, the course pages).
 // Nobody adds, edits or deletes a university by hand; the team may only correct the dates of the intakes.
+// Answer 71 (10 Dec 2026): an account that does not see the University Partner (the Mock Team, the branches, the Follow-up Team) is not
+// told which partner portals a university's page was read from either: no "Sources: Real Dreams ..., Adventus ..." line and no
+// "Partners differ" (the page's profile.source, profile.others, profile.readings and the Route2Uni record). The figures, courses,
+// pictures and the Navitas toolkit's own sheet stay; nothing stored changes.
+function partnerFreeFacts(user, uni) {
+  if (!uni || require('../shared/teams').seesPartner(user)) return uni;
+  const out = { ...uni };
+  if (out.profile && typeof out.profile === 'object') {
+    const { source, others, readings, readAt, key, ...rest } = out.profile; // eslint-disable-line no-unused-vars
+    out.profile = rest;
+  }
+  if (out.source && typeof out.source === 'object') { const { route2uni, ...keep } = out.source; out.source = Object.keys(keep).length ? keep : null; } // eslint-disable-line no-unused-vars
+  return out;
+}
 async function handleFacts(req, res, urlPath) {
   const id = (urlPath.match(/^\/api\/facts\/([a-f0-9]{12})/) || [])[1];
   if (req.method === 'GET') {
@@ -1447,7 +1461,8 @@ async function handleFacts(req, res, urlPath) {
     // Application Team's).
     let hasPartner = true;
     try { const e = applyThrough.find(uni.name); hasPartner = Boolean(e && (e.partner || e.direct)); } catch (err) { hasPartner = true; }
-    return sendJSON(res, 200, hasPartner ? uni : { ...uni, noPartner: true });
+    const shown = partnerFreeFacts(req.user, uni);
+    return sendJSON(res, 200, hasPartner ? shown : { ...shown, noPartner: true });
   }
   // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The page added first (listed first) is kept and only its empty
   // places are filled; the other page's id keeps pointing to it (a student's option or a task saved before still opens it), and the
