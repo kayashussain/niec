@@ -3877,7 +3877,8 @@ function createPortalApi({
     const stored = text(row['STUDENT SOURCE']);
     const group = Fields.sourceGroup(stored) || 'Not recorded';
     const e = card && eventFor(plan.events, card.profile.sourceDetail);
-    const detail = group === 'Branch' ? Fields.branchName(stored) : e ? eventLabel(e.name, e.date) : text(card && card.profile.sourceDetail).slice(0, 120);
+    // An Agent source's agent under the agent card's name, whatever its spelling (partner-names.js; nothing stored is rewritten).
+    const detail = group === 'Branch' ? Fields.branchName(stored) : e ? eventLabel(e.name, e.date) : group === 'Agent' ? agentNamed(text(card && card.profile.sourceDetail).slice(0, 120)) : text(card && card.profile.sourceDetail).slice(0, 120);
     return [group, detail];
   }
   // Where a source belongs on the "over time" chart: the paid and social reach, events, what came by itself, branches, agents.
@@ -4334,7 +4335,7 @@ function createPortalApi({
     if (!wb) return out;
     const all = cards.all();
     const bump = (raw, row, sheetName) => {
-      const name = kind === 'agents' ? raw : PN71.partnerName(partnerNamed(raw)); // one partner, whatever its spelling (answer 71)
+      const name = kind === 'agents' ? agentNamed(raw) : PN71.partnerName(partnerNamed(raw)); // one partner, whatever its spelling (answer 71)
       const key = text(name).toLowerCase();
       if (!key) return;
       const e = out[key] || (out[key] = { students: 0, visas: 0, intakes: {} });
@@ -4358,17 +4359,32 @@ function createPortalApi({
   // The Receiving Partner column: the head office and the branches are NIEC itself; any other name is an agent.
   const OFFICES = ['Head Office', ...Fields.BRANCHES.map(Fields.branchValue)];
   const isOffice = (v) => { const k = squash(v); return k === squash('Head Office') || Fields.BRANCHES.some((b) => k === squash(b) || k === squash(Fields.branchValue(b))); };
+  // The agent a name in the Receiving Partner column (or an Agent source's "Where exactly") means: another spelling listed in
+  // partner-names.js ("Suva Consultancy" is Suva Education Consultancy, 10 Dec 2026) is read as the agent card, under the card's own
+  // spelling. Only the spellings listed there map, so a B2B name and an agent are never joined by chance; any other name is given back
+  // as it was written. Nothing stored is rewritten.
+  function agentNamed(raw) {
+    const name = text(raw);
+    if (!name) return name;
+    const one = PN71.partnerName(name);
+    const card = (agents ? agents.list() : []).find((p) => squash(PN71.partnerName(p.name)) === squash(one));
+    return card ? text(card.name) : one;
+  }
+  // A name that is another spelling of an agent card (not the card's own spelling): not an agent of its own, never shown as hidden.
+  const otherSpellingOfAgent = (name) => { const k = squash(name); const card = agentNamed(name); return Boolean(k) && squash(card) !== k && (agents ? agents.list() : []).some((p) => squash(p.name) === squash(card)); };
+  // The names marked "Not an agent" on Agents, without the other spellings of an agent card (that card's own name wins).
+  const hiddenAgents = () => (planning.all().settings.notAgents || []).filter((n) => !otherSpellingOfAgent(n));
   // The agents named in the Receiving Partner column that are not set up on Agents yet and not marked as not an agent.
   function sheetAgents() {
     const wb = getWorkbook();
-    const known = new Set((agents ? agents.list() : []).map((p) => squash(p.name)));
+    const known = new Set((agents ? agents.list() : []).flatMap((p) => [squash(p.name), squash(PN71.partnerName(p.name))]));
     const hidden = new Set((planning.all().settings.notAgents || []).map(squash));
     const found = new Map();
     (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
       if (!isStudent(row)) return;
       const name = text(row['RECEIVING PARTNER']).replace(/\s+/g, ' ');
       const key = squash(name);
-      if (!key || isOffice(name) || known.has(key) || hidden.has(key)) return;
+      if (!key || isOffice(name) || known.has(key) || known.has(squash(PN71.partnerName(name))) || hidden.has(key)) return;
       const f = found.get(key) || { name, students: 0 };
       f.students += 1; found.set(key, f);
     }));
@@ -4491,7 +4507,7 @@ function createPortalApi({
       const now = planning.all().settings.notAgents || [];
       planning.saveSettings({ notAgents: body.undo ? now.filter((n) => squash(n) !== squash(name)) : [...now, name] });
       activity.record(req, req.user, 'Edited partners', { app: 'Agents', changes: [body.undo ? `${name}: shown again as an agent` : `${name}: marked as not an agent`] });
-      sendJSON(res, 200, { notPartners: planning.all().settings.notAgents });
+      sendJSON(res, 200, { notPartners: hiddenAgents() });
       return true;
     }
     return handlePartnerStore(req, res, urlPath, { store: agents, prefix: 'agents', label: 'Agents', kind: 'agents' }); }
@@ -4545,7 +4561,7 @@ function createPortalApi({
     if (req.method === 'GET') {
       if (!id && urlPath !== `/api/${prefix}`) { sendJSON(res, 404, { error: 'No such partner.' }); return true; }
       if (!id && level !== 'full') { sendJSON(res, 200, { access: level, partners: (kind === 'b2b' ? b2bCards() : b2b.list()).map((p) => shapePartner(p, level, seesLogins(req.user))), ...(level === 'setup' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : {}), statuses: PARTNER_STATUSES, performance: kind === 'b2b' && !Teams.seesPartner(req.user) ? {} : partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '' }); return true; }
-      if (!id) { sendJSON(res, 200, { access: level, partners: kind === 'b2b' ? b2bCards() : b2b.list(), ...(kind === 'b2b' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : { onSheet: sheetAgents(), notPartners: planning.all().settings.notAgents || [] }), statuses: PARTNER_STATUSES, performance: partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '', intakes: (() => { const wb = getWorkbook(); return wb ? wb.sheets.filter((x) => !x.hidden || true).map((x) => x.name) : []; })() }); return true; }
+      if (!id) { sendJSON(res, 200, { access: level, partners: kind === 'b2b' ? b2bCards() : b2b.list(), ...(kind === 'b2b' ? { onSheet: sheetPartners(), notPartners: hiddenPartners() } : { onSheet: sheetAgents(), notPartners: hiddenAgents() }), statuses: PARTNER_STATUSES, performance: partnerPerformance(kind), currentIntake: (currentIntake() || {}).name || '', intakes: (() => { const wb = getWorkbook(); return wb ? wb.sheets.filter((x) => !x.hidden || true).map((x) => x.name) : []; })() }); return true; }
       const one = shapePartner(b2b.get(id), level, seesLogins(req.user));
       // Admin is told what refers to the partner, so Delete is offered only for one added by mistake.
       if (one && level === 'full') one.inUse = inUseReason(kind, b2b.get(id));
@@ -5237,6 +5253,7 @@ function createPortalApi({
           let detail = Fields.isBranchValue(src) ? src : text(card && card.profile.sourceDetail);
           const ev = !Fields.isBranchValue(src) && detail ? eventFor(events, detail) : null;
           if (ev) detail = ev.name;
+          else if (src === 'Agent' && detail) detail = agentNamed(detail); // the agent card's name, whatever its spelling
           if (detail) add(bump(g.details, squash(detail), detail));
         }
         // Where the application was received (Head Office, a branch, an agent).
@@ -5245,12 +5262,13 @@ function createPortalApi({
           const k = squash(from);
           if (k === squash('Head Office')) from = 'Head Office';
           else { const b = Fields.BRANCHES.find((x) => k === squash(x) || k === squash(Fields.branchValue(x))); if (b) from = Fields.branchValue(b); }
+          if (from !== 'Head Office' && !Fields.isBranchValue(from)) from = agentNamed(from); // one agent, whatever its spelling
           const kind = from === 'Head Office' ? 'office' : Fields.isBranchValue(from) ? 'branch' : 'agent';
           const g = bump(receiving, from, from, { kind }); g.students += 1; g.applicants += 1; if (visa) g.visas += 1; if (g.people.length < 80) g.people.push(me);
         }
         // The agent who sent the student: the Receiving Partner when it is not the head office or a branch, else the Agent source.
         const rp = text(row['RECEIVING PARTNER']);
-        const agent = rp && !isOffice(rp) ? rp : (src === 'Agent' ? text(card && card.profile.sourceDetail) : '');
+        const agent = agentNamed(rp && !isOffice(rp) ? rp : (src === 'Agent' ? text(card && card.profile.sourceDetail) : ''));
         if (agent) add(bump(agentsMap, squash(agent), agent));
         // Where the application was sent: a Partner University or a B2B partner (the University Partner column).
         const up = Fields.plainPartner(row['UNIVERSITY PARTNER']);
