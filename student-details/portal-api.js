@@ -3197,7 +3197,7 @@ function createPortalApi({
       if (!Teams.setsPartner(req.user) && chosen.some((o) => clean(partners[o.id]))) { sendJSON(res, 403, { error: 'Assign sends the university and the course only: each course goes through the partner set on Apply through.' }); return true; }
       if (!setsP && chosen.some((o) => clean(partners[o.id]) && clean(partners[o.id]).toLowerCase() !== routeOf(o).toLowerCase())) { sendJSON(res, 403, { error: 'Assign sends the university and the course only: each course goes through the partner set on Apply through.' }); return true; }
       const via = (o) => (setsP ? clean(partners[o.id]) || routeOf(o) : routeOf(o));
-      const through = (o) => (!via(o) ? 'through no partner yet (set it on Partners, Apply through)' : /^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
+      const through = (o) => (!via(o) ? 'through no partner yet (Admin sets it on Apply through; choose one on the card, Application details)' : /^direct$/i.test(via(o)) ? 'direct' : `through ${via(o)}`);
       // One Apply task for each course (the owner, 18 Nov 2026): the team ticks each university on its own, with its own day, and each task
       // is linked to its course.
       const words = text(body.note).slice(0, 1500);

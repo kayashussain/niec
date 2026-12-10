@@ -230,7 +230,7 @@ test('the server: the partner, Assign with no partner, the source between branch
   const sent2 = await chitwan('POST', `/api/cards/${own._id}/options/send`, { ids: [o2.id] });
   assert.strictEqual(sent2.status, 200, sent2.text);
   const t2 = (await asha('GET', '/api/tasks')).json.tasks.find((x) => x.studentId === own._id && /^Apply to/.test(x.text));
-  assert.match(JSON.stringify(t2.comments), /through no partner yet \(set it on Partners, Apply through\)/);
+  assert.match(JSON.stringify(t2.comments), /through no partner yet \(Admin sets it on Apply through; choose one on the card, Application details\)/);
   assert.ok(!/through/.test(JSON.stringify((await chitwan('GET', '/api/tasks')).json.tasks.filter((x) => x.studentId === own._id))), 'the branch reads no partner');
   // A partner of their own is refused (asha, chief); Admin's choice is kept.
   const o3 = await shortlist(asha, officeRow, 'Pre-Masters Business');
