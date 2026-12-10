@@ -20,6 +20,11 @@
 //                             page is told only that there is one (`loginHidden`), to say "you do not have access" when asked.
 //   A branch                  none of these pages (the owner, 26 Nov 2026).
 //   Follow-up Team            none of these pages.
+//   Answer 71 (10 Dec 2026)   the partner lists are closed to every account that does not see the University Partner
+//                             (Teams.seesPartner false: the Mock Team, the branches, the Follow-up Team, a read-only account): no
+//                             Partner Universities, B2B Partners, Agents or Apply through for them, so Universities has no "Apply now"
+//                             for the Mock Team and no partner name reaches them from these lists (it replaces the Mock Team's view-only
+//                             partner pages of 22 Nov 2026). Admin, the Manager and the Application Team are unchanged.
 //
 // The server strips what an account may not see before anything is sent, so it is never in the page, not even hidden.
 const Teams = require('../shared/teams');
@@ -38,6 +43,8 @@ function partnerAccess(user) {
   const w = Teams.who(user);
   // Version 1.6 (the owner, 4 Dec 2026, answer 35): the Manager has Admin's rights, so the partners in full too.
   if (w.role === 'admin' || w.role === 'manager') return { direct: 'full', b2b: 'full', agents: 'full', applyThrough: 'full' };
+  // Answer 71: an account that is never sent a student's University Partner is sent no partner list either.
+  if (!Teams.seesPartner(user)) return { direct: null, b2b: null, agents: null, applyThrough: null };
   const appMock = w.departments.some((d) => d === 'application' || d === 'mock');
   const team = appMock ? 'team' : null;
   const application = appTeam(user);
@@ -45,8 +52,9 @@ function partnerAccess(user) {
     direct: team,
     b2b: application ? 'setup' : team,
     agents: team,
-    // The Mock Team's own people have Universities as the Application Team has it (the owner, 22 Nov 2026): Apply now shows where to
-    // apply (the partner, the portal link, the contacts), never a portal login (seesLogins stays the Application Team's).
+    // The Mock Team's own people had Universities as the Application Team has it (22 Nov 2026); since answer 71 (10 Dec 2026) only a
+    // person who also sees the University Partner (in the Application Team too) reaches this line, and Apply now shows where to apply
+    // (the partner, the portal link, the contacts), never a portal login (seesLogins stays the Application Team's).
     applyThrough: application || Teams.ownTeamMock(user) ? 'view' : null,
   };
 }

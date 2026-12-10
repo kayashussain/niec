@@ -499,3 +499,18 @@ Read this before proposing or building any change. README.md explains the system
        but this student is Palpa Branch's ... Reassign it"), and the server counts them for Admin in `/api/today` (`work`, key
        `crossBranch`: the count, the students, which branch, how many open; Today no longer draws the work lists, 5 Dec 2026). The demo
        has none. See `test/rules-70.test.js`.
+
+## The owner's answer (10 Dec 2026, the partner lists, Update and Apply Board)
+
+71. **The partner lists are closed to every account that does not see the University Partner** (`Teams.seesPartner` false: the Mock
+    Team, the branches, the Follow-up Team). `partner-access.js` gives them no Partner Universities, B2B Partners, Agents or Apply through
+    (direct calls answer 403); `/api/apply-through/find` answers `{ entry: null }` (no "Apply now" on Universities for the Mock Team);
+    `/api/partner-choices` answers 200 with every partner list empty (the Receiving Partner's offices and agents stay: where a student came
+    from); a university page does not name the partner portals it was read from (no Sources line, no "Partners differ";
+    `partnerFreeFacts` in server.js). The Mock Team's view-only partner pages of 22 Nov 2026 are gone; a person also in the Application
+    Team keeps them. Admin, the Manager and the Application Team are unchanged (the Application Team still has no Apply through page).
+    **A shortlisted course that first records an application day or an answer** (Update / Record offer, or finishing a task) and has no
+    partner takes the one set on Apply through, by the same function as Add application (`routeFor`, answer 70), unseen by the teams that
+    do not see the partner; a partner already set is never written over. **"Apply Board" and "Applyboard" are one B2B partner**
+    (`ALSO` in `partner-names.js`, read only: nothing stored is rewritten); the partner box lists it once. Answer 4 (branch moves in two
+    steps) is left as it is. See `test/answer-71.test.js`.

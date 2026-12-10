@@ -188,7 +188,8 @@ test('the server: the partner, Assign with no partner, the source between branch
     assert.strictEqual(r.status, 200, `${name}: ${r.text}`);
     assert.strictEqual((await call('POST', `/api/apply-through/${AT}`, { partner: 'Real Dreams Educational Consultancy' })).status, 200, name);
   }
-  assert.strictEqual((await atList(bikram)).canChange, false, 'the Mock Team looks');
+  // Changed by answer 71 (10 Dec 2026): the Mock Team no longer reads Apply through (it looked since 22 Nov 2026).
+  assert.strictEqual((await bikram('GET', '/api/apply-through')).status, 403, 'the Mock Team does not read Apply through');
   for (const [name, call] of [['asha', asha], ['bikram', bikram], ['sunita', sunita], ['chitwan', chitwan], ['palpa', palpa]]) {
     const r = await call('POST', `/api/apply-through/${AT}`, { partner: 'Adventus' });
     assert.strictEqual(r.status, 403, `${name}: ${r.text}`);

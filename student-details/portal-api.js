@@ -27,6 +27,7 @@ const { isoDate, progressOf: reachedOf, stageGaps, chaseRules, CHASE_LABELS, LEF
 const reached = (row, stage) => reachedOf(row, String(stage == null ? row['APPLICATION STATUS'] || '' : stage).trim()).reached;
 const { branchInsights, universityStudents } = require('./branch-insights');
 const { syncChanges, squash } = require('./sheet-sync');
+const PN71 = require('./partner-names'); // one name per partner (answer 71: "Apply Board" and "Applyboard")
 const Teams = require('../shared/teams');
 const mailer = require('../shared/mailer');
 const Fields = require('./card-fields');
@@ -649,14 +650,15 @@ function createPortalApi({
   // the sheet was suggested, so a university with one student told the Follow-up Team or a branch that student's partner).
   function applicationPartners(universityNames, { seesPartner = true } = {}) {
     const directOnes = (direct ? direct.all() : []).filter((u) => u.status !== 'Ended');
-    const b2bNames = [...new Set((b2b ? b2b.list() : []).filter((p) => p.status !== 'Ended').map((p) => p.name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    // One name per partner, whatever the card's spelling ("Applyboard" is Apply Board, answer 71; partner-names.js).
+    const b2bNames = [...new Set((b2b ? b2b.list() : []).filter((p) => p.status !== 'Ended').map((p) => PN71.partnerName(p.name)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const used = new Map(); // squashed university -> Map(partner -> count)
     const wb = getWorkbook();
     if (wb && seesPartner) wb.sheets.forEach((sheet) => sheet.rows.forEach((row) => {
       const uni = squash(row['UNIVERSITY NAME']);
       const partner = Fields.plainPartner(row['UNIVERSITY PARTNER']);
       if (!uni || !partner) return;
-      const name = partnerNamed(partner);
+      const name = PN71.partnerName(partnerNamed(partner));
       if (!used.has(uni)) used.set(uni, new Map());
       used.get(uni).set(name, (used.get(uni).get(name) || 0) + 1);
     }));
@@ -683,7 +685,7 @@ function createPortalApi({
         return n;
       };
       if (at && at.partner) suggested = routeOf(at.partner);
-      else if (d && d.type === 'Through a B2B partner' && d.via) suggested = d.via;
+      else if (d && d.type === 'Through a B2B partner' && d.via) suggested = PN71.partnerName(text(d.via));
       else if (counts.length) suggested = isUni(counts[0][0]) ? 'Direct' : counts[0][0];
       else if (directHere) suggested = 'Direct';
       // `choices`: the partners Apply through has for this place (Change partner offers only these, the owner, 22 Nov 2026); null when
@@ -699,11 +701,17 @@ function createPortalApi({
         ...(at ? [at.partner, ...(at.options || []), ...(at.directPartner ? [at.directPartner] : [])].map(routeOf) : []),
         ...(d && d.type === 'Through a B2B partner' && d.via ? [text(d.via)] : []),
         ...(directHere ? ['Direct'] : []),
-      ].filter(Boolean).map(asBox))];
+      ].filter(Boolean).map((n) => (n === 'Direct' ? n : PN71.partnerName(n))).map(asBox))].filter((n, i, all) => all.findIndex((m) => squash(m) === squash(n)) === i); // one name per partner (answer 71)
       out[uniName] = { direct: directHere, suggested, choices, represents, preferred: asBox(suggested), used: counts.map(([n]) => (isUni(n) ? 'Direct' : n)).filter((n, i, a) => a.indexOf(n) === i) };
     });
     return { b2b: b2bNames, universities: out };
   }
+  // The partner an application of this university takes by itself (answer 70: Add application; answer 71: also an existing option that
+  // first records an application day or an answer): the one set for the university on Partners, Apply through (else the B2B partner its
+  // Partner University goes through, or Direct). Never read from the students' column, so it tells nobody another student's partner.
+  const ANSWER_KEYS = ['applied', 'offer', 'refused', 'withdrawn', 'skipped'];
+  const hasAnswer = (o) => Boolean(o) && ANSWER_KEYS.some((k) => text(o[k]));
+  const routeFor = (university) => { const u = text(university); return u ? text(((applicationPartners([u], { seesPartner: false }).universities || {})[u] || {}).suggested) : ''; };
 
   // The newest sends of each account, so a slip of the finger (or a script) cannot send hundreds of emails.
   const sends = new Map(); // account id -> [times]
@@ -1670,18 +1678,21 @@ function createPortalApi({
       const same = (o.optionId && opts.find((x) => x.id === o.optionId)) || pickCourse(opts, o.university, o.course);
       const dates = Object.fromEntries(['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode'].filter((k) => o[k]).map((k) => [k, o[k]]));
       if (o.refused || o.withdrawn) { dates.offer = ''; dates.offerType = ''; } // a refused or withdrawn offer no longer stands
+      // Answer 71 (10 Dec 2026): a course that first records an application day or an answer here, with no partner, takes the one set for
+      // its university on Apply through, as Add application does (answer 70); a partner already set is never written over.
+      const filled = !text((same || {}).partner) && !hasAnswer(same) && hasAnswer(dates) ? routeFor((same && same.university) || o.university) : '';
       if (same) {
         // What it was before AND what this task set, so reopening puts back only this task's own answers (a later offer recorded on the
         // same university by its Offer request stays).
-        const set = { ...dates, ...(o.course && !same.course ? { course: o.course } : {}) };
+        const set = { ...dates, ...(o.course && !same.course ? { course: o.course } : {}), ...(filled ? { partner: filled } : {}) };
         const prev = wrote.options.find((w) => w.id === same.id);
-        if (!prev) wrote.options.push({ id: same.id, before: Object.fromEntries(['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'course'].map((k) => [k, same[k] || ''])), set });
+        if (!prev) wrote.options.push({ id: same.id, before: Object.fromEntries(['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'course', ...(filled ? ['partner'] : [])].map((k) => [k, same[k] || ''])), set });
         // The university keepSheetDays added or filled just before: this task's own answers join that record, so reopening takes them off too.
         else if (prev.before === null) prev.keys = [...new Set([...(prev.keys || []), ...Object.keys(dates)])];
-        else if (prev.set) prev.set = { ...prev.set, ...set };
-        cards.updateOption(rowId, same.id, { ...dates, ...(o.course && !same.course ? { course: o.course } : {}) }, by(req));
+        else if (prev.set) { prev.set = { ...prev.set, ...set }; if (filled && prev.before && !('partner' in prev.before)) prev.before.partner = ''; }
+        cards.updateOption(rowId, same.id, set, by(req));
       } else {
-        const made = cards.addOption(rowId, { university: o.university, course: o.course, ...dates }, by(req));
+        const made = cards.addOption(rowId, { university: o.university, course: o.course, ...dates, ...(filled ? { partner: filled } : {}) }, by(req));
         if (made.option) wrote.options.push({ id: made.option.id, before: null, keys: Object.keys(dates) });
       }
     });
@@ -3248,6 +3259,15 @@ function createPortalApi({
       // Version 1.6 (strict data): the university stays, an offer and a refusal never together, an offer type only with an offer,
       // the offer never before the application (cards.js optionProblem, on what this save changes).
       if (before) { const refused = optionProblem(before, cleanOption(body, before)); if (refused) { sendJSON(res, 400, { error: refused }); return true; } }
+      // Answer 71 (10 Dec 2026): a shortlisted course that first gets an application day or an answer here (Update / Record offer) and has
+      // no partner takes the one set for its university on Apply through, exactly as Add application does (answer 70); written by Student
+      // Recruit 360 itself, so no "changed" line names the person; the teams that do not see the partner are never sent it. A partner
+      // already set is never written over.
+      let autoPartner = '';
+      if (before && !text(before.partner) && !text(body.partner) && !hasAnswer(before) && hasAnswer(body)) {
+        autoPartner = routeFor(text(body.university) || before.university);
+        if (autoPartner) body.partner = autoPartner;
+      }
       if (text(body.applied) || text(body.offer)) keepSheetDays(rowId, by(req)); // before this option is given a day
       out = cards.updateOption(rowId, sub, body, by(req));
       if (!out.error && before) {
@@ -3258,7 +3278,7 @@ function createPortalApi({
         // as Application details writes (answer 68.1: "every change writes a line in Notes and history and in Activity"; deep review A,
         // 10 Dec 2026: only Activity had it). Under the column's own label, so the teams that do not see the partner read "Application
         // details: changed" (partnerFreeNote).
-        const pairs = [['university', 'UNIVERSITY NAME'], ['course', 'COURSE NAME'], ['partner', PARTNER]]
+        const pairs = [['university', 'UNIVERSITY NAME'], ['course', 'COURSE NAME'], ...(autoPartner ? [] : [['partner', PARTNER]])]
           .filter(([k]) => text(after[k]) !== text(before[k])).map(([k, col]) => ({ label: Fields.columnLabel(col), from: text(before[k]), to: text(after[k]) }));
         if (pairs.length) {
           const said = (v) => (v ? `"${v.length > 160 ? v.slice(0, 157) + '...' : v}"` : '(empty)');
@@ -3278,8 +3298,8 @@ function createPortalApi({
       // Student Recruit 360 itself; the teams that do not see the partner are never sent it (partnerFreeCard). A shortlisted course (no
       // application day or answer) is not given one: Assign gives it its route.
       if (text(body.partner) && !Teams.setsPartner(req.user)) { sendJSON(res, 403, { error: Teams.PARTNER_REFUSAL }); return true; }
-      if (!text(body.partner) && text(body.university) && ['applied', 'offer', 'refused', 'withdrawn', 'skipped'].some((k) => text(body[k]))) {
-        const route = text(((applicationPartners([text(body.university)], { seesPartner: false }).universities || {})[text(body.university)] || {}).suggested);
+      if (!text(body.partner) && text(body.university) && hasAnswer(body)) {
+        const route = routeFor(body.university);
         if (route) body.partner = route;
       }
       const auto = factsForOption({ universityId: text(body.universityId), course: text(body.course), level: text(body.level), intake: text(body.intake) });
@@ -4314,7 +4334,7 @@ function createPortalApi({
     if (!wb) return out;
     const all = cards.all();
     const bump = (raw, row, sheetName) => {
-      const name = kind === 'agents' ? raw : partnerNamed(raw);
+      const name = kind === 'agents' ? raw : PN71.partnerName(partnerNamed(raw)); // one partner, whatever its spelling (answer 71)
       const key = text(name).toLowerCase();
       if (!key) return;
       const e = out[key] || (out[key] = { students: 0, visas: 0, intakes: {} });
@@ -4327,6 +4347,8 @@ function createPortalApi({
       const card = all[row._id];
       if (kind === 'agents') { const rp = text(row['RECEIVING PARTNER']); if (rp && !isOffice(rp)) bump(rp, row, sheet.name); else if (text(row['STUDENT SOURCE']) === 'Agent' && card && card.profile.sourceDetail) bump(card.profile.sourceDetail, row, sheet.name); } else if (text(row['UNIVERSITY PARTNER'])) bump(row['UNIVERSITY PARTNER'], row, sheet.name);
     }));
+    // A B2B card saved under another spelling of the partner ("Applyboard") reads the partner's figures under its own name too.
+    if (kind !== 'agents' && b2b) b2b.list().forEach((p) => { const own = text(p.name).toLowerCase(); const one = text(PN71.partnerName(p.name)).toLowerCase(); if (own && !out[own] && out[one]) out[own] = out[one]; });
     return out;
   }
   // B2B Partners (the businesses you send applications to) and Agents (the businesses that send you their students): the same kind of record.
@@ -4958,17 +4980,30 @@ function createPortalApi({
       return true;
     }
     if (urlPath === '/api/partner-choices' && req.method === 'GET') {
+      // Answer 71 (10 Dec 2026): an account that does not see the University Partner (the Mock Team, the branches, the Follow-up Team) is
+      // sent no partner name at all: no Partner Universities, no B2B partners, none ended, none marked "Not a partner". All Students and
+      // the card ask for this list on opening, so the answer stays 200 with the lists empty. The Receiving Partner's choices (the head
+      // office, the branches and the agents) stay: they are where a student came from, which these teams see and a branch changes.
+      if (!Teams.seesPartner(req.user)) {
+        const agentList = [...new Set([...(agents && agents.list ? agents.list().filter((x) => x.status !== 'Ended').map((x) => x.name) : []), ...sheetAgents().map((p) => p.name)])].sort((x, y) => x.localeCompare(y));
+        sendJSON(res, 200, { universities: [], partners: [], allPartners: [], endedPartners: [], offices: OFFICES, agents: agentList, notPartners: [] });
+        return true;
+      }
       const names = (store) => (store && store.list ? store.list().filter((x) => x.status !== 'Ended').map((x) => x.name).sort((x, y) => x.localeCompare(y)) : []);
       // The names typed in students' University Partner column that are not a B2B partner yet are the students' data: only for an account that
       // sees the University Partner (answer 68; the masking review of 9 Dec 2026). The others pick from the Partners page's names.
       const onSheet = Teams.seesPartner(req.user) ? sheetPartners().map((p) => p.name) : [];
-      const partners = [...new Set([...b2bCards().filter((x) => x.status !== 'Ended').map((x) => x.name), ...onSheet])].sort((x, y) => x.localeCompare(y)); // the B2B partners of the Partners page, in full
+      // Answer 71 (10 Dec 2026): each partner under one name, whatever spelling a card, the sheet or Apply through holds ("Apply Board" and
+      // "Applyboard" are one B2B partner, partner-names.js). The first spelling met is kept, the partner's own full name first.
+      const PNc = require('./partner-names');
+      const onePerPartner = (list) => { const seen = new Set(); return list.map((n) => PNc.partnerName(n)).filter((n) => { const k = squash(n); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
+      const partners = onePerPartner([...b2bCards().filter((x) => x.status !== 'Ended').map((x) => x.name), ...onSheet]).sort((x, y) => x.localeCompare(y)); // the B2B partners of the Partners page, in full
       const agentNames = [...new Set([...names(agents), ...sheetAgents().map((p) => p.name)])].sort((x, y) => x.localeCompare(y));
       // The University partner of an application (the owner, 25 Nov 2026): every B2B partner the Partners page lists, an ended one too (it is marked), so none is missing when an application is added.
       const cards = b2bCards();
       const throughNames = (() => { try { return [...new Set(((applyThrough && applyThrough.all && applyThrough.all()) || []).flatMap((e) => e.options || []))].map((x) => require('./partner-names').partnerName(x)); } catch (e) { return []; } })();
-      const everyPartner = [...new Set([...cards.map((x) => x.name), ...onSheet, ...throughNames])].sort((x, y) => x.localeCompare(y));
-      const endedPartners = cards.filter((x) => x.status === 'Ended').map((x) => x.name);
+      const everyPartner = onePerPartner([...cards.map((x) => x.name), ...onSheet, ...throughNames]).sort((x, y) => x.localeCompare(y));
+      const endedPartners = onePerPartner(cards.filter((x) => x.status === 'Ended').map((x) => x.name));
       sendJSON(res, 200, { universities: names(direct), partners, allPartners: everyPartner, endedPartners, offices: OFFICES, agents: agentNames, notPartners: Teams.seesPartner(req.user) ? notPartnerNames() : [] });
       return true;
     }
