@@ -43,7 +43,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
 | 10 Dec 2026 | B (this cloud session, lucid-feynman) | claude/b-bd-agents | Business Development and Agent logins (answer 76, answered): being built in steps, demo only. No upload from B | being built |
-| 10 Dec 2026 | B | claude/b-a77 | answer 77: CAS Stage or later needs the Payment Date | full tests running |
+| 10 Dec 2026 | B | claude/b-a77 | answer 77: CAS Stage or later needs the Payment Date (1147 tests: the 4 old failures fixed, their files pass) | in master, ready for the uploader |
 | 10 Dec 2026 | A | claude/a-speed | speed: All Students (7.8 s on live), Partners (9 s), Dashboard, the card; no change in behaviour | being built |
 | 10 Dec 2026 | A | claude/a-review6 | review of answers 73 and 75 as every team in the demo (payments, Missing details, opening season, commission row edits, part edits) | being built |
 | 10 Dec 2026 | A | (none) | live read-only check of wave 62 and a list of students with a CAS or visa date but no Payment Date, for the owner | being checked |
