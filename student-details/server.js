@@ -234,6 +234,7 @@ const STATIC_FILES = {
   '/agent-register.css': 'text/css; charset=utf-8',
   '/agent.html': 'text/html; charset=utf-8',
   '/agent-page.js': 'text/javascript; charset=utf-8',
+  '/agent-news.js': 'text/javascript; charset=utf-8',
   '/agent-portal.css': 'text/css; charset=utf-8',
   '/bd.html': 'text/html; charset=utf-8',
   '/bd-page.js': 'text/javascript; charset=utf-8',
@@ -1739,6 +1740,9 @@ setInterval(() => {
 const navitas = createNavitasToolkit({ dir: DATA_DIR, facts, sheetId: process.env.NAVITAS_SHEET_ID || undefined, enabled: process.env.NAVITAS_TOOLKIT !== 'off', clean: cleanFact,
   record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Edited universities', { app: 'Navitas toolkit', changes }),
   onRun: (r) => readingsHealth.ran('navitas', Readings.fromNavitas(r, r && r.before)) });
+// Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json and its daily copies. Shared by the card
+// and the agent's own pages (answer 80.4).
+const studentFiles = require('./student-files').createStudentFiles({ dir: DATA_DIR });
 const portal = createPortalApi({
   getWorkbook: () => current, writeWorkbook, recordChanges, teamSave, cellValueError, applyThrough,
   cards, messages, courseLinks, sourceOptions, courseLinker: courseFinder, courseWatch: () => courseWatch, facts, direct, b2b, agents, planning, accounts, activity, rates: createRates(DATA_DIR),
@@ -1747,8 +1751,7 @@ const portal = createPortalApi({
   safetyCopy: () => backups.create('manual'),
   mockTeam: () => portalBookings,
   offsiteOn: () => offsite.enabled(),
-  // Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json and its daily copies.
-  studentFiles: require('./student-files').createStudentFiles({ dir: DATA_DIR }),
+  studentFiles,
 });
 // The student's own portal was removed in version 1.1 (the owner, 29 Nov 2026: no student access for now).
 // Bookings and Interview guidelines (mock-team-api.js). The emails go from the consultancy's own mailbox (Users, email settings).
@@ -1764,7 +1767,7 @@ portalBookings = mockTeam;
 const agentRequests = require('./agent-requests').createAgentRequests(DATA_DIR);
 const agentPortal = require('./agent-portal').createAgentPortal({
   accounts, agents, b2b, direct, applyThrough, facts, planning, activity, portal, cards, getWorkbook: () => current,
-  mockTeam: () => portalBookings, requests: agentRequests, partnerProfile,
+  mockTeam: () => portalBookings, requests: agentRequests, partnerProfile, studentFiles,
 });
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.
 setInterval(() => { mockTeam.tick().catch((e) => console.error('[bookings]', e.message)); }, 5 * 60 * 1000).unref();

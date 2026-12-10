@@ -85,7 +85,75 @@
 #agp#agp#agp#agp#agp#agp .ag-request .ag-request-top { display: flex !important; justify-content: space-between !important; gap: 12px !important; flex-wrap: wrap !important; }
 #agp#agp#agp#agp#agp#agp .ag-request p { margin: 6px 0 0 !important; font-size: 14px !important; }
 #agp#agp#agp#agp#agp#agp .ag-request .ag-actions { margin-top: 10px !important; }
+/* Answer 80 (10 Dec 2026): the bell, "What NIEC needs from you", "Your contact at NIEC", the journey line, the documents and the
+   filters. Same look: the canvas green, hairlines, 12px corners. */
+#agp#agp#agp#agp#agp#agp .ag-tools { position: relative !important; }
+#agp#agp#agp#agp#agp#agp button.ag-bell { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 14px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp button.ag-bell:hover { border-color: #c9cdd4 !important; background: #f7f8fa !important; }
+#agp#agp#agp#agp#agp#agp button.ag-bell svg { color: #14532d !important; flex: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-bell-n { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 10px !important; background: #b42318 !important; color: #ffffff !important; font-size: 12px !important; font-weight: 600 !important; box-sizing: border-box !important; }
+#agp#agp#agp#agp#agp#agp .ag-bell-n[hidden] { display: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-news { position: absolute !important; top: calc(100% + 8px) !important; right: 0 !important; z-index: 50 !important; width: min(420px, 86vw) !important; max-height: 70vh !important; overflow-y: auto !important; box-sizing: border-box !important; padding: 0 !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; box-shadow: 0 12px 32px rgba(22, 24, 29, .14) !important; }
+#agp#agp#agp#agp#agp#agp .ag-news-head { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 14px 16px 10px !important; border-bottom: 1px solid #f0f2f5 !important; }
+#agp#agp#agp#agp#agp#agp .ag-news-head b { font-size: 15px !important; font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .ag-news-head span { font-size: 13px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-news ul { list-style: none !important; margin: 0 !important; padding: 4px 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li a { display: flex !important; flex-direction: column !important; gap: 2px !important; padding: 10px 16px !important; color: #16181d !important; text-decoration: none !important; font-size: 14px !important; border-left: 3px solid transparent !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li a:hover, #agp#agp#agp#agp#agp#agp .ag-news li a:focus-visible { background: #f7faf8 !important; outline-offset: -2px !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li.is-new a { border-left-color: #166534 !important; background: #f4faf6 !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li:not(.is-new) a { color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li b { font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li span { overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp .ag-news li small { font-size: 12px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-news .ag-empty { padding: 12px 16px 16px !important; margin: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-top { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px) !important; gap: 16px !important; align-items: start !important; }
+#agp#agp#agp#agp#agp#agp .ag-top.is-alone { grid-template-columns: minmax(0, 1fr) !important; }
+#agp#agp#agp#agp#agp#agp .ag-card h2 .ag-pill { vertical-align: 2px !important; margin-left: 4px !important; }
+#agp#agp#agp#agp#agp#agp ul.ag-needs { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp li.ag-need { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px !important; padding: 12px 0 !important; border-top: 1px solid #f0f2f5 !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp li.ag-need:first-child { border-top: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-main { min-width: 0 !important; flex: 1 1 auto !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-who { display: inline-block !important; margin: 0 0 2px !important; color: #14532d !important; font-weight: 600 !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-who:hover { text-decoration: underline !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-text { margin: 0 !important; font-size: 14px !important; color: #16181d !important; overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp li.ag-need small { display: block !important; margin: 3px 0 0 !important; font-size: 13px !important; color: #69707c !important; overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp li.ag-need small.ag-need-last { color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-acts { display: flex !important; gap: 8px !important; flex: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-form { margin: 10px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-form[hidden] { display: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-form textarea.ag-input { min-height: 72px !important; }
+#agp#agp#agp#agp#agp#agp .ag-need-form .ag-actions { margin: 8px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp details.ag-need-thread { margin: 6px 0 0 !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp details.ag-need-thread summary { cursor: pointer !important; color: #14532d !important; font-weight: 500 !important; }
+#agp#agp#agp#agp#agp#agp details.ag-need-thread > ul:not(.ag-needs) { list-style: none !important; margin: 6px 0 0 !important; padding: 0 0 0 10px !important; border-left: 2px solid #e7e9ee !important; }
+#agp#agp#agp#agp#agp#agp details.ag-need-thread > ul:not(.ag-needs) li { padding: 4px 0 !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp details.ag-need-thread > ul:not(.ag-needs) li span { display: block !important; color: #16181d !important; overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp li.ag-need.is-done .ag-need-text { color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-contact h2 { margin-bottom: 8px !important; }
+#agp#agp#agp#agp#agp#agp .ag-contact-name { margin: 0 !important; font-size: 15px !important; font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .ag-contact small { display: block !important; margin: 4px 0 0 !important; font-size: 13px !important; color: #69707c !important; overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp .ag-contact-links { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 12px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp ol.ag-journey { list-style: none !important; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 0 !important; margin: 6px 0 0 !important; padding: 0 !important; counter-reset: none !important; }
+#agp#agp#agp#agp#agp#agp ol.ag-journey li { position: relative !important; display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; padding: 12px 18px 12px 14px !important; border-top: 3px solid #166534 !important; }
+#agp#agp#agp#agp#agp#agp ol.ag-journey li + li { border-left: 1px solid #f0f2f5 !important; }
+#agp#agp#agp#agp#agp#agp ol.ag-journey li:not(:last-child)::after { content: "" !important; position: absolute !important; top: -8px !important; right: -6px !important; z-index: 1 !important; width: 11px !important; height: 11px !important; border-top: 3px solid #166534 !important; border-right: 3px solid #166534 !important; transform: rotate(45deg) !important; background: transparent !important; }
+#agp#agp#agp#agp#agp#agp .ag-j-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-j-n { font-size: 28px !important; font-weight: 600 !important; line-height: 1.1 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp a.ag-j-wait { align-self: flex-start !important; padding: 2px 8px !important; border-radius: 6px !important; background: #fdf3e3 !important; color: #8a4b00 !important; font-size: 12px !important; font-weight: 600 !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-j-none { font-size: 12px !important; color: #9aa1ac !important; }
+#agp#agp#agp#agp#agp#agp :is(a.ag-link, button.ag-link) { display: inline !important; padding: 0 !important; margin: 0 0 0 12px !important; border: 0 !important; background: none !important; color: #14532d !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp :is(a.ag-link, button.ag-link):hover { text-decoration: underline !important; }
+#agp#agp#agp#agp#agp#agp .ag-docs li.ag-doc { align-items: center !important; }
+#agp#agp#agp#agp#agp#agp .ag-doc-acts { flex: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-docs small.ag-doc-miss { color: #b42318 !important; }
+#agp#agp#agp#agp#agp#agp .ag-docs small.ag-doc-file a.ag-link { font-size: 13px !important; margin-left: 10px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-apps tr.is-chosen td { background: #f7faf8 !important; }
+#agp#agp#agp#agp#agp#agp table.ag-apps td .ag-pill + .ag-dim { margin-top: 4px !important; }
+#agp#agp#agp#agp#agp#agp select.ag-uni-pick { max-width: 260px !important; }
+#agp#agp#agp#agp#agp#agp q.ag-quote { display: block !important; margin: 8px 0 0 !important; padding: 8px 12px !important; border-left: 3px solid #166534 !important; background: #f7faf8 !important; color: #16181d !important; quotes: none !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
 @media (max-width: 1100px) {
+  #agp#agp#agp#agp#agp#agp .ag-top { grid-template-columns: minmax(0, 1fr) !important; }
+  #agp#agp#agp#agp#agp#agp ol.ag-journey li { padding: 10px 12px 10px 10px !important; }
   #agp#agp#agp#agp#agp#agp main.ag-page { padding: 24px 24px 40px !important; }
   #agp#agp#agp#agp#agp#agp .ag-grid2 { grid-template-columns: minmax(0, 1fr) !important; }
   #agp#agp#agp#agp#agp#agp .ag-uni { grid-template-columns: minmax(0, 1fr) !important; }
@@ -132,3 +200,9 @@
 #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request .ag-actions { margin-top: 10px !important; }
 /* The page is drawn at 80% (answer 14), so 100vh of the page ends above the window's foot: the body itself is white too. */
 html body#agp.p-body, html:has(body#agp) { background: #ffffff !important; }
+/* Partners > Agents, an opened agent: the Contact at NIEC form (answer 80.2, agent-admin.js). */
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-contact-form:not([hidden]) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 12px !important; margin: 8px 0 0 !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-contact-form label { display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; font-size: 13px !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-contact-form input { box-sizing: border-box !important; width: 100% !important; height: 36px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; font-size: 14px !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-msg { grid-column: 1 / -1 !important; margin: 0 !important; font-size: 13px !important; color: #b42318 !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }

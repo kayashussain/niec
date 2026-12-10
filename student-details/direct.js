@@ -174,6 +174,16 @@ const structuresOf = (u) => { const list = require('./commission-structure').cle
 // An agent's Commission share (answer 76.5, 10 Dec 2026): the percent of NIEC's commission the agent gets (80 = 80% to the agent, 20% to
 // the head office), set by Admin only on the agent's card. Kept only when set, so an older record reads exactly as before.
 const shareOk = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100 && Math.round(v * 100) === v * 100;
+// An agent's contact at NIEC (answer 80.2, 10 Dec 2026): the person NIEC names for the agent (name, phone, email, WhatsApp, each
+// optional), set by Admin or the Manager on the agent's card and shown on the agent's Today. Kept only when set.
+const contactStr = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max) : '');
+function cleanContact(c) {
+  if (!c || typeof c !== 'object') return null;
+  const out = { name: contactStr(c.name, 80), phone: contactStr(c.phone, 40), email: contactStr(c.email, 160).toLowerCase(), whatsapp: contactStr(c.whatsapp, 40) };
+  if (!out.name && !out.phone && !out.email && !out.whatsapp) return null;
+  return { ...out, at: contactStr(c.at, 40), by: contactStr(c.by, 120) };
+}
+const contactOf = (u) => { const c = u && cleanContact(u.niecContact); return c ? { niecContact: c } : {}; };
 const shareOf = (u) => (u && shareOk(u.commissionShare) ? { commissionShare: u.commissionShare, ...(typeof u.commissionShareAt === 'string' ? { commissionShareAt: u.commissionShareAt.slice(0, 40) } : {}), ...(typeof u.commissionShareBy === 'string' ? { commissionShareBy: u.commissionShareBy.slice(0, 120) } : {}) } : {});
 const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
 const summary = (u) => ({
@@ -206,9 +216,9 @@ function createDirect(dir, {
   pdfOnly = true,
 } = {}) {
   const file = path.join(dir, storeFile);
-  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), ...shareOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), ...shareOf(u), ...contactOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   // The list (speed, 10 Dec 2026): a summary never shows the commission tables, so they are not worked out for it.
-  const forList = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...shareOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  const forList = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...shareOf(u), ...contactOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   let cache = null; // { mtimeMs, size, data }
   // The portal password is sealed in the file (the owner, 28 Nov 2026) and open in memory, so every page and the Thursday refresh read
   // it as before. One that cannot be opened (the key file is missing) stays sealed: it is never emptied.
@@ -280,7 +290,7 @@ function createDirect(dir, {
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
       if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
-      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), ...shareOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
+      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), ...shareOf(data.universities[i]), ...contactOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
@@ -347,6 +357,18 @@ function createDirect(dir, {
       const { commissionShare, commissionShareAt, commissionShareBy, ...rest } = data.universities[i];
       const universities = [...data.universities];
       universities[i] = { ...rest, ...(value === null ? {} : { commissionShare: value, commissionShareAt: now().toISOString(), commissionShareBy: str(by, 120) }), updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
+    // An agent's contact at NIEC (answer 80.2): { name, phone, email, whatsapp }, or null to clear it.
+    setNiecContact(id, contact, by) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      const c = contact === null ? null : cleanContact(contact);
+      const { niecContact, ...rest } = data.universities[i];
+      const universities = [...data.universities];
+      universities[i] = { ...rest, ...(c ? { niecContact: { ...c, at: now().toISOString(), by: str(by, 120) } } : {}), updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
