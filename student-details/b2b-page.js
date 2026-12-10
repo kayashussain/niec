@@ -42,7 +42,30 @@
   const iconBtn = (icon, label, onClick) => { const b = btn('bp-icon', '', onClick); b.innerHTML = ICON[icon]; b.title = label; b.setAttribute('aria-label', label); return b; };
   const copy = (value, what) => iconBtn('copy', `Copy the ${what.toLowerCase()}`, async () => { try { await navigator.clipboard.writeText(value); say(`${what} copied`); } catch (e) { say(`Could not copy the ${what.toLowerCase()}`, true); } });
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-  const avatar = (name, big) => el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
+  // A partner's own mark and website (the owner, 10 Dec 2026: the B2B partners' logos taken from their own websites, and their web
+  // links on the Partners section). Kept here, not on the card, so no stored data changes; every other partner keeps its initials.
+  const BRANDS = [
+    [/oxford\s*international|^\s*oi(e)?g\s*$/i, 'oieg-mark.svg', 'https://www.oxfordinternational.com/'],
+    [/navitas/i, 'navitas-mark.svg', 'https://www.navitas.com/'],
+    [/real\s*dreams/i, 'realdreams-mark.png', 'https://www.realdreamsedu.com/'],
+    [/adventus/i, 'adventus-mark.svg', 'https://adventus.io/'],
+    [/official\s*rep|^\s*tor\s*$/i, 'official-mark.png', 'https://www.theofficial.io/'],
+    [/apply\s*board/i, 'applyboard-mark.svg', 'https://www.applyboard.com/'],
+    [/nis+us/i, 'nissus-mark.png', 'https://www.nissus.edu.np/'],
+    [/awarded/i, 'awarded-mark.png', 'https://www.awardededu.com/nepal'],
+  ];
+  const LOGOS = BRANDS.map(([re, file]) => [re, file]);
+  const websiteOf = (name) => ((BRANDS.find(([re]) => re.test(String(name || ''))) || [])[2] || '');
+  const avatar = (name, big) => {
+    const hit = LOGOS.find(([re]) => re.test(String(name || '')));
+    if (!hit) return el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
+    const m = el('span', `bp-avatar has-logo${big ? ' is-big' : ''}`);
+    const img = document.createElement('img');
+    img.src = '/partner-logos/' + hit[1]; img.alt = ''; img.decoding = 'async';
+    img.addEventListener('error', () => { m.classList.remove('has-logo'); m.textContent = initialsOf(name); });
+    m.append(img);
+    return m;
+  };
   const PILL = window.PartnersList.PILL; // the colour of each status (partners-list.js)
   // The agreement start as the calendar needs it (2026-01-01). Older records were typed by hand ("1 Jan 2026", "1/31/2026"): they
   // are read when they can be, so they open on the right day; anything else is kept as it was until a day is chosen.
@@ -307,6 +330,8 @@
     const title = el('div', 'bp-hero-title');
     title.append(el('h2', '', p.name), el('span', `bp-status ${PILL[p.status] || 'amber'}`, p.status));
     words.append(title, el('p', 'bp-hero-sub', [p.city, started(p)].filter(Boolean).join(' · ')));
+    const site = websiteOf(p.name);
+    if (site) { const a = el('a', 'bp-website', 'Website \u2197'); a.href = site; a.target = '_blank'; a.rel = 'noopener noreferrer'; words.append(a); }
     if (p.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(p)));
     const nums = el('div', 'bp-hero-nums');
     [[st.students, st.students === 1 ? 'student' : 'students'], [st.visas, st.visas === 1 ? 'visa' : 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
@@ -368,7 +393,7 @@
       if (c.phone) { const a = el('a', 'bp-link', c.phone); a.href = 'tel:' + c.phone.replace(/[^\d+]/g, ''); links.append(a); }
       if (c.email) { const a = el('a', 'bp-link', c.email); a.href = 'mailto:' + c.email; links.append(a); }
       if (links.childNodes.length) w.append(links);
-      row.append(avatar(nameOnly || c.email || '?'), w);
+      row.append(el('span', 'bp-avatar', initialsOf(nameOnly || c.email || '?')), w); // a contact person: initials only, never a company mark
       cl.append(row);
     });
     section('Contacts', contacts.length ? cl : none());

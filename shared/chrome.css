@@ -17974,6 +17974,17 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
 .app-chrome .bp-table .bp-avatar.has-logo {
   border-radius: 8px;
 }
+.app-chrome:not([data-theme="dark"]) .bp-avatar.has-logo {
+  background: #ffffff;
+  border: 1px solid #e1e3e1;
+}
+.app-chrome:not([data-theme="dark"]) .bp-website {
+  color: #146c2e;
+}
+.app-chrome .bp-website {
+  font-size: 13px;
+  font-weight: 500;
+}
 .app-chrome:not([data-theme="dark"]) .bp-row-name {
   border: 0;
   background: none;

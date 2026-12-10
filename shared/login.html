@@ -306,10 +306,14 @@
     show({ stage: 'password' });
   }));
 
+  // 10 Dec 2026 (a branch saw the box with no fields): the form never waits for ever. When the server's answer is slow (a restart, a weak
+  // connection), the username and password show after 6 seconds; logging in still asks the server, and an answer that comes later is used.
+  let drawn = false;
+  const slow = setTimeout(() => { if (!drawn) { drawn = true; show({ stage: 'password' }); } }, 6000);
   fetch('/api/login/state', { cache: 'no-store' })
     .then((res) => res.json())
-    .then(show)
-    .catch(() => { show({ stage: 'password' }); showError('Could not reach the server. Please reload the page.'); });
+    .then((state) => { clearTimeout(slow); if (drawn && state.stage === 'password') return; drawn = true; show(state); })
+    .catch(() => { clearTimeout(slow); if (!drawn) { drawn = true; show({ stage: 'password' }); } showError('Could not reach the server. Please reload the page.'); });
 })();
 </script>
 </body>

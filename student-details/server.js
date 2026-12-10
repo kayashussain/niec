@@ -126,6 +126,15 @@ try { const gone = versionGuard.sweepLeftovers({ dataDir: DATA_DIR, incentiveDir
 
 // Only these files are served. data.json, its backups and this server's own code stay private.
 const STATIC_FILES = {
+  // The B2B partners' own marks (the owner, 10 Dec 2026: Oxford International's and Navitas's logos, from their websites).
+  '/partner-logos/oieg-mark.svg': 'image/svg+xml',
+  '/partner-logos/navitas-mark.svg': 'image/svg+xml',
+  '/partner-logos/realdreams-mark.png': 'image/png',
+  '/partner-logos/adventus-mark.svg': 'image/svg+xml',
+  '/partner-logos/official-mark.png': 'image/png',
+  '/partner-logos/applyboard-mark.svg': 'image/svg+xml',
+  '/partner-logos/nissus-mark.png': 'image/png',
+  '/partner-logos/awarded-mark.png': 'image/png',
   '/index.html': 'text/html; charset=utf-8',
   '/app.js': 'text/javascript; charset=utf-8',
   '/users.html': 'text/html; charset=utf-8',

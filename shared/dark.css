@@ -5967,6 +5967,13 @@ html[data-theme="dark"] .bp-table .bp-avatar.has-logo {
   border-color: #313131;
   background: #292a2d;
 }
+html[data-theme="dark"] .bp-avatar.has-logo {
+  background: #292a2d;
+  border-color: #2b2b2b;
+}
+html[data-theme="dark"] .bp-website {
+  color: #81c995;
+}
 html[data-theme="dark"] .bp-row-name {
   color: #e8eaed;
 }

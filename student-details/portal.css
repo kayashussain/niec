@@ -246,6 +246,10 @@ body.p-embed .p-embed-bar { display: flex; }
 .bp-table .bp-avatar { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #d3e3fd; color: #041e49; font-size: 13px; font-weight: 500; }
 .bp-table .bp-avatar.has-logo { overflow: hidden; padding: 2px; border-radius: 8px; border: 1px solid #e1e3e1; background: #fff; }
 .bp-table .bp-avatar img { width: 100%; height: 100%; object-fit: contain; }
+.bp-avatar.has-logo { overflow: hidden; padding: 3px; background: #fff; border: 1px solid #e7e9ee; }
+.bp-avatar.has-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bp-website { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 500; color: #14532d; text-decoration: none; }
+.bp-website:hover { text-decoration: underline; }
 .bp-row-words { display: grid; gap: 2px; min-width: 0; }
 .bp-row-name { padding: 0; border: 0; background: none; color: #1f1f1f; font: inherit; font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; }
 .bp-row-name:hover { color: #0b57d0; text-decoration: underline; text-underline-offset: 3px; }
