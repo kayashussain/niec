@@ -42,6 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 10 Dec 2026 | A | claude/a-polish2 | review 7 card polish: a picture fits the viewer whole (click for actual size), the Change menu by keyboard (arrows, Home/End, Escape back to Change, Tab), Remove this file? and the upload window by keyboard (test/doc-viewer-keys.test.js); only student-page.js viewer/Change menu and simple-card.css | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-speed3 | speed round 3: All Students asks its students (/api/data, /api/event-tags) as the page arrives (preload in early-answers.js), not after its style sheets and scripts; demo 3.05 to 2.54 s; test/speed-round3.test.js; not accounts, teams, users or header.js (B) | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-review7 | review 7: bugs in answers 81 to 85, two-file document rows and the full-screen viewer (rights, races, old data, false alarms); 4 faults fixed (test/review7.test.js); app.js touched for one Defer fault | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-defer | answer 84: a deferred student with an application keeps its progress (Application Stage on the chosen intake), Defer Offer dates and "Deferred Offer Letter" on the card, "Offer Letter" document; not accounts, users, teams rights or the menu (B works there) | being built |
