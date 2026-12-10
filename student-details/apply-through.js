@@ -103,8 +103,17 @@ function createApplyThrough(dir, { wanted = () => false } = {}) {
     find(name) {
       if (!squash(name)) return null;
       const key = Names.key(name);
-      const exact = read().filter((e) => Names.key(e.name) === key);
-      return exact.find((e) => e.type === 'university') || exact[0] || null;
+      const entries = read();
+      const exact = entries.filter((e) => Names.key(e.name) === key);
+      if (exact.length) return exact.find((e) => e.type === 'university') || exact[0];
+      // A place written by its short name alone, as the list writes it in brackets (the live review of 10 Dec 2026: a student's
+      // University "ARUC" did not find "Anglia Ruskin University College (ARUC)", so the card's University partner box offered no
+      // partner that represents it, and Add application filled none). Only a short name in capitals of three or more letters that one
+      // place alone has: "(QA)" is on several places, and "(University of Manchester)" or "(Kaplan)" are not a place's short name.
+      const short = String(name).trim().toUpperCase();
+      if (!/^[A-Z0-9]{3,12}$/.test(short)) return null;
+      const byShort = entries.filter((e) => (String(e.name).match(/\([A-Z0-9]{3,12}\)/g) || []).includes('(' + short + ')'));
+      return byShort.length === 1 ? byShort[0] : null;
     },
     // Changes the partner of one place to one that lists it, one of `partners` (every B2B partner, given by the server), or its own
     // direct route. { entry, from } or { error }.

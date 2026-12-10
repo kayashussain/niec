@@ -510,6 +510,13 @@ main#page.p-page:not(#nc0):not(#nc1):not(#nc2):not(#nc3):has(#view > .p-card > .
 #view#view#view#view#view.nc .nc-v:not(.nc-tab-label) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
 #view#view#view#view#view.nc .nc-doc-name { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
 #view#view#view#view#view.nc .nc-tab-sub { text-wrap: balance !important; overflow-wrap: normal !important; }
+/* The live review of 10 Dec 2026: zoomed to 150% (910px), a document with a file left its name about 85px beside View, Download and
+   Replace, so "Letter of Recommendation" broke inside the word ("Recommendati / on"). From 901px to 1040px the three words sit under
+   the name, as on a phone; at a laptop's width the row is unchanged. */
+@media (min-width: 901px) and (max-width: 1040px) {
+  #view#view#view#view#view.nc .nc-doc { grid-template-columns: 24px minmax(0, 1fr) !important; }
+  #view#view#view#view#view.nc .nc-doc-acts { grid-column: 2 !important; }
+}
 @media (min-width: 901px) {
   #view#view#view#view#view.nc .nc-row { grid-template-columns: min(180px, 38%) minmax(0, 1fr) !important; }
 }

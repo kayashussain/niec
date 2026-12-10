@@ -158,3 +158,17 @@ test('the partner names step: full names on the card, the sheet and the shortlis
   assert.ok(log.length >= 4, 'written in Activity');
   assert.ok(tidyNames({ getWorkbook: () => wb, writeWorkbook: () => {}, b2b, cards, planning }).skipped, 'it runs once');
 });
+
+test('a place written by its short name alone is found (the live review of 10 Dec 2026: "ARUC" on a student)', () => {
+  const store = createApplyThrough(tmp(), { wanted: () => true });
+  assert.strictEqual(store.find('ARUC').name, 'Anglia Ruskin University College (ARUC)');
+  assert.strictEqual(store.find('aruc').partner, 'Navitas');
+  assert.strictEqual(store.find('UGIC').name, 'University of Greenwich International College (UGIC)');
+  // never a short name several places share, nor words in brackets that are not a short name
+  assert.strictEqual(store.find('QA'), null);
+  assert.strictEqual(store.find('Kaplan'), null);
+  assert.strictEqual(store.find('University of Manchester'), null);
+  // the full name is found as before, and a university is never its international college
+  assert.strictEqual(store.find('University of Greenwich').name, 'University of Greenwich');
+  assert.strictEqual(store.find('Anglia Ruskin University College').name, 'Anglia Ruskin University College (ARUC)');
+});
