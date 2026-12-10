@@ -21,9 +21,11 @@ student-details/session-secret
 student-details/activity.jsonl
 *.tmp
 
-# Per-machine Claude Code session config, not part of the app. Only the shared .claude/settings.json is kept in git.
+# Per-machine Claude Code session config, not part of the app. The shared .claude/settings.json and the project skills
+# (.claude/skills, used by both of the owner's Claude accounts) are kept in git.
 .claude/*
 !.claude/settings.json
+!.claude/skills/
 **/.claude/settings.local.json
 
 .env
