@@ -118,7 +118,7 @@ function weight(parts) {
     else if (p.kind === 'pseudo') {
       if (p.arg === null) { if (!PLAIN_PSEUDO.has(p.name)) return null; w[1] += 1; }
       else if (NTH.has(p.name)) { if (!/^\s*(?:odd|even|[+-]?\d*n?\s*(?:[+-]\s*\d+)?)\s*$/i.test(p.arg) || !p.arg.trim()) return null; w[1] += 1; }
-      else if (p.name === 'not' || p.name === 'is' || p.name === 'where') {
+      else if (p.name === 'not' || p.name === 'is' || p.name === 'where' || p.name === 'has') {
         const inner = listWeight(p.arg);
         if (!inner) return null;
         if (p.name !== 'where') for (let k = 0; k < 3; k += 1) w[k] += inner[k];
@@ -154,7 +154,15 @@ function complexWeight(sel) {
   return w;
 }
 const fileable = (parts) => parts.some((p) => p.kind === 'id' || p.kind === 'class' || p.kind === 'attr' || p.kind === 'type'
-  || (p.kind === 'pseudo' && (p.name === 'is' || p.name === 'where') && p.arg !== null && splitTop(p.arg, ',').length === 1 && (simpleParts(p.arg.trim()) || []).some((x) => ['id', 'class', 'attr', 'type'].includes(x.kind))));
+  || (p.kind === 'pseudo' && (p.name === 'is' || p.name === 'where') && p.arg !== null && splitTop(p.arg, ',').length === 1 && lastFileable(p.arg)));
+// A complex selector ("a.b > .c") whose last compound the browser can file. The browser looks inside an :is() or :where() of one
+// selector for the part to file it by (checked in Chromium: ":where(.a > .b)" is tried only on elements of class b).
+function lastFileable(sel) {
+  const cs = compounds(String(sel).trim());
+  if (!cs) return false;
+  const parts = simpleParts(cs[cs.length - 1]);
+  return Boolean(parts && fileable(parts));
+}
 const padFor = (w) => `:not(#${PAD})`.repeat(w[0]) + `:not(.${PAD})`.repeat(w[1]) + `:not(${PAD})`.repeat(w[2]);
 
 // One complex selector, as a list of selectors the browser can file (or [sel] as it was).
@@ -175,7 +183,15 @@ function splitSelector(sel) {
   const own = []; const rest = [];
   for (const item of items) {
     const ps = simpleParts(item);
-    if (ps && weight(ps) && ps.some((p) => ['id', 'class', 'attr', 'type'].includes(p.kind))) own.push(item); else rest.push(item);
+    if (ps && weight(ps) && ps.some((p) => ['id', 'class', 'attr', 'type'].includes(p.kind))) { own.push(item); continue; }
+    // Speed (10 Dec 2026): a name with a combinator in it (".tabs > .tab", "main.ev-page #intake") is filed the same way, by its own
+    // last part; one whose last part is itself a list (".tabs > :is(button, a)") is split first, each part then filed by its name.
+    // Inside :where() the weight of the name does not count, so each keeps the list's weight through the padding below, as above.
+    if (!ps && complexWeight(item)) {
+      const parts = lastFileable(item) ? [item] : splitSelector(item);
+      if (parts.length && parts.every(lastFileable)) { own.push(...parts); continue; }
+    }
+    rest.push(item);
   }
   if (!own.length) return [sel];
   const prefix = parts.slice(0, -1).join('');

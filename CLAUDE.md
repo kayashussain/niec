@@ -598,3 +598,10 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     unchanged** (unlike Defer, which comes back at Inquiry); one line in Notes and history ("Moved from April/May 2027 to Jan Intake
     2027") and one in Activity. A student moved meanwhile is not moved again. A Defer student moved by hand keeps Defer and stays where
     it is put. Nothing stored changes shape. `POST /api/cards/:id/intake`; see `test/answer-78.test.js`.
+
+## The owner's answers (10 Dec 2026, answer 79: commission tables and Add student follow the season worked now)
+
+79. **A partner's commission tables open on the season worked now** (January 2027 today), as every page does (answer 73), with
+    the switch for the other intakes (the newest when that season has no table). **Admin's Add student puts the new student on
+    the intake shown** (the season worked now unless Admin switches), as it does since answer 73; the window names the intake.
+
