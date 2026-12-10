@@ -352,12 +352,15 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (pw !== (typeof b.password2 === 'string' ? b.password2 : '')) { sendJSON(res, 400, { error: 'The two passwords are not the same.' }); return true; }
     if (accounts.usernameTaken(r.username)) { sendJSON(res, 409, { error: 'That username is taken. Please choose another one.' }); return true; }
     if (requests.waitingWith(r.username, r.email, r.company)) { sendJSON(res, 409, { error: 'A registration with this company, email or username is already waiting. NIEC will contact you.' }); return true; }
-    if (!requests.roomFor(files.logo.size + files.certificate.size)) { sendJSON(res, 429, { error: 'Too many registrations are waiting. Please try again later.' }); return true; }
+    // The security review of 10 Dec 2026: a form refused after its files were written left them on the disk for ever, so a full box is
+    // refused before anything is written, and the files of a request that is not kept are removed.
+    if (requests.full() || !requests.roomFor(files.logo.size + files.certificate.size)) { sendJSON(res, 429, { error: 'Too many registrations are waiting. Please try again later.' }); return true; }
     const id = requests.newId();
     let meta;
     try { meta = agentDocs.saveRequestFiles(id, files); } catch (e) { sendJSON(res, 500, { error: 'The registration could not be kept. Please try again.' }); return true; }
     const out = requests.add({ ...r, bank: agentDocs.sealBank(bank.bank), files: meta }, hashPassword(pw), id);
-    if (out.error) { sendJSON(res, 429, { error: out.error }); return true; }
+    if (out.error) { agentDocs.removeRequestFiles(id); sendJSON(res, 429, { error: out.error }); return true; }
+    (out.dropped || []).forEach((x) => agentDocs.removeRequestFiles(x));
     activity.record(req, null, 'Agent registration', { app: 'Agents', changes: [`${r.company} registered as an agent (owner ${r.owner}, username ${r.username}), with bank details, the company logo and the business registration certificate; waiting for approval`] });
     sendJSON(res, 200, { ok: true });
     return true;
@@ -452,12 +455,18 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     // bank details from the request).
     let papers = '';
     let keepBank = false;
+    let bankKept = false;
     if (agentDocs && (r.files || requests.bankOf(id))) {
-      try { agentDocs.fromRequest(card.id, { ...r, bank: requests.bankOf(id) }, req.user.name); papers = '; its bank details, logo and business registration certificate are kept with the agent'; } catch (e) { console.error('[agent papers]', e.message); keepBank = true; papers = '; its bank details and documents could not be moved to the agent (they stay with the request)'; }
+      try {
+        const moved = agentDocs.fromRequest(card.id, { ...r, bank: requests.bankOf(id) }, req.user.name);
+        // Bank details the agent already had are kept; the ones sent stay with the request (the security review of 10 Dec 2026).
+        if (moved && moved.bankKept) { keepBank = true; bankKept = true; papers = `; its logo and business registration certificate are kept with the agent; ${card.name}'s bank details already saved are kept unchanged (the ones sent stay with this request: change the agent's with Edit if they are right)`; }
+        else papers = '; its bank details, logo and business registration certificate are kept with the agent';
+      } catch (e) { console.error('[agent papers]', e.message); keepBank = true; papers = '; its bank details and documents could not be moved to the agent (they stay with the request)'; }
     }
     const out = requests.decide(id, { approved: true, by: req.user.name, agentId: card.id, userId: owner.user.id, keepBank });
     record(req, 'Approved agent', 'Agents', `Approved the agent registration of ${r.company}: ${made ? 'added the agent' : 'linked to the agent'} ${card.name} on Partners > Agents and made the owner's login ${r.username} (${owner.user.name})${papers}`);
-    sendJSON(res, 200, { ok: true, request: out.request, agent: { id: card.id, name: card.name } });
+    sendJSON(res, 200, { ok: true, request: out.request, agent: { id: card.id, name: card.name }, ...(bankKept ? { bankKept: true } : {}) });
     return true;
   }
 

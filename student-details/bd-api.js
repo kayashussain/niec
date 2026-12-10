@@ -27,6 +27,8 @@ const STATUS = Teams.STATUS;
 const DAY = 86400000;
 const ID = /^[a-f0-9]{12}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A real day of the calendar (the security review of 10 Dec 2026: "2026-02-30" was kept, as Date.parse rolls it over to 2 March).
+const realDay = (v) => DATE.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 const one = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '');
 // The kinds of contact the log keeps.
 const CONTACT_TYPES = ['Call', 'Visit', 'Meeting', 'Message'];
@@ -147,7 +149,9 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     return out;
   }
   // Students of this agent whose email or phone another student has too (a possible duplicate, AGENT-PORTAL-RESEARCH.md 3.6).
-  function duplicatesOf(rows) {
+  // `full` (Admin and the Manager) names the other student always; Business Development, which sees agents' students only, is told the
+  // name only when the other student is an agent's (the security review of 10 Dec 2026: a head office student's name was sent).
+  function duplicatesOf(rows, full) {
     const wb = getWorkbook();
     const mine = new Set(rows.map(({ row }) => row._id));
     const emails = new Map(); const phones = new Map();
@@ -162,7 +166,8 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
       const same = [...(emails.get(text(row.EMAIL).toLowerCase()) || []), ...(phones.get(phoneKey(row['CONTACT NUMBER'])) || [])].filter((r) => r._id !== row._id);
       if (!same.length) return;
       const other = same[0];
-      out.push({ studentId: row._id, student: nameOf(row), intake: sheet.name, with: nameOf(other), withAgent: mine.has(other._id) });
+      const named = full || Teams.isAgentRow(other);
+      out.push({ studentId: row._id, student: nameOf(row), intake: sheet.name, with: named ? nameOf(other) : '', withAgent: mine.has(other._id) });
     });
     return out;
   }
@@ -340,7 +345,7 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
       onboarding: onboardingOf(card, all, entry, full),
       contacts: [...entry.contacts].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.at).localeCompare(String(a.at)))
         .map((c) => ({ id: c.id, type: c.type, date: c.date, said: c.said, next: c.next || '', nextDate: c.nextDate || '', by: c.by, at: c.at, editedAt: c.editedAt || '', editedBy: c.editedBy || '', canChange: c.byId === req.user.id || full })),
-      quality: { students: all.length, withdrawn: withdrawnAll, withdrawalRate: pct(withdrawnAll, all.length), decided, refused: refusedAll, refusalRate: pct(refusedAll, decided), duplicates: duplicatesOf(all) },
+      quality: { students: all.length, withdrawn: withdrawnAll, withdrawalRate: pct(withdrawnAll, all.length), decided, refused: refusedAll, refusalRate: pct(refusedAll, decided), duplicates: duplicatesOf(all, full) },
       review: reviewOf(card, all, intake),
       contactTypes: CONTACT_TYPES, today: today(), full,
     };
@@ -355,7 +360,7 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     const type = CONTACT_TYPES.includes(b.type) ? b.type : '';
     if (!type) return { error: 'Choose what it was: a call, a visit, a meeting or a message.' };
     const date = text(b.date);
-    if (!DATE.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) return { error: 'Choose the day of the contact.' };
+    if (!realDay(date)) return { error: 'Choose the day of the contact.' };
     if (date > today()) return { error: 'The day of the contact cannot be in the future.' };
     const said = one(b.said, LIMITS.said + 1);
     if (!said) return { error: 'Write what was said.' };
@@ -363,7 +368,7 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     const next = one(b.next, LIMITS.next + 1);
     if (next.length > LIMITS.next) return { error: `The next step is too long (at most ${LIMITS.next} characters).` };
     const nextDate = text(b.nextDate);
-    if (nextDate && (!DATE.test(nextDate) || Number.isNaN(Date.parse(nextDate + 'T00:00:00Z')))) return { error: 'The day of the next step does not look right.' };
+    if (nextDate && !realDay(nextDate)) return { error: 'The day of the next step does not look right.' };
     if (nextDate && !next) return { error: 'Write the next step for that day, or clear the day.' };
     if (nextDate && nextDate < date) return { error: 'The next step cannot be before the contact.' };
     return { contact: { type, date, said, next, nextDate } };

@@ -104,7 +104,7 @@
         if (linked && owners(linked).length && !secondOwner) { msg.textContent = `${linked.name} already has an owner's login. Tick "Add as a second owner of ${linked.name}" only if ${r.owner} really is one; else refuse this request.`; return; }
         if (window.NiecUI && !(await window.NiecUI.confirm(`${linked ? `Link ${r.company} to ${linked.name}` : `Add ${r.company} to Partners > Agents`} and let ${r.owner} log in as ${secondOwner ? 'a second' : 'its'} owner (username ${r.username})?`, { title: 'Approve this agent?', confirmText: 'Approve' }))) return;
         e.target.disabled = true;
-        try { await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.`); mount(box, { onCount, onApproved }); onApproved(); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
+        try { const done = await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.${done && done.bankKept ? ` ${done.agent.name}'s bank details already saved are kept; the ones sent stay with this request.` : ''}`); mount(box, { onCount, onApproved }); onApproved(); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
       });
       el.querySelector('[data-act="refuse"]').addEventListener('click', async (e) => {
         const area = el.querySelector('[data-role="refuse"]');
