@@ -3,7 +3,8 @@
 //      the branch no longer sees them (point 4), so the question says how many and to reassign them in Tasks after saving.
 //   2. "Not a partner" on B2B partners asks in plain words (it read "ARUC is not a B2B partner? It is hidden from the list.").
 //   3. Mark as done on an application already recorded on the card shows the recorded day (another day was saved as a note).
-// Words only; no right, workflow or stored data changes.
+//   4. The chosen filters under the Universities search ("Selected: Undergraduate ×") were the only Chrome blue on the green page.
+// Words and look only; no right, workflow or stored data changes.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -50,4 +51,10 @@ test('Mark as done on an application already recorded says so, in a line the App
   assert.doesNotMatch(block, /dayF\.input\.value\s*=|\.choose\(|value: known/);
   const theme = fs.readFileSync(path.join(__dirname, '..', 'shared', 'theme.css'), 'utf8');
   assert.doesNotMatch(theme, /td-done-known[^{]*\{[^}]*display:\s*none/);
+});
+
+test('the chosen filters on Universities are in the page\'s green, not the Chrome blue', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'universities-green.css'), 'utf8');
+  assert.match(css, /#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usChips \.us-chip \{ background: var\(--uv-green-s\) !important; color: var\(--uv-green-t\) !important;/);
+  assert.match(css, /#usChips \.us-chip-x \{ background: rgba\(20, 83, 45, \.12\) !important; color: var\(--uv-green-t\) !important; \}/);
 });
