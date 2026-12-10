@@ -38,6 +38,7 @@ const serveStatic = createStaticServer(__dirname, {
   '/index.html': 'text/html; charset=utf-8',
   '/unlock.html': 'text/html; charset=utf-8',
   '/calc.js': 'text/javascript; charset=utf-8',
+  '/partner-rate.js': 'text/javascript; charset=utf-8', // answer 72: the partner's rate beside Commission %, with Use this
 });
 
 // Files shared with the other pages (header, logo, session helper, ...).

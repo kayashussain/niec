@@ -180,6 +180,17 @@
   #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive main.wrap > #tabs { grid-column: 1 / -1 !important; margin-right: 0 !important; }
   #cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .top input#search { grid-row: 6 !important; grid-column: 1 / -1 !important; }
 }
+/* Answer 72 (the owner, 10 Dec 2026): the partner's rate under a student's Commission % (counselor-incentive/partner-rate.js): small grey
+   words on their own lines, the rate in semi-bold, "Use this" a small tonal green button; nothing is filled in by itself. */
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num.has-partner-rate { white-space: normal !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-hint { display: block !important; margin: 0 !important; text-align: left !important; white-space: normal !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-line { display: block !important; margin: 2px 0 0 !important; color: #69707c !important; font-size: 11px !important; font-weight: 400 !important; line-height: 13px !important; font-variant-numeric: tabular-nums !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-line b { color: #14532d !important; font-weight: 600 !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-intake { white-space: nowrap !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-same { color: #14532d !important; font-weight: 500 !important; white-space: nowrap !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-use { display: inline-block !important; height: 18px !important; min-height: 0 !important; margin: 2px 0 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 6px !important; background: #e6f2ea !important; box-shadow: none !important; color: #14532d !important; font-size: 11px !important; font-weight: 500 !important; line-height: 18px !important; white-space: nowrap !important; cursor: pointer !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-use:hover { background: #d4eadc !important; }
+#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive#cvIncentive .table-card #sheet tbody td.num .pr-use:focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; }
 /* Night review 9 (a), 7 Dec 2026: a heading longer than its fixed column ("Enrollment Incentive from University", "Flywire Fee
    Payment (£)") was cut off on one line. A heading in a number column now takes a second line when it needs it (the row grows
    from the board's 40px only then); the columns and their widths are unchanged (answer 63). */

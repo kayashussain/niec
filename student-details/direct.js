@@ -161,7 +161,10 @@ const agreementsOf = (u) => (Array.isArray(u.agreements) ? u.agreements : []).fi
   id: a.id, name: fileName(a.name), size: Number(a.size) || 0, uploadedAt: a.uploadedAt || '', uploadedBy: a.uploadedBy || '', ext: Object.prototype.hasOwnProperty.call(FILE_TYPES, a.ext) ? a.ext : '',
   ...(FILE_KINDS.includes(a.kind) ? { kind: a.kind } : {}), ...(DAY.test(String(a.validFrom || '')) ? { validFrom: a.validFrom } : {}),
 }));
-const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+// The commission structure of each intake (answer 72, 10 Dec 2026; commission-structure.js): kept on the record, never sent to a team
+// (partner-access.js), and only when there is one, so an older record reads exactly as before.
+const structuresOf = (u) => { const list = require('./commission-structure').cleanStructures(u && u.commissionStructures); return list.length ? { commissionStructures: list } : {}; };
+const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
 const summary = (u) => ({
   id: u.id, name: u.name, status: u.status, type: u.type, via: u.via,
   campuses: u.campuses.map((c) => [...new Set([c.name, c.city].filter(Boolean))].join(', ')),
@@ -190,7 +193,7 @@ function createDirect(dir, {
   clean: cleanOne = clean, summary: summaryOf = summary, what = 'university',
 } = {}) {
   const file = path.join(dir, storeFile);
-  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   let cache = null; // { mtimeMs, size, data }
   // The portal password is sealed in the file (the owner, 28 Nov 2026) and open in memory, so every page and the Thursday refresh read
   // it as before. One that cannot be opened (the key file is missing) stays sealed: it is never emptied.
@@ -262,7 +265,7 @@ function createDirect(dir, {
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
       if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
-      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
+      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
@@ -308,6 +311,18 @@ function createDirect(dir, {
       return { count: restored.length };
     },
     // Agreement files. The file is stored under its own id (never under the name typed), the name is only kept to show.
+    // The commission structures of the intakes (answer 72): the whole list, already checked by commission-structure.js.
+    setCommissionStructures(id, list, by) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      const kept = require('./commission-structure').cleanStructures(list);
+      const { commissionStructures, ...rest } = data.universities[i];
+      const universities = [...data.universities];
+      universities[i] = { ...rest, ...(kept.length ? { commissionStructures: kept } : {}), updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
     // `extra` (answer 72): { kind: 'agreement' | 'commission', validFrom: '2027-01-01' }; an agreement is a PDF.
     addAgreement(id, name, bytes, by, extra = {}) {
       const data = load();

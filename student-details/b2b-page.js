@@ -421,6 +421,8 @@
         });
         return list;
       })() : none());
+      // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
+      if (KIND === 'b2b' && window.CommissionStructure) window.CommissionStructure.mount(page, { kind: 'b2b', partner: p, canEdit: data.access === 'full', reopen: () => view(id) });
       if (p.notes) section('Notes', el('p', 'bp-notes', p.notes));
     }
     // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit.

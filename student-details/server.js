@@ -201,6 +201,10 @@ const STATIC_FILES = {
   '/b2b.html': 'text/html; charset=utf-8',
   '/agents.html': 'text/html; charset=utf-8',
   '/b2b-page.js': 'text/javascript; charset=utf-8',
+  // Answer 72 (10 Dec 2026): the commission structure of each intake, read from its PDF in the page (pdf.js, vendor/), checked, then saved.
+  '/commission-parse.js': 'text/javascript; charset=utf-8',
+  '/commission-structure-page.js': 'text/javascript; charset=utf-8',
+  '/uni-names.js': 'text/javascript; charset=utf-8', // the one-name rule, to mark a university that is not in Universities
   '/partners-switch.js': 'text/javascript; charset=utf-8',
   '/partner-brands.js': 'text/javascript; charset=utf-8', // the known partners' marks, websites and About (answer 72)
   '/partner-panel.js': 'text/javascript; charset=utf-8', // a partner's About, campuses, current intakes and agreements in Partners (answer 72)
@@ -284,6 +288,11 @@ setInterval(() => { try { media.prune(); } catch (e) { /* tried again tomorrow *
 const sourceOptions = createSourceOptions(DATA_DIR);
 const b2b = createB2b(DATA_DIR);
 const agents = createB2b(DATA_DIR, { file: 'agents.json', filesFolder: 'agent-files', what: 'agent' });
+// The commission structure of each intake on a partner (answer 72, 10 Dec 2026): read in the page, checked and saved by Admin or the Manager.
+const commissionStructures = require('./commission-structure').createCommissionStructure({
+  direct, b2b, facts, activity, getWorkbook: () => current, partnerAccess, Teams: require('../shared/teams'), readJSONBody, sendJSON,
+  syncFromWorkbook: require('../counselor-incentive/incentive-data').syncFromWorkbook,
+});
 const planning = createPlanning(DATA_DIR);
 // The Mock Team's bookings and the interview guidelines of each University (mock-bookings.js, mock-guidelines.js).
 const mockBookings = createMockBookings(DATA_DIR);
@@ -2467,6 +2476,7 @@ const handle = async (req, res) => {
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')
       || ['/api/events', '/api/presence', '/api/data', '/api/revision'].includes(urlPath);
     if (!current && urlPath.startsWith('/api/') && !ownApi) return notLoaded(res);
+    if (await commissionStructures.handle(req, res, urlPath)) return; // answer 72: commission structures (commission-structure.js)
     if (await mockTeam.handle(req, res, urlPath)) return;
     if (await portal.handle(req, res, urlPath)) return;
     if (urlPath === '/api/direct' || /^\/api\/direct\/[a-f0-9]{12}(\/delete|\/end|\/files(\/[a-f0-9]{12}(\/delete)?)?)?$/.test(urlPath)) return await handleDirect(req, res, urlPath);
