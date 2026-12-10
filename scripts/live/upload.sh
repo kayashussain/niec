@@ -5,7 +5,8 @@
 #  1. takes the upload lock on the server (Production/tmp/upload-lock.txt); another upload less than 45 minutes old stops it,
 #  2. finds the commit live runs (Production/tmp/live-commit.txt, written by the last upload; or the base given),
 #  3. zips the data folder and the code to ~/backups (before anything changes),
-#  4. checks that every file it will replace is on live exactly as in that commit (a file changed on the server by hand stops it),
+#  4. checks that every file it will replace is on live exactly as in that commit, or already as in master after an interrupted
+#     upload (a file changed on the server by hand stops it),
 #  5. uploads the changed files and reads each one back,
 #  6. restarts the app (Production/tmp/restart.txt) and watches /healthz,
 #  7. writes the new live commit and frees the lock.
@@ -25,7 +26,7 @@ git fetch -q origin master
 # 1. The lock.
 if $PY read tmp/upload-lock.txt > "$WORK/lock" 2>/dev/null; then
   age=$(python3 -c "import sys,datetime;t=open(sys.argv[1]).read().split()[0];print(int((datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()))" "$WORK/lock" 2>/dev/null || echo 99999)
-  if [ "$age" -lt 2700 ]; then echo "STOP: another upload is going (lock: $(cat "$WORK/lock"), ${age}s ago). Wait, or ask the owner."; exit 1; fi
+  if [ "$age" -lt 2700 ] && [ "${UPLOAD_TAKE_LOCK:-}" != 1 ]; then echo "STOP: another upload is going (lock: $(cat "$WORK/lock"), ${age}s ago). Wait, or ask the owner. Only if you know that upload stopped (no upload.sh running), run again with UPLOAD_TAKE_LOCK=1."; exit 1; fi
 fi
 echo "$(date -u +%FT%TZ) $WHO $LABEL" > "$WORK/upload-lock.txt"
 $PY put "$WORK/upload-lock.txt" Production/tmp > /dev/null
@@ -62,7 +63,7 @@ $PY uapi Fileman list_files dir=/home2/studentr/backups | python3 -c "import jso
 # 4. Live is what master had at BASE.
 bad=0
 while read -r f; do
-  if git cat-file -e "$BASE:$f" 2>/dev/null; then git show "$BASE:$f" > "$WORK/base.tmp"; same_on_live "$f" "$WORK/base.tmp" || { echo "LIVE DIFFERS FROM $BASE: $f"; bad=1; }; fi
+  if git cat-file -e "$BASE:$f" 2>/dev/null; then git show "$BASE:$f" > "$WORK/base.tmp"; same_on_live "$f" "$WORK/base.tmp" || same_on_live "$f" "$f" || { echo "LIVE DIFFERS FROM $BASE: $f"; bad=1; }; fi
 done < "$WORK/files"
 [ $bad = 0 ] || { echo "STOP: a file on live was changed outside master. Download it, merge it into master, then upload."; exit 1; }
 
