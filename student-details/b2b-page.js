@@ -51,10 +51,13 @@
   const avatar = (name, big) => {
     const hit = LOGOS.find(([re]) => re.test(String(name || '')));
     if (!hit) return el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
-    const m = el('span', `bp-avatar has-logo${big ? ' is-big' : ''}`);
+    // QA 8: the initials until the mark has loaded (never an empty box while it is on its way or if it never comes).
+    const m = el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
     const img = document.createElement('img');
-    img.src = '/partner-logos/' + hit[1]; img.alt = ''; img.decoding = 'async';
-    img.addEventListener('error', () => { m.classList.remove('has-logo'); m.textContent = initialsOf(name); });
+    img.alt = ''; img.decoding = 'async'; img.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+    img.addEventListener('load', () => { if (img.naturalWidth <= 1) { img.remove(); return; } img.removeAttribute('style'); m.classList.add('has-logo'); m.replaceChildren(img); });
+    img.addEventListener('error', () => img.remove());
+    img.src = '/partner-logos/' + hit[1];
     m.append(img);
     return m;
   };

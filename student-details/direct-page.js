@@ -39,12 +39,16 @@
 
   // The university's logo (from its page in Universities, sent by the server), else its initials.
   const media = (u) => (/^https:\/\//.test(u) ? `/api/media?u=${encodeURIComponent(u)}` : u);
+  // QA 8 (10 Dec 2026): the initials stay until a real picture has loaded, so the box is never empty while a logo is on its way (live:
+  // the server's copy answered in about 8 seconds when many came at once), never arrives, or comes back empty.
   function logoMark(u) {
-    const m = el('span', 'bp-avatar', u.logo ? undefined : initialsOf(u.name));
+    const m = el('span', 'bp-avatar', initialsOf(u.name));
     if (!u.logo) return m;
-    m.classList.add('has-logo');
-    const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = media(u.logo); // lazy before src (version 1.6, G)
-    i.addEventListener('error', () => { m.classList.remove('has-logo'); m.replaceChildren(); m.textContent = initialsOf(u.name); });
+    const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; // lazy before src (version 1.6, G)
+    i.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none'; // in the page (so lazy loading still asks for it), not seen
+    i.addEventListener('load', () => { if (i.naturalWidth <= 1) { i.remove(); return; } i.removeAttribute('style'); m.classList.add('has-logo'); m.replaceChildren(i); });
+    i.addEventListener('error', () => i.remove());
+    i.src = media(u.logo);
     m.append(i);
     return m;
   }
