@@ -21,7 +21,7 @@
     sec.innerHTML = '<div class="bp-panel-head"><h3>Registration requests <span class="ag-count" id="agReqCount"></span></h3></div><div id="agReqBody"></div>';
     sec.hidden = true;
     list.querySelector('.bp-tools').before(sec);
-    window.AgentRequests.mount(document.getElementById('agReqBody'), { onCount: (n) => { document.getElementById('agReqCount').textContent = n ? String(n) : ''; sec.hidden = false; } });
+    window.AgentRequests.mount(document.getElementById('agReqBody'), { onCount: (n) => { document.getElementById('agReqCount').textContent = n ? String(n) : ''; sec.hidden = false; }, onApproved: () => { if (window.PartnersList && window.PartnersList.reload) window.PartnersList.reload(); } });
   }
 
   // The Commission share and the logins, as a part of the opened agent (b2b-page.js calls this).

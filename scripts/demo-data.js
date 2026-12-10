@@ -165,7 +165,9 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
         const profile = {};
         if (know()) {
           if (source === 'Events') profile.sourceDetail = pick(EVENTS).name;
-          else if (source === 'Agent') profile.sourceDetail = pick(PARTNERS);
+          // The agent named on the card is the one the row was received through, as on live (the agent day review, 10 Dec 2026: a
+          // student of one demo agent named another on its card). The pick still happens, so every other made-up value stays the same.
+          else if (source === 'Agent') { const other = pick(PARTNERS); profile.sourceDetail = PARTNERS.includes(row['RECEIVING PARTNER']) ? row['RECEIVING PARTNER'] : other; }
           else profile.sourceDetail = pick(details);
           if (source === 'Social Media') profile.sourceRemarks = SOCIAL_CAMPAIGNS[profile.sourceDetail.length % SOCIAL_CAMPAIGNS.length];
         }

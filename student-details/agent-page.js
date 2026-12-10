@@ -24,7 +24,13 @@
   // Every page's head has the bell (answer 80.3) at the right of its buttons.
   const BELL = '<button type="button" class="ag-bell" id="agBell" aria-haspopup="dialog" aria-expanded="false" title="What changed on your students since you last looked"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>What\'s new</span><b class="ag-bell-n" id="agBellN" hidden></b></button>';
   const head = (title, words, tools = '') => `<div class="ag-head"><div><h1>${esc(title)}</h1>${words ? `<p>${esc(words)}</p>` : ''}</div><div class="ag-tools">${tools}${BELL}</div></div>`;
-  const fail = (e) => { view().innerHTML = `<div class="ag-card"><p class="ag-msg">${esc(e.message)}</p></div>`; };
+  // A page that could not be drawn keeps its title and a way back (the agent day review, 10 Dec 2026: it was a lone red line).
+  const failPage = (words, back) => {
+    const title = { today: 'Today', dashboard: 'Dashboard', sheet: 'All Students', bookings: 'Booking', commission: 'Commission', team: 'My team' }[PAGE] || 'Today';
+    const [href, label] = back || (PATH === '/agent/student' ? ['/agent/students', 'Back to All Students'] : PAGE === 'today' ? ['/agent', 'Try again'] : ['/agent', 'Back to Today']);
+    view().innerHTML = `<div class="ag-head"><div><h1>${esc(title)}</h1></div></div><div class="ag-card ag-fail"><p class="ag-msg">${esc(words)}</p><p><a class="ag-btn ag-plain" href="${href}">${esc(label)}</a></p></div>`;
+  };
+  const fail = (e) => failPage(e.message);
   const toast = (m, type = 'success') => { if (window.NiecUI) window.NiecUI.toast(m, { type }); };
   let me = null;
 
@@ -94,7 +100,7 @@
         ${replies.length > 1 ? `<details class="ag-need-thread"><summary>${replies.length} replies</summary><ul>${replies.map((r) => `<li><b>${esc(r.by)}</b>, ${esc(when(r.at))}<span>${esc(r.text)}</span></li>`).join('')}</ul></details>` : ''}
         <div class="ag-need-form" hidden><textarea class="ag-input" maxlength="2000" aria-label="Your answer for NIEC"></textarea><p class="ag-msg"></p><div class="ag-actions"><button type="button" class="ag-btn ag-plain ag-small" data-act="cancel">Cancel</button><button type="button" class="ag-btn ag-small" data-act="send">Check and send</button></div></div>
       </div>
-      <div class="ag-need-acts">${n.done ? '<span class="ag-pill ok">Done</span>' : '<button type="button" class="ag-btn ag-plain ag-small" data-act="reply">Reply</button><button type="button" class="ag-btn ag-small" data-act="done">Mark as done</button>'}</div>
+      <div class="ag-need-acts">${n.done ? '<span class="ag-pill ok">Done</span>' : `${n.kind === 'Documents' ? `<a class="ag-btn ag-plain ag-small" href="${showStudent ? `/agent/student?id=${encodeURIComponent(n.studentId)}` : ''}#agDocs">Upload documents</a>` : ''}<button type="button" class="ag-btn ag-plain ag-small" data-act="reply">Reply</button><button type="button" class="ag-btn ag-small" data-act="done">Mark as done</button>`}</div>
     </li>`;
   }
   // `after(student)`: what to draw once the answer is written (the server answers the student again).
@@ -163,7 +169,7 @@
       + `<section class="ag-card"><h2>Your requests waiting</h2><p class="ag-sub">What you asked NIEC. Each one moves to the right when NIEC has done it.</p>${t.open.length ? `<ul class="ag-list">${t.open.map(req).join('')}</ul>` : '<p class="ag-empty">Nothing waiting. Open a student and press Request to ask NIEC something.</p>'}</section>`
       + `<section class="ag-card"><h2>Answered in the last 14 days</h2><p class="ag-sub">Requests NIEC has done.</p>${t.done.length ? `<ul class="ag-list">${t.done.map(req).join('')}</ul>` : '<p class="ag-empty">None in the last 14 days.</p>'}</section>`
       + `<section class="ag-card"><h2>Offers in the last 30 days</h2>${t.offers.length ? `<ul class="ag-list">${t.offers.map((x) => stu(x, 'Offer')).join('')}</ul>` : '<p class="ag-empty">No new offers.</p>'}</section>`
-      + `<section class="ag-card"><h2>Visas in the last 60 days</h2>${t.visas.length ? `<ul class="ag-list">${t.visas.map((x) => stu(x, 'Visa issued')).join('')}</ul>` : '<p class="ag-empty">No new visas.</p>'}</section>`
+      + `<section class="ag-card"><h2>Visas in the last 60 days</h2>${t.visas.length ? `<ul class="ag-list">${t.visas.map((x) => stu(x, 'Visa received')).join('')}</ul>` : '<p class="ag-empty">No new visas.</p>'}</section>`
       + '</div>';
     wireNeeds(document.getElementById('agNeeds'), () => { news = null; today().then(wireBell).catch(fail); });
   }
@@ -292,7 +298,7 @@
       toast(`${list.length} student${list.length === 1 ? '' : 's'} exported.`);
     });
     // Answer 80: Add student is a window of four steps (addStudentWindow below).
-    const open = () => addStudentWindow();
+    const open = () => addStudentWindow(d.current);
     document.getElementById('agAdd').addEventListener('click', open);
     if (location.hash === '#add') open();
   }
@@ -311,7 +317,7 @@
   const matches = (name, q) => { const n = String(name || '').toLowerCase(); return words(q).every((w) => n.includes(w)); };
   const X_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
-  function addStudentWindow() {
+  function addStudentWindow(current) {
     if (document.getElementById('agAddWin')) return;
     const types = ((window.CardFields && window.CardFields.DOCUMENT_TYPES) || []).filter((t) => t.tab === 'application');
     const state = { step: 0, reached: 0, checked: '', busy: false, sent: null, intakes: [], intake: '', unis: {}, uni: null, courses: [], files: {} };
@@ -319,7 +325,7 @@
     dlg.className = 'ag-win';
     dlg.id = 'agAddWin';
     dlg.setAttribute('aria-labelledby', 'agAddTitle');
-    dlg.innerHTML = `<div class="ag-win-head"><div><h2 id="agAddTitle">Add student</h2><p>Added as yours, at Inquiry, on the newest intake. NIEC checks the details and takes the student on.</p></div><button type="button" class="ag-x" id="agAddX" aria-label="Close" title="Close (Esc)">${X_ICON}</button></div>
+    dlg.innerHTML = `<div class="ag-win-head"><div><h2 id="agAddTitle">Add student</h2><p>Added as yours, at Inquiry, to ${current ? esc(current) : 'the newest intake'}. NIEC checks the details and takes the student on.</p></div><button type="button" class="ag-x" id="agAddX" aria-label="Close" title="Close (Esc)">${X_ICON}</button></div>
       <ol class="ag-stepper" id="agAddSteps">${STEPS.map((w, i) => `<li><button type="button" data-go="${i}"><span class="ag-step-n">${i + 1}</span><span class="ag-step-w">${w}${i === 1 || i === 2 ? '<small>Optional</small>' : ''}</span></button></li>`).join('')}</ol>
       <div class="ag-win-body">
         <section class="ag-pane" data-pane="0">
@@ -727,7 +733,7 @@
       + ((s.needs || []).length ? needs : '')
       + '<div class="ag-grid2">'
       + `<section class="ag-card"><h2>The student</h2><dl class="ag-kv"><dt>Stage</dt><dd><span class="ag-pill">${esc(s.stage)}</span></dd><dt>Intake</dt><dd>${esc(s.intake)}</dd><dt>Email</dt><dd>${esc(s.email) || '<span class="ag-no">Not given</span>'}</dd><dt>Phone</dt><dd>${esc(s.phone) || '<span class="ag-no">Not given</span>'}</dd><dt>University</dt><dd>${esc(s.university) || '<span class="ag-no">Not chosen yet</span>'}</dd><dt>Course</dt><dd>${esc(s.course) || '<span class="ag-no">Not chosen yet</span>'}</dd></dl>
-        <div class="ag-steps" aria-label="Where the student has got to">${[['Applied', st.applied], ['Offer', st.offer], ['Payment made', st.paid], ['CAS issued', st.cas], ['Visa issued', st.visa]].map(([w, on]) => `<span class="ag-pill ${on ? 'ok' : ''}">${on ? '&#10003; ' : ''}${w}</span>`).join('')}</div></section>`
+        <div class="ag-steps" aria-label="Where the student has got to">${[['Applied', st.applied], ['Offer', st.offer], ['Payment made', st.paid], ['CAS issued', st.cas], ['Visa received', st.visa]].map(([w, on]) => `<span class="ag-pill ${on ? 'ok' : ''}">${on ? '&#10003; ' : ''}${w}</span>`).join('')}</div></section>`
       + `<section class="ag-card" id="agReqBox" hidden><h2>Request</h2><p class="ag-sub">Ask NIEC something about ${esc(s.name)}. NIEC gets it as a task; you see here when it is done.</p><textarea class="ag-input" id="agReqText" maxlength="2000" placeholder="For example: please send the offer letter, or the student wants to change the course."></textarea><p class="ag-msg" id="agReqMsg"></p><div class="ag-actions"><button type="button" class="ag-btn ag-plain" id="agReqCancel">Cancel</button><button type="button" class="ag-btn" id="agReqSend">Send the request</button></div></section>`
       + `<section class="ag-card"><h2>Your requests</h2>${reqs}</section>`
       + '</div>'
@@ -739,9 +745,13 @@
       + '</div>';
     if (document.getElementById('agNeeds')) wireNeeds(document.getElementById('agNeeds'), (st2) => { news = null; drawStudent(st2); wireBell(); });
     wireDocuments(s);
+    // "Upload documents" on a Documents task (Today or this page) opens here at the documents.
+    if (location.hash === '#agDocs' && document.getElementById('agDocs')) { document.getElementById('agDocs').scrollIntoView({ block: 'start' }); history.replaceState(null, '', location.pathname + location.search); }
     const box = document.getElementById('agReqBox');
     document.getElementById('agReq').addEventListener('click', () => { box.hidden = false; document.getElementById('agReqText').focus(); });
-    document.getElementById('agReqCancel').addEventListener('click', () => { box.hidden = true; });
+    const shutReq = () => { box.hidden = true; document.getElementById('agReq').focus(); };
+    document.getElementById('agReqCancel').addEventListener('click', shutReq);
+    document.getElementById('agReqText').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shutReq(); } });
     const send = (part, input, msg) => async () => {
       const m = document.getElementById(msg);
       m.textContent = '';
@@ -900,6 +910,9 @@
   const TITLES = { today: 'Today', dashboard: 'Dashboard', sheet: 'All Students', bookings: 'Booking', commission: 'Commission', team: 'My team' };
   document.title = `${TITLES[PAGE]} · Student Recruit 360`;
   // Answer 81: the Commission download, Your earnings and the sign-up link window (agent-sic-page.js) join the page once it is drawn.
-  const start = () => api('/api/agent/me').then((info) => { me = info; return (PAGES[PAGE] || today)(); }).then(() => { if (window.AgentSic) window.AgentSic.after(PAGE, me); return wireBell(); }).catch(fail);
+  // Commission and My team are the owner's (answers 76.3 and 81): a team member is told so on the page, without asking the server for
+  // what it would refuse.
+  const OWNER_ONLY = { commission: 'Commission and the agreement are for your agency\'s owner (the person who registered it with NIEC). Ask your owner for them.', team: 'My team is for your agency\'s owner (the person who registered it with NIEC): the owner adds and turns off the logins.' };
+  const start = () => api('/api/agent/me').then((info) => { me = info; if (OWNER_ONLY[PAGE] && !me.owner) { failPage(OWNER_ONLY[PAGE]); return null; } return (PAGES[PAGE] || today)(); }).then(() => { if (window.AgentSic) window.AgentSic.after(PAGE, me); return wireBell(); }).catch(fail);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

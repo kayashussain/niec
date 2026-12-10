@@ -15,7 +15,7 @@
   const toast = (m, type = 'success') => { if (window.NiecUI) window.NiecUI.toast(m, { type }); };
 
   // Draws the requests into `box` (an element); `onCount(n)` is told how many are waiting.
-  async function mount(box, { onCount = () => {} } = {}) {
+  async function mount(box, { onCount = () => {}, onApproved = () => {} } = {}) {
     let d;
     try { d = await api('/api/agent-requests'); } catch (e) { box.innerHTML = `<p class="ag-msg">${esc(e.message)}</p>`; return; }
     const waiting = d.requests.filter((r) => r.status === 'pending');
@@ -45,7 +45,7 @@
         <div data-role="bulkArea" hidden><label class="ag-dim" style="display:block">Why are they refused? (one reason, kept with each request)<textarea class="ag-input" data-role="bulkReason" maxlength="500"></textarea></label></div>
         <p class="ag-msg" data-role="bulkMsg"></p>
         <div class="ag-actions"><button type="button" class="ag-btn ag-danger" data-act="refuseMany" disabled>Refuse selected</button></div></div>` : '';
-    box.innerHTML = (waiting.length ? bulk + waiting.map(one).join('') : '<p class="ag-empty">No registration is waiting. Agents register at /agent-register.</p>')
+    box.innerHTML = (waiting.length ? bulk + waiting.map(one).join('') : `<p class="ag-empty">No registration is waiting. Agents register at <a href="/agent-register" target="_blank" rel="noopener">${esc(location.origin)}/agent-register</a>.</p>`)
       + (decided.length ? `<details style="margin-top:12px"><summary class="ag-dim">Decided before (${decided.length})</summary><ul class="ag-list">${decided.slice(0, 50).map(past).join('')}</ul></details>` : '');
     const picks = () => [...box.querySelectorAll('.ag-request')].filter((el) => el.querySelector('[data-role="pick"]').checked).map((el) => el.dataset.id);
     const bulkEl = box.querySelector('[data-role="bulk"]');
@@ -61,7 +61,7 @@
         bmsg.textContent = '';
         if (window.NiecUI && !(await window.NiecUI.confirm(`Refuse ${ids.length} registration${ids.length === 1 ? '' : 's'} with this reason? Nobody of them can log in.`, { title: 'Refuse selected?', confirmText: 'Refuse', danger: true }))) return;
         btn.disabled = true;
-        try { const out = await api('/api/agent-requests/refuse', { ids, reason: bulkEl.querySelector('[data-role="bulkReason"]').value }); toast(`Refused ${out.refused}.`); mount(box, { onCount }); } catch (err) { bmsg.textContent = err.message; btn.disabled = false; }
+        try { const out = await api('/api/agent-requests/refuse', { ids, reason: bulkEl.querySelector('[data-role="bulkReason"]').value }); toast(`Refused ${out.refused}.`); mount(box, { onCount, onApproved }); } catch (err) { bmsg.textContent = err.message; btn.disabled = false; }
       });
     }
     box.querySelectorAll('.ag-request').forEach((el) => {
@@ -89,14 +89,19 @@
         if (linked && owners(linked).length && !secondOwner) { msg.textContent = `${linked.name} already has an owner's login. Tick "Add as a second owner of ${linked.name}" only if ${r.owner} really is one; else refuse this request.`; return; }
         if (window.NiecUI && !(await window.NiecUI.confirm(`${linked ? `Link ${r.company} to ${linked.name}` : `Add ${r.company} to Partners > Agents`} and let ${r.owner} log in as ${secondOwner ? 'a second' : 'its'} owner (username ${r.username})?`, { title: 'Approve this agent?', confirmText: 'Approve' }))) return;
         e.target.disabled = true;
-        try { await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.`); mount(box, { onCount }); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
+        try { await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.`); mount(box, { onCount, onApproved }); onApproved(); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
       });
       el.querySelector('[data-act="refuse"]').addEventListener('click', async (e) => {
         const area = el.querySelector('[data-role="refuse"]');
         if (area.hidden) { area.hidden = false; e.target.textContent = 'Refuse with this reason'; el.querySelector('[data-role="reason"]').focus(); return; }
         msg.textContent = '';
+        // The reason is asked on the page first, then the refusal is confirmed (the agent day review, 10 Dec 2026: it was sent at once).
+        const reason = el.querySelector('[data-role="reason"]');
+        if (!reason.value.trim()) { msg.textContent = 'Write why it is refused first: it is kept with the request.'; reason.focus(); return; }
+        const r = waiting.find((x) => x.id === id);
+        if (window.NiecUI && !(await window.NiecUI.confirm(`Refuse the registration of ${r.company}? ${r.owner} cannot log in with it.`, { title: 'Refuse this registration?', confirmText: 'Refuse', danger: true }))) return;
         e.target.disabled = true;
-        try { await api(`/api/agent-requests/${id}/refuse`, { reason: el.querySelector('[data-role="reason"]').value }); toast('Refused.'); mount(box, { onCount }); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
+        try { await api(`/api/agent-requests/${id}/refuse`, { reason: reason.value }); toast('Refused.'); mount(box, { onCount, onApproved }); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
       });
     });
   }

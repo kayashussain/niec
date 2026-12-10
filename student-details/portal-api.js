@@ -3590,7 +3590,7 @@ function createPortalApi({
     if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
     if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
     if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
-    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. Use Request on one of your students, or ask Business Development.', exists: true } };
+    if (existingStudent(fields.EMAIL, fields['CONTACT NUMBER'])) return { status: 409, json: { error: 'NIEC already has a student with this email or phone number. If the student is yours, tell your contact at NIEC (shown on Today).', exists: true } };
     const sheet = currentIntake();
     if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
     // The first step of Add student asks the same checks before the agent goes on (`check`): nothing is written.

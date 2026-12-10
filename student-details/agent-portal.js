@@ -145,7 +145,23 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     replies: (Array.isArray(t.comments) ? t.comments : []).filter((c) => c && text(c.text) && !c.handoff && !c.schedule).map((c) => ({ by: c.by || '', at: c.at || '', text: portal.partnerFreeWords(c.text) })),
   });
   const needsOf = (card, found) => (studentCard(found.row).tasks || []).filter((t) => isNeed(t, card)).map((t) => needOf(found, t));
-  const isRequest = (t, mine) => mine.has(t.by) && t.team !== portal.AGENT_TEAM;
+  // A payment request (answer 81.4) is the owner's: it is shown on Commission with NIEC's answer, never among the requests of Today, a
+  // student's page or the bell, which every team member reads (the agent day review, 10 Dec 2026: a member saw the amounts there).
+  const isPaymentRequest = (t) => /^Payment request from the agent /.test(String((t && t.text) || ''));
+  const isRequest = (t, mine) => mine.has(t.by) && t.team !== portal.AGENT_TEAM && !isPaymentRequest(t);
+  // What the agent reads of a request it made (the agent day review): its own words, not the lines written for NIEC's teams
+  // ("Request from the agent ...:", "Please check the details and pass the student on ..."). The task on the card is unchanged.
+  const escRe = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function agentWords(words, card) {
+    const n = escRe(card.name);
+    const own = (lead) => new RegExp(`^${lead} (?:${n}|[^:]*): `);
+    return portal.partnerFreeWords(String(words || '')
+      .replace(own('Request from the agent'), '')
+      .replace(own('New student from the agent'), 'New student: ')
+      .replace(' The course the agent chose: ', ' The course you chose: ')
+      .replace(' Please check the details and pass the student on to the right team.', '')
+      .replace(' The agent wrote: ', ' You wrote: ')).trim();
+  }
   const contactFor = (card) => { const c = card.niecContact; return c && (c.name || c.phone || c.email || c.whatsapp) ? { name: c.name || '', phone: c.phone || '', email: c.email || '', whatsapp: c.whatsapp || '' } : null; };
   const intakeOrder = (a, b) => (IntakeWindow.seasonKey(b) ?? -1) - (IntakeWindow.seasonKey(a) ?? -1);
   function intakesOf(rows) { return [...new Set(rows.map((x) => x.sheet.name))].sort(intakeOrder); }
@@ -184,7 +200,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       docTypes: Fields.DOCUMENT_TYPES.filter((t) => AGENT_DOC_TABS.includes(t.tab)).map((t) => ({ key: t.key, name: t.name, required: t.required })),
       mocks: (Array.isArray(mocks) ? mocks : []).map((m) => ({ mock: Number(m.mock) || 0, day: text(m.day), time: text(m.time), status: m.answer ? (m.answer.joined ? 'Held' : 'Missed') : 'Booked' })).slice(0, 8),
       notes: (c.notes || []).filter((n) => n && n.kind !== 'stage' && n.kind !== 'try' && fromAgent(n.by, card, mine)).map((n) => ({ id: n.id, text: n.text, by: n.by, at: n.at })).reverse(),
-      requests: (c.tasks || []).filter((t) => isRequest(t, mine)).map((t) => ({ id: t.id, text: portal.partnerFreeWords(t.text), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' })).reverse(),
+      requests: (c.tasks || []).filter((t) => isRequest(t, mine)).map((t) => ({ id: t.id, text: agentWords(t.text, card), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' })).reverse(),
     };
   }
 
@@ -617,7 +633,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
             if (!t.done) needs.push(item); else if (today - Date.parse(t.doneAt || t.at) < 14 * 86400000) needsDone.push(item);
           });
           ((c && c.tasks) || []).filter((t) => isRequest(t, mine)).forEach((t) => {
-            const item = { id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, text: portal.partnerFreeWords(t.text), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' };
+            const item = { id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, text: agentWords(t.text, card), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' };
             if (!t.done) open.push(item); else if (today - Date.parse(t.doneAt || t.at) < 14 * 86400000) done.push(item);
           });
         });
@@ -650,7 +666,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
               add({ kind: 'need', id: `n:${t.id}`, studentId: row._id, student: who, at: t.at || '', text: `NIEC needs from you: ${portal.partnerFreeWords(t.text).slice(0, 200)}` });
               (t.comments || []).filter((x) => x && text(x.text) && !x.handoff && !x.schedule && !fromAgent(x.by, card, mine)).forEach((x) => add({ kind: 'reply', id: `r:${x.id}`, studentId: row._id, student: who, at: x.at || '', text: `${x.by || 'NIEC'} replied: ${portal.partnerFreeWords(x.text).slice(0, 200)}` }));
               if (t.done && t.doneBy && !fromAgent(t.doneBy, card, mine)) add({ kind: 'closed', id: `c:${t.id}`, studentId: row._id, student: who, at: t.doneAt || '', text: `NIEC closed: ${portal.partnerFreeWords(t.text).slice(0, 160)}` });
-            } else if (isRequest(t, mine) && t.done && t.doneAt) add({ kind: 'answer', id: `a:${t.id}`, studentId: row._id, student: who, at: t.doneAt, text: `NIEC has done your request: ${portal.partnerFreeWords(t.text).replace(/^Request from the agent [^:]*: /, '').slice(0, 200)}` });
+            } else if (isRequest(t, mine) && t.done && t.doneAt) add({ kind: 'answer', id: `a:${t.id}`, studentId: row._id, student: who, at: t.doneAt, text: `NIEC has done your request: ${agentWords(t.text, card).slice(0, 200)}` });
           });
         });
         events.sort((x, y) => String(y.at).localeCompare(String(x.at)));
