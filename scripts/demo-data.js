@@ -259,12 +259,14 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
     });
   });
   // Answer 76: Business Development's tasks about agents' students, an agent owner's request and a note from the agent (all made up).
+  // While Business Development is switched off (answer 76.7) the agent's requests go to Admin (the Head of Recruitment, team 'head').
+  const BD = process.env.SR360_BD === 'on' ? 'bd' : 'head';
   const agentRows = current.rows.filter((r) => r['RECEIVING PARTNER'] === PARTNERS[0] && cards[r._id]);
   agentRows.slice(0, 3).forEach((r, i) => {
     const at = new Date(now - (2 + i) * DAY + 9 * 3600000).toISOString();
     cards[r._id].tasks = [...(cards[r._id].tasks || []), i === 0
-      ? { id: `dbd${String(i).padStart(9, '0')}`, team: 'bd', text: `Request from the agent ${PARTNERS[0]}: please tell us when the offer letter is expected.`, by: 'Hari Agent (demo)', at, done: false, doneBy: '', doneAt: '', comments: [] }
-      : { id: `dbd${String(i).padStart(9, '0')}`, team: i === 1 ? 'bd' : 'application', text: i === 1 ? 'Call the agent about the missing transcript' : 'Submit the application the agent asked for', by: 'Owner Demo', at, done: false, doneBy: '', doneAt: '', comments: [] }];
+      ? { id: `dbd${String(i).padStart(9, '0')}`, team: BD, text: `Request from the agent ${PARTNERS[0]}: please tell us when the offer letter is expected.`, by: 'Hari Agent (demo)', at, done: false, doneBy: '', doneAt: '', comments: [] }
+      : { id: `dbd${String(i).padStart(9, '0')}`, team: i === 1 ? BD : 'application', text: i === 1 ? 'Call the agent about the missing transcript' : 'Submit the application the agent asked for', by: 'Owner Demo', at, done: false, doneBy: '', doneAt: '', comments: [] }];
     if (i === 0) cards[r._id].notes = [...(cards[r._id].notes || []), { id: `nag${String(i).padStart(9, '0')}`, text: 'The student prefers a January start in London.', by: 'Hari Agent (demo)', at, kind: 'note' }];
   });
   return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS, agentName: PARTNERS[0] };

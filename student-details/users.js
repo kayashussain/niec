@@ -570,6 +570,8 @@
 
   const refresh = () => Promise.all([loadUsers(), loadSessions()]);
   api('/api/me').then((user) => { me = user; }).catch(() => {}).finally(() => {
+    // Business Development is offered only while it is switched on (answer 76.7); the server refuses it otherwise.
+    if (!(me && me.bdOn)) delete DEPARTMENTS.bd;
     refresh();
     const start = location.hash.slice(1);
     if (tabs.includes(start)) showTab(start);

@@ -10,6 +10,7 @@
 //   - The Commission share is Admin's to set; the owner sees only its share of NIEC's rate, never NIEC's rate or the partner.
 //   - The owner manages its own team only; a member sees no Commission or My team; ending the agent's card stops every login.
 // Made-up students and accounts only (scripts/demo-data.js).
+process.env.SR360_BD = 'on'; // Business Development is switched off by default (answer 76.7); these tests switch it on.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -59,7 +60,7 @@ async function demoServer(t) {
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(ROOT, 'student-details'), stdio: 'ignore',
-    env: { ...process.env, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(root, 'counselor-incentive'), SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
+    env: { ...process.env, SR360_DEMO: '1', SR360_BD: 'on', HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(root, 'counselor-incentive'), SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
   });
   t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
   const base = `http://127.0.0.1:${port}`;
@@ -316,4 +317,16 @@ test('the commission share: set by Admin only; the owner sees its share of NIEC\
   assert.strictEqual((await owner('POST', `/api/agents/${agent.id}/end`, {})).status, 200);
   assert.strictEqual((await ag('GET', '/api/agent/me')).status, 401);
   assert.strictEqual((await client('agentmember')).login.status, 401);
+});
+
+test('answer 76.7: with Business Development switched off, nobody can be put in it and a stored member loses it', () => {
+  const was = process.env.SR360_BD;
+  delete process.env.SR360_BD;
+  try {
+    const { normalizeUser, parseAccess } = require('../shared/accounts');
+    assert.deepStrictEqual(normalizeUser({ id: 'x', username: 'x', role: 'staff', departments: ['bd', 'mock'] }).departments, ['mock']);
+    assert.match(parseAccess({ role: 'staff', departments: ['bd'] }).error || '', /switched off/);
+    process.env.SR360_BD = 'on';
+    assert.deepStrictEqual(normalizeUser({ id: 'x', username: 'x', role: 'staff', departments: ['bd'] }).departments, ['bd']);
+  } finally { process.env.SR360_BD = was; }
 });

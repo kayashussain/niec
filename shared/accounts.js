@@ -173,13 +173,17 @@ const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex'
 
 // Accounts saved before departments existed had one team as their role (role: 'mock'): that becomes a
 // staff member in that one department.
+// Business Development is switched off until the owner asks for it (answer 76.7, 10 Dec 2026): nobody can be in it, so its pages and
+// routes are closed to everyone. SR360_BD=on (the server's environment) switches it on; its code and tests stay ready.
+const bdOn = () => process.env.SR360_BD === 'on';
+const knownDept = (d) => Boolean(DEPARTMENTS[d]) && (d !== 'bd' || bdOn());
 function normalizeUser(raw) {
   // Accounts made while the authenticator existed carry its secret: it is dropped, nothing uses it any more.
   const { totpSecret, totpLastStep, ...u } = raw; // eslint-disable-line no-unused-vars
   if (u.role === 'ceo') return { ...u, role: 'manager', departments: [] }; // the Manager role was first called CEO
-  if (u.role === 'manager') return { ...u, departments: (u.departments || []).filter((d) => DEPARTMENTS[d]) };
-  if (DEPARTMENTS[u.role]) return { ...u, role: 'staff', departments: [u.role] };
-  if (u.role === 'staff') return { ...u, departments: (u.departments || []).filter((d) => DEPARTMENTS[d]) };
+  if (u.role === 'manager') return { ...u, departments: (u.departments || []).filter(knownDept) };
+  if (DEPARTMENTS[u.role]) return { ...u, role: 'staff', departments: knownDept(u.role) ? [u.role] : [] };
+  if (u.role === 'staff') return { ...u, departments: (u.departments || []).filter(knownDept) };
   // An agent's login (answer 76, 10 Dec 2026): the agent card it belongs to (`agent`, the card's id on Partners > Agents) and whether it
   // is the agent's owner (the person who registered) or one of the owner's team members.
   if (u.role === 'agent') return { ...u, departments: [], agent: /^[a-f0-9]{12}$/.test(String(u.agent || '')) ? String(u.agent) : '', agentOwner: u.agentOwner === true };
@@ -245,6 +249,7 @@ function parseAccess(body, { agentCard = () => null } = {}) {
   const manager = body.manager === true || role === 'manager';
   departments = [...new Set(departments)];
   if (departments.some((d) => !DEPARTMENTS[d])) return { error: 'That team does not exist.' };
+  if (departments.includes('bd') && !bdOn()) return { error: 'Business Development is switched off for now.' };
   if (!manager && !departments.length) return { error: 'Choose at least one team, or Manager, for this person.' };
   return { role: manager ? 'manager' : 'staff', departments };
 }
@@ -764,7 +769,7 @@ function createAccounts({
 
     // -- everything below needs a full login --
     if (!requireAuth(req, res)) return true;
-    if (urlPath === '/api/me' && method === 'GET') { sendJSON(res, 200, req.user); return true; }
+    if (urlPath === '/api/me' && method === 'GET') { sendJSON(res, 200, bdOn() && (req.user.role === 'admin' || req.user.role === 'manager') ? { ...req.user, bdOn: true } : req.user); return true; }
     // Users and the devices logged in: Admin, and the Manager (version 1.6, the owner, 4 Dec 2026, answer 35: Admin's rights everywhere).
     // One limit for the Manager: an Admin account (its access, its password, its lock and its devices) stays Admin's own.
     if (req.user.role !== 'admin' && req.user.role !== 'manager') { bad(res, 403, 'Only Admin can do this.'); return true; }
@@ -1091,6 +1096,7 @@ module.exports = {
   DEPARTMENTS,
   accessLabel,
   parseAccess,
+  normalizeUser,
   createAccounts,
   checkerKeyOk,
   hashPassword,
