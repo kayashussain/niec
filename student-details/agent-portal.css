@@ -24,6 +24,13 @@
 #agp#agp#agp#agp#agp#agp .ag-card h2 { margin: 0 0 4px !important; font-size: 16px !important; font-weight: 600 !important; color: #16181d !important; }
 #agp#agp#agp#agp#agp#agp .ag-card > p.ag-sub { margin: 0 0 12px !important; font-size: 13px !important; color: #69707c !important; }
 #agp#agp#agp#agp#agp#agp .ag-empty { margin: 8px 0 0 !important; font-size: 14px !important; color: #69707c !important; }
+/* The agent day review (10 Dec 2026): a link in an empty line is the canvas green, never the browser's blue; a Yes / Not yet cell and an
+   intake never break in two in a narrow window (the table scrolls inside its frame instead); a page that could not be drawn keeps a way back. */
+#agp#agp#agp#agp#agp#agp .ag-empty a, #agp#agp#agp#agp#agp#agp .ag-fail a:not(.ag-btn) { color: #14532d !important; font-weight: 500 !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-empty a:hover { text-decoration: underline !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table td :is(.ag-tick, .ag-no), #agp#agp#agp#agp#agp#agp #agStuFrame table.ag-table td:nth-child(2), #agp#agp#agp#agp#agp#agp #agAppFrame table.ag-table td:nth-child(4) { white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-fail p.ag-msg { margin: 0 0 12px !important; }
+#agp#agp#agp#agp#agp#agp #agStuFrame table.ag-table td:nth-child(4), #agp#agp#agp#agp#agp#agp #agAppFrame table.ag-table td:nth-child(3) { min-width: 200px !important; }
 #agp#agp#agp#agp#agp#agp .ag-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
 #agp#agp#agp#agp#agp#agp .ag-list li { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px !important; padding: 10px 0 !important; border-top: 1px solid #f0f2f5 !important; font-size: 14px !important; }
 #agp#agp#agp#agp#agp#agp .ag-list li:first-child { border-top: 0 !important; }

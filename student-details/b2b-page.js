@@ -582,4 +582,6 @@
     if (justSaved) { list.reveal(justSaved); justSaved = ''; }
   }
   load().catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
+  // An approved registration (agent-requests-box.js) adds an agent: the list and its count are read again.
+  window.PartnersList = { reload: () => load().catch(() => {}) };
 })();
