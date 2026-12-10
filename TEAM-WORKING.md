@@ -42,6 +42,9 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 10 Dec 2026 | A | claude/a-speed | speed: All Students (7.8 s on live), Partners (9 s), Dashboard, the card; no change in behaviour | being built |
+| 10 Dec 2026 | A | claude/a-review6 | review of answers 73 and 75 as every team in the demo (payments, Missing details, opening season, commission row edits, part edits) | being built |
+| 10 Dec 2026 | A | (none) | live read-only check of wave 62 and a list of students with a CAS or visa date but no Payment Date, for the owner | being checked |
 | 10 Dec 2026 | A | master | wave 62 live (commit 9949a14, the first upload with scripts/live/upload.sh; account B then uploaded the same code again as 4e6f758, which live-commit.txt now holds: only upload.sh differs, which is never uploaded): answer 73 (Payment made by a saved payment only, Activity clearing Admin only, Missing details every open intake, every page opens on the current season), answer 75 (commission tables as details with an Edit on each rate; each panel part its own Edit), the reader for row-spanning tier tables | live |
 | 10 Dec 2026 | A | master | wave 61 live (commit dad6947): answer 74, West London's website, 600 rows a table; commission tables saved on live on the owner's word: Real Dreams Jan 2027 (83), Awarded Jan and April/May 2027 (114 each), Adventus Jan 2027 (380, read from its portal) | live |
 
