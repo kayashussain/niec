@@ -2,6 +2,10 @@
 
 Read this before proposing or building any change. README.md explains the system; this file holds the owner's standing decisions.
 
+**Two Claude accounts work on this repository** (the owner, 10 Dec 2026). Before any change read TEAM-WORKING.md: master is the truth, one
+uploader at a time (`bash scripts/live/upload.sh`, which locks, backs up, uploads, reads back and records the live commit), and
+section 4 there says who is doing what.
+
 ## The owner's decisions (29 Nov 2026)
 
 1. **Payment Stage, CAS Stage, CAS Issued, Visa Lodge and Visa Issued / Rejected are worked by Admin.** No team owns them.
