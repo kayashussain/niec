@@ -2211,6 +2211,10 @@ function createPortalApi({
     const bookedRows = () => { if (!booked) { const mt = mockTeam(); booked = mt ? mt.openRows() : new Set(); } return booked; };
     for (const { sheet, row } of visibleStudents(user)) {
       const stage = text(row[STATUS]);
+      // "Visas (every intake)": every saved Visa Received Date, as the Dashboard counts each intake's visas (decision 2), also of a
+      // student withdrawn or moved on since (account A's numbers round, 10 Dec 2026: 54 here against 56 on the Dashboards).
+      const visa = reached(row, stage).visa;
+      if (visa) totals.visas += 1;
       const card = all[row._id] || { notes: [], messages: [] };
       const last = lastContactAt(card);
       const lastDay = last ? dayNo(officeDay(last)) : null;
@@ -2224,11 +2228,13 @@ function createPortalApi({
         continue;
       }
       if (Teams.LEFT_STAGES.includes(stage)) continue; // left the way (shared/teams.js; Defer is counted just above; version 1.6: PCI Failed too)
-      const visa = reached(row, stage).visa;
-      if (visa) { totals.visas += 1; continue; }
-      totals.active += 1;
+      if (visa) continue; // counted above
+      // In progress as the Dashboard's "still active" (dashboard-stats.js): a student at Visa Issued with the day missing is not open
+      // work (it is listed under Details to check); counted here before, 173 against the Dashboards' 172 (numbers round, 10 Dec 2026).
+      const open = stage !== 'Visa Issued';
+      if (open) totals.active += 1;
       if (branchLook) missingOf(row, sheet, card, stage, wrong);
-      if (isoDate(row['APPLICATION SUBMISSION DATE'])) totals.applied += 1; // version 1.2: a real day, not any text
+      if (open && isoDate(row['APPLICATION SUBMISSION DATE'])) totals.applied += 1; // version 1.2: a real day, not any text
       const created = dateOf(row['APPLICATION SUBMISSION DATE']);
       if (stage === 'Inquiry') totals.inquiries += 1;
       if (stage === 'Mock Stage') totals.atMock += 1;
