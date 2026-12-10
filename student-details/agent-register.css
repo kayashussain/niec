@@ -11,3 +11,20 @@
 .ar-trap { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
 .ar-done { display: flex; flex-direction: column; gap: 14px; }
 .ar-done .bk-go { align-self: flex-start; }
+/* Answer 83 (10 Dec 2026): the help line under a box, the Bank details, and the Documents with the logo's small preview and the
+   certificate's file name. The file box is a tonal green button (the canvas), the real file input inside it, hidden but reachable. */
+.ar-help { color: #69707c; font-size: 12px; font-weight: 400; line-height: 1.4; }
+.ar-docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ar-file { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 13px; font-weight: 500; color: #3d434d; }
+.ar-file-label b { color: #b42318; font-weight: 500; }
+.ar-file-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ar-logo-preview, .ar-doc-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px dashed #c9ced6; border-radius: 10px; background: #f7f8fa; color: #69707c; overflow: hidden; }
+.ar-logo-preview.has-logo { border-style: solid; border-color: #e7e9ee; background: #fff; }
+.ar-logo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.ar-file-pick { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bk-form label.ar-file-btn { position: relative; display: inline-flex; flex-direction: row; align-items: center; align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 10px; background: #e6f2ea; color: #14532d; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.bk-form label.ar-file-btn:hover { background: #d5eadc; }
+.ar-file-btn input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ar-file-btn:focus-within { outline: 2px solid #166534; outline-offset: 2px; }
+.ar-file-name { color: #69707c; font-size: 12px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ar-file-name.is-chosen { color: #16181d; }

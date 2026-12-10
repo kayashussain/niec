@@ -48,12 +48,16 @@
   const BRANDS = ((window.PartnerBrands && window.PartnerBrands.BRANDS) || []).map((b) => [b.test, b.logo, b.website]);
   const LOGOS = BRANDS.map(([re, file]) => [re, file]);
   const websiteOf = (name) => ((BRANDS.find(([re]) => re.test(String(name || ''))) || [])[2] || '');
-  const avatar = (name, big) => {
-    const hit = LOGOS.find(([re]) => re.test(String(name || '')));
-    if (!hit) return el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
+  // Answer 83: an agent's own logo (sent with its registration, or uploaded by Admin or the Manager on its card), for those who may see
+  // it (the server answers the list to Admin and the Manager only); every other agent keeps its initials.
+  let agentLogos = {};
+  const avatar = (name, big, id) => {
+    const own = KIND === 'agents' && id && agentLogos[id] ? `/api/agents/${id}/papers/logo/${agentLogos[id]}` : '';
+    const hit = own ? null : LOGOS.find(([re]) => re.test(String(name || '')));
+    if (!hit && !own) return el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
     const m = el('span', `bp-avatar has-logo${big ? ' is-big' : ''}`);
     const img = document.createElement('img');
-    img.src = '/partner-logos/' + hit[1]; img.alt = ''; img.decoding = 'async';
+    img.src = own || '/partner-logos/' + hit[1]; img.alt = ''; img.decoding = 'async';
     img.addEventListener('error', () => { m.classList.remove('has-logo'); m.textContent = initialsOf(name); });
     m.append(img);
     return m;
@@ -123,7 +127,7 @@
   }
   function addOne() {
     window.Portal.dialog(KIND === 'agents' ? 'Add an agent' : 'Add a partner', (body, close) => {
-      const name = field(KIND === 'agents' ? 'Agent name' : 'Partner name', { max: 120, required: true, wide: true, placeholder: KIND === 'agents' ? 'The business that sends you students' : 'The business you apply through' });
+      const name = field(KIND === 'agents' ? 'Company legal name' : 'Partner name', { max: 120, required: true, wide: true, placeholder: KIND === 'agents' ? 'The business that sends you students' : 'The business you apply through' });
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       const ok = btn('btn btn-primary', 'Add', async () => {
@@ -186,7 +190,7 @@
     const canEdit = !viewer() && !settingUp();
     actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? edit(p.id) : open(p.id))));
     return {
-      id: p.id, name: p.name, avatar: avatar(p.name), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
+      id: p.id, name: p.name, avatar: avatar(p.name, false, p.id), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
       sub: p.status === 'Ended' ? PL.endedLine(p) : '',
       cells: { place: p.city, agreement: PL.agreementText(isoDay(p.agreementStart) || p.agreementStart, isoDay(p.agreementEnd) || p.agreementEnd), login: KIND === 'b2b' ? PL.loginCell(p) : null, contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
       search: [k.name, k.email, k.phone].filter(Boolean).join(' '),
@@ -330,7 +334,7 @@
     if (p.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(p)));
     const nums = el('div', 'bp-hero-nums');
     [[st.students, st.students === 1 ? 'student' : 'students'], [st.visas, st.visas === 1 ? 'visa' : 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
-    hero.append(avatar(p.name, true), words, nums);
+    hero.append(avatar(p.name, true, p.id), words, nums);
     page.append(hero);
     const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); page.append(s); return { s, hd }; };
     const none = (t = 'Not entered yet') => el('p', 'bp-none', t);
@@ -467,7 +471,7 @@
     if (p.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(p)}. The students who went through it keep it on their row and card.`));
     // How to apply, ready to use as on the list before (Open portal, the login with copy buttons), above the steps that change it.
     let n = 0;
-    const name = field('Name', { value: p.name, max: 120 });
+    const name = field(KIND === 'agents' ? 'Company legal name' : 'Name', { value: p.name, max: 120 }); // answer 83: an agent's name is its legal name
     const status = field('Status', { kind: 'select', choices: data.statuses, value: p.status });
     const blank = status.input.querySelector('option[value=""]'); if (blank) blank.remove();
     const city = field('City or country', { value: p.city, max: 300 });
@@ -568,7 +572,9 @@
   function closeEditor() { PL.close(); }
 
   async function load() {
+    const logos = KIND === 'agents' ? fetch('/api/agent-papers/logos', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((x) => (x && x.logos) || {}).catch(() => ({})) : null;
     data = await api(API);
+    if (logos) agentLogos = await logos;
     if (window.PartnersSwitch) window.PartnersSwitch.update(data); // the tab's count follows the list (full check, admin 7)
     if (!viewer()) { const c = document.querySelector('#pageTitle .p-chip'); if (c) c.hidden = true; } // others look at it too now
     if (settingUp()) $('intro').textContent = 'How to apply and who to contact.';

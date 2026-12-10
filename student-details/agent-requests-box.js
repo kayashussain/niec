@@ -32,7 +32,8 @@
     };
     const one = (r) => `<div class="ag-request" data-id="${esc(r.id)}">
         <div class="ag-request-top"><div><label class="ag-pick"><input type="checkbox" data-role="pick" aria-label="Select the request of ${esc(r.company)}"> <b>${esc(r.company)}</b></label><span class="ag-dim">Registered ${esc(when(r.at))}</span></div><span class="ag-pill warn">Waiting for approval</span></div>
-        <dl class="ag-kv" style="margin-top:10px"><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Email</dt><dd>${esc(r.email)}</dd><dt>Phone</dt><dd>${esc(r.phone)}</dd><dt>City and country</dt><dd>${esc(r.place)}</dd><dt>Address</dt><dd>${esc(r.address)}</dd><dt>Website</dt><dd>${r.website ? esc(r.website) : '<span class="ag-no">None</span>'}</dd><dt>Username</dt><dd>${esc(r.username)}</dd></dl>
+        <dl class="ag-kv" style="margin-top:10px"><dt>Company legal name</dt><dd>${esc(r.company)}</dd><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Email</dt><dd>${esc(r.email)}</dd><dt>Phone</dt><dd>${esc(r.phone)}</dd><dt>City and country</dt><dd>${esc(r.place)}</dd><dt>Address</dt><dd>${esc(r.address)}</dd><dt>Website</dt><dd>${r.website ? esc(r.website) : '<span class="ag-no">None</span>'}</dd><dt>Username</dt><dd>${esc(r.username)}</dd></dl>
+        <div class="agp-parts" data-role="papers"></div>
         <div class="ag-form" style="margin-top:12px"><label>On Partners > Agents<select class="ag-input" data-role="link"><option value="">Add ${esc(r.company)} as a new agent</option>${agents.map((a) => `<option value="${esc(a.id)}"${a.name === r.company ? ' selected' : ''}>Link to ${esc(a.name)}</option>`).join('')}</select></label></div>
         <p class="ag-dim ag-logins" data-role="logins" hidden></p>
         <label class="ag-second" data-role="second" hidden><input type="checkbox" data-role="secondOwner"> <span data-role="secondText"></span></label>
@@ -40,7 +41,19 @@
         <p class="ag-msg" data-role="msg"></p>
         <div class="ag-actions"><button type="button" class="ag-btn ag-danger" data-act="refuse">Refuse</button><button type="button" class="ag-btn" data-act="approve">Approve</button></div>
       </div>`;
-    const past = (r) => `<li><div class="ag-what"><b>${esc(r.company)}</b><small>${r.status === 'approved' ? 'Approved' : `Refused: ${esc(r.reason || '')}`} by ${esc(r.decidedBy || '')}, ${esc(when(r.decidedAt))}</small></div><span class="ag-pill ${r.status === 'approved' ? 'ok' : 'off'}">${r.status === 'approved' ? 'Approved' : 'Refused'}</span></li>`;
+    const past = (r) => `<li><div class="ag-what"><b>${esc(r.company)}</b><small>${r.status === 'approved' ? 'Approved' : `Refused: ${esc(r.reason || '')}`} by ${esc(r.decidedBy || '')}, ${esc(when(r.decidedAt))}</small>${r.status === 'refused' && r.files && Object.keys(r.files).length ? `<details class="agp-sent"><summary class="ag-dim">What was sent</summary><div class="agp-parts" data-papers="${esc(r.id)}"></div></details>` : ''}</div><span class="ag-pill ${r.status === 'approved' ? 'ok' : 'off'}">${r.status === 'approved' ? 'Approved' : 'Refused'}</span></li>`;
+    // Answer 83: the bank details and the two documents a registration sent (Admin and the Manager receive them; Business Development
+    // does not, and sees neither part).
+    const papers = (host, r) => {
+      const P = window.AgentPapers;
+      if (!host || !P || !r.files) return;
+      const part = (title, node) => { const s = P.el('div', 'agp-part'); s.append(P.el('h4', 'agp-h', title), node); host.append(s); };
+      part('Bank details', P.bank(r.bank || null, { open: true }));
+      const docs = P.el('div', 'agp-docs');
+      const url = (k) => `/api/agent-requests/${encodeURIComponent(r.id)}/files/${k}`;
+      docs.append(P.doc('Company logo', r.files.logo || null, url('logo'), { logo: true }), P.doc('Business registration certificate', r.files.certificate || null, url('certificate')));
+      part('Documents', docs);
+    };
     const bulk = waiting.length > 1 ? `<div class="ag-bulk" data-role="bulk"><span class="ag-dim" data-role="picked">Tick requests to refuse several at once.</span>
         <div data-role="bulkArea" hidden><label class="ag-dim" style="display:block">Why are they refused? (one reason, kept with each request)<textarea class="ag-input" data-role="bulkReason" maxlength="500"></textarea></label></div>
         <p class="ag-msg" data-role="bulkMsg"></p>
@@ -64,8 +77,10 @@
         try { const out = await api('/api/agent-requests/refuse', { ids, reason: bulkEl.querySelector('[data-role="bulkReason"]').value }); toast(`Refused ${out.refused}.`); mount(box, { onCount, onApproved }); } catch (err) { bmsg.textContent = err.message; btn.disabled = false; }
       });
     }
+    box.querySelectorAll('[data-papers]').forEach((host) => papers(host, decided.find((x) => x.id === host.dataset.papers)));
     box.querySelectorAll('.ag-request').forEach((el) => {
       const id = el.dataset.id;
+      papers(el.querySelector('[data-role="papers"]'), waiting.find((x) => x.id === id));
       const msg = el.querySelector('[data-role="msg"]');
       const sel = el.querySelector('[data-role="link"]');
       const second = el.querySelector('[data-role="second"]');

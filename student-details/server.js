@@ -240,6 +240,7 @@ const STATIC_FILES = {
   '/bd-page.js': 'text/javascript; charset=utf-8',
   '/agent-admin.js': 'text/javascript; charset=utf-8',
   '/agent-requests-box.js': 'text/javascript; charset=utf-8',
+  '/agent-papers.js': 'text/javascript; charset=utf-8', // answer 83: an agent's bank details and registration documents, drawn
   // Answer 81 (10 Dec 2026, agent-sic.js): All Students' outcome tabs and Applications view, the Commission download and Your earnings
   // (the agent's pages) and Payments to the agent (Partners > Agents). The student sign-up link is removed (answer 82).
   '/agent-sic-page.js': 'text/javascript; charset=utf-8',
@@ -1773,9 +1774,11 @@ portalBookings = mockTeam;
 // Agents and Business Development (answer 76, 10 Dec 2026; agent-portal.js): the registration requests (agent-requests.json) and the
 // agents' own answers.
 const agentRequests = require('./agent-requests').createAgentRequests(DATA_DIR);
+// Answer 83: an agent's bank details, logo and business registration certificate (agent-docs.js), from its registration on.
+const agentDocs = require('./agent-docs').createAgentDocs({ dir: DATA_DIR });
 const agentPortal = require('./agent-portal').createAgentPortal({
   accounts, agents, b2b, direct, applyThrough, facts, planning, activity, portal, cards, getWorkbook: () => current,
-  mockTeam: () => portalBookings, requests: agentRequests, partnerProfile, studentFiles,
+  mockTeam: () => portalBookings, requests: agentRequests, partnerProfile, studentFiles, agentDocs,
 });
 // Answer 81 (10 Dec 2026, agent-sic.js): the agent's outcomes and applications, its earnings and payment requests, Payments to the agent
 // on Partners > Agents. The student sign-up link of answer 81 is removed (answer 82: no student access).

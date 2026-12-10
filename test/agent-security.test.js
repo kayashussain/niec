@@ -20,6 +20,7 @@ const { spawn } = require('node:child_process');
 const { hashPassword } = require('../shared/accounts');
 const { buildDemo, seedDemoUniversities } = require('../scripts/demo-data');
 const { tempDir } = require('./helpers/temp-dir');
+const { REG_EXTRA } = require('./helpers/agent-reg');
 const { freePort } = require('./helpers/free-port');
 const AgentNames = require('../shared/agent-names');
 
@@ -91,7 +92,7 @@ async function demoServer(t, change = () => {}) {
 let formN = 0;
 const form = (extra = {}) => {
   formN += 1;
-  return { company: `Made Up Agency ${formN} (test)`, owner: `Ram Made Up ${formN}`, email: `ram${formN}@example.com`, phone: '+977 9800012345', place: 'Kathmandu, Nepal', address: 'Street 1, Kathmandu', website: '', username: `madeup${formN}`, password: 'Long-River-Pass-77', password2: 'Long-River-Pass-77', ...extra };
+  return { company: `Made Up Agency ${formN} (test)`, owner: `Ram Made Up ${formN}`, email: `ram${formN}@example.com`, phone: '+977 9800012345', place: 'Kathmandu, Nepal', address: 'Street 1, Kathmandu', website: '', username: `madeup${formN}`, password: 'Long-River-Pass-77', password2: 'Long-River-Pass-77', ...REG_EXTRA, ...extra };
 };
 const requestOf = async (admin, username) => (await admin('GET', '/api/agent-requests')).json.requests.find((r) => r.username === username);
 

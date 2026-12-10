@@ -404,4 +404,58 @@ function seedDemoUniversities(dir, today) {
   writeFileAtomic(path.join(dir, 'course-links.json'), JSON.stringify(links, null, 1));
 }
 
-module.exports = { buildDemo, seedDemoUniversities };
+// Answer 83: made-up company papers for the demo (never real): a small logo drawn here as a PNG, a one-page certificate PDF that says it
+// is a demo, and made-up bank details. Kept with the first demo agent and with the waiting registration request.
+function demoLogoPng(rgb = [20, 83, 45], size = 96) {
+  const zlib = require('zlib');
+  const crc = (buf) => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return (~c) >>> 0; };
+  const chunk = (type, data) => { const t = Buffer.from(type, 'latin1'); const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const c = Buffer.alloc(4); c.writeUInt32BE(crc(Buffer.concat([t, data]))); return Buffer.concat([len, t, data, c]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(size, 0); head.writeUInt32BE(size, 4); head[8] = 8; head[9] = 2; head[10] = 0; head[11] = 0; head[12] = 0;
+  const rows = [];
+  for (let y = 0; y < size; y += 1) {
+    const line = Buffer.alloc(1 + size * 3);
+    for (let x = 0; x < size; x += 1) {
+      // A green square with a white ring and a white bar: a plain made-up mark.
+      const dx = x - size / 2; const dy = y - size / 2; const r = Math.sqrt(dx * dx + dy * dy);
+      const white = (r > size * 0.26 && r < size * 0.36) || (Math.abs(dy) < size * 0.05 && Math.abs(dx) < size * 0.2);
+      const px = white ? [255, 255, 255] : rgb;
+      line[1 + x * 3] = px[0]; line[2 + x * 3] = px[1]; line[3 + x * 3] = px[2];
+    }
+    rows.push(line);
+  }
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
+}
+function demoCertificatePdf(company) {
+  const words = `DEMO ONLY: made-up business registration certificate of ${String(company).replace(/[()\\]/g, '')}`;
+  const stream = `BT /F1 12 Tf 40 120 Td (${words}) Tj ET`;
+  const objs = [
+    '<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 260]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+    `<</Length ${stream.length}>>stream\n${stream}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+  ];
+  let out = '%PDF-1.4\n';
+  const at = [];
+  objs.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj${o}endobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+// Writes the papers of the first demo agent and the files of the waiting request; returns what the request keeps (bank sealed, files).
+function seedAgentPapers(dir, { agentId, agentName, requestId, requestCompany }) {
+  const docs = require('../student-details/agent-docs').createAgentDocs({ dir });
+  const file = (kind, bytes, name) => docs.checkBytes(kind, bytes, name);
+  if (agentId) {
+    docs.setBank(agentId, { holder: `${agentName} Pvt Ltd (demo)`, bank: 'Made Up Bank (demo)', branch: 'Lakeside, Pokhara (demo)', account: '0012 3456 7890 1234', swift: 'DEMONPKA' }, 'Owner Demo');
+    docs.addFile(agentId, 'logo', file('logo', demoLogoPng([20, 83, 45]), 'demo-logo.png'), 'Owner Demo');
+    docs.addFile(agentId, 'certificate', file('certificate', demoCertificatePdf(agentName), 'demo-registration-certificate.pdf'), 'Owner Demo');
+  }
+  if (!requestId) return null;
+  const bank = docs.checkBank({ holder: `${requestCompany} (demo)`, bank: 'Another Made Up Bank (demo)', branch: 'Putalisadak, Kathmandu (demo)', account: '9876 5432 1000', swift: '' }).bank;
+  const files = docs.saveRequestFiles(requestId, {
+    logo: file('logo', demoLogoPng([30, 64, 120]), 'everest-demo-logo.png'),
+    certificate: file('certificate', demoCertificatePdf(requestCompany), 'everest-demo-certificate.pdf'),
+  });
+  return { bank: docs.sealBank(bank), files };
+}
+
+module.exports = { buildDemo, seedDemoUniversities, seedAgentPapers, demoLogoPng, demoCertificatePdf };

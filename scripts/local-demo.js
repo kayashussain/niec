@@ -52,9 +52,11 @@ if (!keep) {
     { ...person('agentowner', 'Hari Agent (demo)', 'agent', []), agent: demo.agents[0].id, agentOwner: true },
     { ...person('agentmember', 'Gita Agent Team (demo)', 'agent', []), agent: demo.agents[0].id, agentOwner: false },
   ] });
-  // One agent registration waiting for approval (answer 76.1; made up, its password is the demo password).
+  // One agent registration waiting for approval (answer 76.1; made up, its password is the demo password). Answer 83: the first demo
+  // agent and this request have made-up bank details, a made-up logo and a tiny made-up certificate PDF (scripts/demo-data.js).
+  const papers = require('./demo-data').seedAgentPapers(studentsDir, { agentId: demo.agents[0].id, agentName: demo.agents[0].name, requestId: 'a9e000000001', requestCompany: 'Everest Pathways' });
   write('agent-requests.json', { requests: [{ id: 'a9e000000001', company: 'Everest Pathways (demo)', owner: 'Mina Sherpa (demo)', email: 'mina@example.com', phone: '+977 9800011122', place: 'Kathmandu, Nepal',
-    address: 'Putalisadak, Kathmandu (demo)', website: 'https://example.com', username: 'everestdemo', passwordHash: hash, status: 'pending', at: new Date(Date.now() - 2 * 3600000).toISOString() }] });
+    address: 'Putalisadak, Kathmandu (demo)', website: 'https://example.com', username: 'everestdemo', passwordHash: hash, ...(papers || {}), status: 'pending', at: new Date(Date.now() - 2 * 3600000).toISOString() }] });
   // The Mock Team's Bookings (made up): Bikram's link set up, slots Sunday to Friday, and a few mocks booked by made-up students at
   // Mock Stage (one already over and not answered, so the window after a mock shows).
   write('mock-bookings.json', demoBookings(demo.workbook, bikram.id));
