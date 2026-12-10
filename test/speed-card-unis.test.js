@@ -23,6 +23,17 @@ test('a page with the menu names apple.css, chrome.css and their fonts in its he
   assert.ok(head.includes('href="/fonts/ibm-plex-sans-latin.woff2" as="font"'));
   assert.ok(!head.includes('roboto-latin.woff2'), 'Roboto is drawn on no page, so it is not fetched early (speed, 7 Dec 2026)');
   assert.ok(!serve.page('/b.html').includes('chrome.css'), 'a page without the menu is left as it is');
+  // Speed (10 Dec 2026): All Students measures its columns in the page's own font (Roboto in the Chrome look, app.js bodyFont), so
+  // its page fetches Roboto early; it used to arrive after the students were drawn, and the whole sheet was styled and measured again.
+  fs.writeFileSync(path.join(dir, 's.html'), '<html><head><title>s</title></head><body><script src="header.js"></script><script src="session.js" data-early="sheet"></script></body></html>');
+  const sheet = createStaticServer(dir, { '/s.html': 'text/html; charset=utf-8' }).page('/s.html');
+  const sheetHead = sheet.slice(0, sheet.indexOf('</head>'));
+  assert.ok(sheetHead.includes('<link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin />'), 'All Students fetches its measuring font early');
+  assert.ok(sheetHead.includes('href="/fonts/ibm-plex-sans-latin.woff2" as="font"'));
+  const app = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'app.js'), 'utf8');
+  const ask = app.indexOf('document.fonts.load(cellFont())');
+  assert.ok(ask > 0 && ask < app.indexOf('\n  loadData();'), 'and asks for it (the font cellFont measures in) before the students are drawn');
+  assert.ok(app.includes('const cellFont = () => `400 15px ${bodyFont()}`;'), 'the same font the columns are measured in');
 });
 
 test('every page that loads header.js gets the early fetches; none names a font twice', () => {

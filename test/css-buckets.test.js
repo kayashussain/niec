@@ -93,6 +93,16 @@ test('the forms it splits and the forms it keeps as written', () => {
   assert.deepStrictEqual(splitSelector('x :where(.a, button)'), ['x :where(.a)', 'x :where(button)']);
   // The list weighs as its heaviest name (".b > i": a class and a type); each selector written carries that weight.
   assert.deepStrictEqual(splitSelector('h :is(.a, .b > i)'), ['h :where(.a):not(.sr360-pad):not(sr360-pad)', 'h :where(.b > i):not(.sr360-pad):not(sr360-pad)']);
+  // Speed (10 Dec 2026): a name with a combinator in it is filed by its own last part, and one whose last part is itself a list is
+  // split first; each keeps the weight of the whole list (":has()" weighs as its heaviest argument, as ":is()").
+  assert.deepStrictEqual(splitSelector('h :where(main.ac-page .tile-label, .ev-band > div > span)'), ['h :where(main.ac-page .tile-label)', 'h :where(.ev-band > div > span)']);
+  assert.deepStrictEqual(splitSelector('h :is(.tda-seg > .tda-view, .tabs > :is(button, a)):hover'),
+    ['h :where(.tda-seg > .tda-view):not(.sr360-pad):not(.sr360-pad):hover', 'h :where(.tabs>:where(button):not(sr360-pad)):not(.sr360-pad):not(.sr360-pad):hover', 'h :where(.tabs>:where(a):not(sr360-pad)):not(.sr360-pad):not(.sr360-pad):hover']);
+  assert.deepStrictEqual(splitSelector('td :is(.f.e, select.s:has(> option:checked))'),
+    ['td :where(.f.e):not(.sr360-pad):not(.sr360-pad):not(sr360-pad):not(sr360-pad)', 'td :where(select.s:has(> option:checked)):not(.sr360-pad):not(.sr360-pad):not(sr360-pad):not(sr360-pad)']);
+  // A name whose own last part cannot be filed stays in the list with the others like it.
+  assert.deepStrictEqual(splitSelector('x :where(.a .b, .c *)'), ['x :where(.a .b)', 'x :where(.c *)']);
+  for (const keep of ['x :where(.r.head *, .d.head *)', 'b :is(main.p, body.q main.p) :not(svg)']) assert.deepStrictEqual(splitSelector(keep), [keep]);
   // Kept as written: already filed, nothing to file, an unknown state, an escaped name, a pseudo-element inside the list.
   for (const keep of ['.a :is(.b, .c).d', 'x *', 'x :focus-visible', 'x :is(.a, :-moz-focusring)', 'x :is(.w-1\\/2, .b)', 'x :is(.a, ::before)']) assert.deepStrictEqual(splitSelector(keep), [keep]);
   // Rules with rules inside them, @font-face and @keyframes are sent as they are.
