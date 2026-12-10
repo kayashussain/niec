@@ -620,3 +620,19 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     has the **UK contact number** (same column, 40 characters, same rights as Edit profile). The Application tab has **one document
     "English Test Report / Medium Of Instruction"** (the English Test Report's key): either kind of file completes it; a Medium Of
     Instruction kept before shows in it and stays readable under its own key (`olderOf`), never uploaded to again. See `test/answer-80.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 84: a deferral keeps the progress)
+
+84. **A deferred student who has an application keeps its progress** (approved as multiple choice, the stored data too). Admin or the
+    Manager choosing Defer on All Students for a student with an application (an applied course or an offer on the card, or an
+    application or offer day) is asked **"Defer to which intake?"** (the later intakes, the next one chosen), then what will be saved;
+    the student moves there at **Application Stage**, every cell and the card kept, the row marked `_deferredFrom` {from, to, on, by};
+    one line in Notes and history ("Deferred from ... to ..., kept at Application Stage") and one in Activity. A Defer set by a team on
+    such a student waits (a ⚠ in its stage cell, for Admin a button to the same question). **A student with no application is deferred
+    as before** (the next intake, back at Inquiry, the Follow-up Team's own, answer 40). The card says "Deferred from Sep Intake 2026 to
+    Jan Intake 2027 on 10 Dec 2026" on top and, on the Application tab ("Deferred offer"), asks in red for the **Defer Offer Requested
+    Date** and **Defer Offer Received Date** (new columns beside the offer day, kept off the All Students view as the offer days are; a
+    real day, not in the future, received not before requested; Check before saving; never filled in by itself) and the document
+    **"Deferred Offer Letter"**; the first offer's days stay as history. **"Offer Letter"** is a new Application tab document, optional
+    until an offer is recorded. Who edits: as the Offer received day (the Application Team, Admin, the Manager, a branch on its own
+    students). Nothing moves a stage by itself. `GET|POST /api/cards/:id/defer`, `POST /api/cards/:id/deferral`; see `test/answer-84.test.js`.

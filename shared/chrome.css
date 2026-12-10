@@ -17189,6 +17189,16 @@ html.app-chrome, .app-chrome body {
   font-size: 12px;
   font-weight: 500;
 }
+.app-chrome:not([data-theme="dark"]) button.defer-warning-flag.defer-choose {
+  border: 0;
+}
+.app-chrome button.defer-warning-flag.defer-choose {
+  font-family: inherit;
+  line-height: inherit;
+}
+.app-chrome:not([data-theme="dark"]) button.defer-warning-flag.defer-choose:focus-visible {
+  outline: 2px solid currentColor;
+}
 .app-chrome:not([data-theme="dark"]) .help-btn {
   border: 1px solid var(--border-strong);
   background: none;

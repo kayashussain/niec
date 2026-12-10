@@ -2699,6 +2699,22 @@ function createPortalApi({
   }
   const studentFilesMax = () => require('./student-files').MAX_BYTES;
   // What an option holds about an application (not a shortlisted course): the Follow-up Team never writes these.
+  // Answer 84: the intakes after this one, in the order All Students has them (the next first); hidden ones are not offered.
+  const laterIntakes = (sheetId) => { const all = getWorkbook().sheets; const i = all.findIndex((s) => s.id === sheetId); return i === -1 ? [] : all.slice(i + 1).filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name })); };
+  const DEFER_REFUSAL = 'Only Admin and the Manager choose the intake a student is deferred to.';
+  // Who changes the Defer Offer days: as the Offer received day (Teams.canEdit), on a student this account may change, with the
+  // Application tab's edit (the Application Team, Admin, the Manager, a branch on its own students; never the Mock or Follow-up Team).
+  const deferDatesRight = (user, found) => canChange(user, found) && Boolean(cardTabsOf(user, found).edit.application) && Teams.canEdit(user, 'OFFER RECEIVED DATE', found.row);
+  // A sheet saved before answer 84 gets the two columns beside the offer day (workbook.js does it at every load; here for a sheet in hand).
+  const withDeferColumns = (sheet) => {
+    let cols = Array.isArray(sheet.columns) ? sheet.columns : [];
+    [['DEFER OFFER REQUESTED DATE', 'OFFER RECEIVED DATE'], ['DEFER OFFER RECEIVED DATE', 'DEFER OFFER REQUESTED DATE']].forEach(([c, after]) => {
+      if (cols.includes(c)) return;
+      const i = cols.indexOf(after);
+      cols = i === -1 ? [...cols, c] : [...cols.slice(0, i + 1), c, ...cols.slice(i + 1)];
+    });
+    return cols === sheet.columns ? sheet : { ...sheet, columns: cols };
+  };
   const APPLICATION_KEYS = ['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'sent', 'rank', 'taskId'];
 
   async function handleCard(req, res, urlPath) {
@@ -2715,7 +2731,7 @@ function createPortalApi({
       }
       return sendPlainJSON(to, status, b);
     };
-    const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks|intake)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
+    const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks|intake|defer|deferral)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
     if (!m) return false;
     const [, rowId, part, sub, del] = m;
     let found = rowIndex().get(rowId);
@@ -2751,7 +2767,9 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user) },
+          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user), deferDates: Boolean(Fields.deferredOf(found.row)) && deferDatesRight(req.user, found) },
+          // Answer 84: where a deferred student came from and when (the card's banner); null for every other student.
+          deferral: (() => { const d = Fields.deferredOf(found.row); return d ? { from: text(d.from), to: text(d.to), on: text(d.on) } : null; })(),
           // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager only.
           ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
@@ -2777,6 +2795,14 @@ function createPortalApi({
         const shown = entry ? messageFor(req.user, found, entry, Teams.seesStageTabs(req.user, found.row) ? [] : stageValuesOf(found.row, card), words || '') : null;
         if (!entry) sendJSON(res, 404, { error: 'No such message.' });
         else sendJSON(res, 200, { message: shown.message, text: shown.text || '' });
+        return true;
+      }
+      // Answer 84: what "Defer" on All Students asks Admin and the Manager about this student: whether it has an application (then it
+      // keeps its progress and the window asks for the intake) and the later intakes, the next one first.
+      if (part === 'defer' && !sub && !del) {
+        if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: DEFER_REFUSAL }); return true; }
+        const later = laterIntakes(found.sheet.id);
+        sendJSON(res, 200, { application: Fields.hasApplication(found.row, (card && card.options) || []), from: { id: found.sheet.id, name: found.sheet.name }, stage: text(found.row[STATUS]), name: nameOf(found.row) || '', intakes: later, next: later.length ? later[0].id : '' });
         return true;
       }
       send(res, 405, 'Method not allowed');
@@ -2816,6 +2842,80 @@ function createPortalApi({
       try { cards.addNote(rowId, { kind: 'stage', text: line }, by(req)); } catch (e) { console.error('[move intake note]', e); }
       note(req, [`${nameOf(found.row) || 'A student'}: moved from ${found.sheet.name} to ${target.name} (stage stays ${text(found.row[STATUS]) || 'empty'})`], 'Moved to another intake');
       sendJSON(res, 200, { ok: true, from: { id: found.sheet.id, name: found.sheet.name }, to: { id: target.id, name: target.name }, revision: next.revision });
+      return true;
+    }
+    // Answer 84 (the owner, 10 Dec 2026): a deferred student who has an application keeps its progress. Admin or the Manager chooses the
+    // intake (a later one; the window offers the next first); the row goes to the end of that intake with every cell and mark, the card
+    // untouched, at Application Stage, and the row keeps where from and when (`_deferredFrom`). One line in Notes and history (its words
+    // "Deferred from" let the figures tell the two intakes apart, as for a student deferred at Inquiry) and one in Activity. Nothing is
+    // filled in: the Defer Offer days and the Deferred Offer Letter are asked on the card. A student with no application is refused here:
+    // All Students defers it as before (Inquiry, the next intake). `from` is the intake the window showed (a student moved meanwhile: 409).
+    if (part === 'defer') {
+      if (sub || del) { send(res, 404, 'Not found'); return true; }
+      if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: DEFER_REFUSAL }); return true; }
+      const body = await bodyOf(req, res);
+      if (!body) return true;
+      if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      const wb = getWorkbook();
+      if (text(body.from) !== found.sheet.id) {
+        sendJSON(res, 409, { error: `${nameOf(found.row) || 'This student'} was moved to ${found.sheet.name} while this window was open. Nothing was changed. Close the window to see it.`, intake: found.sheet.name });
+        return true;
+      }
+      if (!Fields.hasApplication(found.row, (card && card.options) || [])) { sendJSON(res, 400, { error: 'This student has no application yet, so Defer works as before: the student goes to the next intake at Inquiry.' }); return true; }
+      const target = laterIntakes(found.sheet.id).find((s) => s.id === text(body.to));
+      if (!target) { sendJSON(res, 400, { error: 'Choose a later intake to defer to.' }); return true; }
+      const stageWas = text(found.row[STATUS]);
+      const on = cards.today();
+      const moved = { ...found.row, [STATUS]: 'Application Stage', _deferredFrom: { from: found.sheet.name, fromId: found.sheet.id, to: target.name, toId: target.id, on, by: by(req) } };
+      delete moved._deferredInto; // the mark of a student brought back at Inquiry: this one is not at Defer
+      const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => {
+        if (sh.id === found.sheet.id) return { ...sh, rows: sh.rows.filter((r) => r._id !== rowId) };
+        if (sh.id === target.id) return withDeferColumns({ ...sh, rows: [...sh.rows, moved] });
+        return sh;
+      }) };
+      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[defer]', e); sendJSON(res, 500, { error: 'The change could not be saved on the server. Please try again in a moment.' }); return true; }
+      const line = `Deferred from ${found.sheet.name} to ${target.name}, kept at Application Stage${stageWas && stageWas !== 'Application Stage' ? ` (was ${stageWas})` : ''}. Everything on the student is kept; the Defer Offer days and the Deferred Offer Letter are asked on the Application tab.`;
+      try { cards.addNote(rowId, { kind: 'stage', text: line }, by(req)); cards.setFollow(rowId, { from: found.sheet.name }, by(req)); } catch (e) { console.error('[defer note]', e); }
+      note(req, [`${nameOf(found.row) || 'A student'}: deferred from ${found.sheet.name} to ${target.name} with the application kept (stage ${stageWas || 'empty'} to Application Stage)`], 'Deferred a student');
+      sendJSON(res, 200, { ok: true, from: { id: found.sheet.id, name: found.sheet.name }, to: { id: target.id, name: target.name }, stage: 'Application Stage', revision: next.revision });
+      return true;
+    }
+    // Answer 84: the Defer Offer Requested and Received days of a deferred student, by whoever may change the Application tab's days
+    // (the Application Team, Admin, the Manager, a branch on its own students: as the Offer received day). A real day, not in the
+    // future, received not before requested; shown first (`preview`) and written only once confirmed (the rule of 16 Nov 2026).
+    if (part === 'deferral') {
+      if (sub || del) { send(res, 404, 'Not found'); return true; }
+      const body = await bodyOf(req, res);
+      if (!body) return true;
+      if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      if (!deferDatesRight(req.user, found)) { sendJSON(res, 403, { error: 'The Defer Offer days are changed by the Application Team, Admin, the Manager or the student\'s branch.' }); return true; }
+      if (!Fields.deferredOf(found.row)) { sendJSON(res, 400, { error: 'Only a deferred student has Defer Offer days.' }); return true; }
+      const fields = body.fields && typeof body.fields === 'object' ? body.fields : {};
+      const changes = {};
+      for (const col of Object.keys(fields)) {
+        if (!Fields.DEFER_COLUMNS.includes(col)) { sendJSON(res, 400, { error: 'That detail cannot be changed here.' }); return true; }
+        const v = realDay(fields[col]);
+        if (v === null) { sendJSON(res, 400, { error: `${Fields.DEFER_LABELS[col]}: choose a real date.` }); return true; }
+        if (v !== text(found.row[col])) changes[col] = v;
+      }
+      if (body.seen && typeof body.seen === 'object') {
+        const clash = Object.keys(changes).find((c) => Object.prototype.hasOwnProperty.call(body.seen, c) && text(found.row[c]) !== text(body.seen[c]) && text(found.row[c]) !== changes[c]);
+        if (clash) { sendJSON(res, 409, { error: `${Fields.DEFER_LABELS[clash]} was changed by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`, changedMeanwhile: clash }); return true; }
+      }
+      const refused = Fields.deferDatesProblem({ ...found.row, ...changes }, cards.today());
+      if (refused) { sendJSON(res, 400, { error: refused }); return true; }
+      if (body.preview === true) {
+        sendJSON(res, 200, { preview: { changes: Object.keys(changes).map((c) => ({ column: c, label: Fields.DEFER_LABELS[c], from: shown(found.row[c]), to: shown(changes[c]) })), warnings: [], kept: [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving never moves the stage.`] } });
+        return true;
+      }
+      if (body.confirmed !== true) { sendJSON(res, 400, { error: 'Check the days before saving: open the window again and confirm what will be saved.' }); return true; }
+      if (!Object.keys(changes).length) { sendJSON(res, 200, { ok: true, changed: [] }); return true; }
+      const wb = getWorkbook();
+      const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => (sh.id !== found.sheet.id ? sh : withDeferColumns({ ...sh, rows: sh.rows.map((r) => (r._id === rowId ? { ...r, ...changes } : r)) }))) };
+      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[defer days]', e); sendJSON(res, 500, { error: 'The change could not be saved on the server. Please try again in a moment.' }); return true; }
+      noteCardChanges(req, rowId, Object.keys(changes).map((c) => [Fields.DEFER_LABELS[c], found.row[c], changes[c]]));
+      note(req, Object.keys(changes).map((c) => `${nameOf(found.row) || 'A student'} › ${Fields.DEFER_LABELS[c]}: "${text(found.row[c]) || '(blank)'}" → "${changes[c] || '(blank)'}"`));
+      sendJSON(res, 200, { ok: true, changed: Object.keys(changes) });
       return true;
     }
     // Tasks: Admin and the Manager give one to a team (and remove it); the team (or Admin and the Manager) marks it complete or not.

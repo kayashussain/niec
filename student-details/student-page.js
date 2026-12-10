@@ -472,7 +472,7 @@
   // one window. Every save is written in the student's notes and can be undone for 5 seconds. The Application Team changes these
   // here, never on the sheet. Mock interviews are changed by the Mock Team (and Admin); the Application Team only looks.
   const rowOf = () => data.student.row || {};
-  const mayEdit = (col) => (data.can.cols || []).includes(col);
+  const mayEdit = (col) => (data.can.cols || []).includes(col) || Boolean(data.can.deferDates && F.DEFER_COLUMNS.includes(col)); // answer 84: the Defer Offer days
   const APP_EDIT = ['RECEIVING PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID', 'NOC', 'NOC NUMBER', 'MEDICAL REPORT'];
   // ---- University, Course and University partner on the card (the owner, 9 Dec 2026, CLAUDE.md answer 68) ----
   // Every team that works on the student changes them in Application details (the Mock Team and the Follow-up Team too, on their own
@@ -735,6 +735,23 @@
       setTimeout(() => { const f = form.querySelector('select:not([disabled]), input:not([disabled])'); if (f) f.focus(); }, 0);
     }, { wide: true });
   }
+  // ---- Answer 84: the deferral of a student who kept its application (the owner, 10 Dec 2026) ----
+  // The two days of the new offer, asked in red until saved (never filled in by itself: decision 2 and the rule of 16 Nov 2026), changed
+  // with Check before saving by whoever changes the Application tab's days. The first offer's days stay as they are, as history.
+  const editDeferral = () => checkedEdit('Deferred offer', F.DEFER_COLUMNS.map((c) => ({ col: c, label: F.DEFER_LABELS[c], kind: 'date' })),
+    { savedText: 'Deferred offer saved', url: `/api/cards/${encodeURIComponent(id)}/deferral`, undo: false, help: 'The days the deferred offer was asked for and received: the received day is not before the requested day, and neither is after today. The first offer\'s days stay as they are.' });
+  function deferralBox() {
+    const { sec, head } = box('Deferred offer', 'lg-deferral');
+    if (data.can.deferDates) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editDeferral }, 'Edit'));
+    const d = data.deferral;
+    const r = rowOf();
+    sec.append(detailsList([
+      ['Deferred from', d.from], ['Deferred to', d.to], ['Deferred on', d.on ? day(d.on) : 'Not recorded'],
+      ['Defer offer requested', r[F.DEFER_REQUESTED] ? day(r[F.DEFER_REQUESTED]) : ''],
+      ['Defer offer received', r[F.DEFER_RECEIVED] ? day(r[F.DEFER_RECEIVED]) : ''],
+    ]));
+    return sec;
+  }
   function mockInterviews() {
     const r = rowOf();
     const { sec, head } = box('Mock interviews', 'lg-mocks');
@@ -905,6 +922,7 @@
   // Pre-CAS Interview Result once the interview has a result; a payment receipt once its installment is recorded; the CAS Letter once
   // the CAS is received; the E-Visa and Share Code once the visa is received. Additional / Supporting Document is never required.
   function docDue(t) {
+    if (t.when) return F.documentWhen(t, deferCtx()); // answer 84: the Offer Letter once an offer is recorded; the Deferred Offer Letter when deferred
     if (!t.required) return false;
     if (t.tab === 'application') return true;
     if (t.tab === 'mock') return Boolean(cell('PRE CAS INTERVIEW'));
@@ -919,8 +937,13 @@
   function missingOn(tab) {
     // (Every detail the Profile table marks "Missing": an optional one, Gender, is shown as "Not added" and not counted.)
     if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + sourceRows().filter((r) => !r.value).length;
-    return F.documentTypesOf(tab).filter((t) => docDue(t) && !docOf(t.key)).length;
+    return typesOf(tab).filter((t) => docDue(t) && !docOf(t.key)).length + (tab === 'application' ? deferDaysMissing().length : 0);
   }
+  // Answer 84: what the deferral rules read (the student's row, its applications and whether it was deferred), and the document types a
+  // tab lists: the Deferred Offer Letter only on a deferred student (or once a file of it is kept).
+  const deferCtx = () => ({ row: rowOf(), options: (data.card && data.card.options) || [], deferred: data.deferral || null });
+  const deferDaysMissing = () => F.deferMissing(rowOf(), data.deferral || null);
+  const typesOf = (tab) => F.documentTypesOf(tab).filter((t) => t.when !== 'deferred' || data.deferral || docOf(t.key));
 
   // The Simple card (the owner, 6 Dec 2026): what each tab says under its name. Missing details or documents first, in red; then where
   // the student stands in that step, from what was recorded (a stage is not an event, CLAUDE.md answer 2: a stage alone ticks nothing).
@@ -955,7 +978,14 @@
       else text = realDay('VISA RECEIVED DATE') ? 'Issued' : cell('VISA LODGE DATE') ? 'Lodged' : 'Not yet';
     }
     const miss = missingOn(t);
-    if (miss) { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`; bad = true; }
+    if (miss) {
+      const days = t === 'application' ? deferDaysMissing().length : 0; // answer 84: a deferred student's Defer Offer days
+      const docs = miss - days;
+      const docWords = docs ? `${docs} ${docs === 1 ? 'document' : 'documents'}` : '';
+      const dayWords = days ? `${days} ${days === 1 ? 'date' : 'dates'}` : '';
+      text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${[dayWords, docWords].filter(Boolean).join(' and ')} missing`;
+      bad = true;
+    }
     return { done, text, bad, miss };
   }
   function tabStrip() {
@@ -1012,7 +1042,7 @@
     if (t === 'application') {
       const apps = el('section', 'nc-sec lg-apps');
       apps.append(optionsTab());
-      return [apps, pair(applicationDetails(), documentsBox('application')), ...under];
+      return [apps, ...(data.deferral ? [deferralBox()] : []), pair(applicationDetails(), documentsBox('application')), ...under];
     }
     if (t === 'mock') return [pair(mockInterviews(), documentsBox('mock')), ...under];
     if (t === 'payment') return [pair(paymentBox(), documentsBox('payment')), ...under];
@@ -1025,7 +1055,7 @@
 
   // ---- the documents of a tab: one line per document type, each with View, Download and Upload (no Remove: a new upload replaces) ----
   function documentsBox(tab) {
-    const types = F.documentTypesOf(tab);
+    const types = typesOf(tab);
     const up = tabUpload(tab);
     const have = types.filter((t) => docOf(t.key)).length;
     // The Simple card: "Documents" with "6 of 8 added"; each document a line with its icon (green when added), its name, when it was
@@ -1108,7 +1138,7 @@
   // `slot` (the owner, 5 Dec 2026: up to three files of a type): which file, 1 to 3. Not given: the next free one; with all three kept,
   // the window asks which one the new file replaces.
   function uploadWindow(tab, key, slot) {
-    const types = F.documentTypesOf(tab);
+    const types = typesOf(tab);
     if (!types.length || !tabUpload(tab)) return;
     dialog('Upload a document', (body, close) => {
       const form = el('form', 'lg-form');
@@ -1236,10 +1266,9 @@
   // ---- one window to change the details of a tab, with "Check before saving" (Payment, CAS, Visa) ----
   // `specs`: [{ group }] or [{ col, label, kind: 'date' | 'select' | 'amount', choices, when(values) }]. A field whose `when` says no is
   // hidden and emptied (shown in "Will change" and at "Check before saving", so nothing is emptied without the person seeing it).
-  function checkedEdit(title, specs, { savedText, help } = {}) {
+  function checkedEdit(title, specs, { savedText, help, url = `/api/cards/${encodeURIComponent(id)}/sheet`, undo = true } = {}) {
     const items = specs.filter((s) => s.col);
     const before = Object.fromEntries(items.map((s) => [s.col, cell(s.col)]));
-    const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
     dialog(title, (body, close) => {
       const form = el('form', 'lg-form');
       form.noValidate = true;
@@ -1299,7 +1328,7 @@
             Object.keys(fields).forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = fields[k]; });
             tookOver(was, await api(url, { fields, seen, confirmed: true }));
             data = await api('/api/cards/' + encodeURIComponent(id));
-            close(true); render(); savedWithUndo(savedText || `${title} saved`, was, now2);
+            close(true); render(); if (undo) savedWithUndo(savedText || `${title} saved`, was, now2); else say(savedText || `${title} saved`);
           });
         } catch (err) { say(err.message, true); }
         next.disabled = false;
@@ -2501,6 +2530,8 @@
     const q = queueBar(); if (q) frag.append(q);
     const heroEl = hero();
     frag.append(heroEl);
+    // Answer 84: a deferred student's card says so on top, on every tab.
+    if (data.deferral) { const b = el('div', 'nc-note sc-deferred'); b.setAttribute('role', 'note'); b.append(icon('calendar', 'sc-deferred-ico'), el('span', '', F.deferBanner(data.deferral))); frag.append(b); }
     if (!tabsOf().tabs.includes(currentTab)) currentTab = 'profile';
     if (canApp()) warmPartnerChoices(); // Add application and the application's Edit open without waiting (speed, 6 Dec 2026)
     // Next step and Details to check (only when there is something) sit under the tabs, a soft grey line each.

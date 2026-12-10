@@ -657,6 +657,9 @@ body:not([data-role="admin"]):not([data-role="manager"]) .sheet-tab-menu-btn { d
 .sheet-empty[hidden] { display: none; }
 .sheet-empty .btn { margin-top: 8px; }
 .defer-warning-flag { cursor: help; }
+/* Answer 84: for Admin and the Manager the flag of a Defer student with an application is a button: "Defer to which intake?". */
+button.defer-warning-flag.defer-choose { cursor: pointer; border: 0; font-family: inherit; line-height: inherit; }
+button.defer-warning-flag.defer-choose:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 
 .help-btn { margin-left: 14px; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: 11px; cursor: pointer; }
 .help-btn:hover { color: var(--text); background: var(--row-hover); }
