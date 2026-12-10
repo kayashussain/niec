@@ -100,20 +100,27 @@ test('Admin moves only with what the stage needs, never a day written for the pe
   const bare = { 'FIRST NAME': 'A' };
   const toVisa = Teams.checkMove('admin', bare, 'Visa Issued', 'Inquiry');
   assert.strictEqual(toVisa.ok, false);
-  for (const words of ['University Name', 'Course Name', 'Application Submitted', 'Offer Received', 'CAS Received Date', 'Visa Received Date']) assert.ok(toVisa.message.includes(words), words);
+  for (const words of ['University Name', 'Course Name', 'Application Submitted', 'Offer Received', 'Payment Date', 'CAS Received Date', 'Visa Received Date']) assert.ok(toVisa.message.includes(words), words);
   assert.strictEqual(Teams.checkMove('admin', bare, 'Visa Stage', 'Inquiry').message, 'That is not one of the stages.');
   // The visa stages need the CAS received day (CAS Issued is no stage since 5 Dec 2026); Visa Issued the visa received day too.
-  const paid = atStage('Payment Stage', bare);
+  const paid = { ...atStage('Payment Stage', bare), 'PAYMENT DATE': '2026-10-05' };
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Lodge', 'Payment Stage').missing, ['CAS RECEIVED DATE']);
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'CAS Stage', 'Payment Stage').missing, [], 'CAS Stage needs no CAS day');
+  // Answer 77 (10 Dec 2026): CAS Stage or later needs the saved Payment Date; a CAS day alone is not the payment.
+  const unpaid = { ...paid, 'PAYMENT DATE': '' };
+  assert.deepStrictEqual(Teams.stageNeeds(unpaid, 'CAS Stage', 'Payment Stage').missing, ['PAYMENT DATE']);
+  assert.deepStrictEqual(Teams.stageNeeds({ ...unpaid, 'CAS RECEIVED DATE': '2026-10-20' }, 'Visa Lodge', 'Payment Stage').missing, ['PAYMENT DATE']);
+  assert.match(Teams.checkMove('admin', unpaid, 'CAS Stage', 'Payment Stage').message, /Payment Date/);
+  assert.deepStrictEqual(Teams.stageNeeds(unpaid, 'Payment Stage', 'Mock Stage').missing, [], 'Payment Stage itself needs no Payment Date');
+  assert.ok(Teams.heldBy('CAS Stage').includes('PAYMENT DATE') && !Teams.heldBy('Payment Stage').includes('PAYMENT DATE'));
   // Visa Rejected needs the Visa Refused Date (version 1.6, task J), as Visa Issued needs the Visa Received Date.
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Rejected', 'Payment Stage').missing, ['CAS RECEIVED DATE', 'VISA REFUSED DATE']);
   assert.deepStrictEqual(Teams.stageNeeds(paid, 'Visa Issued', 'Payment Stage').missing, ['CAS RECEIVED DATE', 'VISA RECEIVED DATE']);
   // Payment Stage, CAS Stage and Visa Lodge stay possible without their own event's day (a stage is not an event).
   const atMock = atStage('Mock Stage', bare);
   assert.strictEqual(Teams.checkMove('admin', atMock, 'Payment Stage', 'Mock Stage').ok, true, 'no Payment Date needed');
-  assert.strictEqual(Teams.checkMove('admin', atMock, 'CAS Stage', 'Mock Stage').ok, true, 'no CAS Requested Date needed');
-  assert.strictEqual(Teams.checkMove('admin', { ...atMock, 'CAS RECEIVED DATE': '2026-10-20' }, 'Visa Lodge', 'Mock Stage').ok, true, 'no Visa Lodge Date needed');
+  assert.strictEqual(Teams.checkMove('admin', { ...atMock, 'PAYMENT DATE': '2026-10-05' }, 'CAS Stage', 'Mock Stage').ok, true, 'no CAS Requested Date needed');
+  assert.strictEqual(Teams.checkMove('admin', { ...atMock, 'PAYMENT DATE': '2026-10-05', 'CAS RECEIVED DATE': '2026-10-20' }, 'Visa Lodge', 'Mock Stage').ok, true, 'no Visa Lodge Date needed');
   // A word is not a day.
   assert.deepStrictEqual(Teams.stageNeeds({ ...paid, 'CAS RECEIVED DATE': 'pending' }, 'Visa Lodge', 'Payment Stage').missing, ['CAS RECEIVED DATE']);
   // Off the way (Defer, Hold, Withdrawn) needs nothing; back from there, every step passed is checked.
@@ -286,7 +293,7 @@ test('the server refuses for Admin too, saves nothing of a refused change, and t
   const noVisa = await adminSet(id, { [S]: 'Visa Issued' });
   assert.strictEqual(noVisa.status, 400);
   assert.strictEqual(noVisa.json.rowId, id);
-  assert.match(noVisa.json.error, /^Asha Demo: This student can't go to Visa Issued yet\. Please fill these first: .*CAS Received Date.*Visa Received Date/);
+  assert.match(noVisa.json.error, /^Asha Demo: This student can't go to Visa Issued yet\. Please fill these first: .*Payment Date.*CAS Received Date.*Visa Received Date/);
   assert.strictEqual((await admin('GET', '/api/data')).json.revision, revision, 'nothing written');
   assert.strictEqual((await rowOf(id))[S], 'Payment Stage');
   // A value outside the list, and days out of order: refused on the card too (the same rules, Teams.rowProblem).
@@ -294,10 +301,13 @@ test('the server refuses for Admin too, saves nothing of a refused change, and t
   assert.strictEqual((await cardSet(admin, id, { 'CAS REQUESTED DATE': '2026-10-10', 'CAS RECEIVED DATE': '2026-10-01' })).status, 400);
   // With the days (on the card), the move is saved; no day is written by the move.
   assert.strictEqual((await cardSet(admin, id, { 'CAS RECEIVED DATE': '2026-10-20' })).status, 200);
+  // Answer 77: not yet to Visa Lodge without the Payment Date.
+  assert.match((await adminSet(id, { [S]: 'Visa Lodge' })).json.error || '', /Payment Date/);
+  assert.strictEqual((await cardSet(admin, id, { 'PAYMENT DATE': '2026-10-05' })).status, 200);
   assert.strictEqual((await adminSet(id, { [S]: 'Visa Lodge' })).status, 200);
   const now = await rowOf(id);
   assert.strictEqual(now[S], 'Visa Lodge');
-  assert.deepStrictEqual([now['PAYMENT DATE'], now['CAS REQUESTED DATE'], now['VISA LODGE DATE']], ['', '', ''], 'a stage is not an event');
+  assert.deepStrictEqual([now['CAS REQUESTED DATE'], now['VISA LODGE DATE']], ['', ''], 'a stage is not an event');
   // Clearing the CAS received day while at Visa Lodge: refused.
   const cleared = await cardSet(admin, id, { 'CAS RECEIVED DATE': '' });
   assert.strictEqual(cleared.status, 400);

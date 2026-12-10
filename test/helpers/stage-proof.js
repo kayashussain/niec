@@ -7,7 +7,7 @@ const Teams = require('../../shared/teams');
 
 const MADE_UP = {
   'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'MSc Test', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-09-20',
-  'CAS RECEIVED DATE': '2026-10-20', 'VISA RECEIVED DATE': '2026-11-20',
+  'PAYMENT DATE': '2026-10-05', 'CAS RECEIVED DATE': '2026-10-20', 'VISA RECEIVED DATE': '2026-11-20',
 };
 
 // What `row` still needs before `stage` (only the cells that are empty), filled with made-up values.
