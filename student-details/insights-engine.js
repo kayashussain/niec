@@ -549,7 +549,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
     const gaps = { paid: 0, cas: 0, lodged: 0, visa: 0 };
     // Answer 73: a CAS or visa day (or an amount) with no payment day is a missing Payment Date too, at any stage.
     students.forEach((s) => { const g = { ...stageGaps(s.status, s.p) }; if (s.payDayMissing) g.paid = true; Object.keys(gaps).forEach((k) => { if (g[k]) gaps[k] += 1; }); });
-    const lines = [[gaps.paid, 'with no Payment Date (at CAS Stage or later, or with a CAS or visa day)'], [gaps.cas, 'at Visa Lodge or later with no CAS Received Date'],
+    const lines = [[gaps.paid, 'with no Payment Date (at CAS Stage or later, or with a CAS or visa day or a payment amount)'], [gaps.cas, 'at Visa Lodge or later with no CAS Received Date'],
       [gaps.lodged, 'at Visa Lodge or later with no Visa Lodge Date'], [gaps.visa, 'at Visa Issued with no Visa Received Date']].filter(([n]) => n > 0);
     const total = lines.reduce((n, [x]) => n + x, 0);
     if (total) {

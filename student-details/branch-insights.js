@@ -44,7 +44,10 @@ function recordOf({ row, card = {}, apps = [] }, today) {
     inquiry: isoDate(card.profile && card.profile.inquiryDate) || '',
     applied: earliest(list.map((a) => a.applied)), offered: earliest(list.map((a) => a.offer)),
     hasApplied: list.some((a) => a.applied), hasOffer: list.some((a) => a.offer),
-    paid: earliest(['PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE'].map(date)), cas, // answer 73: a saved payment day hasCas: Boolean(cas) || ['Visa Lodge'].includes(stage) || issued,
+    // Answer 73: a saved payment day (any of the four installments). Review 6 (10 Dec 2026): hasCas had been swallowed by this comment
+    // when it stood at the end of the line, so a deferred student's CAS Stage was never seen.
+    paid: earliest(['PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE'].map(date)), cas,
+    hasCas: Boolean(cas) || ['Visa Lodge'].includes(stage) || issued,
     lodged: date('VISA LODGE DATE'), visa, issued, refusedVisa: visaRefused(row, stage),
     // What the Dashboard also takes as proof (dashboard-stats.js progressOf), so a branch and the Dashboard count the same student the
     // same way: a deposit amount proves the payment (as on the card), the stage proves the first steps. A CAS requested day no longer

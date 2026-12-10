@@ -408,6 +408,9 @@
   // row: a small window with only that rate), add a rate and remove one (asked first); the server changes only that row.
   const FIRST = 50; // the rates shown before "Show all" on a long table
   const chosen = {}; // the intake shown on each opened partner ("b2b:ID" -> intake), kept while the page is open
+  // Review 6 (10 Dec 2026): Show all and the search of each table ("b2b:ID|intake" -> { open, q }), kept while the page is open, so a
+  // rate edited, added or removed on a long table (after Show all or a search) stays in view instead of the table folding back.
+  const views = {};
   const uniKey = (name) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const ICONS = {
@@ -432,7 +435,7 @@
   };
 
   // The details of one intake: the table grouped by university, with a search when it is long.
-  function details(entry, { list, own, canEdit, onEdit, onRemove }) {
+  function details(entry, { list, own, canEdit, onEdit, onRemove, view = { open: false, q: '' } }) {
     const { el } = P();
     const box = el('div', 'cs-block-table');
     if (!entry.rows.length) { box.append(el('p', 'cs-none', canEdit ? 'Kept as the PDF only (no rates). Add a rate to write one.' : 'Kept as the PDF only (no rates).')); return box; }
@@ -476,13 +479,13 @@
     // through every rate.
     let seen = 0;
     all.forEach((g) => { g.later = seen >= FIRST; seen += g.trs.length; });
-    let open = !all.some((g) => g.later);
+    let open = view.open || !all.some((g) => g.later);
     const more = el('button', 'btn btn-sm cs-show-all');
     more.type = 'button';
     const hiddenRates = all.filter((g) => g.later).reduce((n, g) => n + g.trs.length, 0);
     more.textContent = `Show all ${entry.rows.length} rates (${hiddenRates} more, ${all.filter((g) => g.later).length} more universities)`;
     const limit = () => { all.forEach((g) => { g.tb.hidden = !open && g.later; }); more.hidden = open; };
-    more.addEventListener('click', () => { open = true; limit(); });
+    more.addEventListener('click', () => { open = true; view.open = true; limit(); });
     limit();
     if (entry.rows.length > 8) {
       const find = el('input', 'cs-find'); find.type = 'search';
@@ -490,7 +493,8 @@
       find.setAttribute('aria-label', `Search the commission structure of ${entry.intake}`);
       const shown = el('p', 'cs-shown'); shown.hidden = true; shown.setAttribute('aria-live', 'polite');
       const none = el('p', 'cs-none', 'No rate matches.'); none.hidden = true;
-      find.addEventListener('input', () => {
+      const filter = () => {
+        view.q = find.value;
         const q = find.value.trim().toLowerCase();
         let n = 0;
         all.forEach(({ tb, trs }) => { let any = 0; trs.forEach((tr) => { const on = !q || tr.dataset.find.includes(q); tr.hidden = !on; if (on) any += 1; }); tb.hidden = !any; n += any; });
@@ -498,7 +502,9 @@
         none.hidden = n > 0;
         shown.hidden = !q || !n;
         shown.textContent = `${plural(n, 'rate', 'rates')} of ${entry.rows.length} match.`;
-      });
+      };
+      find.addEventListener('input', filter);
+      if (view.q) { find.value = view.q; filter(); }
       box.append(find, shown, t, none, more);
     } else box.append(t, more);
     return box;
@@ -629,7 +635,9 @@
       const draw = (ch) => {
         const entries = (partner.commissionStructures || []).slice().sort((a, b) => keyOf(b.intake).localeCompare(keyOf(a.intake)));
         if (!entries.length) { after(); return; }
-        const entry = entries.find((e) => e.intake === chosen[key]) || entries[0];
+        // The owner (10 Dec 2026): it opens on the season worked now, as every page does (answer 73); the newest when that season has no table.
+        const worked = window.IntakeWindow && window.IntakeWindow.workedSheet ? window.IntakeWindow.workedSheet(entries.map((e) => ({ name: e.intake }))) : null;
+        const entry = entries.find((e) => e.intake === chosen[key]) || (worked && entries.find((e) => e.intake === worked.name)) || entries[0];
         chosen[key] = entry.intake;
         block.replaceChildren();
         if (entries.length > 1) {
@@ -660,7 +668,7 @@
         }
         top.append(acts);
         block.append(top, details(entry, {
-          list: (ch && ch.universities) || [], own, canEdit,
+          list: (ch && ch.universities) || [], own, canEdit, view: views[`${key}|${entry.intake}`] || (views[`${key}|${entry.intake}`] = { open: false, q: '' }),
           onEdit: (row, index) => rateWindow({ kind, partner, entry, row, index, done }).catch((e) => say(e.message, true)),
           onRemove: async (row, index, uniName) => {
             const yes = await window.NiecUI.confirm(`${uniName}, ${row.level || 'All levels'}: ${row.commission}. Only this rate is removed from ${entry.intake}; the other rates stay.`, { title: 'Remove this rate?', confirmText: 'Remove', danger: true });

@@ -4361,6 +4361,13 @@
     new MutationObserver(() => { const now = lookNow(); if (now !== look) { look = now; arrivedLate(); } })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
+  // Speed (10 Dec 2026): the columns are measured in the page's own font (bodyFont, Roboto in the Chrome look), which no word on the
+  // page is drawn in, so the browser used to fetch it only when the first measuring asked for it, after the students were drawn. Its
+  // arrival then made the browser work out the look of the whole sheet again and the columns be measured a second time (settleSheet),
+  // about a second on an office laptop. It is asked for here, while the students are on their way, so the first measuring has it.
+  // Nothing else changes: the same font, the same widths; if it is not there in time, the columns are measured again as before.
+  // (bodyFont is read once here instead of at the first measuring; a look or font that changes later reads it again, settleSheet.)
+  try { if (document.fonts && document.fonts.load && document.body) document.fonts.load(cellFont()).catch(() => {}); } catch (e) { /* measured as before */ }
   loadData();
   loadEventTags();
   loadPartnerChoices();

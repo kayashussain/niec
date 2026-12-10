@@ -286,6 +286,8 @@
     const passes = (st) => t >= LINE_STAGES.indexOf(st) && f < LINE_STAGES.indexOf(st);
     const need = [
       ...(passes('Mock Stage') ? APPLICATION_PROOF : []),
+      // Answer 77 (the owner, 10 Dec 2026): CAS Stage or later needs the saved Payment Date; a CAS day alone is not the payment.
+      ...(t >= LINE_STAGES.indexOf('CAS Stage') ? ['PAYMENT DATE'] : []),
       ...(t >= LINE_STAGES.indexOf('Visa Lodge') ? ['CAS RECEIVED DATE'] : []),
       ...(to === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
       ...(to === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []),
@@ -304,7 +306,7 @@
   }
   // What a stage keeps needing while the student is at it (taking one of them away is refused).
   function heldBy(stage) {
-    return [...(placeOf(stage) >= LINE_STAGES.indexOf('Visa Lodge') ? ['CAS RECEIVED DATE'] : []), ...(stage === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
+    return [...(placeOf(stage) >= LINE_STAGES.indexOf('CAS Stage') ? ['PAYMENT DATE'] : []), ...(placeOf(stage) >= LINE_STAGES.indexOf('Visa Lodge') ? ['CAS RECEIVED DATE'] : []), ...(stage === 'Visa Issued' ? ['VISA RECEIVED DATE'] : []),
       ...(stage === 'Visa Rejected' ? ['VISA REFUSED DATE'] : []), ...(stage === 'PCI Failed' ? ['PRE CAS INTERVIEW'] : [])];
   }
   // Version 1.6: the check of one student's changed cells, for every account (`before`: the student as stored, `after`: as they will

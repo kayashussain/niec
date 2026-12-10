@@ -207,3 +207,14 @@ test('the pages: details first, Edit on each rate and each part, "Edit name and 
     assert.doesNotMatch(read(f), new RegExp('[\u2013\u2014]'), `${f}: no long dashes`);
   }
 });
+
+// The owner (10 Dec 2026): a partner's commission tables open on the season worked now (as every page, answer 73), not the newest.
+test('the commission switch opens on the season worked now', () => {
+  const fs2 = require('node:fs'); const path2 = require('node:path');
+  const page = fs2.readFileSync(path2.join(__dirname, '..', 'student-details', 'commission-structure-page.js'), 'utf8');
+  assert.match(page, /window\.IntakeWindow\.workedSheet\(entries\.map\(\(e\) => \(\{ name: e\.intake \}\)\)\)/);
+  for (const f of ['b2b.html', 'direct.html']) assert.match(fs2.readFileSync(path2.join(__dirname, '..', 'student-details', f), 'utf8'), /<script src="intake-window\.js"><\/script>\n<script src="commission-parse\.js">/);
+  const W = require('../student-details/intake-window');
+  const pick = W.workedSheet([{ name: 'April/May 2027' }, { name: 'Jan Intake 2027' }], new Date('2026-12-10T06:00:00Z'));
+  assert.strictEqual(pick && pick.name, 'Jan Intake 2027');
+});
