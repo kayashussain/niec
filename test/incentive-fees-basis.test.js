@@ -233,6 +233,9 @@ test('in the browser: typing a % asks Net or Gross, the university\'s answer is 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/incentive/');
   await page.waitForSelector('#rows tr');
+  // The page opens on the season worked now (answer 73); these students are on the first intake.
+  await page.locator('#tabs .tab, .tab').first().click();
+  await page.waitForSelector(`#rows tr[data-id="${visa[0]._id}"]`);
   const heads = (await page.locator('#headRow th').allTextContents()).map((h) => h.replace(/\s*ⓘ\s*$/, '').trim());
   const col = (label) => heads.indexOf(label) - 1;
   const row = (st) => page.locator(`#rows tr[data-id="${st._id}"]`);
@@ -376,6 +379,9 @@ test('in the browser: a Commission % above 100 is refused with its reason, and a
   page.on('response', (r) => { if (r.status() === 400 && /\/api\/commissions\//.test(r.url())) refused.push(r.url()); });
   await page.goto('/incentive/');
   await page.waitForSelector('#rows tr');
+  // The page opens on the season worked now (answer 73); these students are on the first intake.
+  await page.locator('#tabs .tab, .tab').first().click();
+  await page.waitForSelector(`#rows tr[data-id="${visa[0]._id}"]`);
   const heads = (await page.locator('#headRow th').allTextContents()).map((h) => h.replace(/\s*ⓘ\s*$/, '').trim());
   const cell = (st, label) => page.locator(`#rows tr[data-id="${st._id}"] td[data-ci="${heads.indexOf(label) - 1}"]`);
   const st = visa[0];

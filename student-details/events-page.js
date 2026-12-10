@@ -13,10 +13,11 @@
   let open = null; // the event open in its own view
   let find = ''; // the words typed in the search box of the list
   // The intake shown (the owner, 17 Nov 2026: Events and marketing intake by intake, All as a choice): the id of an intake tab, or
-  // 'all'. It opens on the intake chosen last on this computer, else the current intake.
+  // 'all'. Answer 73 (the owner, 10 Dec 2026): it opens on the season worked now (the server's currentIntake, as every page with an
+  // intake choice), not on the intake chosen last on this computer; the choice holds while the page stays open.
   const INTAKE_KEY = 'sr360EventsIntake';
   let intake = '';
-  try { intake = localStorage.getItem(INTAKE_KEY) || ''; } catch (e) { /* the current intake, as usual */ }
+  try { localStorage.removeItem(INTAKE_KEY); } catch (e) { /* nothing was kept */ }
   const intakeName = (id) => ((data && data.intakes) || []).find((x) => x.id === id)?.name || '';
   // The intake picker, filled from the server's list: each intake (the current one first) and All intakes last.
   function picker() {
@@ -668,7 +669,6 @@
   $('add').addEventListener('click', () => form(null));
   $('intake').addEventListener('change', () => {
     intake = $('intake').value;
-    try { localStorage.setItem(INTAKE_KEY, intake); } catch (e) { /* remembered for this visit only */ }
     if (data) window.NiecUI.swap(draw, { soft: true });
   });
   // The list is drawn once typing pauses, not at every key.

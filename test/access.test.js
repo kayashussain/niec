@@ -310,13 +310,14 @@ test('the dashboard never shows a visa without the steps before it, and says how
   const by = Object.fromEntries(d.milestones.map((m) => [m.key, m.count]));
   // Version 1.2 (a stage is not an event): only the status was entered, so the payments, CAS and visas are not counted; the refusal
   // answers a lodged visa (and so the steps before it); applied, offer and mock still count from Mock Stage onward.
-  assert.deepStrictEqual([by.students, by.applied, by.offer, by.mock, by.paid, by.cas, by.lodged, by.visa], [8, 7, 7, 7, 1, 1, 1, 0]);
+  assert.deepStrictEqual([by.students, by.applied, by.offer, by.mock, by.paid, by.cas, by.lodged, by.visa], [8, 7, 7, 7, 0, 1, 1, 0]); // answer 73: the refusal is no payment
   assert.deepStrictEqual(d.quality.atStageNoDate, { paid: 5, cas: 5, lodged: 5, visa: 5 }, 'the five Visa Issued students have their days to fill in');
-  d.milestones.forEach((m, i) => { if (i) assert.ok(m.count <= d.milestones[i - 1].count, `${m.label} is no more than the step before`); });
+  // Answer 73 (10 Dec 2026): the payment counts only a saved payment, so it is the one step that may be smaller than the one after it.
+  d.milestones.filter((m) => m.key !== 'paid').forEach((m, i, list) => { if (i) assert.ok(m.count <= list[i - 1].count, `${m.label} is no more than the step before`); });
   assert.strictEqual(d.quality.filledFromStage, 7);
   assert.strictEqual(d.kpis.visaSuccessRate, 0); // version 1.2: no visa day saved, 1 rejected
   assert.deepStrictEqual(d.intakes.map((i) => i.name), ['Sep Intake 2026', 'Jan Intake 2027']);
-  assert.strictEqual(buildDashboard(wb, { includeHidden: true }).selected, 'jan'); // starts on the newest intake
+  assert.strictEqual(buildDashboard(wb, { includeHidden: true }).selected, 'jan'); // starts on the season worked now (answer 73), else the newest intake
   assert.strictEqual(d.forecast, undefined);
   assert.strictEqual(buildDashboard(wb, { includeHidden: true }).kpis.students, 2);
 });

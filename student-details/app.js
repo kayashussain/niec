@@ -1047,16 +1047,20 @@
     colWidthsFor = null; // measure the columns again on the new data
     revision = json.revision || 0;
     synced = Patch.snapshot({ sheets }, rowText);
-    // A reload opens the latest intake; for the Application and Mock Teams an earlier intake that still has their students comes first
-    // (the owner, 28 Nov 2026: January stays in front until its last Application Stage student has moved on, then April-May takes its place).
-    const latest = newestSheet(shownSheets());
+    // A reload opens the season worked now (answer 73, 10 Dec 2026: every page opens on the same intake, January 2027 until its last start
+    // month ends; intake-window.js workedSheet), else the latest intake; for the Application and Mock Teams an earlier intake that still
+    // has their students comes first (the owner, 28 Nov 2026: January stays in front until its last Application Stage student has moved on).
+    const W = window.IntakeWindow;
+    const latest = (W && W.workedSheet(shownSheets())) || newestSheet(shownSheets());
+    // Earlier than the intake opened: by the season in the names, else by the order of the tabs.
+    const earlier = (s) => { const a = W ? W.seasonKey(s.name) : null; const b = W ? W.seasonKey(latest.name) : null; return a !== null && b !== null ? a < b : shownSheets().indexOf(s) < shownSheets().indexOf(latest); };
     // A branch opens the newest intake that holds any of its students (the owner, 3 Dec 2026): its students were on January while the
     // empty April-May sheet opened first, and the page said "No students on this sheet yet". Every intake holds a branch's own students,
     // so the newest one with any counts, not the first earlier one as for a team.
     const kind = Teams.kindOf(me);
     // Version 1.6 (full check, teams 1): since the teams browse every student of every intake (Teams.sheetViewFor), every earlier intake
     // has rows; only one that holds a student the team still works on (Teams.seesRowOnEarlier, the same rule as viewFor) comes first.
-    const carried = ['application', 'mock', 'team'].includes(kind) ? shownSheets().find((s) => s !== latest && s.rows.some((r) => Teams.seesRowOnEarlier(me, r)))
+    const carried = ['application', 'mock', 'team'].includes(kind) ? shownSheets().find((s) => s !== latest && earlier(s) && s.rows.some((r) => Teams.seesRowOnEarlier(me, r)))
       : kind === 'branch' && latest.rows.length === 0 ? newestSheet(shownSheets().filter((s) => s.rows.length > 0)) : null;
     activeSheetId = (carried || latest).id;
     statusEl.textContent = 'All changes saved';

@@ -566,6 +566,13 @@
     return list.reduce((best, sheet) => (!best || later(sheet, best) >= 0 ? sheet : best), null);
   }
 
+  // The intake a page opens on (the owner, 10 Dec 2026, answer 73): the sheet of the season worked now (intake-window.js workedSheet,
+  // answer 10), else the newest as before. Where new students go is still the newest sheet (newestSheet above).
+  function workedSheet(list, date) {
+    const W = typeof module === 'object' && module.exports ? require('../student-details/intake-window.js') : (typeof self !== 'undefined' ? self.IntakeWindow : null);
+    return (W && W.workedSheet(list, date)) || newestSheet(list);
+  }
+
   // An earlier intake stays open to the Application Team and the Mock Team while it still has students at their stage (the owner,
   // 28 Nov 2026): with January students still at Application Stage and an April-May sheet started, the Application Team sees both
   // sheets, the January one with only its Application Stage students; once the last of them has moved on to Mock Stage, only the
@@ -940,6 +947,6 @@
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, maskAnswer, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
-    statusChoices, checkMove, withdrawsAny, newestSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
+    statusChoices, checkMove, withdrawsAny, newestSheet, workedSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
   };
 });

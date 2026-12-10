@@ -21,7 +21,7 @@ function sendJSON(res, status, obj) {
   return sendRawJSON(res, status, user ? Teams.maskAnswer(user, obj) : obj);
 }
 const sendPlainJSON = sendJSON; // handleCard sends every card through cardFor (version 1.6, task J)
-const { isoDate, progressOf: reachedOf, stageGaps, chaseRules, CHASE_LABELS, LEFT: LEFT_STAGES, PIPELINE: PIPELINE_STAGES } = require('./dashboard-stats');
+const { isoDate, progressOf: reachedOf, stageGaps, paymentDateMissing, chaseRules, CHASE_LABELS, LEFT: LEFT_STAGES, PIPELINE: PIPELINE_STAGES } = require('./dashboard-stats');
 // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): every figure counts a payment, CAS or visa the way the Dashboard does
 // (dashboard-stats.js progressOf): from its saved date, never from the stage alone. One rule on every page.
 const reached = (row, stage) => reachedOf(row, String(stage == null ? row['APPLICATION STATUS'] || '' : stage).trim()).reached;
@@ -29,6 +29,7 @@ const { branchInsights, universityStudents } = require('./branch-insights');
 const { syncChanges, squash } = require('./sheet-sync');
 const PN71 = require('./partner-names'); // one name per partner (answer 71: "Apply Board" and "Applyboard")
 const Teams = require('../shared/teams');
+const IntakeWindow = require('./intake-window');
 const mailer = require('../shared/mailer');
 const Fields = require('./card-fields');
 const { eventLabel, eventFor } = require('./source-options');
@@ -101,6 +102,25 @@ function createPortalApi({
     return byPhone;
   }
   const currentIntake = () => { const wb = getWorkbook(); return wb ? Teams.newestSheet(wb.sheets.filter((s) => !s.hidden)) : null; };
+  // Answer 73 (the owner, 10 Dec 2026). `currentIntake` stays where new students go (the newest sheet); a page with an intake choice
+  // opens on `workedIntake`, the season worked now (answer 10, intake-window.js), so every page opens on the same intake.
+  const officeNow = () => { const d = cards.today(); return /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? new Date(`${d}T12:00:00Z`) : new Date(); };
+  const workedIntake = () => { const wb = getWorkbook(); return wb ? Teams.workedSheet(wb.sheets.filter((s) => !s.hidden), officeNow()) : null; };
+  // The intakes still being worked (answer 73): the season worked now and every later one, and the newest sheet always. The
+  // Application Team's Missing details covers them all (January students with gaps while April/May has started). Worked out once
+  // per workbook and day: appReach asks it for every student.
+  const openKept = { wb: null, day: '', ids: new Set() };
+  const openIntakeIds = () => {
+    const wb = getWorkbook();
+    const day = String(cards.today());
+    if (openKept.wb !== wb || openKept.day !== day) {
+      const shown = wb ? wb.sheets.filter((s) => !s.hidden) : [];
+      const newest = Teams.newestSheet(shown);
+      openKept.ids = new Set([...IntakeWindow.openSheets(shown, officeNow()), ...(newest ? [newest] : [])].map((s) => s.id));
+      Object.assign(openKept, { wb, day });
+    }
+    return openKept.ids;
+  };
   // The teams a person belongs to (department keys); a task given to one of them can be seen and marked by that person.
   const teamsOf = (user) => (Array.isArray(user && user.departments) ? user.departments : []);
   // Tasks go to a team, or to the head of the consultancy (Admin): the Manager, every team and every branch can give Admin a task too
@@ -215,7 +235,7 @@ function createPortalApi({
   // universities). All Students still lists only Application Stage students for the team (Teams.viewFor is unchanged).
   const APP_REACH = ['Application Stage', 'Mock Stage'];
   const appReach = (user, found) => Boolean(found) && teamsOf(user).includes('application') && !Teams.isReadOnly(user)
-    && APP_REACH.includes(text(found.row[STATUS])) && (() => { const intake = currentIntake(); return Boolean(intake) && found.sheet.id === intake.id; })();
+    && APP_REACH.includes(text(found.row[STATUS])) && openIntakeIds().has(found.sheet.id); // answer 73: every open intake, not only the newest
   // The Application Team and the Mock Team fill in their own details of a student at any stage (the owner, 1 Dec 2026: "give the access
   // to update the student details which the stage they are in"): every student of an open intake, as their All Students lists them
   // (Teams.sheetViewFor). They change only their own columns (Teams.canEdit); stage moves keep their rules (Teams.checkMove), so Payment
@@ -345,8 +365,8 @@ function createPortalApi({
   // ---- Fix round 2 (the second review of 4 Dec 2026): three more ways the values reached the teams ----
   // "Details to check": the checks about payment, CAS and visa (checksWorkedOut marks them stageTab) have these keys, and ticking one off
   // writes "Checked and correct: <the check's words>" in the notes. Both are left out for an account without the tabs.
-  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date):/;
-  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
+  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date|pay-day-missing):/;
+  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|Payment Date missing|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
   // A removed task that had work on it is kept as a note: "Task removed (given by <who> to <team>[, it was done]): <task>\nUpdates: ...".
   // A payment, CAS or visa task is not sent to an account without the tabs unless it was for the person's own team or they gave it
   // (cardFor keepTask), so its note is not either. The note does not keep the task's kind, so it is read from the task's words as for a
@@ -1848,7 +1868,10 @@ function createPortalApi({
     // filled in. Until the day is saved, the Dashboard and Incentive do not count the step.
     {
       const st = text(row[STATUS]);
-      const gaps = stageGaps(st, reachedOf(row, st));
+      const gaps = { ...stageGaps(st, reachedOf(row, st)) };
+      // Answer 73 (the owner, 10 Dec 2026): a CAS or visa day (or a payment amount) with no payment day. The payment is not counted
+      // until the day is saved; said once, in these words, instead of the stage line below.
+      if (paymentDateMissing(row)) { gaps.paid = false; add(`pay-day-missing:${['CAS REQUESTED DATE', 'CAS RECEIVED DATE', 'VISA LODGE DATE', 'VISA RECEIVED DATE', 'VISA REFUSED DATE'].map(d).find(Boolean) || 'amount'}`, 'Payment Date missing: a CAS or visa day (or a payment amount) is saved, but no Payment Date. Fill in the day the payment was really made.', true); }
       const WORDS = { paid: 'no Payment Date', cas: 'no CAS Received Date', lodged: 'no Visa Lodge Date', visa: 'no Visa Received Date' };
       Object.keys(WORDS).filter((k) => gaps[k]).forEach((k) => add(`stage-no-date:${k}:${st}`, `At ${st}, but ${WORDS[k]} is recorded: fill in the day it really happened.`, true));
     }
@@ -2065,7 +2088,7 @@ function createPortalApi({
     // branch's own stay stored, but that branch no longer sees them: listed here so Admin can reassign them (every intake, hidden ones too).
     ['crossBranch', 'Tasks given to another branch', "Given before 9 Dec 2026 to a branch the student does not belong to: that branch no longer sees them. Open the student and reassign each task"],
   ];
-  const WORK_CHECKS = /^(stage-no-date|order|offer-before-app|visa-no-lodge):/; // a step past a missing day, or days in the wrong order
+  const WORK_CHECKS = /^(stage-no-date:|order:|offer-before-app:|visa-no-lodge:|pay-day-missing:)/; // a step past a missing day, or days in the wrong order
   function workListsOf(all, todayIso) {
     const wb = getWorkbook();
     const lists = Object.fromEntries(WORK_LISTS.map(([key, title, hint]) => [key, { key, title, hint, stage: '', rows: [] }]));
@@ -2105,6 +2128,8 @@ function createPortalApi({
     }));
   }
   // `perList`: how many students each list carries (Today shows 6; the team's Dashboard opens them all with "+N more").
+  // The order of intakes, newest first, by the season in the name (a sheet named another way, or none, comes last).
+  const intakeRank = (name) => { const k = IntakeWindow.seasonKey(name); return k === null ? -1 : k; };
   function todayFor(user, { perList = 6 } = {}) {
     const all = cards.all();
     const today = cards.today();
@@ -2157,7 +2182,7 @@ function createPortalApi({
       wrong.filter((c) => /^offer-(no-app|before-app|refused):/.test(c.key)).forEach((c) => { if (!onOptions || /^offer-refused:/.test(c.key)) missOne(row, sheet, c.text); });
       // A branch also sees its students' stage past a missing day and days out of order (it fills in every column of its own students).
       // Reported only: the line opens the card, where the real day is written.
-      if (branchLook) wrong.filter((c) => /^(stage-no-date|order):/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
+      if (branchLook) wrong.filter((c) => /^(stage-no-date:|order:|pay-day-missing:)/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
       // At Application Stage with nowhere to apply: only when no course was given to the team either (an Apply task is that choice).
       if (stage === 'Application Stage' && (!text(row['UNIVERSITY NAME']) || !text(row['COURSE NAME'])) && !opts.some((o) => Fields.WITH_TEAM(o) || o.applied)) missOne(row, sheet, !text(row['UNIVERSITY NAME']) ? 'No university or course chosen yet.' : 'No course chosen yet.');
       if (stage && stage !== 'Inquiry') {
@@ -2234,7 +2259,8 @@ function createPortalApi({
       const cas = dateOf(row['CAS RECEIVED DATE']);
       if (cas && !text(row['VISA LODGE DATE'])) add('cas', `CAS received ${Math.max(0, now - dayNo(cas))} days ago`, Math.max(0, now - dayNo(cas)));
     }
-    // Missing details covers every student the team can fix: Application Stage and Mock Stage of the current intake (see appReach).
+    // Missing details covers every student the team can fix: Application Stage and Mock Stage of every open intake (see appReach;
+    // answer 73), grouped by intake on the page, newest first.
     if (missing && kind === 'application') {
       for (const found of rowIndex().values()) {
         if (!appReach(user, found) || !isStudent(found.row)) continue; // a row with no name is not a student
@@ -2292,7 +2318,8 @@ function createPortalApi({
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
       tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
       ...(Teams.hasAdminRights(user) ? { work: workListsOf(all, today) } : {}),
-      missing: missing ? [...missing.values()].sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
+      // Grouped by intake, newest first (answer 73: every open intake is listed), then the most missing first.
+      missing: missing ? [...missing.values()].sort((a, b) => intakeRank(b.intake) - intakeRank(a.intake) || b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
       // How many different students wait in these lists: a student in two lists (no passport details and not applied yet) counts once.
       waiting: new Set(space.sections.flatMap((k) => by[k].rows.map((r) => r.id))).size,
       sections: space.sections.map((k) => by[k]).map((x) => ({ key: x.key, title: x.title, hint: x.hint, stage: x.stage, count: x.rows.length, students: x.rows.sort((a, b) => b.waited - a.waited).slice(0, x.key === 'check' ? Math.max(100, perList) : perList) })),
@@ -2405,10 +2432,10 @@ function createPortalApi({
       const card = all[row._id] || {};
       list.push({ id: row._id, name: nameOf(row), row, card, apps: applicationsOf(row, card), intake: text(sheet.name), moved: movedOf(card) });
     }));
-    // The intake the page opens on and lists by name: the portal's current intake, or, while the branch has no student on it yet, the
+    // The intake the page opens on and lists by name: the season worked now (answer 73, workedIntake), or, while the branch has no student on it yet, the
     // newest intake that holds its students, as All Students opens for a branch (app.js; the overseer, 7 Dec 2026: Chitwan opened on an
     // April/May 2027 of zeros while its 11 January students were shown in numbers only). The tabs stay as they were.
-    let cur = currentIntake();
+    let cur = workedIntake();
     if (cur && !list.some((s) => s.intake === text(cur.name))) {
       const held = sheets.filter((sh) => list.some((s) => s.intake === text(sh.name)));
       if (held.length) cur = Teams.newestSheet(held);
@@ -2443,7 +2470,7 @@ function createPortalApi({
     const stageCount = new Map(plan.stages.map((st) => [st, 0]));
     const wins = []; const upcoming = [];
     const seen = new Set(students.map((x) => x.row._id));
-    const intakeSheet = currentIntake();
+    const intakeSheet = workedIntake();
     const scope = ['application', 'mock', 'followup', 'team'].includes(kind) && intakeSheet
       ? intakeSheet.rows.filter((r) => r && r._id && isStudent(r)).map((row) => ({ sheet: intakeSheet, row })) : students;
     for (const { sheet, row } of scope) {
@@ -3892,7 +3919,7 @@ function createPortalApi({
     return TREND_GROUP[group] || 'organic';
   }
   function trendsFor(wb, intakeId) {
-    const sheet = wb.sheets.find((x) => x.id === intakeId) || currentIntake() || wb.sheets[0];
+    const sheet = wb.sheets.find((x) => x.id === intakeId) || workedIntake() || wb.sheets[0];
     const plan = planning.all();
     const all = cards.all();
     const today = cards.today();
@@ -3992,7 +4019,7 @@ function createPortalApi({
     // "Visa issued", each by its saved day (decision 2), never "CAS requested" or "At CAS Stage"; before the payment, "Waiting for payment".
     const bareStep = () => (isoDate(row['VISA RECEIVED DATE']) ? { text: 'Visa issued', sub: '', tone: 'good' }
       : isoDate(row['CAS RECEIVED DATE']) ? { text: 'CAS issued', sub: '', tone: 'good' }
-        : isoDate(row['PAYMENT DATE']) ? { text: 'Payment made', sub: '', tone: '' } : { text: 'Waiting for payment', sub: '', tone: '' });
+        : reached(row, stage).paid ? { text: 'Payment made', sub: '', tone: '' } : { text: 'Waiting for payment', sub: '', tone: '' }); // answer 73: a saved payment day only, as the Dashboard
     if (bare && Teams.LINE_STAGES.slice(Teams.LINE_STAGES.indexOf('Payment Stage')).includes(stage)) latest = bareStep();
     else if (stage === 'Visa Issued') latest = { text: isoDate(row['VISA RECEIVED DATE']) ? 'Visa issued' : 'At Visa Issued (date missing)', sub: stageDay(row['VISA RECEIVED DATE']), tone: isoDate(row['VISA RECEIVED DATE']) ? 'good' : '' };
     else if (stage === 'Visa Rejected') latest = { text: 'Visa refused', sub: '', tone: 'bad' };
@@ -4004,7 +4031,7 @@ function createPortalApi({
     // CAS Stage holds the whole CAS step since CAS Issued is no stage (the owner, 5 Dec 2026): received, else requested, else waiting.
     else if (stage === 'CAS Stage' && isoDate(row['CAS RECEIVED DATE'])) latest = { text: 'CAS received', sub: stageDay(row['CAS RECEIVED DATE']), tone: 'good' };
     else if (stage === 'CAS Stage') latest = { text: isoDate(row['CAS REQUESTED DATE']) ? 'CAS requested' : 'At CAS Stage', sub: stageDay(row['CAS REQUESTED DATE']), tone: '' };
-    else if (stage === 'Payment Stage') latest = { text: isoDate(row['PAYMENT DATE']) ? 'Payment made' : 'Waiting for payment', sub: stageDay(row['PAYMENT DATE']), tone: '' };
+    else if (stage === 'Payment Stage') latest = { text: reached(row, stage).paid ? 'Payment made' : 'Waiting for payment', sub: stageDay(row['PAYMENT DATE']), tone: '' };
     else if (stage === 'Mock Stage') {
       const done = [1, 2, 3, 4].filter((n) => text(row[`FEEDBACK ${n}`])).length;
       const mt = (() => { try { return mockTeam(); } catch (e) { return null; } })();
@@ -4949,7 +4976,7 @@ function createPortalApi({
       const want = text(new URL(req.url, 'http://x').searchParams.get('intake'));
       const wbNow = getWorkbook();
       const opens = want && wbNow ? Teams.sheetViewFor(req.user, wbNow).sheets.some((sh) => sh.id === want) : false; // the intakes All Students lists
-      const sheet = (opens && wbNow.sheets.find((sh) => sh.id === want)) || currentIntake();
+      const sheet = (opens && wbNow.sheets.find((sh) => sh.id === want)) || workedIntake();
       const live = (sheet ? sheet.rows : []).filter((r) => text(r['FIRST NAME']) || text(r['LAST NAME']));
       const inMock = live.filter((r) => text(r[STATUS]) === 'Mock Stage').length;
       const passed = live.filter((r) => /^pass/i.test(text(r['PRE CAS INTERVIEW']))).length;
@@ -4962,9 +4989,10 @@ function createPortalApi({
       if (!managers(req, res, 'Events and marketing')) return true;
       const { list, unlinkedSocial, unlinkedByIntake, unlinkedStudents } = activities(req.user);
       // The intakes new students from an uploaded list can go into: the current one first.
-      const wbNow = getWorkbook(); const cur = currentIntake();
+      // The page itself opens on the season worked now (answer 73, `currentIntake` below); an uploaded list still offers the newest first.
+      const wbNow = getWorkbook(); const cur = currentIntake(); const worked = workedIntake();
       const intakes = wbNow ? Teams.viewFor(req.user, wbNow).sheets.map((sh) => ({ id: sh.id, name: sh.name })).sort((x, y) => (cur && x.id === cur.id ? -1 : cur && y.id === cur.id ? 1 : 0)) : [];
-      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, unlinkedStudents, intakes, currentIntake: cur ? cur.id : '', channels: CHANNELS, marketingChannels: MARKETING_CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
+      sendJSON(res, 200, { activities: list, unlinkedSocial, unlinkedByIntake, unlinkedStudents, intakes, currentIntake: worked ? worked.id : '', channels: CHANNELS, marketingChannels: MARKETING_CHANNELS, types: EVENT_TYPES, marketingTypes: MARKETING_TYPES, canEdit: Teams.hasAdminRights(req.user) });
       return true;
     }
     // The choices of the University Partner column: the Partner Universities and the B2B Partners (names only, no terms), for every
@@ -4980,7 +5008,7 @@ function createPortalApi({
       const seesP = Teams.seesPartner(req.user);
       const out = Object.fromEntries(unis.map((u) => [u.id, { students: 0, visas: 0, applied: 0, offers: 0, thisIntake: 0 }]));
       const wb = getWorkbook();
-      const cur = currentIntake();
+      const cur = workedIntake();
       (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
         if (!isStudent(row)) return;
         // Another spelling of a partner on the sheet ("OIEG") counts for the university under its full name.
@@ -5230,7 +5258,7 @@ function createPortalApi({
       const wb = getWorkbook();
       if (!wb) { sendJSON(res, 500, { error: 'Could not read the data file' }); return true; }
       const want = query().get('intake') || '';
-      const sheet = wb.sheets.find((sh) => sh.id === want) || currentIntake() || wb.sheets[wb.sheets.length - 1];
+      const sheet = wb.sheets.find((sh) => sh.id === want) || workedIntake() || wb.sheets[wb.sheets.length - 1];
       const allCards = cards.all();
       const events = planning.all().events;
       const directNames = new Set(direct.all().map((u) => squash(u.name)));

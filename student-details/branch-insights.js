@@ -44,10 +44,11 @@ function recordOf({ row, card = {}, apps = [] }, today) {
     inquiry: isoDate(card.profile && card.profile.inquiryDate) || '',
     applied: earliest(list.map((a) => a.applied)), offered: earliest(list.map((a) => a.offer)),
     hasApplied: list.some((a) => a.applied), hasOffer: list.some((a) => a.offer),
-    paid: date('PAYMENT DATE'), cas, hasCas: Boolean(cas) || ['Visa Lodge'].includes(stage) || issued,
+    paid: earliest(['PAYMENT DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE'].map(date)), cas, // answer 73: a saved payment day hasCas: Boolean(cas) || ['Visa Lodge'].includes(stage) || issued,
     lodged: date('VISA LODGE DATE'), visa, issued, refusedVisa: visaRefused(row, stage),
     // What the Dashboard also takes as proof (dashboard-stats.js progressOf), so a branch and the Dashboard count the same student the
-    // same way: a deposit amount and a CAS requested day prove the payment, the stage proves the first steps.
+    // same way: a deposit amount proves the payment (as on the card), the stage proves the first steps. A CAS requested day no longer
+    // proves the payment (answer 73, 10 Dec 2026); it is kept for the steps before the payment.
     deposit: deposits(row) > 0, casRequested: date('CAS REQUESTED DATE'), rank: PIPELINE.indexOf(stage),
   };
 }
@@ -67,7 +68,8 @@ function journeyOf(student, today) {
 //  * An application is one student at one University: courses at the same University are one application (squash(name)), and a
 //    student who applies to three Universities is three applications.
 //  * A later step proves every earlier one (the rule of dashboard-stats.js): a student with a visa has also lodged, had a CAS, paid,
-//    passed the final interview, held a mock, had an offer and applied. So each step is never bigger than the step before it.
+//    passed the final interview, held a mock, had an offer and applied. So each step is never bigger than the step before it, except the
+//    payment (answer 73, 10 Dec 2026): it counts only a saved payment, so a CAS or visa day without one is not a payment.
 //  * A student who defers is moved to the next intake with the same id, back at Inquiry, and every date comes along. The student
 //    card says from where and on which day (card.follow.from, the stage note), so the two halves are told apart by that day: what
 //    was done up to it belongs to the old intake (the student stays there as "deferred out"), what is done after it belongs to the
@@ -129,8 +131,10 @@ function reachedOf(e) {
   r.visa = Boolean(e.visa);
   r.lodged = Boolean(e.lodged) || r.visa || e.rejected;
   r.cas = Boolean(e.cas) || r.lodged;
-  r.paid = Boolean(e.paid) || Boolean(e.deposit) || Boolean(e.casRequested) || r.cas;
-  r.passed = e.passed || r.paid;
+  // Answer 73 (the owner, 10 Dec 2026): "Payment made" counts only a saved payment (its day, or an amount as the card shows), never a CAS
+  // or visa day without it; the steps before the payment are still carried back from those.
+  r.paid = Boolean(e.paid) || Boolean(e.deposit);
+  r.passed = e.passed || r.paid || r.cas || Boolean(e.casRequested);
   r.fin = e.passed || e.failed || r.passed;
   r.mocked = e.mocks.length > 0 || r.fin || byStage(e, 'mock');
   r.offered = e.apps.some((a) => a.offer) || r.mocked || byStage(e, 'offer');

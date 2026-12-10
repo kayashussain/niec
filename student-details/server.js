@@ -2363,14 +2363,16 @@ const handle = async (req, res) => {
       if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can see the activity.' });
       const q = new URL(req.url, 'http://x').searchParams;
       const num = (name, fallback) => (Number.isInteger(Number(q.get(name))) && q.get(name) !== null ? Number(q.get(name)) : fallback);
-      return sendJSON(res, 200, activity.query({
+      return sendJSON(res, 200, { ...activity.query({
         account: q.get('account') || '', category: q.get('category') || '', from: q.get('from') || '', to: q.get('to') || '',
         q: (q.get('q') || '').slice(0, 100), limit: Math.min(Math.max(num('limit', 100), 1), 500), offset: Math.max(num('offset', 0), 0),
         hideIncentive: !isAdmin(req.user), // only Admin has Incentive (answer 65): the Manager never sees its lines
-      }));
+      }), canClear: isAdmin(req.user) }); // answer 73: the page shows Clear activity to Admin only
     }
+    // Answer 73 (the owner, 10 Dec 2026): clearing Activity is Admin's only. The Manager reads Activity (without the Incentive lines,
+    // answer 65) but never clears it: clearing would delete the Incentive lines the Manager does not even see.
     if (urlPath === '/api/activity/clear' && req.method === 'POST') {
-      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can clear the activity.' });
+      if (!isAdmin(req.user)) return sendJSON(res, 403, { error: 'Only Admin can clear the activity. You can read it, but not clear it.' });
       activity.clear();
       activity.record(req, req.user, 'Cleared activity', { changes: ['Deleted the saved activity; the record starts again from here'] });
       return sendJSON(res, 200, { ok: true });

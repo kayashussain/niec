@@ -83,7 +83,12 @@ function syncFromWorkbook(workbook) {
       .filter((r) => visaReceived(r) && r._id)
       .map((r) => normalizeStudent(r, names[i])));
   });
-  return { ok: true, intakes: names, byIntake };
+  // Answer 73 (the owner, 10 Dec 2026): the page opens on the season worked now, as every page with an intake choice (shared/teams.js
+  // workedSheet; the newest sheet when none is for it). Its name as the tabs have it.
+  const shown = sheets.filter((s) => s && !s.hidden);
+  const worked = shown.length ? require('../shared/teams').workedSheet(shown) : null;
+  const at = worked ? sheets.indexOf(worked) : -1;
+  return { ok: true, intakes: names, byIntake, worked: at >= 0 ? names[at] : '' };
 }
 
 module.exports = { feeParts, normalizeStudent, syncFromWorkbook, uniqueNames, visaReceived };
