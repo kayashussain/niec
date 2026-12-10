@@ -458,11 +458,26 @@
   const pct = (v) => `${Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%`;
   const PCT_RE = /(\d{1,3}(?:\.\d+)?)\s*%/;
   const AMOUNT_RE = /(?:£|GBP|USD|EUR|AUD|CAD|NZD|\$|€)\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s*(?:GBP|USD|EUR|AUD|CAD|NZD)\b/i;
-  const TIER_RE = /(\d{1,3}(?:st|nd|rd|th)?\s*(?:[-\u2013]|to)\s*\d{1,3}(?:st|nd|rd|th)?|\d{1,3}\s*\+|\d{1,3}(?:st|nd|rd|th)?\s*(?:students?\s*)?(?:onwards|and above|or more))\s*(?:students?|enrol(?:l)?ments?)?\s*[:=]?\s*(\d{1,3}(?:\.\d+)?\s*%|(?:£|GBP\s*)\d[\d,]*)/gi;
+  // (An amount ends on a digit: "£500," in "1-5 students £500, 6+ students £750" is "£500", review 8.)
+  const TIER_RE = /(\d{1,3}(?:st|nd|rd|th)?\s*(?:[-\u2013]|to)\s*\d{1,3}(?:st|nd|rd|th)?|\d{1,3}\s*\+|\d{1,3}(?:st|nd|rd|th)?\s*(?:students?\s*)?(?:onwards|and above|or more))\s*(?:students?|enrol(?:l)?ments?)?\s*[:=]?\s*(\d{1,3}(?:\.\d+)?\s*%|(?:£|GBP\s*)\d{1,3}(?:,\d{3})*(?:\.\d+)?|(?:£|GBP\s*)\d+(?:\.\d+)?)/gi;
   // "1-6", "1st to 5th", "7 +", "6th student onwards", "21 students and above" -> "1-6 students", "1-5 students", "7+ students"...
   const whoOf = (range) => { const t = range.replace(/\s+/g, '').toLowerCase(); const m = /^(\d+)(?:st|nd|rd|th)?(?:[-\u2013]|to)(\d+)/.exec(t); return m ? `${m[1]}-${m[2]} students` : `${/^\d+/.exec(t)[0]}+ students`; };
   const leftOf = (text) => text.replace(/\s+/g, ' ').replace(/^[\s;,:.]+|[\s;,:]+$/g, '').replace(/\(\s*\)/g, '').trim();
-  function rateView(r) {
+  // "£1,000 + 5% bonus": the percentage is the bonus and the rate the fixed amount (commission-parse.js reads it so since review 8; a row
+  // saved before as "a rate of 5%" is shown and counted by its amount here too).
+  const BONUS_PCT = /\d\s*%\s*(?:extra\s+|additional\s+|volume\s+)?bonus\b|\bbonus\b\s*(?:of|:|=|-)?\s*\d{1,3}(?:\.\d+)?\s*%/i;
+  const CURRENCY = [[/£|GBP/i, 'GBP'], [/USD|\$/i, 'USD'], [/EUR|€/i, 'EUR'], [/AUD/i, 'AUD'], [/CAD/i, 'CAD'], [/NZD/i, 'NZD']];
+  function unitOf(r) {
+    const text = String(r.commission || '');
+    if (r.kind === 'percent' && BONUS_PCT.test(text)) {
+      const m = AMOUNT_RE.exec(text);
+      const value = m ? Number(m[0].replace(/[^\d.]/g, '')) : NaN;
+      if (m && value > 0) return { kind: 'amount', value, currency: (CURRENCY.find(([re]) => re.test(m[0])) || [null, 'GBP'])[1] };
+    }
+    return { kind: r.kind, value: r.value, currency: r.currency };
+  }
+  function rateView(row) {
+    const r = { ...row, ...unitOf(row) };
     const text = String(r.commission || '');
     const steps = [];
     let rest = text.replace(TIER_RE, (m, range, rate) => { steps.push({ who: whoOf(range), rate: rate.replace(/\s+/g, '').replace(/^GBP/i, '£') }); return ' '; });
@@ -475,8 +490,9 @@
     const { el } = P();
     const c = el('td', 'cs-c');
     const v = rateView(r);
-    const written = el('span', `cs-com-text is-${r.kind}`, r.commission);
-    c.title = `${kindWords(r)}: ${r.commission}`;
+    const unit = { ...r, ...unitOf(r) };
+    const written = el('span', `cs-com-text is-${unit.kind}`, r.commission);
+    c.title = `${kindWords(unit)}: ${r.commission}`;
     c.dataset.shape = v.kind;
     if (v.kind === 'text') { c.append(written); return c; }
     if ((v.kind === 'percent' || v.kind === 'amount') && v.main === r.commission.trim() && !v.rest) {
@@ -502,8 +518,9 @@
   // "Rates 10% to 22% · Fixed £1,500 to £3,000 · 40 tiered by students": the units and the range of an intake at a glance.
   function glanceWords(rows) {
     const range = (xs, f) => { const lo = Math.min(...xs); const hi = Math.max(...xs); return lo === hi ? f(lo) : `${f(lo)} to ${f(hi)}`; };
-    const p = rows.filter((r) => r.kind === 'percent' && typeof r.value === 'number').map((r) => r.value);
-    const a = rows.filter((r) => r.kind === 'amount' && typeof r.value === 'number');
+    const units = rows.map(unitOf);
+    const p = units.filter((r) => r.kind === 'percent' && typeof r.value === 'number').map((r) => r.value);
+    const a = units.filter((r) => r.kind === 'amount' && typeof r.value === 'number');
     const cur = a.length && a.every((r) => (r.currency || 'GBP') === (a[0].currency || 'GBP')) ? (a[0].currency || 'GBP') : '';
     const t = rows.filter((r) => rateView(r).kind === 'ladder').length;
     const out = [];
@@ -512,12 +529,13 @@
     if (t) out.push(`${t} tiered by students`);
     return out;
   }
-  // A note written on most rates (a portal's "From the Adventus portal, 10 Dec 2026; ...") is said once above the table, not on every row.
+  // A note written on every rate (a portal's "From the Adventus portal, 10 Dec 2026; ...") is said once above the table, not on every row.
+  // Only on every rate (review 8): a note lifted from 8 of 10 rates left the 2 without it looking the same as the 8 with it.
   function commonNotes(rows) {
     if (rows.length < 6) return [];
     const count = new Map();
     rows.forEach((r) => new Set(String(r.notes || '').split(/\s*;\s*/).filter(Boolean)).forEach((s) => count.set(s, (count.get(s) || 0) + 1)));
-    return [...count.entries()].filter(([s, n]) => n >= rows.length * 0.6 && s.length > 3).map(([s, n]) => ({ text: s, n }));
+    return [...count.entries()].filter(([s, n]) => n === rows.length && s.length > 3).map(([s, n]) => ({ text: s, n }));
   }
 
   // The details of one intake: the table grouped by university (or by level), a search, a level choice, the header and the university
