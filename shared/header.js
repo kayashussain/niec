@@ -475,7 +475,6 @@
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
         ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}${id === 'incentive' ? '<span class="niec-menu-note">Own password</span>' : ''}</a>`).join('')}
-        ${me.role === 'agent' ? '<a href="/agent#signup-link" role="menuitem" class="niec-signup">Your student sign-up link</a>' : ''}
         ${me.role === 'student' || me.role === 'agent' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
         ${me.role === 'student' || me.role === 'agent' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-logout">Log out</button>

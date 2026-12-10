@@ -1,5 +1,5 @@
 /* Answer 81 (the owner, 10 Dec 2026): the agent's All Students tabs and Applications view, Your earnings and the Commission download,
-   the sign-up link window (agent-sic-page.js) and Payments to the agent on Partners > Agents (agent-pay-admin.js). The canvas look of
+   the payment request window (agent-sic-page.js) and Payments to the agent on Partners > Agents (agent-pay-admin.js). The canvas look of
    agent-portal.css (IBM Plex Sans, white, hairline #e7e9ee, one green #166534 / #14532d, tint #e6f2ea, red #b42318); hand-written,
    linked after agent-portal.css; every agent page rule behind the page's body id six times, so no Chrome rule beats it. Laptop first,
    light only (answer 44): nothing spills sideways from 910 to 2040 CSS pixels wide. */
@@ -32,32 +32,13 @@
 #agp#agp#agp#agp#agp#agp .ag-earn table.ag-table td .ag-pill + .ag-dim { margin-top: 4px !important; }
 #agp#agp#agp#agp#agp#agp .ag-earn table.ag-table td a.ag-link { margin: 0 !important; }
 
-/* ---- the windows (payment request, sign-up link) ---- */
+/* ---- the payment request window ---- */
 #agp#agp#agp#agp#agp#agp dialog.ag-sic-win { width: min(620px, calc(100vw - 32px)) !important; max-width: min(620px, calc(100vw - 32px)) !important; }
 #agp#agp#agp#agp#agp#agp dialog.ag-sic-win .ag-win-foot .ag-btn { flex: none !important; }
 #agp#agp#agp#agp#agp#agp dialog.ag-sic-win input.ag-file { height: auto !important; padding: 8px 10px !important; }
 #agp#agp#agp#agp#agp#agp dialog.ag-sic-win .ag-empty { margin: 0 !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-grid { display: grid !important; grid-template-columns: 196px minmax(0, 1fr) !important; gap: 20px !important; align-items: start !important; }
-#agp#agp#agp#agp#agp#agp .ag-qr { display: flex !important; align-items: center !important; justify-content: center !important; width: 196px !important; height: 196px !important; box-sizing: border-box !important; padding: 7px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; }
-#agp#agp#agp#agp#agp#agp .ag-qr svg { display: block !important; width: 180px !important; height: 180px !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-side { display: flex !important; flex-direction: column !important; gap: 10px !important; min-width: 0 !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-side label.ag-link-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-side p.ag-dim { margin: 0 !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-side a.ag-link { margin: 0 !important; align-self: flex-start !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-row { display: flex !important; gap: 8px !important; min-width: 0 !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-row input.ag-input { flex: 1 1 auto !important; min-width: 0 !important; font-size: 13px !important; background: #f7f8fa !important; }
-#agp#agp#agp#agp#agp#agp .ag-link-row .ag-btn { flex: none !important; }
-#agp#agp#agp#agp#agp#agp .ag-switch-row { display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
-#agp#agp#agp#agp#agp#agp .ag-switch-row .ag-dim { margin: 0 !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch { display: inline-flex !important; align-items: center !important; gap: 10px !important; padding: 0 !important; border: 0 !important; background: none !important; color: #16181d !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; text-align: left !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch .ag-switch-knob { position: relative !important; flex: none !important; width: 36px !important; height: 20px !important; border-radius: 10px !important; background: #c9cdd4 !important; transition: background .15s ease !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch .ag-switch-knob::after { content: "" !important; position: absolute !important; top: 2px !important; left: 2px !important; width: 16px !important; height: 16px !important; border-radius: 50% !important; background: #ffffff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .2) !important; transition: left .15s ease !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch[aria-checked="true"] .ag-switch-knob { background: #166534 !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch[aria-checked="true"] .ag-switch-knob::after { left: 18px !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch:focus-visible { outline: 2px solid #166534 !important; outline-offset: 3px !important; border-radius: 6px !important; }
-#agp#agp#agp#agp#agp#agp button.ag-switch:disabled { opacity: .55 !important; cursor: default !important; }
 
-/* ---- Partners > Agents: Payments to the agent and the sign-up link (agent-pay-admin.js), in the panel's own look ---- */
+/* ---- Partners > Agents: Payments to the agent (agent-pay-admin.js), in the panel's own look ---- */
 section.ag-pay.ag-pay.ag-pay .ag-pay-tiles { display: flex !important; flex-wrap: wrap !important; gap: 8px 18px !important; margin: 4px 0 10px !important; font-size: 13px !important; color: #3d434d !important; }
 section.ag-pay.ag-pay.ag-pay .ag-pay-tiles b { color: #16181d !important; font-weight: 600 !important; }
 section.ag-pay.ag-pay.ag-pay .ag-pay-tiles .is-balance b { color: #14532d !important; }
@@ -80,6 +61,4 @@ section.ag-pay.ag-pay.ag-pay .ag-pill { display: inline-flex !important; align-i
 section.ag-pay.ag-pay.ag-pay .ag-pill.ok { background: #e6f2ea !important; color: #14532d !important; }
 section.ag-pay.ag-pay.ag-pay .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
 section.ag-pay.ag-pay.ag-pay .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
-section.ag-pay.ag-pay.ag-pay .ag-pay-link { display: flex !important; gap: 6px !important; align-items: center !important; min-width: 0 !important; margin: 4px 0 0 !important; }
-section.ag-pay.ag-pay.ag-pay .ag-pay-link code { min-width: 0 !important; overflow-wrap: anywhere !important; font-size: 12px !important; color: #3d434d !important; }
 section.ag-pay.ag-pay.ag-pay .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }

@@ -909,7 +909,7 @@
   const PAGES = { today, dashboard, sheet: PATH === '/agent/student' ? student : students, bookings: booking, commission, team };
   const TITLES = { today: 'Today', dashboard: 'Dashboard', sheet: 'All Students', bookings: 'Booking', commission: 'Commission', team: 'My team' };
   document.title = `${TITLES[PAGE]} · Student Recruit 360`;
-  // Answer 81: the Commission download, Your earnings and the sign-up link window (agent-sic-page.js) join the page once it is drawn.
+  // Answer 81: the Commission download and Your earnings (agent-sic-page.js) join the page once it is drawn.
   // Commission and My team are the owner's (answers 76.3 and 81): a team member is told so on the page, without asking the server for
   // what it would refuse.
   const OWNER_ONLY = { commission: 'Commission and the agreement are for your agency\'s owner (the person who registered it with NIEC). Ask your owner for them.', team: 'My team is for your agency\'s owner (the person who registered it with NIEC): the owner adds and turns off the logins.' };

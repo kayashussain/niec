@@ -627,7 +627,7 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
 
 81. **"You make it as per what looks best as per the B2B partners portal ... You have all the reference now."** Built in the canvas look
     (SIC-REFERENCE.md), same pages, nothing drastic. Server: `student-details/agent-sic.js`; pages: `agent-sic-page.js`, `agent-sic.css`,
-    `agent-pay-admin.js`, `apply.html`, `agent-apply.js`, `agent-apply.css`. See `test/agent-81.test.js`.
+    `agent-pay-admin.js` (`apply.html`, `agent-apply.js` and `agent-apply.css` were removed by answer 82). See `test/agent-81.test.js`.
     1. **Commission, Download** (agent owner only): an Excel file of the rates the owner sees, by intake (Intake, University, Level, Your
        commission). Never NIEC's rate, the partner or the share.
     2. **All Students by outcome:** tabs Active (default), Visa received, Visa refused, Withdrawn, All, with counts, from saved data only
@@ -646,9 +646,13 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        (name, email, phone, intake, course, consent, a hidden trap); a sign-up becomes the agent's own student at Inquiry exactly as its
        Add student, with a task to Admin and a line in What's new; a student already in the portal is answered "Thank you" too
        (nothing revealed). A QR code (`student-details/qr.js`), Copy link, and On/Off for the owner (members see and copy); Admin and the Manager
-       switch it on Partners, Agents. Limits: 5 a day per address, 50 a day per agent; off reads "This form is closed".
+       switch it on Partners, Agents. Limits: 5 a day per address, 50 a day per agent; off reads "This form is closed". (Removed by answer 82.)
     **Stored data added (approved, "you make it"):** on the agent's entry in the agents store, `agentPayments: { earned: [{studentId,
     amount, currency, at, by}], paid: [{id, date, amount, currency, studentId, note, at, by}], requests: [{id, amount, currency,
     studentId, note, invoice, status, answer, at, by, decidedAt, decidedBy}] }` and `signupLink: { token, on, at, by, recent }`
-    (`recent`: the sign-ups of the last days, for the daily limit and What's new); invoices in `agent-invoices/<agentId>/<id>.pdf` in the
+    (`recent`: the sign-ups of the last days, for the daily limit and What's new; no longer read since answer 82); invoices in `agent-invoices/<agentId>/<id>.pdf` in the
     data folder. Old agents without them read as empty.
+
+## The owner's answer (10 Dec 2026, answer 82: no student sign-up)
+
+82. **No student sign-up link.** "Why should an agent's student sign up? ... We are making it for our team and partners, not students." The agent's public student sign-up link and QR code of answer 81 (point 5) are removed completely (decision 5: no student access); an agent adds its students itself with Add student. The Mock Team's booking page stays (answer 11). An old `signupLink` stored on an agent is ignored, not rewritten.

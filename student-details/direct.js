@@ -184,10 +184,12 @@ function cleanContact(c) {
   return { ...out, at: contactStr(c.at, 40), by: contactStr(c.by, 120) };
 }
 const contactOf = (u) => { const c = u && cleanContact(u.niecContact); return c ? { niecContact: c } : {}; };
-// Answer 81 (10 Dec 2026): an agent's payments record (agentPayments: { earned, paid, requests }) and its student sign-up link
-// (signupLink: { token, on, at, by, recent }), checked by agent-sic.js and kept on the card as given. Kept only when set, so an older
-// record reads exactly as before; an edit of the card's details keeps them.
-const EXTRA_KEYS = ['agentPayments', 'signupLink'];
+// Answer 81 (10 Dec 2026): an agent's payments record (agentPayments: { earned, paid, requests }), checked by agent-sic.js and kept on
+// the card as given. Kept only when set, so an older record reads exactly as before; an edit of the card's details keeps it.
+const EXTRA_KEYS = ['agentPayments'];
+// Answer 82 (10 Dec 2026): the student sign-up link of answer 81 is removed. An old signupLink stored on an agent is neither read nor
+// sent anywhere; an edit of the card's details keeps it as stored (no migration).
+const keptOf = (u) => (u && u.signupLink && typeof u.signupLink === 'object' && !Array.isArray(u.signupLink) ? { signupLink: u.signupLink } : {});
 const extrasOf = (u) => Object.fromEntries(EXTRA_KEYS.filter((k) => u && u[k] && typeof u[k] === 'object' && !Array.isArray(u[k])).map((k) => [k, u[k]]));
 const shareOf = (u) => (u && shareOk(u.commissionShare) ? { commissionShare: u.commissionShare, ...(typeof u.commissionShareAt === 'string' ? { commissionShareAt: u.commissionShareAt.slice(0, 40) } : {}), ...(typeof u.commissionShareBy === 'string' ? { commissionShareBy: u.commissionShareBy.slice(0, 120) } : {}) } : {});
 const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
@@ -304,7 +306,7 @@ function createDirect(dir, {
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
       if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
-      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), ...shareOf(data.universities[i]), ...contactOf(data.universities[i]), ...extrasOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
+      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), ...shareOf(data.universities[i]), ...contactOf(data.universities[i]), ...extrasOf(data.universities[i]), ...keptOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
@@ -337,14 +339,14 @@ function createDirect(dir, {
     },
     // Puts back the whole list from a backup. An agreement whose file is no longer on disk is dropped from the page.
     // Every record as it is kept in the file: the portal passwords sealed (for the daily backups, so they hold no password as typed).
-    sealedAll() { return load().universities.map(full).map(sealed); },
+    sealedAll() { return load().universities.map((u) => ({ ...full(u), ...keptOf(u) })).map(sealed); },
     // Records from a backup, with their sealed passwords opened (to show a backup's page).
     openAll(list) { return (Array.isArray(list) ? list : []).map(opened); },
     restoreAll(universities) {
       if (!Array.isArray(universities)) return { error: 'The backup has no Partner Universities in it.' };
       const restored = universities.filter((u) => u && /^[a-f0-9]{12}$/.test(u.id) && u.name).map((u) => {
         const kept = full(opened(u));
-        return { ...kept, agreements: kept.agreements.filter((a) => a.ext && fs.existsSync(path.join(filesDir(kept.id), a.id + a.ext))) };
+        return { ...kept, ...keptOf(u), agreements: kept.agreements.filter((a) => a.ext && fs.existsSync(path.join(filesDir(kept.id), a.id + a.ext))) };
       });
       write({ ...load(), universities: restored });
       return { count: restored.length };
@@ -386,8 +388,8 @@ function createDirect(dir, {
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
-    // Answer 81: an agent's payments record or sign-up link (EXTRA_KEYS), already checked by agent-sic.js; null takes it off.
-    // `quiet`: the card's "updated by" stays as it was (a student's sign-up through the link is not an edit of the agent).
+    // Answer 81: an agent's payments record (EXTRA_KEYS), already checked by agent-sic.js; null takes it off.
+    // `quiet`: the card's "updated by" stays as it was.
     setAgentExtra(id, key, value, by, { quiet = false } = {}) {
       if (!EXTRA_KEYS.includes(key)) return { error: 'Not a part of the card.' };
       const data = load();

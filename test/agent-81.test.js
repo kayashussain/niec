@@ -3,9 +3,9 @@
 //   2. All Students' tabs by outcome and 3. the Applications view: /api/agent/applications, from saved data only, the agent's own students.
 //   4. Your earnings and Payments to the agent: Admin and the Manager enter the amount earned and the payments, answer a payment request;
 //      the agent's owner reads them and sends a request with an invoice; members, other agents and every other team are refused.
-//   5. The student sign-up link: the owner switches it, members see it, Admin switches it off; the public page /apply/<token> makes the
-//      agent's own student at Inquiry, says "Thank you" to a student NIEC already has, and keeps its limits.
-// No partner, NIEC rate, share or other agent ever reaches an agent or the public page. Made-up students and accounts only.
+//   5. The student sign-up link was removed by answer 82 (no student access): no /apply/<token> page, no /api/agent/signup* route, no
+//      sign-up link in the agent's menu or pages nor on Partners > Agents; an old signupLink stored on an agent is ignored and kept.
+// No partner, NIEC rate, share or other agent ever reaches an agent. Made-up students and accounts only.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -27,7 +27,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
 const TOKEN = '5160000000000000000000a1';
-const OTHER_TOKEN = '5160000000000000000000b2';
 
 async function demoServer(t) {
   const root = tempDir('niec-agent-81-', t);
@@ -37,11 +36,9 @@ async function demoServer(t) {
   const demo = buildDemo({ today: today() });
   const agent = demo.agents[0];
   const other = demo.agents[1];
-  // This test enters the payments itself; the link starts off.
+  // This test enters the payments itself. An old sign-up link stored before answer 82 stays on the agent, ignored.
   delete agent.agentPayments;
-  agent.signupLink = { token: TOKEN, on: false, at: new Date().toISOString(), by: 'Hari Agent (demo)', recent: [] };
-  // The other agent's link took 50 sign-ups today already.
-  other.signupLink = { token: OTHER_TOKEN, on: true, at: new Date().toISOString(), by: 'Other', recent: Array.from({ length: 50 }, (x, i) => ({ id: `row-made${String(i).padStart(3, '0')}`, at: new Date().toISOString() })) };
+  agent.signupLink = { token: TOKEN, on: true, at: new Date().toISOString(), by: 'Hari Agent (demo)', recent: [] };
   // Only the student this test gives the visa has one: the agent's other demo students' visa days are cleared.
   demo.workbook.sheets.forEach((s) => s.rows.forEach((r) => { if (r[RP] === agent.name) Object.assign(r, { 'VISA RECEIVED DATE': '', ...(r[S] === 'Visa Issued' ? { [S]: 'Visa Lodge' } : {}) }); }));
   const sheet = demo.workbook.sheets[demo.workbook.sheets.length - 1];
@@ -165,7 +162,6 @@ test('answer 81.4: Your earnings and Payments to the agent', async (t) => {
     const c = await client(who);
     assert.strictEqual((await c('GET', base)).status, 403, `${who} reads no payments`);
     assert.strictEqual((await c('POST', `${base}/paid`, { date: today(), amount: 10, currency: 'GBP' })).status, 403, `${who} writes no payment`);
-    assert.strictEqual((await c('POST', `/api/agents/${agent.id}/signup-link`, { on: false })).status, 403, `${who} switches no link`);
   }
   assert.strictEqual((await owner('GET', base)).status, 404);
   // Nothing entered yet: the student with the visa is listed with no amount.
@@ -223,7 +219,7 @@ test('answer 81.4: Your earnings and Payments to the agent', async (t) => {
   e = await owner('GET', '/api/agent/earnings');
   assert.deepStrictEqual([e.json.requests[0].status, e.json.requests[0].answer, e.json.requests[0].decidedBy], ['Paid', 'Paid on 9 Dec', 'NIEC']);
   nothingOfNiec('earnings after', e);
-  // Removing a payment; an edit of the agent's details keeps every payment and the link.
+  // Removing a payment; an edit of the agent's details keeps every payment (and an old stored sign-up link, unread).
   const pid = (await admin('GET', base)).json.paid[0].id;
   assert.strictEqual((await admin('POST', `${base}/paid/${pid}/delete`, {})).status, 200);
   const whole = await admin('GET', `/api/agents/${agent.id}`);
@@ -233,9 +229,10 @@ test('answer 81.4: Your earnings and Payments to the agent', async (t) => {
   const after = await admin('GET', base);
   assert.strictEqual(after.json.students[0].amount, 1200, 'the amount earned is kept when the agent is edited');
   assert.strictEqual(after.json.requests.length, 1);
-  assert.ok(after.json.signupLink, 'the link is kept');
+  assert.ok(!('signupLink' in after.json), 'no sign-up link is sent (answer 82)');
   const stored = JSON.parse(fs.readFileSync(path.join(dir, 'agents.json'), 'utf8')).universities.find((x) => x.id === agent.id);
   assert.ok(stored.agentPayments && stored.agentPayments.earned.length === 1, 'kept on the agent\'s card in agents.json');
+  assert.strictEqual(stored.signupLink && stored.signupLink.token, TOKEN, 'an old stored sign-up link is kept as is, not rewritten');
   // The other agent's money is its own.
   const oe = await otherAgent('GET', '/api/agent/earnings');
   assert.ok(oe.json.students.every((s) => s.id !== visa._id) && !oe.json.requests.length);
@@ -245,62 +242,57 @@ test('answer 81.4: Your earnings and Payments to the agent', async (t) => {
   for (const words of ['amount earned by the agent', 'payment to the agent of Rs 50,000', 'asked NIEC for a payment of £600.5', 'marked Paid', 'removed the payment to the agent']) assert.ok(log.includes(words), words);
 });
 
-test('answer 81.5: the student sign-up link and its public page', async (t) => {
-  const { agent, client, pub, activity, dir } = await demoServer(t);
+test('answer 82: no student sign-up link anywhere', async (t) => {
+  const { agent, client, pub } = await demoServer(t);
+  // The public page and its form are gone: with no login, an address under /apply/ (the old token included) is not a page any more and
+  // gets the portal's usual "Please log in" (401), like any unknown address; with a login it answers 404.
+  const PUBLIC = [`/apply/${TOKEN}`, '/apply/anything', '/apply.html', '/agent-apply.js', '/agent-apply.css', `/api/apply/${TOKEN}`];
+  for (const url of PUBLIC) {
+    const r = await pub('GET', url);
+    assert.ok(r.status === 401 || r.status === 404, `GET ${url}: ${r.status}`);
+    assert.ok(!/<form|sign up/i.test(r.text), `GET ${url} shows no form`);
+  }
+  const posted = await pub('POST', `/api/apply/${TOKEN}`, { first: 'A', last: 'B', email: 'a@example.com', phone: '9800000000', consent: true });
+  assert.ok(posted.status === 401 || posted.status === 404, `POST /api/apply: ${posted.status}`);
+  // No /api/agent/signup* or /api/agents/:id/signup-link route answers for any login.
+  const logins = ['owner', 'chief', 'asha', 'bikram', 'sunita', 'chitwan', 'viewer', 'agentowner', 'agentmember', 'otheragent'];
+  for (const who of logins) {
+    const c = await client(who);
+    for (const url of ['/api/agent/signup-link', '/api/agent/signups', `/api/agents/${agent.id}/signup-link`]) {
+      // /api/agents/:id/... is the agents list's own route: for Admin and the Manager a GET reads the agent's card, which has no link.
+      const adminsOwn = url.startsWith('/api/agents/') && ['owner', 'chief'].includes(who);
+      for (const method of adminsOwn ? ['GET'] : ['GET', 'POST']) {
+        const r = await c(method, url, method === 'POST' ? { on: true } : undefined);
+        if (!adminsOwn) assert.ok(r.status === 404 || r.status === 403, `${who} ${method} ${url}: ${r.status}`);
+        assert.ok(!/signupLink|\/apply\/|sign-up/i.test(r.text) && !r.text.includes(TOKEN), `${who} ${method} ${url} sends no link`);
+      }
+    }
+    // 404 for NIEC's logins; an agent's login is sent to its own portal (302), as for any address outside it.
+    for (const url of PUBLIC) {
+      const r = await c('GET', url);
+      if (/^(agentowner|agentmember|otheragent)$/.test(who)) assert.ok(r.status === 302 || r.status === 404, `${who}: GET ${url}: ${r.status}`);
+      else assert.strictEqual(r.status, 404, `${who}: GET ${url} answers 404`);
+      assert.ok(!/<form|sign up/i.test(r.text), `${who}: GET ${url} shows no form`);
+    }
+  }
+  // The agent's pages, its menu and Partners > Agents hold no sign-up link; Admin's agent answers carry none.
   const owner = await client('agentowner');
-  const member = await client('agentmember');
   const admin = await client('owner');
-  const url = `/api/apply/${TOKEN}`;
-  // Off: the public page says closed and names nobody; an unknown link reads the same.
-  assert.deepStrictEqual((await pub('GET', url)).json, { closed: true });
-  assert.deepStrictEqual((await pub('GET', '/api/apply/000000000000000000000000')).json, { closed: true });
-  assert.strictEqual((await pub('GET', `/apply/${TOKEN}`)).status, 200, 'the page itself has no login');
-  // A member sees and copies the link but cannot switch it; the owner switches it on.
-  const ml = await member('GET', '/api/agent/signup-link');
-  assert.deepStrictEqual([ml.json.url, ml.json.on, ml.json.owner], [`/apply/${TOKEN}`, false, false]);
-  assert.strictEqual((await member('POST', '/api/agent/signup-link', { on: true })).status, 403);
-  assert.strictEqual((await owner('POST', '/api/agent/signup-link', { on: true })).json.on, true);
-  const open = await pub('GET', url);
-  assert.deepStrictEqual(Object.keys(open.json).sort(), ['agent', 'closed', 'intakes']);
-  assert.strictEqual(open.json.agent, agent.name);
-  assert.ok(!/Adventus|Awarded|share|commission/i.test(open.text));
-  // 1: a real sign-up: the agent's own student at Inquiry, with a task to Admin and a line in What's new.
-  const form = (first, extra = {}) => ({ first, last: 'Signup', email: `${first.toLowerCase()}.signup@example.com`, phone: `98000${String(first.length).padStart(5, '0')}`, intake: 'September 2027', course: 'Nursing', consent: true, ...extra });
-  let r = await pub('POST', url, form('Anita'));
-  assert.deepStrictEqual([r.status, r.json], [200, { ok: true }]);
-  const list = (await owner('GET', '/api/agent/students')).json.students;
-  const made = list.find((s) => s.name === 'Anita Signup');
-  assert.ok(made, 'the student is the agent\'s own');
-  assert.strictEqual(made.stage, 'Inquiry');
-  const card = await admin('GET', `/api/cards/${made.id}`);
-  assert.ok(card.json.card.tasks.some((x) => x.team === 'head' && /sign-up link: Anita Signup/.test(x.text)));
-  const news = await member('GET', '/api/agent/signups');
-  assert.ok(news.json.events.some((x) => x.studentId === made.id && /sign-up link/.test(x.text)), 'in What\'s new, for the team too');
-  const sheet = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8')).sheets.flatMap((s) => s.rows).find((x) => x._id === made.id);
-  assert.deepStrictEqual([sheet['STUDENT SOURCE'], sheet[RP]], ['Agent', agent.name]);
-  // 2: the same student again: "Thank you", nothing added, nothing said.
-  r = await pub('POST', url, form('Anita'));
-  assert.deepStrictEqual([r.status, r.json], [200, { ok: true }]);
-  assert.strictEqual((await owner('GET', '/api/agent/students')).json.students.filter((s) => s.name === 'Anita Signup').length, 1);
-  assert.ok(activity().includes('matched a student already in Student Recruit 360'));
-  // 3: the hidden box filled (a program): answered as sent, nothing kept. 4: no consent: refused.
-  r = await pub('POST', url, form('Robot', { website: 'http://spam.example' }));
-  assert.strictEqual(r.status, 200);
-  assert.ok(!(await owner('GET', '/api/agent/students')).json.students.some((s) => s.name === 'Robot Signup'));
-  r = await pub('POST', url, form('Nocons', { consent: false }));
-  assert.strictEqual(r.status, 400);
-  // 5 is the last allowed from one connection today; the sixth is refused.
-  assert.strictEqual((await pub('POST', url, form('Binita'))).status, 200);
-  assert.strictEqual((await pub('POST', url, form('Chandra'))).status, 429);
-  // Another connection still signs up; the other agent's link took its 50 today and refuses the 51st.
-  assert.strictEqual((await pub('POST', url, form('Dipa'), '10.0.0.2')).status, 200);
-  assert.strictEqual((await pub('POST', `/api/apply/${OTHER_TOKEN}`, form('Eklal'), '10.0.0.3')).status, 429);
-  // Admin and the Manager switch any agent's link off; the page is closed.
-  assert.strictEqual((await admin('POST', `/api/agents/${agent.id}/signup-link`, { on: false })).status, 200);
-  assert.deepStrictEqual((await pub('GET', url)).json, { closed: true });
-  const closed = await pub('POST', url, form('Fulmaya'), '10.0.0.4');
-  assert.deepStrictEqual([closed.status, closed.json.closed], [410, true]);
-  assert.strictEqual((await owner('GET', '/api/agent/signup-link')).json.on, false);
-  const log = activity();
-  assert.ok(log.includes('switched the student sign-up link on') && log.includes('student sign-up link switched off') && log.includes('signed up through'));
+  for (const file of ['/agent-page.js', '/agent-sic-page.js', '/agent-news.js', '/agent.html', '/shared/header.js']) {
+    const r = await owner('GET', file);
+    if (r.status !== 200) continue;
+    assert.ok(!/sign-up|signup|\/apply\//i.test(r.text), `${file} has no sign-up link`);
+  }
+  const header = fs.readFileSync(path.join(ROOT, 'shared', 'header.js'), 'utf8');
+  assert.ok(!/sign-up|signup/i.test(header), 'the account menu has no sign-up entry');
+  for (const file of ['/agent-pay-admin.js', '/b2b-page.js', '/agents.html']) {
+    const r = await admin('GET', file);
+    assert.strictEqual(r.status, 200, file);
+    assert.ok(!/sign-up|signup|\/apply\//i.test(r.text), `${file} has no sign-up link`);
+  }
+  for (const url of [`/api/agents/${agent.id}`, `/api/agents/${agent.id}/payments`]) {
+    const r = await admin('GET', url);
+    assert.strictEqual(r.status, 200, url);
+    assert.ok(!/signupLink|\/apply\//.test(r.text) && !r.text.includes(TOKEN), `${url} carries no sign-up link`);
+  }
 });
