@@ -758,6 +758,9 @@
     const down = window.scrollY > window.innerHeight * 0.9;
     if (down) ensure();
     if (btn) btn.classList.toggle('is-on', down);
+    // Room under the page while the button shows (the live review of 10 Dec 2026: at the foot of Admin's Today the round button sat
+    // over the last task's "…" button), so the last row can always be scrolled clear of it.
+    document.documentElement.classList.toggle('sr360-top-room', down);
   }
   window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive: true });
 })();

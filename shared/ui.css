@@ -66,6 +66,8 @@ html body .ui-toasts.ui-toasts-over { top: 14px; bottom: auto; left: 50%; right:
 .ui-toast button svg { display: block; width: 14px; height: 14px; }
 .sr360-top { display: grid; place-items: center; }
 .sr360-top svg { display: block; width: 20px; height: 20px; }
+/* Room under the page while Back to the top shows, so the button never covers the last row's buttons (live review, 10 Dec 2026). */
+html.sr360-top-room body::after { content: ''; display: block; height: 64px; }
 .ui-toast.leaving { animation: ui-toast-out .18s ease-in both; }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes ui-toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
