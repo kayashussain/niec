@@ -12,8 +12,12 @@ const RENAMES = [
 // are one B2B partner, so the partner box shows one name). Kept out of RENAMES on purpose: partner-tidy.js's one-time renaming reads
 // RENAMES, and nothing stored is rewritten for these (a value saved as "Applyboard" stays as it was saved). "Apply Board" is the
 // spelling of the Apply through list, the Universities readings (facts.js, partner-refresh.js) and the B2B card the tidy-up adds.
+// "Suva Consultancy" is the agent card Suva Education Consultancy (the owner, 10 Dec 2026: "Suva Consultancy and Suva Education
+// Consultancy are same, make them one"): a student whose Receiving Partner was saved as "Suva Consultancy" counts for the agent card,
+// and the saved value stays as it is.
 const ALSO = [
   ['Apply Board', ['Applyboard', 'ApplyBoard']],
+  ['Suva Education Consultancy', ['Suva Consultancy']],
 ];
 // A name without brackets, case, accents or punctuation: the one rule's plainest form (uni-names.js, version 1.6, D2).
 const squash = require('./uni-names').plain;
