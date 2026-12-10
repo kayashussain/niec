@@ -161,7 +161,7 @@ test('the card in the browser: View, Change, Remove asked first, Download for a 
   await viewer.waitFor();
   assert.strictEqual((await viewer.locator('.p-dialog-head h2').textContent()).trim(), 'Academics_Sarita Testone.pdf');
   assert.match(await viewer.locator('.p-dialog-head').getByRole('link', { name: 'Download' }).getAttribute('href'), /\/files\/academics$/);
-  assert.match(await viewer.locator('iframe.lg-file-view').getAttribute('src'), /\/files\/academics\?open=1$/);
+  assert.match(await viewer.locator('iframe.lg-file-view').getAttribute('src'), /\/files\/academics\?open=1#navpanes=0&view=FitH$/);
   await viewer.locator('.p-dialog-head').getByRole('button', { name: 'Close' }).click();
   await viewer.waitFor({ state: 'detached' });
 

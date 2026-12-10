@@ -42,6 +42,7 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
+| 10 Dec 2026 | A | claude/a-review7 | review 7: bugs in answers 81 to 85, two-file document rows and the full-screen viewer (rights, races, old data, false alarms); not accounts, teams, users or header.js (B), not All Students speed or Partners | being built |
 | 10 Dec 2026 | A | claude/a-defer | answer 84: a deferred student with an application keeps its progress (Application Stage on the chosen intake), Defer Offer dates and "Deferred Offer Letter" on the card, "Offer Letter" document; not accounts, users, teams rights or the menu (B works there) | being built |
 | 10 Dec 2026 | A | claude/a-backup | answer 81: the daily backup also holds course-links.json and the students' documents lists (the cards were already in it); Restore offers the student cards (with All Students or alone, asked in plain words, before-restore copy, Activity); test/answer-81-backup-cards.test.js | pushed, not merged |
 | 10 Dec 2026 | A | claude/a-a82 | answer 82: impossible visa data under Details to check (Visa Received Date at Withdrawn / Visa Rejected / Hold / Defer / Inquiry, or with a Visa Refused Date), Application Team tile "Waiting for an answer", "109 universities", "university" in small letters on Interview guidelines, intake tile ring from the keyboard only (test/answer-82.test.js) | pushed, not merged |
