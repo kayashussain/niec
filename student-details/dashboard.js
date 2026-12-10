@@ -72,7 +72,7 @@
     if (!p) return null;
     const was = p.values[key];
     const line = el('span', 'ov-vs');
-    if (was === null || was === undefined) { line.append(el('span', 'ov-vs-text', `No fair comparison: dates missing in ${shortIntake(p.label)}`)); return line; }
+    if (was === null || was === undefined) { line.append(el('span', 'ov-vs-text', `${shortIntake(p.label)}: no dates to compare`)); return line; } // one plain line, as its neighbours read (polish, 10 Dec 2026)
     const by = now - was;
     line.append(el('span', `ov-vs-chip${by > 0 ? ' up' : by < 0 ? ' down' : ''}`, by ? `${by > 0 ? '▲' : '▼'} ${num(Math.abs(by))}` : 'Same'),
       el('span', 'ov-vs-text', `${shortIntake(p.label)}: ${num(was)}${p.running ? ' by then' : ''}`));

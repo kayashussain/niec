@@ -42,8 +42,8 @@ Write one line per piece: date, account, branch, what, state. Newest first. Keep
 
 | Date | Account | Branch | Work | State |
 |---|---|---|---|---|
-| 10 Dec 2026 | A | claude/a-numbers | do the numbers agree everywhere: `node scripts/numbers-check.js <url>` (read only) compares ~530 figures of every page and team with counts from the saved days; 3 fixed: Today's Visas (every intake) missed visas of students withdrawn or rejected since, Today's Students in progress counted Visa Issued with no day, a visa refused on the Visa tab was chased as "lodged with no decision" (test/numbers-agree.test.js) | pushed, not merged |
-| 10 Dec 2026 | A | claude/a-polish | fresh-eyes polish: Dashboard, Today for each team, Universities, Events, Interview guidelines, Bookings (not Users, accounts or team rights: B works there) | being built |
+| 10 Dec 2026 | A | claude/a-numbers | do the numbers agree everywhere (Dashboard, Show numbers, Today, Incentive, partner performance, branch figures) | being built |
+| 10 Dec 2026 | A | claude/a-polish | fresh-eyes polish: Today's search box no longer empties as you type (broken since 1.6), Missing details keeps the four numbers, KC/BK names, Dashboard words, branch Dashboard bars and focus ring (test/polish-a.test.js); not Users, accounts or team rights (B works there) | pushed, not merged |
 | 10 Dec 2026 | A | (none) | live data-quality report, read only (duplicates, dates out of order, stages that do not match their dates) for the owner | being checked |
 | 10 Dec 2026 | A | claude/a-speed2 | speed round 2 (selection-colour rules): 10-25% less styling work but no faster to use; needs Chrome 134+ and adds ~8 min to the tests. NOT merged (decision of A); findings in that branch's VERSION-1.4-SPEED.md. Live All Students went 7.5 s to 4.9 s with round 1 and wave 65 | not merged |
 | 10 Dec 2026 | A | claude/a-a80 | answer 80: All Students shows 0 in empty number cells and "Not provided" in empty text cells (display only); UK contact number in the Visa tab's Edit; one document "English test report / Medium of instruction" in the Application tab (test/answer-80.test.js) | pushed, not merged |

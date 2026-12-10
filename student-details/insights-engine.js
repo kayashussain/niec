@@ -512,7 +512,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
   if (uniConcentration.applications.total >= MIN_SAMPLE && uniConcentration.applications.topShare >= 40) {
     add(uniConcentration.applications.topShare >= 60 ? 'P1' : 'P2', 'Universities', `${uniConcentration.applications.topShare}% of applications rest on one university`,
       [`${uniConcentration.applications.top}: ${uniConcentration.applications.topShare}% of ${uniConcentration.applications.total} applications.`, `The top three universities hold ${uniConcentration.applications.top3Share}%. Students are placed at ${uniConcentration.applications.count} universities in all.`],
-      'If that university changes its entry rules, its agents in Nepal or its deposit, most of the intake is hit at once. you cannot control that decision.',
+      'If that university changes its entry rules, its agents in Nepal or its deposit, most of the intake is hit at once. You cannot control that decision.',
       'Keep the partnership strong, and open a second and third option for the same kind of student: pick two universities from Universities with similar entry rules and fees, and offer them first in every new counseling this month.',
       'Share of applications at the biggest university, aiming below 40%.', 'High');
   }
