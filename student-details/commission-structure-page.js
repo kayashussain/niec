@@ -635,7 +635,9 @@
       const draw = (ch) => {
         const entries = (partner.commissionStructures || []).slice().sort((a, b) => keyOf(b.intake).localeCompare(keyOf(a.intake)));
         if (!entries.length) { after(); return; }
-        const entry = entries.find((e) => e.intake === chosen[key]) || entries[0];
+        // The owner (10 Dec 2026): it opens on the season worked now, as every page does (answer 73); the newest when that season has no table.
+        const worked = window.IntakeWindow && window.IntakeWindow.workedSheet ? window.IntakeWindow.workedSheet(entries.map((e) => ({ name: e.intake }))) : null;
+        const entry = entries.find((e) => e.intake === chosen[key]) || (worked && entries.find((e) => e.intake === worked.name)) || entries[0];
         chosen[key] = entry.intake;
         block.replaceChildren();
         if (entries.length > 1) {

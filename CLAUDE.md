@@ -588,3 +588,10 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        the commission share on the agent) is the owner's own design above; built in the demo first.
 77. **Moving a student to CAS Stage or later needs a saved Payment Date** (the owner, 10 Dec 2026, "Yes, need Payment Date"): a CAS
     date alone no longer counts as the payment (decision 2, answer 73).
+
+## The owner's answers (10 Dec 2026, answer 79: commission tables and Add student follow the season worked now)
+
+79. **A partner's commission tables open on the season worked now** (January 2027 today), as every page does (answer 73), with
+    the switch for the other intakes (the newest when that season has no table). **Admin's Add student puts the new student on
+    the intake shown** (the season worked now unless Admin switches), as it does since answer 73; the window names the intake.
+
