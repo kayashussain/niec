@@ -96,7 +96,7 @@ test('the pages: no commission PDF among the agreement files, no PDF left by a r
   assert.match(draw, /filter\(isAgreementFile\)/, 'the Edit window lists the agreements only');
   assert.match(direct, /const isAgreementFile = \(a\) => \(a\.kind \? a\.kind === 'agreement'/);
   const page = read('student-details/commission-structure-page.js');
-  assert.match(page, /const MAX_ROWS = 300;/);
+  assert.match(page, /const MAX_ROWS = 600;/, 'Adventus lists 380 UK rates (10 Dec 2026): 600 a table');
   assert.ok(page.indexOf('out.length > MAX_ROWS') > 0 && page.indexOf('out.length > MAX_ROWS') < page.indexOf('&kind=commission'), 'checked before the PDF is sent');
   assert.match(page, /files\/\$\{uploaded\}\/delete/, 'a refused Save takes its PDF away again');
 });
