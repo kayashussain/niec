@@ -234,7 +234,6 @@ const STATIC_FILES = {
   '/agent-register.css': 'text/css; charset=utf-8',
   '/agent.html': 'text/html; charset=utf-8',
   '/agent-page.js': 'text/javascript; charset=utf-8',
-  '/agent-news.js': 'text/javascript; charset=utf-8',
   '/agent-portal.css': 'text/css; charset=utf-8',
   '/bd.html': 'text/html; charset=utf-8',
   '/bd-page.js': 'text/javascript; charset=utf-8',
@@ -1779,6 +1778,8 @@ const agentPortal = require('./agent-portal').createAgentPortal({
 });
 // Answer 81 (10 Dec 2026, agent-sic.js): the agent's outcomes and applications, its earnings and payment requests, Payments to the agent
 // on Partners > Agents. The student sign-up link of answer 81 is removed (answer 82: no student access).
+// Answer 84 (10 Dec 2026, agent-shared.js): the portal's own Today, Dashboard and student card answered for an agent's login.
+const agentShared = require('./agent-shared').createAgentShared({ agentPortal, portal, cards, activity, b2b, studentFiles, getWorkbook: () => current });
 const agentSic = require('./agent-sic').createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir: DATA_DIR });
 // The reminders (the day before and an hour before a mock), looked at every 5 minutes.
 setInterval(() => { mockTeam.tick().catch((e) => console.error('[bookings]', e.message)); }, 5 * 60 * 1000).unref();
@@ -2085,34 +2086,59 @@ async function studentGate(req, res, urlPath) {
   return true;
 }
 
-// An agent's own login (answer 76, 10 Dec 2026): an outside company. It reaches its own pages (/agent, agent-portal.js), Universities
-// (course pages: no partner, no Apply through, no commission) and the files those pages load; every other page sends it to /agent and
-// every other answer is 404, so no other student, no partner list, no Incentive, Users or Activity is ever looked at for it.
+// An agent's own login (answer 76, 10 Dec 2026): an outside company. Since answer 84 (10 Dec 2026) it works on the portal's own pages,
+// as a branch has them: Today, Dashboard, All Students and the student card, scoped to its own students, with Booking, Commission and
+// My team (agent.html, agent-page.js) and Universities. Every shared address it reads is answered for it by agent-shared.js (Today, the
+// tasks, the Dashboard, the card and what it may write there) or by the team rules (All Students: Teams.sheetViewFor, its own students
+// without the University Partner, the Payment, CAS and Visa columns and the columns of Teams.AGENT_HIDDEN). Any other page sends it to
+// Today and every other answer is 404, so no other student, no partner list, no Incentive, Users or Activity is ever looked at for it.
 // Returns true when it answered.
-const AGENT_PAGES = new Set(['/agent', '/agent/today', '/agent/dashboard', '/agent/students', '/agent/student', '/agent/booking', '/agent/commission', '/agent/team']);
-const AGENT_API = [/^\/api\/agent\//, /^\/api\/(me|demo|brand|partner-access|readings|media|fact-courses|eligibility)$/, /^\/api\/facts(\/intakes|\/english|\/[a-f0-9]{12}(\/deadlines|\/choices)?)?$/, /^\/api\/apply-through\/find$/, /^\/api\/security\/automation$/];
+const AGENT_OWN_PAGES = new Set(['/agent/booking', '/agent/commission', '/agent/team']);
+// The shared pages an agent opens (answer 84), and the old addresses of its own pages, which lead to them.
+const AGENT_SHARED_PAGES = { '/today': '/today.html', '/my-dashboard': '/my-dashboard.html', '/students': '/index.html', '/student': '/student.html' };
+const AGENT_OLD_PAGES = { '/agent': '/today', '/agent/today': '/today', '/agent/dashboard': '/my-dashboard', '/dashboard': '/my-dashboard', '/agent/students': '/students', '/agent/student': '/student' };
+const AGENT_API = [/^\/api\/agent\//, /^\/api\/(me|demo|brand|partner-access|readings|media|fact-courses|eligibility|course-link)$/, /^\/api\/facts(\/intakes|\/english|\/[a-f0-9]{12}(\/deadlines|\/choices)?)?$/, /^\/api\/apply-through\/find$/, /^\/api\/security\/automation$/];
 async function agentGate(req, res, urlPath) {
   const q = () => new URL(req.url, 'http://x').searchParams;
   if (urlPath.startsWith('/api/')) {
-    // The menu's numbers and quick search, answered for the agent's own students only.
-    if (urlPath === '/api/tasks/unread' && req.method === 'GET') { sendJSON(res, 200, { count: 0 }); return true; }
+    // The menu's quick search, its own students only.
     if (urlPath === '/api/students/search' && req.method === 'GET') { sendJSON(res, 200, { students: agentPortal.search(req.user, (q().get('q') || '').slice(0, 100)), agent: true }); return true; }
+    // Today, the tasks, the Dashboard and the student card, answered for the agent (agent-shared.js).
+    if (await agentShared.handle(req, res, urlPath)) return true;
+    // All Students: the sheet of its own students (Teams.sheetViewFor, by the agent's own view key). It changes no cell (answer 84).
+    if ((urlPath === '/api/data' || urlPath === '/api/revision') && req.method === 'GET') return false;
+    if (urlPath === '/api/data') { sendJSON(res, 403, { error: 'Only NIEC changes the students. Open the student card to write a note or a task.' }); return true; }
+    // The sheet's helpers, answered empty: no other desk, no partner, no source list reaches an agent.
+    if (urlPath === '/api/presence' && req.method === 'POST') { sendJSON(res, 200, { peers: [], revision: current ? current.revision : 0 }); return true; }
+    if (urlPath === '/api/events' && req.method === 'GET') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write('retry: 5000\n\n');
+      res.write('data: ' + JSON.stringify({ peers: [], revision: current ? current.revision : 0 }) + '\n\n');
+      const end = setTimeout(() => { try { res.end(); } catch (e) { /* gone */ } }, 55000);
+      req.on('close', () => clearTimeout(end));
+      return true;
+    }
+    if (urlPath === '/api/event-tags' && req.method === 'GET') { sendJSON(res, 200, { groups: [], sources: {} }); return true; }
+    if (urlPath === '/api/partner-choices' && req.method === 'GET') { sendJSON(res, 200, { universities: [], partners: [], allPartners: [], endedPartners: [], offices: [], agents: [], notPartners: [] }); return true; }
+    if (urlPath === '/api/card-lists' && req.method === 'GET') { sendJSON(res, 200, { medicalDays: {} }); return true; }
     // The shapes the Universities pages read, empty (the agent's review, 10 Dec 2026: an empty {} left a university's page grey).
     if (urlPath === '/api/course-watch' && req.method === 'GET') { sendJSON(res, 200, { warnings: [], admin: false }); return true; }
     if (urlPath === '/api/branch-universities' && req.method === 'GET') { sendJSON(res, 200, { universities: {} }); return true; }
-    const writes = urlPath.startsWith('/api/agent/') || urlPath === '/api/eligibility' || urlPath === '/api/security/automation';
+    const writes = urlPath.startsWith('/api/agent/') || urlPath === '/api/eligibility' || urlPath === '/api/security/automation' || urlPath === '/api/course-link';
     if (AGENT_API.some((r) => r.test(urlPath)) && (req.method === 'GET' || writes)) return false;
     sendJSON(res, 404, { error: 'Not found' });
     return true;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'Method not allowed'); return true; }
-  if (urlPath === '/' || urlPath === '/today' || urlPath === '/students') { send(res, 302, '', { Location: urlPath === '/students' ? '/agent/students' : '/agent' }); return true; }
-  if (urlPath === '/student') { send(res, 302, '', { Location: '/agent/student?' + q().toString() }); return true; }
-  if (AGENT_PAGES.has(urlPath)) { servePlain(req, res, '/agent.html'); return true; }
+  const search = q().toString();
+  if (urlPath === '/') { send(res, 302, '', { Location: '/today' }); return true; }
+  if (AGENT_OLD_PAGES[urlPath]) { send(res, 302, '', { Location: AGENT_OLD_PAGES[urlPath] + (search ? `?${search}` : '') }); return true; }
+  if (AGENT_SHARED_PAGES[urlPath]) { await servePage(req, res, AGENT_SHARED_PAGES[urlPath]); return true; }
+  if (AGENT_OWN_PAGES.has(urlPath)) { servePlain(req, res, '/agent.html'); return true; }
   if (urlPath === '/universities' || urlPath === '/fact-file') return false;
   // The files every page loads (scripts, styles, pictures, fonts), never a page of the portal's own.
   if (!/\.html$/i.test(urlPath) && (STATIC_FILES[urlPath] || SHARED_FILES[urlPath] || /^\/(fonts|partner-logos|vendor)\//.test(urlPath) || /^\/[bc]-[\w-]+\.(js|css)$/.test(urlPath))) return false;
-  send(res, 302, '', { Location: '/agent' });
+  send(res, 302, '', { Location: '/today' });
   return true;
 }
 // What Business Development (watching only, answer 76.4) may write: a note or a task on a student card, its own task reading, its

@@ -993,7 +993,8 @@
     meP.then(async (me) => {
       if (!me) return;
       if (window.ShortlistFor && window.ShortlistFor.useMe) window.ShortlistFor.useMe(me);
-      if (window.ShortlistFor && !(window.TeamRules && window.TeamRules.isReadOnly(me))) {
+      // An agent shortlists for its own students (answer 84); every other read-only account only looks.
+      if (window.ShortlistFor && (me.role === 'agent' || !(window.TeamRules && window.TeamRules.isReadOnly(me)))) {
         await window.ShortlistFor.ready();
         team = true;
         window.ShortlistFor.tray();

@@ -115,34 +115,28 @@ test('answer 81: the outcome of a student is read from saved data only', () => {
   assert.deepStrictEqual([c.paid.length, c.requests.length], [0, 0]);
 });
 
-test('answer 81.2 and 81.3: tabs by outcome and the Applications view, for the agent\'s own students only', async (t) => {
+test('answer 81.2 and 81.3 (answer 84): the agent\'s All Students is the portal\'s own, of its own students only, and no outcome list of its own', async (t) => {
   const { visa, refused, withdrawn, theirs, client } = await demoServer(t);
   const owner = await client('agentowner');
   const member = await client('agentmember');
-  const r = await owner('GET', '/api/agent/applications');
-  assert.strictEqual(r.status, 200, r.text);
-  nothingOfNiec('applications', r);
-  assert.strictEqual(r.json.outcomes[visa._id].visa, true);
-  assert.strictEqual(r.json.outcomes[visa._id].active, true);
-  assert.strictEqual(r.json.outcomes[refused._id].refused, true);
-  assert.strictEqual(r.json.outcomes[refused._id].active, false);
-  assert.strictEqual(r.json.outcomes[withdrawn._id].withdrawn, true);
-  assert.ok(!(theirs._id in r.json.outcomes), 'another agent\'s student is never sent');
-  assert.ok(r.json.counts.visa >= 1 && r.json.counts.refused >= 1 && r.json.counts.withdrawn >= 1);
-  assert.ok(r.json.applications.every((a) => a.studentId in r.json.outcomes), 'every application is of the agent\'s own students');
-  assert.ok(r.json.applications.every((a) => !('partner' in a) && !('universityPartner' in a)));
-  // A team member sees the same lists.
-  assert.strictEqual((await member('GET', '/api/agent/applications')).status, 200);
-  // Not an agent: refused; the other agent sees only its own.
-  const asha = await client('asha');
-  assert.strictEqual((await asha('GET', '/api/agent/applications')).status, 403);
+  // The portal's own All Students (answer 84): the agent's own students, with no partner column and nothing of NIEC's.
+  for (const c of [owner, member]) {
+    const r = await c('GET', '/api/data');
+    assert.strictEqual(r.status, 200, r.text);
+    nothingOfNiec('sheet', r);
+    const ids = r.json.sheets.flatMap((s) => s.rows.map((x) => x._id));
+    [visa, refused, withdrawn].forEach((x) => assert.ok(ids.includes(x._id), 'its own student is listed'));
+    assert.ok(!ids.includes(theirs._id), 'another agent\'s student is never sent');
+    r.json.sheets.forEach((s) => assert.ok(!s.columns.includes('UNIVERSITY PARTNER') && !s.columns.includes('RECEIVING PARTNER'), 'no partner column'));
+  }
+  // The other agent sees only its own.
   const otherAgent = await client('otheragent');
-  const o = await otherAgent('GET', '/api/agent/applications');
-  assert.ok(!(visa._id in o.json.outcomes) && theirs._id in o.json.outcomes);
-  // The pages: the tabs, the switch and the download are in the agent's page scripts; the download has the agent's rate only.
+  const o = (await otherAgent('GET', '/api/data')).json.sheets.flatMap((s) => s.rows.map((x) => x._id));
+  assert.ok(!o.includes(visa._id) && o.includes(theirs._id));
+  // The old outcome list of the agent's own page is gone with that page.
+  assert.strictEqual((await owner('GET', '/api/agent/applications')).status, 404);
   const page = await owner('GET', '/agent-page.js');
-  assert.match(page.text, /'Visa received'/);
-  assert.match(page.text, /data-mode="applications"/);
+  assert.ok(!/data-mode="applications"/.test(page.text));
   const sic = await owner('GET', '/agent-sic-page.js');
   assert.match(sic.text, /header: 'Your commission'/);
   assert.ok(!/commissionShare|d\.share/.test(sic.text), 'the download never reads the share');
@@ -278,7 +272,7 @@ test('answer 82: no student sign-up link anywhere', async (t) => {
   // The agent's pages, its menu and Partners > Agents hold no sign-up link; Admin's agent answers carry none.
   const owner = await client('agentowner');
   const admin = await client('owner');
-  for (const file of ['/agent-page.js', '/agent-sic-page.js', '/agent-news.js', '/agent.html', '/shared/header.js']) {
+  for (const file of ['/agent-page.js', '/agent-sic-page.js', '/agent.html', '/shared/header.js', '/today-page.js', '/student-page.js']) {
     const r = await owner('GET', file);
     if (r.status !== 200) continue;
     assert.ok(!/sign-up|signup|\/apply\//i.test(r.text), `${file} has no sign-up link`);

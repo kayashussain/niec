@@ -137,6 +137,17 @@
   const setAgentOf = (fn) => { agentOfRow = typeof fn === 'function' ? fn : defaultAgentOf; };
   const agentOf = (row) => { try { return String(agentOfRow(row) || ''); } catch (e) { return ''; } };
   const isAgentRow = (row) => Boolean(row) && agentOf(row) !== '';
+  // ---- An agent's own login on the portal's own pages (the owner, 10 Dec 2026, CLAUDE.md answer 84) ----
+  // The agent's Today, Dashboard, All Students and student card are the pages a branch has, scoped to the agent's own students. The
+  // server tells these rules which students are the login's own (setAgentLogin, agent-portal.js sameAgent); until it does, a server
+  // shows an agent no student at all. A page only ever receives the rows the server chose, so in the browser every row it holds is shown.
+  const IN_BROWSER = !(typeof module === 'object' && module.exports);
+  let agentLoginSees = null;
+  const setAgentLogin = (fn) => { agentLoginSees = typeof fn === 'function' ? fn : null; };
+  const agentSeesRow = (user, row) => { if (!row) return false; if (!agentLoginSees) return IN_BROWSER; try { return Boolean(agentLoginSees(user, row)); } catch (e) { return false; } };
+  // The columns an agent is never sent, besides the Payment, CAS and Visa columns and the University Partner (answers 68, 70, 76, 84):
+  // who received the student, the Student Source, NIEC's Remarks and the Mock Team's feedback.
+  const AGENT_HIDDEN = new Set(['RECEIVING PARTNER', 'STUDENT SOURCE', 'REMARKS', 'FEEDBACK 1', 'FEEDBACK 2', 'FEEDBACK 3', 'FEEDBACK 4']);
   const isWatchTeam = (id) => Boolean(DEPARTMENTS[id] && DEPARTMENTS[id].watch);
   const BRANCH_TASK_REFUSAL = "A task about a student goes only to the student's own branch: tasks never go to another branch.";
   // A student's Student Source moved from one branch to another branch (Palpa Branch to Chitwan Branch): only Admin, for a real mistake.
@@ -427,7 +438,9 @@
   function teamOf(x) {
     const w = who(x);
     if (w.role === 'admin' || w.role === 'manager') return null;
-    if (w.role === 'student' || w.role === 'agent') return { role: w.role, readOnly: true, departments: [], statuses: new Set(), editable: new Set(), sources: new Set(), watches: false, watchOnly: false };
+    if (w.role === 'student') return { role: w.role, readOnly: true, departments: [], statuses: new Set(), editable: new Set(), sources: new Set(), watches: false, watchOnly: false };
+    // An agent (answer 84): view only on the sheet, its own students only (agentSeesRow).
+    if (w.role === 'agent') return { role: w.role, readOnly: true, agent: true, agentUser: x, departments: [], statuses: new Set(), editable: new Set(), sources: new Set(), watches: false, watchOnly: false };
     const depts = w.departments.map((d) => DEPARTMENTS[d]);
     return {
       role: w.role,
@@ -447,6 +460,8 @@
     const w = who(x);
     if (w.role === 'admin') return 'admin';
     // The All Students sheet of the Application and Mock teams (sheetViewFor) depends on the person's own team, not only their teams.
+    // Each agent its own view (answer 84): never one agent's students in another agent's answer.
+    if (w.role === 'agent') return `agent:${String((x && typeof x === 'object' && x.agent) || '')}`;
     const last = browseLastColumn(x);
     return `${w.role}:${[...w.departments].sort().join('+')}${last ? `|all:${last}` : ''}`;
   }
@@ -458,6 +473,7 @@
   // The same, from a team already worked out (teamOf builds its sets each time: once per list, not once per student).
   function seesRowOf(team, row) {
     if (!team || !team.statuses) return true; // Admin and the Manager see every student
+    if (team.agent) return agentSeesRow(team.agentUser, row); // an agent: its own students only (answer 84)
     return team.statuses.has(String((row && row[STATUS]) || '').trim()) || ownedByBranch(team, row) || (Boolean(team.watches) && isAgentRow(row));
   }
   // Whether this account only watches (Business Development alone, answer 76): notes and tasks, nothing else (server.js refuses the rest).
@@ -630,6 +646,7 @@
   function seesRowOnEarlier(x, row) { return seesRowOnEarlierOf(teamOf(x), row); }
   function seesRowOnEarlierOf(team, row) {
     if (!team) return true;
+    if (team.agent) return agentSeesRow(team.agentUser, row); // an agent: its own students of every intake (answer 84)
     if (ownedByBranch(team, row)) return true;
     if (team.watches && isAgentRow(row)) return true; // Business Development: the agents' students of every intake (answer 76)
     const stage = String((row && row[STATUS]) || '').trim();
@@ -885,6 +902,8 @@
     const all = (yes) => Object.fromEntries(CARD_TABS.map((t) => [t, yes]));
     if (!team || (row && ownedByBranch(team, row) && !team.readOnly)) return { tabs: CARD_TABS.slice(), edit: all(Boolean(changes)), upload: all(Boolean(changes)), shortlist: Boolean(changes) };
     const tabs = ['profile', 'application', 'mock'];
+    // An agent (answer 84): the three tabs to look at; it uploads its own documents on the Application tab and shortlists (Find course).
+    if (team.agent) return { tabs, edit: { profile: false, application: false, mock: false }, upload: { profile: false, application: true, mock: false }, shortlist: true, agent: true };
     // Business Development (answer 76) looks at the three tabs and changes none of them (notes and tasks are not tabs).
     if (team.watchOnly) return { tabs, edit: { profile: false, application: false, mock: false }, upload: { profile: false, application: false, mock: false }, shortlist: false };
     const may = (dept) => Boolean(changes) && !team.readOnly && team.departments.includes(dept);
@@ -944,12 +963,13 @@
     if (!row || typeof row !== 'object') return row;
     const stage = hidesStage(team, row);
     const partner = Boolean(team) && !seesPartnerOf(team) && Object.prototype.hasOwnProperty.call(row, PARTNER);
-    if (!stage && !partner) return row;
-    const kept = TRIMMED ? trimmedFor(`\u0000stage-tabs${stage ? ':s' : ''}${partner ? ':p' : ''}`) : null;
+    const agent = Boolean(team && team.agent);
+    if (!stage && !partner && !agent) return row;
+    const kept = TRIMMED ? trimmedFor(`\u0000stage-tabs${stage ? ':s' : ''}${partner ? ':p' : ''}${agent ? ':a' : ''}`) : null;
     const hit = kept && kept.get(row);
     if (hit) return hit;
     const out = {};
-    Object.keys(row).forEach((k) => { if (!(stage && STAGE_SET().has(k)) && !(partner && k === PARTNER)) out[k] = row[k]; });
+    Object.keys(row).forEach((k) => { if (!(stage && STAGE_SET().has(k)) && !(partner && k === PARTNER) && !(agent && AGENT_HIDDEN.has(k))) out[k] = row[k]; });
     if (stage && typeof out.REMARKS === 'string') out.REMARKS = maskRemark(out.REMARKS);
     if (kept) kept.set(row, out);
     return out;
@@ -960,7 +980,8 @@
     if (!team || !Array.isArray(sheet.columns)) return {};
     const stage = !(team.sources.size && !team.readOnly);
     const partner = !seesPartnerOf(team);
-    return stage || partner ? { columns: sheet.columns.filter((c) => !(stage && STAGE_SET().has(c)) && !(partner && c === PARTNER)) } : {};
+    const agent = Boolean(team.agent);
+    return stage || partner ? { columns: sheet.columns.filter((c) => !(stage && STAGE_SET().has(c)) && !(partner && c === PARTNER) && !(agent && AGENT_HIDDEN.has(c))) } : {};
   };
   // The same for one student of an account (x: the account), as the card, Today and the follow-up list send it.
   const stageRowFor = (x, row) => withoutStageTabs(teamOf(x), row);
@@ -978,7 +999,8 @@
     const stage = !(team.sources.size > 0 && !team.readOnly);
     const partner = !seesPartnerOf(team);
     if (!stage && !partner) return answer;
-    const hidden = (k) => (stage && STAGE_SET().has(k)) || (partner && k === PARTNER);
+    const agent = Boolean(team.agent);
+    const hidden = (k) => (stage && STAGE_SET().has(k)) || (partner && k === PARTNER) || (agent && AGENT_HIDDEN.has(k));
     const walk = (v, depth) => {
       if (!v || typeof v !== 'object' || depth > 14) return v;
       if (Array.isArray(v)) {
@@ -1000,7 +1022,7 @@
   }
 
   return {
-    isAgent, isAgentRow, agentOf, setAgentOf, isWatchTeam, watchOnly, WATCH_REFUSAL, ownTeamBd,
+    isAgent, isAgentRow, agentOf, setAgentOf, setAgentLogin, AGENT_HIDDEN, isWatchTeam, watchOnly, WATCH_REFUSAL, ownTeamBd,
     PARTNER, UNI_COLUMNS, seesPartner, setsPartner, PARTNER_REFUSAL, isBranchTeam, branchTeamOf, taskCrossesBranch, taskTeamsForRow, BRANCH_TASK_REFUSAL, branchMoveRefusal,
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, maskAnswer, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,

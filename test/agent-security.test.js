@@ -143,11 +143,14 @@ test('2. an agent card named "Agent" sees no student of no named agent; reserved
   assert.ok(unnamed.length > 0 && demo.agents.length);
   const word = await client('agentword');
   assert.strictEqual(word.login.status, 200);
-  const list = await word('GET', '/api/agent/students');
-  assert.deepStrictEqual(list.json.students, [], 'no student reaches the card named "Agent"');
-  for (const r of unnamed) assert.strictEqual((await word('GET', `/api/agent/students/${r._id}`)).status, 404);
+  const rowsOf = (r) => r.json.sheets.flatMap((sh) => sh.rows);
+  const list = await word('GET', '/api/data');
+  assert.deepStrictEqual(rowsOf(list), [], 'no student reaches the card named "Agent"');
+  for (const r of unnamed) assert.strictEqual((await word('GET', `/api/cards/${r._id}`)).status, 404);
+  assert.deepStrictEqual((await word('GET', '/api/tasks')).json.tasks, []);
+  assert.deepStrictEqual((await word('GET', '/api/students/search?q=')).json.students, []);
   // The other agents still see their own.
-  assert.ok((await (await client('otheragent'))('GET', '/api/agent/students')).json.students.length > 0, `${other.name} keeps its students`);
+  assert.ok(rowsOf(await (await client('otheragent'))('GET', '/api/data')).length > 0, `${other.name} keeps its students`);
   // Registration and Partners > Agents refuse the reserved words and too short names.
   for (const company of ['Agent', 'agents', 'Head Office', 'NIEC', 'Admin', 'Visitor', 'Chitwan', 'Pokhara Branch', 'AB', '\uff21\uff47\uff45\uff4e\uff54']) {
     const r = await anon('POST', '/api/agent-register', form({ company }));
@@ -173,25 +176,25 @@ test('3. an agent task\'s new words never name a partner; the agent\'s own reque
   assert.strictEqual((await asha('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { text: 'Please send the passport, all pages.' })).status, 200);
   // The agent's own Request, its words changed at NIEC with a course line naming the partner.
   const ag = await client('agentowner');
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/request`, { text: 'Please apply here' })).status, 200);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks`, { team: 'niec', tag: 'other', text: 'Please apply here' })).status, 200);
   const req = (await owner('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => /^Request from the agent .*Please apply here$/.test(x.text));
   const changed = await owner('POST', `/api/cards/${mine._id}/tasks/${req.id}`, { text: `${req.text}\n1. BSc Nursing at Made Up University, through Adventus` });
   assert.strictEqual(changed.status, 200, changed.text);
-  const shown = [await ag('GET', '/api/agent/today'), await ag('GET', `/api/agent/students/${mine._id}`)];
+  const shown = [await ag('GET', '/api/tasks'), await ag('GET', `/api/cards/${mine._id}`)];
   shown.forEach((r) => assert.ok(!/Adventus/.test(r.text), 'the partner never reaches the agent'));
   assert.ok(/BSc Nursing at Made Up University/.test(shown[0].text), 'the rest of the words still reach it');
   const closed = await owner('POST', `/api/cards/${mine._id}/tasks/${req.id}`, { done: true, finish: { note: 'Sent the details by email.' } });
   assert.strictEqual(closed.status, 200, closed.text);
-  const news = await ag('GET', '/api/agent/news');
-  assert.ok(news.json.events.some((e) => e.kind === 'answer') && !/Adventus/.test(news.text));
+  const news = await ag('GET', '/api/tasks');
+  assert.ok(news.json.tasks.find((x) => x.id === req.id).history.some((e) => e.kind === 'done') && !/Adventus/.test(news.text));
 });
 
 test('4. an agent\'s login never passes as NIEC: signed notes, normalised names, no team names', async (t) => {
   const { anon, client, mine, agent } = await demoServer(t);
   const ag = await client('agentowner');
-  const note = await ag('POST', `/api/agent/students/${mine._id}/notes`, { text: 'The student will call on Monday.' });
+  const note = await ag('POST', `/api/cards/${mine._id}/notes`, { text: 'The student will call on Monday.' });
   assert.strictEqual(note.status, 200, note.text);
-  assert.ok(note.json.student.notes.some((n) => n.text === 'The student will call on Monday.'), 'the agent still sees its own note');
+  assert.ok(note.json.card.notes.some((n) => n.text === 'The student will call on Monday.'), 'the agent still sees its own note');
   const asha = await client('asha');
   const card = (await asha('GET', `/api/cards/${mine._id}`)).json.card;
   const written = card.notes.find((n) => n.text === 'The student will call on Monday.');
@@ -235,14 +238,14 @@ test('7. an agent never replaces NIEC\'s own document; its own files it replaces
   const niec = await asha('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf`, undefined, PDF);
   assert.strictEqual(niec.status, 200, niec.text);
   const ag = await client('agentowner');
-  const over = await ag('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf&slot=1`, undefined, PDF);
+  const over = await ag('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf&slot=1`, undefined, PDF);
   assert.strictEqual(over.status, 409);
   assert.strictEqual(over.json.error, 'NIEC has already added this document. Add it as another file or ask NIEC.');
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf`, undefined, PDF)).status, 409, 'no slot named is file 1');
-  const second = await ag('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf&slot=2`, undefined, PDF);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf`, undefined, PDF)).status, 409, 'no slot named is file 1');
+  const second = await ag('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf&slot=2`, undefined, PDF);
   assert.strictEqual(second.status, 200, second.text);
   const member = await client('agentmember');
-  const again = await member('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf&slot=2`, undefined, PDF);
+  const again = await member('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf&slot=2`, undefined, PDF);
   assert.strictEqual(again.status, 200, 'a file of its own agent is replaced');
   const docs = (await asha('GET', `/api/cards/${mine._id}`)).json.documents.filter((d) => d.key === 'passport');
   assert.ok(docs.some((d) => d.slot === 1 && d.uploadedBy === 'Asha Demo'), 'NIEC\'s file stays');

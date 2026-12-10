@@ -24,7 +24,7 @@ const { cleanStructures, intakeKey } = require('./commission-structure');
 const { samePartner } = require('./partner-names');
 const UniNames = require('./uni-names');
 const IntakeWindow = require('./intake-window');
-const { progressOf, visaRefused } = require('./dashboard-stats');
+const { progressOf } = require('./dashboard-stats');
 const Fields = require('./card-fields');
 const { readRawBody } = require('../shared/server-utils');
 const AgentNames = require('../shared/agent-names');
@@ -48,16 +48,12 @@ const groupOf = (stage) => { const g = STAGE_GROUPS.find(([, , list]) => list.in
 const round2 = (n) => Math.round(n * 100) / 100;
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
 
-// The steps of the agent's journey line (answer 80.5), in order.
-const JOURNEY = [['applied', 'Applied'], ['offer', 'Offer'], ['paid', 'Payment made'], ['cas', 'CAS'], ['visa', 'Visa received']];
 // The card's document types an agent uploads and sees (answer 80.4): those of the Application tab (the Profile tab has none). Never a
 // payment, CAS or visa document.
 const AGENT_DOC_TABS = ['application'];
-// What a task for the agent is about (the kinds "Assign a task" offers the agent).
-const NEED_KINDS = { documents: 'Documents', other: 'Other' };
 // What one agent (all its logins together) may write in a day (the security review, 10 Dec 2026): over it the server answers 429 with
 // a plain sentence. Kept in memory per server process and started again each day; enough to stop a script, never in a real day's way.
-const AGENT_DAILY_LIMITS = { student: 30, request: 60, note: 200, reply: 100, upload: 100, exists: 20 };
+const AGENT_DAILY_LIMITS = { student: 30, request: 60, note: 200, reply: 100, upload: 100, exists: 20, shortlist: 150 };
 const AGENT_LIMIT_WORDS = {
   student: 'Too many new students today from your agency. Try again tomorrow or contact NIEC.',
   request: 'Too many requests today from your agency. Try again tomorrow or contact NIEC.',
@@ -65,6 +61,7 @@ const AGENT_LIMIT_WORDS = {
   reply: 'Too many replies today from your agency. Try again tomorrow or contact NIEC.',
   upload: 'Too many documents uploaded today from your agency. Try again tomorrow or contact NIEC.',
   exists: 'Too many students today that NIEC already has. Try again tomorrow or contact NIEC.',
+  shortlist: 'Too many courses shortlisted today from your agency. Try again tomorrow or contact NIEC.',
 };
 // The registrations taken in an hour from one address and from everyone together (the public page).
 const REGISTER_PER_IP_HOUR = 10;
@@ -108,43 +105,11 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   // The names of the agent's own people (its logins): only their notes and tasks are shown to the agent.
   const peopleOf = (card) => new Set(accounts.agentLogins(card.id).map((p) => p.name));
   const studentCard = (row) => (cards.has(row._id) ? cards.get(row._id) : { notes: [], tasks: [], options: [] });
-  // Where the student has got to, from saved days and answers only (decision 2, answer 80.5): an application day or answer, an offer,
-  // a saved payment (answer 73), the CAS Received and Visa Received days. A later saved step proves the earlier ones, never the payment.
-  function stepsOf(row, c = studentCard(row)) {
-    const d = progressOf(row, text(row[STATUS])).direct;
-    const apps = portal.applicationsOf(row, c);
-    const s = {
-      applied: Boolean(d.applied || apps.some((a) => a.applied || a.offer)), offer: Boolean(d.offer || apps.some((a) => a.offer && !a.refused && !a.withdrawn)),
-      paid: Boolean(d.paid), cas: Boolean(d.cas), visa: Boolean(d.visa),
-    };
-    if (s.visa) s.cas = true;
-    if (s.cas) s.offer = true;
-    if (s.offer) s.applied = true;
-    return s;
-  }
-  // The step a student is waiting at: the first step of the journey not reached yet (the last one when every step is reached).
-  const waitingAt = (steps) => (JOURNEY.find(([k]) => !steps[k]) || JOURNEY[JOURNEY.length - 1])[0];
-  const briefOf = ({ sheet, row }) => {
-    const c = studentCard(row);
-    const apps = portal.applicationsOf(row, c);
-    return {
-      id: row._id, name: portal.nameOf(row), intake: sheet.name, stage: text(row[STATUS]), email: text(row.EMAIL), phone: text(row['CONTACT NUMBER']),
-      university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), steps: stepsOf(row, c),
-      // Every university the student applied to (for the university filter of All Students) and how many applications there are.
-      universities: [...new Set([text(row['UNIVERSITY NAME']), ...apps.map((a) => text(a.university))].filter(Boolean))], applications: apps.length,
-    };
-  };
-  // ---- "What NIEC needs from you" (answer 80.1): the card tasks given to this agent ----
+  // ---- the tasks between NIEC and the agent (answer 84: tasks, as between NIEC's own teams; agent-shared.js draws them) ----
   const isNeed = (t, card) => Boolean(t) && t.team === portal.AGENT_TEAM && t.agent === card.id;
   // A reply written from the agent's login is signed "<person>, <agent>", so NIEC knows who answered (earlier "<person> (<agent>)").
   const signed = (u, card) => `${u.name}, ${card.name}`;
   const fromAgent = (by, card, mine) => mine.has(by) || [`, ${card.name}`, ` (${card.name})`].some((end) => String(by || '').endsWith(end));
-  const needOf = ({ sheet, row }, t) => ({
-    id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, stage: text(row[STATUS]), text: portal.partnerFreeWords(t.text), kind: NEED_KINDS[t.tag] || '',
-    by: t.by || '', at: t.at || '', done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '', doneBy: t.done ? t.doneBy || '' : '',
-    replies: (Array.isArray(t.comments) ? t.comments : []).filter((c) => c && text(c.text) && !c.handoff && !c.schedule).map((c) => ({ by: c.by || '', at: c.at || '', text: portal.partnerFreeWords(c.text) })),
-  });
-  const needsOf = (card, found) => (studentCard(found.row).tasks || []).filter((t) => isNeed(t, card)).map((t) => needOf(found, t));
   // A payment request (answer 81.4) is the owner's: it is shown on Commission with NIEC's answer, never among the requests of Today, a
   // student's page or the bell, which every team member reads (the agent day review, 10 Dec 2026: a member saw the amounts there).
   const isPaymentRequest = (t) => /^Payment request from the agent /.test(String((t && t.text) || ''));
@@ -160,49 +125,19 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       .replace(own('New student from the agent'), 'New student: ')
       .replace(' The course the agent chose: ', ' The course you chose: ')
       .replace(' Please check the details and pass the student on to the right team.', '')
-      .replace(' The agent wrote: ', ' You wrote: ')).trim();
+      .replace(/(\s)The agent wrote: /, '$1You wrote: ')).trim();
   }
   const contactFor = (card) => { const c = card.niecContact; return c && (c.name || c.phone || c.email || c.whatsapp) ? { name: c.name || '', phone: c.phone || '', email: c.email || '', whatsapp: c.whatsapp || '' } : null; };
   const intakeOrder = (a, b) => (IntakeWindow.seasonKey(b) ?? -1) - (IntakeWindow.seasonKey(a) ?? -1);
-  function intakesOf(rows) { return [...new Set(rows.map((x) => x.sheet.name))].sort(intakeOrder); }
+  // How many students at each stage, and how many with a saved payment and a saved Visa Received Date (decision 2, answer 73): Business
+  // Development's Dashboard of the agents.
   function countsOf(rows) {
     const c = Object.fromEntries(STAGE_GROUPS.map(([k]) => [k, 0]));
     let paid = 0; let visas = 0;
-    rows.forEach(({ row }) => { c[groupOf(text(row[STATUS]))] += 1; const s = stepsOf(row); if (s.paid) paid += 1; if (s.visa) visas += 1; });
+    rows.forEach(({ row }) => { const stage = text(row[STATUS]); c[groupOf(stage)] += 1; const d = progressOf(row, stage).direct; if (d.paid) paid += 1; if (d.visa) visas += 1; });
     return { total: rows.length, stages: c, paid, visas };
   }
   const STAGE_LABELS = STAGE_GROUPS.map(([key, label]) => ({ key, label }));
-
-  // What an agent sees of one of its students: never the University Partner, the source, a payment amount, a date of payment, CAS or
-  // visa, or another team's notes; only that the step happened (as the Follow-up Team's list, answer 38).
-  function studentFor(card, found) {
-    const { row } = found;
-    const c = cards.has(row._id) ? cards.get(row._id) : { notes: [], tasks: [], options: [] };
-    const mine = peopleOf(card);
-    let mocks = [];
-    try { const mt = mockTeam(); mocks = mt && mt.forRow ? mt.forRow(row._id) : []; } catch (e) { mocks = []; }
-    // Each application on its own line (answer 80.5): its own days and answer, and on the application the student goes with (the one
-    // named on All Students, or the only one) the saved payment, CAS and visa. Never the University Partner.
-    const steps = stepsOf(row, c);
-    const apps = portal.applicationsOf(row, c);
-    const chosen = apps.find((a) => a.onSheet) || (apps.length === 1 ? apps[0] : null);
-    const refused = visaRefused(row, text(row[STATUS]));
-    return {
-      ...briefOf(found),
-      applications: apps.map((a) => {
-        const opt = a.id ? (c.options || []).find((o) => o.id === a.id) : null;
-        const goes = a === chosen;
-        return { university: a.university, course: a.course, intake: text(opt && opt.intake) || found.sheet.name, applied: a.applied || '', offer: a.offer || '', offerType: a.offerType || '', refused: a.refused || '', withdrawn: a.withdrawn || '',
-          chosen: goes, paid: goes && steps.paid, cas: goes && steps.cas, visa: goes && steps.visa, visaRefused: goes && refused };
-      }),
-      needs: needsOf(card, found).reverse(),
-      documents: studentFiles ? studentFiles.listFor(row._id, AGENT_DOC_TABS) : [],
-      docTypes: Fields.DOCUMENT_TYPES.filter((t) => AGENT_DOC_TABS.includes(t.tab)).map((t) => ({ key: t.key, name: t.name, required: t.required })),
-      mocks: (Array.isArray(mocks) ? mocks : []).map((m) => ({ mock: Number(m.mock) || 0, day: text(m.day), time: text(m.time), status: m.answer ? (m.answer.joined ? 'Held' : 'Missed') : 'Booked' })).slice(0, 8),
-      notes: (c.notes || []).filter((n) => n && n.kind !== 'stage' && n.kind !== 'try' && fromAgent(n.by, card, mine)).map((n) => ({ id: n.id, text: n.text, by: n.by, at: n.at })).reverse(),
-      requests: (c.tasks || []).filter((t) => isRequest(t, mine)).map((t) => ({ id: t.id, text: agentWords(t.text, card), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' })).reverse(),
-    };
-  }
 
   // ---- the commission (answer 76.5) ----
   // NIEC's rate of each university for the intakes being worked now and later, from the commission structures on Partners (answer 72),
@@ -432,50 +367,6 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     return true;
   }
 
-  // ---- the journey line of the agent's Dashboard (answer 80.5) ----
-  // For each step, how many of the agent's students have reached it (saved days and answers only), and how many students waiting at
-  // that step (the first step not reached yet) have something NIEC needs from the agent.
-  function journeyOf(card, rows) {
-    const out = JOURNEY.map(([key, label]) => ({ key, label, count: 0, waiting: 0 }));
-    rows.forEach(({ row }) => {
-      const c = studentCard(row);
-      const steps = stepsOf(row, c);
-      out.forEach((x) => { if (steps[x.key]) x.count += 1; });
-      if ((c.tasks || []).some((t) => isNeed(t, card) && !t.done)) out.find((x) => x.key === waitingAt(steps)).waiting += 1;
-    });
-    return out;
-  }
-
-  // ---- answering what NIEC needs (answer 80.1): a reply and/or done, both shown and confirmed on the page first (answer 8) ----
-  async function answerNeed(req, res, card, rowId, taskId, body) {
-    const u = req.user;
-    const f = ownRow(card, rowId);
-    if (!f) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
-    const task = (studentCard(f.row).tasks || []).find((t) => t.id === taskId);
-    if (!task || !isNeed(task, card)) { sendJSON(res, 404, { error: 'No such task.' }); return true; }
-    if (body.confirmed !== true) { sendJSON(res, 400, { error: 'Check what will be written and confirm it first.' }); return true; }
-    const words = text(body.reply).slice(0, 2000);
-    const done = body.done === true;
-    if (!words && !done) { sendJSON(res, 400, { error: 'Write your reply.' }); return true; }
-    if (done && task.done) { sendJSON(res, 409, { error: 'This is marked as done already.' }); return true; }
-    if (words && overLimit(card, 'reply')) return tooMuch(res, 'reply');
-    const who = portal.nameOf(f.row) || 'a student';
-    const by = signed(u, card);
-    if (words) {
-      const out = cards.commentTask(f.row._id, task.id, words, by);
-      if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-      counted(card, 'reply');
-      activity.record(req, u, 'Task comment', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) replied on what NIEC needs for ${who}: ${words.slice(0, 120)}`] });
-    }
-    if (done) {
-      const out = cards.setTask(f.row._id, task.id, true, by);
-      if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-      activity.record(req, u, 'Task', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) marked as done what NIEC needs for ${who}: ${String(task.text).slice(0, 120)}`] });
-    }
-    sendJSON(res, 200, { ok: true, student: studentFor(card, ownRow(card, rowId)) });
-    return true;
-  }
-
   // ---- the agent's documents of its own student (answer 80.4): the card's storage (student-files.js), the Application tab's types ----
   function docTypeFor(key) { const t = Fields.documentType(key); return t && t.key === key && AGENT_DOC_TABS.includes(t.tab) ? t : null; }
   function documentFile(req, res, card, rowId, key) {
@@ -564,7 +455,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
         return true;
       }
       if (a[2] === 'niec-contact') {
-        // Answer 80.2: the agent's contact at NIEC, set by Admin and the Manager (answer 35); the agent only reads it.
+        // Answers 80.2 and 84: the agent's account manager at NIEC, set by Admin and the Manager (answer 35); the agent only reads it.
         if (req.method === 'GET' && !a[3]) { sendJSON(res, 200, { contact: card.niecContact || null }); return true; }
         if (req.method !== 'POST' || a[3]) { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
         let body = {};
@@ -579,7 +470,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
         const out = agents.setNiecContact(card.id, c, u.name);
         if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
         const nc = out.university.niecContact;
-        record(req, 'Edited partners', 'Agents', nc ? `${card.name}: contact at NIEC set to ${[nc.name, nc.phone, nc.email, nc.whatsapp ? `WhatsApp ${nc.whatsapp}` : ''].filter(Boolean).join(', ')}` : `${card.name}: cleared the contact at NIEC`);
+        record(req, 'Edited partners', 'Agents', nc ? `${card.name}: account manager set to ${[nc.name, nc.phone, nc.email, nc.whatsapp ? `WhatsApp ${nc.whatsapp}` : ''].filter(Boolean).join(', ')}` : `${card.name}: cleared the account manager`);
         sendJSON(res, 200, { ok: true, contact: nc || null });
         return true;
       }
@@ -613,73 +504,11 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (urlPath === '/api/agent/team' || urlPath.startsWith('/api/agent/team/')) return accounts.handleAgentTeam(req, res, urlPath);
     if (req.method === 'GET') {
       if (urlPath === '/api/agent/me') { sendJSON(res, 200, { name: u.name, owner, agent: { name: card.name, status: card.status } }); return true; }
-      if (urlPath === '/api/agent/students') {
-        const rows = ownRows(card);
-        sendJSON(res, 200, { students: rows.map(briefOf).sort((x, y) => intakeOrder(x.intake, y.intake) || x.name.localeCompare(y.name)), intakes: intakesOf(rows), current: (portal.currentIntake() || {}).name || '' });
-        return true;
-      }
-      const s = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})$/);
-      if (s) { const f = ownRow(card, s[1]); if (!f) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; } sendJSON(res, 200, { student: studentFor(card, f) }); return true; }
-      if (urlPath === '/api/agent/today') {
-        const rows = ownRows(card);
-        const mine = peopleOf(card);
-        const open = []; const done = [];
-        const today = now().getTime();
-        const needs = []; const needsDone = [];
-        rows.forEach(({ sheet, row }) => {
-          const c = cards.has(row._id) ? cards.get(row._id) : null;
-          ((c && c.tasks) || []).filter((t) => isNeed(t, card)).forEach((t) => {
-            const item = needOf({ sheet, row }, t);
-            if (!t.done) needs.push(item); else if (today - Date.parse(t.doneAt || t.at) < 14 * 86400000) needsDone.push(item);
-          });
-          ((c && c.tasks) || []).filter((t) => isRequest(t, mine)).forEach((t) => {
-            const item = { id: t.id, studentId: row._id, student: portal.nameOf(row), intake: sheet.name, text: agentWords(t.text, card), by: t.by, at: t.at, done: Boolean(t.done), doneAt: t.done ? t.doneAt || '' : '' };
-            if (!t.done) open.push(item); else if (today - Date.parse(t.doneAt || t.at) < 14 * 86400000) done.push(item);
-          });
-        });
-        const recent = (field, days) => rows.filter(({ row }) => { const d = Date.parse(text(row[field])); return Number.isFinite(d) && today - d < days * 86400000 && d <= today + 86400000; }).map(briefOf);
-        sendJSON(res, 200, { needs: needs.sort((x, y) => String(y.at).localeCompare(String(x.at))), needsDone: needsDone.sort((x, y) => String(y.doneAt).localeCompare(String(x.doneAt))), contact: contactFor(card),
-          open: open.sort((x, y) => String(y.at).localeCompare(String(x.at))), done: done.sort((x, y) => String(y.doneAt).localeCompare(String(x.doneAt))), offers: recent('OFFER RECEIVED DATE', 30), visas: recent('VISA RECEIVED DATE', 60), counts: countsOf(rows) });
-        return true;
-      }
-      if (urlPath === '/api/agent/dashboard') {
-        const rows = ownRows(card);
-        const intakes = intakesOf(rows);
-        sendJSON(res, 200, { stageLabels: STAGE_LABELS, all: countsOf(rows), intakes: intakes.map((name) => ({ name, ...countsOf(rows.filter((x) => x.sheet.name === name)) })), journey: journeyOf(card, rows) });
-        return true;
-      }
-      // The bell (answer 80.3): what NIEC did lately on the agent's students (a task for the agent, a reply on it, a request done) with
-      // its time, and where each student is now. The page keeps, in the browser, when it last looked and where each student was then,
-      // and counts what is new; nothing about it is stored here.
-      if (urlPath === '/api/agent/news') {
-        const rows = ownRows(card);
-        const mine = peopleOf(card);
-        const since = now().getTime() - 30 * 86400000;
-        const events = [];
-        const add = (e) => { const t = Date.parse(e.at); if (Number.isFinite(t) && t >= since) events.push(e); };
-        rows.forEach((found) => {
-          const { row } = found;
-          const c = studentCard(row);
-          const who = portal.nameOf(row);
-          (c.tasks || []).forEach((t) => {
-            if (isNeed(t, card)) {
-              add({ kind: 'need', id: `n:${t.id}`, studentId: row._id, student: who, at: t.at || '', text: `NIEC needs from you: ${portal.partnerFreeWords(t.text).slice(0, 200)}` });
-              (t.comments || []).filter((x) => x && text(x.text) && !x.handoff && !x.schedule && !fromAgent(x.by, card, mine)).forEach((x) => add({ kind: 'reply', id: `r:${x.id}`, studentId: row._id, student: who, at: x.at || '', text: `${x.by || 'NIEC'} replied: ${portal.partnerFreeWords(x.text).slice(0, 200)}` }));
-              if (t.done && t.doneBy && !fromAgent(t.doneBy, card, mine)) add({ kind: 'closed', id: `c:${t.id}`, studentId: row._id, student: who, at: t.doneAt || '', text: `NIEC closed: ${portal.partnerFreeWords(t.text).slice(0, 160)}` });
-            } else if (isRequest(t, mine) && t.done && t.doneAt) add({ kind: 'answer', id: `a:${t.id}`, studentId: row._id, student: who, at: t.doneAt, text: `NIEC has done your request: ${agentWords(t.text, card).slice(0, 200)}` });
-          });
-        });
-        events.sort((x, y) => String(y.at).localeCompare(String(x.at)));
-        sendJSON(res, 200, { now: now().toISOString(), events: events.slice(0, 200), students: rows.map((f) => ({ id: f.row._id, name: portal.nameOf(f.row), stage: text(f.row[STATUS]), steps: stepsOf(f.row) })) });
-        return true;
-      }
-      const dg = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})\/documents\/([a-z0-9-]{2,48})$/);
-      if (dg) return documentFile(req, res, card, dg[1], dg[2]);
       if (urlPath === '/api/agent/booking') {
         let links = [];
         try { const mt = mockTeam(); links = mt && mt.openLinks ? mt.openLinks() : []; } catch (e) { links = []; }
         const rows = ownRows(card).filter(({ row }) => !['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(text(row[STATUS])));
-        sendJSON(res, 200, { links, students: rows.map(briefOf).map((x) => ({ id: x.id, name: x.name, email: x.email, phone: x.phone, stage: x.stage, intake: x.intake })) });
+        sendJSON(res, 200, { links, students: rows.map(({ sheet, row }) => ({ id: row._id, name: portal.nameOf(row), email: text(row.EMAIL), phone: text(row['CONTACT NUMBER']), stage: text(row[STATUS]), intake: sheet.name })) });
         return true;
       }
       if (urlPath === '/api/agent/commission') {
@@ -707,12 +536,8 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       return true;
     }
     if (req.method !== 'POST') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
-    const dp = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})\/documents\/([a-z0-9-]{2,48})$/);
-    if (dp) return documentUpload(req, res, card, dp[1], dp[2]);
     let body = {};
     try { body = (await readJSONBody(req, 32 * 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
-    const nd = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})\/needs\/([a-f0-9]{12})$/);
-    if (nd) return answerNeed(req, res, card, nd[1], nd[2], body);
     if (urlPath === '/api/agent/students') {
       // The daily limits (the security review): new students, and "NIEC already has this student" answers (each answer tells whether NIEC
       // knows an email or phone, so it is counted too).
@@ -724,35 +549,9 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       counted(card, 'student');
       const field = (col) => (body.fields && typeof body.fields[col] === 'string' ? text(body.fields[col]) : '').replace(/\s+/g, ' ').slice(0, 300);
       const name = [field('FIRST NAME'), field('LAST NAME')].filter(Boolean).join(' ');
-      // The course the agent chose in Add student's steps (answer 80), named in the task to NIEC with the intake it was chosen for.
-      const intake = text(body.intake).replace(/[^\w /-]+/g, '').slice(0, 40);
-      const uni = field('UNIVERSITY NAME');
-      const course = uni ? field('COURSE NAME') : '';
-      const wanted = uni ? ` The course the agent chose: ${course ? `${course} at ` : ''}${uni}${intake ? `, ${intake} intake` : ''}.` : '';
-      activity.record(req, u, 'Added student', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) added ${name} to ${out.json.intake}${uni ? ` (${[uni, course].filter(Boolean).join(', ')})` : ''}`] });
-      portal.agentTask(req, out.json.id, `New student from the agent ${card.name}: ${name}.${wanted} Please check the details and pass the student on to the right team.${text(body.note) ? ` The agent wrote: ${text(body.note).slice(0, 600)}` : ''}`);
+      activity.record(req, u, 'Added student', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) added ${name} to ${out.json.intake}`] });
+      portal.agentTask(req, out.json.id, `New student from the agent ${card.name}: ${name}. Please check the details and pass the student on to the right team.${text(body.note) ? ` The agent wrote: ${text(body.note).slice(0, 600)}` : ''}`);
       sendJSON(res, 200, { ok: true, id: out.json.id });
-      return true;
-    }
-    const p = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})\/(request|notes)$/);
-    if (p) {
-      const f = ownRow(card, p[1]);
-      if (!f) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
-      const words = text(body.text).slice(0, 2000);
-      if (!words) { sendJSON(res, 400, { error: p[2] === 'request' ? 'Write what you need.' : 'Write the note.' }); return true; }
-      if (overLimit(card, p[2] === 'request' ? 'request' : 'note')) return tooMuch(res, p[2] === 'request' ? 'request' : 'note');
-      if (p[2] === 'request') {
-        const out = portal.agentTask(req, f.row._id, `Request from the agent ${card.name}: ${words}`);
-        if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-        counted(card, 'request');
-      } else {
-        // Signed "<person>, <agent>" as a reply is (the security review): an agent's note never reads as written by NIEC's staff.
-        const out = cards.addNote(f.row._id, { text: words, kind: 'note' }, signed(u, card));
-        if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
-        counted(card, 'note');
-        activity.record(req, u, 'Edited student card', { app: 'Agent portal', changes: [`${portal.nameOf(f.row) || 'a student'}: added a note`] });
-      }
-      sendJSON(res, 200, { ok: true, student: studentFor(card, ownRow(card, p[1])) });
       return true;
     }
     sendJSON(res, 404, { error: 'Not found' });
@@ -764,13 +563,22 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     const card = cardOf(user);
     if (!card) return [];
     const words = squash(q);
-    if (words.length < 2) return [];
-    return ownRows(card).filter(({ row }) => squash(portal.nameOf(row)).includes(words) || squash(row.EMAIL).includes(words) || squash(row['CONTACT NUMBER']).includes(words))
+    // An empty search (Assign a task on Today opens with one) lists the agent's own students, as a branch's does (answer 84).
+    if (words.length === 1) return [];
+    return ownRows(card).filter(({ row }) => !words || squash(portal.nameOf(row)).includes(words) || squash(row.EMAIL).includes(words) || squash(row['CONTACT NUMBER']).includes(words))
       .slice(0, 12).map(({ sheet, row }) => ({ id: row._id, name: portal.nameOf(row), intake: sheet.name, stage: text(row[STATUS]) }));
   }
   const openRequests = () => requests.pending().length;
 
-  return { handle, handlePublic, search, openRequests, isAgentUser, commissionFor, ownRows };
+  // The portal's own pages read an agent's own students through the team rules (answer 84): the login's own agent, working, and its
+  // students by the same name rule as everywhere here (sameAgent).
+  Teams.setAgentLogin((user, row) => { const card = cardOf(user); return Boolean(card && card.status !== 'Ended') && sameAgent(row, card); });
+
+  return {
+    handle, handlePublic, search, openRequests, isAgentUser, commissionFor, ownRows,
+    // For agent-shared.js (the shared pages' answers for an agent's login).
+    cardOf, ownRow, peopleOf, signed, fromAgent, isNeed, isRequest, agentWords, contactFor, overLimit, counted, tooMuch: (res, kind) => tooMuch(res, kind), documentFile, documentUpload,
+  };
 }
 
 module.exports = { createAgentPortal, STAGE_GROUPS, ownerKey };

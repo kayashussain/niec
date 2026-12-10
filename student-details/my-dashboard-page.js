@@ -531,7 +531,7 @@
       const head = el('header', 'tda-top bd-top');
       const words = el('div', 'bd-top-words');
       // Board B2 (6 Dec 2026): "<Branch name> · its own students"; the chosen intake is the tab that is on.
-      words.append(el('span', 'tda-date', `${d.branch.branchName || d.title} · its own students`), el('h1', '', 'Dashboard'));
+      words.append(el('span', 'tda-date', `${d.branch.branchName || d.title} · ${d.agent ? 'your students' : 'its own students'}`), el('h1', '', 'Dashboard'));
       head.append(words);
       if (d.branch.intakes.length > 1) {
         const seg = el('div', 'tda-seg');

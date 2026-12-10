@@ -1,11 +1,12 @@
-// The agent portal, the best of the partners' portals (the owner, 10 Dec 2026, CLAUDE.md answer 80):
-//   1. What NIEC needs from you: Admin, the Manager and the Application Team give the student's own agent a task (team 'agent' and the
-//      agent's id), offered only on that agent's students; the agent's owner and team see it, reply and mark it done (confirmed first);
-//      NIEC sees the replies on the card's task. No other agent, and no other team, reaches it.
-//   2. Your contact at NIEC: set by Admin and the Manager on the agent; the agent reads it on Today.
-//   3. The bell: what NIEC did lately on the agent's students, and where each one is now (the browser counts what is new).
+// The agent portal, the best of the partners' portals (the owner, 10 Dec 2026, CLAUDE.md answer 80), on the portal's own pages since
+// answer 84 (the agent works in the same portal as NIEC's teams):
+//   1. NIEC's tasks for the agent: Admin, the Manager and the Application Team give the student's own agent a task (team 'agent' and the
+//      agent's id), offered only on that agent's students; the agent's owner and team see it under "Assigned to you" on Today and on the
+//      card, reply and mark it done (the "Mark as done?" window first); NIEC sees the replies on the card's task. No other agent, and no
+//      other team, reaches it.
+//   2. Your account manager: set by Admin and the Manager on the agent; the agent reads it on Today. The menu's count says what is new.
 //   4. Documents: the card's Application tab types, the card's storage, the agent's own students only.
-//   5. Each application on its own line, the journey line with what waits on the agent, the students' universities for the filter.
+//   5. The applications without a partner, and the Dashboard from saved days only.
 // No University Partner, NIEC commission or partner name ever reaches an agent. Made-up students and accounts only.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -14,6 +15,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { hashPassword } = require('../shared/accounts');
+const Teams = require('../shared/teams');
 const { buildDemo, seedDemoUniversities } = require('../scripts/demo-data');
 const { tempDir } = require('./helpers/temp-dir');
 const { freePort } = require('./helpers/free-port');
@@ -90,7 +92,8 @@ const noPartner = (label, r) => {
   assert.ok(!/Adventus|Awarded|UNIVERSITY PARTNER|universityPartner/i.test(t), `${label}: no partner reaches the agent`);
 };
 
-test('answer 80.1: What NIEC needs from you, given by Admin, the Manager and the Application Team, answered by the agent', async (t) => {
+
+test('answer 80.1 (answer 84): NIEC\'s tasks for the agent, given by Admin, the Manager and the Application Team, answered on the portal\'s own Today and card', async (t) => {
   const { agent, mine, theirs, office, client } = await demoServer(t);
   const asha = await client('asha');
   // Offered only on the agent's own student, labelled with the agent's name.
@@ -125,24 +128,28 @@ test('answer 80.1: What NIEC needs from you, given by Admin, the Manager and the
   const other = (await owner('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => x.text === 'Internal: check the fee.');
   assert.strictEqual((await owner('POST', `/api/cards/${mine._id}/tasks/${other.id}`, { handTo: 'agent', reason: 'For the agent' })).status, 400);
 
-  // The owner and the team member see it on Today and on the student; the other agent never.
+  // The owner and the team member see them under "Assigned to you" on the portal's own Today (/api/tasks) and on the card; the other
+  // agent never. No "What NIEC needs from you" anywhere (answer 84).
   const ag = await client('agentowner');
   const member = await client('agentmember');
   const theirsAgent = await client('otheragent');
-  const t1 = await ag('GET', '/api/agent/today');
-  assert.strictEqual(t1.json.needs.length, 2);
-  assert.ok(t1.json.needs.some((n) => n.id === task.id && n.kind === 'Documents' && n.studentId === mine._id));
+  const forMe = (r) => r.json.tasks.filter((x) => x.forMe && !x.done);
+  const t1 = await ag('GET', '/api/tasks');
+  assert.strictEqual(forMe(t1).length, 2);
+  assert.ok(forMe(t1).some((n) => n.id === task.id && n.tag === 'documents' && n.studentId === mine._id && n.team === 'agent'));
   assert.ok(!JSON.stringify(t1.json).includes('Internal: check the fee.'), 'another team\'s task never reaches the agent');
-  noPartner('today', t1);
-  assert.strictEqual((await member('GET', '/api/agent/today')).json.needs.length, 2);
-  assert.strictEqual((await theirsAgent('GET', '/api/agent/today')).json.needs.length, 0);
-  assert.ok((await ag('GET', `/api/agent/students/${mine._id}`)).json.student.needs.some((n) => n.id === task.id));
-  // A reply is written only once confirmed (answer 8); another agent, another student or another task: 404.
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { reply: 'Coming tomorrow.' })).status, 400);
-  assert.strictEqual((await theirsAgent('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { reply: 'x', confirmed: true })).status, 404);
-  assert.strictEqual((await theirsAgent('POST', `/api/agent/students/${theirs._id}/needs/${task.id}`, { reply: 'x', confirmed: true })).status, 404);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/needs/${other.id}`, { reply: 'x', confirmed: true })).status, 404, 'not a task for the agent');
-  const replied = await ag('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { reply: 'The passport is coming tomorrow.', confirmed: true });
+  assert.ok(!/NIEC needs from you/i.test(t1.text));
+  noPartner('tasks', t1);
+  assert.strictEqual(forMe(await member('GET', '/api/tasks')).length, 2);
+  assert.strictEqual(forMe(await theirsAgent('GET', '/api/tasks')).length, 0);
+  const onCard = await ag('GET', `/api/cards/${mine._id}`);
+  assert.ok(onCard.json.card.tasks.some((n) => n.id === task.id));
+  assert.ok(!onCard.json.card.tasks.some((n) => n.id === other.id), 'the card sends the agent only its own tasks');
+  // A reply on the task, as between NIEC's teams; another agent, another student or another task: 404.
+  assert.strictEqual((await theirsAgent('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'x' })).status, 404);
+  assert.strictEqual((await theirsAgent('POST', `/api/cards/${theirs._id}/tasks/${task.id}`, { comment: 'x' })).status, 404);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks/${other.id}`, { comment: 'x' })).status, 404, 'not a task for the agent');
+  const replied = await ag('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'The passport is coming tomorrow.' });
   assert.strictEqual(replied.status, 200, replied.text);
   // NIEC sees the reply on the card's task, signed with the person and the agent; its reply goes back to the agent.
   const after = (await asha('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => x.id === task.id);
@@ -151,25 +158,34 @@ test('answer 80.1: What NIEC needs from you, given by Admin, the Manager and the
   assert.strictEqual((await asha('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'Thank you, by Friday please.' })).status, 200);
   const bikram = await client('bikram');
   assert.ok([403, 404].includes((await bikram('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'Hello agent' })).status), 'the Mock Team does not write to the agent');
-  const s2 = await member('GET', `/api/agent/students/${mine._id}`);
-  assert.deepStrictEqual(s2.json.student.needs.find((n) => n.id === task.id).replies.map((r) => r.text), ['The passport is coming tomorrow.', 'Thank you, by Friday please.']);
-  // Done by the team member, confirmed; not twice.
-  const done = await member('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { done: true, reply: 'Uploaded under Documents.', confirmed: true });
+  const s2 = await member('GET', `/api/cards/${mine._id}`);
+  assert.deepStrictEqual(s2.json.card.tasks.find((n) => n.id === task.id).comments.map((r) => r.text), ['The passport is coming tomorrow.', 'Thank you, by Friday please.']);
+  // Mark as done by the team member: the "Mark as done?" window first shows what is written (answer 8); not without it; not twice.
+  assert.strictEqual((await member('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { done: true })).status, 400, 'nothing is written without the window\'s answer');
+  const preview = await member('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { done: true, preview: true, finish: { note: 'Uploaded under Documents.' } });
+  assert.strictEqual(preview.status, 200);
+  assert.strictEqual(preview.json.preview.note, 'Uploaded under Documents.');
+  assert.strictEqual((await asha('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => x.id === task.id).done, false, 'the preview writes nothing');
+  const done = await member('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { done: true, finish: { note: 'Uploaded under Documents.' } });
   assert.strictEqual(done.status, 200, done.text);
-  assert.strictEqual((await member('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { done: true, confirmed: true })).status, 409);
+  assert.strictEqual((await member('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { done: true, finish: { note: 'x' } })).status, 409);
   const closed = (await asha('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => x.id === task.id);
   assert.ok(closed.done && closed.doneBy === `Agentmember Demo, ${agent.name}` && closed.comments.length === 3);
-  const t2 = await ag('GET', '/api/agent/today');
-  assert.strictEqual(t2.json.needs.length, 1);
-  assert.ok(t2.json.needsDone.some((n) => n.id === task.id));
-  // The agent's own requests list never holds NIEC's tasks for it.
-  assert.ok(!(await ag('GET', `/api/agent/students/${mine._id}`)).json.student.requests.some((r) => r.id === task.id));
+  assert.strictEqual(forMe(await ag('GET', '/api/tasks')).length, 1);
+  // The agent never removes, reopens or reassigns NIEC's task.
+  const open = forMe(await ag('GET', '/api/tasks'))[0];
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks/${open.id}/delete`, {})).status, 403);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks/${open.id}`, { handTo: 'application' })).status, 403);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { done: false })).status, 403);
 });
 
-test('answer 80.2 and 80.3: the contact at NIEC (Admin and the Manager) and the agent\'s bell', async (t) => {
+test('answer 80.2 (answer 84): the account manager (Admin and the Manager) on the agent\'s Today, and the count of what is new', async (t) => {
   const { agent, mine, client } = await demoServer(t);
   const ag = await client('agentowner');
-  assert.strictEqual((await ag('GET', '/api/agent/today')).json.contact, null, 'nothing shown when not set');
+  const today1 = await ag('GET', '/api/today');
+  assert.strictEqual(today1.status, 200);
+  assert.strictEqual(today1.json.agent, true);
+  assert.strictEqual(today1.json.contact, null, 'nothing shown when not set');
   const asha = await client('asha');
   assert.strictEqual((await asha('POST', `/api/agents/${agent.id}/niec-contact`, { contact: { name: 'Asha' } })).status, 403);
   assert.ok([403, 404].includes((await ag('POST', `/api/agents/${agent.id}/niec-contact`, { contact: { name: 'Me' } })).status), 'the agent never changes it');
@@ -181,102 +197,87 @@ test('answer 80.2 and 80.3: the contact at NIEC (Admin and the Manager) and the 
   const set = await chief('POST', `/api/agents/${agent.id}/niec-contact`, { contact: { name: 'Asha Demo', phone: '+977 9800000101', email: 'asha@example.com', whatsapp: '+977 9800000101' } });
   assert.strictEqual(set.status, 200, set.text);
   assert.strictEqual((await owner('GET', `/api/agents/${agent.id}/commission-share`)).json.contact.name, 'Asha Demo');
-  assert.deepStrictEqual((await ag('GET', '/api/agent/today')).json.contact, { name: 'Asha Demo', phone: '+977 9800000101', email: 'asha@example.com', whatsapp: '+977 9800000101' });
+  assert.deepStrictEqual((await ag('GET', '/api/today')).json.contact, { name: 'Asha Demo', phone: '+977 9800000101', email: 'asha@example.com', whatsapp: '+977 9800000101' });
+  assert.deepStrictEqual((await ag('GET', `/api/cards/${mine._id}`)).json.contact.name, 'Asha Demo');
   // Editing the agent's card on Partners keeps it.
   const full = (await owner('GET', `/api/agents/${agent.id}`)).json;
   const record = full.university || full.partner || full;
   assert.strictEqual((await owner('POST', `/api/agents/${agent.id}`, { ...record, notes: 'Edited notes' })).status, 200);
-  assert.strictEqual((await ag('GET', '/api/agent/today')).json.contact.name, 'Asha Demo');
+  assert.strictEqual((await ag('GET', '/api/today')).json.contact.name, 'Asha Demo');
   assert.strictEqual((await owner('POST', `/api/agents/${agent.id}/niec-contact`, { contact: null })).status, 200);
-  assert.strictEqual((await ag('GET', '/api/agent/today')).json.contact, null);
+  assert.strictEqual((await ag('GET', '/api/today')).json.contact, null);
 
-  // The bell: a task for the agent, NIEC's reply on it and a request done are news, each with its time; the students' steps come along.
+  // What is new: a task for the agent, NIEC's reply on it and a request done count on the menu's Today (the portal's own count).
+  assert.deepStrictEqual((await ag('GET', '/api/tasks/unread')).json, { count: 0 });
   const given = await asha('POST', `/api/cards/${mine._id}/tasks`, { team: 'agent', tag: 'documents', text: 'Please upload the transcript.' });
   const task = given.json.card.tasks.find((x) => x.team === 'agent');
-  await ag('POST', `/api/agent/students/${mine._id}/needs/${task.id}`, { reply: 'On it.', confirmed: true });
+  assert.strictEqual((await ag('GET', '/api/tasks/unread')).json.count, 1, 'the new task');
+  await ag('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'On it.' });
+  assert.strictEqual((await ag('GET', '/api/tasks/unread')).json.count, 0, 'its own reply is no news to it');
   await asha('POST', `/api/cards/${mine._id}/tasks/${task.id}`, { comment: 'Thanks.' });
-  await ag('POST', `/api/agent/students/${mine._id}/request`, { text: 'Please send the offer letter.' });
+  assert.strictEqual((await ag('GET', '/api/tasks/unread')).json.count, 1, 'NIEC\'s reply is new');
+  const asked = await ag('POST', `/api/cards/${mine._id}/tasks`, { team: 'niec', tag: 'other', text: 'Please send the offer letter.' });
+  assert.strictEqual(asked.status, 200, asked.text);
   const req = (await owner('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => /Please send the offer letter\./.test(x.text));
+  assert.strictEqual(req.team, 'head', 'Admin gets it while Business Development is off (answer 76.7)');
   assert.strictEqual((await owner('POST', `/api/cards/${mine._id}/tasks/${req.id}`, { done: true, finish: { note: 'Sent the offer letter by email.' } })).status, 200);
-  const news = await ag('GET', '/api/agent/news');
-  assert.strictEqual(news.status, 200);
-  const kinds = news.json.events.map((e) => e.kind);
-  assert.ok(kinds.includes('need') && kinds.includes('reply') && kinds.includes('answer'), kinds.join(','));
-  assert.ok(!news.json.events.some((e) => e.kind === 'reply' && /On it/.test(e.text)), 'the agent\'s own reply is no news to it');
-  assert.ok(news.json.students.some((s) => s.id === mine._id && typeof s.steps.offer === 'boolean' && s.stage));
-  noPartner('news', news);
-  // The browser's count (agent-news.js): a stage move since the last look is new; what was seen is not.
-  const AgentNews = require('../student-details/agent-news.js');
-  const seen = { at: news.json.now, steps: Object.fromEntries(news.json.students.map((s) => [s.id, { stage: s.id === mine._id ? 'Inquiry' : s.stage, steps: s.steps }])) };
-  const store = new Map([['sr360AgentSeen:me', JSON.stringify(seen)]]);
-  global.localStorage = { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v) };
-  const out = AgentNews.work('me', news.json);
-  assert.deepStrictEqual(out.fresh.map((x) => x.text), [`Moved to ${news.json.students.find((s) => s.id === mine._id).stage}`]);
-  // The other routes of the menu stay as they were for an agent.
-  assert.deepStrictEqual((await ag('GET', '/api/tasks/unread')).json, { count: 0 });
+  const list = await ag('GET', '/api/tasks');
+  const mineReq = list.json.tasks.find((x) => x.id === req.id);
+  assert.ok(mineReq && mineReq.given && mineReq.done && mineReq.team === 'niec' && mineReq.teamLabel === 'NIEC team', JSON.stringify(mineReq));
+  assert.ok(mineReq.history.some((h) => h.kind === 'done'));
+  noPartner('tasks', list);
+  // The seen mark: what is read is no longer new.
+  await ag('POST', '/api/tasks/seen', { ids: list.json.tasks.map((x) => x.id) });
+  assert.strictEqual((await ag('GET', '/api/tasks/unread')).json.count, 0);
 });
 
-test('answer 80.4 and 80.5: documents of the agent\'s own students, applications on their own lines, the journey line, no partner', async (t) => {
-  const { agent, mine, theirs, client } = await demoServer(t);
+test('answer 80.4 (answer 84): documents of the agent\'s own students on the card, applications without a partner, the Dashboard from saved days', async (t) => {
+  const { mine, theirs, client } = await demoServer(t);
   const ag = await client('agentowner');
   const member = await client('agentmember');
   const otherAgent = await client('otheragent');
-  const st = await ag('GET', `/api/agent/students/${mine._id}`);
-  assert.deepStrictEqual(st.json.student.docTypes.map((d) => d.key).slice(0, 2), ['academics', 'passport']);
-  assert.ok(!st.json.student.docTypes.some((d) => /payment|cas|visa|e-visa|share-code|medical|loan/.test(d.key)), 'never a payment, CAS or visa document');
+  const st = await ag('GET', `/api/cards/${mine._id}`);
+  assert.deepStrictEqual(st.json.tabs.tabs, ['profile', 'application', 'mock']);
+  assert.deepStrictEqual(Object.keys(st.json.tabs.upload).filter((k) => st.json.tabs.upload[k]), ['application'], 'documents on the Application tab only');
   // Upload, the card's name, and NIEC sees it on the card.
-  const up = await ag('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf`, undefined, PDF);
+  const up = await ag('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf`, undefined, PDF);
   assert.strictEqual(up.status, 200, up.text);
   const name = `Passport_${mine['FIRST NAME']} ${mine['LAST NAME']}.pdf`;
   assert.strictEqual(up.json.document.name, name);
   const asha = await client('asha');
   assert.ok((await asha('GET', `/api/cards/${mine._id}`)).json.documents.some((d) => d.key === 'passport' && d.name === name));
   // A new upload replaces the first file; the team member uploads too; another slot is added only next to the one before.
-  const again = await member('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf&slot=1`, undefined, PDF);
+  const again = await member('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf&slot=1`, undefined, PDF);
   assert.strictEqual(again.status, 200, again.text);
   assert.strictEqual(again.json.replaced, true);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/documents/academics?ext=.pdf&slot=3`, undefined, PDF)).status, 400);
-  const got = await ag('GET', `/api/agent/students/${mine._id}/documents/passport`);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/academics?ext=.pdf&slot=3`, undefined, PDF)).status, 400);
+  const got = await ag('GET', `/api/cards/${mine._id}/files/passport`);
   assert.strictEqual(got.status, 200);
   assert.ok(got.buf.equals(PDF));
   assert.match(got.headers.get('content-disposition'), /attachment/);
   // Never another agent's student, never a payment, CAS or visa document, never a file that is not what it says, never over 5 MB.
-  assert.strictEqual((await otherAgent('GET', `/api/agent/students/${mine._id}/documents/passport`)).status, 404);
-  assert.strictEqual((await otherAgent('POST', `/api/agent/students/${mine._id}/documents/passport?ext=.pdf`, undefined, PDF)).status, 404);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${theirs._id}/documents/passport?ext=.pdf`, undefined, PDF)).status, 404);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/documents/cas-letter?ext=.pdf`, undefined, PDF)).status, 403);
-  assert.strictEqual((await ag('GET', `/api/agent/students/${mine._id}/documents/payment-receipt-1st-installment`)).status, 404);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/documents/academics?ext=.pdf`, undefined, Buffer.from('not a pdf'))).status, 400);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/documents/academics?ext=.pdf`, undefined, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]))).status, 413);
+  assert.strictEqual((await otherAgent('GET', `/api/cards/${mine._id}/files/passport`)).status, 404);
+  assert.strictEqual((await otherAgent('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf`, undefined, PDF)).status, 404);
+  assert.strictEqual((await ag('POST', `/api/cards/${theirs._id}/files/passport?ext=.pdf`, undefined, PDF)).status, 404);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/cas-letter?ext=.pdf`, undefined, PDF)).status, 403);
+  assert.strictEqual((await ag('GET', `/api/cards/${mine._id}/files/payment-receipt-1st-installment`)).status, 404);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/academics?ext=.pdf`, undefined, Buffer.from('not a pdf'))).status, 400);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/academics?ext=.pdf`, undefined, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]))).status, 413);
   // A NIEC CAS letter on the card never shows to the agent.
   const owner = await client('owner');
   assert.strictEqual((await owner('POST', `/api/cards/${mine._id}/files/cas-letter?ext=.pdf`, undefined, PDF)).status, 200);
-  const st2 = await ag('GET', `/api/agent/students/${mine._id}`);
-  assert.deepStrictEqual(st2.json.student.documents.map((d) => d.key), ['passport']);
-
-  // Each application on its own line: its own days and answer; payment, CAS and visa only from saved days; never the partner.
-  const apps = st2.json.student.applications;
-  assert.ok(apps.length >= 1);
-  apps.forEach((a) => {
-    assert.deepStrictEqual(Object.keys(a).sort(), ['applied', 'cas', 'chosen', 'course', 'intake', 'offer', 'offerType', 'paid', 'refused', 'university', 'visa', 'visaRefused', 'withdrawn'].sort());
-    if (!a.chosen) assert.ok(!a.paid && !a.cas && !a.visa);
-  });
-  noPartner('student', st2);
-  const list = await ag('GET', '/api/agent/students');
-  const row = list.json.students.find((s) => s.id === mine._id);
-  assert.ok(Array.isArray(row.universities) && row.universities.length >= 1 && typeof row.applications === 'number');
-  noPartner('students', list);
-  // The journey line: five steps with counts, and under each how many students waiting there have something NIEC needs.
-  await asha('POST', `/api/cards/${mine._id}/tasks`, { team: 'agent', tag: 'documents', text: 'Please upload the transcript.' });
-  const dash = await ag('GET', '/api/agent/dashboard');
-  assert.deepStrictEqual(dash.json.journey.map((j) => j.label), ['Applied', 'Offer', 'Payment made', 'CAS', 'Visa received']);
-  assert.strictEqual(dash.json.journey.reduce((n, j) => n + j.waiting, 0), 1);
-  const steps = list.json.students.find((s) => s.id === mine._id).steps;
-  const at = ['applied', 'offer', 'paid', 'cas', 'visa'].find((k) => !steps[k]) || 'visa';
-  assert.strictEqual(dash.json.journey.find((j) => j.key === at).waiting, 1);
+  const st2 = await ag('GET', `/api/cards/${mine._id}`);
+  assert.deepStrictEqual(st2.json.documents.map((d) => d.key), ['passport']);
+  // The applications without a partner; no Payment, CAS or Visa column or day; the card's stage steps are what was saved only.
+  st2.json.card.options.forEach((o) => assert.ok(!('partner' in o)));
+  Teams.STAGE_TAB_COLUMNS.forEach((col) => assert.ok(!(col in st2.json.student.row), `no ${col}`));
+  noPartner('card', st2);
+  // The Dashboard is a branch's, of its own students only: "Payment made" from a saved payment only, and no day of a payment, CAS or visa.
+  const dash = await ag('GET', '/api/my-dashboard');
+  assert.strictEqual(dash.status, 200);
+  assert.strictEqual(dash.json.kind, 'branch');
+  const people = dash.json.branch.intakes.flatMap((it) => it.people || []);
+  assert.ok(people.every((p) => !p.paid && !p.cas && !p.lodged && !p.visa), 'no day of a payment, CAS or visa');
+  assert.ok(!people.some((p) => p.id === theirs._id), 'never another agent\'s student');
   noPartner('dashboard', dash);
-  // A stage alone is not an event (decision 2): a student at Payment Stage with no saved payment is not "Payment made".
-  const atPay = list.json.students.find((s) => s.stage === 'Payment Stage');
-  if (atPay) assert.ok(typeof atPay.steps.paid === 'boolean');
-  void agent;
 });

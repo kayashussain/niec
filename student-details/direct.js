@@ -174,7 +174,7 @@ const structuresOf = (u) => { const list = require('./commission-structure').cle
 // An agent's Commission share (answer 76.5, 10 Dec 2026): the percent of NIEC's commission the agent gets (80 = 80% to the agent, 20% to
 // the head office), set by Admin only on the agent's card. Kept only when set, so an older record reads exactly as before.
 const shareOk = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100 && Math.round(v * 100) === v * 100;
-// An agent's contact at NIEC (answer 80.2, 10 Dec 2026): the person NIEC names for the agent (name, phone, email, WhatsApp, each
+// An agent's account manager at NIEC (answers 80.2 and 84, 10 Dec 2026): the person NIEC names for the agent (name, phone, email, WhatsApp, each
 // optional), set by Admin or the Manager on the agent's card and shown on the agent's Today. Kept only when set.
 const contactStr = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max) : '');
 function cleanContact(c) {
@@ -376,7 +376,7 @@ function createDirect(dir, {
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
-    // An agent's contact at NIEC (answer 80.2): { name, phone, email, whatsapp }, or null to clear it.
+    // An agent's account manager at NIEC (answers 80.2 and 84): { name, phone, email, whatsapp }, or null to clear it.
     setNiecContact(id, contact, by) {
       const data = load();
       const i = data.universities.findIndex((u) => u.id === id);

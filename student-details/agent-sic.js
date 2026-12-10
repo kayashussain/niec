@@ -2,8 +2,9 @@
 // B2B partners portal"). Kept apart from agent-portal.js so the two are changed separately; it reads the agent's own students through
 // agentPortal.ownRows and never sends a University Partner, NIEC's commission, the partner, the commission share or another agent.
 //
-//   Applications and outcomes   GET /api/agent/applications: each student's outcome (Active, Visa received, Visa refused, Withdrawn)
-//                               from saved data only (decision 2), and one row per application for All Students' Applications view.
+//   Outcomes                    outcomeOf: a student's outcome (Active, Visa received, Visa refused, Withdrawn) from saved data only
+//                               (decision 2). All Students' own tabs and Applications view of answer 81 gave way to the portal's own All
+//                               Students in answer 84.
 //   Your earnings (owner only)  GET /api/agent/earnings: the agent's students with a saved Visa Received Date (answer 9), the agent's
 //                               rate, the amount NIEC entered (when entered), the payments made, the payment requests and the balance
 //                               per currency. POST /api/agent/payment-requests (an invoice PDF as the body, up to 5 MB, optional).
@@ -24,7 +25,6 @@ const { looksLike } = require('./direct');
 const { intakeKey } = require('./commission-structure');
 const UniNames = require('./uni-names');
 const Levels = require('./levels');
-const { progressOf } = require('./dashboard-stats');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
 const STATUS = Teams.STATUS || 'APPLICATION STATUS';
@@ -75,41 +75,10 @@ function cleanPayments(p) {
 function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir, now = () => new Date() }) {
   const isAgentUser = (u) => Boolean(u && u.role === 'agent');
   const cardOf = (u) => (isAgentUser(u) && u.agent ? agents.get(u.agent) : null);
-  const studentCard = (row) => (cards.has(row._id) ? cards.get(row._id) : { notes: [], tasks: [], options: [] });
   const paymentsOf = (card) => cleanPayments(card && card.agentPayments);
   const ownRows = (card) => agentPortal.ownRows(card);
   const record = (req, user, action, line) => activity.record(req, user, action, { app: 'Agents', changes: [line] });
   const money = (n, c) => `${c === 'GBP' ? '£' : 'Rs '}${round2(n).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-
-  // ---- Applications and outcomes (All Students' tabs and its Applications view) ----
-  function applicationsFor(card) {
-    const outcomes = {};
-    const counts = { active: 0, visa: 0, refused: 0, withdrawn: 0, all: 0 };
-    const applications = [];
-    ownRows(card).forEach(({ sheet, row }) => {
-      const o = outcomeOf(row);
-      outcomes[row._id] = o;
-      counts.all += 1;
-      ['active', 'visa', 'refused', 'withdrawn'].forEach((k) => { if (o[k]) counts[k] += 1; });
-      const c = studentCard(row);
-      const d = progressOf(row, text(row[STATUS])).direct;
-      const apps = portal.applicationsOf(row, c);
-      const chosen = apps.find((a) => a.onSheet) || (apps.length === 1 ? apps[0] : null);
-      apps.forEach((a) => {
-        const opt = a.id ? (c.options || []).find((x) => x.id === a.id) : null;
-        const goes = a === chosen;
-        applications.push({
-          studentId: row._id, student: portal.nameOf(row), stage: text(row[STATUS]), intake: text(opt && opt.intake) || sheet.name, studentIntake: sheet.name,
-          university: text(a.university), course: text(a.course), applied: a.applied || '', offer: a.offer || '', offerType: a.offerType || '',
-          refused: a.refused ? true : false, withdrawn: a.withdrawn ? true : false,
-          // The payment, CAS and visa are saved for the student, so they show on the application the student goes with; yes or no only.
-          chosen: goes, paid: goes && Boolean(d.paid), cas: goes && Boolean(d.cas || d.visa), visa: goes && Boolean(d.visa), visaRefused: goes && o.refused,
-        });
-      });
-    });
-    applications.sort((x, y) => String(y.applied || y.offer).localeCompare(String(x.applied || x.offer)) || x.student.localeCompare(y.student));
-    return { outcomes, counts, applications };
-  }
 
   // ---- the agent's earnings (owner only) ----
   // The agent's own rate of each university and intake: what agentPortal.commissionFor already works out for the agent (its share of
@@ -316,17 +285,12 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
       if (!card) { sendJSON(res, 404, { error: 'No such agent.' }); return true; }
       return adminPayments(req, res, card, a[3] || '');
     }
-    const mine = ['/api/agent/applications', '/api/agent/earnings'].includes(urlPath) || /^\/api\/agent\/payment-requests(\/[a-f0-9]{12}\/invoice)?$/.test(urlPath);
+    const mine = urlPath === '/api/agent/earnings' || /^\/api\/agent\/payment-requests(\/[a-f0-9]{12}\/invoice)?$/.test(urlPath);
     if (!mine) return false;
     if (!isAgentUser(u)) { sendJSON(res, 403, { error: "This is for an agent's own login." }); return true; }
     const card = cardOf(u);
     if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
     const owner = u.agentOwner === true;
-    if (urlPath === '/api/agent/applications') {
-      if (req.method !== 'GET') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
-      sendJSON(res, 200, applicationsFor(card));
-      return true;
-    }
     // Everything about money is the owner's (members 403).
     if (!owner) { sendJSON(res, 403, { error: "Your earnings and payments are for your agent's owner." }); return true; }
     if (urlPath === '/api/agent/earnings') {

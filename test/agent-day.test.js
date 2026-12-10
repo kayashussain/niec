@@ -83,44 +83,43 @@ test('agent day: requests read in the agent\'s own words, and a payment request 
   const member = await client('agentmember');
   const admin = await client('owner');
   const other = mine.find((r) => r !== visa);
-  // 1. A request in the agent's own words.
+  // 1. A request in the agent's own words: a task it gave NIEC, on the portal's own Today (answer 84) and on the card.
   const words = 'Please send the offer letter (agent day test).';
-  assert.strictEqual((await owner('POST', `/api/agent/students/${other._id}/request`, { text: words })).status, 200);
-  const day = (await owner('GET', '/api/agent/today')).json;
-  const mineNow = day.open.find((x) => x.text.includes('agent day test'));
-  assert.ok(mineNow, 'the request shows on Today');
+  assert.strictEqual((await owner('POST', `/api/cards/${other._id}/tasks`, { team: 'niec', tag: 'other', text: words })).status, 200);
+  const day = (await owner('GET', '/api/tasks')).json;
+  const mineNow = day.tasks.find((x) => x.text.includes('agent day test'));
+  assert.ok(mineNow && mineNow.given, 'the request shows on Today under Assigned by you');
   assert.strictEqual(mineNow.text, words, 'Today shows the agent\'s own words');
-  const page = (await owner('GET', `/api/agent/students/${other._id}`)).json.student;
-  assert.strictEqual(page.requests.find((x) => x.text.includes('agent day test')).text, words, 'the student\'s page too');
+  const page = (await owner('GET', `/api/cards/${other._id}`)).json;
+  assert.strictEqual(page.card.tasks.find((x) => x.text.includes('agent day test')).text, words, 'the student\'s card too');
   // The task on the card still tells NIEC who asked.
   const card = (await admin('GET', `/api/cards/${other._id}`)).json;
   const task = (card.card || card).tasks.find((x) => String(x.text).includes('agent day test'));
   assert.ok(task && task.text.startsWith(`Request from the agent ${agent.name}: `), 'the card keeps NIEC\'s words');
-  // A new student: "New student: ...", "The course you chose", no instruction for NIEC's teams.
+  // A new student: "New student: ...", no instruction for NIEC's teams, and no course (answer 84: the course comes after, on the card).
   const add = await owner('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Daytest', 'LAST NAME': 'Student', EMAIL: 'daytest.student@example.com', 'UNIVERSITY NAME': 'University of West London', 'COURSE NAME': 'MSc Data Science' }, intake: 'January 2027', note: 'Wants London' });
   assert.strictEqual(add.status, 200, add.text);
-  const added = (await owner('GET', '/api/agent/today')).json.open.find((x) => x.studentId === add.json.id);
+  const added = (await owner('GET', '/api/tasks')).json.tasks.find((x) => x.studentId === add.json.id);
   assert.ok(added.text.startsWith('New student: Daytest Student.'), added.text);
-  assert.ok(added.text.includes('The course you chose: MSc Data Science at University of West London'), added.text);
+  assert.ok(!added.text.includes('The course you chose'), added.text);
   assert.ok(added.text.includes('You wrote: Wants London'), added.text);
   assert.ok(!/Please check the details|pass the student on|from the agent/.test(added.text), added.text);
-  // 2. A payment request: on Commission for the owner, nowhere among the requests a member reads.
+  // 2. A payment request: on Commission for the owner, nowhere among the tasks a member or the owner reads.
   const pay = await owner('POST', `/api/agent/payment-requests?${new URLSearchParams({ amount: '777', currency: 'GBP', student: visa._id, note: 'agent day pay' })}`, undefined, Buffer.alloc(0));
   assert.strictEqual(pay.status, 200, pay.text);
   for (const [who, call] of [['the owner', owner], ['a member', member]]) {
-    const t2 = (await call('GET', '/api/agent/today')).json;
-    assert.ok(![...t2.open, ...t2.done].some((x) => /Payment request|777/.test(x.text)), `${who}: no payment request on Today`);
-    const s2 = (await call('GET', `/api/agent/students/${visa._id}`)).json.student;
-    assert.ok(!s2.requests.some((x) => /Payment request|777/.test(x.text)), `${who}: none on the student's page`);
-    const n2 = (await call('GET', '/api/agent/news')).json;
-    assert.ok(!n2.events.some((x) => /777/.test(x.text)), `${who}: none in the bell`);
+    const t2 = (await call('GET', '/api/tasks')).json;
+    assert.ok(!t2.tasks.some((x) => /Payment request|777/.test(x.text)), `${who}: no payment request on Today`);
+    const s2 = (await call('GET', `/api/cards/${visa._id}`)).json;
+    assert.ok(!s2.card.tasks.some((x) => /Payment request|777/.test(x.text)), `${who}: none on the student's card`);
+    assert.ok(!/777/.test(JSON.stringify((await call('GET', '/api/today')).json)), `${who}: none on Today`);
   }
   assert.ok((await owner('GET', '/api/agent/earnings')).json.requests.some((r) => r.amount === 777), 'the owner reads it on Commission');
-  // 3. A student NIEC already has: no Business Development (switched off) in the answer.
+  // 3. A student NIEC already has: no Business Development (switched off) in the answer; the agent is sent to its account manager.
   const again = await owner('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Daytest', 'LAST NAME': 'Again', EMAIL: 'daytest.student@example.com' } });
   assert.strictEqual(again.status, 409);
   assert.ok(!/Business Development/.test(again.json.error), again.json.error);
-  assert.ok(/contact at NIEC/.test(again.json.error), again.json.error);
+  assert.ok(/account manager/.test(again.json.error), again.json.error);
 });
 
 test('agent day: the demo names, on each agent student\'s card, the agent its row was received through', () => {
@@ -143,16 +142,9 @@ test('agent day: the pages\' faults stay fixed', () => {
   assert.match(page, /if \(OWNER_ONLY\[PAGE\] && !me\.owner\) \{ failPage\(OWNER_ONLY\[PAGE\]\); return null; \}/);
   // A page that failed keeps its title and a way back.
   assert.match(page, /const fail = \(e\) => failPage\(e\.message\);/);
-  assert.match(page, /Back to All Students/);
-  // "Visa received" is the saved Visa Received Date, on the student's steps and Today's list.
-  assert.ok(!/\['Visa issued', st\.visa\]/.test(page) && /\['Visa received', st\.visa\]/.test(page));
-  assert.ok(/stu\(x, 'Visa received'\)/.test(page));
-  // Add student names the intake the student is added to.
-  assert.match(page, /addStudentWindow\(d\.current\)/);
-  assert.match(page, /to \$\{current \? esc\(current\) : 'the newest intake'\}/);
-  // A Documents task opens the student's documents; the request box closes with Esc.
-  assert.match(page, /n\.kind === 'Documents' \? `<a class="ag-btn ag-plain ag-small" href="[^"]*#agDocs">Upload documents<\/a>`/);
-  assert.match(page, /getElementById\('agReqText'\)\.addEventListener\('keydown', \(e\) => \{ if \(e\.key === 'Escape'\)/);
+  assert.match(page, /Back to Today/);
+  // Add student names the intake the student is added to (answer 84: All Students' own Add student, details only).
+  assert.match(read('app.js'), /The student is added to \$\{newest \? newest\.name : 'the current intake'\} at Inquiry\./);
   // A link in an empty line is the canvas green.
   const css = read('agent-portal.css');
   assert.match(css, /\.ag-empty a, #agp#agp#agp#agp#agp#agp \.ag-fail a:not\(\.ag-btn\) \{ color: #14532d !important;/);

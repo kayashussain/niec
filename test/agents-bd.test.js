@@ -220,34 +220,52 @@ test('registration: a request waits for approval, nothing logs in before; Admin,
   assert.strictEqual((await client('secondmadeup', form.password)).login.status, 401);
 });
 
-test('an agent login: its own students only, its own pages only; a new student and a request go to Business Development', async (t) => {
+test('an agent login: its own students only, on the portal\'s own pages (answer 84); a new student and a request go to Business Development', async (t) => {
   const { client, mine, theirs, office, agent } = await demoServer(t);
   const ag = await client('agentowner');
   assert.strictEqual(ag.login.status, 200);
-  const list = await ag('GET', '/api/agent/students');
-  const ids = list.json.students.map((s) => s.id);
+  // All Students (answer 84): the portal's own sheet, its own students only, no partner or source column.
+  const list = await ag('GET', '/api/data');
+  assert.strictEqual(list.status, 200);
+  const ids = list.json.sheets.flatMap((sh) => sh.rows.map((x) => x._id));
   assert.ok(ids.includes(mine._id) && !ids.includes(theirs._id) && !ids.includes(office._id));
-  assert.ok(!JSON.stringify(list.json).includes('UNIVERSITY PARTNER') && !('source' in list.json.students[0]));
-  assert.strictEqual((await ag('GET', `/api/agent/students/${mine._id}`)).status, 200);
-  assert.strictEqual((await ag('GET', `/api/agent/students/${theirs._id}`)).status, 404);
-  assert.strictEqual((await ag('GET', `/api/agent/students/${office._id}`)).status, 404);
+  assert.ok(!list.text.includes('UNIVERSITY PARTNER') && !list.text.includes('STUDENT SOURCE') && !list.text.includes('Adventus'));
+  // The card: its own student only.
+  assert.strictEqual((await ag('GET', `/api/cards/${mine._id}`)).status, 200);
+  assert.strictEqual((await ag('GET', `/api/cards/${theirs._id}`)).status, 404);
+  assert.strictEqual((await ag('GET', `/api/cards/${office._id}`)).status, 404);
+  // Today, the tasks and the Dashboard: its own students only.
+  for (const url of ['/api/today', '/api/tasks', '/api/my-dashboard']) {
+    const r = await ag('GET', url);
+    assert.strictEqual(r.status, 200, url);
+    assert.ok(!r.text.includes(theirs._id) && !r.text.includes(office._id) && !/Adventus|UNIVERSITY PARTNER/.test(r.text), `${url}: only its own students`);
+  }
   // Every other route is refused, before anything is read.
-  for (const url of ['/api/data', '/api/tasks', '/api/today', `/api/cards/${mine._id}`, '/api/b2b', '/api/agents', '/api/direct', '/api/apply-through', '/api/users', '/api/activity',
-    '/api/dashboard', '/api/my-dashboard', '/api/bookings', '/api/bd/partners', '/api/agent-requests', '/api/partner-choices', '/api/application-partners', '/incentive/api/state']) {
+  for (const url of ['/api/b2b', '/api/agents', '/api/direct', '/api/apply-through', '/api/users', '/api/activity',
+    '/api/dashboard', '/api/bookings', '/api/bd/partners', '/api/agent-requests', '/api/application-partners', '/incentive/api/state', '/api/agent/students', `/api/agent/students/${mine._id}`, '/api/agent/today', '/api/agent/dashboard', '/api/agent/news']) {
     const r = await ag('GET', url);
     assert.ok([302, 403, 404].includes(r.status), `${url}: ${r.status}`);
   }
-  for (const url of ['/api/data', `/api/cards/${mine._id}/notes`, '/api/students/new', `/api/agents/${agent.id}/commission-share`]) {
-    const r = await ag('POST', url, {});
-    assert.ok([403, 404].includes(r.status), `POST ${url}: ${r.status}`);
+  // The partner lists the shared pages read answer empty (answer 71).
+  const pc = await ag('GET', '/api/partner-choices');
+  assert.ok(pc.status !== 200 || !/[A-Za-z]{3,}/.test(JSON.stringify(Object.values(pc.json || {}).flat())), pc.text);
+  // The agent changes no cell of All Students, and nothing but its own card's notes, tasks, shortlist and documents.
+  for (const url of ['/api/data', '/api/students/new', `/api/agents/${agent.id}/commission-share`, `/api/cards/${mine._id}/sheet`, `/api/cards/${mine._id}/profile`, `/api/cards/${mine._id}/source`, `/api/cards/${mine._id}/intake`, `/api/students/${mine._id}/withdraw`, `/api/cards/${theirs._id}/notes`]) {
+    const r = await ag('POST', url, { fields: { [S]: 'CAS Stage' }, text: 'x' });
+    assert.ok([400, 403, 404].includes(r.status), `POST ${url}: ${r.status}`);
   }
-  for (const page of ['/today', '/students', '/users', '/activity', '/partners', '/dashboard', `/student?id=${mine._id}`, '/bookings']) {
+  assert.strictEqual((await ag('POST', '/api/data', { sheets: [] })).status, 403);
+  // The portal's own pages are served; NIEC's own pages are not; the old agent pages go to the new ones.
+  for (const page of ['/today', '/students', '/my-dashboard', `/student?id=${mine._id}`, '/universities', '/agent/booking']) assert.strictEqual((await ag('GET', page)).status, 200, page);
+  for (const page of ['/users', '/activity', '/partners', '/bookings', '/events']) {
     const r = await ag('GET', page);
     assert.strictEqual(r.status, 302, page);
-    assert.match(r.location, /^\/agent/, page);
   }
-  assert.strictEqual((await ag('GET', '/agent/students')).status, 200);
-  assert.strictEqual((await ag('GET', '/universities')).status, 200);
+  for (const [from, to] of [['/agent', '/today'], ['/agent/students', '/students'], ['/agent/dashboard', '/my-dashboard'], ['/dashboard', '/my-dashboard'], [`/agent/student?id=${mine._id}`, `/student?id=${mine._id}`]]) {
+    const r = await ag('GET', from);
+    assert.strictEqual(r.status, 302, from);
+    assert.strictEqual(r.location, to, from);
+  }
   assert.deepStrictEqual((await ag('GET', '/api/apply-through/find?name=University%20of%20Greenwich')).json, { entry: null });
   // The Universities pages read these shapes; an empty {} left a university's page grey (review, 10 Dec 2026).
   assert.deepStrictEqual((await ag('GET', '/api/course-watch')).json, { warnings: [], admin: false });
@@ -265,20 +283,23 @@ test('an agent login: its own students only, its own pages only; a new student a
   const dup = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'X', 'LAST NAME': 'Y', EMAIL: office.EMAIL } });
   assert.strictEqual(dup.status, 409);
   assert.ok(!dup.text.includes(office['FIRST NAME']));
-  // A request on its own student is a task to BD; on another's student, 404.
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/request`, { text: 'Please send the offer letter.' })).status, 200);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${theirs._id}/request`, { text: 'x' })).status, 404);
+  // A task on its own student goes to NIEC (BD here); never to a team the agent names; on another's student, 404.
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks`, { team: 'application', tag: 'other', text: 'x' })).status, 400);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks`, { team: 'niec', tag: 'other', text: 'Please send the offer letter.' })).status, 200);
+  assert.strictEqual((await ag('POST', `/api/cards/${theirs._id}/tasks`, { team: 'niec', tag: 'other', text: 'x' })).status, 404);
   const bd = await client('bd');
   assert.ok((await bd('GET', '/api/tasks')).json.tasks.some((x) => x.studentId === mine._id && /offer letter/.test(x.text) && x.forMe));
   // The agent sees its own notes only, never another team's.
   await bd('POST', `/api/cards/${mine._id}/notes`, { text: 'Internal note of BD only' });
-  await ag('POST', `/api/agent/students/${mine._id}/notes`, { text: 'Our own note' });
-  const detail = await ag('GET', `/api/agent/students/${mine._id}`);
-  assert.ok(detail.json.student.notes.some((n) => n.text === 'Our own note'));
+  await ag('POST', `/api/cards/${mine._id}/notes`, { text: 'Our own note' });
+  const detail = await ag('GET', `/api/cards/${mine._id}`);
+  assert.ok(detail.json.card.notes.some((n) => n.text === 'Our own note'));
   assert.ok(!JSON.stringify(detail.json).includes('Internal note of BD only'));
   // The quick search: its own students only.
   const s = await ag('GET', `/api/students/search?q=${encodeURIComponent(theirs['FIRST NAME'] + ' ' + theirs['LAST NAME'])}`);
   assert.ok(!s.json.students.some((x) => x.id === theirs._id));
+  const all = await ag('GET', '/api/students/search?q=');
+  assert.ok(all.json.students.length > 0 && all.json.students.every((x) => ids.includes(x.id) || x.id === add.json.id), 'an empty search lists its own students only');
 });
 
 test('the commission share: set by Admin only; the owner sees its share of NIEC\'s rate, never the rate or the partner; members do not', async (t) => {
@@ -341,7 +362,7 @@ test('answer 76.7: with Business Development switched off, an agent\'s new stude
   const ag = await client('agentowner');
   const add = await ag('POST', '/api/agent/students', { fields: { 'FIRST NAME': 'Head', 'LAST NAME': 'Routed', EMAIL: 'head.routed@example.com' } });
   assert.strictEqual(add.status, 200, add.text);
-  assert.strictEqual((await ag('POST', `/api/agent/students/${mine._id}/request`, { text: 'Please send the CAS letter.' })).status, 200);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks`, { team: 'niec', tag: 'other', text: 'Please send the CAS letter.' })).status, 200);
   const owner = await client('owner');
   const card = await owner('GET', `/api/cards/${add.json.id}`);
   assert.ok(card.json.card.tasks.length && card.json.card.tasks.every((x) => x.team === 'head'), 'the new student task is Admin\'s');
