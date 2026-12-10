@@ -19,19 +19,32 @@ def api2(mod, fn, **args):
 def uapi(mod, fn, **args):
     return json.loads(get('%s/execute/%s/%s?%s' % (HOST, mod, fn, urllib.parse.urlencode(args))))
 def read(rel):
+    """The live file's bytes, or None. Two cPanel readers exist and each fails on some files (10 Dec 2026): viewfile shows a
+    picture as an <img> tag and its output is HTML-escaped; get_file_content slips a <meta charset> tag into some text files
+    and gives nothing for large ones. Both are tried; only a reading whose length equals the file's size on the server counts."""
     d, f = os.path.split(HOME + '/Production/' + rel)
-    # Text files come whole from get_file_content; viewfile turns pictures into an <img> tag (10 Dec 2026).
-    r = uapi('Fileman', 'get_file_content', dir=d, file=f)
-    c = (r.get('data') or {}).get('content')
-    if c:
-        return c.encode()
-    # A large file (shared/chrome.css, 1.7 MB) comes back empty from get_file_content: viewfile gives it whole.
-    v = api2('Fileman', 'viewfile', dir=d, file=f)
-    x = ((v.get('cpanelresult') or {}).get('data') or [{}])[0]
-    c2 = x.get('contents')
-    if c2 is None:
-        return b'' if c == '' else None
-    return html.unescape(c2).encode()
+    real = size(rel)
+    if real is None:
+        return None
+    tries = []
+    try:
+        v = api2('Fileman', 'viewfile', dir=d, file=f)
+        x = ((v.get('cpanelresult') or {}).get('data') or [{}])[0]
+        if x.get('contents') is not None:
+            tries.append(html.unescape(x['contents']).encode())
+    except Exception:
+        pass
+    try:
+        r = uapi('Fileman', 'get_file_content', dir=d, file=f)
+        c = (r.get('data') or {}).get('content')
+        if c is not None:
+            tries.append(c.encode())
+    except Exception:
+        pass
+    for t in tries:
+        if len(t) == real:
+            return t
+    return b'<unreadable: no reading matched the size on the server>' if real else b''
 def size(rel):
     d, f = os.path.split(HOME + '/Production/' + rel)
     r = uapi('Fileman', 'list_files', dir=d)

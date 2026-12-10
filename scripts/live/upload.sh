@@ -41,7 +41,7 @@ git merge-base --is-ancestor "$BASE" HEAD || { echo "STOP: live ($BASE) is not i
 echo "live runs $BASE; uploading $(git rev-parse --short HEAD)"
 
 # The files: code only (no scripts, tests, notes or screenshots), plus the partner logos.
-{ git diff --name-only --diff-filter=AMR "$BASE" HEAD | grep -v '^scripts/\|^test/\|^qa-shots/\|\.md$\|\.png$\|\.jpg$'; git diff --name-only --diff-filter=AMR "$BASE" HEAD | grep '^student-details/partner-logos/'; } | sort -u > "$WORK/files"
+{ git diff --name-only --diff-filter=AMR "$BASE" HEAD | grep -v '^scripts/\|^test/\|^qa-shots/\|^\.\|\.md$\|\.png$\|\.jpg$'; git diff --name-only --diff-filter=AMR "$BASE" HEAD | grep '^student-details/partner-logos/'; } | sort -u > "$WORK/files"
 [ -s "$WORK/files" ] || { echo "NOTHING TO UPLOAD"; exit 0; }
 echo "files: $(wc -l < "$WORK/files")"
 
