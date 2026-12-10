@@ -56,11 +56,13 @@
     const m = h('span', { class: `ig-mark ig-tone-${[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % 6}${extra}`, 'aria-hidden': 'true' }, initials(name));
     const logo = ((data && data.universities.find((u) => u.name === name)) || {}).logo;
     if (!logo) return m;
+    // QA 8: the two letters stay until the logo has loaded (never an empty box while it is on its way or if it never comes).
     const img = el('img');
-    img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = media(logo);
-    img.addEventListener('error', () => { m.classList.remove('has-logo'); m.replaceChildren(initials(name)); });
-    m.classList.add('has-logo');
-    m.replaceChildren(img);
+    img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+    img.addEventListener('load', () => { if (img.naturalWidth <= 1) { img.remove(); return; } img.removeAttribute('style'); m.classList.add('has-logo'); m.replaceChildren(img); });
+    img.addEventListener('error', () => img.remove());
+    img.src = media(logo);
+    m.append(img);
     return m;
   };
   const ICONS = {
