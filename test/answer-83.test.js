@@ -11,21 +11,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
-const { hashPassword } = require('../shared/accounts');
-const { blankWorkbook } = require('../student-details/workbook');
 const { createStudentFiles } = require('../student-details/student-files');
 const { tempDir } = require('./helpers/temp-dir');
-const { freePort } = require('./helpers/free-port');
 const { launchOffline } = require('./helpers/offline-browser');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: the browser test is skipped */ }
-const S = 'APPLICATION STATUS';
 const PASSWORD = 'Made-Up-Password-2026';
 const ROOT = path.join(__dirname, '..');
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
 const PDF2 = Buffer.from('%PDF-1.4\n% the second file\n%%EOF\n');
@@ -72,56 +65,7 @@ test('the files module: remove writes the index first, moves the later files dow
   assert.deepStrictEqual(files.index('row-a'), {});
 });
 
-const ID = { owner: 'a0a0a0a0a0a0a0a0', asha: 'd3d3d3d3d3d3d3d3', mina: 'e4e4e4e4e4e4e4e4', sunita: 'f5f5f5f5f5f5f5f5' };
-const ROWS = [
-  { _id: 'app1', 'FIRST NAME': 'Sarita', 'LAST NAME': 'Testone', [S]: 'Application Stage', 'STUDENT SOURCE': 'Social Media', 'APPLICATION SUBMISSION DATE': '2025-09-01' },
-  { _id: 'inq1', 'FIRST NAME': 'Anil', 'LAST NAME': 'Testfive', [S]: 'Inquiry', 'STUDENT SOURCE': 'Social Media' },
-];
-
-async function startServer(t) {
-  const root = tempDir('niec-answer-83-', t);
-  const dir = path.join(root, 'student-details');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.mkdirSync(path.join(root, 'counselor-incentive'));
-  const wb = blankWorkbook();
-  const blank = Object.fromEntries(wb.sheets[0].columns.map((c) => [c, '']));
-  wb.revision = 1;
-  wb.sheets[0].rows = ROWS.map((r) => ({ ...blank, ...r }));
-  const write = (name, data) => fs.writeFileSync(path.join(dir, name), JSON.stringify(data));
-  write('data.json', wb);
-  const hash = hashPassword(PASSWORD);
-  const person = (username, name, role, departments) => ({ id: ID[username] || crypto.randomBytes(8).toString('hex'), username, name, email: '', role, departments, passwordHash: hash, mustChangePassword: false, disabled: false });
-  write('users.json', { users: [person('owner', 'Owner Demo', 'admin', []), person('asha', 'Asha Demo', 'staff', ['application']), person('mina', 'Mina Demo', 'staff', ['mock']), person('sunita', 'Sunita Demo', 'staff', ['followup'])] });
-  const port = await freePort();
-  const server = spawn(process.execPath, ['server.js'], {
-    cwd: path.join(ROOT, 'student-details'), stdio: 'ignore',
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), STUDENT_DETAILS_DATA_DIR: dir, COUNSELOR_DATA_DIR: path.join(root, 'counselor-incentive'), SR360_SKIP_VERSION_BACKUP: '1', PARTNER_REFRESH: 'off', NAVITAS_TOOLKIT: 'off', COURSE_WATCH: 'off' },
-  });
-  t.after(() => { try { server.kill('SIGKILL'); } catch (e) { /* gone */ } });
-  const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 240; i += 1) { try { if ((await fetch(base + '/login')).ok) break; } catch (e) { /* not up yet */ } await wait(250); }
-  const client = async (username) => {
-    let cookie = '';
-    const send = async (method, url, body, raw) => {
-      const res = await fetch(base + url, { method, headers: { 'content-type': raw ? 'application/octet-stream' : 'application/json', ...(cookie ? { cookie } : {}) }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
-      const set = res.headers.get('set-cookie');
-      if (set) cookie = set.split(';')[0];
-      const buf = Buffer.from(await res.arrayBuffer());
-      let json = null;
-      if (/json/.test(res.headers.get('content-type') || '')) { try { json = JSON.parse(buf.toString('utf8')); } catch (e) { /* not JSON */ } }
-      return { status: res.status, json, buf };
-    };
-    const call = (method, url, body) => send(method, url, body, false);
-    call.upload = (rowId, key, ext, bytes, slot) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}${slot ? `&slot=${slot}` : ''}`, bytes, true);
-    call.remove = (rowId, key, slot) => send('POST', `/api/cards/${rowId}/files/${key}/remove${slot ? `?slot=${slot}` : ''}`, {}, false);
-    call.download = (rowId, key, slot) => send('GET', `/api/cards/${rowId}/files/${key}${slot > 1 ? `?slot=${slot}` : ''}`);
-    assert.strictEqual((await call('POST', '/api/login', { username, password: PASSWORD })).status, 200, username);
-    return call;
-  };
-  const stored = () => JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
-  const rowOf = (id) => stored().sheets[0].rows.find((r) => r._id === id);
-  return { client, rowOf, dir, base };
-}
+const { startServer } = require('./helpers/card-files-server');
 
 test('the server: rights, a file not kept, the later files move down, Activity, nothing else changes, the older MOI', { timeout: 120000 }, async (t) => {
   const { client, rowOf, dir } = await startServer(t);
@@ -132,7 +76,7 @@ test('the server: rights, a file not kept, the later files move down, Activity, 
   assert.strictEqual((await asha.upload('app1', 'statement-of-purpose', '.pdf', PDF, 1)).status, 200);
   assert.strictEqual((await asha.upload('app1', 'statement-of-purpose', '.png', PNG, 2)).status, 200);
   assert.strictEqual((await asha.upload('app1', 'statement-of-purpose', '.pdf', PDF2, 3)).status, 200);
-  assert.strictEqual((await owner.upload('app1', 'pre-cas-interview-result', '.pdf', PDF)).status, 200);
+  assert.strictEqual((await owner.upload('app1', 'pre-cas-interview-result', '.pdf', PDF, 0, true)).status, 200); // the same bytes as another file: said yes to (answer 85)
   const before = rowOf('app1');
 
   // Rights: only whoever may upload on the tab.
@@ -186,7 +130,7 @@ test('the card in the browser: View, Change, Remove asked first, Download for a 
   assert.strictEqual((await owner.upload('app1', 'statement-of-purpose', '.png', PNG, 1)).status, 200);
   assert.strictEqual((await owner.upload('app1', 'statement-of-purpose', '.pdf', PDF2, 2)).status, 200);
   assert.strictEqual((await owner.upload('app1', 'curriculum-vitae', '.doc', DOC)).status, 200);
-  assert.strictEqual((await owner.upload('app1', 'pre-cas-interview-result', '.pdf', PDF)).status, 200);
+  assert.strictEqual((await owner.upload('app1', 'pre-cas-interview-result', '.pdf', PDF, 0, true)).status, 200); // the same bytes as another file: said yes to (answer 85)
 
   const open = async (username, tab) => {
     const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });

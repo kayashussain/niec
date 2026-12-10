@@ -2705,9 +2705,14 @@ function createPortalApi({
       sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
       return true;
     }
+    // Answer 85: the same file as one kept under another of this student's documents is not saved until the person says so (&confirm=1):
+    // a warning, never a block.
+    const same = studentFiles.sameAs(rowId, key, bytes);
+    const confirmed = new URL(req.url, 'http://x').searchParams.get('confirm') === '1';
+    if (same && !confirmed) { sendJSON(res, 409, { error: `This is the same file as the ${same.type} (${same.name}).`, warning: 'same-file', other: same.type, otherName: same.name }); return true; }
     const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error, ...(out.full ? { full: true } : {}) }); return true; }
-    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}`);
+    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}${same ? `; uploaded although it matched ${same.type} (${same.name})` : ''}`);
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: out.replaced, documents: studentFiles.listFor(rowId, tabs.tabs) });
     return true;
   }

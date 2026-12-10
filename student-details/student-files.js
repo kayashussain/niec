@@ -134,7 +134,25 @@ function createStudentFiles({ dir }) {
     return { removed: shown, moved };
   }
 
-  return { index, listFor, save, file, remove, root };
+  // Answer 85 (the owner, 10 Dec 2026): the same file kept under another document of this student (the size first, then SHA-256), or
+  // null. A type joined into this one (answer 80: an older Medium Of Instruction) counts as the same document, not another.
+  function sameAs(rowId, key, bytes) {
+    if (!ID_RE.test(String(rowId || '')) || !Buffer.isBuffer(bytes)) return null;
+    const own = new Set(Fields.documentKeysOf(key));
+    const t = Fields.documentType(key);
+    if (t && t.olderOf) Fields.documentKeysOf(t.olderOf).forEach((k) => own.add(k));
+    let digest = null;
+    for (const e of Object.values(index(rowId))) {
+      if (own.has(e.key) || e.size !== bytes.length) continue;
+      let kept;
+      try { kept = fs.readFileSync(path.join(folderOf(rowId), e.stored)); } catch (err) { continue; }
+      digest = digest || crypto.createHash('sha256').update(bytes).digest('hex');
+      if (crypto.createHash('sha256').update(kept).digest('hex') === digest) { const { stored, ...shown } = e; return shown; }
+    }
+    return null;
+  }
+
+  return { index, listFor, save, file, remove, sameAs, root };
 }
 
 module.exports = { createStudentFiles, MAX_BYTES, KINDS };

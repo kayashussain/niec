@@ -1139,9 +1139,11 @@
     });
     return { input, sizes };
   }
-  async function sendDocument(key, ready, slot) {
-    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
+  async function sendDocument(key, ready, slot, confirm) {
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}${confirm ? '&confirm=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
     const json = await res.json().catch(() => ({}));
+    // Answer 85: the same file as another of the student's documents comes back unsaved, to be asked about.
+    if (res.status === 409 && json.warning === 'same-file') { const e = new Error(json.error); e.sameFile = json; throw e; }
     if (!res.ok) throw new Error(json.error || 'The file was not saved. Please try again.');
     if (Array.isArray(json.documents)) data.documents = json.documents;
     return json;
@@ -1207,13 +1209,34 @@
       }
       sel.addEventListener('change', refresh);
       refresh();
+      // Answer 85: a warning, never a block. "Choose another file" closes the question (the upload window stays, its file box ready);
+      // "Upload anyway" goes on.
+      const checkAsk = (message) => window.NiecUI.confirm(message, { title: 'Check the document', confirmText: 'Upload anyway', cancelText: 'Choose another file', focusCancel: true });
+      const againPick = () => { refresh(); pick.input.focus(); };
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!ready) return;
         const t = F.documentType(sel.value);
-        ok.disabled = true; ok.textContent = 'Uploading...';
+        const shownType = t.name.replace(/ Of /g, ' of ');
+        const who = (data.student && data.student.name) || 'this student';
+        ok.disabled = true;
+        // Answer 85: does the file read like the document chosen? Read on this computer, at most about 1.5 seconds; nothing read, nothing said.
+        const original = pick.input.files && pick.input.files[0];
+        if (original && window.DocKind) {
+          ok.textContent = 'Checking...';
+          const guess = window.DocKind.check(await wordsOf(original), t.key);
+          if (guess && !(await checkAsk(`This looks like ${window.DocKind.article(guess.name)} ${guess.name}, not ${window.DocKind.article(shownType)} ${shownType}. Please check the document before you upload.`))) { againPick(); return; }
+        }
+        ok.textContent = 'Uploading...';
         try {
-          const r = await sendDocument(t.key, ready, chosenSlot);
+          let r;
+          try { r = await sendDocument(t.key, ready, chosenSlot); } catch (err) {
+            if (!err.sameFile) throw err;
+            const o = err.sameFile;
+            if (!(await checkAsk(`This is the same file as ${who}'s ${String(o.other || '').replace(/ Of /g, ' of ')} (${o.otherName}). Check that you chose the right document.`))) { againPick(); return; }
+            ok.disabled = true; ok.textContent = 'Uploading...';
+            r = await sendDocument(t.key, ready, chosenSlot, true);
+          }
           close(true); render();
           say(r.replaced ? `${t.name} replaced` : `${t.name} uploaded`);
         } catch (err) { say(err.message, true); refresh(); }
@@ -1234,6 +1257,32 @@
     s.onerror = () => { mammothReady = null; fail(new Error('The Word reader did not load. Try again.')); };
     document.head.append(s);
   }));
+  // Answer 85: the words of a chosen file, read on this computer: a PDF's first two pages (the PDF reader of doc-shrink.js) or a Word
+  // .docx's text (mammoth.js), at most about 4000 characters. Never more than about 1.5 seconds: what is not read by then is not used,
+  // and nothing read (a scan, a picture, an error) is simply no words, so the upload goes on as before.
+  const READ_MS = 1500;
+  async function readWords(file) {
+    const ext = window.DocShrink ? window.DocShrink.extOf(file.name) : '';
+    if (ext === '.pdf') {
+      const lib = await window.DocShrink.loadReader();
+      const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+      let out = '';
+      try {
+        for (let i = 1; i <= Math.min(2, doc.numPages) && out.length < 4000; i += 1) {
+          const tc = await (await doc.getPage(i)).getTextContent();
+          out += ' ' + tc.items.map((x) => x.str || '').join(' ');
+        }
+      } finally { try { doc.destroy(); } catch (e) { /* gone */ } }
+      return out.slice(0, 4000);
+    }
+    if (ext === '.docx') {
+      const mammoth = await loadMammoth();
+      const r = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return String(r.value || '').slice(0, 4000);
+    }
+    return '';
+  }
+  const wordsOf = (file) => Promise.race([readWords(file).catch(() => ''), new Promise((ok) => setTimeout(() => ok(''), READ_MS))]);
   function viewFile(f, url) {
     const open = `${url}${url.includes('?') ? '&' : '?'}open=1`;
     dialog(f.name, (body, close) => {

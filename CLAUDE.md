@@ -631,3 +631,15 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     Whoever may upload on the tab may remove; others see View only. `POST /api/cards/:id/files/:key/remove?slot=N` writes the index
     first, then deletes the file; later files move down (2 to 1, 3 to 2), renamed; an older Medium Of Instruction (answer 80) too. One
     Activity line; no stage, no date (decision 2). See `test/answer-83.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 85: warn about the wrong document)
+
+85. **Warn when the wrong document is uploaded** (the owner, 10 Dec 2026: an MOI went into a Statement Of Purpose). Warn, never block.
+    (1) **The same file twice:** the server compares a new file with the student's other kept files (size, then SHA-256); the same as
+    a file kept under another document is not saved (409 "same-file") until the person says so (`&confirm=1`); Activity adds
+    "uploaded although it matched <type> (<file>)". (2) **The words:** before sending, the page reads a PDF's first two pages or a
+    Word .docx's text (at most about 4000 characters and 1.5 seconds; nothing read, nothing said) and `student-details/doc-kind.js`
+    warns only when a strong phrase of another kind is found and nothing of the chosen one. Both ask in the portal's own question
+    window ("Check the document": "This looks like a <kind>, not a <type>. Please check the document before you upload." or "This
+    is the same file as <student>'s <type> (<file>). Check that you chose the right document."), with **Choose another file** and
+    **Upload anyway**. Nothing stored changes shape. See `test/answer-85.test.js`.
