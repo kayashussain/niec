@@ -86,6 +86,13 @@ for t in 1 2 3; do
     NEW_SINCE=$(since_of); if [ -n "$NEW_SINCE" ] && [ "$NEW_SINCE" != "$OLD_SINCE" ]; then restarted=1; break; fi; done
   [ $restarted = 1 ] && break
 done
+# The host often starts the app twice, about 20 s apart (10 Dec 2026): wait until the same start has held for 40 s, so the check that
+# follows does not land in the second start.
+if [ $restarted = 1 ]; then
+  held=0; last=$(since_of)
+  for i in $(seq 1 12); do sleep 10; now=$(since_of); if [ -n "$now" ] && [ "$now" = "$last" ]; then held=$((held+10)); else held=0; last=$now; fi; [ $held -ge 40 ] && break; done
+  echo "settled: up since $last"
+fi
 [ $restarted = 1 ] || { echo "STOP: the files are uploaded but the app did not restart (healthz 'since' unchanged). Write Production/tmp/restart.txt again and watch /healthz; live-commit.txt was NOT changed."; exit 1; }
 
 # 7. The new live commit (the next upload compares with it).
