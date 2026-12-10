@@ -106,8 +106,8 @@ test('notes: short notes every word, long notes as sentences, links, emails and 
   assert.strictEqual(n('sent. waiting for reply.'), 'Sent. Waiting for reply.');
   assert.strictEqual(n('i called her today. she said ielts is booked for 15 may and she will apply to uk in september.'),
     'I called her today. She said IELTS is booked for 15 May and she will apply to UK in September.');
-  assert.strictEqual(n('student will come on monday. i think cas is ok'), 'Student will come on Monday. I think CAS is ok');
-  assert.strictEqual(n("i'm sure, e.g. the sop is fine. ok then"), "I'm sure, e.g. the SOP is fine. Ok then");
+  assert.strictEqual(n('student will come on monday. i think cas is ok'), 'Student will come on Monday. I think CAS is OK');
+  assert.strictEqual(n("i'm sure, e.g. the sop is fine. ok then"), "I'm sure, e.g. the SOP is fine. OK then");
   assert.strictEqual(n('he wants to study in united kingdom or sri lanka next march.'), 'He wants to study in United Kingdom or Sri Lanka next March.');
   assert.strictEqual(n('we may try again in may'), 'We may try again in May');
   assert.strictEqual(n('email sita@gmail.com or see https://uwl.ac.uk/apply, call 9800000001 at 10am'), 'Email sita@gmail.com or see https://uwl.ac.uk/apply, call 9800000001 at 10am');
@@ -337,4 +337,14 @@ test('a short note keeps its joining words small after the first word', () => {
   assert.strictEqual(TC.note('to be called'), 'To Be Called');
   assert.strictEqual(TC.note('not interested'), 'Not Interested');
   assert.strictEqual(TC.note('on hold'), 'On Hold');
+});
+
+// Review 8's small leftovers (11 Dec 2026): "pg dip" is "PG Dip", initials with full stops are capitals, "ok" in a note is "OK".
+test('PG and UG, initials with full stops, and OK in a note', () => {
+  const TC = require('../shared/text-case.js');
+  assert.strictEqual(TC.proper('pg dip international business', 'title'), 'PG Dip International Business');
+  assert.strictEqual(TC.proper('ram b.k.', 'person'), 'Ram B.K.');
+  assert.strictEqual(TC.proper('Pg Sharma', 'person'), 'Pg Sharma', 'a person named Pg keeps the name');
+  assert.strictEqual(TC.note('ok'), 'OK');
+  assert.strictEqual(TC.note('ok done'), 'OK Done');
 });

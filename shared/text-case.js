@@ -23,14 +23,14 @@
   const byLower = (words) => new Map(words.map((w) => [w.toLowerCase(), w]));
 
   // Short forms written one way in names, places, universities and courses.
-  const SHORT = byLower(list(`UK USA UAE BSc MSc BA MA MBA BBA BBS BIT BCA PhD LLB MBBS Hons IELTS PTE TOEFL NOC CAS UKVI BRP NIEC SOP MOI LOR
+  const SHORT = byLower(list(`UK USA PG UG UAE BSc MSc BA MA MBA BBA BBS BIT BCA PhD LLB MBBS Hons IELTS PTE TOEFL NOC CAS UKVI BRP NIEC SOP MOI LOR
     CV IFP IY1 NEB HSEB SEE SLC ID IT HR AI PGCert PGDip MRes MPhil MEng BEng LLM QA ARUC KC BK GC MSW BSW BEd MEd BHM BBM MCA MPH PGCE
     MArch BArch MFA BFA MSci MPharm BPharm MBChB DPhil GCSE UCAS VFS ATAS NHS OIEG LSBU UWL UEL UCLan BPP INTO ISC IOE TU KU PU GPA
     SI-UK B2B HND HNC BTEC OET GRE GMAT TOEIC II III IV UCL LSE SOAS KCL UWE UEA NTU LJMU BCU ARU UCB UPIC QMUL UAL IDP AECC`));
   // In a person's name only these (Nepali surnames written short, and II / III): "Ma" or "It" in a name is not a short form.
   const PERSON_SHORT = byLower(list('KC BK GC BC II III IV'));
   // In notes only short forms that are never an ordinary English word ("it", "see", "id", "ma", "hr" as in 1 hr, "bit" are left alone).
-  const NOTE_SHORT = byLower(list(`UK USA UAE BSc MSc MBA BBA BBS BCA PhD LLB MBBS IELTS PTE TOEFL NOC CAS UKVI BRP NIEC SOP MOI LOR CV IFP
+  const NOTE_SHORT = byLower(list(`OK UK USA UAE BSc MSc MBA BBA BBS BCA PhD LLB MBBS IELTS PTE TOEFL NOC CAS UKVI BRP NIEC SOP MOI LOR CV IFP
     IY1 NEB HSEB SLC PGCert PGDip MRes MPhil MEng BEng LLM ARUC KC BK GPA UCAS VFS ATAS NHS OET GRE GMAT TOEIC BTEC HND QA UWL UEL LSBU UCLan
     OIEG UCL LSE SOAS KCL UWE UEA NTU LJMU BCU UCB UPIC QMUL IDP AECC`));
   // Small joining words, small inside a name (never the first or last word).
@@ -115,6 +115,8 @@
       if (lead.includes('(')) startOfPart = false;
       const whole = shortOf.get(core.toLowerCase());
       if (whole) return lead + whole + tail;
+      // Initials with full stops ("b.k.", "r.k.c") are capitals (review 8).
+      if (/^([A-Za-z]\.)+[A-Za-z]?$/.test(core + (tail.startsWith('.') ? '.' : ''))) return lead + core.toUpperCase() + tail;
       const isFirst = first || lead.includes('(');
       const isLast = i === last;
       // Hyphenated and apostrophe words: each part on its own ("Mary-Jane", "Top-up", "O'Brien", "Mary's").
