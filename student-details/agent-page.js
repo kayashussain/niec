@@ -60,13 +60,16 @@
     };
     stu.addEventListener('change', draw);
     link.addEventListener('change', draw);
+    // Round 16: "Book one with the Mock Team" on a student's card opens this page with the student chosen.
+    const asked = new URLSearchParams(location.search).get('student');
+    if (asked && d.students.some((x) => x.id === asked)) { stu.value = asked; draw(); }
     go.addEventListener('click', (e) => { if (!stu.value) { e.preventDefault(); document.getElementById('agBMsg').textContent = 'Choose the student first.'; } });
   }
 
   // ---- Commission (the owner only) ----
   async function commission() {
     const d = await api('/api/agent/commission');
-    const files = d.agreements.length ? `<ul class="ag-list">${d.agreements.map((f) => `<li><div class="ag-what"><b>${esc(f.name)}</b><small>${f.validFrom ? `Valid from ${esc(day(f.validFrom))} · ` : ''}uploaded ${esc(when(f.uploadedAt))}</small></div><a class="ag-btn ag-plain ag-small" href="/api/agent/agreements/${esc(f.id)}">Download</a></li>`).join('')}</ul>` : '<p class="ag-empty">No agreement uploaded yet.</p>';
+    const files = d.agreements.length ? `<ul class="ag-list">${d.agreements.map((f) => `<li><div class="ag-what"><b>${esc(f.name)}</b><small>${f.validFrom ? `Valid from ${esc(day(f.validFrom))} · ` : ''}uploaded ${esc(when(f.uploadedAt))}</small></div><a class="ag-btn ag-plain ag-small" href="/api/agent/agreements/${esc(f.id)}">Download</a></li>`).join('')}</ul>` : '<p class="ag-empty">No agreement uploaded yet. NIEC puts your signed agreement here to download; until then your account manager can send you a copy.</p>';
     // Answer 76.8: the agent sees only its own rates, never its commission share.
     if (!d.set) { view().innerHTML = head('Commission', 'What you earn on each university.') + '<div class="ag-card"><p class="ag-empty">Your commission share is not set yet; NIEC will set it.</p></div>' + `<section class="ag-card"><h2>Your agreement</h2>${files}</section>`; return; }
     const intakes = d.intakes.map((it) => `<section class="ag-card"><h2>${esc(it.intake)}</h2><p class="ag-sub">${it.universities.length} universit${it.universities.length === 1 ? 'y' : 'ies'}</p>${it.universities.map((u) => `<div class="ag-uni"><b>${esc(u.university)}</b><ul>${u.rates.map((r) => `<li><span>${esc(r.level)}</span><b>${esc(r.rate)}</b></li>`).join('')}</ul></div>`).join('')}</section>`).join('');

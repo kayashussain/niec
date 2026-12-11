@@ -82,8 +82,12 @@
       + (r.invoice ? `<a class="ag-link" href="/api/agent/payment-requests/${encodeURIComponent(r.id)}/invoice">Invoice</a>` : '')
       + (words ? `<span class="ag-dim ag-reply">${esc(words)}</span>` : '');
   }
+  // Round 16: what is still to come for a student NIEC has paid in part (the amount less its payments for the student).
+  const leftOf = (s) => (s.amount != null && s.paidSoFar > 0 && s.paidSoFar < s.amount ? Math.round((s.amount - s.paidSoFar) * 100) / 100 : null);
   function statusCell(s) {
+    const left = s.status !== 'Paid' ? leftOf(s) : null;
     return `<span class="ag-pill ${ROW_PILL[s.status] || ''}">${esc(s.status || 'Expected')}</span>`
+      + (left != null ? `<span class="ag-dim ag-st-note ag-st-part">${esc(money(s.paidSoFar, s.currency))} paid of ${esc(money(s.amount, s.currency))}, ${esc(money(left, s.currency))} to come</span>` : '')
       + (s.status === 'Refused' && s.statusNote ? `<span class="ag-dim ag-st-note">NIEC: ${esc(s.statusNote)}</span>` : '');
   }
   function earningsHtml(e) {
@@ -91,7 +95,7 @@
     const cur = Object.keys(totals);
     const tot = cur.length ? `<dl class="ag-st-totals">${cur.map((c) => { const t = totals[c]; return `<div class="ag-st-cur"><dt>${esc(c)}</dt><dd><span>Confirmed</span><b>${esc(money(t.confirmed, c))}</b></dd><dd><span>Requested</span><b>${esc(money(t.requested, c))}</b></dd><dd><span>Paid</span><b>${esc(money(t.paid, c))}</b></dd><dd class="is-bal"><span>Balance</span><b>${esc(money(t.balance, c))}</b></dd></div>`; }).join('')}</dl>` : '';
     const canAsk = (s) => !s.gone && s.id && s.status !== 'Paid' && s.status !== 'Requested';
-    const stu = e.students.length ? `<div class="ag-frame ag-st-frame"><table class="ag-table ag-st-table"><thead><tr><th>Student</th><th>University</th><th>Intake</th><th>Your rate</th><th class="num">Amount</th><th>Status</th><th>Payment request</th></tr></thead><tbody>${e.students.map((s) => `<tr data-id="${esc(s.id)}"><td>${s.gone || !s.id ? esc(s.name) : `<a href="/student?id=${encodeURIComponent(s.id)}">${esc(s.name)}</a>`}</td><td>${esc(s.university) || dash}</td><td>${esc(s.intake) || dash}</td><td>${esc(s.rate) || '<span class="ag-no">Ask NIEC</span>'}</td><td class="num">${s.amount != null ? esc(money(s.amount, s.currency)) : '<span class="ag-no">Not entered yet</span>'}</td><td>${statusCell(s)}</td><td>${requestCell(s.request)}${canAsk(s) ? `<button type="button" class="ag-btn ag-plain ag-st-ask" data-student="${esc(s.id)}">${s.status === 'Refused' ? 'Ask again' : 'Request'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    const stu = e.students.length ? `<div class="ag-frame ag-st-frame"><table class="ag-table ag-st-table"><thead><tr><th>Student</th><th>University</th><th>Intake</th><th>Your rate</th><th class="num">Amount</th><th>Status</th><th>Payment request</th></tr></thead><tbody>${e.students.map((s) => `<tr data-id="${esc(s.id)}"><td>${s.gone || !s.id ? esc(s.name) : `<a href="/student?id=${encodeURIComponent(s.id)}">${esc(s.name)}</a>`}</td><td>${esc(s.university) || dash}</td><td>${esc(s.intake) || dash}</td><td>${esc(s.rate) || (s.amount != null ? dash : '<span class="ag-no" title="NIEC enters the amount for this student">Not set yet</span>')}</td><td class="num">${s.amount != null ? esc(money(s.amount, s.currency)) : '<span class="ag-no">Not entered yet</span>'}</td><td>${statusCell(s)}</td><td>${s.request || !canAsk(s) ? requestCell(s.request) : ''}${canAsk(s) ? `<button type="button" class="ag-btn ag-plain ag-st-ask" data-student="${esc(s.id)}">${s.status === 'Refused' ? 'Ask again' : 'Request'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="ag-empty">None yet. A student shows here once NIEC saves the visa.</p>';
     const paid = e.paid.length ? `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Day</th><th class="num">Amount</th><th>Student</th><th>Note</th></tr></thead><tbody>${e.paid.map((p) => `<tr><td>${esc(day(p.date))}</td><td class="num">${esc(money(p.amount, p.currency))}</td><td>${esc(p.student) || dash}</td><td>${esc(p.note) || dash}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="ag-empty">No payment from NIEC yet.</p>';
@@ -116,7 +120,7 @@
     const { dlg, body, btns, msg } = windowOf('agPayWin', 'Payment request', 'Ask NIEC to pay what you earned. NIEC answers it here: Paid or Refused, with a note.');
     const choices = e.students.filter((s) => !s.gone && s.id);
     body.innerHTML = `<form class="ag-form" novalidate autocomplete="off">
-      <label class="ag-wide">Student<select class="ag-input" name="student">${choices.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}${s.university ? `, ${esc(s.university)}` : ''}${s.amount != null ? ` (${esc(money(s.amount, s.currency))})` : ''}</option>`).join('')}</select></label>
+      <label class="ag-wide">Student<select class="ag-input" name="student">${choices.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}${s.university ? `, ${esc(s.university)}` : ''}${s.amount != null ? ` (${esc(money(leftOf(s) != null ? leftOf(s) : s.amount, s.currency))}${leftOf(s) != null ? ' to come' : ''})` : ''}</option>`).join('')}</select></label>
       <label>Amount<input class="ag-input" name="amount" inputmode="decimal" maxlength="14" placeholder="1250.00" /></label>
       <label>Currency<select class="ag-input" name="currency"><option value="GBP">GBP (£)</option><option value="NPR">NPR (Rs)</option></select></label>
       <label class="ag-wide">Note (optional)<textarea class="ag-input" name="note" maxlength="500" placeholder="For example: the commission for the January intake"></textarea></label>
@@ -124,7 +128,7 @@
     </form><p class="ag-hint">Nothing is sent until you check it and confirm.</p>`;
     const f = body.querySelector('form');
     const pick = choices.find((s) => s.id === studentId) || choices.find((s) => s.amount != null);
-    if (pick) { f.student.value = pick.id; if (pick.currency) f.currency.value = pick.currency; if (pick.amount != null && pick.id === studentId) f.amount.value = String(pick.amount); }
+    if (pick) { f.student.value = pick.id; if (pick.currency) f.currency.value = pick.currency; if (pick.amount != null && pick.id === studentId) f.amount.value = String(leftOf(pick) != null ? leftOf(pick) : pick.amount); }
     f.student.addEventListener('change', () => { const s = choices.find((x) => x.id === f.student.value); if (s && s.amount != null) f.currency.value = s.currency; });
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'ag-btn ag-plain'; cancel.textContent = 'Cancel';
     const send = document.createElement('button'); send.type = 'button'; send.className = 'ag-btn'; send.textContent = 'Check and send';
@@ -173,9 +177,18 @@
     // /agent/commission#agEarn, from a card with the visa, lands on it).
     const go = document.createElement('a');
     go.className = 'ag-btn ag-plain';
-    go.href = '#agEarn';
+    // Round 16: the page has <base href="/">, so a bare "#agEarn" went to the home page (Today); the link names this page, and a press
+    // scrolls to the section without leaving it.
+    go.href = `${location.pathname}#agEarn`;
     go.id = 'agEarnGo';
     go.textContent = 'Your earnings';
+    go.addEventListener('click', (ev) => {
+      const to = document.getElementById('agEarn');
+      if (!to) return;
+      ev.preventDefault();
+      if (history.replaceState) history.replaceState(null, '', `${location.pathname}${location.search}#agEarn`);
+      to.scrollIntoView({ block: 'start' });
+    });
     tools.prepend(go);
     const sec = document.createElement('section');
     sec.className = 'ag-card ag-earn';
