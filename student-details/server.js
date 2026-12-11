@@ -212,6 +212,7 @@ const STATIC_FILES = {
   '/partner-panel.js': 'text/javascript; charset=utf-8', // a partner's About, campuses, current intakes and agreements in Partners (answer 72)
   '/readings-line.js': 'text/javascript; charset=utf-8', // Data readings on Universities, Admin only (version 1.6)
   '/partners-list.js': 'text/javascript; charset=utf-8', // the Partners pages' compact list and side panel (version 1.6)
+  '/partners-overview.js': 'text/javascript; charset=utf-8', // the Partners list's intake switch, figures and chart (answer 87, design A2)
   '/apply-through.html': 'text/html; charset=utf-8',
   '/apply-through-page.js': 'text/javascript; charset=utf-8',
   '/dashboard-insights.js': 'text/javascript; charset=utf-8',

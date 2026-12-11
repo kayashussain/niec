@@ -112,6 +112,7 @@ test('in the browser: the card ticks Payment only for a real day; a long commiss
     assert.strictEqual(saved.status(), 200, await saved.text());
     await p.goto(base + '/b2b-partners');
     await p.locator('.bp-row-name', { hasText: 'Adventus' }).first().click();
+    await p.locator('#pa-tab-commission').click(); // answer 87: the partner's own page, its Commission tab
     await p.waitForSelector('.bp-sheet .cs-read');
     const later = p.locator('.bp-sheet .cs-group', { hasText: 'Madeup University 12' });
     assert.strictEqual(await later.isVisible(), false, 'the last university waits for Show all');

@@ -117,6 +117,7 @@ test('in the browser, as the Manager: the check window counts each university on
     p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(base + '/b2b-partners');
     await p.locator('.bp-row-name', { hasText: 'Adventus' }).first().click();
+    await p.locator('#pa-tab-commission').click(); // answer 87: the partner's own page, its Commission tab
     await p.waitForSelector('.bp-sheet .cs-block');
     // Answer 75 (10 Dec 2026): the table reads as details, the university once with its levels; each university not in Universities is
     // marked once. Edit on one rate, its commission cleared: Save refuses it and keeps the window; nothing is saved.

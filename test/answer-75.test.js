@@ -198,7 +198,8 @@ test('the pages: details first, Edit on each rate and each part, "Edit name and 
   assert.match(cs, /'rate', 'rates'/, 'the count ("83 rates, 42 universities")');
   for (const f of ['student-details/b2b-page.js', 'student-details/direct-page.js']) {
     const page = read(f);
-    assert.match(page, /editWords: 'Edit name and status'/, `${f}: the big Edit says what is left to it`);
+    // Answer 87 (design B): the header's Edit opens the window of what is left to it (the name and the status, "Edit name and status").
+    assert.match(page, /PL\.button\('btn pa-edit', 'Edit', PT \? \(\) => editPart\('name'\)/, `${f}: the header's Edit opens the name and status`);
     assert.match(page, /PartnerParts/, `${f}: each part has its own Edit`);
   }
   for (const h of ['student-details/b2b.html', 'student-details/direct.html']) assert.match(read(h), /<script src="partner-parts\.js"><\/script>/);

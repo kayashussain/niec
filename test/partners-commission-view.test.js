@@ -150,6 +150,7 @@ test('in the browser, as Admin at 1366 x 768 (and 910 and 2040 wide): the commis
     p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(base + '/b2b-partners');
     await p.locator('.bp-row-name', { hasText: 'Adventus' }).first().click();
+    await p.locator('#pa-tab-commission').click(); // answer 87: the partner's own page, its Commission tab, the table full width
     await p.waitForSelector('.bp-sheet .cs-read');
     const sheet = '.bp-sheet';
     if (await p.locator(`${sheet} .cs-switch-btn`, { hasText: intake }).count()) await p.locator(`${sheet} .cs-switch-btn`, { hasText: intake }).click();
@@ -187,15 +188,16 @@ test('in the browser, as Admin at 1366 x 768 (and 910 and 2040 wide): the commis
     await p.locator(`${sheet} .cs-by-pick`).selectOption('university');
     assert.strictEqual(await p.locator(`${sheet} .cs-read thead th`).first().textContent(), 'Level');
 
-    // The panel does not jump when the search takes the focus; the tools, the column names and the band stay in sight on scrolling.
+    // The page does not jump when the search takes the focus; the tools, the column names and the band stay in sight on scrolling.
+    // Answer 87: the partner is its own page, so the window scrolls (the side panel's body did before).
     await p.locator(`${sheet} .cs-find`).focus();
     assert.strictEqual(await p.locator(sheet).evaluate((e) => e.scrollTop), 0, 'the sheet itself never scrolls');
     await p.locator(`${sheet} .cs-show-all`).click().catch(() => {});
     const stuck = await p.evaluate(async () => {
-      const body = document.querySelector('.bp-sheet .bp-sheet-body');
       const table = document.querySelector('.bp-sheet .cs-read');
-      body.scrollTop += table.getBoundingClientRect().top - body.getBoundingClientRect().top + 1200;
-      const top = body.getBoundingClientRect().top;
+      window.scrollBy(0, table.getBoundingClientRect().top + 1200);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const top = 0;
       const bar = document.querySelector('.bp-sheet .cs-tools-bar').getBoundingClientRect();
       const th = table.tHead.rows[0].cells[0].getBoundingClientRect(); // the cells stick, not the row group
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

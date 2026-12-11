@@ -72,6 +72,8 @@ test('Users\' panels and the Partners side panel ask "Leave without saving?" bef
   assert.match(users, /\$\('editDialog'\)\.addEventListener\('cancel', \(e\) => \{ e\.preventDefault\(\); editLeave\(\); \}\);/);
   assert.match(users, /if \(await leaveAsked\(addBoxes\(\), \(\) => addTyped\)\) \$\('addClose'\)\.click\(\);/);
   const panel = read('student-details/partners-list.js');
-  for (const way of ["scrim.addEventListener('click', () => dismiss());", "x.addEventListener('click', () => dismiss());", "if (e.key === 'Escape') { e.preventDefault(); dismiss(); return; }"]) assert.ok(panel.includes(way), way);
+  // Answer 87 (design B): a partner opens as its own page, so the way back (Partners / its list) and the browser's Back are the ways
+  // out (no scrim, no ×, no Escape on a page); both ask before typed words are lost.
+  for (const way of ["e.preventDefault(); dismiss(); });", "if (isOpen()) dismiss(true);"]) assert.ok(panel.includes(way), way);
   assert.match(panel, /title: 'Leave without saving\?'/);
 });

@@ -36,20 +36,25 @@ test('the look: HAND10, light, with the canvas values', () => {
   assert.match(read('CSS-CHANGES.md'), /answer 55/);
 });
 
-test('board R1 over the live list: Status, the board columns with How to apply kept, Edit on the row, the line under the title', () => {
+// Answer 87 (11 Dec 2026, design A2) replaces board R1's columns: Partner (logo, name, active dot, the place), Students (of the intake
+// chosen), Students to visa (a bar and "1 visa of 13 · 10 offers"), To complete (amber), Apply (one link: Portal or Email). The logins
+// moved to the partner's own page; the row itself opens it (no Edit on the row).
+test('design A2 over the live list: the five columns, the logins off the list, the row opens the partner', () => {
   const list = read('student-details/partners-list.js');
-  assert.ok(list.includes("['Status', 'bp-c-status']"), 'the Status column after the name');
-  assert.ok(list.includes("'Busiest first'") && list.includes('agreementText'), 'Busiest first and the agreement as months');
+  assert.ok(list.includes("const HEADS = [['Partner', 'bp-c-name'], ['Students', 'bp-c-students'], ['Students to visa', 'bp-c-visa'], ['To complete', 'bp-c-todo'], ['Apply', 'bp-c-actions']];"), 'the five columns');
+  assert.ok(list.includes("'Busiest first'") && list.includes('agreementText'), 'Busiest first, and the agreement as months for the page');
   const direct = read('student-details/direct-page.js');
-  for (const k of ["key: 'login', label: 'How to apply'", "key: 'place', label: 'Campuses'", "key: 'agreement'", "key: 'contact'", "key: 'students'"]) assert.ok(direct.includes(k), k);
   const b2b = read('student-details/b2b-page.js');
-  assert.ok(b2b.includes("...(KIND === 'b2b' ? [{ key: 'login', label: 'How to apply' }] : [])") && b2b.includes("key: 'place', label: 'City or country'"));
-  assert.ok(direct.includes("canEdit ? 'Edit' : 'Open'") && b2b.includes("canEdit ? 'Edit' : 'Open'"), 'Edit on the row for those who edit');
-  assert.ok(read('student-details/partners-switch.js').includes('Who NIEC works with · '), 'the line under the title');
+  for (const page of [direct, b2b]) {
+    assert.ok(!/PL\.loginCell\(/.test(page), 'no login on a row');
+    assert.ok(/missing: PO\(\) \? PO\(\)\.missing\(/.test(page), 'what is still missing, from the server');
+    assert.ok(/words: 'Portal'/.test(page) && /words: 'Email'/.test(page), 'one link: Portal or Email');
+    assert.ok(!/canEdit \? 'Edit' : 'Open'/.test(page), 'no Edit on the row: the row opens the partner');
+  }
+  assert.ok(read('student-details/partners-switch.js').includes('Who NIEC works with · '), 'the line under the title (Apply through)');
   const build = read('scripts/build-chrome.js');
   assert.ok(build.includes('${A} body:not(.p-student):not(#pt0) ${PT} { width: auto; max-width: none;'), 'full width over the live 1200px column');
-  assert.ok(build.includes(':is(h1, h2) ~ p, ${A} body:not(#pt0) ${PT} :is(.page-head, .p-head) :is(.pu-intro, #intro) { display: block; }'), 'the line under the title shown');
-  assert.ok(build.includes('a.bp-portal { background: #fff; border: 1px solid #e7e9ee; color: #14532d;'), 'Open portal readable in the panel');
+  assert.ok(build.includes('a.bp-portal { background: #fff; border: 1px solid #e7e9ee; color: #14532d;'), 'Open portal readable on the page');
 });
 
 test('the live check of wave 4: green Open portal and Write email, and a tight window never cuts the row off', () => {

@@ -701,7 +701,9 @@
     const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(current); } };
     const watch = () => {
       if (scroller || !t.isConnected) return;
-      scroller = t.closest('.bp-sheet-body') || document.scrollingElement;
+      // The side panel's body scrolled; a partner's own page (answer 87) scrolls with the window.
+      const body = t.closest('.bp-sheet-body');
+      scroller = body && !body.closest('.is-page') ? body : document.scrollingElement;
       (scroller === document.scrollingElement ? window : scroller).addEventListener('scroll', onScroll, { passive: true });
     };
     mark = onScroll;

@@ -91,11 +91,12 @@ test('in the browser: no Chrome blue, old Apple blue or Roboto left on the swept
     const page = await ctx.newPage();
     for (const p of pages) { await page.goto(p); await page.waitForTimeout(1500); await look(page, `${user} ${p}`); }
     if (user === 'owner') {
-      // The B2B partner editor: its Status drop-down with the green chevron, and nothing blue in the panel.
-      await page.goto('/b2b-partners'); await page.waitForTimeout(1200);
-      await page.locator('main tbody tr').first().click();
-      await page.waitForTimeout(800);
-      await page.locator('button:has-text("Edit")').last().click();
+      // The partner editor: its Status drop-down with the green chevron, and nothing blue in it. Answer 87 (design B): the row opens the
+      // partner's own page, whose Edit opens the form (an agent's; a B2B partner's Edit opens "Name and status" in a window, answer 75).
+      await page.goto('/agents'); await page.waitForTimeout(1200);
+      await page.locator('main tbody tr.is-link').first().click();
+      await page.waitForSelector('.pa-head button:has-text("Edit")');
+      await page.locator('.pa-head button:has-text("Edit")').click();
       await page.waitForSelector('.bp-sheet-wrap select');
       const sel = await page.$eval('.bp-sheet-wrap select', (s) => { const c = getComputedStyle(s); return { appearance: c.appearance, image: c.backgroundImage }; });
       assert.strictEqual(sel.appearance, 'none', 'Chrome\'s own arrow is gone');

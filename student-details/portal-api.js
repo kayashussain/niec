@@ -4567,10 +4567,12 @@ function createPortalApi({
       const name = kind === 'agents' ? agentNamed(raw) : PN71.partnerName(partnerNamed(raw)); // one partner, whatever its spelling (answer 71)
       const key = text(name).toLowerCase();
       if (!key) return;
-      const e = out[key] || (out[key] = { students: 0, visas: 0, intakes: {} });
-      const it = e.intakes[sheetName] || (e.intakes[sheetName] = { students: 0, visas: 0 });
+      const e = out[key] || (out[key] = { students: 0, visas: 0, offers: 0, intakes: {} });
+      const it = e.intakes[sheetName] || (e.intakes[sheetName] = { students: 0, visas: 0, offers: 0 });
       e.students += 1; it.students += 1;
       if (reached(row).visa) { e.visas += 1; it.visas += 1; }
+      // Answer 87 (11 Dec 2026): the offers too, for the list's "1 visa of 13 · 10 offers" (a real Offer Received Date, as Partner Universities).
+      if (isoDate(row['OFFER RECEIVED DATE'])) { e.offers += 1; it.offers += 1; }
     };
     wb.sheets.forEach((sheet) => sheet.rows.forEach((row) => {
       if (!isStudent(row)) return;
@@ -5208,7 +5210,9 @@ function createPortalApi({
       const PN = require('./partner-names');
       const unis = direct.all().map((u) => ({ keys: [squash(u.name), squash(PN.partnerName(u.name))], id: u.id }));
       const seesP = Teams.seesPartner(req.user);
-      const out = Object.fromEntries(unis.map((u) => [u.id, { students: 0, visas: 0, applied: 0, offers: 0, thisIntake: 0 }]));
+      // Answer 87 (11 Dec 2026): the same figures by intake too (`intakes`, by sheet name), for the season switch of the Partners list and
+      // a university's own page ("Visas, Sep Intake 2026"). Numbers only, as before.
+      const out = Object.fromEntries(unis.map((u) => [u.id, { students: 0, visas: 0, applied: 0, offers: 0, thisIntake: 0, intakes: {} }]));
       const wb = getWorkbook();
       const cur = workedIntake();
       (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
@@ -5219,13 +5223,62 @@ function createPortalApi({
         const hit = unis.find((u) => u.keys.some((k) => k && keys.has(k)));
         if (!hit) return;
         const e = out[hit.id];
-        e.students += 1;
+        const it = e.intakes[sh.name] || (e.intakes[sh.name] = { students: 0, visas: 0, applied: 0, offers: 0 });
+        e.students += 1; it.students += 1;
         if (cur && sh.id === cur.id) e.thisIntake += 1;
-        if (isoDate(row['APPLICATION SUBMISSION DATE'])) e.applied += 1; // version 1.2: a real day, not any text
-        if (isoDate(row['OFFER RECEIVED DATE'])) e.offers += 1;
-        if (reached(row).visa) e.visas += 1;
+        if (isoDate(row['APPLICATION SUBMISSION DATE'])) { e.applied += 1; it.applied += 1; } // version 1.2: a real day, not any text
+        if (isoDate(row['OFFER RECEIVED DATE'])) { e.offers += 1; it.offers += 1; }
+        if (reached(row).visa) { e.visas += 1; it.visas += 1; }
       }));
       sendJSON(res, 200, { stats: out, currentIntake: cur ? cur.name : '' });
+      return true;
+    }
+    // Answer 87 (11 Dec 2026, design A2): the Partners list at a glance, for Admin and the Manager only (the accounts with the partners in
+    // full): the intakes to switch between (the shown sheets, oldest first, and the season worked now), each intake's students with a
+    // University Partner (how many, their visas, how many each partner has), and what each working partner still lacks
+    // (partners-glance.js). Read only: nothing is written.
+    if (urlPath === '/api/partners-glance' && req.method === 'GET') {
+      const acc = partnerAccess(req.user);
+      if (!(acc.direct === 'full' && acc.b2b === 'full' && acc.agents === 'full')) { sendJSON(res, 403, { error: 'Partners is for Admin and the Manager.' }); return true; }
+      const G = require('./partners-glance');
+      const wb = getWorkbook();
+      const shown = wb ? wb.sheets.filter((sh) => !sh.hidden) : [];
+      const worked = workedIntake();
+      const partnerOf = (row) => { const raw = text(row['UNIVERSITY PARTNER']); return raw ? PN71.partnerName(partnerNamed(raw)) : ''; };
+      const seasons = shown.map((sh) => ({ name: sh.name, ...G.seasonOf(sh.rows.filter(isStudent), { partnerOf, visaOf: (row) => reached(row).visa }) }));
+      const missing = (kind, store) => Object.fromEntries((store && store.all ? store.all() : []).map((c) => [c.id, G.missingOf(kind, c)]));
+      sendJSON(res, 200, { seasons, worked: worked ? worked.name : (shown.length ? shown[shown.length - 1].name : ''), missing: { direct: missing('direct', direct), b2b: missing('b2b', b2b), agents: missing('agents', agents) } });
+      return true;
+    }
+    // Answer 87 (design B): a partner's own students, read only, for its page's Students tab (each opens the student card). Admin and the
+    // Manager only. Counted as the list counts them: a Partner University by the University Name or the University Partner (direct-stats),
+    // a B2B partner by the University Partner, an agent by the Receiving Partner or an Agent source's "Where exactly" (partnerPerformance).
+    const studentsMatch = /^\/api\/partner-students\/(direct|b2b|agents)\/([a-f0-9]{12})$/.exec(urlPath);
+    if (studentsMatch && req.method === 'GET') {
+      const [, kind, id] = studentsMatch;
+      if (partnerAccess(req.user)[kind] !== 'full') { sendJSON(res, 403, { error: 'Partners is for Admin and the Manager.' }); return true; }
+      const store = kind === 'direct' ? direct : kind === 'b2b' ? b2b : agents;
+      const card = store && store.get ? store.get(id) : null;
+      if (!card) { sendJSON(res, 404, { error: 'No such partner.' }); return true; }
+      const G = require('./partners-glance');
+      const PN = require('./partner-names');
+      const keys = new Set([squash(card.name), squash(PN.partnerName(card.name))].filter(Boolean));
+      const all = cards.all();
+      const mine = (row) => {
+        if (kind === 'direct') return [squash(row['UNIVERSITY NAME']), squash(partnerNamed(row['UNIVERSITY PARTNER'])), squash(PN.partnerName(partnerNamed(row['UNIVERSITY PARTNER'])))].some((k) => k && keys.has(k));
+        if (kind === 'b2b') { const raw = text(row['UNIVERSITY PARTNER']); return Boolean(raw) && keys.has(squash(PN71.partnerName(partnerNamed(raw)))); }
+        const rp = text(row['RECEIVING PARTNER']);
+        const c = all[row._id];
+        const who = rp && !isOffice(rp) ? rp : text(row['STUDENT SOURCE']) === 'Agent' && c && c.profile ? c.profile.sourceDetail : '';
+        return Boolean(who) && keys.has(squash(PN71.partnerName(agentNamed(who))));
+      };
+      const out = [];
+      const wb = getWorkbook();
+      (wb ? wb.sheets : []).forEach((sh) => sh.rows.forEach((row) => {
+        if (!isStudent(row) || !mine(row)) return;
+        out.push(G.studentOf(row, sh, { nameOf, stageOf: (r) => text(r['APPLICATION STATUS']), offerOf: (r) => isoDate(r['OFFER RECEIVED DATE']), visaOf: (r) => reached(r).visa }));
+      }));
+      sendJSON(res, 200, { students: out });
       return true;
     }
     if (urlPath === '/api/partner-choices' && req.method === 'GET') {

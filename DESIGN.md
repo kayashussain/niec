@@ -315,3 +315,21 @@ set to Apple's timings above.
   it takes its place). Measured in the page (`--cs-top`, `--cs-th`), so it holds at every zoom. The side panel (`.bp-sheet`) clips
   (overflow: clip), so nothing inside it can scroll it away from its header and foot.
 - Display only: nothing stored changes; Partners stays Admin's and the Manager's (answer 72). `test/partners-commission-view.test.js`.
+
+## Partners, the professional redesign: A2 the list, B one partner as a page (answer 87, 11 Dec 2026)
+- Approved on the canvas "Partners, a professional redesign" (boards A2 and B). Styles: `scripts/chrome-partners-ab.js` (joined
+  after the commission look by `scripts/build-chrome.js`); code: `partners-overview.js` (the top), `partners-list.js` (rows, the page,
+  its tabs and the address), `direct-page.js` and `b2b-page.js` (what each kind shows); server: `/api/partners-glance` and
+  `/api/partner-students/:kind/:id` (`partners-glance.js`), Admin and the Manager only.
+- A2 (Universities, B2B partners, Agents): a #f7f8fa page; the intake in small capitals over "Partners" (30px semi-bold); at the
+  right a switch of the intake sheets (at most four around the season worked now, which it opens on) and the green Add; one white
+  box of four figures (Active partners, Students placed, Visas in green, To complete in amber) and beside it "Students by university
+  partner" (the three busiest, the rest as "Others (n)" in pale green); underlined tabs with their counts and the search on one line;
+  the list in one white box with 16px corners: Partner (40px logo or initials, name, green active dot or a small status, the place),
+  Students (18px, of the intake chosen), Students to visa (an 8px bar and "1 visa of 13 · 10 offers"), To complete (amber words),
+  Apply (one link: Portal or Email). The status chips and Past partners stay in the box. No login on the list.
+- B: a row opens the partner in place of the list (`?partner=ID`, `&tab=...`; the browser's Back goes back), under "Partners / its
+  list": a white header (64px logo, 28px name, status and kind pills, a line, Open portal or Write email in green, Website, Edit) with
+  its numbers under a hairline; tabs Overview, Commission, Students, Contacts and login, Agreement; beside them How to apply, To
+  complete (each with Add or Upload) and Stop working with in red (Delete only for one added by mistake). Every part keeps its own
+  Edit (answer 75); the edit form opens in the same place. Laptop and light only; checked at 1366, 910 and 2040 wide.
