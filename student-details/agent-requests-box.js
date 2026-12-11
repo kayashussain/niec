@@ -21,7 +21,10 @@
     const waiting = d.requests.filter((r) => r.status === 'pending');
     const decided = d.requests.filter((r) => r.status !== 'pending');
     onCount(waiting.length);
-    const agents = d.agents.filter((a) => a.status !== 'Ended');
+    // Answer 101.1 (11 Dec 2026): only Admin and the Manager add a second owner (d.secondOwner); Business Development is not offered an
+    // agent that already has an owner's login, nor the tick (the server refuses it the link).
+    const mayAddOwner = d.secondOwner === true;
+    const agents = d.agents.filter((a) => a.status !== 'Ended' && (mayAddOwner || !(Array.isArray(a.logins) && a.logins.some((l) => l.owner))));
     // The security review (10 Dec 2026): the window links to an agent only when Admin chooses it ("Link to ..."), shown first only for
     // the exact same name; a chosen agent shows who already logs in for it, and one with an owner's login needs "Add as a second owner".
     const owners = (a) => (a && Array.isArray(a.logins) ? a.logins.filter((l) => l.owner) : []);
@@ -98,7 +101,7 @@
         line.hidden = !a; line.innerHTML = loginsLine(a);
         const named = el.querySelector('[data-role="named"]');
         if (named) named.hidden = Boolean(a);
-        const has = owners(a).length > 0;
+        const has = mayAddOwner && owners(a).length > 0;
         second.hidden = !has;
         if (!has) el.querySelector('[data-role="secondOwner"]').checked = false;
         el.querySelector('[data-role="secondText"]').textContent = a ? `Add as a second owner of ${a.name}` : '';

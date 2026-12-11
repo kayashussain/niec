@@ -394,6 +394,9 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (card) {
       // A card that already has an owner's login gets a second owner only when Admin ticked "Add as a second owner".
       const owners = accounts.agentLogins(card.id).filter((l) => l.owner);
+      // Answer 101.1 (11 Dec 2026): only Admin and the Manager add a second owner (it gets the agent's owner login and its commission
+      // rates); Business Development approves ordinary registrations only and is refused the link to an agent that has an owner.
+      if ((owners.length || body.secondOwner === true) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: `Only Admin and the Manager add a second owner to an agent.${owners.length ? ` ${card.name} already has an owner's login (${owners.map((l) => l.name).join(', ')}).` : ''} Ask Admin or the Manager to decide this request, or refuse it.` }); return true; }
       if (owners.length && body.secondOwner !== true) { sendJSON(res, 409, { error: `${card.name} already has an owner's login (${owners.map((l) => l.name).join(', ')}). Tick "Add as a second owner of ${card.name}" only if ${r.owner} really is an owner of ${card.name}; else refuse this request.` }); return true; }
     } else {
       if (!ownerKey(r.company)) { sendJSON(res, 400, { error: AgentNames.AGENT_NAME_REFUSAL(r.company) }); return true; }
@@ -541,7 +544,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
         if (!f) { sendJSON(res, 404, { error: 'No such file.' }); return true; }
         return sendPaper(req, res, f);
       }
-      if (urlPath === '/api/agent-requests' && req.method === 'GET') { const counts = namedCounts(); sendJSON(res, 200, { requests: requests.list().map((r) => requestOut(r, u, counts)), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })) }); return true; }
+      if (urlPath === '/api/agent-requests' && req.method === 'GET') { const counts = namedCounts(); sendJSON(res, 200, { requests: requests.list().map((r) => requestOut(r, u, counts)), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })), secondOwner: Teams.hasAdminRights(u) }); return true; } // answer 101.1: who may add a second owner
       // Round 13 (11 Dec 2026): how many registrations wait, for the line on Today and the Agents tab (no bank details, no files).
       if (urlPath === '/api/agent-requests/waiting' && req.method === 'GET') {
         const waiting = requests.list().filter((r) => r.status === 'pending').sort((a, b) => String(a.at).localeCompare(String(b.at)));
