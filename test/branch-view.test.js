@@ -16,7 +16,7 @@ const { launchOffline } = require('./helpers/offline-browser');
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
 const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
-const { settled, eventually } = require('./helpers/settle');
+const { until, eventually } = require('./helpers/settle');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const trimmed = async (locator) => (await locator.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim());
 
@@ -152,7 +152,7 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   const saved = await eventually(async () => /"Hold"/.test(JSON.stringify(await stageNow())), { every: 250 });
   assert.ok(saved, 'the new status is saved');
   await sheet.setViewportSize({ width: 375, height: 780 });
-  await settled(sheet);
+  await until(sheet, () => document.documentElement.scrollWidth <= window.innerWidth); // the page fits itself to the new width (not at once)
   assert.ok(await noSideScroll(sheet), 'no sideways scroll');
   await sheet.close();
 
@@ -179,7 +179,7 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   const pageText = await dash.locator('#view').innerText();
   assert.ok(![8211, 8212].some((code) => pageText.includes(String.fromCharCode(code))), 'no long dash on the page');
   await dash.setViewportSize({ width: 375, height: 780 });
-  await settled(dash);
+  await until(dash, () => document.documentElement.scrollWidth <= window.innerWidth); // the page fits itself to the new width (not at once)
   assert.ok(await noSideScroll(dash), 'no sideways scroll');
   await dash.close();
 
