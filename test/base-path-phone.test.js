@@ -53,3 +53,13 @@ test('a tapped notification opens its page inside the folder the service worker 
   assert.strictEqual(await tap('https://example.com/niec/', '/niec/today'), 'https://example.com/niec/today', 'never twice');
   assert.strictEqual(await tap('https://example.com/', '/today'), 'https://example.com/today', 'at the domain root nothing changes');
 });
+
+// The owner, 11 Dec 2026: the team could not connect a phone ("404 not found"). The code on the computer named
+// https://studentrecruit360.com/pair?t=..., outside the portal's folder; it must be .../niec/pair?t=... (the folder of NIEC_BASE_PATH).
+test('the code to connect a phone names the pairing page inside the portal folder', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'portal-api.js'), 'utf8');
+  const at = src.indexOf("urlPath === '/api/push/pair-code'");
+  const block = src.slice(at, at + 1200);
+  assert.match(block, /const base = require\('\.\/base-path'\)\.normalize\(process\.env\.NIEC_BASE_PATH\);/);
+  assert.match(block, /url: `\$\{proto\}:\/\/\$\{host\}\$\{base\}\/pair\?t=\$\{made\.token\}`/);
+});
