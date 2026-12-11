@@ -288,6 +288,9 @@ const { logoFinder } = require('./uni-logos');
 // The partners' logos in the code are pictures of the University pages too (facts.js shows them where a page has none of its own).
 const media = createMediaCache({ dir: DATA_DIR, allowed: () => { const set = pictureAddresses(facts.all()); partnerLogos().forEach((x) => { if (/^https:\/\//.test(x)) set.add(x); }); return set; } });
 // Pictures no page uses any more are taken out of the folder a minute after start and then once a day.
+// Security review 9 (answer 71): the teams that do not see the University Partner get each picture of Universities as the server's own copy
+// under a key (media-cache.js hide), never its address, which named the partner portal it was read from ("photos.applyboard.com").
+const pictureFree = (user, value) => (require('../shared/teams').seesPartner(user) ? value : media.hide(value));
 setTimeout(() => { try { media.prune(); } catch (e) { /* tried again tomorrow */ } }, 60000).unref();
 setInterval(() => { try { media.prune(); } catch (e) { /* tried again tomorrow */ } }, 24 * 3600 * 1000).unref();
 const sourceOptions = createSourceOptions(DATA_DIR);
@@ -1488,12 +1491,12 @@ async function handleFacts(req, res, urlPath) {
       // 5 Dec 2026: to apply there, NIEC first finds a representative).
       const partnered = (name) => { try { const e = applyThrough.find(name); return Boolean(e && (e.partner || e.direct)); } catch (err) { return true; } };
       const list = facts.list((q.get('q') || '').slice(0, 100), season).map((u) => (partnered(u.name) ? u : { ...u, noPartner: true }));
-      if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, list);
+      if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, pictureFree(req.user, list));
       // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
       const links = courseLinks.all(facts.all());
       const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, bareCourse(c))] || '';
       // A direct route's course is found by the line it was written on as well (`full`, version 1.6, fix round 2).
-      return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u)));
+      return sendJSON(res, 200, pictureFree(req.user, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u))));
     }
     const uni = facts.get(id);
     if (!uni) return sendJSON(res, 404, { error: 'No such university.' });
@@ -1501,7 +1504,7 @@ async function handleFacts(req, res, urlPath) {
     // Application Team's).
     let hasPartner = true;
     try { const e = applyThrough.find(uni.name); hasPartner = Boolean(e && (e.partner || e.direct)); } catch (err) { hasPartner = true; }
-    const shown = partnerFreeFacts(req.user, uni);
+    const shown = pictureFree(req.user, partnerFreeFacts(req.user, uni));
     return sendJSON(res, 200, hasPartner ? shown : { ...shown, noPartner: true });
   }
   // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The page added first (listed first) is kept and only its empty
@@ -1756,7 +1759,7 @@ const portal = createPortalApi({
 // The student's own portal was removed in version 1.1 (the owner, 29 Nov 2026: no student access for now).
 // Bookings and Interview guidelines (mock-team-api.js). The emails go from the consultancy's own mailbox (Users, email settings).
 const mockTeam = createMockTeamApi({
-  bookings: mockBookings, guidelines: mockGuidelines, portal, cards, facts, accounts, activity, mailer: require('../shared/mailer'),
+  bookings: mockBookings, guidelines: mockGuidelines, portal, cards, facts, accounts, activity, mailer: require('../shared/mailer'), pictureFree,
   company: () => { try { return messages.signature().company || ''; } catch (e) { return ''; } },
   configuredSite: () => siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || ''),
   siteUrlOf: (req) => { const set = siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl); if (set) return set; const host = /^[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.headers.host || '')) ? req.headers.host : 'localhost'; const https = (req.socket && req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'; return siteWithBase(`${https ? 'https' : 'http'}://${host}`); },
@@ -2495,7 +2498,7 @@ const handle = async (req, res) => {
       const daysOf = (x) => (x.intake && typeof x.intake.days === 'number' ? x.intake.days : 1e6);
       results.sort((a, b) => order[a.status] - order[b.status] || daysOf(a) - daysOf(b) || feeOf(a) - feeOf(b) || a.name.localeCompare(b.name));
       const counts = { yes: results.filter((x) => x.status === 'yes').length, check: results.filter((x) => x.status === 'check').length, no: results.filter((x) => x.status === 'no').length };
-      return sendJSON(res, 200, { results, counts, without: without.length, readAt: '' });
+      return sendJSON(res, 200, pictureFree(req.user, { results, counts, without: without.length, readAt: '' }));
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
     if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || urlPath === '/api/facts/add' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);

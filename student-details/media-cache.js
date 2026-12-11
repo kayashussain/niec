@@ -130,9 +130,42 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
   const notAPicture = (key) => {
     try { return /^2\d\d (?!image\/)\S/.test(fs.readFileSync(path.join(folder, `${key}.fail`), 'utf8')); } catch (e) { return false; }
   };
-  // GET /api/media?u=<address>
+  // Security review 9 (answer 71): for an account that does not see the University Partner, every picture address of the pages in an
+  // answer becomes its key ("api/media?k=...", relative so it works under the live folder too), so no partner portal is named by the
+  // address ("photos.applyboard.com"). Anything that is not a picture address on the pages is left as it is.
+  const byKey = () => {
+    if (now() - allowCache.at > 60000) allowCache = { at: now(), set: allowed() };
+    if (allowCache.keys !== allowCache.set) { allowCache.map = new Map([...allowCache.set].map((u) => [keyOf(u), u])); allowCache.keys = allowCache.set; }
+    return allowCache.map;
+  };
+  function hide(value) {
+    byKey();
+    const set = allowCache.set;
+    const walk = (v, depth) => {
+      if (typeof v === 'string') return /^https:\/\//.test(v) && set.has(v) ? `api/media?k=${keyOf(v)}` : v;
+      if (!v || typeof v !== 'object' || depth > 16) return v;
+      if (Array.isArray(v)) return v.map((x) => walk(x, depth + 1));
+      const out = {};
+      Object.keys(v).forEach((k) => { out[k] = walk(v[k], depth + 1); });
+      return out;
+    };
+    return walk(value, 0);
+  }
+  // GET /api/media?u=<address>, or ?k=<key> (above): a key is answered from the kept copy (fetched first when it is not kept), never by
+  // sending the browser on to the address it stands for.
   async function serve(req, res) {
-    const u = new URL(req.url, 'http://x').searchParams.get('u') || '';
+    const q = new URL(req.url, 'http://x').searchParams;
+    const k = q.get('k');
+    if (k !== null) {
+      const u = /^[a-f0-9]{32}$/.test(k) ? byKey().get(k) : null;
+      const got = u ? await get(u) : null;
+      if (!got) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('No such picture'); return; }
+      const svg = got.type === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", 'Content-Disposition': 'inline' } : {};
+      res.writeHead(200, { 'Content-Type': got.type, 'Content-Length': got.buf.length, 'Cache-Control': 'private, max-age=2592000, immutable', 'X-Content-Type-Options': 'nosniff', ...svg });
+      res.end(got.buf);
+      return;
+    }
+    const u = q.get('u') || '';
     const got = await get(u);
     if (!got) {
       // Not kept: an address that is not on a page is refused; a picture the server could not fetch is left to the browser at its own
@@ -148,7 +181,7 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
     res.writeHead(200, { 'Content-Type': got.type, 'Content-Length': got.buf.length, 'Cache-Control': 'private, max-age=2592000, immutable', 'X-Content-Type-Options': 'nosniff', ...svg });
     res.end(got.buf);
   }
-  return { get, serve, prune, sizeOf };
+  return { get, serve, prune, sizeOf, hide };
 }
 
 // Every picture address written on the university pages.

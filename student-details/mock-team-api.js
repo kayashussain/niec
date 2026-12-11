@@ -37,7 +37,7 @@ const guidelinesAccess = (user) => {
   return Teams.kindOf(user) === 'branch' ? 'add' : 'view';
 };
 
-function createMockTeamApi({ bookings, guidelines, portal, cards, facts, accounts, activity, mailer, company, siteUrlOf, configuredSite = () => '', now = () => new Date() }) {
+function createMockTeamApi({ bookings, guidelines, portal, cards, facts, accounts, activity, mailer, company, siteUrlOf, configuredSite = () => '', pictureFree = (user, v) => v, now = () => new Date() }) {
   // ---- who the student is ----
   // The student with this email or phone, in the newest intake first (Mock Stage first), with the next mock not held yet (0 when all
   // four are held).
@@ -555,10 +555,11 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
         files.forEach((f) => { const k = f.university.toLowerCase(); count.set(k, (count.get(k) || 0) + 1); });
         const universities = facts.list('');
         const logoOf = logoFinder(universities);
-        const listed = universities.map((u) => ({ id: u.id, name: u.name, city: u.city || '', logo: logoOf(u.name), count: count.get(String(u.name).toLowerCase()) || 0 }));
+        // Security review 9 (answer 71): a logo is the server's copy under a key for the teams that do not see the partner (server.js pictureFree).
+        const listed = universities.map((u) => ({ id: u.id, name: u.name, city: u.city || '', logo: pictureFree(req.user, logoOf(u.name)), count: count.get(String(u.name).toLowerCase()) || 0 }));
         const names = new Set(listed.map((u) => u.name.toLowerCase()));
         // A file kept for a University no longer in Universities stays listed under its own name.
-        [...new Set(files.map((f) => f.university))].filter((n) => !names.has(n.toLowerCase())).forEach((n) => listed.push({ id: '', name: n, city: '', logo: logoOf(n), count: count.get(n.toLowerCase()) || 0 }));
+        [...new Set(files.map((f) => f.university))].filter((n) => !names.has(n.toLowerCase())).forEach((n) => listed.push({ id: '', name: n, city: '', logo: pictureFree(req.user, logoOf(n)), count: count.get(n.toLowerCase()) || 0 }));
         listed.sort((a, b) => a.name.localeCompare(b.name));
         sendJSON(res, 200, { canUpload: access === 'edit' || access === 'add', canRemove: access === 'edit', kinds: guidelines.KINDS, sources: guidelines.SOURCES, universities: listed,
           files: files.map((f) => ({ id: f.id, university: f.university, kind: f.kind, source: f.source, title: f.title, name: f.name, size: f.size, by: f.by, at: f.at, type: f.ext.slice(1).toUpperCase() })) });
