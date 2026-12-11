@@ -12,6 +12,7 @@ const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
 const { fileableCss, splitSelector } = require('../shared/css-buckets');
+const { slimCss } = require('../shared/css-slim');
 const { stripCssComments } = require('../shared/server-utils');
 
 let playwright = null;
@@ -141,6 +142,7 @@ test('in the browser: every rule kept, every element matched by the same rules, 
   assert.ok(up, 'the test server started');
 
   const sources = Object.fromEntries(CSS_FILES.map((rel) => ['/' + path.basename(rel), source(rel)]));
+  const slimmed = Object.fromEntries(Object.entries(sources).map(([name, css]) => [name, slimCss(css)]));
   const splitRules = CSS_FILES.flatMap((rel) => selectorsOf(source(rel)).flatMap((head) => topList(head)).map((sel) => [sel, splitSelector(sel)]).filter(([sel, out]) => !(out.length === 1 && out[0] === sel)));
 
   const look = async (user, url, theme) => {
@@ -253,7 +255,8 @@ test('in the browser: every rule kept, every element matched by the same rules, 
   for (const theme of ['light']) {
     for (const [user, url] of [['owner', '/today'], ['owner', '/students'], ['asha', '/today'], ['asha', '/students'], ['asha', '/student?id=' + encodeURIComponent(demo.workbook.sheets[0].rows[3]._id)], ['bikram', '/bookings'], ['chitwan', '/my-dashboard'], ['sunita', '/students'], ['owner', '/universities']]) {
       const counts = await look(user, url, theme);
-      // The rule counts the browser read from the sheets as sent equal those of the sheets as written.
+      // The rule counts the browser read from the sheets as sent equal those of the sheets as written, made smaller (shared/css-slim.js,
+      // 11 Dec 2026: it leaves out rules that can never be seen, so the count is of what it keeps; the styles above are of the sheets as written).
       const check = await (async () => {
         const ctx = await browser.newContext({ baseURL: base });
         const page = await ctx.newPage();
@@ -262,7 +265,7 @@ test('in the browser: every rule kept, every element matched by the same rules, 
           const s = new CSSStyleSheet(); s.replaceSync(css);
           const n = (rules) => [...rules].reduce((a, r) => a + 1 + (r.cssRules ? n(r.cssRules) : 0), 0);
           return [name, n(s.cssRules)];
-        })), sources);
+        })), slimmed);
         await ctx.close();
         return res;
       })();

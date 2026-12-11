@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { fileableCss } = require('./css-buckets');
+const { slimCss } = require('./css-slim');
 
 // Calendar dates (daily backups, "today's" exchange rate) follow the office's clock, not UTC.
 const TIME_ZONE = process.env.APP_TIMEZONE || 'Asia/Kathmandu';
@@ -478,7 +479,8 @@ const staticHash = (data) => crypto.createHash('sha1').update(data).digest('base
 function staticEntry(raw, type, data = raw, ready = false) {
   // Version 1.5 (speed): with its rules written so the browser can file them (shared/css-buckets.js): the same look, styled faster.
   // (ready: a page's joined style sheets, made of files already written so; speed, 7 Dec 2026.)
-  if (/css/.test(type) && !ready) data = Buffer.from(fileableCss(stripCssComments(data.toString('utf8'))), 'utf8');
+  // Speed (11 Dec 2026): and without what can never be seen (shared/css-slim.js): the same look, a quarter less to read.
+  if (/css/.test(type) && !ready) data = Buffer.from(fileableCss(slimCss(stripCssComments(data.toString('utf8')))), 'utf8');
   const text = /text|javascript|svg/.test(type);
   const entry = { data, hash: staticHash(data), fingerprint: staticHash(raw).slice(0, 10), gz: text ? zlib.gzipSync(data, { level: 9 }) : null, br: null };
   if (text) {

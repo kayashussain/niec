@@ -122,7 +122,7 @@ test('files are read at the start, sent as brotli or gzip, and asked again with 
   assert.strictEqual((await get('/a.js', { 'if-none-match': '"something-else"' })).r.statusCode, 200);
 
   const css = await get('/s.css');
-  assert.ok(!css.body.toString().includes('a note') && css.body.toString().includes('body { color: red; }'), 'the stylesheet is sent without its comments');
+  assert.ok(!css.body.toString().includes('a note') && css.body.toString().includes('body{color:red}'), 'the stylesheet is sent without its comments');
   const page = await get('/');
   assert.match(page.body.toString(), /src="a\.js\?v=[\w-]{10}"/, 'the page names the script by its fingerprint');
 });

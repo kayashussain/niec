@@ -4124,7 +4124,128 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS) + boost(COMMISSION)));
+  return dropUnused(greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS) + boost(COMMISSION))));
+}
+
+// 🔴 CSS CHANGED (2026-12-11, speed): rules for parts no page has any more | from: every rule of every light file and every review
+// round written into chrome.css, also those for parts since removed (the old card's tabs and journey line, the old finder, the Follow-up
+// page, the student's own view ...): 1.9 MB that every page's browser read before it could draw | to: a selector that needs a class or
+// id that no page, script or template of the portal has, and builds from no name it has (a written "lg-" + name, or name + "-chip"),
+// can match nothing, so it is left out; a rule all of whose selectors are such is left out whole | why: the owner's line, each first
+// visit spent seconds on the style sheets (11 Dec 2026). Nothing any page shows changes (test/css-slim.test.js: every page of every
+// team the same to the pixel). A selector is only taken out of a list when it is of a form every browser reads (css-slim.js
+// knownSelector), so a list a browser drops stays dropped.
+const SLIM = require('../shared/css-slim');
+const SOURCE_DIRS = ['student-details', 'shared', 'counselor-incentive', 'gateway'];
+let corpusText = null;
+function corpus() {
+  if (corpusText !== null) return corpusText;
+  const parts = [];
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (!['node_modules', 'fonts', 'login-slides'].includes(e.name)) walk(p); } else if (/\.(js|html|json|svg)$/.test(e.name)) parts.push(fs.readFileSync(p, 'utf8'));
+  });
+  SOURCE_DIRS.forEach((d) => { if (fs.existsSync(path.join(root, d))) walk(path.join(root, d)); });
+  corpusText = parts.join('\n');
+  return corpusText;
+}
+let words = null;
+function corpusWords() { // every word of the sources; the words just before a quote or ${; the words just after a quote or }
+  if (words) return words;
+  const text = corpus();
+  const all = new Set(text.match(/[\w-]+/g));
+  const ends = new Set(); const starts = new Set();
+  for (const m of text.matchAll(/([\w-]*[-_])(?:['"`]|\$\{)/g)) for (let i = 0; i < m[1].length; i += 1) ends.add(m[1].slice(i));
+  for (const m of text.matchAll(/['"`}]([\w-]+)/g)) starts.add(m[1]);
+  words = { all, ends, starts };
+  return words;
+}
+const aliveCache = new Map();
+function nameUsed(name) {
+  if (aliveCache.has(name)) return aliveCache.get(name);
+  const { all, ends, starts } = corpusWords();
+  let used = all.has(name) || corpus().includes(name);
+  // A name a script builds: its start written just before a quote or ${ ("lg-" + kind, `lg-${kind}`), or its end just after a
+  // quote or } (kind + "-chip", `${kind}-chip`).
+  for (let i = 1; !used && i < name.length; i += 1) {
+    if ((name[i - 1] === '-' || name[i - 1] === '_') && ends.has(name.slice(0, i))) used = true;
+    if ((name[i] === '-' || name[i] === '_') && starts.has(name.slice(i))) used = true;
+  }
+  aliveCache.set(name, used);
+  return used;
+}
+// The class and id names a selector needs (those outside any :not(), :is(), :where() or :has()).
+function neededNames(sel) {
+  const out = []; let depth = 0; let q = '';
+  for (let i = 0; i < sel.length; i += 1) {
+    const c = sel[i];
+    if (q) { if (c === '\\') i += 1; else if (c === q) q = ''; continue; }
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (c === '\\') return null; // an escaped name: not read here, the selector stays
+    if (c === '(' || c === '[') depth += 1;
+    else if (c === ')' || c === ']') depth -= 1;
+    else if (depth === 0 && (c === '.' || c === '#')) { const m = /^[\w-]+/.exec(sel.slice(i + 1)); if (m) out.push(m[0]); }
+  }
+  return out;
+}
+const deadSelector = (sel) => { const names = neededNames(sel); return Boolean(names) && names.some((n) => !nameUsed(n)); };
+function dropUnused(css) {
+  let out = ''; let i = 0; const n = css.length;
+  const skipTo = (from, stop) => { // the index of the first stop character outside comments, strings and brackets
+    let depth = 0; let q = '';
+    for (let j = from; j < n; j += 1) {
+      const ch = css[j];
+      if (q) { if (ch === '\\') j += 1; else if (ch === q) q = ''; continue; }
+      if (ch === '/' && css[j + 1] === '*') { const e = css.indexOf('*/', j + 2); j = e < 0 ? n : e + 1; continue; }
+      if (ch === '"' || ch === "'") { q = ch; continue; }
+      if (ch === '(' || ch === '[') depth += 1; else if (ch === ')' || ch === ']') depth -= 1;
+      else if (depth === 0 && stop.includes(ch)) return j;
+    }
+    return n;
+  };
+  const close = (open) => { // the index just after the } that closes the { at open
+    let d = 1; let q = ''; let paren = 0; let k = open + 1;
+    for (; k < n && d > 0; k += 1) {
+      const ch = css[k];
+      if (q) { if (ch === '\\') k += 1; else if (ch === q) q = ''; continue; }
+      if (ch === '/' && css[k + 1] === '*') { const e = css.indexOf('*/', k + 2); k = e < 0 ? n : e + 1; continue; }
+      if (ch === '"' || ch === "'") { q = ch; continue; }
+      if (ch === '(') paren += 1; else if (ch === ')') paren -= 1;
+      else if (paren <= 0 && ch === '{') d += 1; else if (paren <= 0 && ch === '}') d -= 1;
+    }
+    return k;
+  };
+  const walk = (start, end) => {
+    let res = ''; i = start;
+    while (i < end) {
+      const j = skipTo(i, '{;}');
+      if (j >= end || css[j] !== '{') { res += css.slice(i, Math.min(j + 1, end)); i = Math.min(j + 1, end); continue; }
+      const prelude = css.slice(i, j);
+      const k = close(j);
+      const lead = /^(?:\s|\/\*[\s\S]*?\*\/)*/.exec(prelude)[0];
+      const head = prelude.slice(lead.length);
+      if (/^@(media|supports|container)\b/i.test(head)) {
+        const inner = walk(j + 1, k - 1);
+        i = k;
+        res += /[{]/.test(inner) ? `${prelude}{${inner}}` : lead; // a block left with no rules goes too
+        continue;
+      }
+      i = k;
+      if (head.startsWith('@') || /\/\*/.test(head)) { res += css.slice(j - prelude.length, k); continue; }
+      const sels = D.splitTop(head, ',');
+      const dead = sels.map((x) => deadSelector(x.trim()));
+      if (dead.every(Boolean)) { res += lead; continue; }
+      if (dead.some(Boolean) && sels.every((x) => SLIM.knownSelector(x.trim()))) {
+        const keep = sels.filter((x, m) => !dead[m]);
+        res += lead + keep.map((x, m) => (m === 0 ? x.replace(/^\s+/, '') : x)).join(',') + css.slice(j, k);
+        continue;
+      }
+      res += css.slice(j - prelude.length, k);
+    }
+    return res;
+  };
+  out = walk(0, n);
+  return out;
 }
 
 // 🔴 CSS CHANGED (2026-12-08): the focus ring, on every page of every team (light) | from: Chrome's blue (#0b57d0, #2f6feb, Apple's
@@ -4154,7 +4275,7 @@ function stampHeader(headerJs, v) {
   return headerJs.replace(STAMP_RE, `const CHROME_VERSION = '${v}'; // written by scripts/build-chrome.js`);
 }
 
-module.exports = { buildChrome, chromeVersion, stampHeader, STAMP_RE, mapColor, prefix };
+module.exports = { buildChrome, dropUnused, nameUsed, neededNames, chromeVersion, stampHeader, STAMP_RE, mapColor, prefix };
 
 if (require.main === module) {
   const css = buildChrome();

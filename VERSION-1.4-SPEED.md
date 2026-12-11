@@ -574,3 +574,54 @@ login, the same address and the same way of asking. Demo, live-like line (850 ms
 
 Nothing on any page changes. Guarded by `test/speed-round4.test.js` (who is sent which, only answers the account is given, and in the
 browser each asked once with no warning).
+
+## The style sheets: lighter, not a pixel changed (11 Dec 2026: CSS weight)
+
+The live measure "chrome.css 1,888,942 bytes gzipped" is the size the browser reads after unpacking. On the line it travels as
+115,868 bytes (brotli; 162,668 gzip), measured on live read-only the same night; apple.css 24,857, All Students' two joined sheets
+54,785 and 65,820 (the second is the card's, fetched ahead). What costs is reading 2.5 MB of rules before the first picture.
+
+Where chrome.css's bytes were: the light files written again for the Chrome look (theme.css 294 KB, apple.css 220 KB), the live
+hand file (133 KB) and the review rounds; the selectors (974 KB) more than the declarations (671 KB). About a tenth of it was for parts
+no page has any more (the old card's tabs and journey line, the old finder and its boxes), a tenth declarations a later round
+overrules with the same selector, and much of the rest white space and weight-only names written three times.
+
+| # | Change | Code |
+|---|---|---|
+| W1 | chrome.css leaves out a selector that needs a class or id that no page, script, template or data file of the portal has, and that no script builds ("lg-" + x, x + "-chip", `lg-${x}`); a rule whose selectors are all such goes whole. A selector is taken out of a list only when the list is of forms every browser reads. | `scripts/build-chrome.js` dropUnused (generator, last step) |
+| W2 | Every style sheet, as the server sends it: a declaration always overruled by a later one (same selector, same property, same or weaker strength, in a place that holds whenever it does; the later value word for word the same or a plain value every browser reads) left out; empty rules out; neighbours with the same selector or the same declarations joined; white space squeezed; `[data-theme="dark"]` without quotes; `:not(#cr0):not(#cr1):not(#cr2)` written `:not(#cr0#cr1#cr2)` (the same weight, matches every element). The files on disk are unchanged. | `shared/css-slim.js` (new), `shared/server-utils.js` staticEntry |
+
+Not done, and why: rules taken out because a tour did not see them used (a hover, an error state, a window not opened would lose its
+look); the dark rules and the phone rules (they stay, answer 44); a page's own share of chrome.css (the server has no per-page sheets,
+only the joined ones; css-buckets.js files selectors, it does not split by page).
+
+Bytes each page's style sheets cost, before (origin/master) and after, demo (raw = what the browser reads):
+
+| Page | Sheet | Before raw / gzip / brotli | After raw / gzip / brotli |
+|---|---|---|---|
+| All Students | chrome.css | 1,888,902 / 162,551 / 115,792 | 1,459,208 / 137,821 / 100,934 |
+| every page | apple.css | 213,425 / 30,524 / 24,857 | 190,211 / 28,803 / 24,020 |
+| All Students | its joined sheet (header, ui, style, portal, theme, all-students) | 435,254 / 70,372 / 54,796 | 374,009 / 65,953 / 52,866 |
+| Today | its joined sheet (header, ui, portal, theme) | 350,876 / 59,091 / 46,766 | 303,897 / 55,458 / 45,230 |
+| The card | its joined sheet (header, ui, portal, theme, student-card, student-look, simple-card) | 563,081 / 84,449 / 65,860 | 486,265 / 79,140 / 63,424 |
+| All Students | all its sheets | 2,537,581 / 263,447 / 195,445 | 2,023,428 / 232,577 / 177,820 (raw 20% less) |
+| Today | all its sheets | 2,453,203 / 252,166 / 187,415 | 1,953,316 / 222,082 / 170,184 |
+| The card | all its sheets | 2,665,408 / 277,524 / 206,509 | 2,135,684 / 245,764 / 188,378 |
+
+First visit (empty cache) on a live-like line (850 ms a trip, 6 Mbit/s down), Admin, median of 5 alternating runs, until the page's
+content is drawn: All Students 3.32 s before, 3.30 s after; Today 2.84 s, 2.84 s; the card 2.94 s, 2.93 s. With the processor slowed
+four times: All Students 4.12 / 4.21 s, Today 3.19 / 3.13 s, the card 3.20 / 3.18 s (within the spread of the runs). So the style
+sheets are not what makes a first visit slow on this line: 17 KB less on the wire is 25 ms at 6 Mbit/s, and the browser reads 0.5 MB
+of rules in a few milliseconds. The time is the round trips (three or four of 850 ms before the first picture). The next gain is there.
+
+Proof that nothing looks different: one server (this branch), two browsers side by side; one takes the style sheets as this branch sends
+them, the other every sheet as origin/master sends it (joined sheets rebuilt from their parts, 301 sheets, 243 MB). Every step in both,
+then both photographed whole: every menu page of owner (Admin), chief (Manager), asha (Application), bikram (Mock), chitwan (a branch)
+and sunita (Follow-up); Ctrl K, Add student and Show numbers on All Students; Partners with a partner opened in the side panel and its
+commission part; one university's page; the card and each of its tabs and its Edit window; Today, All Students and the card also at
+910 and 2040 wide. 136 pairs: 135 identical to the pixel; one (the Follow-up Team's list behind Ctrl K) differs in which rows below the
+screen were already drawn, and the same pair differs in the same way between two runs of the same sheets, while a second run against
+origin/master was identical. In npm test: test/css-buckets.test.js compares every computed style of every element (and ::before,
+::after) of nine pages as sent and as written; test/css-slim.test.js checks each step, that Chromium reads every selector css-slim
+trusts and takes every value it lets overrule another, and that no page has an element with a weight-only id. build-dark.js still
+builds (dark.css unchanged).
