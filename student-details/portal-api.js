@@ -533,6 +533,21 @@ function createPortalApi({
     if ((cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via) || appReach(user, found) || teamReach(user, found) || hasTaskFor(user, found.row._id)) return false;
     return !Teams.inView(user, getWorkbook(), found.sheet.id, found.row);
   };
+  // Answer 97 (the owner, 11 Dec 2026): who moves a student to another intake from the card's Edit profile (answer 78): Admin and the
+  // Manager on every student, a branch on its own students (the card's own rule: the branch's student, all six tabs) and the Application
+  // Team on the students it may edit. Never the Follow-up Team, the Mock Team, Business Development, an agent or a read-only account.
+  const INTAKE_REFUSAL = "Only Admin, the Manager, the student's own branch and the Application Team move a student to another intake.";
+  function intakeRight(user, found) {
+    if (!found) return false;
+    if (Teams.hasAdminRights(user)) return true;
+    if (Teams.isReadOnly(user) || Teams.isAgent(user) || Teams.watchOnly(user) || stoppedViewOnly(user, found)) return false;
+    const team = Teams.teamOf(user);
+    if (!team || team.readOnly) return false;
+    const tabs = cardTabsOf(user, found);
+    if (!tabs.edit.profile) return false;
+    if (team.sources.size > 0 && tabs.tabs.includes('payment')) return true; // the branch's own student
+    return team.departments.includes('application') && Boolean(tabs.edit.application);
+  }
   function canSee(user, found) {
     if (!found) return false;
     if (Teams.hasAdminRights(user)) return true;
@@ -2883,11 +2898,13 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, ...(Teams.watchOnly(req.user) && !editable ? { note: true, watch: true } : {}), removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user), deferDates: Boolean(Fields.deferredOf(found.row)) && deferDatesRight(req.user, found) },
+          can: { edit: editable, ...(Teams.watchOnly(req.user) && !editable ? { note: true, watch: true } : {}), removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: intakeRight(req.user, found), deferDates: Boolean(Fields.deferredOf(found.row)) && deferDatesRight(req.user, found) },
           // Answer 84: where a deferred student came from and when (the card's banner); null for every other student.
           deferral: (() => { const d = Fields.deferredOf(found.row); return d ? { from: text(d.from), to: text(d.to), on: text(d.on) } : null; })(),
-          // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager only.
-          ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
+          // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager, and
+          // since answer 97 a branch on its own students and the Application Team on those it may edit (the same list: All Students
+          // shows a branch every intake).
+          ...(intakeRight(req.user, found) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
           // no branch); every other team as before.
           // Answer 80.1: a task given to the student's agent is labelled with the agent's name.
@@ -2928,15 +2945,16 @@ function createPortalApi({
     }
     if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
     // Answer 78 (the owner, 10 Dec 2026): Admin and the Manager move a student to another intake from the card's Edit profile, earlier
-    // or later. The row is taken off its sheet and put at the end of the other one as it is: every cell (also of a column the other
+    // or later; since answer 97 also a branch on its own students and the Application Team (intakeRight). The row is taken off its sheet and put at the end of the other one as it is: every cell (also of a column the other
     // intake does not have) and every mark, the card (kept by the row's id) untouched, the stage unchanged (unlike Defer, which brings
     // the student back at Inquiry). `from` is the intake the window showed: a student moved meanwhile is not moved again (409).
     if (part === 'intake') {
       if (sub || del) { send(res, 404, 'Not found'); return true; }
-      if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: 'Only Admin and the Manager move a student to another intake.' }); return true; }
+      if (!intakeRight(req.user, found)) { sendJSON(res, 403, { error: INTAKE_REFUSAL }); return true; }
       const body = await bodyOf(req, res);
       if (!body) return true;
       if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      if (!intakeRight(req.user, found)) { sendJSON(res, 403, { error: INTAKE_REFUSAL }); return true; } // as the student is now
       const wb = getWorkbook();
       const target = wb.sheets.find((s) => s.id === text(body.to));
       if (!target) { sendJSON(res, 400, { error: 'Choose the intake.' }); return true; }

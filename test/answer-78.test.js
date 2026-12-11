@@ -1,6 +1,7 @@
 // The owner's answer 78 (10 Dec 2026): "give me the option to select the intake of the student in the Profile section's edit option."
 //   - Edit profile on the card has an Intake (the intakes as All Students lists them, the student's own chosen) for Admin and the
-//     Manager only; every team: not shown, and the server refuses the move.
+//     Manager only; every team: not shown, and the server refuses the move. (Answer 97, 11 Dec 2026, adds a branch on its own students
+//     and the Application Team: test/answer-97.test.js.)
 //   - Save with another intake asks first ("Move <name> from <intake> to <intake>? Everything on the student stays ...") and then moves.
 //   - POST /api/cards/:id/intake { from, to }: the row taken off its sheet and put at the end of the other, every cell (a column the other
 //     intake lacks too) and mark kept, the card intact, the stage unchanged (unlike Defer), the revision bumped; both ways; a stale
@@ -94,8 +95,9 @@ test('the route: Admin and the Manager move a student both ways with everything 
   const optionsBefore = JSON.stringify(card0.card.options);
   const tasksBefore = JSON.stringify(card0.card.tasks);
 
-  // Every team: no field, and the server refuses (also on its own students).
-  for (const u of ['asha', 'bikram', 'sunita', 'chitwan', 'palpa']) {
+  // The Mock and Follow-up Teams: no field, and the server refuses. (Answer 97 opened it to a branch on its own students and the
+  // Application Team: test/answer-97.test.js.)
+  for (const u of ['bikram', 'sunita']) {
     const c = await client(u);
     const seen = await c('GET', `/api/cards/${plain._id}`);
     if (seen.status === 200) { assert.notStrictEqual(seen.json.can.intake, true, `${u}: no Intake`); assert.strictEqual(seen.json.intakes, undefined, `${u}: no intakes list`); }
@@ -189,11 +191,7 @@ test('the card: Intake in Edit profile for Admin only, the question first, the m
     await win.getByLabel('First name').waitFor();
     return win;
   };
-  // A team: no Intake.
-  const asha = await login('asha');
-  const aw = await edit(asha);
-  assert.strictEqual(await aw.getByLabel('Intake', { exact: true }).count(), 0, 'no Intake for a team');
-
+  // Which teams see it since answer 97: test/answer-97.test.js.
   // Admin: the Intake, the student's own chosen, newest first.
   const page = await login('owner');
   const win = await edit(page);

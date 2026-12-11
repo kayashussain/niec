@@ -810,3 +810,11 @@ Code comments and test names written on the agent branch before 11 Dec 2026 say 
     3. **Account A builds the Partners redesign of answer 87** (A2 + B + C), moving into it the Agents tab (registration requests, payments
        to the agent, the commission share, bank details, logo, certificate, Onboarding) and Business Development's limited Partners;
        account B then checks every agent part is still there and works.
+
+## The owner's answer (11 Dec 2026, answer 97: who changes the intake)
+
+97. **Who changes a student's intake from the card's Edit profile** (answer 78): **Admin and the Manager on every student (as before), a
+    branch on its own students, and the Application Team on the students it may edit.** Not the Follow-up Team, not the Mock Team, never
+    an agent, Business Development or a read-only account; the server refuses them (403, in plain words). The list of intakes is the one
+    Admin gets; the move itself is answer 78's (every cell kept, the stage unchanged, one history line and one Activity line naming who).
+    `intakeRight` in portal-api.js; see `test/answer-97.test.js`.
