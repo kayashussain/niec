@@ -5257,7 +5257,10 @@ function createPortalApi({
       const made = push.pairCode(req.user);
       const host = String(req.headers.host || 'localhost').replace(/[^\w.:-]/g, '');
       const proto = (req.socket && req.socket.encrypted) || /^https/.test(String(req.headers['x-forwarded-proto'] || '')) ? 'https' : 'http';
-      sendJSON(res, 200, { url: `${proto}://${host}/pair?t=${made.token}`, token: made.token, until: made.until });
+      // Under the portal's folder (NIEC_BASE_PATH, "/niec" on live): the phone's camera opens this address, and without the folder it
+      // reached the domain's root, "404 not found" (the owner, 11 Dec 2026: the team could not connect a phone).
+      const base = require('./base-path').normalize(process.env.NIEC_BASE_PATH);
+      sendJSON(res, 200, { url: `${proto}://${host}${base}/pair?t=${made.token}`, token: made.token, until: made.until });
       return true;
     }
     // How the code on the computer is doing: waiting, opened on the phone, done (and on which phone), or run out.
