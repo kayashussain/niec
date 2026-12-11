@@ -185,7 +185,7 @@ test('round 15 (4): the pages, by keyboard and with the wrong document', { timeo
   const q = page.locator('dialog.ui-dialog[open]');
   await q.waitFor();
   assert.strictEqual((await q.locator('#ui-dialog-title').textContent()).trim(), 'Check the document');
-  assert.match(await q.locator('#ui-dialog-text').textContent(), /This looks like a Medium of Instruction letter, not a Statement of Purpose\./);
+  assert.match(await q.locator('#ui-dialog-text').textContent(), /This looks like a Medium of Instruction letter\b.*not a Statement of Purpose\./);
   await shoot(page, 'agent-wrong-document-1366.png');
   await q.getByRole('button', { name: 'Choose another file' }).click();
   await q.waitFor({ state: 'detached' });
@@ -225,9 +225,10 @@ test('round 15 (4): the pages, by keyboard and with the wrong document', { timeo
   await page.context().close();
 
   // Admin's Partners > Agents, the agent opened: "Add a payment", "Answer" and each part's Edit close with Escape, the panel stays open.
+  // Answer 87 (design B): the agent opens as its own page (Overview holds its payments, share, contact and bank details).
   page = await open('owner', '/agents');
-  await page.getByText(d.agent.name, { exact: false }).last().click();
-  const panel = page.locator('aside.bp-sheet');
+  await page.locator('.pa-table tbody tr', { hasText: d.agent.name }).first().click();
+  const panel = page.locator('.bp-sheet-wrap.is-page:not([hidden])');
   await panel.waitFor();
   await panel.locator('.ag-pay').waitFor();
   await page.waitForTimeout(700); // the panel's slide in
@@ -240,7 +241,7 @@ test('round 15 (4): the pages, by keyboard and with the wrong document', { timeo
     await page.waitForTimeout(200);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
-    assert.ok(await panel.isVisible(), `${name}: the panel stays open`);
+    assert.ok(await panel.isVisible(), `${name}: the agent's page stays open`);
     assert.strictEqual(await focused(page), `BUTTON ${name}`, `${name}: the keyboard is back on its button`);
   }
   for (const part of ['.ag-share', '.ag-niec-contact', '.agp-bank']) {
