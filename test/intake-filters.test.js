@@ -19,7 +19,8 @@ test('every month of the year belongs to exactly one intake', () => {
 
 test('Universities: a Start month filter and an Open for applications toggle, on by default and remembered', () => {
   const page = read('student-details/universities-page.js');
-  assert.match(page, /QUICK = \[\['intake', 'Start month'\], \['mode', 'Study mode'\]\]/);
+  // 11 Dec 2026 (the owner: "make it strong"): Qualification, Tuition fee, Scholarship and Apply by joined Start month and Study mode.
+  assert.match(page, /QUICK = \[\['intake', 'Start month'\], \['level', 'Qualification'\], \['mode', 'Study mode'\], \['fee', 'Tuition fee'\], \['sch', 'Scholarship'\], \['closing', 'Apply by'\]\]/);
   assert.match(page, /\['intake', 'Start month', /, 'Start month is a tab in All filters too');
   assert.match(page, /openOnly: true/);
   assert.match(page, /localStorage\.getItem\('sr360UnisOpenOnly'\) !== '0'/);
