@@ -312,6 +312,8 @@ const mockGuidelines = createMockGuidelines(DATA_DIR);
 // with Real Dreams, Adventus or Apply Board.
 const applyThrough = createApplyThrough(DATA_DIR, { wanted: () => b2b.all().some((p) => /^(real dreams( educational consultancy)?|adventus|apply ?board)$/i.test(String(p.name).trim())) });
 // A partner's own page in Partners (answer 72): its About, Website, intakes and agreements, read from what is kept (partner-profile.js).
+// Apply through compared (answer 87 C): each partner's commission for an intake, side by side (apply-through-compare.js).
+const applyCompare = require('./apply-through-compare').createApplyThroughCompare({ applyThrough, b2b, direct, agents, facts });
 const partnerProfile = require('./partner-profile').createPartnerProfile({ facts, applyThrough, logoOf: (name) => logoFinder(facts.list())(name) });
 // Daily backups (6 p.m., kept 30 days) and Admin's restore (see backups.js). `current` is the students, held in memory below.
 const backups = createBackups(DATA_DIR, () => ({
@@ -2373,6 +2375,13 @@ const handle = async (req, res) => {
         // Every B2B partner, for each place's dropdown (the owner, 21 Nov 2026: any place can move to any partner).
         const partners = b2bPartnerNames();
         return sendJSON(res, 200, { canChange: level === 'full', choices, choosable: choices.length, partners });
+      }
+      // Answer 87 C: the commission of every partner for an intake, side by side (Admin and the Manager: `level` is 'full' for them only).
+      if (urlPath === '/api/apply-through/compare' && req.method === 'GET') {
+        if (level !== 'full') return sendJSON(res, 403, { error: 'Apply through is for Admin and the Manager.' });
+        const out = applyCompare.matrix(new URL(req.url, 'http://x').searchParams.get('intake') || '');
+        if (out.error) return sendJSON(res, 400, { error: out.error });
+        return sendJSON(res, 200, out);
       }
       const id = (urlPath.match(/^\/api\/apply-through\/([a-z0-9-]{1,160})$/) || [])[1];
       if (id && req.method === 'POST') {
