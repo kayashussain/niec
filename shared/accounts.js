@@ -1040,6 +1040,9 @@ function createAccounts({
   // My team (answer 76.3): the agent's owner adds its own team members and turns them off or on, or gives one a new temporary password.
   // Only the owner, only within its own agent, never another owner; every step is written in Activity. Members see the students and
   // make requests; the commission and the agreement stay the owner's (agent-portal.js).
+  // Round 18: the "already taken" answers of My team per agent and day (handleAgentTeam), in memory, started again each day.
+  const teamTaken = new Map();
+  const TEAM_TAKEN_PER_DAY = 10;
   async function handleAgentTeam(req, res, urlPath) {
     if (urlPath !== '/api/agent/team' && !/^\/api\/agent\/team\/[a-f0-9]{16}$/.test(urlPath)) return false;
     const me = req.user && users().find((u) => u.id === req.user.id);
@@ -1059,8 +1062,14 @@ function createAccounts({
       if (AgentNames.reservedPersonName(name)) { bad(res, 409, AgentNames.PERSON_REFUSAL(name)); return true; }
       if (!USERNAME_RULE.test(username)) { bad(res, 400, USERNAME_HELP); return true; }
       if (email === null) { bad(res, 400, 'That email address does not look right.'); return true; }
-      if (usernameTaken(username)) { bad(res, 409, 'That username is already taken. Choose another one.'); return true; }
-      if (nameTaken(name)) { bad(res, 409, `Someone already has the name "${name}". Add a surname or something to tell them apart.`); return true; }
+      // Round 18 (11 Dec 2026): "already taken" tells an outside company whether a username or a person's name is NIEC's, so an agent
+      // has a few such answers a day (enough for a real typo, never to list NIEC's logins and staff names); then 429 until tomorrow.
+      const takenKey = `${new Date(now()).toISOString().slice(0, 10)}|${me.agent}`;
+      for (const k of teamTaken.keys()) if (!k.startsWith(takenKey.slice(0, 11))) teamTaken.delete(k);
+      if ((teamTaken.get(takenKey) || 0) >= TEAM_TAKEN_PER_DAY) { bad(res, 429, 'Too many names or usernames already taken today. Try again tomorrow or ask NIEC.'); return true; }
+      const taken = (words) => { teamTaken.set(takenKey, (teamTaken.get(takenKey) || 0) + 1); bad(res, 409, words); return true; };
+      if (usernameTaken(username)) return taken('That username is already taken. Choose another one.');
+      if (nameTaken(name)) return taken(`Someone already has the name "${name}". Add a surname or something to tell them apart.`);
       if (agentLogins(me.agent).length >= 30) { bad(res, 400, 'Your team already has 30 logins, the most allowed. Turn one off or ask NIEC.'); return true; }
       const temp = temporaryPassword();
       const user = {

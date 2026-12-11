@@ -30,6 +30,9 @@
       const list = Array.isArray(a.logins) ? a.logins : [];
       return list.length ? `${esc(a.name)} already logs in as: ${list.map((l) => `${esc(l.name)}${l.owner ? ' (owner)' : ''}${l.disabled ? ' (turned off)' : ''}`).join(', ')}` : `${esc(a.name)} has no login yet.`;
     };
+    // Round 18 (11 Dec 2026): students already in the portal that name this company as their agent become the new agent's on Approve,
+    // so the window says so and Approve asks first (the server needs that yes, takeStudents).
+    const namedWords = (r) => `${r.named} student${r.named === 1 ? '' : 's'} in the portal already name${r.named === 1 ? 's' : ''} ${r.company} as ${r.named === 1 ? 'its' : 'their'} agent: added as a new agent, ${r.company}'s logins see ${r.named === 1 ? 'this student' : 'these students'}.`;
     // Round 13 (11 Dec 2026): the tick to choose a request shows only when there are two or more (it serves "Refuse selected" alone).
     const one = (r) => `<div class="ag-request" data-id="${esc(r.id)}">
         <div class="ag-request-top"><div>${waiting.length > 1 ? `<label class="ag-pick"><input type="checkbox" data-role="pick" aria-label="Select the request of ${esc(r.company)}"> <b>${esc(r.company)}</b></label>` : `<b class="ag-pick">${esc(r.company)}</b>`}<span class="ag-dim">Registered ${esc(when(r.at))}</span></div><span class="ag-pill warn">Waiting for approval</span></div>
@@ -37,6 +40,7 @@
         <div class="agp-parts" data-role="papers"></div>
         <div class="ag-form" style="margin-top:12px"><label>On Partners > Agents<select class="ag-input" data-role="link"><option value="">Add ${esc(r.company)} as a new agent</option>${agents.map((a) => `<option value="${esc(a.id)}"${a.name === r.company ? ' selected' : ''}>Link to ${esc(a.name)}</option>`).join('')}</select></label></div>
         <p class="ag-dim ag-logins" data-role="logins" hidden></p>
+        ${r.named ? `<p class="ag-dim ag-logins" data-role="named">${esc(namedWords(r))}</p>` : ''}
         <label class="ag-second" data-role="second" hidden><input type="checkbox" data-role="secondOwner"> <span data-role="secondText"></span></label>
         <div data-role="refuse" hidden><label class="ag-dim" style="display:block;margin-top:12px">Why is it refused? (kept with the request)<textarea class="ag-input" data-role="reason" maxlength="500"></textarea></label></div>
         <p class="ag-msg" data-role="msg"></p>
@@ -89,6 +93,8 @@
         const a = agents.find((x) => x.id === sel.value);
         const line = el.querySelector('[data-role="logins"]');
         line.hidden = !a; line.innerHTML = loginsLine(a);
+        const named = el.querySelector('[data-role="named"]');
+        if (named) named.hidden = Boolean(a);
         const has = owners(a).length > 0;
         second.hidden = !has;
         if (!has) el.querySelector('[data-role="secondOwner"]').checked = false;
@@ -103,9 +109,10 @@
         const linked = agents.find((a) => a.id === link);
         const secondOwner = Boolean(linked) && el.querySelector('[data-role="secondOwner"]').checked;
         if (linked && owners(linked).length && !secondOwner) { msg.textContent = `${linked.name} already has an owner's login. Tick "Add as a second owner of ${linked.name}" only if ${r.owner} really is one; else refuse this request.`; return; }
-        if (window.NiecUI && !(await window.NiecUI.confirm(`${linked ? `Link ${r.company} to ${linked.name}` : `Add ${r.company} to Partners > Agents`} and let ${r.owner} log in as ${secondOwner ? 'a second' : 'its'} owner (username ${r.username})?`, { title: 'Approve this agent?', confirmText: 'Approve' }))) return;
+        const takeStudents = !linked && r.named > 0;
+        if (window.NiecUI && !(await window.NiecUI.confirm(`${linked ? `Link ${r.company} to ${linked.name}` : `Add ${r.company} to Partners > Agents`} and let ${r.owner} log in as ${secondOwner ? 'a second' : 'its'} owner (username ${r.username})?${takeStudents ? ` ${namedWords(r)} Approve only if this registration really is from that agent.` : ''}`, { title: 'Approve this agent?', confirmText: 'Approve' }))) return;
         e.target.disabled = true;
-        try { const done = await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.${done && done.bankKept ? ` ${done.agent.name}'s bank details already saved are kept; the ones sent stay with this request.` : ''}`); mount(box, { onCount, onApproved }); onApproved(); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
+        try { const done = await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}), ...(takeStudents ? { takeStudents: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.${done && done.bankKept ? ` ${done.agent.name}'s bank details already saved are kept; the ones sent stay with this request.` : ''}`); mount(box, { onCount, onApproved }); onApproved(); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
       });
       // Round 17 (11 Dec 2026): Escape in the open reason closes it (the reason kept for a second try) and gives the keyboard back to
       // Refuse, as every other box of the agent parts does (round 15); the page around it is not closed.
