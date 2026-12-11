@@ -78,3 +78,5 @@ and the other account carries on from there. Unfinished branches are never merge
 reading them and running the full tests.
 
 - **Worktrees by absolute path, outside the working copy** (11 Dec 2026): `git -C <w2> worktree add <dir>` reads a relative `<dir>` from w2, so the copy landed inside w2; `node --test` then ran every test twice and the upload's clean-tree check would stop. Always give the full path in the scratchpad, never inside the repository.
+
+- **Not merged: `claude/a-cssweight`** (11 Dec 2026). chrome.css is 1.9 MB unpacked but only 116 KB brotli on the wire; trimming a fifth of the rules (pixel-identical, 136 screenshot pairs) changed first-visit times by nothing measurable (All Students 3.32 -> 3.30 s; CPU x4 within spread). The time is round trips, not CSS. Extra machinery (a slimming pass on every sheet sent, a generator that drops selectors) for no gain, so it stays on its branch.
