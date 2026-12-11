@@ -89,7 +89,7 @@ async function demoServer(t) {
   return { base, client, stored, sheetOf, sheets, newest, office, chitwanOwn, palpaOwn, mine, mockRow, inquiry };
 }
 
-test('answer 97: can.intake and the move for Admin, the Manager, a branch on its own students and the Application Team only', { timeout: 180000 }, async (t) => {
+test('answer 97, widened ("everyone can change it"): can.intake and the move for everyone who may edit the student', { timeout: 180000 }, async (t) => {
   const { client, sheetOf, sheets, newest, office, chitwanOwn, palpaOwn, mine, mockRow, inquiry } = await demoServer(t);
   const earlier = sheets[sheets.length - 2];
   const move = (c, row, from, to) => c('POST', `/api/cards/${row._id}/intake`, { from, to });
@@ -99,7 +99,7 @@ test('answer 97: can.intake and the move for Admin, the Manager, a branch on its
     ['owner', office, true], ['chief', office, true],
     ['asha', office, true], ['chitwan', chitwanOwn, true], ['palpa', palpaOwn, true],
     ['chitwan', palpaOwn, false], ['palpa', chitwanOwn, false], ['chitwan', office, false],
-    ['bikram', office, false], ['bikram', mockRow, false], ['sunita', office, false], ['sunita', inquiry, false], ['viewer', office, false], ['agentowner', mine, false],
+    ['bikram', mockRow, true], ['bikram', office, true], ['sunita', inquiry, true], ['sunita', office, false], ['viewer', office, false], ['agentowner', mine, false],
   ];
   for (const [u, row, yes] of cases) {
     const c = await client(u);
@@ -116,7 +116,7 @@ test('answer 97: can.intake and the move for Admin, the Manager, a branch on its
     if (!yes) {
       assert.ok([403, 404].includes(r.status), `${u} is refused: ${r.status}`);
       if (seen.status === 200 && u !== 'agentowner') assert.strictEqual(r.status, 403, `${u}: 403`);
-      if (r.status === 403 && u !== 'agentowner') assert.strictEqual(r.json.error, "Only Admin, the Manager, the student's own branch and the Application Team move a student to another intake.");
+      if (r.status === 403 && u !== 'agentowner') assert.strictEqual(r.json.error, 'Your account cannot edit this student, so it cannot move the student to another intake.');
       assert.strictEqual(sheetOf(row._id).id, newest.id, `${u}: nothing moved`);
       continue;
     }
@@ -126,7 +126,7 @@ test('answer 97: can.intake and the move for Admin, the Manager, a branch on its
     const card = (await c('GET', `/api/cards/${row._id}`)).json;
     const line = card.card.notes[card.card.notes.length - 1];
     assert.deepStrictEqual([line.kind, line.text, line.by], ['stage', `Moved from ${newest.name} to ${earlier.name}`, `${u[0].toUpperCase()}${u.slice(1)} Demo`]);
-    assert.strictEqual(card.student.stage, 'Application Stage');
+    assert.strictEqual(card.student.stage, String(row['APPLICATION STATUS']).trim(), 'the stage stays');
     assert.strictEqual((await move(c, row, earlier.id, newest.id)).status, 200, `${u} moves it back`);
     assert.strictEqual(sheetOf(row._id).id, newest.id);
   }
@@ -137,7 +137,7 @@ test('answer 97: can.intake and the move for Admin, the Manager, a branch on its
   for (const who of ['Asha Demo', 'Chitwan Demo', 'Palpa Demo']) assert.ok(text.includes(who), `Activity names ${who}`);
 });
 
-test('answer 97: the Edit profile window shows the Intake for the Application Team and a branch on its own student, not for the Mock Team', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+test('answer 97, widened: the Edit profile window shows the Intake for every team that edits the student', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
   try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
   t.after(() => browser.close());
@@ -166,9 +166,9 @@ test('answer 97: the Edit profile window shows the Intake for the Application Te
   }
   const { win: bw } = await editWindow('bikram', mockRow);
   assert.ok(bw, 'the Mock Team has Edit profile on its own student');
-  assert.strictEqual(await bw.getByLabel('Intake', { exact: true }).count(), 0, 'no Intake for the Mock Team');
+  assert.strictEqual(await bw.getByLabel('Intake', { exact: true }).count(), 1, 'the Mock Team sees the Intake');
   const { win: sw } = await editWindow('sunita', inquiry);
   assert.ok(sw, 'the Follow-up Team has Edit profile on its own student');
-  assert.strictEqual(await sw.getByLabel('Intake', { exact: true }).count(), 0, 'no Intake for the Follow-up Team');
+  assert.strictEqual(await sw.getByLabel('Intake', { exact: true }).count(), 1, 'the Follow-up Team sees the Intake');
   assert.deepStrictEqual(errors, []);
 });

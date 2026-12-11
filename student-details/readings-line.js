@@ -8,6 +8,12 @@
 // same university by the one name rule (uni-names.js). Its window shows each pair side by side, the page added first marked as the one kept,
 // and Merge; Merge asks first, then keeps the page added first, fills only its empty places from the other, keeps both names, and removes the
 // other page. Nothing is merged by itself.
+//
+// Coverage (11 Dec 2026, the owner: "we have to go very aggressive onto the April May intake"): beside it, for Admin and the Manager,
+// "Coverage" opens a window that says at once whether each intake is full: the universities with courses, with a page naming the intake
+// only and with nothing; the courses, open, and those without a fee, an entry requirement or an apply-by date (with the universities to
+// fill first); each partner reading's courses per intake, its last reading and the change since the daily backup taken before the last
+// partner reading; the possible duplicates. Read only (GET /api/facts/coverage, course-list.js).
 (function () {
   if (new URLSearchParams(location.search).get('backup')) return;
   const P = window.Portal;
@@ -47,25 +53,31 @@
         // instead of waiting for the next Thursday. Asked first; the result shows here when the reading ends.
         // Read now (11 Dec 2026, the owner: "make it strong"): the same button when the reading works, so Admin can read the partners at
         // once (for example for the April/May intake) instead of waiting for Thursday. Asked first; Activity says who started it.
-        if (r.id === 'partners' && r.state !== 'off') {
+        // The Navitas toolkit too (11 Dec 2026, the April/May measure: the colleges' May/June intake comes with the toolkit's next
+        // reading, Monday or Thursday): Read now reads the sheet at once. Asked first; Activity says who started it.
+        const RUN = {
+          partners: { path: '/api/readings/partners/run', title: 'Read the partners now?', text: 'Read the partners now (Real Dreams through Route2Uni, and Adventus), with the logins saved on their B2B cards? It takes about 20 minutes; Universities keeps what it has until the reading ends, and Activity records that you started it.', going: 'Reading the partners… this can take a few minutes.', already: 'A reading of the partners was already going (started before your press); its result shows here when it ends.', done: 'Done: the partners were read and the reading works again.' },
+          navitas: { path: '/api/readings/navitas/run', title: 'Read the Navitas toolkit now?', text: 'Read the Navitas product toolkit now (the shared Google Sheet), as on Monday and Thursday? It takes under a minute; the Navitas colleges keep what they have until the reading ends, and Activity records that you started it.', going: 'Reading the Navitas toolkit…', already: 'A reading of the Navitas toolkit was already going; its result shows here when it ends.', done: 'Done: the Navitas toolkit was read.' },
+        }[r.id];
+        if (RUN && r.state !== 'off') {
           const failing = r.state === 'failing';
           const again = el('button', 'btn rd-again', failing ? 'Try again now' : 'Read now');
           again.type = 'button';
           const said = el('p', 'rd-text rd-again-note');
           said.hidden = true;
           again.addEventListener('click', async () => {
-            const ok = failing
+            const ok = failing && r.id === 'partners'
               ? await window.NiecUI.confirm('Read the partners again now, with the logins saved on their B2B cards? Correct the login on the card first: each wrong sign-in counts against the partner account.', { title: 'Try the partner refresh again?', confirmText: 'Try again now' })
-              : await window.NiecUI.confirm('Read the partners now (Real Dreams through Route2Uni, and Adventus), with the logins saved on their B2B cards? It takes about 20 minutes; Universities keeps what it has until the reading ends, and Activity records that you started it.', { title: 'Read the partners now?', confirmText: 'Read now' });
+              : await window.NiecUI.confirm(RUN.text, { title: RUN.title, confirmText: failing ? 'Try again now' : 'Read now' });
             if (!ok) return;
             again.disabled = true;
             said.hidden = false;
-            said.textContent = 'Reading the partners… this can take a few minutes.';
+            said.textContent = RUN.going;
             try {
-              const res = await fetch('/api/readings/partners/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+              const res = await fetch(RUN.path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
               const a = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(a.error || 'The reading could not be started. Try again in a moment.');
-              if (a.alreadyRunning) said.textContent = 'A reading of the partners was already going (started before your press); its result shows here when it ends.';
+              if (a.alreadyRunning) said.textContent = RUN.already;
             } catch (e) { again.disabled = false; said.textContent = e.message; return; }
             // The run's end is told by a lastRun different from the one shown when pressed (the server's clock, not this computer's).
             const before = r.lastRun || '';
@@ -73,10 +85,10 @@
             const poll = async () => {
               if (!again.isConnected) return; // the window was closed
               let now = null;
-              try { const d = await (await fetch('/api/readings', { cache: 'no-store' })).json(); now = (d.readings || []).find((x) => x.id === 'partners'); } catch (e) { /* asked again */ }
+              try { const d = await (await fetch('/api/readings', { cache: 'no-store' })).json(); now = (d.readings || []).find((x) => x.id === r.id); } catch (e) { /* asked again */ }
               if (now && now.lastRun && now.lastRun !== before) {
                 again.disabled = false;
-                said.textContent = now.state === 'ok' ? 'Done: the partners were read and the reading works again.' : `It did not work: ${(now.problem && now.problem.text) || now.lastError || 'see Activity.'}`;
+                said.textContent = now.state === 'ok' ? RUN.done : `It did not work: ${(now.problem && now.problem.text) || now.lastError || 'see Activity.'}`;
                 if (now.state === 'ok') again.hidden = true;
                 return;
               }
@@ -159,6 +171,101 @@
       body.append(list, foot);
     }, { wide: true });
   }
+  // ---- Coverage ----
+  const fmt = (n) => Number(n || 0).toLocaleString('en-GB');
+  const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep') : '');
+  function coverage() {
+    P.dialog('Coverage', (body, close) => {
+      body.append(el('p', 'rd-intro', 'Is each intake full? What Universities has for each intake now, where it comes from, and what is still to fill. Nothing here changes anything.'));
+      const box = el('div', 'cv-box');
+      box.append(el('p', 'rd-intro', 'Counting...'));
+      body.append(box);
+      const foot = el('div', 'p-dialog-foot');
+      const ok = el('button', 'btn btn-primary', 'Close'); ok.type = 'button'; ok.addEventListener('click', () => close());
+      foot.append(ok);
+      body.append(foot);
+      fetch('/api/facts/coverage', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('The coverage could not be counted. Try again in a moment.')))).then((c) => {
+        box.replaceChildren(...coverageParts(c));
+      }).catch((e) => { box.replaceChildren(el('p', 'rd-text', e.message)); });
+    }, { wide: true });
+  }
+  function table(label, head, rows) {
+    const t = el('table', 'cv-table');
+    t.setAttribute('aria-label', label);
+    const thead = el('thead'); const tr = el('tr');
+    head.forEach((h, i) => { const th = el('th', i ? 'cv-n' : '', h); th.scope = 'col'; tr.append(th); });
+    thead.append(tr);
+    const tbody = el('tbody');
+    rows.forEach((r) => { const row = el('tr', r.cls || ''); r.cells.forEach((v, i) => { const td = el(i ? 'td' : 'th', i ? 'cv-n' : ''); if (!i) td.scope = 'row'; if (v instanceof Node) td.append(v); else td.textContent = v; if (r.warn && r.warn.includes(i)) td.classList.add('is-warn'); row.append(td); }); tbody.append(row); });
+    t.append(thead, tbody);
+    return t;
+  }
+  // A university whose page names the intake with no course list (11 Dec 2026, "go deep on the intake"): its page, the university's own
+  // website, and the question for the partner NIEC applies through, written for Admin to send from their own email (a mailto link opens
+  // their mail app with it; nothing is sent by itself) or to copy into WhatsApp.
+  const question = (u, i) => `Hello${u.partner ? ` ${u.partner} team` : ''},\n\nCould you please share the ${i.title} course list for ${u.name}: the courses open for ${i.title}, their start months, application deadlines, tuition fees and entry requirements?\n\nThank you,\nNIEC`;
+  function askList(i) {
+    const ul = el('ul', 'cv-list cv-ask');
+    i.namedList.forEach((u) => {
+      const li = el('li', 'cv-ask-row');
+      const name = el('a', 'cv-ask-name', u.name);
+      name.href = '/universities?u=' + encodeURIComponent(u.id) + '&intake=' + encodeURIComponent(i.code);
+      name.target = '_blank'; name.rel = 'noopener';
+      li.append(name, el('span', 'cv-muted', u.partner ? ` · through ${u.partner}` : ' · no partner chosen'));
+      const acts = el('span', 'cv-ask-acts');
+      if (u.website) { const w = el('a', 'cv-act', "Check the university's page"); w.href = u.website; w.target = '_blank'; w.rel = 'noopener'; acts.append(w); }
+      if (u.email) {
+        const m = el('a', 'cv-act', `Ask ${u.partner || 'the partner'}`);
+        m.href = `mailto:${encodeURIComponent(u.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(`${i.title} course list: ${u.name}`)}&body=${encodeURIComponent(question(u, i))}`;
+        m.title = `Opens your email with the question to ${u.email}; you send it yourself.`;
+        acts.append(m);
+      }
+      const copy = el('button', 'cv-act', u.email ? 'Copy the question' : `Copy the question${u.partner ? ` for ${u.partner}` : ''}`);
+      copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(question(u, i)); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Could not copy'; }
+        setTimeout(() => { copy.textContent = u.email ? 'Copy the question' : `Copy the question${u.partner ? ` for ${u.partner}` : ''}`; }, 2000);
+      });
+      acts.append(copy);
+      li.append(acts);
+      ul.append(li);
+    });
+    return ul;
+  }
+  function coverageParts(c) {
+    const out = [];
+    out.push(el('h3', 'cv-h', 'By intake'));
+    const most = Math.max(1, ...c.intakes.map((i) => i.withCourses)); // an intake with under half the universities of the fullest is marked
+    out.push(table('Universities and courses by intake', ['Intake', 'With courses', 'Naming it only', 'Nothing', 'Courses', 'Open', 'No fee', 'No entry requirement', 'No apply-by date'],
+      c.intakes.map((i) => ({ cells: [i.title, fmt(i.withCourses), fmt(i.named), fmt(i.none), fmt(i.courses), fmt(i.open), fmt(i.noFee), fmt(i.noEntry), fmt(i.noDate)], warn: [i.withCourses < most / 2 ? 1 : -1, i.noFee ? 6 : -1, i.noEntry ? 7 : -1, i.noDate ? 8 : -1] }))));
+    out.push(el('p', 'cv-note', `Out of ${fmt(c.universities)} universities. "Naming it only": the university's page names a start month of the intake but no course list was read (shown on Universities with "course list not given"). "Nothing": no course and no start month of the intake.`));
+    c.intakes.forEach((i) => {
+      const d = el('details', 'cv-more');
+      const sum = el('summary', '', `${i.title}: what to fill`);
+      d.append(sum);
+      if (i.gaps.length) {
+        d.append(el('p', 'cv-sub', 'Courses without a fee or an entry requirement, most first'));
+        const ul = el('ul', 'cv-list');
+        i.gaps.forEach((g) => { const li = el('li'); const a = el('a', '', g.name); a.href = '/universities?u=' + encodeURIComponent(g.id) + '&intake=' + encodeURIComponent(i.code); a.target = '_blank'; a.rel = 'noopener'; li.append(a, el('span', 'cv-muted', ` · ${[g.noFee ? `${fmt(g.noFee)} without a fee` : '', g.noEntry ? `${fmt(g.noEntry)} without an entry requirement` : ''].filter(Boolean).join(', ')} (of ${fmt(g.courses)})`)); ul.append(li); });
+        d.append(ul);
+      }
+      if (i.namedList.length) { d.append(el('p', 'cv-sub', `Naming ${i.title} with no course list (${fmt(i.namedList.length)}): ask the partner or check the university's page`)); d.append(askList(i)); }
+      if (i.noneList.length) { d.append(el('p', 'cv-sub', `Nothing for ${i.title} (${fmt(i.noneList.length)})`)); d.append(el('p', 'cv-names', i.noneList.map((u) => u.name).join(', '))); }
+      out.push(d);
+    });
+    out.push(el('h3', 'cv-h', 'By partner reading'));
+    const codes = c.intakes.map((i) => i.code);
+    const change = (p, code) => { const n = p.change ? p.change[code] : null; return n ? ` (${n > 0 ? '+' : ''}${fmt(n)})` : ''; };
+    out.push(table('Courses by partner reading and intake', ['Read from', 'Universities', 'Last read', ...c.intakes.map((i) => i.title)],
+      c.partners.map((p) => ({ cells: [p.partner, fmt(p.universities), p.lastRead ? dayOf(p.lastRead) : (p.partner === 'Own page' ? 'Typed or from its website' : 'Not read'), ...codes.map((k) => fmt(p.courses[k]) + change(p, k))], warn: codes.map((k, n) => (p.partner !== 'Own page' && !p.courses[k] ? 3 + n : -1)) }))));
+    const notes = [];
+    if (c.lastRun) notes.push(`Last partner reading: ${dayOf(c.lastRun.at)}${c.lastRun.by === 'admin' ? ' (started by Admin)' : ''}, ${c.lastRun.ok ? 'worked' : 'did not work'}: ${fmt(c.lastRun.read)} universities updated, ${fmt(c.lastRun.kept)} kept as they were.`);
+    if (c.since) notes.push(`In brackets: the change since the daily backup of ${dayOf(c.since)}, taken before that reading.`);
+    notes.push('A page is counted under the partner it is read from first; the others only fill its gaps.');
+    out.push(el('p', 'cv-note', notes.join(' ')));
+    out.push(el('p', 'cv-note', c.duplicates ? `Possible duplicates: ${fmt(c.duplicates)} pairs of pages look like one university (see "Possible duplicates" beside Coverage).` : 'Possible duplicates: none.'));
+    return out;
+  }
   const setCount = (line, n) => { line.hidden = !n; line.lastChild.textContent = `Possible duplicates (${n})`; };
 
   fetch('/api/readings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((data) => {
@@ -175,6 +282,12 @@
     line.title = 'The live readings that bring data into Universities';
     line.addEventListener('click', () => details(data));
     head.append(line);
+    const cov = el('button', 'rd-line cv-line is-quiet');
+    cov.type = 'button';
+    cov.append(el('span', '', 'Coverage'));
+    cov.title = 'Is each intake full: universities, courses and what is still to fill';
+    cov.addEventListener('click', coverage);
+    head.append(cov);
     pairs = Array.isArray(data.duplicates) ? data.duplicates : [];
     if (pairs.length) {
       const dup = el('button', 'rd-line dup-line');
@@ -186,5 +299,6 @@
       head.append(dup);
     }
     if (new URLSearchParams(location.search).get('readings') === '1') details(data);
+    if (new URLSearchParams(location.search).get('coverage') === '1') coverage();
   }).catch(() => { /* the page works without it */ });
 })();

@@ -11,7 +11,10 @@
 //   window.CourseRows.table(label, rows)   a group of rows (role table) with its column names for screen readers
 //   window.CourseRows.head()               the column names as one line (shown in the toolbar that stays at the top)
 //   window.CourseRows.row(c)               one row from { name, link, level, starts, length, lengthFull, campus, fee, scholarship, scholarshipFull,
-//                                          applyBy, state: 'closed' | 'soon' | '', more: [[label, text]], actions }
+//                                          applyBy, byNote, state: 'closed' | 'soon' | '', more: [[label, text]], entry, route, actions }
+//   11 Dec 2026 (Universities, Courses): `entry` the entry requirement in short ("IELTS 6.0 (5.5) · 2:2 degree"), `route` the partner
+//   NIEC applies through (Admin and the Manager only; the server gives it to no one else), `byNote` the words for a course with no
+//   apply-by date that is not closed ("Open · no deadline given").
 (function () {
   const COLS = [['course', 'Course'], ['starts', 'Starts'], ['length', 'Length'], ['campus', 'Campus'], ['fee', 'Tuition fee'], ['sch', 'Scholarship'], ['by', 'Apply by'], ['acts', '']];
   function el(tag, cls, text) {
@@ -73,6 +76,8 @@
     const sub = el('div', 'cr-sub');
     if (c.level) sub.append(el('span', 'cr-level', c.level));
     (c.tags || []).forEach((t) => { const s = el('span', `cr-tag ${t.cls || ''}`.trim(), t.text); if (t.title) s.title = t.title; sub.append(s); });
+    if (c.entry) { const e = el('span', 'cr-entry', c.entry); e.title = `Entry requirement: ${c.entry}`; sub.append(e); }
+    if (c.route) { const t = el('span', 'cr-route', `Via ${c.route}`); t.title = `NIEC applies through ${c.route}`; sub.append(t); }
     let detail = null;
     if (c.more && c.more.length) {
       const text = c.more.map(([k, v]) => `${k}: ${v}`).join('\n');
@@ -109,6 +114,7 @@
     r.append(cell('sch', short, c.scholarshipFull || (short !== sch ? sch : '')));
     const by = el('div', 'cr-by');
     if (c.applyBy) by.append(el('span', 'cr-date', c.applyBy));
+    else if (c.byNote && c.state !== 'closed') by.append(el('span', 'cr-date is-open', c.byNote));
     if (c.state === 'closed') by.append(el('span', 'cr-state is-closed', 'Closed'));
     else if (c.state === 'soon') by.append(el('span', 'cr-state is-soon', 'Closing soon'));
     r.append(cell('by', by.children.length ? by : ''));

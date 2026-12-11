@@ -95,9 +95,9 @@ test('the route: Admin and the Manager move a student both ways with everything 
   const optionsBefore = JSON.stringify(card0.card.options);
   const tasksBefore = JSON.stringify(card0.card.tasks);
 
-  // The Mock and Follow-up Teams: no field, and the server refuses. (Answer 97 opened it to a branch on its own students and the
-  // Application Team: test/answer-97.test.js.)
-  for (const u of ['bikram', 'sunita']) {
+  // A team that may not edit this student: no field, and the server refuses. (Answer 97 and its widening, "everyone can change it",
+  // opened it to everyone who edits the student: test/answer-97.test.js.)
+  for (const u of ['sunita']) {
     const c = await client(u);
     const seen = await c('GET', `/api/cards/${plain._id}`);
     if (seen.status === 200) { assert.notStrictEqual(seen.json.can.intake, true, `${u}: no Intake`); assert.strictEqual(seen.json.intakes, undefined, `${u}: no intakes list`); }

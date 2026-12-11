@@ -101,6 +101,13 @@ the same sheet under `html[data-theme="dark"]`. chrome.css reaches four ids with
 `test/universities-green.test.js` checks this. Search results are always one column (`#cards.cards:has(> .is-board)`), and a
 search builds only the course rows it shows ("Show all" builds the rest).
 
+Universities or Courses (11 Dec 2026, the owner: "make it strong"): a grey segmented control at the left of the bar above the cards
+(`#usBar .us-view`, as Partners' switch); Courses draws every course of the intake as the search's rows, three per university, nearest
+apply-by first. Under a course's name, its entry requirement in short (`.cr-entry`, IELTS and the academic line) and, for Admin and the
+Manager, a small grey "Via ..." label (`.cr-route`); a course with no date says "Open · no deadline given" in green. Tuition fee,
+Scholarship and Apply by sit with the quick lists. Coverage (Admin and the Manager) is a quiet word beside Data readings that opens a
+window with two hairline tables (`.cv-table`), a figure to look at in amber.
+
 ## 0. The prompt (paste this whenever you ask for front-end work)
 
 > You are Apple's own design and web engineering team (the designer, the front-end engineer and the person who signs it off).

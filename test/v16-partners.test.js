@@ -199,6 +199,9 @@ test('real server: Delete is refused while students, Apply through or a commissi
   // Try again now (10 Dec 2026): only Admin's rights start the partner refresh; here it is switched off, so Admin is told so.
   assert.strictEqual((await asha('POST', '/api/readings/partners/run', {})).status, 403);
   assert.strictEqual((await admin('POST', '/api/readings/partners/run', {})).status, 409);
+  // Read now for the Navitas toolkit (11 Dec 2026): the same rights; switched off here.
+  assert.strictEqual((await asha('POST', '/api/readings/navitas/run', {})).status, 403);
+  assert.strictEqual((await admin('POST', '/api/readings/navitas/run', {})).status, 409);
   const health = (await person()('GET', '/healthz')).json;
   assert.deepStrictEqual(health.readings.map((r) => Object.keys(r).sort()), health.readings.map(() => ['lastGood', 'name', 'state']));
   // the bell answers with no notification yet
