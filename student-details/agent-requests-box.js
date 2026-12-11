@@ -107,6 +107,17 @@
         e.target.disabled = true;
         try { const done = await api(`/api/agent-requests/${id}/approve`, { agentId: link, ...(secondOwner ? { secondOwner: true } : {}) }); toast(`${r.company} approved. ${r.owner} can log in now.${done && done.bankKept ? ` ${done.agent.name}'s bank details already saved are kept; the ones sent stay with this request.` : ''}`); mount(box, { onCount, onApproved }); onApproved(); } catch (err) { msg.textContent = err.message; e.target.disabled = false; }
       });
+      // Round 17 (11 Dec 2026): Escape in the open reason closes it (the reason kept for a second try) and gives the keyboard back to
+      // Refuse, as every other box of the agent parts does (round 15); the page around it is not closed.
+      el.querySelector('[data-role="reason"]').addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault(); e.stopPropagation();
+        const b = el.querySelector('[data-act="refuse"]');
+        el.querySelector('[data-role="refuse"]').hidden = true;
+        msg.textContent = '';
+        b.textContent = 'Refuse';
+        b.focus();
+      });
       el.querySelector('[data-act="refuse"]').addEventListener('click', async (e) => {
         const area = el.querySelector('[data-role="refuse"]');
         if (area.hidden) { area.hidden = false; e.target.textContent = 'Refuse with this reason'; el.querySelector('[data-role="reason"]').focus(); return; }

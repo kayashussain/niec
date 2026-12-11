@@ -169,7 +169,8 @@ test('Business Development: the agents\' students only, notes and tasks only, a 
   assert.strictEqual((await bd('GET', '/dashboard')).location, '/bd/dashboard');
   assert.strictEqual((await bd('GET', '/partners')).location, '/bd/partners');
   assert.strictEqual((await bd('GET', '/bd/partners')).status, 200);
-  assert.match((await bd('GET', '/agents')).location, /^\/today/);
+  // Round 17: Admin's Agents address opens BD's own Partners (it used to send BD to Today with "only Admin"); never the full page.
+  assert.strictEqual((await bd('GET', '/agents')).location, '/bd/partners');
   // Another team never opens BD's pages.
   const asha = await client('asha');
   assert.match((await asha('GET', '/bd/dashboard')).location, /^\/today/);
