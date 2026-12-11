@@ -34,9 +34,16 @@ const money = (n, cur = 'GBP') => (n ? `${cur === 'GBP' ? '£' : `${cur} `}${Num
 const IntakeWindow = require('./intake-window');
 // Version 1.3 (the owner, 2 Dec 2026): the seasons READ are the one worked on and the two after it (January, May and September 2027 from
 // 28 Nov 2026), so a university whose deadline has passed can show the next intake. Which one a page shows is decided on the page (fact-present.js liveSeason).
-const isJan = (s) => IntakeWindow.readParts().some((p) => p.startsWith(s));
-// A start month in the one spelling every page reads ("Apr-27" -> "April 2027"; 11 Dec 2026).
-const startName = (s) => IntakeWindow.startName(tidy(s));
+const isJan = (s) => { const parts = IntakeWindow.readParts(); return parts.some((p) => p.startsWith(s)) || parts.some((p) => p.startsWith(intakeWords(s))); };
+// A start month in the one spelling every page reads ("Apr-27" -> "April 2027"; 11 Dec 2026). A portal may also write the intake around
+// the month ("May Intake 2027", "Intake: May 2027", "2027 May", "May 2027 intake"): the word "intake" goes and the year moves after the
+// month, so such a course is not lost for its spelling (11 Dec 2026, the April/May measure: every Route2Uni course read was January).
+const intakeWords = (s) => {
+  const t = tidy(s).replace(/\bintakes?\b\s*:?/gi, ' ').replace(/\s+/g, ' ').trim();
+  const m = /^(\d{4})[\s\-/,]+([A-Za-z]{3,9})\.?$/.exec(t);
+  return m ? `${m[2]} ${m[1]}` : t;
+};
+const startName = (s) => IntakeWindow.startName(intakeWords(s));
 // Adventus filters its intakes by calendar quarter ("2027 Q1: Jan, Feb, Mar"): the quarters of the intake worked on.
 const QUARTER_MONTHS = ['Jan, Feb, Mar', 'Apr, May, Jun', 'Jul, Aug, Sep', 'Oct, Nov, Dec'];
 const adventusIntakes = (w = IntakeWindow.readParts()) => {
@@ -173,7 +180,7 @@ function fromRoute2Uni(u) {
   // line headed by its intake when there is more than one.
   const periods = (u.intakePeriods || []).filter((i) => isJan(i.intakeName) && i.deadlineInfo);
   const deadlines = periods.flatMap((p) => tidy(p.deadlineInfo).split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean)
-    .map((l) => (periods.length > 1 || !IntakeWindow.readParts()[0].startsWith(p.intakeName) ? `${startName(p.intakeName)}: ${l}` : l)));
+    .map((l) => (periods.length > 1 || !IntakeWindow.readParts()[0].startsWith(startName(p.intakeName)) ? `${startName(p.intakeName)}: ${l}` : l)));
   const courses = (u.courses || []).filter((c) => isJan(c.intakeName)).map((c) => ({ name: tidy(c.name), level: r2uLevel(c.courseLevelName), start: startName(c.intakeName), campus: tidy(c.cityName || c.campusLocation || '') }));
   return finish(per, courses, deadlines);
 }
@@ -242,17 +249,61 @@ async function route2uniSession(fetchImpl, user, pass) {
   // only (January 2027: every Real Dreams page had January courses and nothing else). The university is read as before, then once more
   // with every intake (`activeIntake=false`); the courses and dates of both are put together, each once. When the second answer fails
   // or adds nothing, the reading is exactly what it was.
-  return async (id) => {
-    const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers });
+  // The same evening (the measure after the Read now of 10:40 UTC): all 32 Real Dreams readings still held January 2027 only, so the
+  // second request added nothing (a portal that reads "false" as a word that is there, or one that lists the open intake only). Two
+  // more ways are tried, each a read only, each joined once: the address with no intake word at all (as the reader of 17 Nov 2026 asked
+  // it), and, for an intake Route2Uni lists among the university's intake periods with an id but gives no course of, the address
+  // naming that intake's id (`intakeId`, at most 3 a university). What came back is counted (`stats`) and written in Activity after the
+  // reading, so the next look tells whether Route2Uni has later intakes at all. Untested against the real portal (not reachable from
+  // where this was written): a way it does not know is answered with an error or the same courses, and changes nothing.
+  const stats = { universities: 0, periods: {}, courses: {}, added: { all: 0, plain: 0, byId: 0 }, byIdAsked: 0, byIdFailed: 0 };
+  const count = (where, list, key) => { (list || []).forEach((x) => { const k = startName(key(x)) || '(no intake given)'; where[k] = (where[k] || 0) + 1; }); };
+  const ask = async (url) => {
+    try { const r = await fetchImpl(url, { headers }); if (!r.ok) return null; const j = await r.json(); return j && j.data && typeof j.data === 'object' ? j.data : null; } catch (e) { return null; }
+  };
+  const readOne = async (id) => {
+    const base = `https://portal.route2unigroup.com/api/universities/${id}`;
+    const res = await fetchImpl(`${base}?activeIntake=true`, { headers });
     if (!res.ok) throw new Error(`Route2Uni answered ${res.status}`);
     const first = (await res.json()).data;
-    let more = null;
-    try {
-      const r2 = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=false`, { headers });
-      if (r2.ok) more = (await r2.json()).data;
-    } catch (e) { /* the active intake alone, as before */ }
-    return joinRoute2Uni(first, more);
+    stats.universities += 1;
+    let joined = first;
+    const add = (more, kind) => {
+      if (!more) return;
+      const was = ((joined && joined.courses) || []).length;
+      joined = joinRoute2Uni(joined, more);
+      stats.added[kind] += Math.max(0, ((joined && joined.courses) || []).length - was);
+    };
+    add(await ask(`${base}?activeIntake=false`), 'all');
+    add(await ask(base), 'plain');
+    // An intake period with an id and no course yet: asked by its id (only the seasons read: January, April/May, September).
+    const withCourses = new Set(((joined && joined.courses) || []).map((c) => startName(c.intakeName).toLowerCase()));
+    const idOf = (p) => p && (p.intakeId != null ? p.intakeId : p.intakePeriodId != null ? p.intakePeriodId : p.id);
+    const missing = ((joined && joined.intakePeriods) || []).filter((p) => idOf(p) != null && isJan(p.intakeName) && !withCourses.has(startName(p.intakeName).toLowerCase())).slice(0, 3);
+    for (const p of missing) {
+      stats.byIdAsked += 1;
+      const more = await ask(`${base}?activeIntake=false&intakeId=${encodeURIComponent(idOf(p))}`);
+      if (!more) stats.byIdFailed += 1;
+      add(more, 'byId');
+    }
+    count(stats.courses, joined && joined.courses, (c) => c.intakeName);
+    (((joined && joined.intakePeriods) || [])).forEach((p) => { const k = startName(p.intakeName) || '(no name)'; const s = stats.periods[k] || (stats.periods[k] = { n: 0, open: 0 }); s.n += 1; if (p.active) s.open += 1; });
+    return joined;
   };
+  readOne.stats = stats;
+  return readOne;
+}
+// What Route2Uni gave in one reading, in plain words for Activity (11 Dec 2026): the intakes it lists and the courses per intake.
+function route2uniLines(stats) {
+  if (!stats || !stats.universities) return [];
+  const months = (o) => Object.keys(o).sort((a, b) => monthKey(a) - monthKey(b));
+  const periods = months(stats.periods).map((k) => `${k} at ${stats.periods[k].n}${stats.periods[k].open ? ` (open at ${stats.periods[k].open})` : ''}`).join(', ');
+  const courses = months(stats.courses).map((k) => `${k} ${stats.courses[k]}`).join(', ');
+  const later = Object.keys(stats.courses).filter((k) => IntakeWindow.readParts().slice(1).some((p) => p.startsWith(k)));
+  return [
+    `Route2Uni (Real Dreams), ${stats.universities} universities: intakes listed: ${periods || 'none'}; courses by intake: ${courses || 'none'}.`,
+    `Route2Uni: the readings for every intake added ${stats.added.all + stats.added.plain + stats.added.byId} courses (every intake ${stats.added.all}, the address with no intake word ${stats.added.plain}, by intake id ${stats.added.byId}${stats.byIdAsked ? `; ${stats.byIdAsked} intake ids asked, ${stats.byIdFailed} not answered` : ''}).${later.length ? '' : ' It gave no course of a later intake: ask Real Dreams for its April/May and September lists.'}`,
+  ];
 }
 // Adventus signs in with its own form; the session is kept in a small cookie jar (only the app.adventus.io cookies: the same login
 // also clears older adventus.io ones, which must not clear the new session).
@@ -438,7 +489,9 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
       const d = read();
       write({ runs: [{ at: now().toISOString(), started, by, ok, read: out.read, kept: out.kept, failed: out.failed.slice(0, 20), ...(out.loginFailed ? { loginFailed: true } : {}), ...(out.shrunk.length ? { shrunk: out.shrunk.slice(0, 20) } : {}) }, ...(d.runs || [])].slice(0, 20) });
       if (out.shrunk.length) record([`Kept as they were, because the partner now lists far fewer courses (please check): ${out.shrunk.slice(0, 10).join('; ')}`]);
-      record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped]);
+      const r2u = sessions['Real Dreams'] && sessions['Real Dreams'].stats;
+      if (r2u && r2u.universities) out.route2uni = r2u;
+      record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped, ...route2uniLines(r2u)]);
       console.log(`[partner refresh] ${out.read} updated, ${out.kept} kept, ${out.failed.length} failed`);
       try { await onRun(out); } catch (e) { /* telling Admin never stops the refresh */ }
       return out;
@@ -456,4 +509,4 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
   return { run, due, tick, interrupted, isRunning: () => Boolean(running), enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
 }
 
-module.exports = { adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, addSeasons, joinRoute2Uni, courseKey, sortStarts };
+module.exports = { route2uniLines, intakeWords, adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, addSeasons, joinRoute2Uni, courseKey, sortStarts };

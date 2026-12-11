@@ -91,7 +91,10 @@ function perPartner(universities, seasons, pageData) {
   return out;
 }
 const ORDER = ['Real Dreams', 'Adventus', 'Apply Board', 'Navitas toolkit', 'Own page'];
-function coverage({ universities, seasons, list, pageData, sinceUniversities = null, since = null, runs = [], duplicates = 0, now = new Date() }) {
+// `askOf(u)` (Admin and the Manager): for a page naming an intake with no course list, who to ask and where to look ({ partner, email,
+// website }), so the Coverage window can offer "Ask the partner" (the person's own email, written for them; nothing is sent by itself)
+// and "Check the university's page" (11 Dec 2026, the owner: "go deep on the intake").
+function coverage({ universities, seasons, list, pageData, sinceUniversities = null, since = null, runs = [], duplicates = 0, now = new Date(), askOf = null }) {
   const intakes = seasons.map((s) => {
     const rows = list(s);
     const withCourses = rows.filter((u) => u.courseCount > 0);
@@ -123,8 +126,10 @@ function coverage({ universities, seasons, list, pageData, sinceUniversities = n
     });
     gaps.sort((a, b) => (b.noFee + b.noEntry) - (a.noFee + a.noEntry) || a.name.localeCompare(b.name));
     const names = (xs) => xs.map((u) => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name));
+    const byUni = new Map(universities.map((u) => [u.id, u]));
+    const asked = (xs) => names(xs).map((x) => { let a = null; try { a = askOf ? askOf(byUni.get(x.id) || x) : null; } catch (e) { a = null; } return a ? { ...x, ...a } : x; });
     return { code: s.code, title: s.title, range: s.range, withCourses: withCourses.length, named: named.length, none: none.length, courses, open, noFee, noEntry, noDate,
-      namedList: names(named), noneList: names(none), gaps: gaps.slice(0, 12) };
+      namedList: asked(named), noneList: names(none), gaps: gaps.slice(0, 12) };
   });
   const nowBy = perPartner(universities, seasons, pageData);
   const thenBy = sinceUniversities ? perPartner(sinceUniversities, seasons, pageData) : null;
