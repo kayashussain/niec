@@ -691,3 +691,19 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     capital ("Not Interested"), longer as sentences (I, countries, months, days, short forms). Only what a save changes is touched;
     what was saved before is tidied once by `scripts/tidy-capitals.js <data folder> [--write]` (names and places only, never notes,
     "Where exactly" or the platform; a dated copy first and a change list). See `test/answer-86-capitals.test.js`.
+
+## The owner's answer (11 Dec 2026, answer 87: Partners, the professional redesign)
+
+87. **Build A2 + B + C** of the design canvas "Partners, a professional redesign" (claude.ai artifact ReJFNRKp7mP3jfmFNesdWN), approved by the
+    owner. **A2, the list:** the season shown on top (a switch of the intakes), one summary panel (active partners, students placed, visas, to
+    complete), a small chart of students by university partner, underlined tabs (Universities, B2B partners, Agents, Apply through) with a
+    search, one quiet row per partner (logo, name with an active dot, the place, students large, a students-to-visa bar with "1 visa of 13 ·
+    10 offers", what is still missing in amber, one link: Email or Portal); logins move off the list into the partner's page. **B, one
+    partner as a full page** (in place of the side panel): a header with logo, status, type, Open portal and Edit, and its numbers (visas by
+    intake, commission range, universities with a rate); tabs Overview, Commission, Students, Contacts and login, Agreement; the commission
+    table full width (search, level, tier ladders); a short "To complete" list in place of boxes saying Not entered yet; Stop working with
+    at the foot. **C, in Apply through:** every university the B2B partners offer (one row each, a university of one partner too), one
+    column per partner with its commission for the intake chosen (a rate or range; "No rate saved"; "Not offered"), the best marked, a
+    search, intake and level choices, filters (All, A better rate exists, One partner only); the star shows who we apply through and a click
+    on another star changes Apply through after a question ("Apply to X through Y instead of Z?"), recorded in Activity. Admin and the
+    Manager only for commission and C, as before; every team's rights and all data unchanged; nothing changes by itself.
