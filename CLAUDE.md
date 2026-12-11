@@ -673,3 +673,15 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     lines on a BD login's Today only), `bd-agent-panel.js` (Partners > Agents: an "Agent health" button beside Add agent, and Onboarding in
     an opened agent), `bd.css`. Stored in `agent-bd.json` (`{ agents: { <id>: { checks, contacts } } }`, daily copy `agent-bd-*.json.gz`,
     `agentBd` in every daily backup). See `test/bd-85.test.js`.
+
+## The owner's answers (11 Dec 2026, morning, answer 86: the agent portal approved)
+
+86. **The agent portal is approved to go into master and live** (the owner, 11 Dec 2026, after the night's rounds 2 to 13 and the
+    design board "Agent portal, every screen"), with Business Development built but **switched off** until the owner asks (76.7).
+    1. **The new stored data is approved:** registration requests; each agent's bank details (account number sealed), logo and
+       certificate (answer 83); `agentPayments` (earned, paid, payment requests with invoices, answer 81); and Business Development's
+       `agent-bd.json` (onboarding checklist and contact log, answer 85). Old data is not changed.
+    2. **A student an agent adds that NIEC already has** (another agent's or NIEC's own): the agent is told nothing about it; the
+       task to sort it out goes to Admin while Business Development is off, then to Business Development.
+    3. **The agent sees no Payment, CAS or Visa tab** on the card: only the steps (Payment made, CAS issued, Visa received), never
+       their dates, amounts or details.
