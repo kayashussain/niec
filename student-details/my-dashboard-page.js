@@ -269,7 +269,8 @@
       ['offers', m.offers, 'Offers', `${count(m.offered, 'student')} with an offer`],
       ['mocks', m.mocked, 'Mock interviews', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
-      ['payments', m.paid, 'Deposits paid', 'Payment date saved'], // decision 2: the saved date is the event, as on board B2
+      // Board B2's words for a branch (6 Dec 2026, decision 2); an agent reads no field name in capitals (round 10). Review 11.
+      ['payments', m.paid, 'Deposits paid', forAgent ? 'Payment date saved' : 'Payment Date saved'], // decision 2: the saved date is the event, as on board B2
       ['cas', m.cas, 'CAS received', m.students ? `${P(pctOf(m.cas, m.students))} of students` : 'No students yet'], // never "- of students" (full check, branches 9)
       ['visas', m.visas, 'Visas received', m.visaNo ? `${num(m.visaNo)} refused` : 'None refused'],
     ];
@@ -401,7 +402,7 @@
   // One line for each university the branch applied to, ending with the intake's own total.
   function universitiesCard(it) {
     const m = it.m;
-    const c = card(`Universities · ${intakeName(it.label)}`, 'One line for each university applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.', 'bd-card');
+    const c = card(`Universities · ${intakeName(it.label)}`, `One line for each university ${forAgent ? '' : 'the branch '}applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.`, 'bd-card');
     const rows = it.universities.map((u) => ({ cells: [cell(el('b', '', u.name)), cell(String(u.applications)), cell(String(u.offers)), cell(ratePill(u.offerRate)), cell(String(u.fin)), cell(String(u.passed)), cell(ratePill(u.passRate)), cell(String(u.lodged)), cell(String(u.visas)), cell(ratePill(u.visaRate))] }));
     if (!rows.length) { c.append(el('p', 'md-quiet', 'No application has been made yet.')); return c; }
     rows.push({ cls: 'is-total', cells: [cell(el('b', '', 'All universities')), cell(String(m.applications)), cell(String(m.offers)), cell(ratePill(m.offerRate)), cell(String(m.fin)), cell(String(m.passed)), cell(ratePill(m.passRate)), cell(String(m.lodged)), cell(String(m.visas)), cell(ratePill(m.visaRate))] });
@@ -527,8 +528,11 @@
   }
 
   let drawAll = () => {};
+  // An agent's Dashboard is a branch's page (answer 84); only its own words differ (review 11: the branch keeps its words).
+  let forAgent = false;
   function branchPage(d, page) {
     const draw = () => {
+      forAgent = !!d.agent;
       // The tabs are newest first by the intake's start; the page opens on the current intake (the newest sheet), as Today does.
       const it = d.branch.intakes.find((i) => i.name === chosen) || d.branch.intakes.find((i) => i.current) || d.branch.intakes[0];
       const head = el('header', 'tda-top bd-top');
