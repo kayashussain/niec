@@ -293,7 +293,7 @@ test('round 12 fixes 4, 5, 6, 9 and 11: the agent\'s card says one count, what h
   assert.match(src, /data\.can\.owner && data\.steps && data\.steps\.visa[\s\S]{0,200}'\/agent\/commission#agEarn'[\s\S]{0,60}'See Your earnings'/);
   // 11: gaps past the Application Stage, and an optional detail.
   assert.match(src, /\$\{agentDocsDue\(\) \? 'to send' : 'not on file'\}/);
-  assert.match(src, /if \(data\.can\.agent\) \{ dd\.classList\.add\('is-none', 'is-ask'\); dd\.textContent = 'Not given yet'; return; \}/);
+  assert.match(src, /if \(data\.can\.agent\) \{ dd\.classList\.add\('is-none', 'is-ask'\); dd\.textContent = missing \? 'Not given yet' : 'Not given yet \(optional\)'; return; \}/);
 });
 
 test('round 12 fix 8: the bell tells a day-only event by its day', () => {
@@ -308,7 +308,7 @@ test('round 12 fix 8: the bell tells a day-only event by its day', () => {
 
 test('round 12 fixes 9 and 10: Commission\'s Your earnings button, pence in full, an answered request is never "waiting"', () => {
   const src = read('agent-sic-page.js');
-  assert.match(src, /go\.href = '#agEarn';[\s\S]{0,80}go\.textContent = 'Your earnings';/);
+  assert.match(src, /go\.href = `\$\{location\.pathname\}#agEarn`;[\s\S]{0,80}go\.textContent = 'Your earnings';/);
   // Run the page's own statement drawing on a made-up answer.
   const window = {};
   vm.runInNewContext(src, { window, document: { readyState: 'complete', getElementById: () => null, createElement: () => ({}) }, location: { hash: '' }, console, URLSearchParams });
