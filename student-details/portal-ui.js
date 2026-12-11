@@ -242,7 +242,12 @@
       // A message that a form cannot be saved yet ("Choose where it ran.") is brought into sight: in a long window it was written below
       // the fold, so Save seemed to do nothing (the live check of 5 Dec 2026). Every window gets this, whatever page made it.
       const seen = new WeakMap();
+      // Its message line is read out by a screen reader when it is written ("Choose where it ran.", "Saved"): a live line, set before
+      // anything is written in it (the a11y check of 11 Dec 2026). One already marked (role alert or status) keeps its own.
+      const live = () => body.querySelectorAll('.p-msg:not([aria-live]):not([role])').forEach((m) => m.setAttribute('aria-live', 'polite'));
+      live();
       new MutationObserver(() => {
+        live();
         body.querySelectorAll('.p-msg.error, [role="alert"]').forEach((m) => {
           const text = m.textContent.trim();
           if (!text || seen.get(m) === text) return;
@@ -445,7 +450,6 @@
     const labelOf = (id) => (teams.find((t) => t.id === id) || { label: id === 'head' ? 'Admin' : id }).label;
     const route = el('div', 'td-route');
     // A small chevron icon between the names, as Chrome draws a path (the QA review of 6 Dec 2026: no typed arrow character).
-    // The arrow is read as "to": an aria-label needs a role (axe, the agent round 4).
     const arrow = () => { const a = el('span', 'td-arrow'); a.setAttribute('role', 'img'); a.setAttribute('aria-label', 'to'); a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.3 6.7 14.6 12l-5.3 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return a; };
     route.append(el('span', 'td-from-who', fromName));
     (Array.isArray(task.route) ? task.route : []).forEach((id) => route.append(arrow(), el('span', 'td-was', labelOf(id))));

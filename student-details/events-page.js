@@ -11,6 +11,7 @@
   let data = null;
   let show = 'all';
   let open = null; // the event open in its own view
+  let openedFrom = null; // what had the keyboard in the list when it was opened (given back on closing)
   let find = ''; // the words typed in the search box of the list
   // The intake shown (the owner, 17 Nov 2026: Events and marketing intake by intake, All as a choice): the id of an intake tab, or
   // 'all'. Answer 73 (the owner, 10 Dec 2026): it opens on the season worked now (the server's currentIntake, as every page with an
@@ -81,7 +82,7 @@
   // does a click anywhere on the row.
   function eventRow(a) {
     const r = el('tr', 'ev-row');
-    const go = () => window.NiecUI.swap(() => { openEvent(a.id); window.scrollTo({ top: 0 }); });
+    const go = () => { const from = document.activeElement; window.NiecUI.swap(() => { openEvent(a.id, { focus: true }); window.scrollTo({ top: 0 }); openedFrom = from; }); };
     const name = el('td');
     const wrap = el('div', 'ev-namecell');
     const words = el('div', 'ev-namewords');
@@ -180,7 +181,7 @@
   // ---- one event: its figures, its follow-up, and the upload of its students ----
   // The design of 6 Dec 2026 ("One event opened: its figures and Follow-up"): the name with its tags, Edit and Upload the inquiry list
   // at the top, four figures, then on the left how far its students got and who followed them up, and on the right the follow-up.
-  function openEvent(id) {
+  function openEvent(id, { focus = false } = {}) {
     const a = data.activities.find((x) => x.id === id);
     if (!a) return;
     open = a;
@@ -230,10 +231,13 @@
     people.append(listBox);
     const cols = el('div', 'ev-cols'); cols.append(side, people);
     v.replaceChildren(back, head, ...(tools ? [tools.status] : []), figs, cols);
+    // The keyboard goes with the page (the a11y check of 11 Dec 2026): it was left on the hidden list, so the next Tab started at the
+    // page's top. Now it is on "Events and marketing" (back), and back on the event's name in the list when the event is closed.
+    if (focus) back.focus({ preventScroll: true });
     if (tools) tools.bindDrop(v);
     loadPeople(a, listBox, whoList);
   }
-  function closeEvent() { open = null; $('eventView').hidden = true; $('eventView').replaceChildren(); $('listView').hidden = false; window.scrollTo({ top: 0 }); }
+  function closeEvent() { const from = openedFrom; openedFrom = null; open = null; $('eventView').hidden = true; $('eventView').replaceChildren(); $('listView').hidden = false; window.scrollTo({ top: 0 }); if (from && from.isConnected && $('listView').contains(from)) from.focus({ preventScroll: true }); }
 
   // Where each student of the event stands in the follow-up (worked out on the server from the stage, the notes and the messages).
   // The tiles above the table filter it; those never contacted come first.

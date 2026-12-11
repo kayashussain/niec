@@ -793,7 +793,7 @@
     // state, the day and time, who took it, the answer after it) stays on each mock's line.
     // The Simple card: one line per mock, "Mock 1" on the left; on the right what happened ("Done 28 Jun 2026" in green, "Booked ...",
     // "Not yet" in grey) with the feedback written under it, then who took it.
-    const list = el('dl', 'nc-rows lg-mock-list'); // a list of terms (each line's Mock N and what happened): axe, the agent round 4
+    const list = el('dl', 'nc-rows lg-mock-list'); // a list of terms (dt) and what happened (dd), as the profile's rows (the a11y check of 11 Dec 2026)
     // A booking's time as Today and Bookings write it ("3:30 PM", not "15:30"; night review, 7 Dec 2026).
     const time12 = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); if (!m) return String(t || ''); const hh = Number(m[1]); return `${hh % 12 || 12}:${m[2]} ${hh < 12 ? 'AM' : 'PM'}`; };
     const mockLine = (n, chip, when, fb, bits) => {
@@ -1632,12 +1632,13 @@
     line(money, 'Scholarship', minus('SCHOLARSHIP', f.scholarship));
     line(money, 'Early Bird Discount', minus('EARLY BIRD DISCOUNT', f.earlyBird));
     line(money, 'Additional Discount', minus('ADDITIONAL DISCOUNT', f.additional));
-    const sum = el('div', 'nc-money-sum');
+    // Net Fee, Paid and Remaining: a list of its own right under the four parts (a dl may hold only its rows, never a box of rows;
+    // the a11y check of 11 Dec 2026). The same grey box in the same place.
+    const sum = el('dl', 'nc-money-sum');
     line(sum, 'Net Fee', f.hasFee ? pounds(f.net) : null, 'is-total');
     line(sum, 'Paid', pounds(f.paid));
     line(sum, 'Remaining', f.hasFee ? pounds(f.remaining) : null, 'is-total');
-    money.append(sum);
-    sec.append(money);
+    sec.append(money, sum);
     if ((f.unclear || []).length) sec.append(el('p', 'nc-warn', `Not clear: ${f.unclear.map((c) => F.columnLabel ? F.columnLabel(c) : c).join(', ')}. Correct it with Edit payment, so the Net Fee can be worked out.`));
     const ih = el('div', 'nc-sec-head nc-sec-head-2'); ih.append(el('h2', '', 'Installments'));
     sec.append(ih);
@@ -1903,7 +1904,19 @@
       // The keyboard goes back to "..." before the action, so a question it asks gives it back there on Cancel; a save the server refuses
       // has said why already (save()), so it is not also an uncaught error (the deep review of 9 Dec 2026).
       items.forEach(([label, fn, danger]) => { const it = h('button', { class: `lg-menu-item${danger ? ' is-danger' : ''}`, type: 'button', role: 'menuitem' }, label); it.addEventListener('click', () => { closeMenu(); b.focus({ preventScroll: true }); Promise.resolve().then(fn).catch(() => { /* said by save() */ }); }); m.append(it); });
-      cell.append(m); openMenu = m;
+      // By keyboard, as the documents' Change menu (the a11y check of 11 Dec 2026): Escape gave the keyboard back to nowhere (no
+      // `opener`), so it fell to the page's top; now Escape and Tab go back to "...", the arrows, Home and End move between the items.
+      const all = () => [...m.querySelectorAll('[role="menuitem"]')];
+      all().forEach((it) => { it.tabIndex = -1; });
+      m.addEventListener('keydown', (e) => {
+        const list = all(); const at = list.indexOf(document.activeElement);
+        const to = { ArrowDown: (at + 1) % list.length, ArrowUp: (at - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[e.key];
+        if (to !== undefined && list.length) { e.preventDefault(); list[to].focus({ preventScroll: true }); return; }
+        if (e.key === 'Tab') { closeMenu(); b.focus({ preventScroll: true }); }
+      });
+      m.opener = b;
+      cell.append(m); openMenu = m; b.setAttribute('aria-expanded', 'true');
+      new MutationObserver((_, o) => { if (!m.isConnected) { b.setAttribute('aria-expanded', 'false'); o.disconnect(); } }).observe(cell, { childList: true });
       const first = m.querySelector('button'); if (first) first.focus();
     });
     cell.append(b);
@@ -2368,6 +2381,11 @@
     // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
+    // A combobox says whether its list is open and which list it is (the a11y check of 11 Dec 2026).
+    if (!pick.id) pick.id = 'pp-pick-' + Math.random().toString(36).slice(2, 9);
+    input.setAttribute('aria-controls', pick.id);
+    input.setAttribute('aria-expanded', 'false');
+    new MutationObserver(() => input.setAttribute('aria-expanded', String(!pick.hidden))).observe(pick, { attributes: true, attributeFilter: ['hidden'] });
     input.addEventListener('keydown', (e) => {
       const opts = [...pick.querySelectorAll('.p-pick-i')];
       const at = opts.findIndex((o) => o.classList.contains('is-key'));
