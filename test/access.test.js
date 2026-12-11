@@ -227,8 +227,9 @@ test('someone in two teams sees both teams students and may use both teams moves
   const both = { role: 'staff', departments: ['application', 'mock'] };
   assert.deepStrictEqual(ids(Teams.viewFor(both, book())), ['1', '2']);
   assert.deepStrictEqual(ids(Teams.viewFor({ role: 'staff', departments: ['application', 'followup'] }, book())), ['1', '3']);
-  assert.deepStrictEqual(Teams.statusChoices(both, 'Application Stage', []), ['Application Stage', 'Mock Stage', 'Defer', 'Withdrawn', 'Hold']);
-  assert.deepStrictEqual(Teams.statusChoices(both, 'Mock Stage', []), ['Mock Stage', 'Payment Stage', 'PCI Failed', 'Defer', 'Withdrawn', 'Hold']); // version 1.6: PCI Failed
+  // Answer 98 (11 Dec 2026): the Application and Mock Teams are offered every stage; what each stage needs decides.
+  assert.deepStrictEqual(Teams.statusChoices(both, 'Application Stage', Teams.ALL_STATUSES), Teams.ALL_STATUSES);
+  assert.deepStrictEqual(Teams.statusChoices(both, 'Mock Stage', Teams.ALL_STATUSES), Teams.ALL_STATUSES);
   assert.ok(Teams.canEdit(both, 'STUDENT ID') && Teams.canEdit(both, 'MOCK SCHEDULE 1') && !Teams.canEdit(both, 'GROSS FEE'));
   assert.strictEqual(Teams.viewKey({ role: 'staff', departments: ['mock', 'application'] }), Teams.viewKey(both));
 });
@@ -619,10 +620,11 @@ test('application and mock staff delete one student at a time and can send Mock 
   assert.ok(Teams.canDelete({ role: 'manager', departments: [] }), 'the Manager deletes, as Admin (version 1.6)');
   ['application', 'mock'].forEach((d) => {
     const w = { role: 'staff', departments: [d] };
-    assert.ok(!Teams.statusChoices(w, 'Mock Stage', ['x']).includes('Application Stage'), `${d}: no move back (the owner, 25 Nov 2026)`);
-    assert.ok(!Teams.checkMove(w, { [S]: 'Mock Stage' }, 'Application Stage').ok, d);
+    // Answer 98 (11 Dec 2026) replaces "no move back" (the owner, 25 Nov 2026): every stage, forward or back.
+    assert.ok(Teams.statusChoices(w, 'Mock Stage', Teams.ALL_STATUSES).includes('Application Stage'), `${d}: a move back`);
+    assert.ok(Teams.checkMove(w, { [S]: 'Mock Stage' }, 'Application Stage').ok, d);
   });
-  assert.ok(Teams.statusChoices(both, 'Mock Stage', ['x']).includes('Payment Stage'));
+  assert.ok(Teams.statusChoices(both, 'Mock Stage', Teams.ALL_STATUSES).includes('Payment Stage'));
 });
 
 test('Chitwan Branch deletes only its own student still at Inquiry with nothing applied for, one at a time; other branches delete nobody', () => {

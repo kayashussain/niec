@@ -172,7 +172,9 @@
     // Version 1.6 (the owner, 4 Dec 2026): a student who failed the pre-CAS interview ends at PCI Failed, only with the Pre-CAS
     // Interview recorded as Fail (stageNeeds, the same for everyone). Recording Fail never moves the stage by itself.
     { dept: 'mock', from: 'Mock Stage', to: 'PCI Failed' },
-    // (No move back: the Application Team moves a student to Mock Stage, Defer, Withdrawn or Hold, the Mock Team to Payment Stage, Defer, Withdrawn or Hold: the owner, 25 Nov 2026.)
+    // (No move back: the Application Team moves a student to Mock Stage, Defer, Withdrawn or Hold, the Mock Team to Payment Stage, Defer, Withdrawn or Hold: the owner, 25 Nov 2026.
+    // Replaced by answer 98 (11 Dec 2026): these two teams move to every stage, forward or back (movesEveryStage below); their entries
+    // here now only give the "are you sure?" question of the move.)
     // The Follow-up Team moves its own students on: an inquiry who decides goes to the Application Team; a student who waits goes to
     // Defer and comes back; one who stops goes to Withdrawn (the owner, 15 Nov 2026: every move waited for Admin).
     // A student who stops, waits or is put on hold can be moved by the team that has them (the owner, 18 Nov 2026: a student whose
@@ -558,18 +560,31 @@
     return d && DEPARTMENTS[d] ? DEPARTMENTS[d].start : '';
   }
 
+  // Answer 98 (the owner, 11 Dec 2026, replacing decision 1 for these two teams): the Application Team and the Mock Team move a student
+  // they may change to every stage, forward or back, with the rules every account has (stageNeeds); the Follow-up Team, Business
+  // Development, agents and read-only accounts keep MOVES. A move of MOVES keeps its "are you sure?" question (warnIfBlank, mockReady's
+  // feedback); a refusal comes only from stageNeeds, the same for everyone (mockReady's Fail was already one of its rules).
+  const EVERY_STAGE_DEPARTMENTS = ['application', 'mock'];
+  const movesEveryStageOf = (team) => Boolean(team && !team.readOnly && !team.watchOnly && !team.agent
+    && team.departments.some((d) => EVERY_STAGE_DEPARTMENTS.includes(d)));
+  const movesEveryStage = (x) => movesEveryStageOf(teamOf(x));
+
   // The statuses this account may pick for a student currently at `status` (including staying put).
   function statusChoices(x, status, all, row = null) {
     const team = teamOf(x);
     if (!team) return all;
     if (row && !team.readOnly && ownedByBranch(team, row)) return all; // a branch moves its own students freely
+    if (movesEveryStageOf(team)) return all; // answer 98: needs() decides, as for a branch
     const to = MOVES.filter((m) => team.departments.includes(m.dept) && m.from === status).map((m) => m.to);
     return [...new Set([status, ...to])].filter(Boolean);
   }
 
   // Checks moving `row` from status `from` (its current one unless given) to `to`, with the row's
   // details as they'll be saved. { ok: false, message } refuses it; { ok: true, confirm } asks first.
-  function checkMove(x, row, to, from = String((row && row[STATUS]) || '').trim()) {
+  // `opts.unseen` (answer 98): `row` is a team's view (All Students' page, teamChanges), without the columns the team never sees (the
+  // Payment, CAS and Visa days; the Mock columns for the Application Team): what it cannot see is left to the server, whose own check
+  // (server.js, with the student as stored) refuses it in the same words. Only for the Application and Mock Teams.
+  function checkMove(x, row, to, from = String((row && row[STATUS]) || '').trim(), opts = {}) {
     const team = teamOf(x);
     to = String(to ?? '').trim();
     // Version 1.6: what each stage needs (stageNeeds) holds for every account, Admin included (before, Admin moved freely).
@@ -581,6 +596,23 @@
       // Several steps at once, but never past what proves the step (the review of 21 Nov 2026: a branch moved a student from Inquiry to
       // Visa Issued with nothing filled in, and they were counted as a visa): stageNeeds, the same rules as everyone's.
       return needs();
+    }
+    if (movesEveryStageOf(team)) { // answer 98
+      if (!ALL_STATUSES.includes(to)) return { ok: false, message: 'That is not one of the stages.' };
+      const n = stageNeeds(row || {}, to, from);
+      // Never sent to these teams: the Payment, CAS and Visa columns; to the Application Team, the Mock columns of a student it only
+      // looks at. A column absent from the view for that reason is the server's to check; any other blank is refused here.
+      const unseen = (c) => Boolean(opts.unseen && row) && !(c in row) && (STAGE_SET().has(c) || (c === 'PRE CAS INTERVIEW' && !team.departments.includes('mock')));
+      n.missing = n.missing.filter((c) => !unseen(c));
+      if (unseen('PRE CAS INTERVIEW')) { n.failed = false; n.notFail = false; }
+      const said = needsMessage(n, to);
+      if (said) return { ok: false, message: said };
+      const own = MOVES.find((m) => team.departments.includes(m.dept) && m.from === from && m.to === to);
+      const blanks = [...((own && own.warnIfBlank) || []), ...((own && own.ready) ? own.ready(row || {}).missing : [])]
+        .filter((c) => !unseen(c) && isBlank(row && row[c]));
+      return blanks.length
+        ? { ok: true, confirm: `These details are still empty:\n\n• ${[...new Set(blanks)].map(label).join('\n• ')}\n\nAre you sure this student should go to ${to}?` }
+        : { ok: true };
     }
     const move = MOVES.find((m) => team.departments.includes(m.dept) && m.from === from && m.to === to);
     if (!move) {
@@ -812,7 +844,7 @@
             // /api/students/:id/withdraw), which writes the reason and what the student said: a sheet save that sets Withdrawn (a stale
             // page, a crafted save) would leave the Follow-up Team "No reason written" (the workflow review of 8 Dec 2026).
             if (String(row[col] ?? '').trim() === 'Withdrawn' && team && withdrawsAny(x, before) && !ownedByBranch(team, before)) { errors.push(WITHDRAW_BY_WINDOW); return; }
-            const check = checkMove(x, { ...row, [SOURCE]: before[SOURCE] }, String(row[col] ?? '').trim(), String(before[col] ?? '').trim()); // ownership is by what the server has
+            const check = checkMove(x, { ...row, [SOURCE]: before[SOURCE] }, String(row[col] ?? '').trim(), String(before[col] ?? '').trim(), { unseen: true }); // ownership is by what the server has; answer 98: the days this view lacks are checked by server.js with the stored student
             // The whole message, its list on one line: the first line alone ended "Please fill these first:" with nothing after it (the
             // workflow review of 8 Dec 2026, a page that was behind).
             if (!check.ok) { errors.push(check.message.replace(/:\n\n• /, ': ').replace(/\n• /g, ', ')); return; }
@@ -1027,6 +1059,6 @@
     CARD_TABS, MOCK_COLUMNS, PAYMENT_COLUMNS, CAS_COLUMNS, VISA_COLUMNS, STAGE_TAB_COLUMNS, cardTabs, seesStageTabs, followupGivesTask, FOLLOWUP_TASK_REFUSAL, followupSends, FOLLOWUP_SEND_REFUSAL, seesStageTabsSomewhere, hasAdminRights, STAGE_NOTE, maskRemark, stageRowFor, maskAnswer, INSTALLMENTS, ORDINALS, INSTALLMENT_DATE, INSTALLMENT_AMOUNT, PAID_THROUGH, PAID_THROUGH_CHOICES,
     DEPARTMENTS, MOVES, STATUS, ALL_STATUSES, LINE_STAGES, LEFT_STAGES, ENDED_STAGES, WORK_STATUSES, CHOICES, DATE_ORDER, isoDay, dayWords, stageNeeds, needsMessage, heldBy, rowProblem, addProblem, START_STAGES, ADD_STAGES, NEW_STUDENT_COLUMNS, ROW_COLORS, ownTeamApplication, ownTeamFollowup, ownTeamMock, ownTeamBranch,
     who, kindOf, canDelete, deleteRefusal, canColor, isAdmin, isManager, isStudent, isReadOnly, teamOf, viewKey, seesRow, canEdit, addableDepartments, newStudentStatus,
-    statusChoices, checkMove, withdrawsAny, newestSheet, workedSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
+    statusChoices, checkMove, movesEveryStage, withdrawsAny, newestSheet, workedSheet, viewFor, inView, teamChanges, sheetViewFor, browsesAll, browseLastColumn, worksOn, seesRowOnEarlier,
   };
 });

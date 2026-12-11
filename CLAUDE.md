@@ -11,6 +11,7 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
 ## The owner's decisions (29 Nov 2026)
 
 1. **Payment Stage, CAS Stage, CAS Issued, Visa Lodge and Visa Issued / Rejected are worked by Admin.** No team owns them.
+   (Answer 98, 11 Dec 2026, changes this for the Application Team and the Mock Team: they move a student to every stage.)
 2. **A stage is not an event.** Moving a student to Payment Stage is not the same as the student paying; moving to CAS Stage is not
    the same as requesting the CAS; moving to Visa Lodge / Visa stage is not the same as receiving the visa. A stage move must never
    write or assume a date (Payment Date, CAS Requested / Received Date, Visa Lodge / Received Date). The date is what was actually
@@ -818,3 +819,14 @@ Code comments and test names written on the agent branch before 11 Dec 2026 say 
     an agent, Business Development or a read-only account; the server refuses them (403, in plain words). The list of intakes is the one
     Admin gets; the move itself is answer 78's (every cell kept, the stage unchanged, one history line and one Activity line naming who).
     `intakeRight` in portal-api.js; see `test/answer-97.test.js`.
+
+## The owner's answer (11 Dec 2026, answer 98: the Application and Mock Teams move to every stage)
+
+98. **The Application Team and the Mock Team may move a student to every stage, forward or back** (every stage in the list), on every
+    student they may change (every open intake on their All Students), **with the same rules every account has** (`stageNeeds` /
+    `needsMessage`: CAS Stage needs the Payment Date, answer 77; Visa Issued the Visa Received Date; nothing filled in by itself, decision
+    2; the "are you sure?" questions unchanged; Withdrawn through its reason window; a team's Defer of a student with an application waits
+    for Admin, answer 84). Replaces decision 1 for these two teams. The Mock Team's "mocks not written up" before Payment Stage is now a
+    question, not a refusal; a Pre-CAS Fail is still refused (for everyone). The days these teams cannot see are checked by the server with
+    the student as stored. The Follow-up Team (answers 40 and 41), Business Development, agents and read-only accounts are unchanged.
+    `movesEveryStage`, `statusChoices`, `checkMove` in shared/teams.js; see `test/answer-98.test.js`.

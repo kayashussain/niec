@@ -28,20 +28,18 @@ test('the Application Team and the Mock Team may move a student at any stage to 
       assert.ok(Teams.statusChoices(who, stage, Teams.ALL_STATUSES, row).includes('Withdrawn'), `${who.departments[0]}: ${stage} offers Withdrawn`);
       assert.strictEqual(Teams.checkMove(who, row, 'Withdrawn', stage).ok, true, `${who.departments[0]}: ${stage} to Withdrawn`);
     }
-    // Stages that were never theirs: Withdrawn is the only way out.
+    // Answer 98 (11 Dec 2026): every stage is offered, at any stage; what each stage needs decides (as for every account).
     for (const stage of ['Inquiry', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued', 'Defer', 'Hold']) {
-      assert.deepStrictEqual(Teams.statusChoices(who, stage, Teams.ALL_STATUSES, { [S]: stage }), [stage, 'Withdrawn'], `${who.departments[0]} at ${stage}`);
+      assert.deepStrictEqual(Teams.statusChoices(who, stage, Teams.ALL_STATUSES, { [S]: stage }), Teams.ALL_STATUSES, `${who.departments[0]} at ${stage}`);
     }
-    // Every other move stays refused.
-    assert.strictEqual(Teams.checkMove(who, { [S]: 'Inquiry' }, 'Application Stage', 'Inquiry').ok, false);
-    assert.strictEqual(Teams.checkMove(who, { [S]: 'Payment Stage' }, 'CAS Stage', 'Payment Stage').ok, false);
-    assert.strictEqual(Teams.checkMove(who, { [S]: 'Visa Lodge' }, 'Visa Issued', 'Visa Lodge').ok, false);
+    assert.strictEqual(Teams.checkMove(who, { [S]: 'Inquiry' }, 'Application Stage', 'Inquiry').ok, true);
+    assert.strictEqual(Teams.checkMove(who, { [S]: 'Payment Stage' }, 'CAS Stage', 'Payment Stage').ok, false, 'no Payment Date (answer 77)');
+    assert.strictEqual(Teams.checkMove(who, { [S]: 'Visa Lodge' }, 'Visa Issued', 'Visa Lodge').ok, false, 'no Visa Received Date');
     assert.ok(Teams.withdrawsAny(who));
     assert.ok(!Teams.withdrawsAny(who, { [S]: 'Withdrawn' }), 'not again');
   }
-  // The moves they had stay as they were.
-  assert.deepStrictEqual(Teams.statusChoices(APP, 'Application Stage', Teams.ALL_STATUSES).sort(), ['Application Stage', 'Defer', 'Hold', 'Mock Stage', 'Withdrawn'].sort());
-  assert.deepStrictEqual(Teams.statusChoices(MOCK, 'Mock Stage', Teams.ALL_STATUSES).sort(), ['Defer', 'Hold', 'Mock Stage', 'PCI Failed', 'Payment Stage', 'Withdrawn'].sort());
+  assert.deepStrictEqual(Teams.statusChoices(APP, 'Application Stage', Teams.ALL_STATUSES), Teams.ALL_STATUSES);
+  assert.deepStrictEqual(Teams.statusChoices(MOCK, 'Mock Stage', Teams.ALL_STATUSES), Teams.ALL_STATUSES);
   // Nobody else gains anything: the Follow-up Team, a branch on a student not its own, Admin's way is the sheet as before.
   assert.ok(!Teams.statusChoices(FOLLOW, 'Payment Stage', Teams.ALL_STATUSES, { [S]: 'Payment Stage' }).includes('Withdrawn'));
   assert.ok(!Teams.statusChoices(BRANCH, 'Payment Stage', Teams.ALL_STATUSES, { [S]: 'Payment Stage', 'STUDENT SOURCE': 'Visitor' }).includes('Withdrawn'));
@@ -55,7 +53,7 @@ test('the page: Withdrawn on All Students goes through the reason window (no car
   assert.ok(app.includes("if (isStatus && newVal === 'Withdrawn' && withdrawsHere(student))"), 'the Status drop-down opens the window');
   assert.ok(app.includes('window.Portal.withdrawDialog('), 'the reason window');
   assert.ok(app.includes("val === 'Withdrawn' && withdrawsHere(rows[rowIdx])) continue;"), 'never pasted without a reason');
-  assert.ok(/lookOnly\(row\) \? \(withdrawsHere\(row\) \? \[\.\.\.new Set\(\[val, 'Withdrawn'\]\)\]/.test(app), 'a student the team only looks at offers Withdrawn alone');
+  assert.ok(/stageLookOnly\(row\) \? \(withdrawsHere\(row\) \? \[\.\.\.new Set\(\[val, 'Withdrawn'\]\)\]/.test(app), 'a student a team only looks at offers Withdrawn alone (answer 98: not these two teams)');
   const card = read('student-details/student-page.js');
   // The owner, 8 Dec 2026 (answer 66): the card is the same for every team; Withdrawn is chosen in All Students' Application Status.
   assert.ok(!card.includes("'Move to Withdrawn'") && !card.includes('nc-withdraw'), 'no Move to Withdrawn button on the card');
@@ -160,17 +158,17 @@ test('the server: Withdrawn from any stage for both teams, with the reason and t
   const visaRow = await rowOf(visaLodge);
   assert.strictEqual(visaRow['VISA RECEIVED DATE'], '', 'a stage is not an event: no day written');
 
-  // Any other stage they try is refused by the server: on the sheet, a student they only look at is not changed.
+  // Answer 98: a move the rules refuse is refused by the server (CAS Stage without the Payment Date, answer 77); one they allow is saved.
   const other = await at('Payment Stage', 'Oli');
   const wb = (await bikram('GET', '/api/data')).json;
   wb.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === other) r[S] = 'CAS Stage'; }));
   await bikram('POST', '/api/data', { baseRevision: wb.revision, sheets: wb.sheets, activeSheetId: wb.activeSheetId });
-  assert.strictEqual((await rowOf(other))[S], 'Payment Stage', 'the Mock Team cannot move a Payment Stage student on');
+  assert.strictEqual((await rowOf(other))[S], 'Payment Stage', 'the Mock Team cannot move a student to CAS Stage without the Payment Date');
   const inq2 = await at('Inquiry', 'Ian');
   const wb2 = (await asha('GET', '/api/data')).json;
   wb2.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === inq2) r[S] = 'Application Stage'; }));
   await asha('POST', '/api/data', { baseRevision: wb2.revision, sheets: wb2.sheets, activeSheetId: wb2.activeSheetId });
-  assert.strictEqual((await rowOf(inq2))[S], 'Inquiry', 'the Application Team cannot move an Inquiry on');
+  assert.strictEqual((await rowOf(inq2))[S], 'Application Stage', 'answer 98: the Application Team moves an Inquiry on');
 });
 
 test('the server: a task for the Mock Team can be Other, in the giver\'s words, and is done with what was done', { timeout: 120000 }, async (t) => {

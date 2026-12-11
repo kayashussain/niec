@@ -84,7 +84,10 @@ test('teams edit only their own columns and make only their own moves', () => {
   assert.ok(canEdit('followup', 'REMARKS') && !canEdit('followup', 'FIRST NAME'));
   assert.ok(canEdit('admin', 'ANYTHING'));
   // A team can also stop, wait or hold a student it has (the owner, 18 Nov 2026), so nobody is stuck at a stage.
-  assert.deepStrictEqual(statusChoices('application', 'Application Stage', []), ['Application Stage', 'Mock Stage', 'Defer', 'Withdrawn', 'Hold']);
+  // Answer 98 (11 Dec 2026): the Application Team and the Mock Team are offered every stage; what each stage needs decides.
+  const ALL = ['Inquiry', 'Application Stage', 'Mock Stage', 'PCI Failed', 'Payment Stage', 'CAS Stage', 'Visa Lodge', 'Visa Issued', 'Visa Rejected', 'Defer', 'Hold', 'Withdrawn'];
+  assert.deepStrictEqual(statusChoices('application', 'Application Stage', ALL), ALL);
+  assert.deepStrictEqual(statusChoices('mock', 'Mock Stage', ALL), ALL);
   assert.deepStrictEqual(statusChoices('followup', 'Inquiry', []), ['Inquiry', 'Application Stage', 'Defer', 'Withdrawn']);
 });
 
@@ -96,13 +99,14 @@ test('Application → Mock warns about blank details; Mock → Payment is refuse
   assert.ok(!checkMove('application', { [S]: 'Application Stage', ...need, 'OFFER RECEIVED DATE': '' }, 'Mock Stage').ok, 'no offer yet: it cannot leave Application');
   const warn = checkMove('application', { [S]: 'Application Stage', ...need, 'STUDENT ID': '' }, 'Mock Stage');
   assert.ok(warn.ok && /Student ID/.test(warn.confirm));
+  // Answer 98: the mocks not written up ask "are you sure?" (the same rules as every account's refuse nothing more); a Fail still refuses.
   const blocked = checkMove('mock', { [S]: 'Mock Stage', 'MOCK SCHEDULE 1': '2026-01-01' }, 'Payment Stage');
-  assert.ok(!blocked.ok && /Feedback 1/.test(blocked.message) && /Pre-CAS Interview/.test(blocked.message) && !/Mock Schedule 4/.test(blocked.message));
-  assert.ok(!checkMove('mock', { [S]: 'Mock Stage', 'PRE CAS INTERVIEW': 'Passed' }, 'Payment Stage').ok, 'at least one mock');
+  assert.ok(blocked.ok && /Feedback 1/.test(blocked.confirm) && /Pre-CAS Interview/.test(blocked.confirm) && !/Mock Schedule 4/.test(blocked.confirm));
+  assert.ok(/Mock Schedule 1/.test(checkMove('mock', { [S]: 'Mock Stage', 'PRE CAS INTERVIEW': 'Passed' }, 'Payment Stage').confirm), 'at least one mock');
   // One mock with its feedback and the Pre-CAS passed is enough (the owner, 15 Nov 2026).
   const one = { [S]: 'Mock Stage', 'MOCK SCHEDULE 1': 'x', 'FEEDBACK 1': 'y', 'PRE CAS INTERVIEW': 'Passed' };
   assert.ok(checkMove('mock', one, 'Payment Stage').ok);
-  assert.ok(!checkMove('mock', { ...one, 'MOCK SCHEDULE 2': 'z' }, 'Payment Stage').ok, 'a mock held needs its feedback');
+  assert.ok(/Feedback 2/.test(checkMove('mock', { ...one, 'MOCK SCHEDULE 2': 'z' }, 'Payment Stage').confirm), 'a mock held asks for its feedback');
   assert.ok(!checkMove('mock', { ...one, 'PRE CAS INTERVIEW': 'Fail' }, 'Payment Stage').ok, 'not after a failed Pre-CAS');
   const full = { [S]: 'Mock Stage', 'PRE CAS INTERVIEW': 'Passed' };
   [1, 2, 3, 4].forEach((n) => { full[`MOCK SCHEDULE ${n}`] = 'x'; full[`FEEDBACK ${n}`] = 'y'; });
@@ -146,7 +150,9 @@ test('a team save moving a student on is checked from the status it had before',
   assert.deepStrictEqual(teamChanges('application', base, mine).errors, []);
   const mockBase = viewFor('mock', book());
   const early = clone(mockBase);
-  early.sheets[0].rows[0][S] = 'Payment Stage'; // mocks not filled: refused even if the page is bypassed
+  early.sheets[0].rows[0][S] = 'Payment Stage'; // mocks not filled: the page asks first (answer 98), the server takes it
+  assert.deepStrictEqual(teamChanges('mock', mockBase, early).errors, []);
+  early.sheets[0].rows[0]['PRE CAS INTERVIEW'] = 'Fail'; // a Fail is refused even if the page is bypassed
   assert.ok(teamChanges('mock', mockBase, early).errors.some((e) => /can't go to Payment Stage/.test(e)));
 });
 

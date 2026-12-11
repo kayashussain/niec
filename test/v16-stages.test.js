@@ -88,8 +88,10 @@ test('to PCI Failed only with the Pre-CAS Interview recorded as Fail: the Mock T
   for (const to of ['Payment Stage', 'CAS Stage', 'Visa Lodge']) {
     assert.strictEqual(Teams.checkMove('admin', failed, to, 'Mock Stage').message, `This student can't go to ${to}: the Pre-CAS Interview is Fail.`);
   }
-  // Other teams never move a student there.
-  assert.strictEqual(Teams.checkMove({ role: 'staff', departments: ['application'] }, failed, 'PCI Failed', 'Mock Stage').ok, false);
+  // Answer 98 (11 Dec 2026): the Application Team moves a student there by the same rule (the Fail recorded); the Follow-up Team never.
+  assert.strictEqual(Teams.checkMove({ role: 'staff', departments: ['application'] }, failed, 'PCI Failed', 'Mock Stage').ok, true);
+  assert.strictEqual(Teams.checkMove({ role: 'staff', departments: ['application'] }, ready, 'PCI Failed', 'Mock Stage').ok, false);
+  assert.strictEqual(Teams.checkMove({ role: 'staff', departments: ['followup'] }, failed, 'PCI Failed', 'Mock Stage').ok, false);
   // Recording Fail is not a move: the MOVES rule has no automatic part, and the stage list on the server writes nothing by itself.
   assert.ok(!Teams.MOVES.find((m) => m.to === 'PCI Failed').auto);
 });
@@ -173,7 +175,7 @@ test('the card: an application with a university, an offer or a refusal, an offe
 
 test('the page warns before it saves, with the server\'s words (app.js)', () => {
   const app = read('student-details/app.js');
-  assert.ok(app.includes('const refusedChange = (row, changes) => (row ? Teams.rowProblem(row, { ...row, ...changes }) : \'\');'), 'one check of a change, the server\'s rowProblem');
+  assert.ok(app.includes(': Teams.rowProblem(row, { ...row, ...changes }));') && app.includes('const refusedChange = (row, changes) => (!row ?'), 'one check of a change, the server\'s rowProblem (answer 98: a team\'s stage move by checkMove on what it sees)');
   assert.ok(app.includes('function refusedRows('), 'a paste or a clear leaves a refused student as it was');
   assert.ok(app.includes("'This change cannot be saved'"));
   // Every account's stage change is checked (Admin's too), not only the teams'.
