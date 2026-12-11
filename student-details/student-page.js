@@ -173,7 +173,7 @@
       fieldBox('nationality', 'Nationality', pick(profile().nationality || 'Nepali', F.NATIONALITIES));
       fieldBox('gender', 'Gender', pick(profile().gender, F.GENDERS, true));
       fieldBox('address', 'Address (as in the passport)', text(profile().address, 200), true);
-      // Answer 78 (the owner, 10 Dec 2026), widened by answer 97 (a branch on its own students, the Application Team; the server's
+      // Answer 78 (the owner, 10 Dec 2026), widened by answers 97 and 100 (everyone who may edit the student; the server's
       // can.intake): Admin and the Manager choose the student's intake here (the intakes as All Students lists
       // them, newest first). Saving a new one asks first, then moves the student with everything on it; the stage stays.
       const intakeStart = data.student.sheetId || '';

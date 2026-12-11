@@ -67,10 +67,14 @@ function readFrom(u) {
   if (u && u.source && u.source.navitas) return 'Navitas toolkit';
   return 'Own page';
 }
+const APPLY_BOARD_READ = '2026-11-20T00:00:00.000Z';
 function lastReadOf(u, partner) {
   const P = u && u.profile;
   if (partner === 'Navitas toolkit') return (u.source && u.source.navitas && u.source.navitas.at) || '';
   if (!P || P.own) return '';
+  // Apply Board cannot be read (its sign-in asks a person to prove they are not a robot): its courses are those read on 20 Nov 2026,
+  // whatever date another partner's filling put on the page (11 Dec 2026: "keep them, show their age").
+  if (partner === 'Apply Board') return (P.readings && P.readings['Apply Board'] && P.readings['Apply Board'].at) || APPLY_BOARD_READ;
   return (P.readings && P.readings[partner] && P.readings[partner].at) || P.readAt || '';
 }
 // Per intake: how many courses each partner's pages give (the pages read from it first).
@@ -118,7 +122,7 @@ function coverage({ universities, seasons, list, pageData, sinceUniversities = n
       if (!g || !(g.courseCount > 0)) return;
       let d;
       try { d = pageData(u, s); } catch (e) { return; }
-      let f = 0; let e = 0;
+      let f = 0; let e = 0; let nd = 0;
       (d.courses || []).forEach((c) => {
         courses += 1;
         const L = FP.levelCard(d.levels, c.level) || {};
@@ -127,19 +131,21 @@ function coverage({ universities, seasons, list, pageData, sinceUniversities = n
         if (!/\d/.test(String(fee))) { noFee += 1; f += 1; } // no amount at all (a term's fee is a fee given)
         if (!tidy(english) && !tidy(academic)) { noEntry += 1; e += 1; }
         const due = FP.deadlineFor(c, [s]) || (g.next ? g.next.when : '');
-        if (!due) noDate += 1;
+        if (!due) { noDate += 1; nd += 1; }
         const parsed = due ? FP.parseDate(due) : null;
         const days = parsed ? FP.daysLeft(parsed.date, now) : null;
         if (!g.closed && !(typeof days === 'number' && days < 0)) open += 1;
       });
-      if (f || e) gaps.push({ id: u.id, name: u.name, noFee: f, noEntry: e, courses: (d.courses || []).length });
+      // 11 Dec 2026 (the owner: "list what is still missing per university"): every university with a gap after every partner was read,
+      // with its courses lacking a fee, an entry requirement or an apply-by date, and the partner it is read from.
+      if (f || e || nd) gaps.push({ id: u.id, name: u.name, noFee: f, noEntry: e, noDate: nd, courses: (d.courses || []).length, from: readFrom(u) });
     });
-    gaps.sort((a, b) => (b.noFee + b.noEntry) - (a.noFee + a.noEntry) || a.name.localeCompare(b.name));
+    gaps.sort((a, b) => (b.noFee + b.noEntry + b.noDate) - (a.noFee + a.noEntry + a.noDate) || a.name.localeCompare(b.name));
     const names = (xs) => xs.map((u) => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name));
     const byUni = new Map(universities.map((u) => [u.id, u]));
     const asked = (xs) => names(xs).map((x) => { let a = null; try { a = askOf ? askOf(byUni.get(x.id) || x) : null; } catch (e) { a = null; } return a ? { ...x, ...a } : x; });
     return { code: s.code, title: s.title, range: s.range, withCourses: withCourses.length, named: named.length, none: none.length, courses, open, noFee, noEntry, noDate,
-      namedList: asked(named), noneList: names(none), gaps: gaps.slice(0, 12) };
+      namedList: asked(named), noneList: names(none), gaps: gaps.slice(0, 400) };
   });
   const nowBy = perPartner(universities, seasons, pageData);
   const thenBy = sinceUniversities ? perPartner(sinceUniversities, seasons, pageData) : null;

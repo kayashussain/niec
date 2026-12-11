@@ -113,7 +113,9 @@ test('the Thursday refresh asks the other partners of a university for what is m
   assert.strictEqual(facts.get(page.id).profile.courses.length, page.courses, 'the courses stay those of the first partner');
 });
 
-test('version 1.1: a partner answer with far fewer courses keeps the page, and Activity says so', async () => {
+// 11 Dec 2026 (the owner: "the Thursday fetching shouldn't skip any details"): no longer the whole page kept: merged course by course,
+// every course the page had stays and the fresh course comes in.
+test('version 1.1, per course since 11 Dec 2026: a partner answer with far fewer courses is merged, nothing lost, and Activity says so', async () => {
   const dir = tmp();
   const facts = createFacts(dir);
   const page = facts.refreshable().find((p) => p.source.partner === 'Real Dreams' && (p.courseList || []).length >= 4);
@@ -123,8 +125,10 @@ test('version 1.1: a partner answer with far fewer courses keeps the page, and A
   const fetchImpl = async (url) => (/auth\/login/.test(url) ? new Response(JSON.stringify({ token: 't', type: 'Bearer' }), { status: 200 }) : new Response(JSON.stringify({ data: UNI }), { status: 200 }));
   const lines = [];
   const out = await createPartnerRefresh({ dir, facts, b2b, fetchImpl, record: (l) => lines.push(...l) }).run('test');
-  assert.strictEqual(out.read, 0);
-  assert.deepStrictEqual(facts.get(page.id).profile.courses.map((c) => c.name), before, 'the courses stay');
+  assert.strictEqual(out.merged.length, 1);
+  const names = facts.get(page.id).profile.courses.map((c) => c.name);
+  before.forEach((n) => assert.ok(names.includes(n), `${n} stays`));
+  assert.ok(names.includes('MSc Made Up Studies'), 'the fresh course comes in');
   assert.ok(lines.some((l) => /far fewer courses/.test(l)), 'written in Activity');
 });
 

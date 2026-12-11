@@ -526,6 +526,15 @@ function fillGaps(keep, other) {
 
 function createFacts(dir, { now = () => new Date() } = {}) {
   const file = path.join(dir, 'fact-file.json');
+  // A page with the partner's fresh courses, requirements and dates (refreshProfile and refreshMany).
+  function refreshed(u, fresh, readings, keepReadAt = false) {
+    const starts = (fresh.courses || []).flatMap((c) => String(c.start || '').split(/,\s*/));
+    // The page's intake is the first season read that has courses ("January and February 2027"), never every season at once (version
+    // 1.6: three seasons are read since 2 Dec 2026, and the page read "January, February, May and September 2027").
+    const season = IntakeWindow.readParts(now()).find((p) => starts.some((x) => p.test(x)));
+    const profile = cleanProfile({ ...u.profile, ...(readings ? { readings: { ...(u.profile.readings || {}), ...readings } } : {}), levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: keepReadAt ? u.profile.readAt : now().toISOString() });
+    return { ...u, profile, updatedAt: now().toISOString() };
+  }
 
   // The list is kept in memory and only re-read if the file changed on disk, so opening a page doesn't
   // parse (and check) the whole Universities every time.
@@ -793,14 +802,8 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       const data = load();
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1 || !data.universities[i].profile) return { error: 'No such page.' };
-      const u = data.universities[i];
-      const starts = (fresh.courses || []).flatMap((c) => String(c.start || '').split(/,\s*/));
-      // The page's intake is the first season read that has courses ("January and February 2027"), never every season at once (version
-      // 1.6: three seasons are read since 2 Dec 2026, and the page read "January, February, May and September 2027").
-      const season = IntakeWindow.readParts(now()).find((p) => starts.some((x) => p.test(x)));
-      const profile = cleanProfile({ ...u.profile, ...(readings ? { readings: { ...(u.profile.readings || {}), ...readings } } : {}), levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: keepReadAt ? u.profile.readAt : now().toISOString() });
       const universities = [...data.universities];
-      universities[i] = { ...u, profile, updatedAt: now().toISOString() };
+      universities[i] = refreshed(data.universities[i], fresh, readings, keepReadAt);
       write({ ...data, universities });
       return { university: universities[i] };
     },
@@ -835,6 +838,33 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       universities[i] = { ...u, profile, updatedAt: now().toISOString() };
       write({ ...data, universities });
       return { university: universities[i] };
+    },
+    // The whole Thursday refresh in one write (11 Dec 2026, the readers made strong): the list is about 9 MB, and writing it once per
+    // university (about 120 times a reading) held the live server for seconds at a time. `pages`: [{ id, page, readings }] (a page's
+    // fresh figures, as refreshProfile); `readingsOnly`: [{ id, readings }] (as keepReadings). A page that is gone (merged meanwhile)
+    // is skipped. Returns { updated, readings, missing }.
+    refreshMany(pages = [], readingsOnly = []) {
+      const data = load();
+      const at = new Map(data.universities.map((u, i) => [u.id, i]));
+      const universities = [...data.universities];
+      const out = { updated: 0, readings: 0, missing: 0 };
+      pages.forEach(({ id, page, readings, keepReadAt = false }) => {
+        const i = at.get(id);
+        if (i === undefined || !universities[i].profile || !page) { out.missing += 1; return; }
+        universities[i] = refreshed(universities[i], page, readings || null, keepReadAt);
+        out.updated += 1;
+      });
+      readingsOnly.forEach(({ id, readings }) => {
+        const i = at.get(id);
+        if (i === undefined || !universities[i].profile || !readings) return;
+        const u = universities[i];
+        const profile = cleanProfile({ ...u.profile, readings: { ...(u.profile.readings || {}), ...readings } });
+        if (JSON.stringify(profile.readings || {}) === JSON.stringify(u.profile.readings || {})) return;
+        universities[i] = { ...u, profile };
+        out.readings += 1;
+      });
+      if (out.updated || out.readings) write({ ...data, universities });
+      return out;
     },
     // Version 1.6 (D3): only the partners' readings of a page, when the refresh changed nothing the page shows. Written only when a
     // reading is new (a partner not read this time keeps its last one).

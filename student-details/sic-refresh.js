@@ -51,6 +51,9 @@ function createSicRefresh({ dir, facts, sic, record = () => {}, onRun = () => {}
         if (got.stopped && got.error) out.error = got.error;
         const groups = R.sicGroups(got.courses);
         parts.forEach((p) => { out.perIntake[p.title || p.label] = { courses: 0, universities: 0 }; });
+        // The pages of a partner (the most of them) are written together at the end, in one write (refreshMany: the list is large).
+        const batch = [];
+        const readingsOnly = [];
         for (const g0 of groups) {
           const g = { ...g0, name: nameOf(g0.name) || g0.name };
           const fresh = R.fromSic(g.courses, now());
@@ -73,14 +76,14 @@ function createSicRefresh({ dir, facts, sic, record = () => {}, onRun = () => {}
               out.added.push(g.name);
             } else if (u.profile && !u.profile.own && u.profile.source && u.profile.source.partner === PARTNER) {
               // Read from Study Info Centre: its courses as listed now, a detail it leaves empty keeping the page's old one.
-              facts.refreshProfile(u.id, R.fillIn(fresh, pageOf(u)), reading);
+              batch.push({ id: u.id, page: R.fillIn(fresh, pageOf(u)), readings: reading });
               out.read.push(u.name);
             } else if (u.profile && !u.profile.own && u.profile.source) {
               // Read from another partner: only gaps (details and seasons with no course) are filled.
               const before = pageOf(u);
               const page = before.courses.length ? R.fillIn(before, fresh) : R.fillIn(fresh, before);
               const more = R.filledCount(page) > R.filledCount(before) || page.courses.length > before.courses.length || JSON.stringify(page.courses.map((c) => c.start)) !== JSON.stringify(before.courses.map((c) => c.start));
-              if (more) { facts.refreshProfile(u.id, page, reading, { keepReadAt: true }); out.filled.push(u.name); } else { facts.keepReadings(u.id, reading); out.same += 1; }
+              if (more) { batch.push({ id: u.id, page, readings: reading, keepReadAt: true }); out.filled.push(u.name); } else { readingsOnly.push({ id: u.id, readings: reading }); out.same += 1; }
             } else if (u.profile && u.profile.own) {
               // A page the team typed: Study Info Centre's courses only for the seasons it lists no course of (shown for those seasons).
               const typed = { ...u, profile: { ...u.profile, courses: [] } };
@@ -97,6 +100,7 @@ function createSicRefresh({ dir, facts, sic, record = () => {}, onRun = () => {}
             }
           } catch (e) { out.refused.push(`${g.name}: ${e.message}`); }
         }
+        if (batch.length || readingsOnly.length) facts.refreshMany(batch, readingsOnly);
         out.ok = out.courses > 0;
         if (!out.ok && !out.error) out.error = 'Study Info Centre listed no UK course.';
       } catch (e) {

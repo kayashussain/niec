@@ -86,7 +86,11 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
     // The waiting request that holds this username, email or company name, so nobody registers twice while waiting.
     waitingWith(username, email, company) {
       const k = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      return load().requests.find((r) => r.status === 'pending' && (k(r.username) === k(username) || k(r.email) === k(email) || k(r.company) === k(company))) || null;
+      // Round 18: the company also by the key agents are told apart by (agent-portal.js ownerKey: letters and digits only), so
+      // "Everest-Abroad" cannot wait beside "Everest Abroad"; an empty key (a name of no Latin letters) is compared as written.
+      const ck = (v) => String(v || '').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const same = (a, b) => k(a) === k(b) || (ck(a).length >= 3 && ck(a) === ck(b));
+      return load().requests.find((r) => r.status === 'pending' && (k(r.username) === k(username) || k(r.email) === k(email) || same(r.company, company))) || null;
     },
     // A fresh id for a request (its files are written under it before the request is added).
     newId() { return crypto.randomBytes(6).toString('hex'); },

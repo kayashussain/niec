@@ -228,7 +228,9 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   }
   // A registration request as a page receives it: the bank details (the account number open) and the two files for Admin and the
   // Manager; for anyone else (Business Development) neither.
-  function requestOut(r, u) {
+  function requestOut(r0, u, counts = null) {
+    // Round 18: a waiting request says how many students already name its company as their agent, so the Approve window asks first.
+    const r = r0 && r0.status === 'pending' ? { ...r0, named: namedStudents(r0.company, counts || namedCounts()) } : r0;
     const { files, ...rest } = r;
     if (!agentDocs || !Teams.hasAdminRights(u)) return rest;
     const bank = agentDocs.shownBank(requests.bankOf(r.id), { open: true });
@@ -282,6 +284,8 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       files[kind] = f;
     }
     if (AgentNames.reservedAgentName(r.company) || !ownerKey(r.company)) { sendJSON(res, 400, { error: AgentNames.AGENT_NAME_REFUSAL(r.company) }); return true; }
+    // Round 18: a company holding NIEC's own name ("NIEC Kathmandu") would sign its notes and tasks as NIEC ("Ram, NIEC Kathmandu").
+    if (AgentNames.niecLikeName(r.company)) { sendJSON(res, 400, { error: AgentNames.NIEC_NAME_REFUSAL(r.company) }); return true; }
     if (AgentNames.reservedPersonName(r.owner)) { sendJSON(res, 400, { error: AgentNames.PERSON_REFUSAL(r.owner) }); return true; }
     const pw = typeof b.password === 'string' ? b.password : '';
     if (pw.length > 200) { sendJSON(res, 400, { error: 'The password is too long.' }); return true; }
@@ -349,6 +353,19 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   }
 
   // ---- approving and refusing a registration ----
+  // Round 18: how many students already name a company as their agent (by the key an agent's students are matched with, ownerKey) while
+  // no agent card has that name; they would be the agent's once a card of that name is made.
+  function namedCounts() {
+    const cardKeys = new Set(agents.all().map((p) => ownerKey(p.name)).filter(Boolean));
+    const out = new Map();
+    for (const { row } of portal.rowIndex().values()) {
+      if (!row || !row._id || !(text(row['FIRST NAME']) || text(row['LAST NAME']))) continue;
+      const k = ownerKey(portal.agentOfRow(row));
+      if (k && !cardKeys.has(k)) out.set(k, (out.get(k) || 0) + 1);
+    }
+    return out;
+  }
+  const namedStudents = (company, counts = namedCounts()) => counts.get(ownerKey(company)) || 0;
   // The partners' names whose spelling a registering company takes (answer 86: a known name keeps its list's spelling).
   const knownPartners = () => [...agents.all(), ...b2b.all()].map((p) => p && p.name).filter((n) => typeof n === 'string' && /[A-Z]/.test(n));
   async function decide(req, res, id, approve) {
@@ -377,11 +394,20 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (card) {
       // A card that already has an owner's login gets a second owner only when Admin ticked "Add as a second owner".
       const owners = accounts.agentLogins(card.id).filter((l) => l.owner);
+      // Answer 101.1 (11 Dec 2026): only Admin and the Manager add a second owner (it gets the agent's owner login and its commission
+      // rates); Business Development approves ordinary registrations only and is refused the link to an agent that has an owner.
+      if ((owners.length || body.secondOwner === true) && !Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: `Only Admin and the Manager add a second owner to an agent.${owners.length ? ` ${card.name} already has an owner's login (${owners.map((l) => l.name).join(', ')}).` : ''} Ask Admin or the Manager to decide this request, or refuse it.` }); return true; }
       if (owners.length && body.secondOwner !== true) { sendJSON(res, 409, { error: `${card.name} already has an owner's login (${owners.map((l) => l.name).join(', ')}). Tick "Add as a second owner of ${card.name}" only if ${r.owner} really is an owner of ${card.name}; else refuse this request.` }); return true; }
     } else {
       if (!ownerKey(r.company)) { sendJSON(res, 400, { error: AgentNames.AGENT_NAME_REFUSAL(r.company) }); return true; }
+      if (AgentNames.niecLikeName(r.company)) { sendJSON(res, 400, { error: `${AgentNames.NIEC_NAME_REFUSAL(r.company)} Refuse this request and ask the agent to register with its own name.` }); return true; }
       const same = agents.all().find((p) => squash(p.name) === squash(r.company));
       if (same) { sendJSON(res, 409, { error: `${same.name} is already on Partners > Agents. If this registration is from ${same.name}, choose "Link to ${same.name}" in the window; if it is another company, refuse it and ask it to register with its full name.` }); return true; }
+      // Round 18 (11 Dec 2026): students already in the portal that name this company as their agent (in the Receiving Partner or the
+      // Agent source's "Where exactly", with no agent card yet) become the new agent's on Approve: a self-registration with that name
+      // would otherwise get them without Admin being told. Approve then needs Admin's explicit yes (`takeStudents`), as a second owner does.
+      const named = namedStudents(r.company);
+      if (named && body.takeStudents !== true) { sendJSON(res, 409, { error: `${named} student${named === 1 ? '' : 's'} in the portal already name${named === 1 ? 's' : ''} ${r.company} as ${named === 1 ? 'its' : 'their'} agent. Approving gives ${r.company}'s logins ${named === 1 ? 'this student' : 'these students'}. Approve only if this registration really is from that agent; else refuse it.`, named }); return true; }
     }
     if (AgentNames.reservedPersonName(r.owner)) { sendJSON(res, 400, { error: `${AgentNames.PERSON_REFUSAL(r.owner)} Refuse this request and ask the agent to register again.` }); return true; }
     let made = false;
@@ -518,7 +544,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
         if (!f) { sendJSON(res, 404, { error: 'No such file.' }); return true; }
         return sendPaper(req, res, f);
       }
-      if (urlPath === '/api/agent-requests' && req.method === 'GET') { sendJSON(res, 200, { requests: requests.list().map((r) => requestOut(r, u)), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })) }); return true; }
+      if (urlPath === '/api/agent-requests' && req.method === 'GET') { const counts = namedCounts(); sendJSON(res, 200, { requests: requests.list().map((r) => requestOut(r, u, counts)), agents: agents.list().map((p) => ({ id: p.id, name: p.name, status: p.status, logins: accounts.agentLogins(p.id).map((l) => ({ name: l.name, owner: l.owner, disabled: l.disabled })) })), secondOwner: Teams.hasAdminRights(u) }); return true; } // answer 101.1: who may add a second owner
       // Round 13 (11 Dec 2026): how many registrations wait, for the line on Today and the Agents tab (no bank details, no files).
       if (urlPath === '/api/agent-requests/waiting' && req.method === 'GET') {
         const waiting = requests.list().filter((r) => r.status === 'pending').sort((a, b) => String(a.at).localeCompare(String(b.at)));

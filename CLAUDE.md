@@ -866,3 +866,21 @@ Code comments and test names written on the agent branch before 11 Dec 2026 say 
     X-Client-Device-Id: STUDY-INFO-CENTRE-LOGIN.md (on live the server has one fixed address). The search: POST
     /api/sic-proxy/fetch-course/?page=N&per_page=100, body { location: "United Kingdom" } (every intake month). The first live
     Connect and reading must still be checked.
+
+## The owner's answer (11 Dec 2026, answer 100: everyone changes the intake)
+
+100. **Everyone changes a student's intake** ("everyone can change it"; widens answer 97): every account that may edit the student's
+    profile has the Intake in Edit profile: Admin and the Manager on every student, a branch on its own students, the Application Team
+    and the Mock Team on every student they may change (answer 98), the Follow-up Team on its own students (Inquiry, Defer, Hold,
+    Withdrawn). Never an agent, Business Development or a read-only account (no Edit profile). The move is answer 78's (everything kept,
+    the stage unchanged, a history line and an Activity line). `intakeRight` in portal-api.js; `test/answer-97.test.js`.
+
+## The owner's answers (11 Dec 2026, answer 101: round 18's two questions)
+
+101. **Two answers after the agent portal's security round 18** (the owner, 11 Dec 2026, multiple choice; numbered 101 because account
+     A may hold 99).
+     1. **Only Admin and the Manager link a registration to an existing agent as a second owner** (a second owner gets the agent's owner
+        login with its commission rates). Business Development, once switched on, approves ordinary registrations only; the server refuses
+        it the link.
+     2. **An agent sees a mock booking only when the booking is tied to its own student,** never matched by email alone (a public booking
+        made before the agent added the student stays unseen by the agent). NIEC's teams keep the email match.

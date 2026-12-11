@@ -102,16 +102,17 @@ test('round 14: the agent\'s booking on the card, its Dashboard, and everyone el
   const ag = await d.client('agentowner');
   const card = (await ag('GET', `/api/cards/${MAYA}`)).json;
   const info = card.mockInfo;
-  assert.ok(Array.isArray(info) && info.length === 5, `the agent gets the five bookings of its student: ${JSON.stringify(info)}`);
-  assert.deepStrictEqual(info.map((x) => x.state).sort(), ['booked', 'booked', 'cancelled-team', 'held', 'moved']);
+  // Answer 101.2: only the four bookings tied to the student; the one made with her email and not tied yet stays unseen.
+  assert.ok(Array.isArray(info) && info.length === 4, `the agent gets the four bookings tied to its student: ${JSON.stringify(info)}`);
+  assert.deepStrictEqual(info.map((x) => x.state).sort(), ['booked', 'cancelled-team', 'held', 'moved']);
   const coming = info.find((x) => x.state === 'booked' && x.day === addDays(4));
   assert.deepStrictEqual([coming.time, coming.minutes, coming.by, coming.mock], ['15:30', 30, 'Bikram, Mock Team', 2]);
-  assert.ok(info.some((x) => x.state === 'booked' && x.day === addDays(9)), 'a booking not tied yet, made with the student\'s email');
+  assert.ok(!info.some((x) => x.day === addDays(9)), 'a booking not tied yet, made with the student\'s email, is not shown (answer 101.2)');
   const words = JSON.stringify(info);
   for (const secret of ['SECRET-FEEDBACK', 'ready', 'Bikram Demo', 'maya.pandey191', 'token', 'teams.live', 'rekha']) assert.ok(!words.includes(secret), `never ${secret}`);
   // A member of the same agency reads the same; another agency's owner and a member of a third agency get nothing.
   const member = await d.client('agentmember');
-  assert.strictEqual((await member('GET', `/api/cards/${MAYA}`)).json.mockInfo.length, 5);
+  assert.strictEqual((await member('GET', `/api/cards/${MAYA}`)).json.mockInfo.length, 4);
   for (const other of ['koshiowner', 'lumbinimember']) {
     const o = await d.client(other);
     const r = await o('GET', `/api/cards/${MAYA}`);

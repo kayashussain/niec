@@ -19,6 +19,9 @@ const os = require('node:os');
 const path = require('node:path');
 
 if (!process.env.SR360_KEEP_ALIVE_MS) process.env.SR360_KEEP_ALIVE_MS = '60000';
+// 3. The readers' retries (student-details/fetch-retry.js) wait 2 s and 6 s between tries on the live server; a test's stand-in website
+//    answers at once, so the tests do not wait (11 Dec 2026, the readers made strong).
+if (!process.env.SR360_RETRY_WAIT_MS) process.env.SR360_RETRY_WAIT_MS = '0';
 
 const file = process.argv[1] || '';
 const isBrowserTest = (() => {

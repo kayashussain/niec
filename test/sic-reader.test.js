@@ -285,9 +285,9 @@ test('a reading that fails is told to Admin with what to do (answer 31)', async 
   // Read in part: a warning with the numbers, not a failure (no notification).
   const pages = Readings.fromSicRefresh({ ok: true, courses: 500, universities: 40, pages: 10, failedPages: [1, 2, 3], stopped: false });
   assert.strictEqual(pages.ok, true);
-  assert.match(pages.warning.text, /read in part: 500 courses of 40 universities\. 3 of the 10 pages/);
-  assert.match(Readings.fromSicRefresh({ ok: true, courses: 40, universities: 3, pages: 1, failedPages: [] }, 1000).warning.text, /40 UK courses, 1000 at the reading before/);
-  assert.match(Readings.fromSicRefresh({ ok: true, courses: 40, universities: 3, pages: 6, failedPages: [5, 6], stopped: true }).warning.text, /stopped/);
+  assert.match(pages.warnings[0].text, /read in part: 500 courses of 40 universities\. 3 of the 10 pages/);
+  assert.match(Readings.fromSicRefresh({ ok: true, courses: 40, universities: 3, pages: 1, failedPages: [] }, 1000).warnings[0].text, /40 UK courses, 1000 at the reading before/);
+  assert.match(Readings.fromSicRefresh({ ok: true, courses: 40, universities: 3, pages: 6, failedPages: [5, 6], stopped: true }).warnings[0].text, /stopped/);
   assert.strictEqual(Readings.fromSicRefresh({ ok: false, error: 'Study Info Centre listed no UK course.' }).ok, false, 'no course at all is a failure');
   assert.strictEqual(Readings.fromSicRefresh({ ok: false, login: true, error: 'Study Info Centre did not accept the login' }).kind, 'login');
   // The reading line is there for Admin (off until connected), and its Read now is Admin's only.
@@ -299,12 +299,12 @@ test('a reading that fails is told to Admin with what to do (answer 31)', async 
   assert.strictEqual(h.list().find((r) => r.id === 'sic').state, 'waiting');
   await h.ran('sic', pages);
   const row = h.list().find((r) => r.id === 'sic');
-  assert.strictEqual(row.state, 'ok', 'worked in part: not failing');
-  assert.match(row.warning.text, /read in part/);
-  assert.deepStrictEqual(h.notices('owner'), [], 'no notification for a warning');
+  assert.strictEqual(row.state, 'check', 'worked in part: to check, not failing');
+  assert.match(row.warning.items[0].text, /read in part/);
+  assert.deepStrictEqual(h.notices('owner').map((n) => n.kind), ['check'], 'told once as a thing to check, not as stopped working');
   await h.ran('sic', Readings.fromSicRefresh({ ok: false, error: 'Study Info Centre could not be reached (fetch failed).' }));
   assert.strictEqual(h.list().find((r) => r.id === 'sic').state, 'failing');
-  assert.strictEqual(h.notices('owner').length, 1, 'a real failure tells Admin');
+  assert.deepStrictEqual(h.notices('owner').map((n) => n.kind), ['failing', 'check'], 'a real failure tells Admin');
   const server = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'server.js'), 'utf8');
   assert.match(server, /urlPath === '\/api\/readings\/sic\/run'[\s\S]{0,120}if \(!hasAdminRights\(req\.user\)\) return sendJSON\(res, 403/);
 });

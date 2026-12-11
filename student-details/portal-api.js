@@ -533,20 +533,18 @@ function createPortalApi({
     if ((cards.has(found.row._id) && (cards.get(found.row._id).follow || {}).via) || appReach(user, found) || teamReach(user, found) || hasTaskFor(user, found.row._id)) return false;
     return !Teams.inView(user, getWorkbook(), found.sheet.id, found.row);
   };
-  // Answer 97 (the owner, 11 Dec 2026): who moves a student to another intake from the card's Edit profile (answer 78): Admin and the
-  // Manager on every student, a branch on its own students (the card's own rule: the branch's student, all six tabs) and the Application
-  // Team on the students it may edit. Never the Follow-up Team, the Mock Team, Business Development, an agent or a read-only account.
-  const INTAKE_REFUSAL = "Only Admin, the Manager, the student's own branch and the Application Team move a student to another intake.";
+  // Answer 100 (the owner, 11 Dec 2026: "everyone can change it", widening answer 97): everyone who may edit the student's profile moves
+  // the student to another intake from the card's Edit profile (answer 78): Admin and the Manager on every student, a branch on its own
+  // students, the Application Team and the Mock Team on the students they may change, the Follow-up Team on its own students (Inquiry,
+  // Defer, Hold, Withdrawn). Never Business Development, an agent or a read-only account (they have no Edit profile).
+  const INTAKE_REFUSAL = 'Your account cannot edit this student, so it cannot move the student to another intake.';
   function intakeRight(user, found) {
     if (!found) return false;
     if (Teams.hasAdminRights(user)) return true;
     if (Teams.isReadOnly(user) || Teams.isAgent(user) || Teams.watchOnly(user) || stoppedViewOnly(user, found)) return false;
     const team = Teams.teamOf(user);
     if (!team || team.readOnly) return false;
-    const tabs = cardTabsOf(user, found);
-    if (!tabs.edit.profile) return false;
-    if (team.sources.size > 0 && tabs.tabs.includes('payment')) return true; // the branch's own student
-    return team.departments.includes('application') && Boolean(tabs.edit.application);
+    return Boolean(cardTabsOf(user, found).edit.profile);
   }
   function canSee(user, found) {
     if (!found) return false;

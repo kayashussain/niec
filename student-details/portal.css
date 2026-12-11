@@ -331,7 +331,6 @@ html.bp-sheet-open, html.bp-sheet-open body { overflow: hidden; }
 .rd-facts dt { color: #444746; }
 .rd-facts dd { margin: 0; color: #1f1f1f; font-variant-numeric: tabular-nums; }
 .rd-problem { margin-top: 10px; }
-.rd-warning .rd-text { color: #b45309; } /* a reading that worked in part (answer 99) */
 .rd-text, .rd-todo { margin: 6px 0 0; font-size: 13.5px; }
 .rd-again-bar { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
 .rd-again-bar .rd-again-note { margin: 0; flex: 1 1 240px; }

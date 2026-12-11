@@ -6074,9 +6074,6 @@ html[data-theme="dark"] .rd-facts dt {
 html[data-theme="dark"] .rd-facts dd {
   color: #e8eaed;
 }
-html[data-theme="dark"] .rd-warning .rd-text {
-  color: #fcad70;
-}
 html[data-theme="dark"] .dup-line .rd-dot {
   background: #f57b12;
 }
