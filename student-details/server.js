@@ -35,7 +35,7 @@ const {
 const { createAccounts, checkerKeyOk } = require('../shared/accounts');
 const { applyPatch, snapshot: snapshotOf, diff: diffOf } = require('../shared/patch');
 const {
-  isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, newestSheet, STATUS,
+  isAdmin, hasAdminRights, isManager, isStudent, isReadOnly, teamOf, viewKey, viewFor, sheetViewFor, browsesAll, worksOn, inView, seesRow, teamChanges, canEdit, canColor, canDelete, checkMove, movesEveryStage, newestSheet, STATUS,
   rowProblem, addProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
@@ -1159,7 +1159,10 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
     const key = `${c.sheetId}\u0000${c.rowId}`;
     const row = rowsNow.get(key);
     if (!row) { skip(null, c.col, 'the student was removed from the sheet meanwhile'); continue; }
-    if (!inViewNow(c.sheetId, row)) { skip(row, c.col, outWhy(c.sheetId, row)); continue; }
+    // Answer 98: the Application Team and the Mock Team move the stage of every student on their All Students (every open intake), not
+    // only those at their own stage; checkMove below decides, with the student as stored.
+    const everyStage = c.col === STATUS && movesEveryStage(req.user) && browsesAll(req.user) && current.sheets.some((s) => s.id === c.sheetId && !s.hidden);
+    if (!everyStage && !inViewNow(c.sheetId, row)) { skip(row, c.col, outWhy(c.sheetId, row)); continue; }
     // The row colour has its own rule (canColor); every other cell except the stage follows the normal edit rule.
     if (c.col === '_color' ? !canColor(req.user, row) : c.col !== STATUS && !canEdit(req.user, c.col, row)) { skip(row, c.col, 'your account can no longer change it'); continue; }
     if (c.col === STATUS) { statusChanges.push(c); continue; } // checked below, with the student's other details as they will be saved

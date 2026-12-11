@@ -248,9 +248,13 @@
   // The Application Team and the Mock Team move any student they see to Withdrawn, with the reason window (the owner, 7 Dec 2026;
   // Portal.withdrawDialog). A student they only look at offers Withdrawn and nothing else; a branch's own student keeps the branch's way.
   const withdrawsHere = (r) => Boolean(r && isTeam() && !branchStudent(r) && Teams.withdrawsAny(me, r));
+  // Answer 98 (11 Dec 2026): the Application Team and the Mock Team move every student they may change (every open intake) to every
+  // stage, forward or back, by the rules every account has; the server checks the days they cannot see (Teams.checkMove `unseen`).
+  const everyStage = (r) => Boolean(r && isTeam() && !branchStudent(r) && Teams.movesEveryStage(me));
+  const stageLookOnly = (r) => lookOnly(r) && !everyStage(r);
   function statusChoicesOf(row, val) {
     const list = Teams.statusChoices(me, val, SELECT_COLS['APPLICATION STATUS'], row);
-    return lookOnly(row) ? (withdrawsHere(row) ? [...new Set([val, 'Withdrawn'])].filter(Boolean) : [val].filter(Boolean)) : list;
+    return stageLookOnly(row) ? (withdrawsHere(row) ? [...new Set([val, 'Withdrawn'])].filter(Boolean) : [val].filter(Boolean)) : list;
   }
   const canEditCol = (col, row = null) => (col === 'APPLICATION STATUS' || sheetOpen(col)) && !lookOnly(row) && Teams.canEdit(me, col, row); // only the stage, by the team's own rules (answer 66)
   let saving = false;
@@ -437,7 +441,11 @@
   // Version 1.6 (strict data, every account, Admin included): what the server would refuse in this change of one student (the stage's
   // needs, the lists' choices, the order of the days: teams.js rowProblem, the same words). Checked before anything changes, so a
   // refused change never reaches "Make this change?", the undo history or the server.
-  const refusedChange = (row, changes) => (row ? Teams.rowProblem(row, { ...row, ...changes }) : '');
+  // Answer 98: a stage move by the Application or Mock Team is checked by checkMove on what the team sees (the rest by the server).
+  const refusedChange = (row, changes) => (!row ? ''
+    : everyStage(row) && Object.keys(changes).length === 1 && 'APPLICATION STATUS' in changes
+      ? (Teams.checkMove(me, row, changes['APPLICATION STATUS'], undefined, { unseen: true }).message || '')
+      : Teams.rowProblem(row, { ...row, ...changes }));
   const tellRefused = (message) => NiecUI.alert(message, { title: 'This change cannot be saved' });
 
   function confirmChange(apply, revert, detail) {
@@ -564,7 +572,7 @@
         // have. Withdrawn is never set this way (its reason window, answer 60).
         if (!why && isTeam() && 'APPLICATION STATUS' in changes) {
           const to = String(changes['APPLICATION STATUS'] || '').trim();
-          const ck = to === 'Withdrawn' && withdrawsHere(cur) ? { ok: false, message: 'Withdrawn is chosen in Application Status, with its reason.' } : Teams.checkMove(me, cur, to);
+          const ck = to === 'Withdrawn' && withdrawsHere(cur) ? { ok: false, message: 'Withdrawn is chosen in Application Status, with its reason.' } : Teams.checkMove(me, cur, to, undefined, { unseen: true });
           if (!ck.ok) why = ck.message;
         }
         if (!why) return r;
@@ -2424,7 +2432,7 @@
   function selectAllowed(rowIdx, col, val) {
     const isStatus = col === 'APPLICATION STATUS';
     const choices = isStatus ? statusChoicesOf(rows[rowIdx], val) : SELECT_COLS[col];
-    return !(isStatus ? ((choices.length < 2 && isTeam()) || (lookOnly(rows[rowIdx]) && !withdrawsHere(rows[rowIdx]))) : !canEditCol(col, rows[rowIdx]));
+    return !(isStatus ? ((choices.length < 2 && isTeam()) || (stageLookOnly(rows[rowIdx]) && !withdrawsHere(rows[rowIdx]))) : !canEditCol(col, rows[rowIdx]));
   }
   // The real dropdown of a cell, made from its face when first needed (null for a cell this account cannot change).
   function openSelectCell(td) {
@@ -2472,7 +2480,7 @@
     // the other dropdowns outside its columns.
     const isStatus = col === 'APPLICATION STATUS';
     const choices = isStatus ? statusChoicesOf(rows[rowIdx], val) : SELECT_COLS[col];
-    if (isStatus ? ((choices.length < 2 && isTeam()) || (lookOnly(rows[rowIdx]) && !withdrawsHere(rows[rowIdx]))) : !canEditCol(col, rows[rowIdx])) {
+    if (isStatus ? ((choices.length < 2 && isTeam()) || (stageLookOnly(rows[rowIdx]) && !withdrawsHere(rows[rowIdx]))) : !canEditCol(col, rows[rowIdx])) {
       select.disabled = true;
       select.title = 'Your team can\'t change this';
     }
@@ -2527,7 +2535,7 @@
       }
       // Every account's move is checked (version 1.6: Admin too, by what each stage needs; a team also by its own moves).
       if (isStatus) {
-        const check = Teams.checkMove(me, student, newVal);
+        const check = Teams.checkMove(me, student, newVal, undefined, { unseen: true });
         if (!check.ok) { select.value = shown; await NiecUI.alert(check.message, { title: "This student can't move yet" }); return; }
         if (check.confirm && !(await NiecUI.confirm(check.confirm, { title: 'Move this student on?', confirmText: 'Yes, move on' }))) { select.value = shown; return; }
       }
@@ -3068,7 +3076,7 @@
         const rowIdx = indices[r.top + dr];
         if (!canEditCol(col, rows[rowIdx])) continue; // not this team's column
         if (col === 'APPLICATION STATUS' && val === 'Withdrawn' && withdrawsHere(rows[rowIdx])) continue; // asks why: chosen from the Status drop-down only
-        if (col === 'APPLICATION STATUS' && isTeam()) { const check = Teams.checkMove(me, rows[rowIdx], val); if (!check.ok || check.confirm) continue; } // only moves the drop-down allows without asking
+        if (col === 'APPLICATION STATUS' && isTeam()) { const check = Teams.checkMove(me, rows[rowIdx], val, undefined, { unseen: true }); if (!check.ok || check.confirm) continue; } // only moves the drop-down allows without asking
         if (col === 'CONTACT NUMBER') { if (!window.CardFields.phoneLooksRight(val)) continue; val = window.CardFields.cleanPhone(val); } // a phone number, as when typed
         if ((rows[rowIdx][col] || '') !== val) changes.push({ rowIdx, col, val });
       }
