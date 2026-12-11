@@ -188,6 +188,13 @@ test('the page: a wrong-looking document and the same file twice are asked about
   await q.getByRole('button', { name: 'Choose another file' }).click();
   await q.waitFor({ state: 'detached' });
   assert.strictEqual(await kept('curriculum-vitae'), 0);
+  // The day run (11 Dec 2026): "Choose another file" lets go of the file, so Upload cannot send the same wrong file again.
+  assert.strictEqual(await win.locator('input[type="file"]').evaluate((i) => i.files.length), 0, 'the file is let go');
+  assert.ok(await win.getByRole('button', { name: 'Upload', exact: true }).isDisabled(), 'nothing to upload until a file is chosen');
+  await win.locator('input[type="file"]').setInputFiles(sameFile);
+  await win.locator('.lg-file-size', { hasText: /KB|MB/ }).or(win.locator('.lg-file-size:empty')).first().waitFor();
+  await win.getByRole('button', { name: 'Upload', exact: true }).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => { const b = [...document.querySelectorAll('dialog[open] button')].find((x) => x.textContent.trim() === 'Upload'); return b && !b.disabled; });
   await win.getByRole('button', { name: 'Upload', exact: true }).click();
   await q.waitFor();
   await q.getByRole('button', { name: 'Upload anyway' }).click();

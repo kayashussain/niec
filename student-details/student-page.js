@@ -1266,7 +1266,13 @@
       const wordsFor = { file: null, words: null };
       pick.input.addEventListener('change', () => { const f = pick.input.files && pick.input.files[0]; wordsFor.file = f || null; wordsFor.words = f && window.DocKind ? readWords(f).catch(() => '') : null; });
       const checkAsk = (message) => window.NiecUI.confirm(message, { title: 'Check the document', confirmText: 'Upload anyway', cancelText: 'Choose another file', focusCancel: true });
-      const againPick = () => { refresh(); pick.input.focus(); };
+      // "Choose another file" lets go of the file shown (the day run of 11 Dec 2026: it stayed chosen, so Upload sent the same wrong file) and
+      // puts the focus on the file box, ready for another file.
+      const againPick = () => {
+        try { pick.input.value = ''; } catch (e) { /* older browsers */ }
+        ready = null; wordsFor.file = null; wordsFor.words = null; pick.sizes.textContent = '';
+        refresh(); pick.input.focus();
+      };
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!ready) return;
