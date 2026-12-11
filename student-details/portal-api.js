@@ -2963,6 +2963,9 @@ function createPortalApi({
       if (!body) return true;
       // Answer 86: the words a person types for a task (the task, a comment, the reason it moved) as notes are written (shared/text-case.js).
       ['text', 'comment', 'reason'].forEach((k) => { if (typeof body[k] === 'string') body[k] = TextCase.note(body[k]); });
+      // The few words written when a task is marked as done too (the day run of 11 Dec 2026: "Mock interview 2 set for 14 Dec 2026.
+      // student asked for a morning slot." went into Notes and history and REMARKS as typed), so Check before saving shows them so.
+      if (body.finish && typeof body.finish === 'object' && typeof body.finish.note === 'string') body.finish.note = TextCase.note(body.finish.note);
       if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
       const who2 = nameOf(found.row) || 'a student';
       let out;
@@ -3486,7 +3489,11 @@ function createPortalApi({
       // already set is never written over.
       let autoPartner = '';
       if (before && !text(before.partner) && !text(body.partner) && !hasAnswer(before) && hasAnswer(body)) {
-        autoPartner = routeFor(text(body.university) || before.university);
+        // The application All Students names already has its partner there (the day run of 11 Dec 2026: the card read "through
+        // Oxford International Education Group" beside All Students' "QA"): that partner is the one set, so the card keeps it too.
+        const sheetRow = (rowIndex().get(rowId) || {}).row || {};
+        const sheetPartner = squash(sheetRow['UNIVERSITY NAME']) === squash(text(body.university) || before.university) ? text(sheetRow[PARTNER]) : '';
+        autoPartner = sheetPartner || routeFor(text(body.university) || before.university);
         if (autoPartner) body.partner = autoPartner;
       }
       if (text(body.applied) || text(body.offer)) keepSheetDays(rowId, by(req)); // before this option is given a day

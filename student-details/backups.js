@@ -131,12 +131,18 @@ function createBackups(dir, collect, { now = () => new Date() } = {}) {
       b.forEach((v, k) => { if (!a.has(k)) { out.lost += 1; if (out.lostNames.length < 5) out.lostNames.push(nameOf(v, k)); } });
       return out;
     };
-    const rows = (wb) => { const m = new Map(); ((wb && wb.sheets) || []).forEach((sh) => (sh.rows || []).forEach((r) => m.set(`${sh.id}|${r._id}`, r))); return m; };
+    // A student is one student whichever intake it is in: a student deferred or moved since the backup (answers 78, 84) "would go back
+    // to how it was", never "lost" and "back" at once (the day run of 11 Dec 2026). The intake is part of what is compared.
+    const rows = (wb) => {
+      const m = new Map();
+      ((wb && wb.sheets) || []).forEach((sh) => (sh.rows || []).forEach((r) => m.set(m.has(r._id) ? `${sh.id}|${r._id}` : r._id, { ...r, '(intake)': sh.id })));
+      return m;
+    };
     const items = (list) => new Map((Array.isArray(list) ? list : []).map((u) => [u.id, u]));
     const person = (r) => [r['FIRST NAME'], r['LAST NAME']].filter(Boolean).join(' ').trim() || 'A student without a name';
     // A card is named by its student (in the students of now, else of the backup).
     const names = new Map();
-    [live.students, snap.students].forEach((wb) => rows(wb).forEach((r, k) => { const id = k.split('|')[1]; if (!names.has(id)) names.set(id, person(r)); }));
+    [live.students, snap.students].forEach((wb) => rows(wb).forEach((r) => { if (!names.has(r._id)) names.set(r._id, person(r)); }));
     const cardsOf = (c) => new Map(c && typeof c === 'object' && !Array.isArray(c) ? Object.entries(c) : []);
     return {
       students: snap.students ? diff(rows(snap.students), rows(live.students), person) : null,
