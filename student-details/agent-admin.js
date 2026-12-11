@@ -20,7 +20,8 @@
     sec.className = 'bp-panel ag-reqs';
     sec.innerHTML = '<div class="bp-panel-head"><h3>Registration requests <span class="ag-count" id="agReqCount"></span></h3></div><div id="agReqBody"></div>';
     sec.hidden = true;
-    list.querySelector('.bp-tools').before(sec);
+    // Round 17 (answer 87): under the Partners tabs, over the list, so the tabs stand where they stand on every other Partners tab.
+    list.querySelector('.bp-tools').after(sec);
     // Round 13: opened from Today's line (/agents#agReqs), the requests come into view once drawn.
     window.AgentRequests.mount(document.getElementById('agReqBody'), { onCount: (n) => { document.getElementById('agReqCount').textContent = n ? String(n) : ''; sec.hidden = false; if (location.hash === '#agReqs') sec.scrollIntoView({ block: 'start' }); }, onApproved: () => { if (window.PartnersList && window.PartnersList.reload) window.PartnersList.reload(); } });
   }

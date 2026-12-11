@@ -54,9 +54,12 @@
       if (tab === 'direct') return `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Partner University</th><th>Status</th><th>Campuses</th></tr></thead><tbody>${d.direct.map((u) => `<tr><td><b>${esc(u.name)}</b></td><td>${statusPill(u.status)}</td><td>${u.campuses.map(esc).join('<br>') || '<span class="ag-no">None listed</span>'}</td></tr>`).join('')}</tbody></table></div>`;
       return `<div class="ag-frame"><table class="ag-table"><thead><tr><th>B2B partner</th><th>Status</th><th>Website</th><th>About</th></tr></thead><tbody>${d.b2b.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${statusPill(p.status)}</td><td>${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>` : '<span class="ag-no">None</span>'}</td><td>${esc(p.about) || '<span class="ag-no">None</span>'}</td></tr>`).join('')}</tbody></table></div>`;
     };
+    // Round 17 (answer 87): BD's Partners in the look of Admin's Partners (design A2): the #f7f8fa page, the title, underlined tabs
+    // with their counts and the lists in white boxes with 16px corners (bd.css, .bd-pa). What BD sees is unchanged.
+    document.body.classList.add('bd-pa');
     const draw = () => {
       view().innerHTML = head('Partners', "NIEC's agents, their registrations, and the partners NIEC works with. Agreements, commission and portal logins stay with Admin and the Manager.")
-        + `<div class="ag-tabs" role="tablist">${tabs.map(([k, label, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${esc(label)}<span class="ag-count" data-count="${k}">${n === '' ? '' : n}</span></button>`).join('')}</div>`
+        + `<div class="bd-pa-tabs" role="tablist" aria-label="Partners">${tabs.map(([k, label, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${esc(label)}<span class="ag-count" data-count="${k}">${n === '' ? '' : n}</span></button>`).join('')}</div>`
         + body();
       view().querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); draw(); }));
       if (tab === 'requests' && window.AgentRequests) window.AgentRequests.mount(document.getElementById('bdReq'), { onCount: (n) => { const c = view().querySelector('[data-count="requests"]'); if (c) c.textContent = n ? String(n) : ''; } });

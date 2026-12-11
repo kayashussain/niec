@@ -2409,7 +2409,10 @@ const handle = async (req, res) => {
       // and Universities. No Add many students, no team Dashboard, no full Partners pages.
       const bdOwn = Teams.ownTeamBd(req.user);
       if (bdOwn && ['/dashboard', '/my-dashboard', '/dashboard.html', '/my-dashboard.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/dashboard' });
-      if (bdOwn && ['/partners', '/partners.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/partners' });
+      // Round 17: Admin's Partners addresses (a link to /agents from Agent health, an old bookmark) open BD's own Partners, at the same tab.
+      if (bdOwn && ['/partners', '/partners.html', '/agents', '/agents.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/partners' });
+      if (bdOwn && ['/b2b-partners', '/b2b.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/partners#b2b' });
+      if (bdOwn && ['/partner-universities', '/direct.html'].includes(urlPath)) return send(res, 302, '', { Location: '/bd/partners#direct' });
       if (bdOwn && ['/bulk-add', '/bulk-add.html'].includes(urlPath)) return send(res, 302, '', { Location: home });
       if (urlPath === '/bd/dashboard' || urlPath === '/bd/partners' || urlPath === '/bd/agents' || urlPath === '/bd/agent') {
         if (!(bdOwn || hasAdminRights(req.user) || who(req.user).departments.includes('bd'))) return send(res, 302, '', { Location: home + '?notice=admin' });

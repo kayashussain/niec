@@ -140,3 +140,19 @@
 #agp#agp#agp#agp#agp#agp .bd-login { min-width: 112px !important; }
 #agp#agp#agp#agp#agp#agp .bd-pagents table.ag-table th { white-space: normal !important; min-width: 0 !important; vertical-align: bottom !important; }
 #agp#agp#agp#agp#agp#agp .bd-pagents table.ag-table td, #agp#agp#agp#agp#agp#agp .bd-pagents table.ag-table th { padding-left: 8px !important; padding-right: 8px !important; }
+/* Round 17 (answer 87): Business Development's Partners (/bd/partners) in the look of Admin's Partners, design A2 (chrome-partners-ab.js):
+   the #f7f8fa page, the 30px title, underlined tabs with their counts over one hairline, and each list in a white box with 16px corners,
+   its headings small capitals in grey. Only the look; BD's columns and rights are unchanged (no agreements, commission or logins). */
+html:root:not(#bd0):not(#bd1):not(#bd2):not(#bd3):not(#bd4):not(#bd5):has(> body#agp.bd-pa), #agp#agp#agp#agp#agp#agp.bd-pa, #agp#agp#agp#agp#agp#agp.bd-pa main.ag-page { background: #f7f8fa !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa main.ag-page { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .ag-head { margin: 0 0 22px !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .ag-head h1 { font-size: 30px !important; letter-spacing: -.01em !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs { display: flex !important; flex-wrap: wrap !important; gap: 0 !important; margin: 0 0 22px !important; padding: 0 !important; border: 0 !important; border-bottom: 1px solid #e3e6ea !important; background: transparent !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs button { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 44px !important; min-height: 44px !important; margin: 0 14px -1px 0 !important; padding: 0 6px !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: #5b616b !important; font: 400 14px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; white-space: nowrap !important; cursor: pointer !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs button:hover { color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs button[aria-selected="true"] { color: #16181d !important; font-weight: 500 !important; border-bottom-color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs button:focus-visible { outline: 2px solid #14532d !important; outline-offset: -2px !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs .ag-count { margin: 0 !important; color: #6b717c !important; font-weight: 400 !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .bd-pa-tabs .ag-count:empty { display: none !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa :is(.ag-frame, #bdReq.ag-card) { border: 1px solid #e7e9ee !important; border-radius: 16px !important; background: #ffffff !important; }
+#agp#agp#agp#agp#agp#agp.bd-pa .ag-frame .ag-table thead th { background: #ffffff !important; color: #6b717c !important; font-size: 12px !important; font-weight: 500 !important; letter-spacing: .04em !important; text-transform: uppercase !important; }
