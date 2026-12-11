@@ -238,6 +238,7 @@ test('4 and 5. who sees and changes an agent\'s bank details and documents, and 
 test('6. a bank name or a file name with HTML is shown as text in the requests box and on the agent\'s panel', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   const { anon, client, base } = await demoServer(t);
   const evil = '<img src=x id=pwn1 onerror="window.__pwn=1">';
+  const evilBank = require('../shared/text-case').proper(`${evil} Bank`, 'title'); // answer 96.2: saved in proper capitals, still only text
   const reg = form({ bank: { ...REG_EXTRA.bank, holder: `${evil} Holder`, bank: `${evil} Bank` }, logo: fileOf(`${evil}.png`, LOGO), certificate: fileOf('<script>window.__pwn=2</script>.pdf', CERT, 'application/pdf') });
   assert.strictEqual((await anon('POST', '/api/agent-register', reg)).status, 200);
   const { launchOffline } = require('./helpers/offline-browser');
@@ -255,7 +256,7 @@ test('6. a bank name or a file name with HTML is shown as text in the requests b
   const box = await page.evaluate(() => ({ pwn: window.__pwn || 0, img: Boolean(document.getElementById('pwn1')), text: document.querySelector('.ag-request').textContent }));
   assert.strictEqual(box.pwn, 0);
   assert.strictEqual(box.img, false, 'no element made from the bank name');
-  assert.ok(box.text.includes(`${evil} Bank`) && box.text.includes(`${evil}.png`), 'shown as text');
+  assert.ok(box.text.includes(evilBank) && box.text.includes(`${evil}.png`), 'shown as text');
   // Approve, then open the agent's panel: the same, as text.
   const r = await requestOf(owner, reg.username);
   const ok = await owner('POST', `/api/agent-requests/${r.id}/approve`, {});
@@ -267,6 +268,6 @@ test('6. a bank name or a file name with HTML is shown as text in the requests b
   const panel = await page.evaluate(() => ({ pwn: window.__pwn || 0, img: Boolean(document.getElementById('pwn1')), text: document.querySelector('.agp-bank').textContent + document.querySelector('.agp-docs-panel').textContent }));
   assert.strictEqual(panel.pwn, 0);
   assert.strictEqual(panel.img, false);
-  assert.ok(panel.text.includes(`${evil} Bank`) && panel.text.includes(`${evil}.png`));
+  assert.ok(panel.text.includes(evilBank) && panel.text.includes(`${evil}.png`));
   assert.deepStrictEqual(errors, []);
 });

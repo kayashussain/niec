@@ -446,8 +446,9 @@
     // An agent changes no profile detail (answer 84): one it cannot fill in itself is not a red "Missing" but "Not given yet", grey, and
     // the foot says how to send it (round 2 of the agent portal).
     const none = (dd, missing) => {
-      // An optional detail (Gender) reads the same "Not given yet" for an agent (the agent journey, round 12: "Not added" beside it).
-      if (data.can.agent) { dd.classList.add('is-none', 'is-ask'); dd.textContent = 'Not given yet'; return; }
+      // An optional detail (Gender) reads "Not given yet" for an agent too (the agent journey, round 12: "Not added" beside it), with
+      // "(optional)" (round 16): the tab counts only the details NIEC needs ("2 details to send"), so three grey lines never meet a 2.
+      if (data.can.agent) { dd.classList.add('is-none', 'is-ask'); dd.textContent = missing ? 'Not given yet' : 'Not given yet (optional)'; return; }
       dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added';
     };
     // In the order of the approved design: Date of birth, Nationality, Gender, Passport number, Address, WhatsApp (the email is in the
@@ -785,7 +786,10 @@
       return { n, d: d0 || (b && isoDay(b.day)) || '', raw: String(r[`MOCK SCHEDULE ${n}`] || '').trim(), fb: String(r[`FEEDBACK ${n}`] || '').trim(), b };
     });
     const nextOpen = rows.find((m) => !m.d && !m.raw && !m.fb);
-    const done = rows.filter((m) => m.fb).length;
+    // An agent is never sent the feedback, so its count is of the mocks its lines call Held (round 16: "0 of 4 done" stood over "Mock 1,
+    // Held"), the same rule as the chip below.
+    const heldForAgent = (m) => Boolean(m.fb) || (m.d && m.d <= todayIso && (m.b && m.b.state) !== 'missed' && ((m.b && m.b.state) === 'held' || m.raw));
+    const done = rows.filter((m) => (asAgent ? heldForAgent(m) : m.fb)).length;
     const title = head.querySelector('h2');
     const extraDone = ((data.card && data.card.extraMocks) || []).length;
     head.insertBefore(el('span', 'nc-sec-sub', extraDone ? `${done + extraDone} done` : `${done} of 4 done`), head.querySelector('.nc-link'));
@@ -874,6 +878,16 @@
     list.append(preRow);
     sec.append(list);
     if (!(tabEdit('mock') && mayEdit('MOCK SCHEDULE 1'))) sec.append(el('div', 'nc-foot', 'Written by the Mock Team.'));
+    // Round 16: an agent's next step on a student with no mock booked ahead (and one it may still book for: the Booking page leaves out
+    // Withdrawn, Visa Rejected and Visa Issued) is Booking, with this student chosen there.
+    const stageNow = String((data.student && data.student.stage) || '');
+    const bookedAhead = allInfo.some((x) => !gone(x) && x.state !== 'held' && x.state !== 'missed' && (!x.day || isoDay(x.day) >= todayIso));
+    if (asAgent && !bookedAhead && !['Withdrawn', 'Visa Rejected', 'Visa Issued'].includes(stageNow) && data.student && data.student.id) {
+      const p = el('p', 'nc-foot sc-agent-book');
+      p.append('No mock interview booked. ');
+      p.append(h('a', { class: 'nc-link', href: `/agent/booking?student=${encodeURIComponent(data.student.id)}`, target: '_top' }, 'Book one with the Mock Team'));
+      sec.append(p);
+    }
     return sec;
   }
   function editMockInterviews() {
@@ -1173,7 +1187,7 @@
       });
       // An agent (round 2): NIEC's own document, or one past the time it was asked, is grey; one it still sends is red. The Offer Letter
       // and the Deferred Offer Letter (answer 84) are NIEC's to add (round 15).
-      if (!all.length && docDue(t) && data.can.agent) words.append(!up || !t.required ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this') : !agentDocsDue() ? el('div', 'nc-doc-meta', 'Not on file') : el('div', 'nc-doc-meta is-missing', 'Not sent yet'));
+      if (!all.length && docDue(t) && data.can.agent) words.append(!up ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this') : !t.required ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this, or upload it if you have it') : !agentDocsDue() ? el('div', 'nc-doc-meta', 'Not on file') : el('div', 'nc-doc-meta is-missing', 'Not sent yet'));
       else if (!all.length && docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
       else if (!all.length && !t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');

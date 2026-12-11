@@ -16,6 +16,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { createSecretBox } = require('./secret-box');
 const { writeFileAtomic } = require('../shared/server-utils');
+const TextCase = require('../shared/text-case'); // answer 96.2
 
 const MB = 1024 * 1024;
 const KINDS = {
@@ -60,9 +61,18 @@ function checkBytes(kind, bytes, name) {
 
 // The bank details as the form sent them: { bank } (account number still plain) or { error }.
 const one = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+// Answer 96.2: the account holder, the bank and the branch in proper capitals (answer 86); never the account number or the SWIFT / BIC.
+function properBank(b) {
+  if (!b || typeof b !== 'object') return b;
+  const out = { ...b };
+  if (typeof out.holder === 'string') out.holder = TextCase.proper(out.holder, 'title');
+  if (typeof out.bank === 'string') out.bank = TextCase.proper(out.bank, 'title');
+  if (typeof out.branch === 'string') out.branch = TextCase.proper(out.branch, 'place');
+  return out;
+}
 function checkBank(x) {
   const b = x && typeof x === 'object' ? x : {};
-  const out = { holder: one(b.holder, 120), bank: one(b.bank, 120), branch: one(b.branch, 120), account: one(b.account, 60).toUpperCase(), swift: one(b.swift, 20).replace(/\s+/g, '').toUpperCase() };
+  const out = { holder: TextCase.proper(one(b.holder, 120), 'title'), bank: TextCase.proper(one(b.bank, 120), 'title'), branch: TextCase.proper(one(b.branch, 120), 'place'), account: one(b.account, 60).toUpperCase(), swift: one(b.swift, 20).replace(/\s+/g, '').toUpperCase() };
   if (out.holder.length < 2) return { error: "Please write the bank account holder's name." };
   if (out.bank.length < 2) return { error: "Please write the bank's name." };
   if (out.branch.length < 2) return { error: "Please write the bank's branch." };
@@ -196,7 +206,7 @@ function createAgentDocs({ dir, now = () => new Date() }) {
     ids.forEach((id) => { const l = load(id).logos; if (l.length) out[id] = l[l.length - 1].id; });
     return out;
   }
-  return { KINDS, checkFile, checkBytes, checkBank, sealBank, shownBank, saveRequestFiles, removeRequestFiles, requestFile, addFile, file, setBank, fromRequest, view, logos, masked };
+  return { KINDS, checkFile, checkBytes, checkBank, properBank, sealBank, shownBank, saveRequestFiles, removeRequestFiles, requestFile, addFile, file, setBank, fromRequest, view, logos, masked };
 }
 
-module.exports = { createAgentDocs, checkBank, checkFile, checkBytes, sniff, masked, KINDS, TYPES };
+module.exports = { createAgentDocs, checkBank, properBank, checkFile, checkBytes, sniff, masked, KINDS, TYPES };

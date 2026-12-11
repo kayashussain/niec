@@ -123,17 +123,20 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
   //   Expected           the visa is received and NIEC has not entered the amount yet.
   // The row carries the newest request (its amount, status, invoice and NIEC's answer), so the request is read on the student's line.
   function statusOf(s, pay) {
-    if (!s.id) return { status: s.amount != null ? 'Confirmed by NIEC' : 'Expected', statusNote: '', request: null };
+    if (!s.id) return { status: s.amount != null ? 'Confirmed by NIEC' : 'Expected', statusNote: '', request: null, paidSoFar: 0 };
     const mine = pay.requests.filter((r) => r.studentId === s.id).sort((a, b) => b.at.localeCompare(a.at));
     const newest = mine[0] || null;
     const waiting = mine.find((r) => r.status === 'Waiting') || null;
     const paidFor = pay.paid.filter((p) => p.studentId === s.id && (s.amount == null || p.currency === s.currency)).reduce((n, p) => n + p.amount, 0);
     // decidedAt (the agent journey, round 12): the row's "Answered in ..." needs it; without it an answered request read "waiting on NIEC".
     const shown = (r) => (r ? { id: r.id, amount: r.amount, currency: r.currency, status: r.status, at: r.at, decidedAt: r.decidedAt || '', answer: r.answer, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null } : null);
-    if ((paidFor > 0 && (s.amount == null || round2(paidFor) >= s.amount)) || (newest && newest.status === 'Paid')) return { status: 'Paid', statusNote: '', request: shown(newest) };
-    if (waiting) return { status: 'Requested', statusNote: '', request: shown(waiting) };
-    if (newest && newest.status === 'Refused') return { status: 'Refused', statusNote: newest.answer || '', request: shown(newest) };
-    return { status: s.amount != null ? 'Confirmed by NIEC' : 'Expected', statusNote: '', request: shown(newest) };
+    // Round 16: what NIEC has paid for the student so far (its payments in the amount's currency), so a part payment reads on the row
+    // ("£600 paid of £1,200") and Request offers what is left, never the whole amount again.
+    const paidSoFar = round2(paidFor);
+    if ((paidFor > 0 && (s.amount == null || round2(paidFor) >= s.amount)) || (newest && newest.status === 'Paid')) return { status: 'Paid', statusNote: '', request: shown(newest), paidSoFar };
+    if (waiting) return { status: 'Requested', statusNote: '', request: shown(waiting), paidSoFar };
+    if (newest && newest.status === 'Refused') return { status: 'Refused', statusNote: newest.answer || '', request: shown(newest), paidSoFar };
+    return { status: s.amount != null ? 'Confirmed by NIEC' : 'Expected', statusNote: '', request: shown(newest), paidSoFar };
   }
   // The totals at the top, per currency: Confirmed (the amounts NIEC entered), Requested (the requests waiting), Paid (NIEC's payments)
   // and Balance (confirmed less paid). A currency with nothing in it is left out.
