@@ -3954,7 +3954,10 @@ ${L} ${WD} dialog.p-dialog :is(.p-muted, .p-goes, .p-hint, small) { color: #6970
 ${L} ${WD} dialog.p-dialog .p-req { color: #b42318; }
 ${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { min-height: 40px; box-sizing: border-box; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; box-shadow: none; font-size: 14px; font-weight: 400; }
 ${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)::placeholder { color: #69707c; opacity: 1; }
-${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+/* 🔴 CSS CHANGED (2026-12-11, the a11y check by keyboard) | from: a field in these windows (New event or campaign, and every window
+   drawn here) showed nothing when reached: the rule above names its inputs with four :not()s, so it outweighed this one (two) | to: the
+   same four :not()s here, so the approved green line and pale ring show on the field being typed in | why: WCAG 2.4.7. */
+${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
 ${L} ${WD} dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534; }
 ${L} ${WD} dialog.p-dialog select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
 ${L} ${WD} dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5; background: #fff; }
