@@ -4238,6 +4238,16 @@
   const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
   document.addEventListener('keydown', (e) => {
+    // From the keyboard alone (the a11y check of 11 Dec 2026): Tab reaches the table (its scrolling box, "Students"), but no cell
+    // could be reached without a mouse click. An arrow key, Enter or F2 there now steps into the cells: the cell last used, else the
+    // first student's first column. The arrows still scroll the box when it holds no students.
+    if (document.activeElement === tableWrap && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !openFilterMenu && !openSheetMenu
+      && (ARROWS[e.key] || e.key === 'Enter' || e.key === 'F2') && viewIndices.length && columns.length && !document.querySelector('.p-drawer')) {
+      e.preventDefault();
+      if (activeCell && cellTd(activeCell.rowIdx, activeCell.col)) focusActiveCell();
+      else moveActiveCell(0, 0);
+      return;
+    }
     if (!activeCell || openFilterMenu || openSheetMenu || e.defaultPrevented) return;
     if (document.querySelector('.p-drawer')) return; // the student card is open: keys belong to it, never to the sheet behind (review fix, 18 Nov 2026)
     const ae = document.activeElement;
@@ -4272,7 +4282,16 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return; // shortcuts (Ctrl+Z, Ctrl+C, ...) aren't grid keys
     if (ARROWS[e.key] && e.shiftKey) { e.preventDefault(); extendSelection(...ARROWS[e.key]); return; }
     if (ARROWS[e.key]) { e.preventDefault(); moveActiveCell(...ARROWS[e.key]); return; }
-    if (e.key === 'Tab') { e.preventDefault(); moveActiveCell(0, e.shiftKey ? -1 : 1); return; }
+    // Tab moves along the row; at its last cell (Shift + Tab at its first) it leaves the table for the page, so the keyboard is never
+    // held in the table (the a11y check of 11 Dec 2026, WCAG 2.1.2): from the table's box (back) or on to what follows it.
+    if (e.key === 'Tab') {
+      const ci = columns.indexOf(activeCell.col);
+      if (body.contains(ae) && ((!e.shiftKey && ci === columns.length - 1) || (e.shiftKey && ci === 0))) {
+        if (e.shiftKey) { e.preventDefault(); tableWrap.focus({ preventScroll: true }); }
+        return; // forward: the browser's own Tab goes on past the table (its cells are out of the Tab order)
+      }
+      e.preventDefault(); moveActiveCell(0, e.shiftKey ? -1 : 1); return;
+    }
     if (e.key === ' ' && e.shiftKey) {
       e.preventDefault();
       rowSelectMode = true;
@@ -4292,7 +4311,8 @@
   // Only Application Status is changed on the sheet (answer 66, the deep review of 9 Dec 2026: this list still said "Just start typing:
   // replace the cell" and "Delete: clear the selected cells", which the sheet no longer does anywhere else).
   const SHORTCUTS = [
-    'Arrow keys / Tab: move between cells',
+    'Arrow keys / Tab: move between cells (from the table, an arrow key steps into it)',
+    'Tab on a row\'s last cell, Shift + Tab on its first: leave the table',
     'Enter: on Application Status, its list; on any other cell, the student card',
     'Shift + arrows: select several cells',
     'Shift + Space: select the whole row',
