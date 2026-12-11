@@ -19,7 +19,7 @@ const path = require('path');
 const Teams = require('../shared/teams');
 const { sendJSON, send, readJSONBody, clientIp } = require('../shared/server-utils');
 const { hashPassword, passwordProblem } = require('../shared/accounts');
-const { checkForm } = require('./agent-requests');
+const { checkForm, properRequest } = require('./agent-requests');
 const { cleanStructures, intakeKey } = require('./commission-structure');
 const { samePartner } = require('./partner-names');
 const UniNames = require('./uni-names');
@@ -267,7 +267,9 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     const b = body && typeof body === 'object' ? body : {};
     // A box people never see: only a program filling in every field fills it. It is answered as if sent, and nothing is kept.
     if (text(b.homepage)) { sendJSON(res, 200, { ok: true }); return true; }
-    const checked = checkForm(b);
+    // Answer 96.2: the company's legal name, the owner, the city and the address in proper capitals; a company already on Partners keeps
+    // its spelling there.
+    const checked = checkForm(b, { known: knownPartners() });
     if (checked.error) { sendJSON(res, 400, { error: checked.error }); return true; }
     const r = checked.request;
     // Answer 83: the bank details and the two files, each checked (the files by what they are, never by their names).
@@ -347,10 +349,15 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   }
 
   // ---- approving and refusing a registration ----
+  // The partners' names whose spelling a registering company takes (answer 86: a known name keeps its list's spelling).
+  const knownPartners = () => [...agents.all(), ...b2b.all()].map((p) => p && p.name).filter((n) => typeof n === 'string' && /[A-Z]/.test(n));
   async function decide(req, res, id, approve) {
     let body = {};
     try { body = (await readJSONBody(req, 8 * 1024)) || {}; } catch (e) { sendJSON(res, e.statusCode || 400, { error: e.message }); return true; }
-    const r = requests.get(id);
+    // Answer 96.2: a request sent before the capitals were built is written properly here, so the agent, its city, its notes and the
+    // owner's login name made from it are in proper capitals too (the request's username and email are never changed).
+    const kept = requests.get(id);
+    const r = kept ? properRequest(kept, knownPartners()) : kept;
     if (!r) { sendJSON(res, 404, { error: 'No such request.' }); return true; }
     if (r.status !== 'pending') { sendJSON(res, 409, { error: 'This request was already decided.' }); return true; }
     if (!approve) {
@@ -395,7 +402,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     let bankKept = false;
     if (agentDocs && (r.files || requests.bankOf(id))) {
       try {
-        const moved = agentDocs.fromRequest(card.id, { ...r, bank: requests.bankOf(id) }, req.user.name);
+        const moved = agentDocs.fromRequest(card.id, { ...r, bank: agentDocs.properBank(requests.bankOf(id)) }, req.user.name);
         // Bank details the agent already had are kept; the ones sent stay with the request (the security review of 10 Dec 2026).
         if (moved && moved.bankKept) { keepBank = true; bankKept = true; papers = `; its logo and business registration certificate are kept with the agent; ${card.name}'s bank details already saved are kept unchanged (the ones sent stay with this request: change the agent's with Edit if they are right)`; }
         else papers = '; its bank details, logo and business registration certificate are kept with the agent';

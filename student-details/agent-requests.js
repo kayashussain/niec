@@ -8,14 +8,29 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { writeFileAtomic } = require('../shared/server-utils');
+const TextCase = require('../shared/text-case');
 
 const LIMITS = { company: 120, name: 120, email: 160, phone: 40, place: 120, address: 300, website: 300, username: 40, reason: 500, pending: 200, kept: 500 };
 const one = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
 const USERNAME = /^[a-z0-9][a-z0-9._-]{2,39}$/;
 
+// Answer 96.2 (the owner, 11 Dec 2026): a registration is saved in proper capitals, as answer 86 does for what the teams save: the
+// company's legal name, the owner's name, the city and the address (shared/text-case.js: only words typed all small or ALL IN CAPITALS
+// change; a known name keeps its list's spelling). Never the email, username, website or phone. `known`: the partners' names (agents,
+// B2B partners), whose spelling wins for the company. Used on the form and again on Approve (a request sent before this was built).
+function properRequest(r, known = null) {
+  if (!r || typeof r !== 'object') return r;
+  const out = { ...r };
+  if (typeof out.company === 'string') out.company = TextCase.proper(out.company, 'title', known);
+  if (typeof out.owner === 'string') out.owner = TextCase.proper(out.owner, 'person');
+  if (typeof out.place === 'string') out.place = TextCase.proper(out.place, 'place');
+  if (typeof out.address === 'string') out.address = TextCase.proper(out.address, 'place');
+  return out;
+}
+
 // What a registration form sent, checked: the cleaned request, or the first problem in plain words.
-function checkForm(b) {
+function checkForm(b, { known = null } = {}) {
   const x = b && typeof b === 'object' ? b : {};
   const req = {
     company: one(x.company, LIMITS.company), owner: one(x.owner, LIMITS.name), email: one(x.email, LIMITS.email).toLowerCase(),
@@ -31,7 +46,7 @@ function checkForm(b) {
   if (req.website && !/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(\/[^\s<>"']*)?$/i.test(req.website)) return { error: 'That website does not look right, for example https://example.com. Leave it empty if you have none.' };
   if (req.website && !/^https?:\/\//i.test(req.website)) req.website = 'https://' + req.website;
   if (!USERNAME.test(req.username)) return { error: 'Choose a username of 3 to 40 letters or digits (dots, dashes and underscores allowed), starting with a letter or digit.' };
-  return { request: req };
+  return { request: properRequest(req, known) };
 }
 
 function createAgentRequests(dir, { now = () => new Date() } = {}) {
@@ -124,4 +139,4 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
   };
 }
 
-module.exports = { createAgentRequests, checkForm, LIMITS };
+module.exports = { createAgentRequests, checkForm, properRequest, LIMITS };
