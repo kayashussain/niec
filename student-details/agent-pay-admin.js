@@ -52,7 +52,11 @@
     const draw2 = () => redraw();
     const base = `/api/agents/${agent.id}/payments`;
     const formOf = (el) => el.closest('li, section').querySelector('form.ag-pay-form');
-    const openForm = (form) => { sec.querySelectorAll('form.ag-pay-form').forEach((f) => { if (f !== form) f.hidden = true; }); form.hidden = false; const first = form.querySelector('input, select'); if (first) first.focus(); };
+    // Round 15 (keyboard): Escape or Cancel hides the form and gives the keyboard back to the button that opened it ("Add a payment",
+    // "Answer", "Edit"); it fell to the page before.
+    let opener = null;
+    const openForm = (form, by) => { sec.querySelectorAll('form.ag-pay-form').forEach((f) => { if (f !== form) f.hidden = true; }); form.hidden = false; opener = by || null; const first = form.querySelector('input, select'); if (first) first.focus(); };
+    const shut = (form) => { form.hidden = true; if (opener && opener.isConnected) opener.focus(); opener = null; };
     const say = (form, m) => { const p = form.querySelector('.ag-msg'); if (p) p.textContent = m || ''; };
     const send = async (form, url, body, words) => {
       say(form, '');
@@ -60,15 +64,15 @@
       try { await api(url, body); toast(words); redraw(); } catch (e) { say(form, e.message); form.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
     };
     sec.addEventListener('change', (e) => { const f = e.target.closest && e.target.closest('form[data-form="answer"]'); if (f && e.target.name === 'status') { const h = f.querySelector('[data-role="paidHint"]'); if (h) h.hidden = e.target.value !== 'Paid'; } });
-    sec.addEventListener('keydown', (e) => { const f = e.target.closest && e.target.closest('form.ag-pay-form'); if (f && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); f.hidden = true; } });
+    sec.addEventListener('keydown', (e) => { const f = e.target.closest && e.target.closest('form.ag-pay-form'); if (f && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(f); } });
     sec.addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const act = b.dataset.act;
       const li = b.closest('li');
-      if (act === 'edit') { openForm(formOf(b)); return; }
-      if (act === 'add-paid') { openForm(sec.querySelector('form[data-form="paid"]')); return; }
-      if (act === 'cancel') { b.closest('form').hidden = true; return; }
+      if (act === 'edit') { openForm(formOf(b), b); return; }
+      if (act === 'add-paid') { openForm(sec.querySelector('form[data-form="paid"]'), b); return; }
+      if (act === 'cancel') { shut(b.closest('form')); return; }
       const form = b.closest('form');
       if (act === 'remove') {
         const p = d.paid.find((x) => x.id === li.dataset.paid);

@@ -95,7 +95,9 @@ test('round 2: the pages say it for an agent only, in its own words; NIEC\'s tea
   assert.match(card, /NIEC fills in the profile\. Send a detail that is not given yet with Assign a task, or tell your account manager\./);
   assert.match(card, /else if \(!value && data\.can\.agent\) \{ dd\.classList\.add\('is-none'\); dd\.textContent = 'Not yet'; \}/);
   assert.match(card, /details'\} \$\{agentDocsDue\(\) \? 'to send' : 'not on file'\}`/);
-  assert.match(card, /const agentDocsDue = \(\) => \['Inquiry', 'Application Stage'\]\.includes/);
+  // Round 15: the server's docsAsked first (it also leaves out a student deferred with its application kept, answer 84), the stage alone
+  // for an older answer.
+  assert.match(card, /const agentDocsDue = \(\) => \(data\.agentSteps && typeof data\.agentSteps\.docsAsked === 'boolean' \? data\.agentSteps\.docsAsked : \['Inquiry', 'Application Stage'\]\.includes/);
   assert.match(card, /'Not on file'/);
   // The upload receipt and the documents still to send.
   assert.match(card, /function receipt\(f\)/);

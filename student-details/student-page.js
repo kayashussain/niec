@@ -987,6 +987,9 @@
   function missingOn(tab) {
     // (Every detail the Profile table marks "Missing": an optional one, Gender, is shown as "Not added" and not counted.)
     if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + sourceRows().filter((r) => !r.value).length;
+    // An agent (round 15): only the required types it sends, as its steps count them ("0 of 6 sent"); the Offer Letter and the Deferred
+    // Offer Letter (answer 84) come from the university through NIEC, and the Defer Offer days are NIEC's.
+    if (data.can && data.can.agent) return typesOf(tab).filter((t) => t.required && docDue(t) && !docOf(t.key)).length;
     return typesOf(tab).filter((t) => docDue(t) && !docOf(t.key)).length + (tab === 'application' ? deferDaysMissing().length : 0);
   }
   // Answer 84: what the deferral rules read (the student's row, its applications and whether it was deferred), and the document types a
@@ -1063,7 +1066,9 @@
       top.append(dot, el('span', 'nc-tab-label', label));
       b.append(top, el('span', `nc-tab-sub${st.bad ? ' is-bad' : ''}`, st.text));
       b.setAttribute('aria-label', [label, st.done ? 'done' : now === t ? 'the student is here now' : '', st.text].filter(Boolean).join(', '));
-      b.addEventListener('click', () => selectTab(t));
+      // Round 15 (keyboard): a tab chosen with Enter or Space (a click of detail 0) keeps the keyboard on it; the card is drawn again, and
+      // the focus fell to the page. A mouse click stays as before (no focus ring on the strip).
+      b.addEventListener('click', (e) => selectTab(t, { focus: e.detail === 0 }));
       nav.append(b);
     });
     // ← and → (and Home, End) move between the tabs while the tab strip has the keyboard; elsewhere they still go to the student before
@@ -1098,7 +1103,7 @@
     if (t === 'application') {
       const apps = el('section', 'nc-sec lg-apps');
       apps.append(optionsTab());
-      return [apps, ...(data.deferral ? [deferralBox()] : []), pair(applicationDetails(), documentsBox('application')), ...under];
+      return [apps, ...(data.deferral && !data.can.agent ? [deferralBox()] : []), pair(applicationDetails(), documentsBox('application')), ...under];
     }
     if (t === 'mock') return [pair(mockInterviews(), documentsBox('mock')), ...under];
     if (t === 'payment') return [pair(paymentBox(), documentsBox('payment')), ...under];
@@ -1165,8 +1170,9 @@
         const fa = el('div', 'nc-doc-acts nc-doc-file-acts'); fileLinks(f, fa);
         line.append(w, fa); fileLines.push(line);
       });
-      // An agent (round 2): NIEC's own document, or one past the time it was asked, is grey; one it still sends is red.
-      if (!all.length && docDue(t) && data.can.agent) words.append(!up ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this') : !agentDocsDue() ? el('div', 'nc-doc-meta', 'Not on file') : el('div', 'nc-doc-meta is-missing', 'Not sent yet'));
+      // An agent (round 2): NIEC's own document, or one past the time it was asked, is grey; one it still sends is red. The Offer Letter
+      // and the Deferred Offer Letter (answer 84) are NIEC's to add (round 15).
+      if (!all.length && docDue(t) && data.can.agent) words.append(!up || !t.required ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this') : !agentDocsDue() ? el('div', 'nc-doc-meta', 'Not on file') : el('div', 'nc-doc-meta is-missing', 'Not sent yet'));
       else if (!all.length && docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
       else if (!all.length && !t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
@@ -1178,14 +1184,16 @@
       list.append(li);
     });
     // An agent (round 2, research idea 4): which document types are still empty, in one line above the list.
-    const empty = data.can.agent && up && agentDocsDue() ? types.filter((t) => docDue(t) && !docOf(t.key)).map((t) => t.name.replace(/ Of /g, ' of ')) : [];
+    const empty = data.can.agent && up && agentDocsDue() ? types.filter((t) => t.required && docDue(t) && !docOf(t.key)).map((t) => t.name.replace(/ Of /g, ' of ')) : [];
     if (empty.length) sec.append(el('p', 'sc-agent-tosend', `Still to send: ${empty.join(', ')}.`));
     sec.append(list);
     return sec;
   }
   // While the agent's student's application is being made (Inquiry, Application Stage), its documents are asked of the agent (agent-shared.js
   // counts the same under Waiting on you).
-  const agentDocsDue = () => ['Inquiry', 'Application Stage'].includes(data.student.stage || '');
+  // Round 15: the server's own answer (agentSteps.docsAsked: the stage, an intake still worked, and not a student deferred with its
+  // application kept, answer 84), so the card asks exactly where "Waiting on you" does; the stage alone for an older answer.
+  const agentDocsDue = () => (data.agentSteps && typeof data.agentSteps.docsAsked === 'boolean' ? data.agentSteps.docsAsked : ['Inquiry', 'Application Stage'].includes(data.student.stage || ''));
   // The upload receipt an agent reads on each file (round 2, research idea 4), from the upload's saved day, time and person:
   // "Received by NIEC on 10 Dec 2026, 2:02 pm, sent by Gita" for its own file, "Added by NIEC on ..." for NIEC's.
   function receipt(f) {
@@ -2501,7 +2509,7 @@
       ['Course shortlisted', Boolean(st.shortlisted), () => h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course')],
       // Review 8 (11 Dec 2026): past the Application Stage, or in an intake no longer worked, the documents are not asked for (as "Waiting
       // on you" and Business Development's list say): the step shows its count but is not the next step to press.
-      [docsLabel, docs, st.docsAsked === false ? null : () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
+      [docsLabel, docs, st.docsAsked === false ? null : () => h('button', { class: 'nc-link', type: 'button', onclick: () => { selectTab('application', { top: true }); const first = view.querySelector('.lg-docs .nc-doc-acts button'); if (first) first.focus({ preventScroll: true }); } }, 'Upload documents')], // round 15: the keyboard goes on to the documents (the card is drawn again)
       ['Application submission requested', Boolean(st.requested), () => requestButton(true)],
     ];
     const box2 = el('section', 'sc-agent-steps');
@@ -2533,7 +2541,10 @@
   // only by a saved event (decision 2: a submitted day, an offer day, that a payment, the CAS and the visa are saved; never a stage), with
   // the next one named, so the agent knows what happens next without phoning NIEC. Only what the card already sends (steps, options).
   function niecSteps() {
-    const opts = (data.card.options || []).filter((o) => o && !o.refused && !o.withdrawn && !o.skipped);
+    // Round 15: with the application All Students holds (answer 68.4, sheetApplication), as the Universities list above shows it: a
+    // student submitted and offered on All Students only (Sandip Rai) read "Next: NIEC submits the application" under "Offer 12 Aug".
+    const sh = sheetApplication();
+    const opts = [...(sh ? [sh] : []), ...(data.card.options || [])].filter((o) => o && !o.refused && !o.withdrawn && !o.skipped);
     const st = data.steps || {};
     const steps = [
       ['Application submitted', opts.some((o) => o.applied) || opts.some((o) => o.offer), 'NIEC submits the application; it shows under Universities.'],
