@@ -93,14 +93,20 @@ function fromPartnerRefresh(out) {
     });
   });
   (out.noLogin || []).forEach((p) => items.push({ key: `nologin:${p}`, kind: 'login', text: `No login is saved on the ${p} B2B card, so its universities were not read.`, todo: `Open the ${p} card (Partners, B2B partners) and enter its portal username and password.` }));
-  // One item for each university kept as it was ("Name: 12 courses before, 3 now"): a new one is told, one told before is not.
-  (out.shrunk || []).forEach((x) => {
-    const [name, ...rest] = String(x).split(':');
-    const counts = rest.join(':').trim();
-    items.push({ key: `shrunk:${name.trim().toLowerCase()}`, kind: 'shrunk', text: `A partner now lists far fewer courses for ${name.trim()}${counts ? ` (${counts})` : ''}, so its page was kept as it was.`, todo: 'Open the university in Universities and compare with the partner\'s portal. Nothing was overwritten.' });
+  // 11 Dec 2026 (the owner got "Thursday partner refresh stopped working" for a reading that worked): a university whose partner now
+  // lists far fewer courses is a thing to CHECK, not a stopped reading. Its page is merged course by course (partner-refresh.js
+  // mergeKeep: the new courses come in, the ones no longer listed stay), so nothing is lost. One warning item per university: a new one
+  // is told (a notification, no email), one told before is not.
+  const warnings = [];
+  const merged = Array.isArray(out.merged) && out.merged.length ? out.merged
+    : (out.shrunk || []).map((x) => { const [name, ...rest] = String(x).split(':'); return { name: name.trim(), counts: rest.join(':').trim() }; });
+  merged.forEach((m) => {
+    const counts = m.counts || (m.before != null ? `${m.before} courses before, ${m.now} listed now${m.kept ? `; ${m.kept} kept from before` : ''}` : '');
+    warnings.push({ key: `shrunk:${String(m.name).toLowerCase()}`, kind: 'shrunk', text: `${m.partner ? `${partnerWord(m.partner)} now lists` : 'A partner now lists'} far fewer courses for ${m.name}${counts ? ` (${counts})` : ''}. The new courses were taken and the ones no longer listed were kept, so nothing was lost.`, todo: 'Open the university in Universities and compare with the partner\'s portal: a course the partner really took off can then be left out.' });
   });
   if (!items.length && out.ok === false) items.push({ key: 'error:nothing', kind: 'error', text: `Nothing could be read: ${plain((out.failed || [])[0])}`, todo: 'Look at Activity for the Thursday refresh; it is tried again in about 3 hours.' });
-  return together(items);
+  const res = together(items);
+  return warnings.length ? { ...res, warnings } : res;
 }
 function fromNavitas(r, before = 0) {
   if (!r) return { ok: false, kind: 'error', text: 'The reading stopped without a result.', todo: 'It is tried again in about 3 hours.' };
@@ -115,7 +121,7 @@ function fromNavitas(r, before = 0) {
     };
   }
   const items = [];
-  if (before >= 4 && r.colleges < before / 2) items.push({ key: 'shrunk', kind: 'shrunk', text: `The toolkit lists ${r.colleges} UK colleges now, ${before} before.`, todo: 'Open the toolkit sheet in a browser and check it. No college page was removed.' });
+  if (before >= 4 && r.colleges < before * 0.7) items.push({ key: 'shrunk', kind: 'shrunk', text: `The toolkit lists ${r.colleges} UK colleges now, ${before} before.`, todo: 'Open the toolkit sheet in a browser and check it. No college page was removed.' });
   // Version 1.6 (fix round 1): a college the reading could not write into Universities (its page refused the save, for example because
   // another page holds the same college under the sheet's name). Each college is a problem of its own; nothing was written for it.
   (r.refused || []).forEach((x) => items.push({
@@ -208,15 +214,33 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     const d = read();
     const st = d.readings[id] || (d.readings[id] = {});
     st.lastRun = at;
+    // Things to check after a run that worked (11 Dec 2026): kept beside the state, told once each (a notification and Activity, no
+    // email: the reading did not stop).
+    const warned = st.warning;
+    const wItems = (result && Array.isArray(result.warnings) ? result.warnings : []);
+    const oldW = new Set(((warned && warned.items) || []).map((x) => x.key));
+    if (wItems.length) st.warning = { at, items: wItems.map((x) => ({ key: x.key, kind: x.kind, text: x.text, todo: x.todo })) };
+    else delete st.warning;
+    const newW = wItems.filter((x) => !oldW.has(x.key));
+    const tellCheck = () => {
+      if (!newW.length) return null;
+      const r = byId[id];
+      const title = `${r.name}: read, ${wItems.length} ${wItems.length === 1 ? 'university' : 'universities'} to check`;
+      d.notices = [{ id: newId(), at, reading: id, kind: 'check', title, text: joinWords(newW.map((x) => x.text)), todo: joinWords(newW.map((x) => x.todo)), seenBy: [] }, ...d.notices].slice(0, 40);
+      write(d);
+      try { record([`${title}: ${joinWords(newW.map((x) => x.text))}`]); } catch (e) { /* Activity is not essential here */ }
+      return 'not-sent';
+    };
     if (result && result.ok) {
       st.lastGood = at;
       delete st.lastError;
       const was = st.problem;
       delete st.problem;
-      if (was) return tell(d, id, 'working', null);
+      if (was) { const told = await tell(d, id, 'working', null); tellCheck(); return told; }
       write(d);
-      return null;
+      return tellCheck();
     }
+    const checked = tellCheck();
     const p = result || { kind: 'error', text: 'Unknown', todo: '' };
     st.lastError = p.text;
     const was = st.problem;
@@ -231,7 +255,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     items.forEach((x) => { delete x.isNew; });
     // A problem already told is not told again (its words are brought up to date quietly); one that went away is dropped.
     st.problem = { kind: p.kind, text: p.text, todo: p.todo, since: was ? was.since : at, items };
-    if (!fresh.length) { write(d); return null; }
+    if (!fresh.length) { write(d); return checked; }
     const news = fresh.length === items.length ? { text: p.text, todo: p.todo, since: st.problem.since } : { text: joinWords(fresh.map((x) => x.text)), todo: joinWords(fresh.map((x) => x.todo)), since: at };
     return tell(d, id, was ? 'more' : 'failing', news);
   }
@@ -277,13 +301,13 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     if (changed) write(d);
   }
 
-  const stateOf = (r, st) => (!isOn(r.id) ? 'off' : st.problem ? 'failing' : st.lastGood ? 'ok' : 'waiting');
+  const stateOf = (r, st) => (!isOn(r.id) ? 'off' : st.problem ? 'failing' : st.warning ? 'check' : st.lastGood ? 'ok' : 'waiting');
   // Admin's view (Universities, Data readings): each reading with what it brings, its state, its last runs and the problem.
   function list() {
     const d = read();
     return READINGS.map((r) => {
       const st = d.readings[r.id] || {};
-      return { id: r.id, name: r.name, what: r.what, everyDays: r.everyDays, state: stateOf(r, st), lastRun: st.lastRun || '', lastGood: st.lastGood || '', lastError: st.lastError || '', problem: st.problem || null };
+      return { id: r.id, name: r.name, what: r.what, everyDays: r.everyDays, state: stateOf(r, st), lastRun: st.lastRun || '', lastGood: st.lastGood || '', lastError: st.lastError || '', problem: st.problem || null, warning: st.warning || null };
     });
   }
   // For /healthz (no login): names, ok or failing, and the last good run. No error text: that stays behind the login.

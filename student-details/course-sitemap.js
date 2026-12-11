@@ -15,6 +15,7 @@ const path = require('path');
 const { writeFileAtomic } = require('../shared/server-utils');
 const { parseCourses, bareCourse } = require('./course-index');
 const { hostsOf } = require('./university-websites');
+const { retrying, breathe } = require('./fetch-retry');
 
 const UA = 'Mozilla/5.0 (compatible; StudentRecruit360-course-links/1.0; reads the public sitemap only)';
 const COURSE_PATH = /\/(courses?|study|undergraduate|postgraduate|programmes?|subjects?|degrees?|ug|pg)\b/i;
@@ -60,13 +61,20 @@ function matchCourse(name, pages) {
   return bestScore >= 70 ? best : '';
 }
 
-function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => fetch(...a), pause = 400, now = () => new Date() }) {
+// 11 Dec 2026 (the readers made strong), measured on live: in 4 runs since 25 Nov only 7 of the 134 universities with a website were
+// reached (each run stopped after 100 courses), and a website that did not answer marked every course "not on the website" (York:
+// 254, Bangor: 42). Now: each sitemap is asked up to 3 times (fetch-retry.js); a run goes on until it has checked at least `atLeast`
+// courses AND `universities` universities, within `budgetMs`; a sitemap of sitemaps is followed to 150 files, the course ones first;
+// and a university whose website (or one of its sitemaps) did not answer keeps what was found before instead of having its courses
+// marked missing.
+function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => fetch(...a), pause = 400, now = () => new Date(), universitiesPerRun = 30, budgetMs = 30 * 60000, maxFiles = 150, retryWaits = null }) {
+  const asked = retrying(fetchImpl, { tries: 3, timeoutMs: 30000, waits: retryWaits, retryStatus: (st) => st === 429 || st >= 500 });
   const file = path.join(dir, 'course-sitemaps.json');
   const read = () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); return { ...d, runs: Array.isArray(d && d.runs) ? d.runs : [], universities: d && d.universities && typeof d.universities === 'object' ? d.universities : {} }; } catch (e) { return { runs: [], universities: {} }; } };
   let running = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function get(url) {
-    const r = await fetchImpl(url, { headers: { 'User-Agent': UA, Accept: 'application/xml,text/xml,text/plain,*/*' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    const r = await asked(url, { headers: { 'User-Agent': UA, Accept: 'application/xml,text/xml,text/plain,*/*' }, redirect: 'follow' });
     if (!r.ok) { const e = new Error(`${r.status}`); e.status = r.status; throw e; }
     return r.text();
   }
@@ -75,24 +83,35 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
     const seeds = [];
     try { (await get(`https://www.${host}/robots.txt`)).split('\n').forEach((l) => { const m = /^\s*sitemap:\s*(\S+)/i.exec(l); if (m) seeds.push(m[1]); }); } catch (e) { /* no robots.txt */ }
     seeds.push(`https://www.${host}/sitemap.xml`, `https://${host}/sitemap.xml`);
+    const named = new Set(seeds.slice(0, -2)); // the sitemaps robots.txt names
     const onSite = (u) => { try { const h = new URL(u).hostname.toLowerCase(); return h === host || h.endsWith('.' + host); } catch (e) { return false; } };
     const queue = [...new Set(seeds.filter(onSite))];
-    const seen = new Set(); const pages = new Set(); let lastError = '';
-    while (queue.length && seen.size < 40) {
-      const u = queue.shift();
+    const seen = new Set(); const pages = new Set(); let lastError = ''; let partial = false;
+    const courseLike = (u) => /course|study|program|undergrad|postgrad|degree/i.test(u);
+    while (queue.length && seen.size < maxFiles) {
+      // The course sitemaps first, so a large website's course pages are never left past the limit.
+      const k = queue.findIndex(courseLike);
+      const u = queue.splice(k >= 0 ? k : 0, 1)[0];
       if (seen.has(u)) continue;
       seen.add(u);
       let xml = '';
-      try { xml = await get(u); } catch (e) { lastError = e.status ? `the website answered ${e.status}` : 'the website could not be reached'; continue; }
+      try { xml = await get(u); } catch (e) {
+        lastError = e.status ? `the website answered ${e.status}` : 'the website could not be reached';
+        // A first address that is not there is normal (robots.txt, www or not); a sitemap the website itself named that does not
+        // answer makes the list partial.
+        if (named.has(u)) partial = true;
+        continue;
+      }
       const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, '&'));
       const isIndex = /<sitemapindex/i.test(xml);
       locs.forEach((l) => {
         if (!onSite(l)) return;
-        if (isIndex || /\.xml(\?|$)/i.test(l)) { if (!seen.has(l) && (!/news|event|blog|image|video|people|staff/i.test(l) || /course|study|program/i.test(l))) queue.push(l); } else pages.add(l);
+        if (isIndex || /\.xml(\?|$)/i.test(l)) { if (!seen.has(l) && (!/news|event|blog|image|video|people|staff/i.test(l) || /course|study|program/i.test(l))) { queue.push(l); named.add(l); } } else pages.add(l);
       });
       await wait(pause);
     }
-    return { pages: [...pages], error: pages.size ? '' : lastError || 'no sitemap found' };
+    if (queue.some((u) => !seen.has(u))) partial = true; // more sitemaps than the limit
+    return { pages: [...pages], error: pages.size ? '' : lastError || 'no sitemap found', partial };
   }
 
   async function run({ atLeast = 100 } = {}) {
@@ -107,7 +126,8 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
       let linked = 0; let checked = 0; let done = 0;
       // Version 1.6 (D4): how many websites were tried and how many answered with their pages, so a reading that reaches none is reported.
       let reached = 0; let lastError = '';
-      while (checked < atLeast && done < all.length) {
+      const began = Date.now();
+      while ((checked < atLeast || done < universitiesPerRun) && done < all.length && Date.now() - began < budgetMs) {
         const u = all[at % all.length];
         at += 1; done += 1;
         const hosts = hostsOf(u);
@@ -129,7 +149,12 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
         courseLinks.rememberMany(add);
         linked += found;
         checked += courses.length;
-        state.universities[u.id] = { name: u.name, at: now().toISOString(), pages: pages.length, courses: courses.length, linked: found, missing: missing.slice(0, 1500), error: site.error };
+        // Not read in full (the website, or one of its sitemaps, did not answer): the links found are kept, but no course is called
+        // missing on a partial list; what was found before stays.
+        const was = state.universities[u.id];
+        const whole = pages.length && !site.partial;
+        state.universities[u.id] = { name: u.name, at: now().toISOString(), pages: pages.length, courses: courses.length, linked: found, missing: whole ? missing.slice(0, 1500) : ((was && was.missing) || []), error: site.error || (site.partial ? 'part of the website\'s list of pages did not answer' : '') };
+        await breathe();
       }
       state.cursor = at % all.length;
       state.runs = [{ at: now().toISOString(), linked, checked }, ...(state.runs || [])].slice(0, 10);

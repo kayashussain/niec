@@ -12,8 +12,10 @@ const path = require('path');
 const { writeFileAtomic } = require('../shared/server-utils');
 const { linkKey } = require('./course-index');
 const { hostsOf, onHosts } = require('./university-websites');
+const { retrying } = require('./fetch-retry');
 
 const DAY = 24 * 60 * 60 * 1000;
+const WARN = new Set(['inactive', 'unclear', 'changed']);
 const STOP = new Set(['the', 'of', 'and', 'in', 'for', 'with', 'a', 'an', 'at', 'university', 'hons', 'msc', 'ma', 'ba', 'bsc', 'mba', 'top', 'up', 'placement', 'year', 'full', 'time', 'part', 'london', 'campus']);
 const words = (t) => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
 
@@ -75,12 +77,15 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
   const read = () => { try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); return d && typeof d === 'object' && d.checks ? d : { checks: {}, lastRun: '' }; } catch (e) { return { checks: {}, lastRun: '' }; } };
   const write = (d) => { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); writeFileAtomic(file, JSON.stringify(d, null, 1)); };
   let running = false;
+  // 11 Dec 2026 (the readers made strong): a page is asked up to 3 times (no answer, busy or a fault of the website), each try with its
+  // own time limit, before it counts as not reachable.
+  const asked = fetchFn ? retrying(fetchFn, { tries: 3, timeoutMs: 20000 }) : null;
 
   async function openPage(url, hosts) {
     // Redirects are followed one by one, and only while they stay on the university's own website.
     let at = url; let res;
     for (let hop = 0; hop < 5; hop += 1) {
-      res = await fetchFn(at, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StudentRecruit360-portal)' }, signal: AbortSignal.timeout(20000) });
+      res = await asked(at, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; StudentRecruit360-portal)' } });
       const to = res.status >= 300 && res.status < 400 && res.headers && res.headers.get ? res.headers.get('location') : '';
       if (!to) break;
       let next; try { next = new URL(to, at).href; } catch (e) { return { status: res.status, ok: false, finalUrl: at, html: '' }; }
@@ -168,11 +173,17 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
         .filter(({ key }) => !data.checks[key] || now() - Date.parse(data.checks[key].checkedAt) >= everyDays * DAY)
         .sort((a, b) => Date.parse((data.checks[a.key] || {}).checkedAt || 0) - Date.parse((data.checks[b.key] || {}).checkedAt || 0))
         .slice(0, limit);
-      let n = 0;
+      let n = 0; let unreachable = 0;
       for (const { e, key } of due) {
         const hosts = hostsOf(universities.get(e.universityId));
         const prev = data.checks[key];
-        const result = await checkOne(e, prev, hosts).catch((err) => ({ ...(prev || {}), checkedAt: new Date(now()).toISOString(), status: 'unreachable', note: err.message }));
+        let result = await checkOne(e, prev, hosts).catch((err) => ({ ...(prev || {}), checkedAt: new Date(now()).toISOString(), status: 'unreachable', note: err.message }));
+        // A page that did not answer this time says nothing new: a warning nobody has confirmed yet (gone, unclear, changed) stays as it
+        // was, with when it was last tried, instead of being replaced by "not reachable" and dropping off the list until next week.
+        if (result.status === 'unreachable') {
+          unreachable += 1;
+          if (prev && WARN.has(prev.status) && !prev.confirmed) result = { ...prev, checkedAt: result.checkedAt };
+        }
         // A warning a person has confirmed stays quiet until the page changes again.
         if (prev && prev.confirmed && (result.status === prev.status) && result.note === prev.note) result.confirmed = true;
         data.checks[key] = result;
@@ -184,12 +195,10 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
       write({ ...data, lastRun: new Date(now()).toISOString() });
       moves.length = 0;
       // Version 1.6 (D4): how many of the pages opened did not answer, so a round that reaches none is reported to Admin.
-      const unreachable = due.filter(({ key }) => (data.checks[key] || {}).status === 'unreachable').length;
       return { checked: n, unreachable, left: Math.max(0, getIndex().length - n) };
     } finally { running = false; }
   }
 
-  const WARN = new Set(['inactive', 'unclear', 'changed']);
   return {
     run,
     moveUniversity,
