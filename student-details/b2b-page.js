@@ -95,16 +95,15 @@
   const studentsOf = (it) => (it.x ? it.x.students : stats(nameOf(it)).students);
   const busiest = (a, b) => stats(nameOf(b)).visas - stats(nameOf(a)).visas || studentsOf(b) - studentsOf(a) || nameOf(a).localeCompare(nameOf(b));
   const PL = window.PartnersList;
+  const PO = () => window.PartnersOverview || null;
   let list = null;
-  // Board R1 (the owner, 6 Dec 2026): Name, Status, How to apply (B2B partners only, kept from 5 Dec), City or country, Agreement,
-  // Main contact and Students; the two in the middle give way on a narrow window.
-  const COLUMNS = [
-    ...(KIND === 'b2b' ? [{ key: 'login', label: 'How to apply' }] : []),
-    { key: 'place', label: 'City or country', cls: 'bp-narrow-hide2' },
-    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
-    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
-    { key: 'students', label: KIND === 'agents' ? 'Students sent' : 'Students', cls: 'bp-num-col' },
-  ];
+  // Answer 87 (11 Dec 2026, design A2): one quiet row per partner (partners-list.js): its mark, name with an active dot, the place, the
+  // students of the intake chosen above the list (partners-overview.js), the students-to-visa bar with the offers, what is still missing
+  // in amber, one link (Portal or Email). Logins are on the partner's own page. Before: Name, Status, How to apply, City or country,
+  // Agreement, Main contact and Students (board R1).
+  const seasonStat = (name) => { const st = stats(name); const k = PO() && PO().season(); return k ? (st.intakes && st.intakes[k]) || { students: 0, visas: 0, offers: 0 } : st; };
+  const seasonStudents = (it) => (it.x ? (seasonStat(it.x.name).students || 0) : seasonStat(nameOf(it)).students || 0);
+  const byBusiest = (a, b) => seasonStudents(b) - seasonStudents(a) || busiest(a, b);
   function draw() {
     const all = data.partners;
     const sheet = data.onSheet || []; // named in the University Partner column, not set up yet
@@ -115,8 +114,11 @@
     hiddenBtn.hidden = !hidden.length || viewer();
     // Admin adds a partner or an agent with the button beside the title (the owner, 26 Nov 2026).
     addButton(data.access === 'full');
-    if (!list) list = PL.create({ host: $('list'), tools: document.querySelector('.bp-tools'), columns: COLUMNS, what: KIND === 'agents' ? 'agents' : 'partners', none: `No ${WORD.one}s yet.` });
-    const items = [...all.map((p) => ({ p })), ...sheet.map((x) => ({ x }))].sort(busiest);
+    if (!list) {
+      list = PL.create({ host: $('list'), tools: document.querySelector('.bp-tools'), what: KIND === 'agents' ? 'agents' : 'partners', none: `No ${WORD.one}s yet.` });
+      if (PO()) PO().onSeason(() => draw());
+    }
+    const items = [...all.map((p) => ({ p })), ...sheet.map((x) => ({ x }))].sort(byBusiest);
     list.draw(items.map((it) => (it.p ? row(it.p) : sheetRow(it.x))));
   }
   // "Add partner" / "Add agent" (Admin only): the name first, then the new partner opens ready to fill in (its editor, as a university
@@ -181,22 +183,32 @@
       });
       actions.push(add);
     }
-    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', pill: 'amber', cells: { students: PL.studentsCell(x.students, st.visas) }, actions };
+    const sst = seasonStat(x.name);
+    return { id: '', name: x.name, avatar: avatar(x.name), sub: 'On the sheet only', status: 'Not set up', students: sst.students || 0, visas: sst.visas || 0, offers: sst.offers || 0, actions };
   }
 
+  // The place line: the city (a B2B partner's offices) and the main contact.
+  const placeLine = (p) => [p.city, String((p.contact && p.contact.name) || '').replace(/\s*\(.*?\)\s*/g, ' ').trim()].filter(Boolean).join(' · ');
+  // One link on the row: the portal or the email to apply to (an agent: its contact's email).
+  const linkOf = (p) => {
+    if (p.status === 'Ended') return null;
+    if (p.applyPortal) return { words: 'Portal', href: p.applyPortal };
+    if (p.applyEmail) return { words: 'Email', href: mailtoOf(p.applyEmail, p.applyCc), mail: true };
+    const e = KIND === 'agents' && p.contact && p.contact.email;
+    return e ? { words: 'Email', href: `mailto:${e}`, mail: true } : null;
+  };
   function row(p) {
-    const st = stats(p.name);
+    const st = seasonStat(p.name);
     const k = p.contact || {};
     const actions = [];
     if (p.status === 'Ended' && data.access === 'full') actions.push(PL.againButton(API, p, async () => { justSaved = p.id; await load(); }));
-    // Board R1: Edit on the row for Admin and the Manager (straight to the form); the row itself opens the partner (board R2).
-    const canEdit = !viewer() && !settingUp();
-    actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? edit(p.id) : open(p.id))));
     return {
-      id: p.id, name: p.name, avatar: avatar(p.name, false, p.id), status: p.status, pill: PILL[p.status] || 'amber', ended: p.status === 'Ended', glow: p.id === justSaved,
-      sub: p.status === 'Ended' ? PL.endedLine(p) : '',
-      cells: { place: p.city, agreement: PL.agreementText(isoDay(p.agreementStart) || p.agreementStart, isoDay(p.agreementEnd) || p.agreementEnd), login: KIND === 'b2b' ? PL.loginCell(p) : null, contact: PL.contactCell(k, p.contactCount), students: PL.studentsCell(st.students, st.visas) },
-      search: [k.name, k.email, k.phone].filter(Boolean).join(' '),
+      id: p.id, name: p.name, avatar: avatar(p.name, false, p.id), status: p.status, ended: p.status === 'Ended', glow: p.id === justSaved,
+      sub: p.status === 'Ended' ? PL.endedLine(p) : placeLine(p),
+      students: st.students || 0, visas: st.visas || 0, offers: st.offers || 0,
+      missing: PO() ? PO().missing(KIND, p.id) : [],
+      link: linkOf(p),
+      search: [k.name, k.email, k.phone, p.city].filter(Boolean).join(' '),
       actions, open: () => open(p.id),
     };
   }
@@ -318,91 +330,47 @@
   // A partner as the page uses it: every list present, whatever an older or partial record holds.
   const whole = (p) => ({ ...p, name: p.name || '', contacts: Array.isArray(p.contacts) ? p.contacts : [], commissions: Array.isArray(p.commissions) ? p.commissions : [], agreements: Array.isArray(p.agreements) ? p.agreements : [] });
 
-  // ---- one partner, to look at (everyone but Admin), and for the Application Team to change how to submit ----
-  async function view(id, o = {}) {
-    // Answer 72: a B2B partner's About, offices, current intakes and agreements (partner-panel.js), read beside the card.
+  // ---- one partner as a full page (answer 87, design B; Admin and the Manager) ----
+  // Answer 72: a B2B partner's logo, Website, About, How to submit, offices, Current intakes and Agreements (partner-panel.js); answer 75:
+  // each part its own small Edit. Answer 87: the partner opens as its own page in place of the side panel: the header (logo, name,
+  // status, type, Open portal or Write email, Edit) with its numbers (visas by intake, the commission range of the intake chosen, the
+  // universities with a rate), the tabs Overview, Commission, Students, Contacts and login, Agreement, and beside them How to apply, To
+  // complete and Stop working with. An agent has no How to apply, About or commission structure: its tabs hold what it has.
+  async function view(id) {
     const PP = KIND === 'b2b' && window.PartnerPanel;
     const [card, prof] = await Promise.all([api(`${API}/${id}`), PP ? PP.load('b2b', id) : null]);
     const p = whole(card);
     const st = stats(p.name);
-    const page = el('div', 'bp-detail');
-    // The partner at a glance: its initials, name, status, where it is and what it has brought.
-    const hero = el('header', 'bp-hero');
-    const words = el('div');
-    const title = el('div', 'bp-hero-title');
-    title.append(el('h2', '', p.name), el('span', `bp-status ${PILL[p.status] || 'amber'}`, p.status));
-    words.append(title, el('p', 'bp-hero-sub', [p.city, started(p)].filter(Boolean).join(' · ')));
-    const site = websiteOf(p.name);
-    if (site) { const a = el('a', 'bp-website', 'Website \u2197'); a.href = site; a.target = '_blank'; a.rel = 'noopener noreferrer'; words.append(a); }
-    if (p.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(p)));
-    const nums = el('div', 'bp-hero-nums');
-    [[st.students, st.students === 1 ? 'student' : 'students'], [st.visas, st.visas === 1 ? 'visa' : 'visas']].forEach(([n, label]) => { const d = el('div'); d.append(el('b', '', number(n)), el('span', '', label)); nums.append(d); });
-    hero.append(avatar(p.name, true, p.id), words, nums);
-    page.append(hero);
-    const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); page.append(s); return { s, hd }; };
+    const section = (title, ...nodes) => { const s = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', title)); s.append(hd, ...nodes); return { s, hd }; };
     const none = (t = 'Not entered yet') => el('p', 'bp-none', t);
-    // Answer 75 (the owner, 10 Dec 2026): the panel stays the details; each part has its own small Edit beside its title (partner-parts.js),
-    // with only that part in a small window, and Save keeps everything else. Admin and the Manager, on a B2B partner.
     const PT = KIND === 'b2b' && data.access === 'full' && window.PartnerParts;
     const brand = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(p.name);
+    // After a part is saved: the page is drawn again where it was (the same tab, the same scroll), and the list behind it follows.
+    const afterPart = async () => { const y = window.scrollY; await view(id); window.scrollTo(0, y); load().catch(() => {}); };
+    const editPart = (part) => PT && PT.edit({ kind: 'b2b', api: `${API}/${id}`, part, statuses: data.statuses, about: (brand && brand.about) || (prof && !prof.aboutOwn ? prof.about : ''), after: afterPart });
     const partEdit = (sec, part, what) => {
-      if (!PT || !sec) return;
-      sec.hd.append(PT.editButton('Edit', () => PT.edit({ kind: 'b2b', api: `${API}/${id}`, part, statuses: data.statuses, about: (brand && brand.about) || (prof && !prof.aboutOwn ? prof.about : ''), after: afterPart }), `Edit ${what}`));
+      if (PT && sec) sec.hd.append(PT.editButton('Edit', () => editPart(part), `Edit ${what}`));
+      return sec ? sec.s : null;
     };
-    // After a part is saved: the panel is drawn again where it was, and the list behind it follows.
-    const afterPart = async () => {
-      const body = document.querySelector('.bp-sheet-body'); const top = body ? body.scrollTop : 0;
-      await view(id);
-      const again = document.querySelector('.bp-sheet-body'); if (again) again.scrollTop = top;
-      load().catch(() => {});
-    };
-    // Answer 72: logo and Website (the hero above), About, How to submit, the offices, Current intakes, in that order.
+    const tabs = { overview: [], commission: [], contacts: [], agreement: [] };
     const aboutPart = PP && PP.about(prof);
-    if (aboutPart || PT) partEdit(section('About', aboutPart || none('Not written yet.')), 'about', 'About');
+    if (aboutPart || PT) tabs.overview.push(partEdit(section('About', aboutPart || none('Not written yet.')), 'about', 'About'));
     if (KIND === 'b2b') {
-      const sec = section('How to submit', submitBox(p)); // board R2's "Application submission" (answer 42), named as answer 72 names it
-      partEdit(sec, 'submit', 'how to submit');
-      // The Application Team changes the portal link (or email), its username and its password here, and nothing else.
-      if (settingUp()) {
-        const form = () => {
-          const apply = field('Portal link or email', { value: p.applyPortal || p.applyEmail, max: 600, wide: true, placeholder: 'https://portal.partner.com  or  applications@partner.com' });
-          const user = field('Username', { value: p.applyUser, max: 200 });
-          const pass = field('Password', { value: p.applyPassword, max: 200 });
-          pass.input.type = 'password'; pass.input.autocomplete = 'new-password';
-          const peek = iconBtn('eye', 'Show the password', () => { const hid = pass.input.type === 'password'; pass.input.type = hid ? 'text' : 'password'; peek.classList.toggle('is-on', hid); });
-          const passRow = el('div', 'bp-pass'); pass.input.replaceWith(passRow); passRow.append(pass.input, peek);
-          const login = grid('bp-two', user.wrap, pass.wrap);
-          // A link asks for its username and password; an email asks for To (this box) and CC, each one or more addresses.
-          const cc = field('CC', { value: p.applyCc, max: 1200, wide: true, placeholder: 'One or more emails, separated by commas' });
-          const showLogin = () => { const v = apply.input.value.trim(); const isEmail = EMAIL.test(v); login.hidden = !v || isEmail; cc.wrap.hidden = !isEmail; setLabel(apply, isEmail ? 'To (one or more emails, separated by commas)' : 'Portal link or email'); };
-          apply.input.addEventListener('input', showLogin); showLogin();
-          const bar = el('div', 'bp-form-bar');
-          const save = btn('btn btn-primary', 'Save', async () => {
-            if (wrongBoxes({ apply, applyCc: cc })) return;
-            save.disabled = true;
-            try {
-              const saved = await api(`${API}/${id}`, { apply: apply.input.value, applyUser: user.input.value, applyPassword: pass.input.value, applyCc: cc.input.value });
-              if (apply.input.value.trim() && !saved.applyPortal && !saved.applyEmail) { say('That is not a web address or an email address.', true); save.disabled = false; return; }
-              if (saved.applyEmail && cc.input.value.trim() && !saved.applyCc) { say('Saved, but CC was not kept: write email addresses separated by commas.', true); }
-              say(`${p.name} is saved.`);
-              justSaved = id; closeEditor(); await load();
-            } catch (e) { say(e.message, true); save.disabled = false; }
-          });
-          bar.append(save, btn('btn', 'Cancel', () => view(id)));
-          const f = el('div', 'bp-submit-form');
-          f.append(grid('bp-one', apply.wrap), grid('bp-one', cc.wrap), login, bar);
-          sec.s.replaceChildren(sec.hd, f);
-          editBtn.hidden = true;
-          setTimeout(() => apply.input.focus(), 0);
-        };
-        const editBtn = btn('btn btn-sm', 'Edit', form);
-        sec.hd.append(editBtn);
-        if (o.editSubmit) form();
-      }
       const offices = PP && PP.places(prof);
-      if (offices) section('Offices', offices);
-      if (prof) section('Current intakes', PP.intakes(prof) || none('No university it represents has courses open now.'));
+      if (offices) tabs.overview.push(section('Offices', offices).s);
+      if (prof) tabs.overview.push(section('Current intakes', PP.intakes(prof) || none('No university it represents has courses open now.')).s);
     }
+    // The visas each intake brought.
+    const byIntake = Object.entries(st.intakes || {});
+    if (byIntake.length) {
+      const t = el('div', 'bp-visas');
+      byIntake.forEach(([intake, v]) => { const d = el('div'); d.append(el('span', '', intake), el('b', '', number(v.visas))); t.append(d); });
+      const tot = el('div', 'total'); tot.append(el('span', '', 'Total'), el('b', '', number(st.visas))); t.append(tot);
+      tabs.overview.push(section('Visas by intake', t).s);
+    }
+    if (p.notes || PT) tabs.overview.push(partEdit(section('Notes', p.notes ? el('p', 'bp-notes', p.notes) : none('No notes yet.')), 'notes', 'the notes'));
+    // Contacts and login: How to submit (board R2's "Application submission", the login with its eye and copy) and the contacts.
+    if (KIND === 'b2b') tabs.contacts.push(partEdit(section('How to submit', submitBox(p)), 'submit', 'how to submit'));
     const contacts = (p.contacts || []).filter((c) => c.name || c.phone || c.email);
     const cl = el('div', 'bp-people');
     contacts.forEach((c) => {
@@ -420,50 +388,91 @@
       row.append(el('span', 'bp-avatar', initialsOf(nameOnly || c.email || '?')), w); // a contact person: initials only, never a company mark
       cl.append(row);
     });
-    partEdit(section('Contacts', contacts.length ? cl : none()), 'contacts', 'the contacts');
+    tabs.contacts.push(partEdit(section('Contacts', contacts.length ? cl : none('No contact yet.')), 'contacts', 'the contacts'));
     // Agreements (answer 72): every agreement and renewal uploaded, newest first, View and Download; Admin and the Manager upload.
-    // Answer 75: the day the agreement started at the top, with its own Edit.
-    const startLine = PT ? el('p', 'pp-started', p.agreementStart ? `Agreement started ${window.Portal.day(isoDay(p.agreementStart)) || p.agreementStart}` : 'Agreement start not entered yet') : null;
-    if (PP && prof) partEdit(section('Agreements', ...[startLine, PP.agreements(prof, { api: `${API}/${id}`, canUpload: data.access === 'full', after: () => view(id) })].filter(Boolean)), 'agreement', 'the day the agreement started');
-    else if (startLine) partEdit(section('Agreement', startLine), 'agreement', 'the day the agreement started');
-    // The visas each intake brought (moved here from the edit form: it is not typed in).
-    const byIntake = Object.entries(st.intakes || {});
-    if (byIntake.length) {
-      const t = el('div', 'bp-visas');
-      byIntake.forEach(([intake, v]) => { const d = el('div'); d.append(el('span', '', intake), el('b', '', number(v.visas))); t.append(d); });
-      const tot = el('div', 'total'); tot.append(el('span', '', 'Total'), el('b', '', number(st.visas))); t.append(tot);
-      section('Visas by intake', t);
+    // Answer 75: the day the agreement started at the top, with its own Edit. An agent: the day it started (it keeps no files).
+    const startLine = el('p', 'pp-started', p.agreementStart ? `Agreement started ${window.Portal.day(isoDay(p.agreementStart)) || p.agreementStart}` : 'Agreement start not entered yet');
+    if (PP && prof) tabs.agreement.push(partEdit(section('Agreements', ...[PT ? startLine : null, PP.agreements(prof, { api: `${API}/${id}`, canUpload: data.access === 'full', after: () => view(id) })].filter(Boolean)), 'agreement', 'the day the agreement started'));
+    else if (PT || KIND === 'agents') tabs.agreement.push(partEdit(section('Agreement', startLine), 'agreement', 'the day the agreement started'));
+    // Commission (Admin and the Manager): a B2B partner's structure by intake (answer 72), full width; an agent's list by intake.
+    if (KIND === 'agents' && (p.commissions || []).length) {
+      const clist = el('div', 'bp-people');
+      p.commissions.forEach((c) => {
+        const d = el('div', 'bp-person'); const w = el('div', 'bp-lines'); w.append(el('span', 'bp-strong', c.intake || 'Intake'));
+        const f = (p.agreements || []).find((a) => a.id === c.fileId);
+        if (f) w.append(openLink('Open the PDF ↗', `${API}/${p.id}/files/${f.id}?open=1`));
+        if (c.link) w.append(openLink('Open the link ↗', c.link));
+        d.append(w); clist.append(d);
+      });
+      tabs.commission.push(section('Commission by intake', clist).s);
     }
-    // The Manager also sees the commission list of each intake and the notes; a team never receives them.
-    if (data.access === 'commission' || (!viewer() && !settingUp())) {
-      // Answer 74 (10 Dec 2026): a B2B partner has one commission part, "Commission structure by intake" below, which also shows an
-      // old link or PDF of an intake; the old list shows on its own for Agents only.
-      if (KIND === 'agents') section('Commission by intake', (p.commissions || []).length ? (() => {
-        const list = el('div', 'bp-people');
-        p.commissions.forEach((c) => {
-          const d = el('div', 'bp-person'); const w = el('div', 'bp-lines'); w.append(el('span', 'bp-strong', c.intake || 'Intake'));
-          const f = (p.agreements || []).find((a) => a.id === c.fileId);
-          if (f) w.append(openLink('Open the PDF ↗', `${API}/${p.id}/files/${f.id}?open=1`));
-          if (c.link) w.append(openLink('Open the link ↗', c.link));
-          d.append(w); list.append(d);
-        });
-        return list;
-      })() : none());
-      // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
-      if (KIND === 'b2b' && window.CommissionStructure) window.CommissionStructure.mount(page, { kind: 'b2b', partner: p, canEdit: data.access === 'full', reopen: () => view(id) });
-      if (p.notes || PT) partEdit(section('Notes', p.notes ? el('p', 'bp-notes', p.notes) : none('No notes yet.')), 'notes', 'the notes');
-    }
-    // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit. Answer 75: on a B2B partner it
-    // is "Edit name and status" (the name, the status and the city), every other part having its own Edit.
-    if (!viewer() && !settingUp()) page.append(PL.viewBar(API, p, { after: async () => { justSaved = id; closeEditor(); await load(); }, word: WORD.one, ...(PT ? { editWords: 'Edit name and status', edit: () => PT.edit({ kind: 'b2b', api: `${API}/${id}`, part: 'name', statuses: data.statuses, after: afterPart }) } : { edit: () => edit(id) }) }));
+    // An agent's own parts (its papers and bank, the commission share, its logins, Payments to the agent, Onboarding) open first, on
+    // its Overview, as they did at the top of its panel.
+    const agentMoney = KIND === 'agents' && !viewer() && (window.AgentAdmin || window.AgentPayAdmin) ? el('div', 'pa-commission pa-agent-money') : null;
+    if (agentMoney) tabs.overview.unshift(agentMoney);
+    const agentOnboard = KIND === 'agents' && !viewer() && window.BdAgentPanel ? el('div', 'pa-commission pa-agent-onboard') : null;
+    if (agentOnboard) tabs.overview.push(agentOnboard);
+    const holder = el('div', 'pa-commission');
+    if (KIND === 'b2b' && window.CommissionStructure) window.CommissionStructure.mount(holder, { kind: 'b2b', partner: p, canEdit: data.access === 'full', reopen: () => view(id) });
+    if (holder.childNodes.length) tabs.commission.push(holder);
+    // The numbers under the header: the visas of the intake before and of the intake chosen, the commission range of that season and
+    // how many universities have a rate (board B).
+    const season = (PO() && PO().season()) || data.currentIntake || '';
+    const seasons = PO() ? PO().seasons() : Object.keys(st.intakes || {});
+    const at = seasons.indexOf(season);
+    const before = at > 0 ? seasons[at - 1] : '';
+    const visasIn = (k) => number(((st.intakes || {})[k] || {}).visas || 0);
+    const rate = KIND === 'b2b' ? PL.rateGlance(p, season) : null;
+    const numbers = [];
+    if (before) numbers.push({ label: `Visas, ${before}`, value: visasIn(before) });
+    if (season) numbers.push({ label: `Visas, ${season}`, value: visasIn(season) });
+    if (KIND === 'b2b') {
+      numbers.push({ label: `Commission, ${PL.seasonShort(season)}`, value: rate ? rate.range : 'No rate saved', tone: rate ? 'green' : '' });
+      numbers.push({ label: 'Universities with a rate', value: rate ? number(rate.unis) : '0' });
+    } else numbers.push({ label: 'Students, every intake', value: number(st.students) }, { label: 'Visas, every intake', value: number(st.visas), tone: 'green' });
+    const S = PL.studentsTab(KIND, id);
+    const reopen = () => view(id);
+    const todoOf = {
+      Agreement: KIND === 'agents' ? { words: 'Agreement start date', act: 'Add', onClick: data.access === 'full' ? () => edit(id) : null } : { words: 'Agreement PDF', act: 'Upload', onClick: PP && data.access === 'full' ? () => PP.upload(`${API}/${id}`, reopen) : null },
+      Login: { words: 'How to apply (portal login or email)', act: 'Add', onClick: PT ? () => editPart('submit') : null },
+      Contacts: { words: 'Contacts', act: 'Add', onClick: PT ? () => editPart('contacts') : data.access === 'full' ? () => edit(id) : null },
+    };
+    const todo = (PO() ? PO().missing(KIND, id) : []).map((k) => todoOf[k]).filter(Boolean);
+    if (PT && !p.agreementStart && p.status !== 'Ended') todo.splice(1, 0, { words: 'Agreement start date', act: 'Add', onClick: () => editPart('agreement') });
+    const canEdit = data.access === 'full';
+    const site = websiteOf(p.name) || (prof && prof.website) || '';
+    const lineWords = [p.city, started(p), rate ? `commission saved for ${rate.intake}` : ''].filter(Boolean).join(' · ');
+    const page = PL.profilePage({
+      avatar: avatar(p.name, true, p.id), name: p.name, status: p.status, pill: p.status === 'Ended' ? 'red' : p.status === 'Active' ? 'green' : 'amber', kindWords: KIND === 'agents' ? 'Agent' : 'B2B partner',
+      line: lineWords.charAt(0).toUpperCase() + lineWords.slice(1),
+      ended: p.status === 'Ended' ? PL.endedLine(p) : '',
+      actions: [
+        KIND === 'b2b' ? PL.applyButton(p, mailtoOf) : null,
+        site ? openLink('Website ↗', site, 'btn pa-site') : null,
+        canEdit ? PL.button('btn pa-edit', 'Edit', PT ? () => editPart('name') : () => edit(id)) : null,
+      ],
+      numbers,
+      tabs: [
+        { id: 'overview', label: 'Overview', nodes: tabs.overview, always: true },
+        { id: 'commission', label: 'Commission', nodes: tabs.commission, wide: true },
+        { id: 'students', label: 'Students', count: st.students || 0, nodes: [S.node], always: true, onShow: S.show },
+        { id: 'contacts', label: KIND === 'b2b' ? 'Contacts and login' : 'Contacts', nodes: tabs.contacts },
+        { id: 'agreement', label: 'Agreement', nodes: tabs.agreement },
+      ],
+      aside: {
+        apply: KIND === 'b2b' ? PL.applySummary(p) : null,
+        todo: p.status === 'Ended' ? [] : todo,
+        foot: canEdit ? PL.stopButton(API, p, { after: async () => { justSaved = id; closeEditor(); await load(); }, word: WORD.one }) : null,
+      },
+    });
+    if (!tabs.overview.length) page.querySelector('.pa-panel-overview').append(none(`Nothing written about this ${WORD.one} yet.`));
     $('editor').replaceChildren(page);
-    PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' });
-    // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), for Admin and the Manager.
-    if (KIND === 'agents' && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(page, p, () => view(id));
-    // Answer 81: Payments to the agent (agent-pay-admin.js), for Admin and the Manager.
-    if (KIND === 'agents' && window.AgentPayAdmin && !viewer()) window.AgentPayAdmin.mount(page, p, () => view(id));
-    // Proposed answer 85: the agent's Onboarding and a link to its page (bd-agent-panel.js), for Admin and the Manager.
-    if (KIND === 'agents' && window.BdAgentPanel && !viewer()) window.BdAgentPanel.mount(page, p);
+    PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner', id });
+    // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), answer 81: Payments to the agent
+    // (agent-pay-admin.js), proposed answer 85: its Onboarding (bd-agent-panel.js); on its Overview. Admin and the Manager.
+    if (agentMoney && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(agentMoney, p, () => view(id));
+    if (agentMoney && window.AgentPayAdmin && !viewer()) window.AgentPayAdmin.mount(agentMoney, p, () => view(id));
+    if (agentOnboard && window.BdAgentPanel && !viewer()) window.BdAgentPanel.mount(agentOnboard, p);
   }
 
   async function edit(id) {
@@ -572,13 +581,14 @@
     form.append(bar);
     if (inUseNote) form.append(inUseNote);
     ed.replaceChildren(form);
-    PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner' }); // the same title as the read view (it said "B2B Partners")
+    PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner', id }); // the same title as the read view (it said "B2B Partners")
   }
   function closeEditor() { PL.close(); }
 
   async function load() {
     const logos = KIND === 'agents' ? fetch('/api/agent-papers/logos', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((x) => (x && x.logos) || {}).catch(() => ({})) : null;
-    data = await api(API);
+    // Answer 87: the figures of the intake chosen above the list come with it (partners-overview.js), so the rows are drawn once.
+    [data] = await Promise.all([api(API), PO() ? PO().ready : null]);
     if (logos) agentLogos = await logos;
     if (window.PartnersSwitch) window.PartnersSwitch.update(data); // the tab's count follows the list (full check, admin 7)
     if (!viewer()) { const c = document.querySelector('#pageTitle .p-chip'); if (c) c.hidden = true; } // others look at it too now
@@ -592,6 +602,7 @@
     draw();
     if (justSaved) { list.reveal(justSaved); justSaved = ''; }
   }
+  // Answer 87: an address that names a partner (?partner=ID, the browser's Back and Forward) opens its page.
   // Round 13 (11 Dec 2026): /agents?open=<id>#agPay (an agent's payment request opened on Today) opens that agent and goes to its
   // Payments to the agent. Only an agent of the list this account receives; nothing else happens by itself.
   const openAsked = () => {
@@ -600,11 +611,13 @@
     view(want).then(() => {
       if (location.hash !== '#agPay') return;
       let tries = 0;
-      const go = () => { const t = document.getElementById('agPay'); if (t && !t.querySelector('.ui-skeleton')) { t.scrollIntoView({ block: 'start' }); return; } if ((tries += 1) < 40) setTimeout(go, 150); };
+      // Answer 87: Payments to the agent is on the agent's Overview (its tab is shown first if another was chosen).
+      const go = () => { const t = document.getElementById('agPay'); if (t && !t.querySelector('.ui-skeleton')) { const tp = t.closest('[role="tabpanel"][hidden]'); if (tp) document.getElementById(tp.getAttribute('aria-labelledby')).click(); t.scrollIntoView({ block: 'start' }); return; } if ((tries += 1) < 40) setTimeout(go, 150); };
       go();
     }).catch(() => {});
   };
-  load().then(openAsked).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
+  load().then(openAsked).then(() => PL.route((pid) => view(pid).catch((e) => say(e.message, true)))).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
   // An approved registration (agent-requests-box.js) adds an agent: the list and its count are read again.
+  // Answer 87: the page's own address and tabs still use the rest of PartnersList (PL above holds it), so nothing here needs more.
   window.PartnersList = { reload: () => load().catch(() => {}) };
 })();

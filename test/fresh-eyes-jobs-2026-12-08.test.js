@@ -132,9 +132,10 @@ test('in the browser: the frictions found on the uncovered jobs stay fixed', { t
   await owner.click('main button:has-text("Add partner")');
   await owner.fill('dialog[open] input', 'Madeup Pathways Partner');
   await owner.click('dialog[open] button:has-text("Add")');
-  await owner.waitForSelector('aside input[placeholder^="e.g. https://portal"]', { timeout: 15000 });
+  // Answer 87 (design B): the new partner's form opens on its own page (.bp-sheet in the page's flow), not in a side panel (<aside>).
+  await owner.waitForSelector('.bp-sheet input[placeholder^="e.g. https://portal"]', { timeout: 15000 });
   assert.match(await owner.textContent('body'), /B2B partner/);
-  assert.ok(await owner.isVisible('aside button:has-text("Save")'), 'the editor is open with Save');
+  assert.ok(await owner.isVisible('.bp-sheet button:has-text("Save")'), 'the editor is open with Save');
 
   await owner.goto('/events');
   await owner.click('main button:has-text("New event")');

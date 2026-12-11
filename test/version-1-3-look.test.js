@@ -145,10 +145,9 @@ test('a B2B partner or agent row leaves what is missing empty, and its panel say
   assert.ok(!js.includes('Not entered yet: ${what}'), 'no "Not entered yet" line in the list');
   assert.ok(js.includes("const none = (t = 'Not entered yet') => el('p', 'bp-none', t);"), 'the panel says it in each part');
   const list = read('student-details/partners-list.js');
-  assert.ok(list.includes('else if (v) td.textContent = v; // nothing entered: the cell stays empty'));
-  // Board R1 (answer 55, 6 Dec 2026): the row's button says Edit for the accounts that may edit (straight to the form) and Open for the
-  // others; the row itself opens the partner (board R2) for everyone.
-  assert.ok(js.includes("actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? edit(p.id) : open(p.id))));"), 'Edit for those who edit, Open for the others');
+  // Answer 87 (design A2): a row names what is still missing in amber (To complete) and leaves it empty when nothing is.
+  assert.ok(list.includes("if ((it.missing || []).length) { const m = el('span', 'pa-missing', it.missing.join(' · '));"), 'what is missing, in amber');
+  // The row itself opens the partner's own page (design B) for those who may open Partners; Edit is on that page.
   assert.ok(js.includes('actions, open: () => open(p.id),'), 'the row opens the partner');
 });
 

@@ -175,8 +175,13 @@ test('the page: mistakes are short red lines under their boxes, never the browse
   await page.keyboard.press('Escape');
 
   // Partners, Edit: a portal box that is no link is marked and nothing is sent.
+  // Answer 87 (design B): the list's rows have no Edit (a row opens the partner's own page, each part with its own Edit); the whole
+  // form opens for a partner just added, in the same place.
   await page.goto('/b2b-partners');
-  await page.locator('#list button', { hasText: /^Edit$/ }).first().click();
+  await page.locator('#addBtn').click();
+  await page.locator('dialog[open] input').fill('Madeup Form Partner');
+  await page.locator('dialog[open] button', { hasText: /^Add$/ }).click();
+  await page.waitForSelector('#editor .p-field:has-text("Portal link or email") input');
   const apply = page.locator('#editor .p-field', { hasText: 'Portal link or email' }).locator('input').first();
   await apply.fill('not a link');
   const before = posts.length;

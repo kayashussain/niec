@@ -59,7 +59,7 @@
   let justSaved = '';
   async function loadList() {
     try {
-      const [list, st] = await Promise.all([api(API), BACKUP ? Promise.resolve({ stats: {} }) : api('/api/direct-stats').catch(() => ({ stats: {} }))]);
+      const [list, st] = await Promise.all([api(API), BACKUP ? Promise.resolve({ stats: {} }) : api('/api/direct-stats').catch(() => ({ stats: {} })), PO() ? PO().ready : null]);
       all = list;
       if (window.PartnersSwitch) window.PartnersSwitch.update(list); // the tab's count follows the list (full check, admin 7)
       stats = st.stats || {};
@@ -97,48 +97,53 @@
   const PILL = window.PartnersList.PILL; // the colour of each status (partners-list.js)
   const openOne = (id) => (BACKUP ? openEditor(id) : openView(id));
 
-  // Version 1.6 (E1, the owner, answer 32): one row per university in a compact list (partners-list.js), with a search and a status
-  // filter at the top; the ones NIEC stopped working with under "Past universities". The busiest first (the most students, then by
-  // name). No Sort menu (the owner, 17 Nov 2026).
+  // Answer 87 (11 Dec 2026, design A2): one quiet row per university (partners-list.js): logo, name with an active dot, the place
+  // ("Direct · Ealing, Brentford"), its students in the intake chosen above the list (partners-overview.js), the students-to-visa bar
+  // with the offers, what is still missing in amber, one link (Portal or Email). Logins are on the university's own page. The busiest
+  // first (the most students in the intake, then in every intake, then by name); the ones NIEC stopped working with under Past
+  // universities. Before answer 87: Name, Status, How to apply, Campuses, Agreement, Main contact and Students (board R1).
   const PL = window.PartnersList;
+  const PO = () => (!BACKUP && window.PartnersOverview) || null;
   let list = null;
-  // Board R1 (the owner, 6 Dec 2026): Name, Status, How to apply (kept from 5 Dec: the portal and its login on the row), Campuses,
-  // Agreement, Main contact and Students; the two in the middle give way on a narrow window.
-  const COLUMNS = [
-    { key: 'login', label: 'How to apply' },
-    { key: 'place', label: 'Campuses', cls: 'bp-narrow-hide2' },
-    { key: 'agreement', label: 'Agreement', cls: 'bp-narrow-hide' },
-    { key: 'contact', label: 'Main contact', cls: 'bp-narrow-hide' },
-    { key: 'students', label: 'Students', cls: 'bp-num-col' },
-  ];
+  // The figures of the intake chosen above the list; every intake when none is chosen (an earlier backup).
+  const seasonStat = (u) => { const st = statOf(u); const k = PO() && PO().season(); return k ? (st.intakes && st.intakes[k]) || { students: 0, visas: 0, applied: 0, offers: 0 } : st; };
   function drawList() {
     addButton(level === 'full' && !BACKUP);
-    if (!list) list = PL.create({ host: $('list'), tools: document.querySelector('.bp-tools'), columns: COLUMNS, what: 'universities', none: 'No partner universities yet.' });
-    const ordered = all.slice().sort((x, y) => statOf(y).students - statOf(x).students || x.name.localeCompare(y.name));
+    if (!list) {
+      list = PL.create({ host: $('list'), tools: document.querySelector('.bp-tools'), what: 'universities', none: 'No partner universities yet.' });
+      if (PO()) PO().onSeason(() => drawList());
+    }
+    const ordered = all.slice().sort((x, y) => seasonStat(y).students - seasonStat(x).students || statOf(y).students - statOf(x).students || x.name.localeCompare(y.name));
     list.draw(ordered.map(row));
     if (justSaved) list.reveal(justSaved);
     justSaved = '';
   }
+  // The place line: how it is held, then its campuses' towns (and the main contact, as board A2's "Direct · Bangor, Wales · Braj Jha").
+  const placeLine = (u) => {
+    const how = u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : 'Direct';
+    // The list sends each campus as words ("Main Campus, Bangor, Wales"), the whole record as { name, city }.
+    const towns = [...new Set((u.campuses || []).map((c) => (c && typeof c === 'object' ? String(c.city || c.name || '') : String(c || '')).split(',').pop().trim()).filter(Boolean))];
+    const where = towns.length > 3 ? `${towns.slice(0, 3).join(', ')} +${towns.length - 3}` : towns.join(', ');
+    const who = String((u.contact && u.contact.name) || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    return [how, where, who].filter(Boolean).join(' · ');
+  };
+  // One link on the row: the portal, else the email to apply to.
+  const linkOf = (u) => (u.applyPortal ? { words: 'Portal', href: u.applyPortal } : u.applyEmail ? { words: 'Email', href: mailtoOf(u.applyEmail, u.applyCc), mail: true } : null);
+  const logoOf = (u) => (u.logo ? u : (() => { const br = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(u.name); return br ? { ...u, logo: 'partner-logos/' + br.logo } : u; })());
   function row(u) {
-    const st = statOf(u);
-    const p = u.contact || {};
-    const campuses = u.campuses || [];
+    const st = seasonStat(u);
     const actions = [];
     if (u.status === 'Ended' && level === 'full' && !BACKUP) actions.push(PL.againButton(API, u, async () => { justSaved = u.id; await loadList(); }));
-    // Board R1: Edit on the row for Admin and the Manager (straight to the form); the row itself opens the university (board R2).
-    const canEdit = !viewer() && !BACKUP;
-    actions.push(btn('btn btn-sm bp-open', canEdit ? 'Edit' : 'Open', () => (canEdit ? openEditor(u.id) : openOne(u.id))));
+    // An earlier backup opens the university's form, read only, as before.
+    if (BACKUP) actions.push(btn('btn btn-sm bp-open', 'Open', () => openOne(u.id)));
     return {
       // A university with no logo of its own in Universities shows its company's mark (Oxford International, Navitas; answer 72).
-      id: u.id, name: u.name, avatar: logoMark(u.logo ? u : (() => { const br = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(u.name); return br ? { ...u, logo: 'partner-logos/' + br.logo } : u; })()), status: u.status || 'Active', pill: PILL[u.status] || (u.status ? 'amber' : 'green'), ended: u.status === 'Ended', glow: u.id === justSaved,
-      sub: u.status === 'Ended' ? PL.endedLine(u) : u.type === 'Through a B2B partner' && u.via ? `Through ${u.via}` : 'Direct agreement',
-      cells: {
-        place: campuses.length ? campuses[0] + (campuses.length > 1 ? `  +${campuses.length - 1}` : '') : '',
-        login: PL.loginCell(u),
-        agreement: PL.agreementText(u.agreementStart, u.agreementEnd),
-        contact: PL.contactCell(p, u.contactCount), students: PL.studentsCell(st.students, st.visas),
-      },
-      search: [p.name, p.email, p.phone, ...campuses].filter(Boolean).join(' '),
+      id: u.id, name: u.name, avatar: logoMark(logoOf(u)), status: u.status || 'Active', ended: u.status === 'Ended', glow: u.id === justSaved,
+      sub: u.status === 'Ended' ? PL.endedLine(u) : placeLine(u),
+      students: st.students || 0, visas: st.visas || 0, offers: st.offers || 0,
+      missing: PO() ? PO().missing('direct', u.id) : [],
+      link: u.status === 'Ended' ? null : linkOf(u),
+      search: [u.contact && u.contact.name, u.contact && u.contact.email, ...(u.campuses || [])].filter(Boolean).join(' '),
       actions, open: () => openOne(u.id),
     };
   }
@@ -260,62 +265,51 @@
     return { node, values: () => rows.map((r) => Object.fromEntries(Object.entries(r.inputs).map(([k, i]) => [k, i.value]))) };
   }
 
-  // ---- a university at a glance (everyone; Admin presses Edit) ----
-  // The owner, 6 Dec 2026: as B2B Partners shows a partner, as Chrome shows a site in its Password Manager: the logo, the name and the
-  // figures at the top, then How to apply, Contacts as people, Campuses, Commission and Agreement; a part with nothing in it is left out.
-  // Answer 72 (10 Dec 2026): in this order, the logo, Website, About, How to submit, Campuses and Current intakes; then the contacts and
-  // the agreements (partner-panel.js, from /api/partner-profile).
+  // ---- a university as a full page (answer 87, design B; Admin and the Manager) ----
+  // The owner, 6 Dec 2026, then answer 72 (10 Dec 2026): the logo, Website, About, How to submit, Campuses and Current intakes; then the
+  // contacts and the agreements (partner-panel.js, from /api/partner-profile). Answer 75: each part has its own small Edit. Answer 87: the
+  // university opens as its own page in place of the side panel: the header (logo, name, status, Open portal or Write email, Edit) with
+  // its numbers in the intake chosen on the list (students, applied, offers, visas), the tabs Overview, Commission, Students, Contacts and
+  // login, Agreement, and beside them How to apply, To complete and Stop working with.
   function openView(id) {
     const PP = window.PartnerPanel;
     return Promise.all([api(API + '/' + id), PP && !BACKUP ? PP.load('direct', id) : null]).then(([u, prof]) => {
       shownProfile = { id: u.id, prof };
       const ed = $('editor');
-      const st = statOf(u);
-      const page = el('div', 'bp-detail pu-view');
-      const hero = el('header', 'bp-hero');
+      const season = (PO() && PO().season()) || currentIntake || '';
+      const st = season ? ((statOf(u).intakes || {})[season] || { students: 0, applied: 0, offers: 0, visas: 0 }) : statOf(u);
       // Its logo from Universities, else the mark kept in the code (Oxford International, Navitas: partner-brands.js).
-      const mark = logoMark(u.logo || !prof || !prof.logo ? u : { ...u, logo: prof.logo }); mark.classList.add('is-big');
-      const words = el('div');
-      const title = el('div', 'bp-hero-title');
-      title.append(el('h2', '', u.name), el('span', `bp-status ${PILL[u.status] || 'green'}`, u.status || 'Active'));
+      const mark = logoMark(u.logo || !prof || !prof.logo ? logoOf(u) : { ...u, logo: prof.logo });
       const campuses = (u.campuses || []).map((c) => [...new Set([c.name, c.city].filter(Boolean).map((x) => String(x).trim()))].join(', ')).filter(Boolean);
-      words.append(title, el('p', 'bp-hero-sub', [campuses[0] || '', u.agreementStart ? 'Started ' + window.Portal.day(u.agreementStart) : ''].filter(Boolean).join(' · ')));
-      if (prof && prof.website) words.append(openLink('Website \u2197', prof.website, 'bp-website'));
-      if (u.status === 'Ended') words.append(el('p', 'bp-ended', PL.endedLine(u)));
-      const nums = el('div', 'bp-hero-nums');
-      [[st.students, 'student', 'students'], [st.applied, 'applied', 'applied'], [st.offers, 'offer', 'offers'], [st.visas, 'visa', 'visas']].forEach(([n, one, many]) => { const d = el('div'); d.append(el('b', '', num(n || 0)), el('span', '', (n || 0) === 1 ? one : many)); nums.append(d); }); // "1 visa", as a B2B partner's panel (deep live check 5)
-      hero.append(mark, words, nums);
-      page.append(hero);
-      const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); page.append(sec); return { sec, hd }; };
+      const section = (name, ...nodes) => { const sec = el('section', 'bp-panel'); const hd = el('div', 'bp-panel-head'); hd.append(el('h3', '', name)); sec.append(hd, ...nodes); return { sec, hd }; };
       const none = (t) => el('p', 'bp-none', t);
-      // Answer 75 (the owner, 10 Dec 2026): the panel stays the details; each part has its own small Edit beside its title
-      // (partner-parts.js), with only that part in a small window, and Save keeps everything else. Admin and the Manager.
+      // Answer 75 (the owner, 10 Dec 2026): each part has its own small Edit beside its title (partner-parts.js), with only that part in a
+      // small window, and Save keeps everything else. Admin and the Manager.
       const PT = level === 'full' && !BACKUP && window.PartnerParts;
       const brand = window.PartnerBrands && window.PartnerBrands.brandOf && window.PartnerBrands.brandOf(u.name);
-      const afterPart = async () => {
-        const body = document.querySelector('.bp-sheet-body'); const top = body ? body.scrollTop : 0;
-        await openView(u.id);
-        const again = document.querySelector('.bp-sheet-body'); if (again) again.scrollTop = top;
-        loadList();
+      const afterPart = async () => { const y = window.scrollY; await openView(u.id); window.scrollTo(0, y); loadList(); };
+      const editPart = (part) => PT && PT.edit({ kind: 'direct', api: `/api/direct/${u.id}`, part, about: (brand && brand.about) || (prof && !prof.aboutOwn ? prof.about : ''), after: afterPart });
+      const partEdit = (part, what) => (x) => {
+        if (PT && x) x.hd.append(PT.editButton('Edit', () => editPart(part), `Edit ${what}`));
+        return x;
       };
-      const partEdit = (part, what) => (s) => {
-        if (PT && s) s.hd.append(PT.editButton('Edit', () => PT.edit({ kind: 'direct', api: `/api/direct/${u.id}`, part, about: (brand && brand.about) || (prof && !prof.aboutOwn ? prof.about : ''), after: afterPart }), `Edit ${what}`));
-        return s;
-      };
+      const tabs = { overview: [], commission: [], contacts: [], agreement: [] };
       const aboutPart = PP && PP.about(prof);
-      if (aboutPart || PT) partEdit('about', 'About')(section('About', aboutPart || none('Not written yet.')));
-      partEdit('submit', 'how to submit')(section('How to submit', submitBox(u))); // board R2's "Application submission" (answer 42), named as answer 72 names it
+      if (aboutPart || PT) tabs.overview.push(partEdit('about', 'About')(section('About', aboutPart || none('Not written yet.'))).sec);
       const placesPart = PP && PP.places(prof);
       // Answer 75: Edit changes the campuses kept on the card (the chips may come from its page in Universities).
-      if (placesPart) partEdit('campuses', 'the campuses')(section('Campuses', placesPart));
-      else if (campuses.length) { const l = el('div', 'pp-chips'); campuses.forEach((c) => l.append(el('span', 'pp-chip', c))); partEdit('campuses', 'the campuses')(section('Campuses', l)); }
-      else if (PT) partEdit('campuses', 'the campuses')(section('Campuses', none('Not entered yet')));
-      if (prof) section('Current intakes', PP.intakes(prof) || el('p', 'bp-none', 'No courses open on Universities for the intakes now.'));
+      if (placesPart) tabs.overview.push(partEdit('campuses', 'the campuses')(section('Campuses', placesPart)).sec);
+      else if (campuses.length) { const l = el('div', 'pp-chips'); campuses.forEach((c) => l.append(el('span', 'pp-chip', c))); tabs.overview.push(partEdit('campuses', 'the campuses')(section('Campuses', l)).sec); }
+      if (prof) tabs.overview.push(section('Current intakes', PP.intakes(prof) || el('p', 'bp-none', 'No courses open on Universities for the intakes now.')).sec);
+      if (u.paymentTerms) tabs.overview.push(partEdit('payment', 'the payment terms')(section('Payment terms', el('p', 'bp-notes', u.paymentTerms))).sec);
+      if (u.notes) tabs.overview.push(partEdit('notes', 'the notes')(section('Notes', el('p', 'bp-notes', u.notes))).sec);
+      // Contacts and login: How to submit (board R2's "Application submission", the login with its eye and copy) and the contacts.
+      tabs.contacts.push(partEdit('submit', 'how to submit')(section('How to submit', submitBox(u))).sec);
       const people = (u.contacts || []).filter((c) => c.name || c.phone || c.email);
       if (people.length) {
-        const list = el('div', 'bp-people');
+        const plist = el('div', 'bp-people');
         people.forEach((c) => {
-          const row = el('div', 'bp-person');
+          const prow = el('div', 'bp-person');
           const w = el('div', 'bp-lines');
           const nameOnly = String(c.name || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
           const role = (String(c.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
@@ -325,31 +319,56 @@
           if (c.phone) { const a = el('a', 'bp-link', c.phone); a.href = 'tel:' + c.phone.replace(/[^\d+]/g, ''); links.append(a); }
           if (c.email) { const a = el('a', 'bp-link', c.email); a.href = 'mailto:' + c.email; links.append(a); }
           if (links.childNodes.length) w.append(links);
-          const av = el('span', 'bp-avatar', initialsOf(nameOnly || c.email || '?'));
-          row.append(av, w);
-          list.append(row);
+          prow.append(el('span', 'bp-avatar', initialsOf(nameOnly || c.email || '?')), w);
+          plist.append(prow);
         });
-        partEdit('contacts', 'the contacts')(section('Contacts', list));
-      } else if (PT) partEdit('contacts', 'the contacts')(section('Contacts', none('Not entered yet')));
+        tabs.contacts.push(partEdit('contacts', 'the contacts')(section('Contacts', plist)).sec);
+      } else if (PT) tabs.contacts.push(partEdit('contacts', 'the contacts')(section('Contacts', none('No contact yet.'))).sec);
       // Agreements (answer 72): every agreement and renewal, newest first, View and Download; Admin and the Manager upload.
       // Answer 75: the day the agreement started at the top, with its own Edit.
       const startLine = PT ? el('p', 'pp-started', u.agreementStart ? `Agreement started ${dayOf(isoDay(u.agreementStart)) || u.agreementStart}` : 'Agreement start not entered yet') : null;
-      if (prof) partEdit('agreement', 'the day the agreement started')(section('Agreements', ...[startLine, PP.agreements(prof, { api: `/api/direct/${u.id}`, canUpload: level === 'full', after: () => { openView(u.id); loadList(); } })].filter(Boolean)));
-      else if (startLine) partEdit('agreement', 'the day the agreement started')(section('Agreement', startLine));
-      // Admin and the Manager also see the commission and the agreement files; a team never receives them.
-      if (level === 'commission' || level === 'full') {
-        // Answer 74 (10 Dec 2026): one commission part, "Commission structure by intake" below; the commission typed by hand before
-        // (the slabs) is read inside it as "Earlier commission (typed)". The payment terms keep their own part.
-        if (u.paymentTerms || PT) partEdit('payment', 'the payment terms')(section('Payment terms', u.paymentTerms ? el('p', 'bp-notes', u.paymentTerms) : none('Not entered yet')));
-        // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js); Admin and the Manager upload.
-        if (window.CommissionStructure && !BACKUP) window.CommissionStructure.mount(page, { kind: 'direct', partner: u, canEdit: level === 'full', reopen: () => openView(u.id) });
-        if (u.notes || PT) partEdit('notes', 'the notes')(section('Notes', u.notes ? el('p', 'bp-notes', u.notes) : none('No notes yet.')));
-      }
-      // Stop working with and Edit at the bottom of the panel (answer 42, board R2), for those who may edit. Answer 75: "Edit name and
-      // status" (every other part has its own Edit).
-      if (!viewer() && !BACKUP) page.append(PL.viewBar(API, u, { after: async () => { justSaved = u.id; closeEditor(); await loadList(); }, word: 'university', ...(PT ? { editWords: 'Edit name and status', edit: () => PT.edit({ kind: 'direct', api: `/api/direct/${u.id}`, part: 'name', after: afterPart }) } : { edit: () => openEditor(u.id) }) }));
+      const reopen = () => { openView(u.id); loadList(); };
+      if (prof) tabs.agreement.push(partEdit('agreement', 'the day the agreement started')(section('Agreements', ...[startLine, PP.agreements(prof, { api: `/api/direct/${u.id}`, canUpload: level === 'full', after: reopen })].filter(Boolean))).sec);
+      else if (startLine) tabs.agreement.push(partEdit('agreement', 'the day the agreement started')(section('Agreement', startLine)).sec);
+      // Answer 72: each intake's commission structure, read from its PDF (commission-structure-page.js), full width on its own tab.
+      const holder = el('div', 'pa-commission');
+      if (window.CommissionStructure && !BACKUP) window.CommissionStructure.mount(holder, { kind: 'direct', partner: u, canEdit: level === 'full', reopen: () => openView(u.id) });
+      if (holder.childNodes.length) tabs.commission.push(holder);
+      const rate = PL.rateGlance(u, season);
+      const sLabel = PL.seasonShort(season);
+      const numbers = [
+        { label: season ? `Students, ${sLabel}` : 'Students', value: num(st.students || 0) },
+        { label: 'Applied', value: num(st.applied || 0) },
+        { label: 'Offers', value: num(st.offers || 0) },
+        { label: 'Visas', value: num(st.visas || 0), tone: 'green' },
+      ];
+      const S = PL.studentsTab('direct', u.id);
+      const todoOf = { Agreement: { words: 'Agreement PDF', act: 'Upload', onClick: PP && level === 'full' ? () => PP.upload(`/api/direct/${u.id}`, reopen) : null }, Login: { words: 'How to apply (portal login or email)', act: 'Add', onClick: PT ? () => editPart('submit') : null }, Campuses: { words: 'Campuses', act: 'Add', onClick: PT ? () => editPart('campuses') : null }, Contacts: { words: 'Contacts', act: 'Add', onClick: PT ? () => editPart('contacts') : null } };
+      const todo = (PO() ? PO().missing('direct', u.id) : []).map((k) => todoOf[k]).filter(Boolean);
+      if (PT && !u.agreementStart && u.status !== 'Ended') todo.splice(1, 0, { words: 'Agreement start date', act: 'Add', onClick: () => editPart('agreement') });
+      const canEdit = !viewer() && !BACKUP;
+      const page = PL.profilePage({
+        avatar: mark, name: u.name, status: u.status || 'Active', pill: u.status === 'Ended' ? 'red' : u.status && u.status !== 'Active' ? 'amber' : 'green', kindWords: u.type === 'Through a B2B partner' ? 'University, through a partner' : 'University partner',
+        line: [placeLine(u), rate ? `commission saved for ${rate.intake}` : ''].filter(Boolean).join(' · '),
+        ended: u.status === 'Ended' ? PL.endedLine(u) : '',
+        actions: [PL.applyButton(u, mailtoOf), canEdit ? PL.button('btn pa-edit', 'Edit', PT ? () => editPart('name') : () => openEditor(u.id)) : null],
+        numbers,
+        tabs: [
+          { id: 'overview', label: 'Overview', nodes: tabs.overview, always: true },
+          { id: 'commission', label: 'Commission', nodes: tabs.commission, wide: true },
+          { id: 'students', label: 'Students', count: statOf(u).students || 0, nodes: [S.node], always: true, onShow: S.show },
+          { id: 'contacts', label: 'Contacts and login', nodes: tabs.contacts },
+          { id: 'agreement', label: 'Agreement', nodes: tabs.agreement },
+        ],
+        aside: {
+          apply: PL.applySummary(u),
+          todo: u.status === 'Ended' ? [] : todo,
+          foot: canEdit ? PL.stopButton(API, u, { after: async () => { justSaved = u.id; closeEditor(); await loadList(); }, word: 'university' }) : null,
+        },
+      });
+      if (!tabs.overview.length) page.querySelector('.pa-panel-overview').append(none('Nothing written about this university yet.'));
       ed.replaceChildren(page);
-      PL.open({ title: 'University' });
+      PL.open({ title: 'University', id: u.id });
     }).catch((e) => say('listMsg', e.message, true));
   }
 
@@ -540,7 +559,7 @@
       picker.hidden = true;
     }
     ed.replaceChildren(form);
-    PL.open({ title: 'Partner Universities' });
+    PL.open({ title: 'University', id: uni.id });
     if (BACKUP) say('editMsg', 'As in the backup (agreement files are not kept in backups).');
   }
 
@@ -554,5 +573,6 @@
       ? 'Where to apply, contacts, agreements and commission. View only; Admin edits.'
       : 'Where to apply, campuses, contacts and agreements. View only; Admin edits.';
   }
-  setLevel().then(loadList);
+  // Answer 87: an address that names a university (?partner=ID, the browser's Back and Forward) opens its page.
+  setLevel().then(loadList).then(() => { if (!BACKUP) PL.route((id) => openView(id)); });
 })();
