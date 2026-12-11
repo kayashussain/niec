@@ -23,11 +23,20 @@ function teamLabels() {
   BRANCHES.forEach((b) => list.push(b, `${b} Branch`));
   return list;
 }
-// A person's name that is a team's label (compared by squashKey), or starts with the name Student Recruit 360 writes its own lines with.
+// Round 18 (11 Dec 2026): a name that holds NIEC's own name, or Student Recruit 360's, as a word anywhere ("NIEC Admin", "Ram (NIEC)",
+// "Student Recruit 360 Desk"): an agent's person or a registering company would read as NIEC on a note or a task. Words only, so
+// "Niece" or "Uniec" are not caught.
+function niecLikeName(name) {
+  const k = nameKey(name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return /(^| )niec( |$)/.test(k) || /(^| )student ?recruit ?360( |$)/.test(k);
+}
+// A person's name that is a team's label (compared by squashKey), or starts with the name Student Recruit 360 writes its own lines with,
+// or holds NIEC's name as a word, or the word Admin or Administrator (round 18: "Admin Ram" read as NIEC's Admin on a note).
 function reservedPersonName(name) {
   const k = squashKey(name);
   if (!k) return false;
   if (k.startsWith('studentrecruit360')) return true;
+  if (niecLikeName(name) || /(^| )(admin|administrator)( |$)/.test(nameKey(name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim())) return true;
   return teamLabels().some((l) => squashKey(l) === k);
 }
 const PERSON_REFUSAL = (name) => `"${String(name || '').trim()}" is the name of a team or of NIEC itself. Please use the person's own name.`;
@@ -42,6 +51,7 @@ function reservedAgentName(name) {
   Object.keys(Teams.DEPARTMENTS).forEach((id) => { const d = Teams.DEPARTMENTS[id]; if (d && d.source) words.push(squashKey(d.source)); });
   return words.includes(k);
 }
+const NIEC_NAME_REFUSAL = (name) => `"${String(name || '').trim()}" holds NIEC's own name. Please write your company's own legal name.`;
 const AGENT_NAME_REFUSAL = (name) => `"${String(name || '').trim()}" cannot be an agent's name: it is too short, or it is a word Student Recruit 360 uses for the head office, a branch or students of no named agent. Please write the company's full name.`;
 
-module.exports = { nameKey, squashKey, reservedPersonName, reservedAgentName, PERSON_REFUSAL, AGENT_NAME_REFUSAL };
+module.exports = { nameKey, squashKey, niecLikeName, reservedPersonName, reservedAgentName, PERSON_REFUSAL, AGENT_NAME_REFUSAL, NIEC_NAME_REFUSAL };
