@@ -59,8 +59,11 @@
         <div data-role="bulkArea" hidden><label class="ag-dim" style="display:block">Why are they refused? (one reason, kept with each request)<textarea class="ag-input" data-role="bulkReason" maxlength="500"></textarea></label></div>
         <p class="ag-msg" data-role="bulkMsg"></p>
         <div class="ag-actions"><button type="button" class="ag-btn ag-danger" data-act="refuseMany" disabled>Refuse selected</button></div></div>` : '';
-    box.innerHTML = (waiting.length ? bulk + waiting.map(one).join('') : `<p class="ag-empty">No registration is waiting. Agents register at <a href="/agent-register" target="_blank" rel="noopener">${esc(location.origin)}/agent-register</a>.</p>`)
+    box.innerHTML = (waiting.length ? bulk + waiting.map(one).join('') : `<p class="ag-empty">No registration is waiting. Agents register at <a href="/agent-register" target="_blank" rel="noopener" data-role="regLink">${esc(location.origin)}/agent-register</a>.</p>`)
       + (decided.length ? `<details style="margin-top:12px"><summary class="ag-dim">Decided before (${decided.length})</summary><ul class="ag-list">${decided.slice(0, 50).map(past).join('')}</ul></details>` : '');
+    // The words show the address the link really opens (on live under /niec/, the base path rewrites the href), so a copied address works.
+    const regLink = box.querySelector('[data-role="regLink"]');
+    if (regLink) regLink.textContent = regLink.href;
     const picks = () => [...box.querySelectorAll('.ag-request')].filter((el) => el.querySelector('[data-role="pick"]').checked).map((el) => el.dataset.id);
     const bulkEl = box.querySelector('[data-role="bulk"]');
     if (bulkEl) {
