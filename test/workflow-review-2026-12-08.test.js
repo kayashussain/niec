@@ -150,13 +150,15 @@ test('the page: a team\'s Undo and Redo hold its stage to the moves it may make;
   const app = read('student-details/app.js');
   const step = app.slice(app.indexOf('function checkedStep(snap)'), app.indexOf('function tellStepRefused'));
   assert.ok(step.includes("if (!why && isTeam() && 'APPLICATION STATUS' in changes)"), 'a team\'s stage in an Undo or Redo step is checked');
-  assert.ok(step.includes('Teams.checkMove(me, cur, to)'), 'by the team\'s own moves');
+  assert.ok(step.includes('Teams.checkMove(me, cur, to, undefined, { unseen: true })'), 'by the team\'s own moves (answer 98: the days it cannot see, by the server)');
   assert.ok(step.includes("to === 'Withdrawn' && withdrawsHere(cur)"), 'Withdrawn never by Undo or Redo');
   const css = read('student-details/all-students.css');
   assert.ok(/#main \.conflict-banner \.btn\.btn-primary \{[^}]*background: var\(--as-btn\) !important/.test(css), 'Reload latest in the green');
 });
 
-test('in the browser: the Application Team moves a student to Hold and presses Undo: nothing is sent the server refuses, and it is said why',
+// Answer 98 (11 Dec 2026): the Application Team now moves Hold back to Application Stage, so its Undo is saved; a move the rules refuse
+// is still never sent by Undo (the check above).
+test('in the browser: the Application Team moves a student to Hold and presses Undo: the move back is saved, nothing is refused',
   { timeout: 240000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
     let browser;
     try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
@@ -185,10 +187,10 @@ test('in the browser: the Application Team moves a student to Hold and presses U
     for (let i = 0; i < 40 && (await rowOf(owner, id))[S] !== 'Hold'; i += 1) await wait(250);
     assert.strictEqual((await rowOf(owner, id))[S], 'Hold', 'the move to Hold is saved');
     await page.getByRole('button', { name: 'Undo' }).click();
-    await page.getByText("Your team can't move a student from Hold to Application Stage.").first().waitFor({ timeout: 10000 });
+    for (let i = 0; i < 40 && (await rowOf(owner, id))[S] !== 'Application Stage'; i += 1) await wait(250);
     await page.waitForTimeout(1500);
     assert.deepStrictEqual(refused, [], 'no save the server refuses');
     assert.strictEqual(await page.locator('#conflictBanner:not([hidden])').count(), 0, 'no "Reload to continue" bar');
-    assert.strictEqual((await rowOf(owner, id))[S], 'Hold', 'the server still has Hold');
+    assert.strictEqual((await rowOf(owner, id))[S], 'Application Stage', 'the Undo is saved (answer 98)');
     assert.deepStrictEqual(errors, [], 'no script error');
   });

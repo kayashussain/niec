@@ -342,14 +342,15 @@ test('screens: log in, edit, delete, search, team rules, Universities', { timeou
     assert.ok(open1 >= 1, 'its Application Stage students can be moved on');
     assert.ok(await page.locator('#body tr:not(.pad-row) td[data-col="APPLICATION STATUS"] > .sel-face[aria-disabled="true"]').count() + await page.locator(LIVE).count() > open1, 'other stages are listed');
     assert.strictEqual(await page.locator('#body td:not(.lang-test) > select').count(), 0, 'no real dropdown is made before a cell is pressed');
-    { // another stage's student: Withdrawn and nothing else
+    { // another stage's student: every stage (answer 98, 11 Dec 2026; before, Withdrawn only)
       const other = page.locator(LIVE).filter({ hasNotText: /^(Application Stage|Withdrawn)$/ }).first();
       if (await other.count()) {
         const stage = (await other.textContent()).trim();
         await other.click();
         const sel = page.locator('#body td[data-col="APPLICATION STATUS"] > select.status-select');
         await sel.waitFor();
-        assert.deepStrictEqual(await sel.evaluate((s) => [...s.options].map((o) => o.value).filter(Boolean)), [stage, 'Withdrawn'], 'another stage offers Withdrawn only');
+        const offered = await sel.evaluate((s) => [...s.options].map((o) => o.value).filter(Boolean));
+        assert.ok(offered.includes(stage) && ['Inquiry', 'Application Stage', 'Payment Stage', 'CAS Stage', 'Visa Issued', 'Hold', 'Withdrawn'].every((x) => offered.includes(x)), 'another stage offers every stage: ' + offered.join(', '));
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
         await page.reload(); await page.waitForSelector('#body tr:not(.pad-row)');
       }
