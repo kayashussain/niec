@@ -156,7 +156,7 @@ test('the page: a wrong-looking document and the same file twice are asked about
   const q = page.locator('dialog.ui-dialog[open]');
   await q.waitFor();
   assert.strictEqual((await q.locator('#ui-dialog-title').textContent()).trim(), 'Check the document');
-  assert.strictEqual((await q.locator('#ui-dialog-text').textContent()).trim(), 'This looks like a Medium of Instruction letter, not a Statement of Purpose. Please check the document before you upload.');
+  assert.strictEqual((await q.locator('#ui-dialog-text').textContent()).trim(), 'This looks like a Medium of Instruction letter: it says "medium of instruction", not a Statement of Purpose. Please check the document before you upload.');
   assert.deepStrictEqual((await q.getByRole('button').allTextContents()).map((x) => x.trim()), ['Choose another file', 'Upload anyway']);
   // Choose another file: the question closes, the upload window stays, nothing is saved.
   await q.getByRole('button', { name: 'Choose another file' }).click();

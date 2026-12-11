@@ -1373,8 +1373,8 @@
         const original = pick.input.files && pick.input.files[0];
         if (original && window.DocKind) {
           ok.textContent = 'Checking...';
-          const guess = window.DocKind.check(await wordsOf(original, wordsFor.file === original ? wordsFor.words : null), t.key);
-          if (guess && !(await checkAsk(`This looks like ${window.DocKind.article(guess.name)} ${guess.name}, not ${window.DocKind.article(shownType)} ${shownType}. Please check the document before you upload.`))) { againPick(); return; }
+          const guess = window.DocKind.verdict(await wordsOf(original, wordsFor.file === original ? wordsFor.words : null), t.key);
+          if (guess && !(await checkAsk(window.DocKind.message(guess, shownType)))) { againPick(); return; }
         }
         ok.textContent = 'Uploading...';
         try {
@@ -1416,6 +1416,8 @@
   // Answer 85: the words of a chosen file, read on this computer: a PDF's first two pages (the PDF reader of doc-shrink.js) or a Word
   // .docx's text (mammoth.js), at most about 4000 characters. Upload waits at most about 1.5 seconds for them: what is not read by then is not used,
   // and nothing read (a scan, a picture, an error) is simply no words, so the upload goes on as before.
+  // 11 Dec 2026: the words keep their lines, and a PDF's large print on the first page (a title) is given apart as `big`, so doc-kind.js
+  // can weigh what a document says at its top more than its body ({ text, big }).
   const READ_MS = 1500;
   async function readWords(file) {
     const ext = window.DocShrink ? window.DocShrink.extOf(file.name) : '';
@@ -1423,13 +1425,29 @@
       const lib = await window.DocShrink.loadReader();
       const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
       let out = '';
+      let big = '';
       try {
         for (let i = 1; i <= Math.min(2, doc.numPages) && out.length < 4000; i += 1) {
           const tc = await (await doc.getPage(i)).getTextContent();
-          out += ' ' + tc.items.map((x) => x.str || '').join(' ');
+          const lines = [];
+          let line = null;
+          tc.items.forEach((x) => {
+            const tr = x.transform || [0, 0, 0, 0, 0, 0];
+            const y = Math.round(tr[5]);
+            if (!line || Math.abs(y - line.y) > 2) { line = { y, t: '', h: 0 }; lines.push(line); }
+            line.t += (x.str || '') + (x.hasEOL ? ' ' : '');
+            if ((x.str || '').trim()) line.h = Math.max(line.h, Math.hypot(tr[2], tr[3]));
+          });
+          const real = lines.filter((l) => l.t.trim());
+          out += real.map((l) => l.t.trim()).join('\n') + '\n';
+          if (i === 1) {
+            const hs = real.map((l) => l.h).filter(Boolean).sort((a, b) => a - b);
+            const mid = hs[Math.floor(hs.length / 2)] || 0;
+            big = real.filter((l) => mid && l.h >= mid * 1.3).map((l) => l.t.trim()).join('\n').slice(0, 300);
+          }
         }
       } finally { try { doc.destroy(); } catch (e) { /* gone */ } }
-      return out.slice(0, 4000);
+      return { text: out.slice(0, 4000), big };
     }
     if (ext === '.docx') {
       const mammoth = await loadMammoth();
