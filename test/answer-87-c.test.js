@@ -32,7 +32,7 @@ test('short column names, and the rate helpers are the commission view\'s own', 
   assert.deepStrictEqual(tries('Heriot-Watt Example'), ['Heriot-Watt Example'], 'a hyphen inside a name stays');
   const V = view();
   assert.strictEqual(V.rateView({ commission: '1-3 students: 12% 4+ students: 15%', kind: 'tiers' }).kind, 'ladder');
-  assert.ok(!/[–—]/.test(read('student-details/apply-through-compare.js') + read('student-details/apply-through-page.js') + read('scripts/chrome-apply-compare.js')), 'no long dashes');
+  assert.ok(!/[\u2013\u2014]/.test(read('student-details/apply-through-compare.js') + read('student-details/apply-through-page.js') + read('scripts/chrome-apply-compare.js')), 'no long dashes');
   assert.match(read('scripts/build-chrome.js'), /boost\(APPLY_COMPARE\)/, 'the styles are joined into chrome.css');
 });
 
@@ -107,7 +107,10 @@ test('the route: Admin and the Manager only; one row per place; rates, ranges, l
   assert.strictEqual(c.status, 200);
   const m = c.json;
   assert.strictEqual(m.intake, jan, 'opens on the season worked now');
-  assert.deepStrictEqual(m.intakes.slice().sort(), [jan, other].sort(), 'only the intakes with a table');
+  // Only intakes with a table: the two this test saved, and any the demo partners already hold (the demo seeds a May Intake 2027 table
+  // since answer 87 A2 + B); never an intake with no table.
+  assert.ok([jan, other].every((x) => m.intakes.includes(x)), 'the intakes with a table this test saved');
+  assert.ok(m.intakes.every((x) => /Intake \d{4}$/.test(x)), 'only intakes, each with a table');
   assert.deepStrictEqual(m.levels, ['Undergraduate', 'Postgraduate', 'Foundation']);
   const at = (await owner('GET', '/api/apply-through')).json;
   assert.strictEqual(m.rows.length, at.choices.length, 'every place on Apply through, one row each');

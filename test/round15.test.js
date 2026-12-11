@@ -185,7 +185,7 @@ test('round 15 (4): the pages, by keyboard and with the wrong document', { timeo
   const q = page.locator('dialog.ui-dialog[open]');
   await q.waitFor();
   assert.strictEqual((await q.locator('#ui-dialog-title').textContent()).trim(), 'Check the document');
-  assert.match(await q.locator('#ui-dialog-text').textContent(), /This looks like a Medium of Instruction letter, not a Statement of Purpose\./);
+  assert.match(await q.locator('#ui-dialog-text').textContent(), /This looks like a Medium of Instruction letter(: it says [^,]+)?, not a Statement of Purpose\./);
   await shoot(page, 'agent-wrong-document-1366.png');
   await q.getByRole('button', { name: 'Choose another file' }).click();
   await q.waitFor({ state: 'detached' });
@@ -227,7 +227,7 @@ test('round 15 (4): the pages, by keyboard and with the wrong document', { timeo
   // Admin's Partners > Agents, the agent opened: "Add a payment", "Answer" and each part's Edit close with Escape, the panel stays open.
   page = await open('owner', '/agents');
   await page.getByText(d.agent.name, { exact: false }).last().click();
-  const panel = page.locator('aside.bp-sheet');
+  const panel = page.locator('.bp-sheet') /* answer 87 B: the agent opens as a full page (section.bp-sheet), not the side panel */;
   await panel.waitFor();
   await panel.locator('.ag-pay').waitFor();
   await page.waitForTimeout(700); // the panel's slide in
